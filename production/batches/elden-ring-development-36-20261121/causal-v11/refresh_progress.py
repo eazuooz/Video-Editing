@@ -6,7 +6,7 @@ REPO=HERE.parents[3]
 sys.path.insert(0,str(HERE.parent))
 from make_approved_voice_v2 import read,save,sha
 WORK=Path('D:/YamyamProduction/elden-ring-development-36-causal-v11')
-CURRENT={'01':'01-r2','03':'03-r2','08':'08-r2','09':'09-r2','12':'12-r3'}
+CURRENT={'01':'01-r2','02':'02-r2','03':'03-r2','08':'08-r2','09':'09-r2','11':'11-r2','12':'12-r4','20':'20-r2','23':'23-r2','26':'26-r2','31':'31-r2','34':'34-r2'}
 
 def pin(p):return dict(path=str(p),sha256=sha(p))
 

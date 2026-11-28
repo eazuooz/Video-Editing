@@ -13,27 +13,27 @@ namespace Yamyam.EldenRingLibraryLessons
             switch (episode)
             {
                 case 1: return CausalStreamingReference();
-                case 2: return CausalFog();
+                case 2: return CausalFogReference();
                 case 3: return CausalFaceReference();
-                case 4: return Landmarks();
-                case 5: return VistaV8();
+                case 4: return CausalLandmarkHierarchyReference();
+                case 5: return CausalVistaReference();
                 case 6: return CausalPrototype();
                 case 7: return CausalTerrain();
                 case 8: return CausalVertexTexture();
                 case 9: return CausalCornerWalk();
                 case 10: return CastV8();
-                case 11: return CausalNavigation();
-                case 12: return CausalPlaytest();
+                case 11: return CausalNavigationReference();
+                case 12: return CausalPlaytestReference();
                 case 13: return CausalAtmosphere();
                 case 14: return CausalTelegraphReference();
                 case 15: return CausalFlowers();
                 case 16: return CausalLandmark();
                 case 17: return CausalFieldToDungeonReference();
                 case 18: return CausalHistoryTraceReference();
-                case 19: return ObservedBoss19();
+                case 19: return CausalEncounterReference();
                 case 20: return CausalTraversalReference();
                 case 21: return ObservedTactics21();
-                case 22: return ObservedDiscovery22();
+                case 22: return CausalDiscoveryReference();
                 case 23: return CausalHandoff(false);
                 case 24: return CausalDetour();
                 case 25: return CausalExperience();
@@ -43,10 +43,10 @@ namespace Yamyam.EldenRingLibraryLessons
                 case 29: return CausalProjection();
                 case 30: return ObservedFramePacing();
                 case 31: return ObservedComparison();
-                case 32: return ObservedTargetModifier();
+                case 32: return CausalBalanceReference();
                 case 33: return ObservedVisibilityOption();
                 case 34: return CausalBlessingCurve();
-                case 35: return ObservedRetry();
+                case 35: return CausalRetryReference();
                 case 36: return CausalCooperation();
                 default: throw new InvalidOperationException("Causal scene not yet authored: " + episode);
             }

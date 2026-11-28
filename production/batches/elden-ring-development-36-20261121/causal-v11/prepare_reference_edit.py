@@ -8,6 +8,19 @@ WORK=Path('D:/YamyamProduction/elden-ring-development-36-causal-v11')
 def pin(p):return dict(path=str(p),sha256=sha(p))
 def norm(s):return re.sub('[^가-힣a-z0-9]','',s.lower())
 
+def validate_spelling(c):
+    """Validate an independent context; distinguish orthography from a new phoneme claim."""
+    if not c.get('evidence'):return
+    q=read(Path(c['evidence']))
+    if c['caption'] in q['recognized']:return
+    assert c.get('reviewKind')=='possessive-orthography',c
+    before=norm(c['recognized']);after=norm(c['caption'])
+    assert before[:-1]==after[:-1] and {before[-1],after[-1]}=={'의','에'}
+    # Only this explicitly reviewed possessive ending may differ. No omitted
+    # content, mistaken noun, internal-word timing, or pronunciation approval.
+    actual=norm(q['recognized']);expected=norm(q['expected'])
+    assert actual.count(before)==1 and actual.replace(before,after,1)==expected,(c,q)
+
 def prepare(path):
     cfg=read(path);n=cfg['episode'];lp=Path(cfg['lock']);lock=read(lp)
     root=WORK/'voice'/n/sha(lp)[:12];pins=[pin(path),pin(lp),pin(root/'voice-generation-v2.json'),pin(HERE/'reference-adoption-20261128.json')]
@@ -29,7 +42,7 @@ def prepare(path):
         for c in spellings:
             assert words[c['wordIndex']]['text'].strip()==c['recognized']
             if 'evidence' in c:
-                proof=Path(c['evidence']);pins.append(pin(proof));assert c['caption'] in read(proof)['recognized']
+                proof=Path(c['evidence']);pins.append(pin(proof));validate_spelling(c)
             parts[c['wordIndex']]=norm(c['caption'])
         assert ''.join(parts)==norm(script),(n,i,q['recognized'])
         chars=[k for k,c in enumerate(script) if norm(c)];totals=[];cnt=0
@@ -67,7 +80,7 @@ def prepare(path):
                 elif anchor.get('end'):s=(b-a-2)/60
                 else:s=(edge(*anchor['wordEdge'])-a)/60
                 seconds.append(round(s,6));progress.append(anchor['progress'])
-            assert all(x<y for x,y in zip(seconds,seconds[1:])) and progress==sorted(progress)
+            assert all(x<y for x,y in zip(seconds,seconds[1:])) and progress==sorted(progress),(n,j,seconds,progress)
             assert seconds[0]>=0 and seconds[-1]<(b-a)/60 and progress[0]==0 and progress[-1]==1
             timed.append(dict(id=native,episode=int(n),shot=j,frames=b-a,speechStartFrame=max(1,round(seconds[0]*60)),
               speechEndFrame=min(b-a-1,round(seconds[-1]*60)),cueSeconds=seconds,cueProgress=progress,

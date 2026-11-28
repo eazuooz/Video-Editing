@@ -6,6 +6,126 @@ namespace Yamyam.EldenRingLibraryLessons
 {
     public sealed partial class PrincipleDemo
     {
+        Action<float> CausalFogReference()
+        {
+            // Side-on view of one camera ray. Density values are illustrative, not game data.
+            Floor("Atmosphere cross section",0,0,11,5,0,Slate);
+            FrameCamera(V(1,6,-11),V(0,.9f,0),3.4f);
+            Block("Camera body at ray origin",V(-4.45f,1.0f,0),V(.55f,.45f,.45f),Gold);
+            var lens=Shape(PrimitiveType.Cylinder,"Camera lens",V(-4.1f,1,0),V(.3f,.22f,.3f),Gold);
+            lens.localRotation=Quaternion.Euler(0,0,90);
+            var rock=Group("Shared rock at the ray surface",V(4.1f,0,0));
+            Attach("rock",rock,V(1.35f,2,1.35f),true);
+            var rockSurfaces=rock.GetComponentsInChildren<Renderer>();
+            var detail=Bar("Rock detail fades with integrated fog",V(3.9f,.6f,-.42f),V(4.2f,1.45f,-.42f),.08f,Slate);
+            var ray=Bar("Camera-to-surface ray",V(-3.85f,1,0),V(3.75f,1,0),.055f,Gold);
+            var points=new Transform[24];var cloud=new Transform[24];
+            for(int i=0;i<24;i++){
+                float x=-3.7f+i*.31f;
+                points[i]=Orb("Density sampling point "+i,V(x,1,-.08f),.13f,Aqua);
+                cloud[i]=Block("Local fog density column "+i,V(x,.32f,.65f),V(.24f,.08f,.48f),Paper);
+            }
+            var cursor=Orb("Currently examined sample",V(-3.7f,1,-.1f),.21f,Gold);
+            var total=Block("Accumulated obscuring effect",V(-3.7f,.16f,-1.15f),V(.01f,.2f,.35f),Aqua);
+            var far=Bar("One analytic far interval, not one density sample",V(-.9f,1.45f,.45f),V(3.45f,1.45f,.45f),.14f,Blue);
+            var nearBrace=Bar("Near detailed interval",V(-3.7f,1.45f,.45f),V(-1.2f,1.45f,.45f),.14f,Aqua);
+            return t=>{
+                bool hybrid=Second&&t>=.53f;
+                int count=Second?24:Mathf.Clamp(Mathf.FloorToInt(Range(t,.24f,.76f)*24),0,24);
+                float tau=0;
+                for(int i=0;i<24;i++){
+                    // One dense nearby pocket, then uniform far air. The integral is identical
+                    // when the uniform far interval replaces its individual numerical samples.
+                    float density=i>=3&&i<=6?.24f:.045f;
+                    cloud[i].localScale=V(.24f,.10f+density*2.2f,.48f);
+                    cloud[i].localPosition=V(-3.7f+i*.31f,.05f+cloud[i].localScale.y*.5f,.65f);
+                    points[i].gameObject.SetActive(t>=.20f&&(!hybrid||i<9));
+                    Tint(points[i],i<count?Aqua:Slate);
+                    cloud[i].gameObject.SetActive(t>=.20f);
+                    if(i<count&&(!hybrid||i<9))tau+=density;
+                }
+                if(hybrid)tau+=(24-9)*.045f;
+                float opacity=1-Mathf.Exp(-tau);
+                if(!Second&&t<.76f)opacity*=Range(t,.47f,.76f);
+                foreach(var surface in rockSurfaces)
+                    surface.sharedMaterial=Paint(Color.Lerp(new Color(.22f,.31f,.36f),Paper,opacity));
+                Tint(detail,Color.Lerp(Slate,Paper,opacity));
+                total.localScale=V(Mathf.Max(.01f,opacity*6),.2f,.35f);
+                total.localPosition=V(-3.7f+opacity*3,.16f,-1.15f);
+                cursor.localPosition=V(-3.7f+Mathf.Min(hybrid?8:23,count)*.31f,1,-.1f);
+                cursor.gameObject.SetActive(!Second&&t>=.24f&&t<.80f);
+                Segment(ray,V(-3.85f,1,0),V(Mathf.Lerp(-3.85f,3.75f,Range(t,0,.20f)),1,0),.055f);
+                far.gameObject.SetActive(hybrid);nearBrace.gameObject.SetActive(hybrid);
+            };
+        }
+
+        Action<float> CausalNavigationReference()
+        {
+            Floor("Same walkable field",0,0,10,7,0,Slate);
+            Attach("rock",Group("Fixed obstacle",Vector3.zero),V(2.7f,1.9f,2.7f),true);
+            var player=Pawn("Current target, visibly moves before replanning",V(3,.03f,-2),Gold);
+            var enemy=Pawn("Following enemy",V(-4,.03f,0),Red);
+            var tiles=new List<Transform>();
+            for(int x=-4;x<=4;x++)for(int z=-3;z<=3;z++)if(!(Mathf.Abs(x)<=1&&Mathf.Abs(z)<=1))
+                tiles.Add(Block("Walkable connected region",V(x,.015f,z),V(.85f,.025f,.85f),Aqua));
+            var first=CausalRoute(new Vector2Int(-4,0),new Vector2Int(3,-2));
+            var changed=CausalRoute(new Vector2Int(-4,0),new Vector2Int(3,2));
+            var lines=new Transform[20];for(int i=0;i<20;i++)lines[i]=Bar("Computed route",Vector3.zero,Vector3.one,.075f,Gold);
+            FrameCamera(V(5,8,-10),V(0,.4f,0),4.0f);
+            return t=>{
+                bool routed=Second||t>=.36f;bool replanned=Second&&t>=.48f;
+                player.position=V(3,.03f,Second?Mathf.Lerp(-2,2,Range(t,.12f,.40f)):-2);
+                var path=replanned?changed:first;
+                foreach(var tile in tiles)tile.gameObject.SetActive(routed);
+                for(int i=0;i<20;i++){
+                    lines[i].gameObject.SetActive(routed&&i<path.Count-1);
+                    if(i<path.Count-1)Segment(lines[i],path[i]+V(0,.08f,0),path[i+1]+V(0,.08f,0),.075f);
+                }
+                if(!routed)enemy.position=Vector3.Lerp(V(-4,.03f,0),V(-1.6f,.03f,-.68f),Range(t,.02f,.24f));
+                else if(!Second&&t<.48f)enemy.position=Vector3.Lerp(V(-1.6f,.03f,-.68f),first[0],Range(t,.36f,.48f));
+                else{
+                    float u=Second?Range(t,.52f,.97f):Range(t,.49f,.97f);
+                    float f=u*(path.Count-1);int k=Mathf.Min(path.Count-2,Mathf.FloorToInt(f));
+                    enemy.position=Vector3.Lerp(path[k],path[k+1],f-k);
+                }
+            };
+        }
+
+        Action<float> CausalPlaytestReference()
+        {
+            Floor("Lower courtyard beneath two towers",0,0,12,8,-.04f,PathStone11);
+            for(int side=-1;side<=1;side+=2){
+                Stone11("tower",V(side*2.8f,0,1),V(2,1.75f,2));
+                Floor("Walkable tower deck",side*2.8f,1,2,2,1.80f,WallStone11);
+            }
+            for(int i=0;i<9;i++)Block("Approach stair",V(-4.9f+i*.23f,(i+1)*.10f,1),V(.25f,(i+1)*.20f,1),WallStone11);
+            var bridge=Block("Proposed playable bridge",V(0,1.68f,1),V(3.6f,.24f,1.1f),Aqua);
+            var destination=Ring("Destination on the other tower",V(2.8f,1.835f,1),.42f,Gold);
+            var player=Pawn("Human test player on the deck",V(-4.9f,0,1),Gold);
+            var rig=walkthroughActors[walkthroughActors.Count-1];rig.FixedFacing=true;player.rotation=Quaternion.Euler(0,90,0);
+            var tester=Pawn("Automated traversal of the same route",V(-2.8f,1.82f,1),Blue);
+            var testerRig=walkthroughActors[walkthroughActors.Count-1];testerRig.FixedFacing=true;tester.rotation=Quaternion.Euler(0,90,0);
+            var fault=Block("Injected test obstacle on bridge",V(.8f,2.10f,1),V(.22f,.6f,1.05f),Red);
+            var report=Ring("Geometric collision location recorded",V(.8f,1.845f,1),.48f,Red);
+            FrameCamera(V(5,6,-10),V(0,1.3f,1),3.9f);
+            return t=>{
+                bool auto=Second&&t>=.53f;
+                bridge.gameObject.SetActive(Second||t>=.44f);destination.gameObject.SetActive(!auto);
+                player.gameObject.SetActive(!auto);tester.gameObject.SetActive(auto);fault.gameObject.SetActive(auto);
+                if(!Second){
+                    float u=Range(t,.02f,.20f);float x=Mathf.Lerp(-4.9f,-2.8f,u);
+                    float y=Mathf.Min(1.8f,Mathf.Ceil(u*9)*.2f);
+                    if(t>=.20f){x=Mathf.Lerp(-2.8f,2.8f,Range(t,.55f,.93f));y=1.82f;}
+                    player.position=V(x,y,1);
+                }else player.position=V(Mathf.Lerp(-2.8f,2.8f,Range(t,.06f,.48f)),1.82f,1);
+                // Actual geometric stop and report on this model, not an invented game FPS measurement.
+                float requestedX=Mathf.Lerp(-2.8f,2.8f,Range(t,.56f,.94f));
+                const float stopX=.48f;bool collision=auto&&requestedX>=stopX;
+                tester.position=V(Mathf.Min(requestedX,stopX),1.82f,1);
+                report.gameObject.SetActive(collision);
+            };
+        }
+
         void TintReferenceRing(Transform ring, Color color)
         {
             // Ring is a parent transform: tint its visible edge renderers, not the empty parent.
@@ -107,6 +227,77 @@ namespace Yamyam.EldenRingLibraryLessons
             };
         }
 
+        Action<float> CausalVistaReference()
+        {
+            var original=VistaV8();
+            var player=stage.Find("Landscape traveller");
+            // The same near tree in both states crosses the distant silhouette.
+            foreach(string name in new[]{"A foreground canopy/Tall comparison tree 3","B low foreground growth/Low comparison tree 3"})
+            {
+                var tree=stage.Find(name);tree.localPosition=V(-.46f,VistaGroundV8(-.46f,-3.5f),-3.5f);
+            }
+            return t=>{
+                original(t);
+                // Same camera and traveler in both vegetation states; tree size alone changes.
+                const float cameraZ=-11.5f,playerZ=-7.85f;
+                float playerX=VistaPathCenterV8(playerZ);
+                player.localPosition=V(playerX,VistaGroundV8(playerX,playerZ)+.045f,playerZ);
+                player.localRotation=Quaternion.Euler(0,Mathf.Rad2Deg*Mathf.Atan2(VistaPathCenterV8(playerZ+.4f)-playerX,.4f),0);
+                FrameCamera(V(VistaPathCenterV8(cameraZ)-.32f,2.45f,cameraZ),V(.62f,1.94f,12f),3f);
+            };
+        }
+
+        Action<float> CausalRetryReference()
+        {
+            Floor("Same cave training floor",0,0,9,7,0,new Color32(114,103,87,255));
+            Stone11("cliff",V(-3.6f,0,2.3f),V(1.6f,2.8f,2));
+            Stone11("rock",V(3.3f,0,2.5f),V(1.5f,1.2f,1.5f));
+            var attacker=Pawn("Same foot attacker and leap",V(0,0,1.5f),Gold);
+            var ar=walkthroughActors[walkthroughActors.Count-1];ar.FixedFacing=true;
+            attacker.rotation=Quaternion.Euler(0,180,0);
+            var player=Pawn("Same response direction, changed start time",V(.3f,0,-1.2f),Aqua);
+            var pr=walkthroughActors[walkthroughActors.Count-1];pr.FixedFacing=true;
+            var blade=Block("Weapon bound to animated hand",Vector3.zero,Vector3.one,Paper);
+            var tipMark=Orb("Weapon tip",Vector3.zero,.12f,Gold);
+            var cue=Ring("Preparation clue",V(0,.035f,1.5f),.55f,Gold);
+            var region=Ring("Unchanged illustrative strike region",V(0,.04f,-1.2f),.8f,Red);
+            var result=Ring("Measured overlap result",V(.3f,.05f,-1.2f),.34f,Red);
+            var healthBack=Block("Player model health background",V(0,2.35f,-1.2f),V(1.3f,.14f,.1f),Slate);
+            var health=Block("Health changes only after model contact",V(0,2.36f,-1.26f),V(1.25f,.11f,.09f),Aqua);
+            float weaponDown=0;
+            ar.AfterPose=()=>{
+                Vector3 wrist=stage.InverseTransformPoint(ar.Arms[1].End.position);
+                Vector3 tip=Vector3.Lerp(wrist+V(0,1.4f,.1f),V(0,.2f,-1.2f),weaponDown);
+                Segment(blade,wrist,tip,.085f);tipMark.localPosition=tip;
+            };
+            FrameCamera(V(5,4.1f,-7.8f),V(0,1,0),3.3f);
+            return t=>{
+                bool early=Second&&t>=.5f;
+                float phase=Second?(early?Range(t,.51f,1):Range(t,0,.49f)):t;
+                float prep=Range(phase,.08f,.33f),jump=Range(phase,.38f,.62f),recovery=Range(phase,.72f,.97f);
+                // Cast lowers the rig and bends its legs while keeping the soles grounded.
+                // Moving the complete root below the floor would bury the feet.
+                attacker.position=V(0,.025f+1.25f*4*jump*(1-jump),Mathf.Lerp(1.5f,-.45f,jump));
+                ar.GroundHeight=null;ar.Cast=.85f*prep*(1-recovery);
+                weaponDown=Range(phase,.49f,.62f)*(1-recovery);
+                float responseAt=early?.39f:.66f;
+                float evade=Range(phase,responseAt,responseAt+.23f);
+                player.position=V(.3f+1.7f*evade,0,-1.2f-.25f*evade);
+                pr.Cast=.2f*Mathf.Sin(evade*Mathf.PI);
+                float eventEvade=Range(.62f,responseAt,responseAt+.23f);
+                Vector3 atContact=V(.3f+1.7f*eventEvade,0,-1.2f-.25f*eventEvade);
+                bool hit=Vector3.Distance(atContact,V(0,0,-1.2f))<=.8f;
+                cue.gameObject.SetActive(phase>=.08f&&phase<.38f);
+                region.gameObject.SetActive(phase>=.49f&&phase<.74f);
+                result.gameObject.SetActive(phase>=.62f);result.position=player.position+V(0,.045f,0);
+                TintReferenceRing(result,hit?Red:Aqua);
+                float remain=phase>=.62f&&hit?.52f:1f;
+                healthBack.position=player.position+V(0,2.35f,0);
+                health.position=player.position+V(-.625f*(1-remain),2.36f,-.06f);
+                health.localScale=V(1.25f*remain,.11f,.09f);
+            };
+        }
+
         Action<float> CausalTelegraphReference()
         {
             Floor("Same training arena for both responses",0,0,10,7,0,new Color32(115,106,86,255));
@@ -156,7 +347,7 @@ namespace Yamyam.EldenRingLibraryLessons
 
         Action<float> CausalTraversalReference()
         {
-            if(!Second)return ObservedTraversal20();
+            if(!Second)return CausalMountedTravelReference();
             const float roof=1.4f;
             var stone=new Color32(147,138,118,255);
             Floor("Lower courtyard establishes the gap",0,0,10,8,-1,Slate);
@@ -262,14 +453,16 @@ namespace Yamyam.EldenRingLibraryLessons
                 if(child.name=="Schematic adjusted balance")after.Add(child);
             }
             return t=>{
-                prior(t);FrameCamera(V(.5f,5.1f,-8.5f),V(.0f,.74f,.21f),3.52f);
+                prior(t);FrameCamera(V(.5f,5.1f,-8.5f),V(.0f,1.05f,.21f),3.85f);
                 for(int i=0;i<after.Count;i++) {
                     float reveal=Range(t,.20f+.076f*i,.32f+.086f*i);
                     float level=(i+1f)/after.Count;
                     // Qualitative only: early boost, slower later increments, and a slightly higher maximum.
                     float height=Mathf.Lerp(.04f,2.25f*Mathf.Sqrt(level),reveal);
-                    after[i].localScale=V(.46f,height,.41f);
-                    after[i].localPosition=V(-3.44f+i*1.12f,height/2,1.27f);
+                    after[i].localScale=V(.27f,height,.41f);
+                    after[i].localPosition=V(-3.25f+i*1.12f,height/2,.75f);
+                    before[i].localScale=V(.27f,before[i].localScale.y,.41f);
+                    before[i].localPosition=V(-3.63f+i*1.12f,before[i].localScale.y/2,.75f);
                     bool early=Second&&t<.77f&&i<3;
                     bool last=Second&&t>=.77f&&i==after.Count-1;
                     Tint(after[i],early||last?Gold:Aqua);Tint(before[i],early||last?Gold:Paper);

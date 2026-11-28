@@ -7,7 +7,7 @@ sys.path.insert(0,str(HERE.parent))
 from make_approved_voice_v2 import read,save,sha,resource_guard,headroom
 WORK=Path('D:/YamyamProduction/elden-ring-development-36-causal-v11')
 DEFAULT=['01','02','03','11','12','14','17','18','19','22','23','24','25','26','32']
-LOCKS={'01':'01-r2','03':'03-r2','12':'12-r3'}
+LOCKS={'01':'01-r2','02':'02-r2','03':'03-r2','04':'04-r2','08':'08-r2','09':'09-r2','11':'11-r2','12':'12-r5','20':'20-r2','21':'21-r2','22':'22-r2','23':'23-r2','26':'26-r2','31':'31-r2','34':'34-r2'}
 
 def wait_before_stage(stage,episode,dest):
     """Wait before starting a job; never retry a job that has already started."""

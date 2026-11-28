@@ -10,6 +10,7 @@ from make_approved_voice_v2 import read,save,sha
 def main():
     p=argparse.ArgumentParser();p.add_argument('metadata',type=Path);p.add_argument('output',type=Path)
     p.add_argument('--format',required=True);p.add_argument('--start',type=float,required=True);p.add_argument('--end',type=float,required=True)
+    p.add_argument('--download-only',action='store_true',help='Acquire and join source transport segments without starting a media process.')
     a=p.parse_args();m=json.loads(a.metadata.read_text('utf-8-sig'))
     assert 0<=a.start<a.end<=m['duration'] and 'Creative Commons Attribution' in m.get('license','')
     f=next(x for x in m['formats'] if x['format_id']==a.format)
@@ -32,6 +33,11 @@ def main():
             elapsed+=duration;duration=None
     assert selected
     staging=a.output.with_suffix('.segments');staging.mkdir(parents=True,exist_ok=True)
+    stage_identity=staging/'identity.json'
+    if stage_identity.exists():assert read(stage_identity)==identity,'Existing segments belong to another source identity'
+    else:
+        assert not list(staging.glob('*.ts')),'Unpinned existing segments require separate provenance review'
+        save(stage_identity,identity)
     rows=[]
     for i,(start,duration,url) in enumerate(selected):
         segment=staging/f'{i:04}.ts'
@@ -43,6 +49,10 @@ def main():
     transport=staging/'joined.ts'
     with transport.open('wb') as dst:
         for i in range(len(selected)):dst.write((staging/f'{i:04}.ts').read_bytes())
+    if a.download_only:
+        save(staging/'download-proof.json',dict(identity=identity,sourceUrl=m['webpage_url'],creator=m['channel'],license=m['license'],segments=rows,transport=str(transport),sha256=sha(transport),nominalPlaylistRange=[selected[0][0],selected[-1][0]+selected[-1][1]],finalSelectionApproved=False))
+        print('Source transport acquired; no remux started:',transport,flush=True)
+        return
     subprocess.run(['ffmpeg','-v','error','-threads','1','-i',str(transport),'-map','0:v:0','-an','-c:v','copy','-avoid_negative_ts','make_zero','-movflags','+faststart',str(a.output)],check=True)
     probe=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-show_format','-of','json',str(a.output)]))
     s=probe['streams'][0];assert (s['width'],s['height'])==(f['width'],f['height']) and len(probe['streams'])==1

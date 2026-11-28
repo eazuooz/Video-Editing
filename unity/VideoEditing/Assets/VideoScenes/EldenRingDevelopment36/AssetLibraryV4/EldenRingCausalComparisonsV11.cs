@@ -14,8 +14,11 @@ namespace Yamyam.EldenRingLibraryLessons
             var walker=Pawn("Character tests the opening",V(0,.02f,-2.2f),Gold);
             var width=Bar("Opening width",V(-.2f,.1f,0),V(.2f,.1f,0),.09f,Red);
             var detail=Group("Add art only after passage works",Vector3.zero);
-            for(int side=-1;side<=1;side+=2)
-                Attach("rock",ChildCausal(detail,"Detailed same-width wall",V(side*2.2f,0,0)),V(1.8f,2,.6f),true);
+            for(int side=-1;side<=1;side+=2){
+                Block("Same-width detailed wall body",V(side*2.2f,1,0),V(2,2,.55f),WallStone11,detail);
+                for(int row=0;row<4;row++)for(int column=0;column<3;column++)
+                    Attach("rock",ChildCausal(detail,"Shared stone surface detail",V(side*2.2f+(column-1)*.62f,.05f+row*.48f,-.38f)),V(.66f,.45f,.5f),true);
+            }
             FrameCamera(V(4.5f,5,-8),V(0,.6f,0),3.6f);
             return t=>{
                 float edit=Second?Range(t,.35f,.52f):0;
@@ -24,7 +27,9 @@ namespace Yamyam.EldenRingLibraryLessons
                 Segment(width,V(-half,.08f,0),V(half,.08f,0),.09f);Tint(width,edit>.8f?Aqua:Red);
                 float walk=Second&&t>.52f?Range(t,.55f,.90f):Range(t,.04f,.28f);
                 walker.position=V(0,.02f,Mathf.Lerp(-2.2f,Second&&t>.52f?2.2f:-.55f,walk));
-                detail.gameObject.SetActive(Second&&t>.91f);
+                bool finishedDetail=Second&&t>.91f;
+                detail.gameObject.SetActive(finishedDetail);
+                foreach(var wall in walls)wall.gameObject.SetActive(!finishedDetail);
             };
         }
 
@@ -65,28 +70,43 @@ namespace Yamyam.EldenRingLibraryLessons
                 Block("Stem",V(0,.3f,0),V(.05f,.6f,.05f),Aqua,g);
                 for(int k=0;k<5;k++){float a=k*Mathf.PI*2/5;Orb("Petal",V(Mathf.Cos(a)*.13f,.6f,Mathf.Sin(a)*.13f),.19f,Blue,g);}
             }
-            for(int i=0;i<24;i++)Block("Distant colored flower patch",V(-4+(i%8)*1.05f,.03f,4+(i/8)*.45f),V(.6f,.04f,.4f),Blue);
+            // Distant coverage is irregular low vegetation, not a row of blue rectangular cards.
+            for(int i=0;i<12;i++){
+                float x=(i%2==0?-1:1)*(1.15f+(i%4)*.72f),z=2.7f+(i/4)*.57f+.14f*Mathf.Sin(i*2.1f);
+                Attach("grass",Group("Distant shared foliage patch",V(x,.02f,z)),V(.8f,.28f,.62f),true,i*47);
+                for(int k=0;k<4;k++)Orb("Distant flower color",V(x+.20f*Mathf.Sin(i+k*2.4f),.20f,z+.21f*Mathf.Cos(i*3+k)),.12f,Blue);
+            }
             var walker=Pawn("Traveler needs a readable path",V(0,.02f,-3.2f),Gold);
             FrameCamera(V(3.4f,4.2f,-7.4f),V(0,.4f,1),3.6f);
             return t=>{
-                float edit=Range(t,.22f,.58f);
+                float edit=Second?Range(t,.22f,.58f):0;
                 for(int i=0;i<flowers.Length;i++){
                     float x=(i%3-1)*.4f;float target=(i%2==0?-1:1)*(1.1f+(i%3)*.28f);
                     flowers[i].position=V(Mathf.Lerp(x,target,edit),0,-1.8f+(i/3)*.7f);
                 }
-                walker.position=V(0,.02f,Mathf.Lerp(-3.2f,3.6f,Range(t,.60f,.95f)));
+                walker.position=V(0,.02f,Mathf.Lerp(-3.2f,Second?3.6f:-2.4f,Range(t,.60f,.95f)));
             };
         }
 
         Action<float> CausalLandmark()
         {
-            var old=ObservedLandmark16();
-            // Same traverse is repeated after the pillar edit, rather than changing the camera and pillar together.
+            view.backgroundColor=ClearSky11;
+            Floor("Same walkable survey ground",0,2,12,16,0,FieldGrass11);
+            Floor("Same test route",0,-1.5f,4.2f,7,.02f,new Color32(124,129,88,255));
+            Stone11("tower",V(0,0,8.5f),V(2.1f,4.2f,2));
+            var pillar=Block("Only changed foreground pillar",V(.95f,1.5f,1.3f),V(1.15f,3,.8f),WallStone11);
+            var player=Pawn("Survey the same two viewpoints",V(-1.2f,.025f,-4),Aqua);
+            var begin=Ring("Repeat from identical start",V(-1.2f,.04f,-4),.5f,Aqua);
+            var finish=Ring("Occlusion test viewpoint",V(1.2f,.04f,-1),.5f,Gold);
+            Route(Paper,V(-1.2f,.04f,-4),V(1.2f,.04f,-1));
+            for(int i=0;i<6;i++)Stone11("rock",V((i%2==0?-1:1)*3.4f,0,-3+i*1.6f),V(.5f,.4f,.6f));
             return t=>{
-                float u=Second?(t<.45f?t/.45f:(t-.55f)/.45f):t;
-                old(Mathf.Clamp01(u));
-                var pillar=stage.Find("Near pillar masking distant outline");
-                if(pillar) pillar.position=V(Second&&t>=.5f?-1.6f:.12f,1,1.28f);
+                float u=t<.45f?Range(t,.03f,.43f):t<.55f?1-Range(t,.45f,.55f):Range(t,.56f,.97f);
+                Vector3 position=Vector3.Lerp(V(-1.2f,.025f,-4),V(1.2f,.025f,-1),u);
+                player.localPosition=position;
+                pillar.localPosition=V(Mathf.Lerp(.95f,-2.4f,Range(t,.47f,.55f)),1.5f,1.3f);
+                ObserverCamera11(position+V(.6f,2.15f,-3),V(0,1.8f,8.5f),51);
+                TintReferenceRing(finish,t>.55f?Aqua:Gold);
             };
         }
 
@@ -110,17 +130,28 @@ namespace Yamyam.EldenRingLibraryLessons
 
         Action<float> CausalHandoff(bool experience)
         {
-            var walk=CausalPrototype();
-            var checks=new Transform[4];
-            for(int i=0;i<4;i++)checks[i]=Block("Interdependent review item "+i,V(-3.6f+i*2.4f,.12f,-2.9f),V(1.6f,.14f,.4f),Slate);
-            var enemy=Pawn("Route must be checked after wall revision",V(2.5f,.02f,2),Red);
-            var path=Bar("Revised traversal link",V(0,.12f,-1),V(0,.12f,1),.09f,Aqua);
+            Floor("One shared corridor",0,0,11,8,0,Slate);
+            var walls=new[]{Block("Left moving wall",V(-1.2f,1,0),V(2,2,.6f),Paper),Block("Right moving wall",V(1.2f,1,0),V(2,2,.6f),Paper)};
+            var hero=Pawn("Player tests changed width",V(-.45f,.025f,-2.6f),Gold);
+            var enemy=Pawn("Enemy tests opposite route",V(.45f,.025f,2.6f),Red);
+            var torch=Orb("Fixed local light",V(-2,2,-1.2f),.2f,Gold);
+            var light= torch.gameObject.AddComponent<Light>();light.type=LightType.Point;light.range=7;light.intensity=2.2f;light.shadows=LightShadows.Hard;
+            var target=Orb("Visible target beyond wall",V(.8f,.7f,1.5f),.3f,Aqua);
+            var sight=Bar("View check to target",V(.8f,.7f,-2.6f),V(.8f,.7f,1.5f),.04f,Red);
+            var width=Bar("Actual gap",V(-.2f,.06f,0),V(.2f,.06f,0),.08f,Red);
+            FrameCamera(V(4.5f,6,-9),V(0,.6f,0),4);
             return t=>{
-                walk(Second?t:Mathf.Min(t,.45f));
-                for(int i=0;i<4;i++)Tint(checks[i],t>.13f+i*.21f?Aqua:Slate);
-                enemy.position=V(Mathf.Lerp(2.5f,0,Range(t,.50f,.72f)),.02f,Mathf.Lerp(2,-1,Range(t,.73f,.95f)));
-                path.gameObject.SetActive(t>.50f);
-                if(experience)for(int i=0;i<4;i++)checks[i].localScale=V(1.6f,.14f+(Second?.14f:0),.4f);
+                float change=Range(t,.13f,.37f),half=Mathf.Lerp(.2f,1.25f,change);
+                walls[0].position=V(-half-1,1,0);walls[1].position=V(half+1,1,0);
+                Segment(width,V(-half,.06f,0),V(half,.06f,0),.08f);Tint(width,change>.9f?Aqua:Red);
+                float playerMove=Range(t,.39f,.60f),enemyMove=Range(t,.61f,.81f);
+                hero.position=V(-.45f,.025f,Mathf.Lerp(-2.6f,2.6f,playerMove));
+                enemy.position=V(.45f,.025f,Mathf.Lerp(2.6f,-2.6f,enemyMove));
+                Physics.SyncTransforms();
+                Vector3 origin=V(.8f,.7f,-2.6f),delta=target.position-origin;
+                bool blocked=Physics.Raycast(origin,delta.normalized,delta.magnitude-.35f);
+                Tint(sight,blocked?Red:Aqua);sight.gameObject.SetActive(!Second||t>.80f);
+                // Geometry and the stationary point light produce the changed shadow; no status-only lighting claim.
             };
         }
 
@@ -131,7 +162,7 @@ namespace Yamyam.EldenRingLibraryLessons
             var hero=Pawn("Return with new preparation",V(-4,.02f,0),Gold);
             var item=Orb("Preparation on alternate route",V(-.5f,.6f,2),.35f,Aqua);
             Route(Aqua,V(-2,.06f,0),V(-2,.06f,2),V(.5f,.06f,2),V(.5f,.06f,0));
-            FrameCamera(V(4,6,-9),V(0,.6f,0),3.8f);
+            FrameCamera(V(4,6,-9),V(0,1.05f,0),4.5f);
             return t=>{
                 Vector3 p;
                 if(t<.25f)p=Vector3.Lerp(V(-4,.02f,0),V(-2,.02f,0),Range(t,.02f,.25f));
@@ -144,30 +175,32 @@ namespace Yamyam.EldenRingLibraryLessons
 
         Action<float> CausalExperience()
         {
-            Floor("Planning testing revision",0,0,10,6,0,Slate);
-            var worker=Pawn("Developer checks the next prototype",V(-3.3f,.02f,-1.2f),Gold);
-            var pads=new Transform[3];var records=new Transform[3];
-            for(int i=0;i<3;i++){
-                pads[i]=Block("Work stage "+i,V(-3+i*3,.10f,.3f),V(2.2f,.18f,1.8f),Paper);
-                records[i]=Block("Experience recorded from stage "+i,V(-3+i*3,.25f,2),V(1.7f,.2f,.65f),Slate);
+            Floor("One concrete prototype and retained experience",0,0,11,8,0,Slate);
+            var worker=Pawn("Developer tests actual passage",V(0,.025f,-2.7f),Gold);
+            var left=Block("Initial left wall",V(-1.2f,1,0),V(2,2,.55f),Paper);
+            var right=Block("Only edited right wall",V(1.2f,1,0),V(2,2,.55f),Paper);
+            var gap=Bar("Opening selected as test criterion",V(-.2f,.08f,0),V(.2f,.08f,0),.09f,Red);
+            var record=Group("Visible before and after stored together",V(-3.3f,0,-2.0f));
+            Block("Record board",V(0,.05f,0),V(2.2f,.1f,2),WallStone11,record);
+            for(int row=0;row<2;row++){
+                float half=row==0?.1f:.42f,z=row==0?-.42f:.42f;
+                Block("Recorded left boundary",V(-half-.3f,.23f,z),V(.6f,.35f,.25f),Paper,record);
+                Block("Recorded right boundary",V(half+.3f,.23f,z),V(.6f,.35f,.25f),Paper,record);
+                Block("Recorded gap",V(0,.14f,z),V(half*2,.12f,.12f),row==0?Red:Aqua,record);
             }
-            Block("Prototype wall left",V(-.65f,.65f,.3f),V(.5f,1.1f,.4f),Paper);
-            var right=Block("Revised prototype wall",V(.65f,.65f,.3f),V(.5f,1.1f,.4f),Paper);
-            var priority=Ring("Previously learned item selected before testing",V(0,.23f,.3f),.8f,Gold);
-            Route(Aqua,V(-3,.21f,-.5f),V(0,.21f,-.5f),V(3,.21f,-.5f));
-            FrameCamera(V(3.5f,6,-10),V(0,.6f,.3f),3.5f);
+            var connection=Bar("Consult previous gap result",V(-2.3f,.3f,-2.0f),V(0,.3f,0),.07f,Gold);
+            var priority=Ring("Choose width to test first",V(0,.09f,0),.55f,Gold);
+            FrameCamera(V(4,6,-9),V(-.5f,.75f,0),4.3f);
             return t=>{
-                for(int i=0;i<3;i++){
-                    bool known=Second || t>.22f+i*.26f;
-                    Tint(records[i],known?Aqua:Slate);
-                    records[i].localScale=V(1.7f,known?.28f:.06f,.65f);
-                    Tint(pads[i],Mathf.Abs(t-(.16f+i*.3f))<.2f?Gold:Paper);
-                }
-                priority.gameObject.SetActive(Second && t<.45f);
-                // The next project consults the record before testing; no invented measured time saving.
-                float route=Second?Range(t,.24f,.85f):Range(t,.06f,.9f);
-                worker.position=V(-3.3f+route*6.3f,.02f,-1.2f);
-                right.position=V(.65f+Range(t,.55f,.76f)*.65f,.65f,.3f);
+                float change=Range(t,.50f,.65f);
+                right.position=V(1.2f+1.3f*change,1,0);
+                Segment(gap,V(-.2f,.08f,0),V(.2f+1.3f*change,.08f,0),.09f);Tint(gap,change>.9f?Aqua:Red);
+                float z=t<.65f?Mathf.Lerp(-2.7f,-.65f,Range(t,.08f,.30f)):Mathf.Lerp(-.65f,2.3f,Range(t,.67f,.94f));
+                worker.position=V(.0f,.025f,z);
+                record.gameObject.SetActive(Second||t>.75f);
+                connection.gameObject.SetActive(Second&&t>.24f&&t<.65f);
+                priority.gameObject.SetActive(Second&&t>.24f&&t<.65f);
+                // Next work consults a concrete recorded failure and fix, not an invented speedup measurement.
             };
         }
 
@@ -217,20 +250,31 @@ namespace Yamyam.EldenRingLibraryLessons
         {
             Floor("Summoning before shared battle",0,0,10,6,0,Slate);
             var host=Pawn("Host chooses a player summon sign",V(-3,.02f,-1),Gold);
-            var sign=Ring("Player summon sign",V(-1,.04f,-1),.5f,Aqua);
+            var placed=Ring("Guest places sign in own world",V(-1,.04f,-1),.5f,Aqua);
+            var sign=Ring("Host reveals the matching sign",V(-1,.07f,-1),.6f,Gold);
             var guest=Pawn("Other player joins after selection",V(-1,.02f,-1),Aqua);
             var foe=Pawn("Same opponent for both players",V(3,.02f,1),Red);foe.localScale=Vector3.one*1.4f;
             var hostRig=walkthroughActors[walkthroughActors.Count-3];var guestRig=walkthroughActors[walkthroughActors.Count-2];
+            var tool=Orb("Host uses reveal item",V(-2.7f,.8f,-1),.22f,Gold);
+            var selection=Bar("Host selects revealed sign",V(-2.8f,.4f,-1),V(-1,.07f,-1),.055f,Gold);
             FrameCamera(V(4,5,-9),V(0,.8f,0),3.7f);
             return t=>{
-                host.position=Vector3.Lerp(V(-3,.02f,-1),V(-1.8f,.02f,-1),Range(t,.04f,.24f));
-                bool joined=t>=.43f;guest.gameObject.SetActive(joined);sign.gameObject.SetActive(t<.55f);
+                bool joined=Second||t>=.75f;
+                host.gameObject.SetActive(Second||t>=.25f);guest.gameObject.SetActive(joined||t<.24f);
+                placed.gameObject.SetActive(!Second&&t>=.12f&&t<.42f);
+                sign.gameObject.SetActive(!Second&&t>=.43f&&t<.75f);
+                tool.gameObject.SetActive(!Second&&t>=.30f&&t<.50f);
+                selection.gameObject.SetActive(!Second&&t>=.56f&&t<.75f);
+                host.position=V(-3,.02f,-1);guest.position=V(-1,.02f,-1);
+                guestRig.Cast=!Second&&t<.24f?Range(t,.02f,.12f):0;
+                hostRig.Cast=!Second&&t>=.30f&&t<.5f?.7f:0;
                 if(joined){
-                    float move=Range(t,.55f,.82f);
-                    host.position=Vector3.Lerp(V(-1.8f,.02f,-1),V(1.5f,.02f,.3f),move);
-                    guest.position=Vector3.Lerp(V(-1,.02f,-1),V(2.5f,.02f,-.5f),move);
+                    float move=Second?Range(t,.08f,.68f):0;
+                    host.position=Vector3.Lerp(V(-3,.02f,-1),V(1.5f,.02f,1),move);
+                    guest.position=TwoLegRoute20(V(-1,.02f,-1),V(3,.02f,-1.2f),V(3,.02f,-.4f),move,.7f);
+                    hostRig.Cast=Second?Range(t,.71f,.83f)*(1-Range(t,.88f,1)):0;
+                    guestRig.Cast=Second?Range(t,.84f,.96f):0;
                 }
-                hostRig.Cast=Range(t,.83f,.93f);guestRig.Cast=Range(t,.87f,.98f);
             };
         }
     }
