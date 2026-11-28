@@ -24,11 +24,16 @@ def validate_spelling(c):
 def prepare(path):
     cfg=read(path);n=cfg['episode'];lp=Path(cfg['lock']);lock=read(lp)
     root=WORK/'voice'/n/sha(lp)[:12];pins=[pin(path),pin(lp),pin(root/'voice-generation-v2.json'),pin(HERE/'reference-adoption-20261128.json')]
-    lengths=[];reviews=[]
+    lengths=[];reviews=[];speech_durations=[]
     for i,expected in enumerate(lock['narrationKo']):
         wav=root/'approved-voice'/f'{n}-{i}.wav';qp=root/'voice-qa-source'/f'{n}-{i}.json';q=read(qp)
         assert q['sha256']==sha(wav) and q['expected']==expected
-        with wave.open(str(wav),'rb') as f:lengths.append(math.ceil((f.getnframes()/f.getframerate()+.38)*60))
+        hold=cfg.get('afterTakeListeningHoldSeconds',{}).get(str(i),0)
+        assert 0<=hold<=8
+        if hold:assert cfg.get('audioDemonstration'), 'A listening hold needs an actual audible example'
+        with wave.open(str(wav),'rb') as f:
+            speech_durations.append(f.getnframes()/f.getframerate())
+            lengths.append(math.ceil((speech_durations[-1]+.38+hold)*60))
         reviews.append(q);pins.extend([pin(wav),pin(qp)])
     if sum(lengths)%2:lengths[-1]+=1
     offsets=[sum(lengths[:i]) for i in range(len(lengths))];total=sum(lengths)
@@ -62,7 +67,10 @@ def prepare(path):
     model1=lengths[1];model3=total//2-model1
     verification_end=edge(*cfg['verificationEnd'])+6
     verification_start=verification_end-model3
-    assert offsets[2]<verification_start<offsets[3]<verification_end<total
+    if 'verificationStartAtTake' in cfg:
+        verification_start=offsets[cfg['verificationStartAtTake']]
+        verification_end=verification_start+model3
+    assert offsets[2]<verification_start<=offsets[3]<verification_end<total
     bounds=[0,offsets[1],offsets[2],verification_start,verification_end,total]
     cuts=[];timed=[];phases={};game_cursor={}
     for j,beat in enumerate(cfg['beats']):
@@ -77,6 +85,10 @@ def prepare(path):
             native=f'{n}-{j}';row['nativeId']=native;nc=cfg['native'][str(j)];seconds=[];progress=[]
             for anchor in nc['anchors']:
                 if 'localSeconds' in anchor:s=anchor['localSeconds']
+                elif 'afterTakeSpeech' in anchor:
+                    take,extra=anchor['afterTakeSpeech']
+                    assert cfg.get('afterTakeListeningHoldSeconds',{}).get(str(take),0)>0
+                    s=(offsets[take]-a)/60+.13+speech_durations[take]+extra
                 elif anchor.get('end'):s=(b-a-2)/60
                 else:s=(edge(*anchor['wordEdge'])-a)/60
                 seconds.append(round(s,6));progress.append(anchor['progress'])
@@ -96,7 +108,18 @@ def prepare(path):
       compactBodyTitle=cfg['compactBodyTitle'],voicePcmPreserved=True,selectionReview=cfg['selectionReview'],
       ratio=dict(actualGameplay=sum(c['frames'] for c in cuts if c['kind']=='gameplay'),unity=sum(c['frames'] for c in cuts if c['kind']=='unity')),
       comprehensionReview='pending timed native and final moving review',finalEpisodeComplete=False)
+    if cfg.get('audioDemonstration'):
+        result['audioDemonstration']=cfg['audioDemonstration']
+        result['afterTakeListeningHoldSeconds']=cfg.get('afterTakeListeningHoldSeconds',{})
     assert result['ratio']['actualGameplay']==result['ratio']['unity']
+    if cfg.get('combatAppendix'):
+        extra=cfg['combatAppendix'];source=Path(extra['path']);assert sha(source)==extra['sha256']
+        assert extra['frames']==600 and extra['observedUntil']>=extra['start']+10
+        if pin(source) not in result['inputs']:result['inputs'].append(pin(source))
+        result['cuts'].append(dict(id=f'{n}-combat-appendix',startFrame=total,endFrame=total+600,frames=600,
+            appendix=True,kind='gameplay',role='requested-continuous-combat-example',label=extra['label'],
+            path=str(source),sha256=extra['sha256'],sourceStart=extra['start'],sourceEnd=extra['start']+10))
+        result['appendixFrames']=600
     save(HERE/f'edit-{n}-reference.json',result)
     print(n,dict(seconds=total/60,voiceFrames=lengths,pictureCuts=len(cuts),nativeFrames=[c['frames'] for c in timed]))
 if __name__=='__main__':

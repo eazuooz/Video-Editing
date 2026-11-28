@@ -9,15 +9,11 @@ def main():
     p=argparse.ArgumentParser();p.add_argument('--episodes',nargs='+',required=True);args=p.parse_args()
     src=Path('C:/Users/1/Videos/YamyamProduction/elden-ring-development-36/pc-review-v1/sources')
     for n in args.episodes:
-        key='34-r2' if n=='34' else n;spelling={}
-        if n=='04':spelling={'2':[
-            dict(wordIndex=1,recognized='닝의',caption='링의',reason='Independent complete first sentence of unchanged PCM.',evidence=independent(n,key,'context-04-2-opening-reference.json')),
-            dict(wordIndex=21,recognized='들을지',caption='들를지',reason='Independent complete last sentence of unchanged PCM.',evidence=independent(n,key,'context-04-2-ending-reference.json'))]}
-        if n=='21':spelling={'2':[dict(wordIndex=11,recognized='붓거나',caption='붙거나',reason='Independent full sentence of unchanged PCM.',evidence=independent(n,key,'context-21-2-ending-reference.json'))]}
+        key={'34':'34-r2','04':'04-r2','21':'21-r2'}.get(n,n);spelling={}
         w=Words(n,key,spelling);a=w.anchor;lock=read(w.lock)
         desc='독립 원리 모형 · 실제 게임 내부 구현이나 수치 아님'
         if n=='04':
-            source=WORK/'sources/elleh--ITj-omBrNU-3760-3970.mp4';pools=[(source,102,114),(source,117,126),(source,129,135)];order=[0,1,2]
+            source=WORK/'sources/elleh--ITj-omBrNU-3760-3970.mp4';pools=[(source,102,114),(source,117,129),(source,129,135)];order=[0,1,2]
             title='엘든 링 · 먼 성에서 가까운 입구까지'
             labels=['멀리 성이 보이는데 어디로 갈까?','같은 경로 · 이동하며 드러나는 단서','실제 교회로 다가가며 입구 발견','먼 성 → 중간 건물 → 가까운 입구','이동 중 발견한 정보가 다음 선택으로']
             first=[a(1,'먼 성',0),a(1,'단서가 적습니다',.20,'end'),a(1,'시연에서는',.25),a(1,'중간 건물이',.40),a(1,'가까워지면',.72),a(1,'입구가 보이게 해 봅시다',.94,'end'),a(1,'생깁니다',.99,'end'),dict(end=True,progress=1)]
@@ -27,8 +23,8 @@ def main():
             pools=[(src/'y7G02jp1h0I.mp4',238,256),(src/'-b1tasnLhCY.mp4',20,52)];order=[0,1,1]
             title='엘든 링 · 같은 적에게 다른 방법으로'
             labels=['다른 길 말고 다른 전술은?','같은 적 · 가까이 접근하는 전술','실제 멀기트 · 마법과 소환을 활용','같은 적과 배치 · 거리 두고 공격','어디로 갈지와 어떻게 싸울지의 선택']
-            first=[a(1,'같은 상대를',0),a(1,'가까이 접근하는 전술과',.35,'end'),a(1,'거리를 벌리는 전술을',.46),a(1,'비교해 봅시다',.58,'end'),a(1,'위치가 달라집니다',.90,'end'),a(1,'나타나는 거죠',.99,'end'),dict(end=True,progress=1)]
-            verify=[dict(localSeconds=.13,progress=0),a(3,'시연에서',.06),a(3,'배치는 그대로 두고',.24,'end'),a(3,'플레이어의 준비만',.50),a(3,'바꿉니다',.93,'end'),dict(end=True,progress=1)]
+            first=[a(1,'같은 상대를',0),a(1,'가까이 접근하는 전술과',.35,'end'),a(1,'벌리는',.46),a(1,'비교해 봅시다',.58,'end'),a(1,'위치가 달라집니다',.90,'end'),a(1,'나타나는 거죠',.99,'end'),dict(end=True,progress=1)]
+            verify=[dict(localSeconds=.13,progress=0),a(3,'시연에서',.06),a(3,'배치는 그대로 두고',.24,'end'),a(3,'준비만',.50),a(3,'바꿉니다',.93,'end'),dict(end=True,progress=1)]
             end=w.phrase(3,'비교가 아닙니다','end');nl=[['같은 적과 공간','가까이 이동해 공격 준비','접근에 필요한 위치 확인'],['동일한 적과 출발점','거리 두고 마법 준비','투사체가 거리를 건너감']];phases=[[0,1,4],[0,2,4]];pilots=[[0,2,4],[1,3,4]]
         elif n=='34':
             pools=[(src/'Iwvv9yi089Q-range.mp4',17,30),(src/'fliq56e0_f0.mp4',151,176)];order=[0,1,1]

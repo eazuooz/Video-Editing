@@ -12,10 +12,9 @@ def main():
         spelling={}
         if n=='13':spelling={'2':[dict(wordIndex=19,recognized='마쳤습니다.',caption='맞췄습니다.',reason='Independent complete unchanged sentence recognizes the intended verb.',evidence=independent(n,n,'context-13-2-7-reference.json'))]}
         if n=='19':spelling={'1':[dict(wordIndex=25,recognized='전에',caption='전의',reviewKind='possessive-orthography',reason='Written possessive ending; no phoneme or listening approval.',evidence=independent(n,n,'context-19-1-reference.json'))]}
-        if n=='22':spelling={'0':[dict(wordIndex=2,recognized='엘덴딩을',caption='엘든 링을',reason='Requires independent sentence recognition of the proper noun.',evidence=independent(n,n,'context-22-0-reference.json'))]}
         if n=='24':spelling={'3':[dict(wordIndex=13,recognized='뒤에',caption='뒤의',reviewKind='possessive-orthography',reason='Written possessive ending; no phoneme or listening approval.',evidence=independent(n,n,'context-24-3-9-reference.json'))]}
         if n=='32':spelling={'2':[dict(wordIndex=3,recognized='1',caption='일',reason='Exact numeric reading of patch version 1.07; retain the complete ASR word edge.'),dict(wordIndex=4,recognized='.07에서',caption='점 영칠에서',reason='Exact numeric reading of patch version 1.07; no interpolation within this ASR word.') ]}
-        w=Words(n,spelling=spelling);a=w.anchor;lock=read(w.lock)
+        w=Words(n,'22-r2' if n=='22' else n,spelling=spelling);a=w.anchor;lock=read(w.lock)
         desc='독립 원리 모형 · 실제 개발 도구나 내부 수치 아님'
         if n=='13':
             pools=[(WORK/'sources'/f'daynight-F0hsUIWkkeg-{v}'/'video.mp4',0,10) for v in (20,1800,2700)];order=[0,1,2]

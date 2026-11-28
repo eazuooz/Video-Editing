@@ -10,7 +10,8 @@ def main():
     p=argparse.ArgumentParser();p.add_argument('--episodes',nargs='+',required=True);p.add_argument('--capture',type=Path,required=True);p.add_argument('--execute',action='store_true');a=p.parse_args()
     assert len(a.episodes)==len(set(a.episodes)) and set(a.episodes)<={f'{n:02}' for n in range(1,37)}
     edits=[HERE/f'edit-{n}-reference.json' for n in a.episodes]
-    sources=edits+[a.capture,HERE/'render_reference.py',HERE/'render.py',HERE/'voice_qa.py',HERE/'resources.py',Path(__file__)]
+    launchers={n:HERE/('render_reference_audio.py' if n in ('27','28') else 'render_reference_detail.py' if n=='30' else 'render_reference_ray.py' if n=='33' else 'render_reference.py') for n in a.episodes}
+    sources=edits+[a.capture,HERE/'render_reference.py',HERE/'render.py',HERE/'voice_qa.py',HERE/'resources.py',Path(__file__)]+list(set(launchers.values()))
     pins={str(f):sha(f) for f in sources};fp=hashlib.sha256(json.dumps(pins,sort_keys=True).encode()).hexdigest();dest=WORK/'render-queue'/fp[:12]
     print(json.dumps(dict(episodes=a.episodes,fingerprint=fp,output=str(dest))),flush=True)
     if not a.execute:return
@@ -18,7 +19,7 @@ def main():
     try:
         for n,edit in zip(a.episodes,edits):
             for f,h in pins.items():assert sha(Path(f))==h
-            base=[sys.executable,'-u','-X','utf8',str(HERE/'render_reference.py'),'--edit',str(edit),'--capture',str(a.capture)]
+            base=[sys.executable,'-u','-X','utf8',str(launchers[n]),'--edit',str(edit),'--capture',str(a.capture)]
             ready=subprocess.run(base,cwd=HERE.parents[3],capture_output=True,text=True,encoding='utf8',check=True)
             info=json.loads(ready.stdout.splitlines()[0]);output=Path(info['output'])
             commands=[('render',base+['--execute']),('mix-asr',[sys.executable,'-u','-X','utf8',str(HERE/'voice_qa.py'),'--episode',n,'--lock',read(edit)['lock'],'--mix',str(output/'captioned.mp4'),'--execute'])]
