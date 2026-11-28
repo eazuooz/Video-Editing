@@ -25,13 +25,13 @@ namespace Yamyam.EldenRingLibraryLessons
                 case 11: return CausalNavigation();
                 case 12: return CausalPlaytest();
                 case 13: return CausalAtmosphere();
-                case 14: return ObservedTelegraph14();
+                case 14: return CausalTelegraphReference();
                 case 15: return CausalFlowers();
                 case 16: return CausalLandmark();
-                case 17: return ObservedDungeon17();
-                case 18: return CausalHistory();
+                case 17: return CausalFieldToDungeonReference();
+                case 18: return CausalHistoryTraceReference();
                 case 19: return ObservedBoss19();
-                case 20: return ObservedTraversal20();
+                case 20: return CausalTraversalReference();
                 case 21: return ObservedTactics21();
                 case 22: return ObservedDiscovery22();
                 case 23: return CausalHandoff(false);
@@ -304,11 +304,18 @@ namespace Yamyam.EldenRingLibraryLessons
             return t=>
             {
                 var p=At(t);player.position=p;
-                var behind=At(Mathf.Max(0,t-.12f));
-                if((p-behind).sqrMagnitude<.05f)behind=p+V(0,0,-1.6f);
-                var look=At(Mathf.Min(.96f,t+.10f))+V(0,.85f,0);
-                look=Vector3.Lerp(look,V(7.7f,-.25f,1),Range(t,.85f,.99f));
-                var cameraPoint=behind+V(0,1.8f,0);
+                // A fixed following distance keeps the complete actor and the route visible.
+                // The previous time-offset camera collapsed against the actor at a stop.
+                float turn=Mathf.SmoothStep(0,1,Range(t,.49f,.65f));
+                var forward=Vector3.Slerp(Vector3.forward,Vector3.right,turn);
+                // Follow the corridor centreline instead of swinging through its inner wall.
+                var cameraPoint=p.x<=0 ? p+V(0,2.6f,-2.8f) :
+                    V(Mathf.Max(0,p.x-2.2f),p.y+2.6f,1-Mathf.Max(0,2.2f-p.x));
+                var look=p+forward*1.2f+V(0,.85f,0);
+                // Only reveal the landing after the actor has reached the high terrace.
+                float reveal=Mathf.SmoothStep(0,1,Range(t,.85f,.99f));
+                cameraPoint=Vector3.Lerp(cameraPoint,V(8.5f,7,-4.8f),reveal);
+                look=Vector3.Lerp(look,V(6.5f,.8f,1),reveal);
                 view.orthographic=false;view.fieldOfView=62;
                 view.transform.SetPositionAndRotation(cameraPoint,Quaternion.LookRotation(look-cameraPoint));
             };

@@ -4,6 +4,7 @@ from pathlib import Path
 from PIL import Image,ImageDraw
 import psutil
 import render as legacy
+import float_narration
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parent))
 from make_approved_voice_v2 import read,save,sha,pcm
@@ -55,7 +56,7 @@ def run(plan_path,capture_path,execute):
         assert plan['voiceFrames'][i]/60>=receipt['samples']/receipt['sampleRate']+.13
         takes.append(dict(path=path,proof=qp,review=q,**receipt))
     inputs=[Path(__file__),Path(legacy.__file__),plan_path,capture_path,film.FORMAT,music.PLAN_FILE,
-      Path(film.__file__),Path(voice.__file__),Path(music.__file__)]
+      Path(film.__file__),Path(voice.__file__),Path(music.__file__),Path(float_narration.__file__)]
     identity={str(p):sha(p) for p in inputs};fp=hashlib.sha256(json.dumps(identity,sort_keys=True).encode()).hexdigest()
     output=legacy.WORK/'render-reference'/number/fp[:12];proof=output/'render-proof.json'
     print(json.dumps(dict(episode=number,fingerprint=fp,output=str(output),pictureCuts=len(plan['cuts'])),ensure_ascii=False),flush=True)
@@ -78,10 +79,10 @@ def run(plan_path,capture_path,execute):
             else:source=Path(c['path']);offset=c['sourceStart'];phase=dict(seconds=[0],labels=[c['label']])
             row=legacy.compose_cut(BeatPainter(painter,None if i==0 else plan['compactBodyTitle']),i,c['frames'],source,offset,phase,output,is_native)
             row['storyBeat']=c;rows.append(row);print(f'{number} reference beat {i+1}/{len(plan["cuts"])} complete',flush=True)
-        narration=voice.narration_audio(takes,plan['voiceFrames'],output)
+        narration=float_narration.narration_audio(takes,plan['voiceFrames'],output)
         if plan['appendixFrames']:
             extended=output/'narration-appendix.wav'
-            edit.ffmpeg('-i',narration,'-af','apad','-t',frames/60,'-ar',48000,'-ac',1,extended);narration=extended
+            edit.ffmpeg('-i',narration,'-af','apad','-t',frames/60,'-ar',48000,'-ac',1,'-c:a','pcm_f32le',extended);narration=extended
         track=read(music.PLAN_FILE)['music'][1]
         sound,mix=music.mixed_sound(number,track,[r['frames'] for r in rows],output,voice=narration)
         listing=output/'visual.ffconcat';listing.write_text(''.join(f"file '{Path(r['path']).as_posix()}'\n" for r in rows),'utf8')

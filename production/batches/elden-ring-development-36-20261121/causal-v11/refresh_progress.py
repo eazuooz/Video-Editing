@@ -11,7 +11,7 @@ CURRENT={'01':'01-r2','03':'03-r2','08':'08-r2','09':'09-r2','12':'12-r3'}
 def pin(p):return dict(path=str(p),sha256=sha(p))
 
 def main():
-    state=read(HERE/'checkpoint.json');voice={};locked={};render={};unique=set()
+    state=read(HERE/'checkpoint.json');voice={};locked={};render={};unique=set();native={}
     for p in sorted((HERE/'locked').glob('*.json')):
         n=read(p)['id']
         if p.stem!=CURRENT.get(n,n):continue
@@ -28,7 +28,7 @@ def main():
     for p in (WORK/'voice').glob('*/*/voice-generation-v2.json'):
         for t in read(p)['takes'].values():
             assert sha(p.parent/'approved-voice'/t['file'])==t['sha256'];unique.add(t['sha256'])
-    for p in sorted((WORK/'render').glob('*/*/render-proof.json'))+sorted((WORK/'render-reference').glob('*/*/render-proof.json')):
+    for p in sorted((WORK/'render').glob('*/*/render-proof.json'))+sorted((WORK/'render-reference').glob('*/*/render-proof.json'))+sorted((WORK/'render-audio-r2').glob('*/*/render-proof.json')):
         q=read(p);n=q['episode']
         if n not in locked or q['voiceLockSha256']!=locked[n]['sha256']:continue
         for flavor in ['clean','captioned']:assert sha(p.parent/q[flavor]['path'])==q[flavor]['sha256']
@@ -38,6 +38,13 @@ def main():
             data=read(mixed);assert data['sha256']==q['captioned']['sha256']
             item['mixedAsr']=dict(**pin(mixed),similarity=data['similarity'],differences=data['differences'])
         render[n]=item
+    for p in sorted(WORK.glob('*/capture-complete.json'),key=lambda x:x.stat().st_mtime):
+        proof=read(p)
+        if not proof.get('finalTimedCapture'):continue
+        for cut in proof['captures']:
+            assert sha(Path(cut['receipt']))==cut['sha256']
+            assert sha(Path(cut['video']))==cut['videoSha256']
+            native[cut['id']]=dict(**cut,proof=pin(p),currentEditCompatibility='checked separately at render entry')
     adoption=HERE/'reference-adoption-20261128.json'
     adopted=adoption.exists()
     current_takes=sum(r['takeCount'] for r in voice.values())
@@ -45,10 +52,10 @@ def main():
     state.update(state=('reference-structure-adopted; beat-timeline-recut-and-remaining-production' if adopted else 'revised-renders-internal-qa; remaining-source-lock-and-production'),
       newVoiceTakes=len(unique),currentVoiceTakes=current_takes,voiceLockedEpisodes=sorted(locked),
       lockedSourceRecords=locked,currentVoiceArtifacts=voice,currentRenderArtifacts=render,
-      renderedEpisodesPendingQa=sorted(render),newUnityCuts=len(render)*2,
+      renderedEpisodesPendingQa=sorted(render),newUnityCuts=len(native),nativeTimedCutArtifacts=native,
       newCompletedEpisodes=[],finalReviewDelivered=False,
       remainingAudioReview='Whole mix recognitions recorded per exact file. Local source/stem/mix levels and contextual review remain separate. No human listening claim.',
-      nextActions=['Finish changed09/10 timed native pilots and full capture.','Resolve03 last-sentence recognition using one independent complete context.',
+      nextActions=['Finish current14/17/18 native capture and reference renders.','Preserve completed03/07 independent context evidence and review09 context ambiguity.',
         'Continue approved source-locked narration, matched native capture and full render for the exact36.',
         'Complete audio/visual checks and assemble one PC review; preserve v10 and platform state.'])
     if adopted:
@@ -62,7 +69,7 @@ def main():
     worklist=REPO/'shared/publishing/video-worklist.json';data=read(worklist)
     scoped=data['eldenRingDevelopment36_20261121']['causalRevisionV11']
     scoped.update(state=state['state'],renderedEpisodesPendingQa=sorted(render),currentVoiceTakes=current_takes,
-      nativeTimedCuts=len(render)*2,voiceLockedEpisodes=sorted(locked),newCompletedEpisodes=[],newCompleteEpisodes=[],finalReviewDelivered=False)
+      nativeTimedCuts=len(native),voiceLockedEpisodes=sorted(locked),newCompletedEpisodes=[],newCompleteEpisodes=[],finalReviewDelivered=False)
     if adopted:
         scoped.update(latestEditorialProfile=state['latestEditorialProfile'],referenceAdoption=pin(adoption))
     save(worklist,data)
