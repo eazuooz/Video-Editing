@@ -632,3 +632,7 @@ A03–A18만 선택. v6 전체 음성·본문·10초 정리 보존. 업로드된
 <!-- ELDEN-AUDIO-FOLLOWUP-20261130-START -->
 - 2026-11-30 Elden Ring v11 audio follow-up: all 35 current review entries received an additional read-only pre/post-mastering transfer audit. Seven limiter-transfer candidates are marked with seek controls in the same PC review. This is not an audible-fault finding or a listening pass. Direct audio input is unsupported in this session; actual listening and the requested perceptual correction remain incomplete. Media, voice identities, previous listening holds and human approvals are unchanged. Evidence: `production/batches/elden-ring-development-36-20261121/causal-v11/audio-followup-20261130/status.json`.
 <!-- ELDEN-AUDIO-FOLLOWUP-20261130-END -->
+
+<!-- ELDEN-YOUTUBE-PREFLIGHT-20261130-START -->
+- 2026-11-30: The user authorized upload and scheduling of the 35 current Elden Ring v11 Shorts. The Studio Shorts list showed its last existing reservation on December 5. All 35 approved-version captioned masters and 245 associated review pins matched. Every master uses third-party Elden Ring gameplay; episode 06 also includes an official Nintendo making-of extract documented for local PC review. Public reuse for the exact cuts is unverified. YouTube uploads and reservations both remain at zero. See the [preflight and proposed dates](../production/batches/elden-ring-development-36-20261121/causal-v11/youtube-preflight-20261130.json).
+<!-- ELDEN-YOUTUBE-PREFLIGHT-20261130-END -->
