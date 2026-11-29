@@ -35,13 +35,30 @@ namespace Yamyam.EldenRingLibraryLessons
 
         Action<float> ReviewDiscovery22()
         {
-            var prior=CausalDiscoveryReference();
-            // Match the spoken yellow-left / blue-right comparison.
-            foreach(var actor in walkthroughActors){
-                Color color=actor.Root.name=="Left first explorer"?Gold:Aqua;
-                foreach(var renderer in actor.Root.GetComponentsInChildren<Renderer>()) renderer.sharedMaterial=Paint(color);
+            Floor("Same world opposite discovery orders",0,1,11,8,0,FieldGrass11);
+            var left=V(-3,.025f,1);var right=V(3,.025f,1);
+            GroundGate("Left ruins",left+V(0,0,1.2f),1.8f,2.1f,WallStone11);
+            Stone11("tower",right+V(0,0,1.2f),V(1.3f,2.3f,1.3f));
+            var a=Pawn("Yellow visits left first",V(-.3f,.025f,-2),Gold);
+            var b=Pawn("Blue visits right first",V(.3f,.025f,-2),Aqua);
+            Route(Gold,V(-.3f,.06f,-2),left+V(0,.04f,-.3f),right+V(0,.04f,-.3f));
+            Route(Aqua,V(.3f,.06f,-2),right+V(0,.04f,.3f),left+V(0,.04f,.3f));
+            // Two ordered rows encode location, while route/actor colors encode the player.
+            var memories=new Transform[4];
+            for(int i=0;i<4;i++){
+                bool ruins=i==0||i==3;float x=-1.7f+(i%2)*1.2f,z=-3.0f-(i/2)*.55f;
+                memories[i]=Block(ruins?"Discovered ruins":"Discovered tower",V(x,.17f,z),ruins?V(.42f,.18f,.28f):V(.20f,.48f,.20f),Paper);
             }
-            return t=>prior(Second?t:Mathf.Min(.43f,t*.55f));
+            FrameCamera(V(4.4f,7,-10),V(0,.6f,0),4.3f);
+            return t=>{
+                float u=Second?Mathf.Lerp(.42f,1,Range(t,.06f,.91f)):Mathf.Lerp(0,.42f,Range(t,.06f,.78f));
+                a.position=TwoLegRoute20(V(-.3f,.025f,-2),left+V(0,0,-.3f),right+V(0,0,-.3f),u,.42f);
+                b.position=TwoLegRoute20(V(.3f,.025f,-2),right+V(0,0,.3f),left+V(0,0,.3f),u,.42f);
+                for(int i=0;i<4;i++){
+                    memories[i].gameObject.SetActive(u>=(i%2==0?.419f:.95f));
+                    Tint(memories[i],i<2?Gold:Aqua);
+                }
+            };
         }
 
         Action<float> ReviewCommunication23()
@@ -103,7 +120,8 @@ namespace Yamyam.EldenRingLibraryLessons
                 point.position=reconstructed+V(0,.07f,0);
                 screen.position=Vector3.Lerp(camera.position,target,.30f);screen.rotation=camera.rotation;
                 Segment(ray,camera.position,reconstructed,.045f);
-                float shift=Second?Range(t,.72f,.87f)*1.65f:0;volume.position=V(.6f+shift,0,.4f);
+                // Camera changes, but the decal stays fixed as the narration demonstrates.
+                volume.position=V(.6f,0,.4f);
                 bool showVolume=Second||t>.60f;
                 volume.gameObject.SetActive(showVolume);
                 for(int j=0;j<7;j++)for(int i=0;i<7;i++){
