@@ -11,7 +11,7 @@ TARGET=Path('C:/Users/1/Videos/YamyamProduction/elden-ring-development-36/pc-rev
 
 def selected_credits(n,lock,proof,assets,baseline):
     credit,footage,used=credits(lock,proof,assets,baseline)
-    adopted={'19':['y7G02jp1h0I','xGMXMs1rVns'],'22':['xGMXMs1rVns','-b1tasnLhCY'],
+    adopted={'19':['y7G02jp1h0I','xGMXMs1rVns'],'22':['xGMXMs1rVns'],
         '23':['uS9SiEYW6gE'],'25':['y7G02jp1h0I','fliq56e0_f0'],'29':['DIUUba7wRwk'],
         '32':['gQ9oo9jrOlo','y7G02jp1h0I'],'34':['Iwvv9yi089Q','fliq56e0_f0'],
         '35':['xGMXMs1rVns'],'36':['hhdLS_wJNt8']}[n]
@@ -87,7 +87,7 @@ def collect(available_only=False):
             if n=='15':resolution+=' 꽃의 범위는 자료가 뒷받침하는 청해안으로 명시했습니다.'
             if n=='28':resolution+=' 자료상 전문 가수가 아닌 금관 연주자들이므로 노래를 못한다고 단정하지 않았습니다.'
         else:
-            editPath=HERE/f'edit-{n}-reference.json';edit=read(editPath);lock=read(edit['lock']);mix=read(out/f'voice-qa-mix/{n}.json');levels=read(out/'local-audio-review-v2.json')
+            editPath=Path(selection.get('edits',{}).get(n,HERE/f'edit-{n}-reference.json'));edit=read(editPath);lock=read(edit['lock']);mix=read(out/f'voice-qa-mix/{n}.json');levels=read(out/'local-audio-review-v2.json')
             assert mix['sha256']==proof['captioned']['sha256'] and proof['voiceLockSha256']==sha(edit['lock'])
             assert levels['sourceStemGainPreserved'] and levels['unresolvedJoinCount']==0 and levels['encodedMixPeakDbfs']<-1
             assert proof['actualGameplayBodyFrames']==proof['nativeUnityFrames']
