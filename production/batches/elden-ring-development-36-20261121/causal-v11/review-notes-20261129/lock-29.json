@@ -1,0 +1,89 @@
+{
+  "id": "29",
+  "version": "causal-v11-saved-notes-20261129",
+  "title": "엘든 링 같은 바닥 자국은 화면이 돌아도 어떻게 붙어 있을까?",
+  "scriptLockedForVoice": true,
+  "narrationKo": [
+    "카메라를 돌려도 눈 위의 붉은 자국은 같은 곳에 남아 있습니다. 화면에 그림을 붙인 것처럼 보이는데, 왜 바닥에서 미끄러지지 않을까요?",
+    "스크린 스페이스 데칼의 한 방법을 보죠. 화면의 한 점이 어느 바닥을 보고 있는지 먼저 찾아야 합니다. 그 점에 저장된 깊이 정보를 읽으면, 카메라에서 표면까지의 위치를 되짚을 수 있습니다. 그림을 붙일 실제 공간의 점을 찾는 겁니다.",
+    "깊이만으로는 자국의 모양이 나오지 않습니다. 찾아낸 점이 자국을 찍을 상자 안에 있는지도 검사합니다. 안쪽이면 그 위치에 맞는 그림 색을 읽고, 바깥이면 건너뜁니다. 화면 전체가 아닌 원하는 표면에만 무늬가 나타나죠.",
+    "시연에서 카메라를 옮겨 보세요. 화면의 점은 달라져도 다시 찾은 바닥 위치에는 같은 무늬가 남습니다. 화면 위치에서 시작해 깊이로 공간을 찾는 것이 핵심입니다. 엘든 링의 자국을 관찰하며 이해한 일반 원리이지, 이 장면의 내부 구현을 확인했다는 뜻은 아닙니다."
+  ],
+  "narrationEn": [
+    "The red marks stay on the same snowy ground as the camera turns. If this looks like a picture on a screen, why does it not slide?",
+    "Consider one screen-space decal method. First find the surface seen by a screen pixel. Read its stored depth and reconstruct that point in space using the camera. This identifies a surface location for the mark.",
+    "Depth alone does not give the mark its shape. Test whether the reconstructed point lies inside the decal box. Inside, sample the image at the corresponding location; outside, skip it. Only the selected surface receives the pattern.",
+    "Move the demonstration camera. Screen coordinates change, yet the reconstructed ground location keeps the same mark. The key is finding space from screen coordinates and depth. This is a general method illustrated alongside Elden Ring, not proof of the clip’s internal shader."
+  ],
+  "claimEvidence": [
+    {
+      "url": "https://docs.unity3d.com/Packages/com.unity.render-pipelines.universal@14.0/manual/writing-shaders-urp-reconstruct-world-position.html",
+      "fact": "Screen UV, scene depth and inverse view-projection reconstruct a visible world-space point.",
+      "limit": "Demonstration teaches this general rendering method, not a verified proprietary Elden Ring shader."
+    }
+  ],
+  "footageEvidence": {
+    "retainedRights": "Sedgehun DIUUba7wRwk, Creative Commons Attribution. Native1920×1080/60 original recording, video only.",
+    "sampleReview": "Sequential PTS samples20–42 show persistent ground marks while actor/camera turns. Record source motion without replay; actual source is Ordina Black Knife Assassin combat. This does not prove Elden Ring uses a particular decal shader.",
+    "sources": [
+      "D:\\YamyamProduction\\elden-ring-development-36-causal-v11\\sources\\snow-assassin\\joined.ts",
+      "D:\\YamyamProduction\\elden-ring-development-36-causal-v11\\sources\\snow-assassin\\pts-marks.json",
+      "D:\\YamyamProduction\\elden-ring-development-36-causal-v11\\sources\\snow-assassin\\download-proof.json"
+    ],
+    "audioSources": [],
+    "audioUse": "video only",
+    "continuousPlaybackReviewed": false,
+    "actualHumanListening": false
+  },
+  "demonstration": {
+    "nativeProject": "unity/VideoEditing",
+    "classification": "independent explanatory model",
+    "sceneActions": [
+      "Physical camera, small screen pixel, ray and ground point; reveal sampled depth segment, reconstruct point, then outline decal volume and surface intersection.",
+      "Use camera orbit with actual mathematical ray/plane reconstruction in the teaching model; move decal box as a controlled input, show inside sample colored and outside discarded. Explicitly distinguish CPU ray teaching aid from GPU depth sampling."
+    ],
+    "finalVoiceTimedCapture": false
+  },
+  "inputs": [
+    {
+      "path": "D:\\YamyamProduction\\elden-ring-development-36-causal-v11\\sources\\snow-assassin\\joined.ts",
+      "sha256": "bc14a4e8f9b061b0d2bd68086560ad46a66e135c61d5370e432a6064ada15f0f"
+    },
+    {
+      "path": "D:\\YamyamProduction\\elden-ring-development-36-causal-v11\\sources\\snow-assassin\\pts-marks.json",
+      "sha256": "d9a164088a1c0a8a6bcfea84743ba748f81bf92ec45b9e0184ff0393fb9361f9"
+    },
+    {
+      "path": "D:\\YamyamProduction\\elden-ring-development-36-causal-v11\\sources\\snow-assassin\\download-proof.json",
+      "sha256": "ec7ea0d7672c19f8a27ad6c5f2d416173648295e18054399e80b7ced4bce3050"
+    },
+    {
+      "path": "D:\\Github\\VideoEditing\\projects\\shorts-mario-one-action\\production\\local\\tts-execution.json",
+      "sha256": "534c7492cf5e6373eaff83002325d5b3474058582137f2573cc747d120877ce8"
+    },
+    {
+      "path": "D:\\Github\\VideoEditing\\production\\batches\\elden-ring-development-36-20261121\\causal-v11\\reference-adoption-20261128.json",
+      "sha256": "922e57a308ca08759e03144c490c3ef11e18a5a09021f7de6d1932fd7ac24626"
+    },
+    {
+      "path": "D:\\Github\\VideoEditing\\production\\batches\\elden-ring-development-36-20261121\\causal-v11\\review-notes-20261129\\user-notes.json",
+      "sha256": "14b584da82b25ce2d3fe44fd43d4ab627c11b480200172353367099da07a2b75"
+    },
+    {
+      "path": "D:\\Github\\VideoEditing\\production\\batches\\elden-ring-development-36-20261121\\causal-v11\\review-notes-20261129\\source-review.json",
+      "sha256": "f3eeef7c15fb929e94b9478cfa3aa3eacad9e9b8ef1719659828328b3de4734d"
+    },
+    {
+      "path": "D:\\Github\\VideoEditing\\production\\batches\\elden-ring-development-36-20261121\\causal-v11\\review-notes-20261129\\scene-and-script-plan.json",
+      "sha256": "7b630bb120cc93b542a53ef64878e50b6501f143fe1380a84f04bac0c918cf3b"
+    },
+    {
+      "path": "D:\\Github\\VideoEditing\\production\\batches\\elden-ring-development-36-20261121\\causal-v11\\locked\\29.json",
+      "sha256": "578489bd2240f40c731a142f444a3e33efca860e976b178b0ec4cc6262ca12d2"
+    }
+  ],
+  "humanReview": "pending",
+  "finalRenderComplete": false,
+  "originalVoicePreserved": true,
+  "reuseUnchangedVoice": []
+}
