@@ -50,7 +50,11 @@ if(!preflight){
    if(f.bytes)assert.strictEqual(fs.statSync(p).size,f.bytes);
    assert.strictEqual(crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex'),f.sha256);hashes++;
   }
-  if(req.titleOnly.concat(req.contentRevision).includes(e.id)){assert(e.savedFeedback.note===req.requests[e.id].note);assert(e.savedFeedback.newVersionApproved===false);assert(e.files.captioned.path.includes('/revisions/'));}
+  if(req.titleOnly.concat(req.contentRevision).includes(e.id)){
+   assert(e.savedFeedback.note===req.requests[e.id].note);assert(e.savedFeedback.newVersionApproved===false);
+   if(e.revisionPending){assert(data.pendingRevisions.includes(e.id));assert(e.savedFeedback.resolution.includes('수정 전 버전'));}
+   else assert(e.files.captioned.path.includes('/revisions/'));
+  }
  }
 }
 const out={preflight,episodes:35,hashesChecked:hashes,selectionAndNavigation:true,removed31Skipped:true,notesPersistAndExport:true,oldApprovalNotTransferred:true,feedbackVisible:true,priorSixMetadataRetained:true,actualBrowserPlaybackVerified:false,humanReviewStateChanged:false};

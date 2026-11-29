@@ -87,6 +87,9 @@ namespace Yamyam.EldenRingLibraryLessons
         Action<float> ReviewDecal29()
         {
             Floor("Decal receiving ground",0,0,11,8,0,Paper);
+            // A fixed library rock gives the viewer a real world-space landmark:
+            // both it and the ground mark stay put while the illustrative camera moves.
+            Stone11("rock",V(3.5f,0,1.9f),V(1.25f,1.1f,1.3f));
             FrameCamera(V(6.5f,7.5f,-10),V(-.4f,.6f,0),4.9f);
             for(int i=-5;i<=5;i++)Bar("Ground grid X "+i,V(i,.012f,-3.5f),V(i,.012f,3.5f),.014f,Slate);
             for(int i=-3;i<=3;i++)Bar("Ground grid Z "+i,V(-5,.012f,i),V(5,.012f,i),.014f,Slate);
