@@ -628,3 +628,7 @@ A03–A18만 선택. v6 전체 음성·본문·10초 정리 보존. 업로드된
 <!-- ELDEN-SAVED-NOTES-20261129-START -->
 - 엘든 링 저장 검수 메모 13건 반영 완료: 제목15·18·28 수정, 내용19·22·23·25·29·32·34·35·36 새 음성 검수·Unity 본 촬영18구간(14003프레임)·최종 렌더 완료,31은 목록에서만 제외하고 원본 보존. 원래 목소리와 본문 게임/Unity50:50을 유지했다. 같은 PC 검수표에35편을 연결했고9편 수정본을 교체했다. 연결 파일601개 해시·순서 이동·메모 저장/내보내기를 검증했다. 잔여 자동인식 모호성과 음량 후보는 사람 청취용으로 표시하며 전체 재생·사람 승인·게시와 구분한다. [수집 기록](../production/batches/elden-ring-development-36-20261121/causal-v11/review-notes-20261129/collection.json).
 <!-- ELDEN-SAVED-NOTES-20261129-END -->
+
+<!-- ELDEN-AUDIO-FOLLOWUP-20261130-START -->
+- 2026-11-30 Elden Ring v11 audio follow-up: all 35 current review entries received an additional read-only pre/post-mastering transfer audit. Seven limiter-transfer candidates are marked with seek controls in the same PC review. This is not an audible-fault finding or a listening pass. Direct audio input is unsupported in this session; actual listening and the requested perceptual correction remain incomplete. Media, voice identities, previous listening holds and human approvals are unchanged. Evidence: `production/batches/elden-ring-development-36-20261121/causal-v11/audio-followup-20261130/status.json`.
+<!-- ELDEN-AUDIO-FOLLOWUP-20261130-END -->
