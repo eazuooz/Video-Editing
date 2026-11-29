@@ -8,6 +8,17 @@ sys.path.insert(0,str(HERE.parent))
 from collect_pc_review_v11 import read,save,sha,pin,media_summary,credits
 WORK=Path('D:/YamyamProduction/elden-ring-development-36-causal-v11')
 TARGET=Path('C:/Users/1/Videos/YamyamProduction/elden-ring-development-36/pc-review-v11')
+EN_TITLES={
+    '19':'ELDEN RING | Why a powerful enemy appears at the start',
+    '22':'ELDEN RING | Why exploration feels so free',
+    '23':'ELDEN RING | How developers communicated across the company',
+    '25':'ELDEN RING | Why keeping a team also preserves its experience',
+    '29':'ELDEN RING | How screen-space decals stay attached as the camera moves',
+    '32':'ELDEN RING | Why PvP damage balancing is separate',
+    '34':'ELDEN RING | Why early Scadutree Blessing levels became stronger',
+    '35':'ELDEN RING | Why the same enemy can choose a different attack',
+    '36':'ELDEN RING | Why your friend is invisible at the same location',
+}
 
 def selected_credits(n,lock,proof,assets,baseline):
     credit,footage,used=credits(lock,proof,assets,baseline)
@@ -109,7 +120,8 @@ def collect(available_only=False):
                 beats=[dict(start=c['startFrame']/60,end=c['endFrame']/60,label=c['label'],kind=c['kind'],role=c['role']) for c in edit['cuts']],
                 gameSeconds=proof['actualGameplayBodyFrames']/60,unitySeconds=proof['nativeUnityFrames']/60,appendixSeconds=0,music=proof['music'])
             credit,footage,used=selected_credits(n,lock,proof,assets,baseline);e['footage']=footage;e['assets']=used
-            meta.update(titleKo=e['title'],titleEn='ELDEN RING | '+lock['narrationEn'][0],
+            assert len(EN_TITLES[n])<=100
+            meta.update(titleKo=e['title'],titleEn=EN_TITLES[n],
                 descriptionKo=e['title']+'\n\n'+'\n\n'.join(lock['narrationKo'])+'\n\n출처·제작 크레딧\n'+credit,
                 descriptionEn='\n\n'.join(lock['narrationEn'])+'\n\nSources and production credits\n'+credit)
             resolution=selection['resolutions'][n]
