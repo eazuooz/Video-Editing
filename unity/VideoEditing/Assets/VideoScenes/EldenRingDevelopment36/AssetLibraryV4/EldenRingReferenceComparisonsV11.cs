@@ -429,6 +429,13 @@ namespace Yamyam.EldenRingLibraryLessons
             var sameRight=FaceNormalArrowV8(right,false,Aqua,-.012f);
             var changedRight=FaceNormalArrowV8(right,true,Gold,-.012f);
             string[] names={"Color texture sample","Scar placement mask sample","Tangent-space normal sample"};
+            // The default table crosses the texture cards at y=-.07 and hides their lower half.
+            // This face comparison needs an unobstructed display, not a floor under the heads.
+            stage.Find("Model table").gameObject.SetActive(false);
+            foreach(string name in names) {
+                stage.Find(name).localPosition+=V(0,.12f,0);
+                stage.Find(name+" frame").localPosition+=V(0,.12f,0);
+            }
             return t=>{
                 original(0);foreach(var item in oldArrows)item.SetActive(false);
                 float strength=Second?Range(t,.22f,.30f):0;
