@@ -21,6 +21,15 @@ EN_TITLES={
 }
 
 def selected_credits(n,lock,proof,assets,baseline):
+    # The selected Stormveil edit supersedes the lock's retained gameplay pool.
+    # Bind its exact provenance for credit extraction without changing the voice lock.
+    if n=='23':
+        provenance=WORK/'sources/stormveil-provenance.json'
+        assert sha(provenance)=='ff158be075bde430d23a11b042390052d680e1e63cb9efa8abae0cae3b8c5f25'
+        source=read(provenance)
+        assert {c['sourceSha256'] for c in proof['cuts'] if not c['nativeUnity']}=={source['sha256']}
+        lock=deepcopy(lock)
+        lock['inputs'].append(pin(provenance))
     credit,footage,used=credits(lock,proof,assets,baseline)
     adopted={'19':['y7G02jp1h0I','xGMXMs1rVns'],'22':['xGMXMs1rVns'],
         '23':['uS9SiEYW6gE'],'25':['y7G02jp1h0I','fliq56e0_f0'],'29':['DIUUba7wRwk'],
