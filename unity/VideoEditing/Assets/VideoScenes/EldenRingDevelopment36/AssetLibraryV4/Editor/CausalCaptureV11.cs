@@ -26,7 +26,7 @@ namespace Yamyam.EldenRingLibraryLessons
 
         [Serializable] sealed class Job
         {
-            public string output, ffmpeg, fingerprint, project;
+            public string output, ffmpeg, fingerprint, project, sceneRevision;
             public PrincipleDemo.LibraryBinding[] assets;
             public bool pilot, walkthroughV8, requireSoftwareAdapter, verifiedRig, observedV10, observedPickup;
             public Cut[] cuts;
@@ -82,6 +82,12 @@ namespace Yamyam.EldenRingLibraryLessons
 
         static string Scenes(Job job)
         {
+            if (!string.IsNullOrEmpty(job.sceneRevision))
+            {
+                if (job.sceneRevision != "saved-review-20261129")
+                    throw new InvalidDataException("Unexpected scene revision.");
+                return SceneFolder + "/" + job.sceneRevision + "/" + job.fingerprint.Substring(0,12);
+            }
             if (job.observedV10 && job.observedPickup) return SceneFolder + "V10Pickups";
             if (job.observedV10) return SceneFolder + "V10";
             if (job.verifiedRig) return SceneFolder + "V8Rig";

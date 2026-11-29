@@ -30,24 +30,24 @@ namespace Yamyam.EldenRingLibraryLessons
                 case 16: return CausalLandmark();
                 case 17: return CausalFieldToDungeonReference();
                 case 18: return CausalHistoryTraceReference();
-                case 19: return CausalEncounterReference();
+                case 19: return ReviewDetour19();
                 case 20: return CausalTraversalReference();
                 case 21: return CausalTacticsReference();
-                case 22: return CausalDiscoveryReference();
-                case 23: return CausalHandoff(false);
+                case 22: return ReviewDiscovery22();
+                case 23: return ReviewCommunication23();
                 case 24: return CausalDetour();
-                case 25: return CausalExperience();
+                case 25: return ReviewExperience25();
                 case 26: return CausalWeight();
                 case 27: return CausalAcousticsReference();
                 case 28: return CausalFestivalRecordingReference();
-                case 29: return CausalSurfaceMarkReference();
+                case 29: return ReviewDecal29();
                 case 30: return ObservedFramePacing();
                 case 31: return ObservedComparison();
                 case 32: return CausalBalanceReference();
                 case 33: return CausalLightVisibilityReference();
-                case 34: return CausalBlessingCurve();
-                case 35: return CausalRetryReference();
-                case 36: return CausalCooperation();
+                case 34: return ReviewBlessing34();
+                case 35: return ReviewAttackChoice35();
+                case 36: return ReviewSeparateWorlds36();
                 default: throw new InvalidOperationException("Causal scene not yet authored: " + episode);
             }
         }

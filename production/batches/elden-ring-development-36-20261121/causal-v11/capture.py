@@ -27,8 +27,10 @@ def inputs():
     return dict(sources=sources, assetPlanSha256=sha(library.ASSET_PLAN),
                 planSha256=sha(HERE / 'plan.json'), launcherSha256=sha(Path(__file__)))
 
-def run(execute, selected, timing_path=None, full=False):
+def run(execute, selected, timing_path=None, full=False, scene_revision=None):
     assert selected and all(i in READY for i in selected)
+    if scene_revision:
+        assert scene_revision == 'saved-review-20261129'
     cuts = [dict(id=f'{i:02}-{shot}', episode=i, shot=shot, frames=600,
                  speechStartFrame=5, speechEndFrame=590, pilotFrames=[90, 330, 550])
             for i in selected for shot in (1, 3)]
@@ -50,6 +52,8 @@ def run(execute, selected, timing_path=None, full=False):
     pilot=not full
     stage='voice-timed-native-capture' if full else ('voice-timed-pilot' if timing_path else 'design-pilot-before-voice-timing')
     identity = dict(inputs=pins, cuts=cuts, pilot=pilot, stage=stage)
+    if scene_revision:
+        identity['sceneRevision'] = scene_revision
     fp = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
     dest = WORK / fp[:12]
     guard = resource_guard()
@@ -89,6 +93,8 @@ def run(execute, selected, timing_path=None, full=False):
         job = dict(output=str(media), ffmpeg=shutil.which('ffmpeg'), fingerprint=fp,
                    project=str(library.PROJECT), pilot=pilot, cuts=cuts,
                    assets=list(library.selected_assets().values()))
+        if scene_revision:
+            job['sceneRevision'] = scene_revision
         save(dest / 'job.json', job)
         if reason := guard.busy_reason(own_token=token):
             raise RuntimeError(reason)
@@ -143,5 +149,6 @@ if __name__=='__main__':
     p.add_argument('--episodes',nargs='+',type=int,default=list(READY))
     p.add_argument('--timing',type=Path)
     p.add_argument('--full',action='store_true')
+    p.add_argument('--scene-revision',choices=['saved-review-20261129'])
     a=p.parse_args()
-    run(a.execute,a.episodes,a.timing,a.full)
+    run(a.execute,a.episodes,a.timing,a.full,a.scene_revision)
