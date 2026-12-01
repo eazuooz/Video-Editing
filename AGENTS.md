@@ -61,6 +61,11 @@ Current policy: 2026-10-19, `preproduction-first-v1` with `local-final-review-be
 
 - User-selected2026-10-21 `paired-game-explanation-v1`: selected M04 V7Part1 shows actual game evidence on the left and the corresponding authored explanation/animation on the right at the same time, narrated continuously with matched object/action/result cues. Do not alternate the paired claim as separate game-only then explanation-only clips. Preserve native aspect/UI/marks and fixed captions, reflow/reveal for1080p/375px readability, label unmeasured editorial guides versus controlled model data, and distinguish game-derived still analysis from moving actual footage. This selects Part1 production to local final review only; no automatic Part2 or platform action.
 
+
+<!-- LONGFORM-LEARNING-REVIEW-20261201-START -->
+- User-requested 2026-12-01 `longform-learning-evidence-v1` applies to future explicitly selected lectures and general non-Shorts videos/revisions. Follow the lecture/general-video learning-review section in `docs/VIDEO_WORKFLOW.md`: link the viewer problem and learning outcome, prerequisite first use, chapter handoff, observed actual footage and corresponding demo, formula/code/visible result where relevant, and final question-to-answer timecodes in the existing plan/review ledger. Preserve source order and specialist depth; honor `meaning-before-values-v1` rather than reinstating arbitrary numerical exercises. Record production comprehension checks separately from actual learner tests or human approval. Lectures retain concept-sized gameplay without a forced ratio and no added BGM with ordinary synchronized game audio; general videos retain their own ratio/music/output contracts. Shorts-only title tags, game-name placement, vertical layout and batch-specific 50:50 ratios do not transfer. Preserve approved voice/PCM and useful material; fix affected ranges and joins without new intermediate approvals or automatic remakes/platform/automation changes.
+<!-- LONGFORM-LEARNING-REVIEW-20261201-END -->
+
 ## Verification and delivery without repeated work
 
 - Use one design package, one review ledger and one checkpoint, linking existing artifacts instead of duplicating them. Sample the new visual system early, then complete all scene designs before full render. A sample is not whole-video approval.
