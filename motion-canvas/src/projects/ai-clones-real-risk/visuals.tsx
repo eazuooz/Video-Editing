@@ -33,7 +33,7 @@ export function* visual(view:View2D,d:any){
  }else if(d.kind==='engines'){
   box(-575,-135,420,190,'Godot','PCK 자원 묶음',C.teal,0);box(350,-135,1050,190,'키를 포함한 내보내기 템플릿','직접 컴파일 → 같은 키로 암호화·실행',C.teal,1);arrow([[-350,-135],[-200,-135]],1);
   box(-575,145,420,190,'Unreal Engine','pak 인덱스 · 데이터',C.green,2);box(350,145,1050,190,'목차와 내용의 보호 범위 선택','실행 때 필요한 키·데이터에 접근',C.green,3);arrow([[-350,145],[-200,145]],3,C.green);
-  add(3,text('목표: 추출과 분석에 필요한 수고를 늘린다',0,328,39,C.gold));
+  add(3,text('목표: 추출과 분석에 필요한 수고를 늘린다',0,300,39,C.gold));
  }else if(d.kind==='rights'){
   box(-560,-140,490,220,'규칙 · 아이디어','물고기를 종류별로 분류',C.muted,0);box(20,-140,490,220,'구체적 표현','코드 · 그림 · 소리 · 구성',C.teal,1);box(600,-140,490,220,'상표','이름 · 로고 등',C.gold,1);
   add(2,text('국내 게임 판례의 검토',0,92,39,C.muted));
@@ -51,16 +51,16 @@ export function* visual(view:View2D,d:any){
   add(0,text('설명용 번역 버튼 예시',425,-160,27,C.muted));
   box(250,-35,330,160,'Discard','버리기',C.red,0);box(640,-35,330,160,'Sell','팔기',C.teal,1);
   add(2,text('용어 · 버튼 폭 · 목표 설명',425,170,38,C.ink));
-  add(3,text('번역문을 실제 화면에서 확인',0,325,46,C.green));
+  add(3,text('번역문을 실제 화면에서 확인',0,300,46,C.green));
  }else if(d.kind==='feedback'){
   if(image)picture(()=>d.phaseImages?.[t()<at(1)?0:t()<at(2)?1:2]??image,-430,-55,850);
   ['기다림','입력 순간','성공 반응'].forEach((s,i)=>{box(525,-210+i*185,560,130,s,'',i===2?C.gold:C.teal,i);if(i<2)arrow([[525,-136+i*185],[525,-100+i*185]],i+1)});
-  add(3,text('결과뿐 아니라 과정도 기억에 남는다',0,324,45,C.gold));
+  add(3,text('결과뿐 아니라 과정도 기억에 남는다',0,296,45,C.gold));
  }else{
   if(image)picture(image,-440,-50,850);
   const labels=d.labels??['플레이어가 보는 장면','그 다음 행동의 이유','계속하고 싶은 경험'];
   labels.slice(0,3).forEach((s:string,i:number)=>{box(505,-215+i*180,620,130,s,d.notes?.[i]??'',i===2?C.gold:C.teal,i);if(i<2)arrow([[505,-140+i*180],[505,-108+i*180]],i+1)});
-  add(3,text(d.bottom??'작은 결정들을 같은 방향으로 연결',0,328,43,C.green));
+  add(3,text(d.bottom??'작은 결정들을 같은 방향으로 연결',0,300,43,C.green));
  }
  yield* t(d.duration,d.duration,linear);
 }

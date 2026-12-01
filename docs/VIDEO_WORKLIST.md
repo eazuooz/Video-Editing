@@ -765,10 +765,10 @@ A06 원본 그대로 보존.나머지15편만 실제 게임/원리 도식/화면
 
 | 영상 | 제작 상태 | 검수 | YouTube |
 |---|---|---|---|
-| S-AI-CLONES · AI가 내 게임을 베끼면 끝일까? | 대본·게임 자료·16개 설명 화면 준비. GPU 음성 생성 대기 | 대본·장면 배치 점검. 완성 영상·자막·음량·사용자 검수는 미완료 | 미업로드 |
+| S-AI-CLONES · AI가 내 게임을 베끼면 끝일까? | 1080p60 완성 검수본·한영 자막·위키 | 화면·대본 대조·재생 검사 완료. 사용자 최종 시청·청취 대기 | 미업로드 |
 
-- [대본과 장면 구성](../projects/ai-clones-real-risk/production/storyboard-review.html) — 최종 영상 검수본이 아니다.
+- [완성 영상과 한영 자막](../projects/ai-clones-real-risk/production/local/delivery/output/ai-clones-real-risk/index.html)
 - [전체 대본](../projects/ai-clones-real-risk/planning/outline.md) · [검수 기록](../projects/ai-clones-real-risk/production/review-ledger.json) · [진행 상태](../projects/ai-clones-real-risk/production/checkpoint.json)
-- [동반 위키](https://www.yamyamcoding.com/4290b1ff-a61e-8142-b737-c3e4848f4124): 본문과 그림3장 공개 확인. 목차의 홈페이지 반영 대기.
-- 게임·화면 공유 중 GPU TTS 대기 조건에 대한 확인 질문을 남겼으며 답변은 아직 받지 않았다. 다른 영상의 제작·예약·게시 상태는 변경하지 않는다.
+- [동반 위키](https://www.yamyamcoding.com/4290b1ff-a61e-8142-b737-c3e4848f4124): 본문·그림3장·홈페이지 목차 연결 확인.
+- 이번 승인 범위는 최종 로컬 검수본까지다. YouTube 업로드·게시와 다른 영상의 상태는 변경하지 않는다.
 <!-- AI-CLONES-20261201-END -->
