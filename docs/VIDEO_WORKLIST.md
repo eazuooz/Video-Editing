@@ -648,3 +648,7 @@ A03–A18만 선택. v6 전체 음성·본문·10초 정리 보존. 업로드된
 <!-- SHORTS-TITLE-REVISION-20261201-START -->
 - 2026-12-01: 사용자 요청에 따라 최근 공개작9편과 예약작39편(엘든 링35편 포함), 총48편의 한국어 제목을 YouTube Studio에서 저장하고 다시 열어 확인했다. 게임명과 구체적 궁금증을 반영했다. 기존 미디어·썸네일·예약 일정은 변경하지 않았다. [변경 전후 제목과 관찰 조회수](../shared/publishing/shorts-title-revision-20261201.md). 조회수 개선 효과는 아직 측정하지 않았다.
 <!-- SHORTS-TITLE-REVISION-20261201-END -->
+
+<!-- SHORTS-TITLE-REVISION-V2-20261201-START -->
+- 2026-12-01 사용자 추가 정정: 직전48편 모두 게임명 중심 제목을 구체적인 현상·행동·궁금증 중심으로 다시 수정했다. 게임명은 끝의 해시태그에만 남겼다. YouTube Studio 저장 및 재열람48/48, 설명문 전후 일치48/48. [최종 제목 비교표](../shared/publishing/shorts-title-revision-20261201-v2.md). 이전 기록은 이력으로 보존하며 미디어·썸네일·예약은 변경하지 않았다.
+<!-- SHORTS-TITLE-REVISION-V2-20261201-END -->

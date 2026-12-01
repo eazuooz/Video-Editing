@@ -81,3 +81,7 @@ Current policy: 2026-10-19, `preproduction-first-v1` with `local-final-review-be
 <!-- ANIMATION-18-20261031 -->
 - User explicitly selected all A01–A18 animation episodes on 2026-10-31 for sequential production through local final review. See `production/batches/animation-18-20261031/batch.json`; this finite exception does not resume unrelated batches or authorize YouTube/Drive publication.
 - For this series, title format is original Korean topic + ` | ` + our topic-faithful draft. Follow `animation-grid-presentation-v1` in docs/VIDEO_VISUAL_STYLE.md: test actual independent-footage character separation; otherwise source verified native grid/tool footage; reference-lesson extractions remain prohibited. Preserve original lesson flow after reviewing full narration and relevant visuals.
+
+<!-- SHORTS-PHENOMENON-FIRST-TITLES-20261201-START -->
+- 사용자 지시2026-12-01 `phenomenon-first-game-hashtag-last-v1`: 쇼츠 제목은 게임을 모르는 시청자도 이해하는 구체적 현상·행동·문제·궁금증으로 시작한다. 게임명은 제목 본문에서 빼고 맨 뒤 `#게임명`에만 넣는다. 예: `3D 게임의 물체는 부서지기 전부터 조각나 있다? #컨트롤`. 낯선 지명·보스명만으로 내용을 짐작하게 하지 말고, 해당 영상에서 실제 설명하는 대상과 원인·결과로 풀어 쓴다. 일반화하더라도 모든 게임에 적용되는 사실이나 확인하지 않은 제작 의도로 과장하지 않는다. 기존 정확성·권리·검수 기준을 유지한다. 이번 명시된 수정은 직전 제목 수정48편(공개9·예약39)에 적용하며, 이후 선택 제작 쇼츠에도 이 제목 형식을 사용한다. 별도 지시 없는 다른 기존 영상의 자동 변경 권한은 아니다.
+<!-- SHORTS-PHENOMENON-FIRST-TITLES-20261201-END -->
