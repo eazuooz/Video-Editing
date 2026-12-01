@@ -652,3 +652,7 @@ A03–A18만 선택. v6 전체 음성·본문·10초 정리 보존. 업로드된
 <!-- SHORTS-TITLE-REVISION-V2-20261201-START -->
 - 2026-12-01 사용자 추가 정정: 직전48편 모두 게임명 중심 제목을 구체적인 현상·행동·궁금증 중심으로 다시 수정했다. 게임명은 끝의 해시태그에만 남겼다. YouTube Studio 저장 및 재열람48/48, 설명문 전후 일치48/48. [최종 제목 비교표](../shared/publishing/shorts-title-revision-20261201-v2.md). 이전 기록은 이력으로 보존하며 미디어·썸네일·예약은 변경하지 않았다.
 <!-- SHORTS-TITLE-REVISION-V2-20261201-END -->
+
+<!-- SHORTS-FIVE-HASHTAGS-20261201-START -->
+- 2026-12-01 쇼츠 제목 해시태그: 이전 업로드를 포함한 전체125편(공개84·예약39·비공개2)에 영상별 관련 태그5개를 저장했다. 전체 목록의 실제 제목·공개 상태·표시 날짜를 대조해 누락/중복/불일치0건을 확인했다. [이전/새 제목 비교](../shared/publishing/shorts-five-hashtags-20261201.md), [검증 기록](../shared/publishing/shorts-five-hashtags-20261201.json). 기존 직전48편 제목 수정은 이 최신 해시태그 반영으로 이어진다. 설명·미디어·썸네일·예약 설정은 편집하지 않았다.
+<!-- SHORTS-FIVE-HASHTAGS-20261201-END -->
