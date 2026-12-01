@@ -765,10 +765,11 @@ A06 원본 그대로 보존.나머지15편만 실제 게임/원리 도식/화면
 
 | 영상 | 제작 상태 | 검수 | YouTube |
 |---|---|---|---|
-| S-AI-CLONES · AI가 내 게임을 베끼면 끝일까? | 1080p60 완성 검수본·한영 자막·위키 | 화면·대본 대조·재생 검사 완료. 사용자 최종 시청·청취 대기 | 미업로드 |
+| S-AI-CLONES · AI가 내 게임을 베끼면 끝일까? 진짜 위험은 따로 있다 | 1080p60 완성·한영 자막·썸네일·위키 | 사용자 승인본과 동일 해시 업로드, 저장 상태 재열람 확인 | 2026-12-02 오전 08:00 KST 예약 |
 
-- [완성 영상과 한영 자막](../projects/ai-clones-real-risk/production/local/delivery/output/ai-clones-real-risk/index.html)
-- [전체 대본](../projects/ai-clones-real-risk/planning/outline.md) · [검수 기록](../projects/ai-clones-real-risk/production/review-ledger.json) · [진행 상태](../projects/ai-clones-real-risk/production/checkpoint.json)
-- [동반 위키](https://www.yamyamcoding.com/4290b1ff-a61e-8142-b737-c3e4848f4124): 본문·그림3장·홈페이지 목차 연결 확인.
-- 이번 승인 범위는 최종 로컬 검수본까지다. YouTube 업로드·게시와 다른 영상의 상태는 변경하지 않는다.
+- [YouTube 영상](https://youtu.be/mc0q0xP8Rt8) · [게임 업계 이야기, 프로그래밍 이야기 재생목록](https://www.youtube.com/playlist?list=PLRjuWm96f0KY)
+- [게시 기록](../projects/ai-clones-real-risk/publishing/youtube-upload.json) · [기존 69편 예약 변경 기록](../projects/ai-clones-real-risk/publishing/schedule-shift-20261201.json)
+- [동반 위키](https://www.yamyamcoding.com/4290b1ff-a61e-8142-b737-c3e4848f4124): 본문·그림·홈페이지 목차·영상 링크와 임베드 확인.
+- 사용자 요청에 따라 기존 예약 69편(일반 30편·쇼츠 39편)의 날짜만 하루씩 뒤로 이동했다. 기존 시간과 순서는 유지했으며 각 저장 상태를 다시 열어 확인했다.
+- 자동 더빙은 초안 상태로 유지. 공개 후 댓글 작업은 아직 하지 않았으며, 예약 영상의 작업 파일은 삭제하지 않았다.
 <!-- AI-CLONES-20261201-END -->

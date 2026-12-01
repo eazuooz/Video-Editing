@@ -66,8 +66,9 @@ def main():
     assert own
     allowed={'.py','.json','.md','.txt','.ts','.tsx','.cjs','.html','.meta'}
     for path in own:
-        assert '/local/' not in path and '__pycache__' not in path and (Path(path).suffix in allowed or Path(path).name=='.gitignore'),path
-        assert (R/path).stat().st_size<500_000,path
+        selected_thumbnail=path=='projects/ai-clones-real-risk/publishing/thumbnail-v1.png'
+        assert '/local/' not in path and '__pycache__' not in path and (Path(path).suffix in allowed or Path(path).name=='.gitignore' or selected_thumbnail),path
+        assert (R/path).stat().st_size<(2_000_000 if selected_thumbnail else 500_000),path
     snapshot={p:{'head':git('show',f'HEAD:{p}'),'index':git('show',f':{p}'),'work':(R/p).read_bytes()} for p in SHARED}
     prepared={p:{kind:patch(p,b) for kind,b in variants.items()} for p,variants in snapshot.items()}
     token=str(uuid.uuid4());env=os.environ.copy();env['GIT_INDEX_FILE']=str(L/f'index-{token}')
