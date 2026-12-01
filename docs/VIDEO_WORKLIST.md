@@ -644,3 +644,7 @@ A03–A18만 선택. v6 전체 음성·본문·10초 정리 보존. 업로드된
 <!-- ELDEN-YOUTUBE-PUBLISHING-FINAL-20261130-START -->
 - 2026-11-30: The remaining 28 existing Elden Ring v11 drafts are scheduled and verified in Studio. All 35 approved Shorts release one per day at 07:00 KST from 2026-12-06 to 2027-01-09. All have actual gameplay thumbnails (27 custom images and 8 Studio video frames). Episode 31 is excluded. English SRT and localization evidence is still incomplete. See the [episode schedule](../production/batches/elden-ring-development-36-20261121/causal-v11/youtube-publishing-final-20261130.md).
 <!-- ELDEN-YOUTUBE-PUBLISHING-FINAL-20261130-END -->
+
+<!-- SHORTS-TITLE-REVISION-20261201-START -->
+- 2026-12-01: 사용자 요청에 따라 최근 공개작9편과 예약작39편(엘든 링35편 포함), 총48편의 한국어 제목을 YouTube Studio에서 저장하고 다시 열어 확인했다. 게임명과 구체적 궁금증을 반영했다. 기존 미디어·썸네일·예약 일정은 변경하지 않았다. [변경 전후 제목과 관찰 조회수](../shared/publishing/shorts-title-revision-20261201.md). 조회수 개선 효과는 아직 측정하지 않았다.
+<!-- SHORTS-TITLE-REVISION-20261201-END -->
