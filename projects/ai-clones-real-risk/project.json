@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 2,
+  "slug": "ai-clones-real-risk",
+  "status": "storyboard-prepared-awaiting-gpu-reply",
+  "titles": {
+    "ko": "AI가 내 게임을 베끼면 끝일까? | 인디게임이 진짜 지켜야 할 것",
+    "en": "Will AI Clones Kill My Game? What Indie Developers Really Need to Protect"
+  },
+  "video": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 60
+  },
+  "visualStyle": "research-black-v1",
+  "engines": [
+    "motion-canvas",
+    "ffmpeg"
+  ],
+  "editing": {
+    "exampleSeconds": 0,
+    "narrationPlacement": "continuous-across-example-and-explanation",
+    "ratioPolicy": "reality-check-no-ratio-v1",
+    "captionStyle": "boxed-white-forest-v1"
+  },
+  "tts": {
+    "engine": "qwen3-tts",
+    "language": "Korean",
+    "reference": "shared/voice-reference/reference-15-35s.wav",
+    "referenceText": "shared/voice-reference/reference-15-35s.ko.txt",
+    "model": "qwen3-tts/models/Qwen3-TTS-12Hz-1.7B-Base",
+    "outputDir": "projects/ai-clones-real-risk/production/local/narration",
+    "filenameStem": "ai-clones-real-risk",
+    "renderMode": "line",
+    "sceneGapSeconds": 0.3,
+    "tailRatioThreshold": 0.07,
+    "tailDecayMsThreshold": 70,
+    "maxRenderAttempts": 3,
+    "maxNewTokens": 2048,
+    "edgeFadeSeconds": 0.006,
+    "status": "selected-one-video-production",
+    "gpuMinimumFreeMiB": 8192,
+    "gpuProfileReason": "Same approved 1.7B model/reference, bfloat16, line mode batch 1 (shorter chunks than scene mode), 8192MiB allocator cap with at least 8192MiB free. Open editors hold display memory; no foreign process termination, no CPU fallback.",
+    "lineGapSeconds": 0.28,
+    "lineLevelEqualization": {
+      "targetSpeechFrameMedianDbfs": -22,
+      "frameMs": 50,
+      "gateBelowPeakDb": 25,
+      "maxGainDb": 12,
+      "record": "line-levels.json",
+      "why": "Each paragraph line is generated separately (no long-take drift) and its speech-active median is matched to one target before the scene file is assembled; build-audio then applies only the global -16 LUFS gain."
+    }
+  },
+  "paths": {
+    "script": "projects/ai-clones-real-risk/script/narration.spoken-ko.json",
+    "scriptEn": "projects/ai-clones-real-risk/script/narration.en.json",
+    "sources": "projects/ai-clones-real-risk/sources/SOURCES.md"
+  },
+  "audio": {
+    "narrationTargetLufs": -16,
+    "gameAudioTargetLufs": -23,
+    "bgmTargetLufs": -28,
+    "truePeakDbtp": -1.5,
+    "backgroundMusic": {
+      "title": "Nimbus",
+      "artist": "Eveningland",
+      "file": "shared/assets/music/youtube-audio-library/Nimbus-Eveningland.mp3",
+      "provenance": "shared/assets/music/youtube-audio-library/Nimbus-Eveningland.LICENSE.md"
+    },
+    "contentType": "industry-commentary-not-lecture"
+  },
+  "membershipOutro": {
+    "enabled": true,
+    "durationSeconds": 10,
+    "rosterPath": "motion-canvas/src/shared/membership/members.json"
+  },
+  "publishing": {
+    "finalUserReviewRequired": true,
+    "youtubeAuthorized": false,
+    "driveUploadRequired": false
+  },
+  "delivery": {
+    "directory": "output/ai-clones-real-risk",
+    "required": [
+      "captioned.mp4",
+      "clean.mp4",
+      "ko.srt",
+      "en.srt"
+    ]
+  }
+}
