@@ -16,6 +16,22 @@ export function* visual(view:View2D,d:any){
  view.fill(C.bg);view.add(txt(d.headline,0,-443,d.headline.length>32?49:54,C.gold));view.add(<Line points={[[-860,-375],[860,-375]]} stroke={C.line} lineWidth={2}/>);view.add(txt(d.kicker,-325,-339,26,C.muted));view.add(txt('얌얌코딩',749,-339,26,C.muted));
  if(d.kind==='companies'){
   [['레드브릭하우스','퍼블리싱','100억 유치: 경영진 인터뷰'],['INDIECATER','개발사 지원','NDUS 레이블 · 자체 개발 병행'],['Smilegate','테스트 지원','INDIE BOOST LAB ≠ STOVE 퍼블리싱']].forEach((r,i)=>{paper(-570+i*570,-160,r[1],i,[C.teal,C.gold,C.green][i]);add(i,<Node>{txt(r[0],-570+i*570,5,39,[C.teal,C.gold,C.green][i])}{txt(r[2],-570+i*570,88,25,C.muted)}</Node>)});summary();
+ }else if(d.kind==='neowiz-catalog'){
+  card(-560,-210,390,140,'본편 14편','현재 Steam 출시작',0,C.gold);card(0,-210,440,140,'NEOWIZ 개발 4편','상점 개발사 표기',1,C.teal);card(560,-210,440,140,'다른 개발사명 10편','소유관계 판정 아님',1,C.green);
+  const games=['스컬','산나비','메탈유닛','댄디 에이스','사망여각','블레이드 어썰트','언소울드','아카','플레비 퀘스트','셰이프 오브 드림즈'];
+  games.forEach((s,i)=>add(2,txt(s,(i%2===0?-430:430),-66+Math.floor(i/2)*63,33,C.ink)));summary();
+ }else if(d.kind==='neowiz-hits'){
+  d.labels.forEach((s:string,i:number)=>{const x=-570+i*570;add(i,<Node><Img src={d.images[i]} x={x} y={-110} width={510} height={287}/>{txt(s,x,81,i===2?31:39,[C.teal,C.gold,C.green][i])}{txt(d.notes[i],x,146,25,C.muted)}</Node>)});summary();
+ }else if(d.kind==='developer-finance'){
+  add(0,<Node>{txt('개발사',-570,-232,32,C.muted)}{txt('매출액',40,-232,32,C.muted)}{txt('영업이익',580,-232,32,C.muted)}</Node>);
+  [['리자드스무디','52.4억 원','46.5억 원'],['사우스포게임즈','10.44억 원','1,113만 원']].forEach((r,i)=>{add(i,<Node><Rect x={0} y={-115+i*172} width={1620} height={137} fill={C.panel} stroke={C.line} lineWidth={2}/>{txt(r[0],-570,-115+i*172,39,C.teal)}{txt(r[1],40,-115+i*172,45)}{txt(r[2],580,-115+i*172,47,C.gold)}</Node>)});
+  add(2,txt('급여 · 원가 · 판관비를 지출한 뒤 남은 영업이익',0,204,34,C.muted));summary();
+ }else if(d.kind==='neowiz-business'){
+  card(-480,-160,650,205,'자체 개발 6 프로젝트','2026년 3분기 신작 목록',0,C.teal);card(480,-160,650,205,'퍼블리싱 3 프로젝트','역대 누적 출시작 수가 아님',1,C.gold);
+  card(0,115,1360,170,'ZAKAZANE 신작 · 800만 달러 계약','2024.11 발표 · 글로벌 퍼블리싱 권리',2,C.green);summary();
+ }else if(d.kind==='dragon-dispute'||d.kind==='dragon-exit'){
+  d.labels.forEach((s:string,i:number)=>{const x=-570+i*570;card(x,-90,490,220,s,d.notes[i],i,[C.teal,C.red,C.gold][i]);if(i<2)arrow([[x+255,-90],[x+305,-90]],i+1,C.gold)});
+  add(2,txt(d.kind==='dragon-dispute'?'웹젠: 추가 투자·서비스 정상화 협의 중이었다':'하운드13 자체 배급 · 웹젠은 항고 의사 표명',0,132,35,C.muted));summary();
  }else if(d.kind==='leverage'){
   card(-600,-20,390,220,'쌓인 경험 · 판매망','매체 / 현지화 / 스토어',0,C.gold);['게임 A','게임 B','게임 C'].forEach((s,i)=>{paper(500,-210+i*210,s,i===0?1:2);arrow([[-380,-20],[50,-20],[50,-210+i*210],[390,-210+i*210]],i===0?1:2,C.teal)});add(3,txt('같은 역량을 다음 작품에도 활용',-350,215,38,C.green));summary();
  }else if(d.kind==='risk'){
@@ -26,9 +42,8 @@ export function* visual(view:View2D,d:any){
   person(150,-110,1,C.gold);['A','B','C','D'].forEach((s,i)=>paper(420+(i%2)*260,-160+Math.floor(i/2)*250,s,1,i===3?C.red:C.teal));
   arrow([[205,-110],[293,-160]],1,C.gold);arrow([[205,-110],[293,90]],1,C.gold);add(2,txt(d.kind==='risk'?'한 작품의 생존 ≠ 여러 투자의 회수':'경험 · 판매망을 여러 게임에 재사용',0,220,40,C.ink));summary();
  }else if(d.kind==='terms'){
-  card(-580,-180,450,145,'MG · 최소보장금','계약에 따라 선지급',0);person(0,-180);arrow([[-335,-180],[-90,-180]],0);add(0,txt('개발사',0,-76,32));
-  paper(580,-180,'출시 매출',1,C.gold);arrow([[450,-180],[170,-180]],1,C.gold);
-  card(230,126,900,165,'Recoupment · 비용 회수','회수 뒤 남는 돈 × RS(수익 배분율)',2,C.gold);arrow([[580,-66],[580,25]],2,C.gold);summary();
+  card(-550,-170,450,205,'RS · 수익 배분율','어떤 금액의 몇 %인가',0);card(0,-170,450,205,'MG · 최소보장금','계약에 따라 선지급',1,C.gold);card(550,-170,450,205,'Recoupment','정산에서 비용 회수',2,C.red);
+  ['선지급','개발에 사용','정산에서 회수'].forEach((s,i)=>{card(-520+i*520,160,380,115,s,'',i===0?1:2,i===2?C.red:C.gold);if(i<2)arrow([[-310+i*520,160],[-205+i*520,160]],2,C.gold)});summary();
  }else if(d.kind==='waterfall-a'){
   const values=[10,9,6.3],labels=['소비자 결제','환불·거래 세금 제외','플랫폼 비용 제외'];
   values.forEach((v,i)=>{let x=-580+i*580;add(i,<Node><Rect x={x} y={160-v*18} width={300} height={v*36} fill={[C.muted,C.teal,C.gold][i]}/>{txt(v+'억',x,160-v*36-45,57,[C.muted,C.teal,C.gold][i])}{txt(labels[i],x,215,31)}</Node>);if(i<2){arrow([[x+170,-30],[x+395,-30]],i+1);add(i+1,txt(i===0?'− 1억':'− 2.7억',x+290,-86,32,C.red))}});add(2,txt('수수료 30% × 9억',580,-295,29,C.muted));summary();

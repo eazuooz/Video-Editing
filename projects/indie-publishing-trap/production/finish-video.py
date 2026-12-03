@@ -33,8 +33,8 @@ def existing(output,inputs):
 def record(output,inputs,**extra):save(output.with_suffix(output.suffix+'.json'),{'inputs':inputs,'sha256':sha(output),**extra})
 def enc():return ['-c:v','libx264','-preset','fast','-crf','18','-threads','6','-pix_fmt','yuv420p','-r','60','-video_track_timescale','15360','-color_primaries','bt709','-color_trc','bt709','-colorspace','bt709','-movflags','+faststart']
 M=R/'projects/animation-assigning/production/local/grid-v1/edit'
-SOURCES={k:L/'assets'/f'{k}.mp4' for k in ['slotbound','northend','industry']}
-CLIPS=[('01','slotbound',0,10,'Slotbound · 공식 게임 영상'),('12','northend',5.5,10,'Northend Tower Defense · 공식 게임 영상'),('13','industry',19,10,'Rise of Industry · 공식 게임 영상'),('20','slotbound',33,15,'Slotbound · 공식 게임 영상')]
+SOURCES={k:L/'assets'/f'{k}.mp4' for k in ['slotbound','northend','industry','dragon']}
+CLIPS=[('01','slotbound',0,10,'Slotbound · 공식 게임 영상'),('12','northend',5.5,10,'Northend Tower Defense · 공식 게임 영상'),('13','industry',19,10,'Rise of Industry · 공식 게임 영상'),('13b','dragon',4,10,'DragonSword: Awakening · 2026.7 자체 출시판 공식 영상'),('20','slotbound',33,15,'Slotbound · 공식 게임 영상')]
 
 def cuts():
  for ident,key,start,duration,label in CLIPS:

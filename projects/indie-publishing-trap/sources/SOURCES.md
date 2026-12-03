@@ -47,3 +47,54 @@
 - 자체 설명 화면: Motion Canvas로 제작한 계약·돈 흐름·권리 관계도. 실제 계약서나 감사 보고서를 촬영한 화면으로 가장하지 않는다.
 - BGM: Nimbus — Eveningland, YouTube Audio Library. 기존 승인 파일과 `shared/assets/music/youtube-audio-library/Nimbus-Eveningland.LICENSE.md` 유지.
 - 음성: 승인된 본인 목소리 reference-15-35s를 Qwen3-TTS로 생성. 다른 개발자의 음성을 복제하지 않는다.
+
+## 네오위즈 추가 조사 — 2026-12-03
+
+현재 Steam 검색·각 게임의 공식 상점 개발사/배급사 정보를 대조했다. **출시 본편 14편**, 개발사가 NEOWIZ로 표기된 작품 4편, 그 밖의 개발사명 10편이다. 이는 현재 상점 표기와 공개 목록의 집계이며, 서비스 종료·판매권 이전·모바일·과거 지역별 서비스 전체를 포함한 역대 누적 수가 아니다. 다른 개발사명은 법적 독립성이나 지분 관계를 뜻하지 않는다.
+
+| 출시작 | 개발사 표기 | 공식 확인 |
+|---|---|---|
+| Lies of P | NEOWIZ | [Steam](https://store.steampowered.com/app/1627720/) |
+| Shape of Dreams | Lizard Smoothie | [Steam](https://store.steampowered.com/app/2444750/) |
+| DJMAX RESPECT V | NEOWIZ | [Steam](https://store.steampowered.com/app/960170/) |
+| Skul: The Hero Slayer | SOUTHPAW GAMES | [Steam](https://store.steampowered.com/app/1147560/) |
+| SANABI | WONDER POTION | [Steam](https://store.steampowered.com/app/1562700/) |
+| Dandy Ace | Mad Mimic | [Steam](https://store.steampowered.com/app/1037130/) |
+| Metal Unit | JellySnow Studio | [Steam](https://store.steampowered.com/app/1173200/) |
+| Blade Assault | TeamSuneat | [Steam](https://store.steampowered.com/app/1367300/) |
+| Plebby Quest: The Crusades | PiedPipers Team | [Steam](https://store.steampowered.com/app/334310/) |
+| Aka | Cosmo Gatto | [Steam](https://store.steampowered.com/app/1591450/) |
+| Unsouled | Megusta Game | [Steam](https://store.steampowered.com/app/1042920/) |
+| 8Doors: Arum's Afterlife Adventure | Rootless Studio | [Steam](https://store.steampowered.com/app/668550/) |
+| TAPSONIC BOLD | NEOWIZ | [Steam](https://store.steampowered.com/app/938220/) |
+| TapSonic World Champion VR | NEOWIZ | [Steam](https://store.steampowered.com/app/837640/) |
+
+Goodbye Seoul(미출시)은 제외. 큐레이터 첫 화면의 Game 13은 검색 결과와 범위가 달라 누적 실적으로 쓰지 않았다. 실제 집계는 `neowiz-catalog.json`의 15개 검색 결과 중 출시된 14개 앱의 type/developer/publisher/release_date를 확인한 것이다.
+
+| 자료 ID | 근거 | 적용 및 한계 |
+|---|---|---|
+| skul-2m | [네오위즈 발표 보도](https://www.etnews.com/20231227000045) | 2023.12.27 누적 200만 장. 회사 이익·급여 추정에 사용하지 않음 |
+| sanabi-1m | [위메이드맥스 대표 인터뷰](https://zdnet.co.kr/view/?no=20260816053033) | 2026.08.16 기사에서 산나비 누적 100만 장 이상 확인. 수치는 기사 전달이며 개발사의 정산 공개가 아님 |
+| shape-1_5m | [NEOWIZ 공식 배포 보도자료](https://www.gamespress.com/ko-KR/Shape-of-Dreams-Surprise-and-Delights-with-Console-Launch-and-Major-An) | 2026.09.17 누적 150만 장 이상. 2026.01의 100만 장보다 최신 발표로 갱신 |
+| lizard-2025-finance | [리자드스무디 공개 재무](https://m.saramin.co.kr/job-search/company-info-view/finance?csn=bGRuRlQxak5UU0dVaDB0QThjTnA1dz09&t_ref_content=generic) | NICE평가정보를 인용한 사람인: 2025 매출 52.4억, 영업이익 46.5억, 순이익 42.6억. 회사 전체 연간 수치, 개인 수령액이나 특정 게임의 계약 배분율이 아님. 검색 웹 문서 본문 확인; 직접 HTTP는 해당 재무 본문을 제공하지 않음 |
+| southpaw-2025-finance | [사우스포게임즈 공개 재무](https://www.saramin.co.kr/zf_user/company-info/view-inner-finance/csn/aVZMSy9uSHdvM2pSb242RGl4aVBxQT09/company_nm/사우스포게임즈%28주%29) | NICE평가정보를 인용한 사람인: 2025 매출 10억4355만, 영업이익 1113만, 순이익 1190만. 2024 영업이익 11억6027만. 급여 등 영업비용을 이미 뺀 수치이며, 판매 부진·퍼블리셔 귀책·자금 고갈을 뜻하지 않음 |
+| neowiz-3q26-ir | [NEOWIZ 공식 3Q26 IR](https://cdn.neowiz.com/neowiz-site/assets/ir-library/3Q26_NWZ_IR_PPT_EN_FN-73r3s83u.pdf) | 인쇄쪽 8: 자체 개발 6, 퍼블리싱 3은 신작 파이프라인. 출시 누적 수 아님. PDF 원문과 페이지 이미지 대조 |
+| neowiz-zakazane | [NEOWIZ 공식 배포 보도자료](https://zebrapartners.com/wp-content/uploads/2024/11/NEOWIZ-Zakazane-Partnership-10-29-24.pdf) | 2024.11.11 발표: 신작 글로벌 퍼블리싱 800만 달러 계약. 네오위즈가 800만 달러를 투자유치했다는 뜻 아님 |
+
+생계 유지 팀 수는 산출하지 않았다. 대형 판매 사례 3팀, 양의 2025 영업이익을 공개자료에서 확인한 2개 회사는 서로 다른 관측치다. 3/10 또는 2/10을 계약 성공률·생계 유지율로 쓰지 않는다. 100만 장 미달도 생존 가능하고, 회사 이익은 임직원 개인소득과 다르다. 원더포션·팀써니트 등은 재무 필드가 비어 있거나 유료 보고서로 연결돼 동일 기준의 전체 집계를 만들지 못했다. 미공개 팀의 실패를 추정하지 않는다.
+
+공식 출처 확인 중 발견한 playneowiz.com/Publishing은 페이지 하단에 비공식 팬사이트 면책이 있어 공식 근거에서 제외했다.
+
+## 드래곤소드 경과 — 후속 지급과 출시까지 포함
+
+| 일자 | 사실 / 주장 | 근거 |
+|---|---|---|
+| 2026.01.21 | 하운드13 개발, 웹젠 서비스로 국내 출시 | [웹젠 공식 발표](https://company.webzen.com/ko/presscenter/press/pressview?seq=6898) |
+| 2026.02.13 통보, 02.19 공개 | 하운드13은 MG 60% 미지급을 이유로 계약 해지 통보. 웹젠은 일정 연기 수용과 추가 투자 협의 중이었다고 반박 | [양측 입장 보도](https://www.yna.co.kr/amp/view/AKR20260219103151017) |
+| 2026.02.27 지급, 03.03 발표 | 웹젠은 MG 잔금 전액 지급과 계약 유효를 주장. 이후에도 미지급이 지속된다고 표현하지 않음 | [웹젠 후속 입장 보도](https://www.yna.co.kr/view/AKR20260303125200017) |
+| 2026.04.21–22 | 웹젠 자체 출시 금지 가처분·계약유효확인 소송, 하운드13 적법 해지 반박 | [웹젠 입장](https://www.yna.co.kr/amp/view/AKR20260421113200017), [하운드13 입장](https://www.yna.co.kr/amp/view/AKR20260422139700017) |
+| 2026.07.22–23 | 출시 금지 가처분 기각, 하운드13 자체 스팀 출시. 웹젠 항고 의사 표명 | [가처분 결정 보도](https://www.yna.co.kr/amp/view/AKR20260723037700017), [공식 Steam 상점](https://store.steampowered.com/app/4570720/) |
+
+가처분 기각을 본안 확정판결이나 모든 법적 쟁점의 종결로 부르지 않는다. 2026.12.03 현재 후속 확정판결을 확인하지 못했다. 대본은 확인된 기각과 실제 자체 출시까지만 진술한다. 계약 책임은 양측 주장과 법적 절차를 구분한다. 이 사건을 매출 10억/개발자 1억 사례로 연결하지 않는다. 투자액(지분투자 등)과 MG는 합치지 않는다.
+
+추가 실제 영상은 Hound13 공식 Steam의 Lute Gameplay Preview에서 4–14초를 발췌한다. 분쟁 이후 자체 출시판 Awakening이라는 표기를 유지하며, 1월 라이브 서비스판의 실황으로 제시하지 않는다. 사운드는 제거하고 기존 내레이션/BGM 체계를 유지한다.

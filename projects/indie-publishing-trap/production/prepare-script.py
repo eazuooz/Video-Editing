@@ -40,7 +40,7 @@ scene('경험과 자본은 어디서 수익이 되나','leverage',[
 ],[
 'An established media network, localization review process and storefront experience can serve the next game too. A successful title may help absorb losses elsewhere. These are potential benefits of scale and diversification in publishing.',
 'That does not mean these businesses have all abandoned development. INDIECATER’s official site also lists original NDUS projects, and Smilegate develops games. The question is how far a business extends the functions it performs well.'
-],['business-analysis','indiecater-official','smilegate-business'],['경험 재사용','작품별 분산','개발·사업화 병행'],['매체 · 번역 · 스토어','성공작과 실패작의 조합','하나만 선택하는 구조 아님'],'금전적 유인은 사업 구조로 설명한다',['한 번 구축한','잘 팔리는','그렇다고'])
+],['business-analysis','indiecater-official','smilegate-business'],['경험 재사용','작품별 분산','개발·사업화 병행'],['매체 · 번역 · 스토어','성공작과 실패작의 조합','하나만 선택하는 구조 아님'],'경험은 재사용하고, 작품별 위험은 분산',['한 번 구축한','잘 팔리는','그렇다고'])
 scene('퍼블리셔의 회수와 개발사의 생존','risk',[
 '문제는 그 분산이 개발자에게 그대로 주어지지는 않는다는 겁니다. 퍼블리셔는 여러 게임을 다뤄도, 작은 개발팀은 지금 만드는 한 작품에 생활비와 시간을 걸어 놓았을 수 있습니다. 같은 계약에 앉아 있어도 실패를 견딜 여력이 다릅니다.',
 '계약에서 퍼블리셔가 투자비를 먼저 회수하도록 정했다면, 게임이 팔리는 동안에도 개발사에 추가 정산이 없을 수 있습니다. 퍼블리셔의 투자금 회수와 개발사의 다음 작품 제작비 확보는 서로 다른 목표입니다. 그래서 배분 비율보다 회수 순서를 먼저 봐야 합니다.'

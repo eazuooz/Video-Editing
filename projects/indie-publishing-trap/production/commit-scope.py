@@ -48,7 +48,7 @@ def put(path,b,env=None):
  oid=git('hash-object','-w','--stdin',data=b).decode().strip();git('update-index','--add','--cacheinfo',f'100644,{oid},{path}',env=env)
 head=git('rev-parse','HEAD').decode().strip();before=entries()
 own=sorted({p.decode() for p in (git('ls-files','-z','--',*ROOTS)+git('ls-files','--others','--exclude-standard','-z','--',*ROOTS)).split(b'\0') if p and b'/local/' not in p and b'__pycache__' not in p})
-for p in own:assert (R/p).stat().st_size<500000 and Path(p).suffix not in ['.mp4','.wav','.mp3','.jpg','.png'],p
+for p in own:assert (R/p).stat().st_size<500000 and (Path(p).suffix not in ['.mp4','.wav','.mp3','.jpg','.png'] or p in ['projects/indie-publishing-trap/publishing/thumbnail-v1.png','projects/indie-publishing-trap/publishing/thumbnail-v2.png']),p
 snapshot={p:{'head':git('show','HEAD:'+p),'index':git('show',':'+p),'work':(R/p).read_bytes()} for p in SHARED};prepared={p:{k:patch(p,b) for k,b in x.items()} for p,x in snapshot.items()}
 env=os.environ.copy();env['GIT_INDEX_FILE']=str(L/('index-'+str(uuid.uuid4())));git('read-tree',head,env=env);git('add','--',*own,env=env)
 for p in SHARED:put(p,prepared[p]['head'],env)

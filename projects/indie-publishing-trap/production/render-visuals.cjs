@@ -6,7 +6,9 @@ const sha=p=>crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex'
 async function main(){
  const config=JSON.parse(fs.readFileSync(path.join(L,'visual-jobs.json'),'utf8'));
  const sample=process.argv.includes('--sample'),posters=process.argv.includes('--posters');if(!sample&&!posters&&!config.measured)throw Error('Full render needs measured narration');
- const jobs=posters?config.jobs.map(x=>({...x,name:'indie-publishing-poster-v3-'+x.id,firstFrame:Math.floor(x.frames*.95),frames:2})):sample?config.jobs.filter(x=>x.id==='09').map(x=>({...x,name:'indie-publishing-sample-v3',firstFrame:Math.floor(x.frames*.83),frames:120})):config.jobs;
+ const idsArg=process.argv.find(x=>x.startsWith('--ids='));
+ const selected=idsArg?config.jobs.filter(x=>idsArg.slice(6).split(',').includes(x.id)):config.jobs;
+ const jobs=posters?selected.map(x=>({...x,name:'indie-publishing-poster-v5-'+x.id,firstFrame:Math.floor(x.frames*.95),frames:2})):sample?selected.filter(x=>x.id==='09').map(x=>({...x,name:'indie-publishing-sample-v4',firstFrame:Math.max(0,Math.floor(x.diagram.cueTimes.at(-1)*60)-12),frames:120})):selected;
  const browser=await puppeteer.launch({headless:true,userDataDir:path.join(L,'browser-'+(process.argv.includes('--posters')?'posters':'render')),args:['--disable-gpu','--renderer-process-limit=2'],protocolTimeout:600000});
  try{const page=await browser.newPage();
  for(const j of jobs){
