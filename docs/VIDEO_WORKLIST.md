@@ -773,3 +773,13 @@ A06 원본 그대로 보존.나머지15편만 실제 게임/원리 도식/화면
 - 사용자 요청에 따라 기존 예약 69편(일반 30편·쇼츠 39편)의 날짜만 하루씩 뒤로 이동했다. 기존 시간과 순서는 유지했으며 각 저장 상태를 다시 열어 확인했다.
 - 자동 더빙은 초안 상태로 유지. 공개 후 댓글 작업은 아직 하지 않았으며, 예약 영상의 작업 파일은 삭제하지 않았다.
 <!-- AI-CLONES-20261201-END -->
+
+<!-- INDIE-PUBLISHING-20261203-START -->
+## 2026-12-03 선택 제작: 인디 퍼블리싱의 돈과 권리
+
+| 영상 | 제작 | 검수 | 플랫폼 |
+|---|---|---|---|
+| S-INDIE-PUBLISHING · 100억 받은 퍼블리셔가 당신의 게임을 찾는 이유 | 인디게임 계약의 함정 | 대본·24장면 설계 완료 / 음성 제작 중 | 사실·계산·화면 점검 완료 / 최종 검수 전 | 미업로드 |
+
+- [대본·장면 구성](../projects/indie-publishing-trap/planning/outline.md) · [검수 기록](../projects/indie-publishing-trap/production/review-ledger.json) · [진행 상태](../projects/indie-publishing-trap/production/checkpoint.json)
+<!-- INDIE-PUBLISHING-20261203-END -->

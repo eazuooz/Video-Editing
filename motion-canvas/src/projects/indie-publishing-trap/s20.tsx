@@ -1,0 +1,3 @@
+import {makeScene2D} from '@motion-canvas/2d';
+import {visual} from './visuals';
+export default makeScene2D(function*(view){yield* visual(view,{"kind": "self-publish", "title": "슬롯바운드는 왜 직접 출시했을까?", "labels": ["직접 출시", "필요한 서비스 구입", "포괄 퍼블리싱"], "notes": ["통제권 · 업무 부담", "번역 · PR · QA 등", "지원 범위와 몫 비교"], "bottom": "수익을 나눌 만큼 필요한 지원인가", "headline": "슬롯바운드는 왜 직접 출시했을까?", "duration": 27.53333333333333, "image": "/@fs/D:/Github/VideoEditing/projects/indie-publishing-trap/production/local/assets/slotbound-store-1.jpg", "cueTimes": [0, 6.583999999999999, 13.167999999999997, 20.300666666666665], "id": "20", "kicker": "인디게임 퍼블리싱 · 돈과 권리", "imageLabel": "Slotbound · 공식 게임 화면"});});

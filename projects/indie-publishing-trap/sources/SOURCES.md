@@ -1,0 +1,49 @@
+# 근거와 사용 범위 — 2026-12-03 확인
+
+## 영상의 논지
+
+퍼블리셔의 포트폴리오·회수 구조와 한 작품에 생계를 건 개발팀의 현금 흐름은 일치하지 않을 수 있다. 배분율만 보지 말고 공제 기준, 비용 회수, 실행 의무, 권리와 종료 조건을 협상한다. 특정 세 회사의 불공정 행위를 주장하는 영상이 아니다. 사업 구조에 대한 분석과 확인된 경영진 발언을 구별한다.
+
+| 자료 | 연결 장면 | 확인한 내용과 범위 |
+|---|---|---|
+| [레드브릭하우스 경영진 인터뷰 전편](https://www.gamevu.co.kr/news/articleView.html?idxno=61142) | 03–06, 23 | 네오위즈 인디 퍼블리싱 경력, 빠른 의사결정이라는 독립 이유. 회사의 공식 발언을 전한 인터뷰 |
+| [레드브릭하우스 인터뷰 후편](https://www.gamevu.co.kr/news/articleView.html?idxno=61156) | 03–06, 23 | 설립 한 달 만에 100억 투자 유치라는 당사자 설명. 게임별 MG나 개발사 보장금과 구분. 내부 투자 수익률·사적 의도는 확인되지 않았고 추정하지 않음 |
+| [INDIECATER 공식 사이트](https://indiecater.io/) | 03, 05 | NDUS의 개발사 지원 레이블, 홍보·출시·자금·커뮤니티 서비스, NDUS ORIGINALS 자체 개발 라인업. 100억 투자 유치 근거로 쓰지 않음 |
+| [앤더스의 인디크래프트 협력](https://zdnet.co.kr/view/?no=20260727165342) | 03, 05 | 한국어 회사 이름, 자체 개발·지원 병행. 개발자 지원과 전면 퍼블리싱 계약을 같은 것으로 묶지 않음 |
+| [STOVE의 INDIECATER 소개](https://forcreators.stoveindie.com/post/?bmode=view&idx=173584889) | 03 | 개발사 지원 프로그램의 성격. 공식 웹 문서 읽기 도구로 확인; 직접 HTTP는 403이라 저장 사본은 없음 |
+| [INDIE BOOST LAB](https://forcreators.stoveindie.com/feedback) | 03 | 유저 피드백과 테스트 프로그램. 별도 투자받은 독립 퍼블리셔로 표현하지 않음 |
+| [스마일게이트 STOVE 퍼블리싱 사업](https://newsroom.smilegate.com/bbs/board.php?bo_table=news&wr_id=1728) | 03 | 2024년 공식 사업 발표. 테스트 지원과 구분 |
+| [Northend Games 공동창업자 공개 정산](https://www.reddit.com/r/gamedev/comments/1wzv6kr/how_560000_in_steam_gross_revenue_turns_into_just/) | 12 | 2게임·5년의 총매출 약 $560,000, 현지 세전 회사 몫 약 $172,000, 개인 몫 약 $73,000. 자체 보고·반올림 값이며 감사된 재무제표가 아님. 환불률의 반올림 불일치 때문에 세부율은 영상에서 제외. 당사자가 인정한 아시아 판매·해적판 대응의 퍼블리셔 기여도 유지 |
+| [Rise of Industry 개발사 공개 회고](https://www.reddit.com/r/IndieDev/comments/1mp8fna/from_4_million_in_revenue_to_140k_in_debt_my/) | 13 | 회사 수입 약 $1.5m, 운영 후 $140k 부채, IP $5k 매각이라는 당사자 설명. 자신의 재무 계획 실수와 기대 미달 지원을 함께 보존. gross/net이 혼재된 $4m 헤드라인은 대본에서 쓰지 않음 |
+| [Slotbound 개발자 인터뷰](https://m.inven.co.kr/webzine/wznews.php?idx=323777&site=indie) | 01, 20 | 퍼블리셔 제안의 매력과 배분 몫을 비교한 직접 출시 선택, 데모 피드백·출시 운영. 이를 모든 개발자에게 최선이라는 근거로 일반화하지 않음 |
+| [Slotbound Steam](https://store.steampowered.com/app/4459590/) | 01, 20 | 개발/배급 OptimaArch. 슬롯과 방어 플레이 화면 |
+| [Northend Tower Defense Steam](https://store.steampowered.com/app/1669170/) | 12 | 실제 사례의 게임 식별 영상; 공개 정산 수치는 이 한 게임만의 매출이 아님 |
+| [Rise of Industry Steam](https://store.steampowered.com/app/671440/) | 13 | 실제 사례의 산업 경영 게임 식별 영상 |
+| [Steam 지급·보고 FAQ](https://partner.steamgames.com/doc/finance/payments_salesreporting/faq) | 07–10, 18 | 플랫폼 정산과 소비자 총 결제액의 구분. 가상 계약의 세율·수수료·배분율이 실제 보편적 조건이라는 주장은 하지 않음 |
+| [WIPO Mastering the Game, 2022](https://tind.wipo.int/nanna/record/45851/files/wipo-pub-2022-en-mastering-the-game.pdf?registerDownload=1&version=1&withMetadata=0&withWatermark=0) | 07, 11, 14–19 | MG·recoupment·milestones·비용 한도·교차 회수 개념 교차 확인. 개별 계약에 대한 법률 판단이 아님 |
+| [Raw Fury 공개 계약 자료](https://rawfury.com/developer-resources/) | 참고 자료 | 실제 계약서의 검토 출발점. 특정 업체 양식을 모든 계약의 표준으로 단정하지 않음 |
+
+## 사용자 제공 자료와 1인칭 범위
+
+- 첨부 대본: `production/local/source-transcript.txt`, SHA256은 checkpoint.json에 기록. 계약상 마케팅·IP·플랫폼·지급·지연·해지의 학습 내용을 재구성. 참고 영상의 음성·슬라이드·완성 화면은 사용하지 않는다.
+- [첨부 대본의 출처 영상](https://www.youtube.com/watch?v=f3d1lAEbSRw)은 출처 목록에만 기재한다.
+- 사용자가 이번 요청에서 직접 말했다고 밝힌 멘토링 경험만 02장면의 1인칭으로 표현. 실명, 게임명, 특정 계약 조항, 세금·원가 상세를 추가하지 않는다. 다른 화자의 경험을 사용자 경험으로 옮기지 않는다.
+
+## 10억 원 가상 정산
+
+총 결제 10억 − 환불·거래 세금 1억 − 남은 9억의 플랫폼 수수료 30%(2.7억) = 입금 6.3억.
+
+6.3억 − 선급 개발비 회수 2억 − 합의된 기타 회수 비용 1.3억 = 배분 잔액 3억. 개발사 50% = 출시 후 추가 정산 1.5억.
+
+이미 받은 선급금 2억 + 추가 정산 1.5억 = 개발사 총 현금 유입 3.5억. 대표 개인의 순이익이 아니다. 인건비·운영비·법인세가 미정이므로 순이익은 계산하지 않는다. 선급금 회수를 다시 비용으로 차감하지 않는다.
+
+비용 민감도: 다른 조건을 고정하고 회수 비용만 1억 늘면 배분 잔액 2억, 개발사 추가 정산 1억. 광고 증가에 따른 추가 매출은 이 비교에서 가정하지 않는다. 가상 계약 표시는 해당 장면 전체에 유지한다.
+
+## 화면·음악 권리 기록
+
+- `media.json`: Steam 공식 제품 홍보 영상의 원 URL, 다운로드 형식, 1920×1080 실측, SHA256. 해당 게임과 공개 사례를 논평하는 제한된 장면에 사용한다. 재배포용 소스 자산으로 공개하거나 Git에 넣지 않는다. 일반적 영상 사용 허락·Content ID 면제를 확보했다고 주장하지 않는다.
+- 홍보 영상의 배경 음악은 권리가 확인되지 않아 편집에서 제외. 원래 게임 효과음이 남아 있다고 표현하지 않는다.
+- 게임 정지 화면은 같은 공식 제품 페이지에서 확보. 금전 도식의 배경 장식으로 무관한 게임을 반복하지 않는다.
+- 자체 설명 화면: Motion Canvas로 제작한 계약·돈 흐름·권리 관계도. 실제 계약서나 감사 보고서를 촬영한 화면으로 가장하지 않는다.
+- BGM: Nimbus — Eveningland, YouTube Audio Library. 기존 승인 파일과 `shared/assets/music/youtube-audio-library/Nimbus-Eveningland.LICENSE.md` 유지.
+- 음성: 승인된 본인 목소리 reference-15-35s를 Qwen3-TTS로 생성. 다른 개발자의 음성을 복제하지 않는다.

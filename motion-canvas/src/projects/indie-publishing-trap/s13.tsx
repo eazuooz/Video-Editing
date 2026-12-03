@@ -1,0 +1,3 @@
+import {makeScene2D} from '@motion-canvas/2d';
+import {visual} from './visuals';
+export default makeScene2D(function*(view){yield* visual(view,{"kind": "industry", "title": "흥행 뒤에도 남은 부채와 IP 매각", "labels": ["회사 수입 약 $1.5M", "최종 부채 약 $140k", "IP 매각 $5k"], "notes": ["개발자 공개 회고", "인건비·운영비·계획 실패", "회고에서 밝힌 매각 대금"], "bottom": "흥행과 현금 잔고는 다른 문제", "headline": "흥행 뒤에도 남은 부채와 IP 매각", "duration": 29.81666666666667, "image": "/@fs/D:/Github/VideoEditing/projects/indie-publishing-trap/production/local/assets/industry-store-0.jpg", "cueTimes": [0, 7.132000000000001, 14.264000000000001, 21.990333333333336], "id": "13", "kicker": "개발자 공개 회고 · 달러 · 회사 수입과 운영비", "imageLabel": "Rise of Industry · 공식 게임 화면"});});

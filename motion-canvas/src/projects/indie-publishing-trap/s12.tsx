@@ -1,0 +1,3 @@
+import {makeScene2D} from '@motion-canvas/2d';
+import {visual} from './visuals';
+export default makeScene2D(function*(view){yield* visual(view,{"kind": "northend", "title": "실제 정산 공개: 56만 달러의 행방", "labels": ["총매출 $560k", "현지 세전 약 $172k", "개인 몫 약 $73k"], "notes": ["두 게임 · 5년", "환불·플랫폼·원천징수·지역 배분 후", "현지 세금·공동창업자 배분 후"], "bottom": "개발자 공개 회고 · 반올림된 금액", "headline": "실제 정산 공개: 56만 달러의 행방", "duration": 29.53333333333333, "image": "/@fs/D:/Github/VideoEditing/projects/indie-publishing-trap/production/local/assets/northend-store-0.jpg", "cueTimes": [0, 7.063999999999999, 14.127999999999998, 21.780666666666665], "id": "12", "kicker": "개발자 공개 정산 · 달러 · 반올림한 자체 보고", "imageLabel": "Northend Tower Defense · 공식 게임 화면"});});
