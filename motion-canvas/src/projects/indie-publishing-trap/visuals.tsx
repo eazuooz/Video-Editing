@@ -14,7 +14,13 @@ export function* visual(view:View2D,d:any){
  const summary=(i=3)=>add(i,txt(d.bottom,0,302,d.bottom.length>35?34:41,C.gold));
  const triple=()=>{d.labels.forEach((s:string,i:number)=>{card(-570+i*570,-70,460,240,s,d.notes[i],i,[C.teal,C.gold,C.green][i]);if(i<2)arrow([[-326+i*570,-70],[-245+i*570,-70]],i+1)});summary()};
  view.fill(C.bg);view.add(txt(d.headline,0,-443,d.headline.length>32?49:54,C.gold));view.add(<Line points={[[-860,-375],[860,-375]]} stroke={C.line} lineWidth={2}/>);view.add(txt(d.kicker,-325,-339,26,C.muted));view.add(txt('얌얌코딩',749,-339,26,C.muted));
- if(d.kind==='companies'){
+ if(d.kind==='negotiation-gap'){
+  card(-510,-180,650,205,'첫 계약의 개발팀','개발 경험 ≠ 계약 경험',0,C.teal);
+  card(510,-180,650,205,'계약을 반복한 회사','조건·정산·협상 경험 축적',1,C.gold);
+  arrow([[-150,-180],[145,-180]],1,C.red);
+  card(0,88,1380,160,'자금 압박 → 검토·수정 요구를 포기할 위험','비교할 제안 · 독립적인 검토 · 운영 자금의 여유',2,C.red);
+  summary();
+ }else if(d.kind==='companies'){
   [['레드브릭하우스','퍼블리싱','100억 유치: 경영진 인터뷰'],['INDIECATER','개발사 지원','NDUS 레이블 · 자체 개발 병행'],['Smilegate','테스트 지원','INDIE BOOST LAB ≠ STOVE 퍼블리싱']].forEach((r,i)=>{paper(-570+i*570,-160,r[1],i,[C.teal,C.gold,C.green][i]);add(i,<Node>{txt(r[0],-570+i*570,5,39,[C.teal,C.gold,C.green][i])}{txt(r[2],-570+i*570,88,25,C.muted)}</Node>)});summary();
  }else if(d.kind==='neowiz-catalog'){
   card(-560,-210,390,140,'본편 14편','현재 Steam 출시작',0,C.gold);card(0,-210,440,140,'NEOWIZ 개발 4편','상점 개발사 표기',1,C.teal);card(560,-210,440,140,'다른 개발사명 10편','소유관계 판정 아님',1,C.green);

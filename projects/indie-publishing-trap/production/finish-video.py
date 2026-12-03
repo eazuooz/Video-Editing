@@ -34,7 +34,7 @@ def record(output,inputs,**extra):save(output.with_suffix(output.suffix+'.json')
 def enc():return ['-c:v','libx264','-preset','fast','-crf','18','-threads','6','-pix_fmt','yuv420p','-r','60','-video_track_timescale','15360','-color_primaries','bt709','-color_trc','bt709','-colorspace','bt709','-movflags','+faststart']
 M=R/'projects/animation-assigning/production/local/grid-v1/edit'
 SOURCES={k:L/'assets'/f'{k}.mp4' for k in ['slotbound','northend','industry','dragon']}
-CLIPS=[('01','slotbound',0,10,'Slotbound · 공식 게임 영상'),('12','northend',5.5,10,'Northend Tower Defense · 공식 게임 영상'),('13','industry',19,10,'Rise of Industry · 공식 게임 영상'),('13b','dragon',4,10,'DragonSword: Awakening · 2026.7 자체 출시판 공식 영상'),('20','slotbound',33,15,'Slotbound · 공식 게임 영상')]
+CLIPS=[('01','northend',5.5,10,'Northend Tower Defense · 공식 게임 영상'),('13','industry',19,10,'Rise of Industry · 공식 게임 영상'),('13b','dragon',4,10,'DragonSword: Awakening · 2026.7 자체 출시판 공식 영상'),('20','slotbound',33,15,'Slotbound · 공식 게임 영상')]
 
 def cuts():
  for ident,key,start,duration,label in CLIPS:
@@ -112,7 +112,7 @@ def video():
   ff(['-v','warning','-i',clean,'-vf',"ass='"+sub.relative_to(R).as_posix()+"'",*enc(),'-c:a','copy',captioned],Q/'captioned-render.log');record(captioned,inp)
  save(E/'final-timeline.json',{'frames':totalframes,'duration':cursor,'segments':timeline,'actualMovingSeconds':sum(x['end']-x['start'] for x in timeline if x['kind']=='actual-game-motion'),'ratioPolicy':'reality-check-no-ratio-v1'})
  m['paths'].update(videoClean=clean.relative_to(R).as_posix(),videoBurnedCaptions=captioned.relative_to(R).as_posix())
- m['delivery']['localStorageRoot']='projects/indie-publishing-trap/production/local/delivery'
+ m['delivery']['localStorageRoot']='projects/indie-publishing-trap/production/local/critical-v2-delivery'
  m['membershipOutro']['appliedToFinal']=True;m['status']='final-qa';m['publishReady']=False
  m['finalRender']={'width':1920,'height':1080,'fps':60,'duration':cursor,'openItems':['최종 사용자 청취·발음 검수 대기.'],'knownIssues':[]}
  save(P/'project.json',m);print('Video pair ready',cursor,flush=True)

@@ -779,7 +779,7 @@ A06 원본 그대로 보존.나머지15편만 실제 게임/원리 도식/화면
 
 | 영상 | 제작 | 검수 | 플랫폼 |
 |---|---|---|---|
-| S-INDIE-PUBLISHING · 100억 받은 퍼블리셔가 당신의 게임을 찾는 이유 | 인디게임 계약의 함정 | 완성 · 16분13초 · 1080p60 · 한영 자막 | 기술·표본 화면·전체 ASR 검수 완료 / 사용자 최종 청취·검수 대기 | 미업로드 |
+| S-INDIE-PUBLISHING · 퍼블리싱 계약, 정말 좋은 소식일까? | 인디게임 개발자가 놓치는 함정 | 비판적 관점 4부 구성으로 재제작 중 | 이전본 보존 / 새 대본·음성·화면 검수 중 | 미업로드 |
 
 - [대본·장면 구성](../projects/indie-publishing-trap/planning/outline.md) · [검수 기록](../projects/indie-publishing-trap/production/review-ledger.json) · [진행 상태](../projects/indie-publishing-trap/production/checkpoint.json)
 <!-- INDIE-PUBLISHING-20261203-END -->
