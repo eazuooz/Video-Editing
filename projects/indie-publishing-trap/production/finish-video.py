@@ -97,9 +97,16 @@ def video():
  for p in parts:assert p.is_file(),p
  listing=E/'final-concat.txt';listing.write_text('\n'.join("file '"+p.as_posix()+"'" for p in parts)+'\n',encoding='utf-8')
  clean=E/'indie-publishing-trap.clean.mp4';mix=E/'final-mix.m4a';sub=E/'captions.ko.ass';totalframes=jobs['totalFrames']+720
- inp={'segments':[{'path':p.relative_to(R).as_posix(),'sha256':sha(p)} for p in parts],'mix':sha(mix),'frames':totalframes,'encode':enc()}
+ video_streams=[next(s for s in probe(p)['streams'] if s['codec_type']=='video') for p in parts]
+ copy_compatible=all(s['codec_name']=='h264' and s['width']==1920 and s['height']==1080 and s['pix_fmt']=='yuv420p' and s['r_frame_rate']=='60/1' and s['time_base']=='1/15360' for s in video_streams)
+ assert sum(int(s['nb_frames']) for s in video_streams)==totalframes
+ clean_mode='lossless-concat-stream-copy' if copy_compatible else 'normalized-reencode'
+ inp={'segments':[{'path':p.relative_to(R).as_posix(),'sha256':sha(p)} for p in parts],'mix':sha(mix),'frames':totalframes,'encode':enc(),'cleanAssembly':clean_mode}
  if not existing(clean,inp):
-  ff(['-v','warning','-f','concat','-safe','0','-i',listing,'-i',mix,'-map','0:v:0','-map','1:a:0','-vf','fps=60,setsar=1','-frames:v',totalframes,*enc(),'-c:a','copy',clean],Q/'clean-render.log');record(clean,inp)
+  # Concat demuxer durations can round a short reveal by fractions of a
+  # millisecond. Snap packet timestamps to the exact 256-tick/60fps clock.
+  video_args=['-c:v','copy','-bsf:v','setts=pts=round(PTS/256)*256:dts=round(DTS/256)*256','-video_track_timescale','15360','-movflags','+faststart'] if copy_compatible else ['-vf','fps=60,setsar=1','-frames:v',totalframes,*enc()]
+  ff(['-v','warning','-f','concat','-safe','0','-i',listing,'-i',mix,'-map','0:v:0','-map','1:a:0',*video_args,'-c:a','copy',clean],Q/'clean-render.log');record(clean,inp)
  captioned=E/'indie-publishing-trap.captioned.mp4';inp={'clean':sha(clean),'ass':sha(sub),'encode':enc()}
  if not existing(captioned,inp):
   ff(['-v','warning','-i',clean,'-vf',"ass='"+sub.relative_to(R).as_posix()+"'",*enc(),'-c:a','copy',captioned],Q/'captioned-render.log');record(captioned,inp)

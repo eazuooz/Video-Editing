@@ -6,6 +6,8 @@ from PIL import ImageFont
 R=Path(__file__).resolve().parents[3];P=R/'projects/indie-publishing-trap';L=P/'production/local';O=L/'edit';O.mkdir(parents=True,exist_ok=True)
 sys.path.insert(0,str(R/'qwen3-tts'))
 import align_project_subtitles as align
+import runpy
+alignment_equivalences=runpy.run_path(str(Path(__file__).with_name('alignment-text.py')))['alignment_equivalences']
 read=lambda p:json.loads(p.read_text(encoding='utf-8'))
 def save(p,v):p.write_text(json.dumps(v,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
@@ -16,7 +18,7 @@ ko=read(P/'script/narration.ko.json');en=read(P/'script/narration.en.json');spok
 aliases=read(P/'script/pronunciation.json')['aliases']
 def norm(s):
  for a,b in sorted(aliases.items(),key=lambda x:len(x[0]),reverse=True):s=re.sub(re.escape(a),lambda _:b,s,flags=re.I)
- return re.sub(r'[^가-힣a-z0-9]','',s.lower())
+ return alignment_equivalences(s)
 align.normalized=norm
 def stamp(sec,ass=False):
  scale=100 if ass else 1000;t=round(sec*scale);h,t=divmod(t,3600*scale);mi,t=divmod(t,60*scale);s,sub=divmod(t,scale)
@@ -50,7 +52,8 @@ for scene,eng,voice in zip(ko['scenes'],en['scenes'],spoken['scenes']):
   assert norm(line)==norm(vline)
   words=[w for w in asr['chunks'] if w['timestamp'][0] is not None and w['timestamp'][1] is not None and e['start']-.2 <= (w['timestamp'][0]+w['timestamp'][1])/2 <= e['end']+.2]
   raw_words=words
-  starts,ends,coverage=align.align_characters(vline,words,timing['duration_seconds'])
+  try:starts,ends,coverage=align.align_characters(vline,words,timing['duration_seconds'])
+  except ValueError as ex:raise ValueError(f"Scene {scene['id']}, paragraph {e['index']}: {ex}") from ex
   parts=clauses(line);translated=align.partition_fixed(english,48,len(parts))
   at=0;ids=[]
   for a,b in zip(parts,translated):

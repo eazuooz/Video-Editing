@@ -2,6 +2,9 @@
 from pathlib import Path
 import json,re
 R=Path(__file__).resolve().parents[3];P=R/'projects/indie-publishing-trap'
+current=P/'planning/production-plan.json'
+if current.exists() and any(x.get('id')=='03a' for x in json.loads(current.read_text('utf8')).get('chapters',[])):
+ raise RuntimeError('The NEOWIZ/DragonSword expanded script is authoritative; preserve it instead of rebuilding the initial draft.')
 rows=[]
 def scene(title,kind,ko,en,source,labels,notes,bottom,markers,moving=None):
  assert len(ko)==len(en)

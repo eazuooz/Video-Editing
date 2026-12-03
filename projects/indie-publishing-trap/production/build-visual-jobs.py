@@ -1,5 +1,7 @@
 from pathlib import Path
 import json,math,re,sys
+import runpy
+alignment_equivalences=runpy.run_path(str(Path(__file__).with_name('alignment-text.py')))['alignment_equivalences']
 R=Path(__file__).resolve().parents[3];P=R/'projects/indie-publishing-trap';L=P/'production/local';M=R/'motion-canvas/src/projects/indie-publishing-trap';M.mkdir(parents=True,exist_ok=True)
 read=lambda p:json.loads(p.read_text('utf-8'))
 rows=read(P/'planning/production-plan.json')['chapters'];preflight='--preflight' in sys.argv
@@ -13,7 +15,7 @@ markers={
  '03a':[None,'열네 편','그 열 편에는','대표 흥행작'],
  '03b':['스컬은','산나비는','셰이프 오브 드림즈는','세 팀이라는'],
  '03c':['리자드스무디는','사우스포게임즈는','영업이익은','계약할 때는'],
- '03d':[None,'자체 개발 여섯','자카자네의','이런 발굴과'],
+ '03d':[None,'자체 개발 여섯 프로젝트','자카자네의','이런 발굴과'],
  '04':[None,'퍼블리싱은','돈의 관점에서','투자 기회를'],
  '05':[None,'다음 게임에도','잘 팔리는','사업으로 넓히느냐'],
  '06':['퍼블리셔는','작은 개발팀은','추가 정산이','서로 다른 목표'],
@@ -40,7 +42,7 @@ markers={
 }
 def norm(s):
  for a,b in sorted(aliases.items(),key=lambda x:len(x[0]),reverse=True):s=re.sub(re.escape(a),lambda _:b,s,flags=re.I)
- return re.sub(r'[^가-힣a-z0-9]','',s.lower())
+ return alignment_equivalences(s)
 def fs(p):return '/@fs/'+p.as_posix()
 jobs=[];cursor=0
 images={'01':'slotbound-store-0.jpg','02':'slotbound-store-1.jpg','12':'northend-store-0.jpg','13':'industry-store-0.jpg','20':'slotbound-store-1.jpg','21':'northend-store-1.jpg'}
