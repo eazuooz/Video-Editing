@@ -779,7 +779,7 @@ A06 원본 그대로 보존.나머지15편만 실제 게임/원리 도식/화면
 
 | 영상 | 제작 | 검수 | 플랫폼 |
 |---|---|---|---|
-| S-INDIE-PUBLISHING · 퍼블리싱 계약, 정말 좋은 소식일까? | 인디게임 개발자가 놓치는 함정 | 비판적 관점 4부 구성으로 재제작 중 | 이전본 보존 / 새 대본·음성·화면 검수 중 | 미업로드 |
+| S-INDIE-PUBLISHING · 퍼블리싱 계약, 정말 좋은 소식일까? | 인디게임 개발자가 놓치는 함정 | 비판적 관점 수정본 완성 ·17:21·FHD60 | 자체 화면·기술 검사 완료 / 최종 사용자 시청·청취 대기 | 미업로드 |
 
 - [대본·장면 구성](../projects/indie-publishing-trap/planning/outline.md) · [검수 기록](../projects/indie-publishing-trap/production/review-ledger.json) · [진행 상태](../projects/indie-publishing-trap/production/checkpoint.json)
 <!-- INDIE-PUBLISHING-20261203-END -->

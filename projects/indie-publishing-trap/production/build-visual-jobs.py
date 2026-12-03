@@ -45,7 +45,7 @@ def norm(s):
  return alignment_equivalences(s)
 def fs(p):return '/@fs/'+p.as_posix()
 jobs=[];cursor=0
-images={'01':'northend-store-0.jpg','02':'slotbound-store-1.jpg','12':'northend-store-0.jpg','13':'industry-store-0.jpg','20':'slotbound-store-1.jpg','21':'northend-store-1.jpg'}
+images={'01':'northend-store-0.jpg','12':'northend-store-0.jpg','13':'industry-store-0.jpg','20':'slotbound-store-1.jpg','21':'northend-store-1.jpg'}
 names={'slotbound':'Slotbound','northend':'Northend Tower Defense','industry':'Rise of Industry'}
 for i,row in enumerate(rows):
  if row.get('visualMarkers'): markers[row['id']]=row['visualMarkers']

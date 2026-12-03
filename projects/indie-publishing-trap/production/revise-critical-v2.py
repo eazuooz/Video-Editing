@@ -12,7 +12,7 @@ change('01',0,'퍼블리싱 계약을 맺으면, 게임을 잘 팔고 개발팀�
  'Does a publishing deal make your game successful and your team secure? The team behind Northend Tower Defense, shown here, released games with publishing support but reported a large gap between gross sales and personal proceeds. Publishing exchanges support for a share of revenue and some commercial control.')
 change('01',1,'오늘은 퍼블리싱이 개발팀에 불리해지는 순간부터 보겠습니다. 실제 정산과 분쟁 사례를 보고, 그럼에도 작은 팀이 왜 계약을 선택하는지 짚겠습니다. 그다음 매출이 누구에게 어떤 순서로 돌아가는지 계산하고, 계약에서 반드시 지켜야 할 돈과 권리를 정리하겠습니다.',
  'We will start with where publishing can work against a developer: real financial outcomes and disputes. Then we will examine why small teams still sign, follow the order in which revenue is paid out, and identify the money terms and rights they need to protect.')
-meta('01',title='퍼블리싱 계약, 정말 좋은 소식일까?',moving=['northend',5.5,10],sources=['northend-developer','business-analysis'],labels=['실제 손실·분쟁','계약을 선택하는 이유','정산 순서와 방어 조건'],notes=['무엇이 남았는가','자금·경험·협상력','돈과 권리를 지키는 계약'],bottom='퍼블리싱 계약 자체가 개발팀의 안전망일까?',visualMarkers=[None,'실제 정산과','그럼에도 작은 팀이','그다음 매출이'])
+meta('01',title='퍼블리싱 계약, 정말 좋은 소식일까?',moving=['northend',4.5,8],sources=['northend-developer','business-analysis'],labels=['실제 손실·분쟁','계약을 선택하는 이유','정산 순서와 방어 조건'],notes=['무엇이 남았는가','자금·경험·협상력','돈과 권리를 지키는 계약'],bottom='퍼블리싱 계약 자체가 개발팀의 안전망일까?',visualMarkers=[None,'그럼에도 작은 팀이','그다음 매출이','계약에서 반드시'])
 change('02',1,'이 이야기를 들을 때 제가 궁금했던 건, 게임이 팔렸는데도 왜 다음 개발을 걱정해야 하느냐였습니다. 회사에 들어온 돈, 이미 받은 선급금, 비용을 지출한 뒤 남은 돈은 서로 다릅니다. 공개된 정산과 분쟁 사례를 보면, 계약을 맺었다는 사실만으로 안심할 수 없는 이유가 드러납니다.',
  'What concerned me was why a team might still worry about its next project after selling a game. Company receipts, an advance already received, and money left after expenses are different. Public accounts and disputes show why signing a deal alone is no reason to feel secure.')
 meta('02',visualMarkers=[None,'회사에 들어온 돈','비용을 지출한 뒤','공개된 정산과'])
@@ -39,7 +39,7 @@ change('21',0,'이런 위험을 보고도 개발팀은 왜 퍼블리싱을 선�
  'Why would a developer still choose publishing after seeing these risks? It may need the money to finish. Wages and outsourcing bills arrive every month before sales begin. A small team also has to contend with console porting, certification, translation, quality assurance and overseas promotion.')
 change('21',1,'그래서 먼저 돈을 주고 출시 업무를 맡아 주겠다는 제안은 강하게 다가옵니다. 하지만 지금 개발을 계속할 수 있다는 안도감 때문에, 출시 뒤 가져갈 몫과 통제권의 가격을 낮게 평가하면 안 됩니다. 급한 자금을 받는 결정이 몇 년 동안의 조건을 정할 수 있기 때문입니다.',
  'An offer to advance money and handle release work is therefore powerful. Relief at being able to keep developing can make a team undervalue its future share and control. Solving an immediate funding problem may set the terms for years.')
-meta('21',title='그럼에도 개발팀이 계약을 선택하는 이유',labels=['출시 전 자금 부족','사업 업무의 부담','장기간 묶이는 조건'],notes=['월급·외주비는 계속 발생','포팅·번역·검수·해외 홍보','수익·통제권의 대가'],bottom='지금의 자금난을 해결하는 대가가 무엇인가',visualMarkers=[None,'게임을 끝낼 자금','콘솔 이식과','몇 년 동안의 조건'])
+meta('21',title='그럼에도 개발팀이 계약을 선택하는 이유',labels=['출시 전 자금 부족','사업 업무의 부담','장기간 묶이는 조건'],notes=['월급·외주비는 계속 발생','포팅·번역·검수·해외 홍보','수익·통제권의 대가'],bottom='지금의 자금난을 해결하는 대가가 무엇인가',visualMarkers=[None,'콘솔 이식과','출시 뒤 가져갈 몫','몇 년 동안의 조건'])
 rows['25']={'id':'25','title':'첫 계약의 팀과 반복해서 계약하는 회사','kind':'negotiation-gap','lines':[
  '이때 계약 경험의 차이가 드러납니다. 처음 창업한 인디팀은 게임을 만들어 봤어도, 수익 배분과 독점권을 놓고 협상한 경험은 적을 수 있습니다. 상대는 여러 게임의 계약과 정산을 반복해 본 회사입니다. 같은 계약서를 읽어도 어느 문장이 나중에 돈과 권리를 묶는지 알아보는 힘이 다릅니다.',
  '위험한 건 경험 부족에 급한 자금 사정이 겹칠 때입니다. 상대가 제시한 계약서를 기본값으로 받아들이고, 수정하면 제안이 사라질까 걱정하면 불리한 조건을 협상하기 어려워집니다. 사회초년생이나 첫 창업팀이 특히 주의할 지점입니다. 친절한 설명이나 유명한 이름이 내 편의 계약 검토를 대신해 주지는 않습니다.'
@@ -58,6 +58,7 @@ change('05',1,'개발사는 자기 게임을 완성하지만, 퍼블리셔는 �
 meta('05',visualMarkers=[None,'다음 게임에도','잘 팔리는','자산의 가격'])
 change('20',0,'그 가격이 맞지 않으면 계약하지 않는 선택도 있습니다. 슬롯바운드 개발자는 인터뷰에서 퍼블리셔 제안을 받았지만, 자신이 넘겨야 할 몫에 비해 제안이 매력적이지 않아 직접 출시했다고 설명했습니다. 스팀에서도 개발사와 배급사가 모두 옵티마 아치로 표시됩니다.',
  'If the price is wrong, declining the deal is also an option. Slotbound’s developer said publishing offers did not justify the share requested, so he released the game himself. Steam lists Optima Arch as both developer and publisher.')
+meta('20',visualMarkers=[None,'직접 할 수 있는 부분','전체 수익 배분','구입하는 선택도'])
 change('06',0,'그래도 퍼블리싱을 택한다면, 상대의 사업이 잘되는 것과 우리 팀이 살아남는 것을 분리해서 봐야 합니다. 퍼블리셔는 여러 게임을 다뤄도, 작은 개발팀은 지금 만드는 한 작품에 생활비와 시간을 걸어 놓았을 수 있습니다. 같은 계약에 앉아 있어도 실패를 견딜 여력이 다릅니다.',
  'If you still choose publishing, separate the publisher’s business success from your team’s survival. A publisher may manage several games while a small developer has committed its time and living expenses to one. Their ability to withstand failure differs.')
 change('14',0,'이렇게 정산 순서를 따라가 보면, 계약에서 무엇을 바꿔야 하는지 보입니다. 먼저 마케팅입니다. 이억 원 상당의 홍보라는 표현만으로는 실제 광고비인지 내부 인력의 평가 금액인지 알기 어렵습니다. 집행 채널과 기간, 현금 예산, 외주비와 내부 비용의 구분을 적어야 합니다.',
