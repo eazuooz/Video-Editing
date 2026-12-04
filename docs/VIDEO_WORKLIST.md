@@ -779,7 +779,7 @@ A06 원본 그대로 보존.나머지15편만 실제 게임/원리 도식/화면
 
 | 영상 | 제작 | 검수 | 플랫폼 |
 |---|---|---|---|
-| S-INDIE-PUBLISHING · 게임은 팔렸는데 개발자는 돈이 없다? | 인디게임 퍼블리싱 계약의 함정 | 개발자 관점 비판 v3 완성 ·18:13·FHD60 | 자체 화면·기술 검사 완료 / 최종 사용자 시청·청취 대기 | 미업로드 |
+| S-INDIE-PUBLISHING · 게임은 많이 팔렸는데, 내 돈은 어디 갔을까? 투자받았다고 좋아했는데… 퍼블리싱 계약서에 숨은 비용 | #레드브릭하우스 #인디케이터 #웹젠 #네오위즈 | 개발자 관점 비판 v3 완성 ·18:14·FHD60 | 자체 검수 완료 · 사용자 업로드 승인 · Studio 소유권 주장 없음/수익 영향 없음 확인 | YouTube 예약 완료 ·2026-12-05 07:00 KST ·설정 재검증 완료 |
 
 - [대본·장면 구성](../projects/indie-publishing-trap/planning/outline.md) · [검수 기록](../projects/indie-publishing-trap/production/review-ledger.json) · [진행 상태](../projects/indie-publishing-trap/production/checkpoint.json)
 <!-- INDIE-PUBLISHING-20261203-END -->
