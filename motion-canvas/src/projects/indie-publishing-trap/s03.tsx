@@ -1,3 +1,4 @@
+// visual-module-sha256: c4c6c0aeba8eb3192c1739479387d0d1d5f1c78aab377ec9eba9bfc0e5b43a71
 import {makeScene2D} from '@motion-canvas/2d';
-import {visual} from './visuals';
-export default makeScene2D(function*(view){yield* visual(view,{"kind": "companies", "title": "서로 다른 세 가지 사업", "labels": ["레드브릭하우스", "INDIECATER", "INDIE BOOST LAB"], "notes": ["인디게임 퍼블리셔", "NDUS 개발사 지원 레이블", "STOVE 유저 테스트 프로그램"], "bottom": "지원 참여 ≠ 퍼블리싱 계약", "headline": "서로 다른 세 가지 사업", "duration": 31.96666666666667, "image": null, "cueTimes": [2.5399996666665516, 10.119999666666535, 16.309999666666535, 28.589999666666564], "id": "03", "kicker": "인디게임 퍼블리싱 · 돈과 권리"});});
+import {visual} from './visuals-v3';
+export default makeScene2D(function*(view){yield* visual(view,{"kind": "new-labels-v3", "title": "새 퍼블리셔의 약속은 얼마나 검증됐을까?", "labels": ["레드브릭하우스", "INDIECATER", "계약에 남길 질문"], "notes": ["100억 유치 인터뷰 · 지스타 8종", "공식 목록에 2027년 예정작 다수", "담당자 · 투입 예산 · 완료 기한"], "bottom": "지원 결과가 확인되기 전에 장기 배분·독점의 대가부터 고정된다", "headline": "새 퍼블리셔의 약속은 얼마나 검증됐을까?", "duration": 51.4, "image": null, "cueTimes": [0, 12.312, 24.624, 37.961999999999996], "id": "03", "kicker": "인디게임 퍼블리싱 · 돈과 권리"});});

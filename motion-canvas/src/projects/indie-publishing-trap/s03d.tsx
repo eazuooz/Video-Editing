@@ -1,3 +1,4 @@
+// visual-module-sha256: c4c6c0aeba8eb3192c1739479387d0d1d5f1c78aab377ec9eba9bfc0e5b43a71
 import {makeScene2D} from '@motion-canvas/2d';
-import {visual} from './visuals';
-export default makeScene2D(function*(view){yield* visual(view,{"kind": "neowiz-business", "title": "네오위즈는 개발과 퍼블리싱을 함께 한다", "labels": ["자체 개발 6", "퍼블리싱 3", "ZAKAZANE · $800만"], "notes": ["2026.11 IR 신작 파이프라인", "출시 누적 수와 구분", "신작 글로벌 퍼블리싱 계약 발표"], "bottom": "개발 역량 + 외부 창작팀 + 글로벌 판매망", "headline": "네오위즈는 개발과 퍼블리싱을 함께 한다", "duration": 35.96666666666667, "image": null, "cueTimes": [0, 6.379999666666469, 17.429999666666482, 31.56999966666647], "id": "03d", "kicker": "NEOWIZ 공식 IR 2026.11 · ZAKAZANE 계약 발표 2024.11"});});
+import {visual} from './visuals-v3';
+export default makeScene2D(function*(view){yield* visual(view,{"kind": "publisher-value-v3", "title": "개발팀의 작품이 퍼블리셔의 자산이 된다", "labels": ["외부 게임 발굴", "글로벌 판권 확보", "다음 계약으로 확장"], "notes": ["창작 역량을 선별", "ZAKAZANE · $800만 계약", "판매망과 팬층을 축적"], "bottom": "우리 게임이 상대 사업에 주는 가치도 계약 가격에 반영해야 한다", "headline": "개발팀의 작품이 퍼블리셔의 자산이 된다", "duration": 41.1, "image": null, "cueTimes": [0, 9.84, 19.68, 30.34], "id": "03d", "kicker": "NEOWIZ 공식 사업 자료 · ZAKAZANE 계약 발표 2024.11"});});

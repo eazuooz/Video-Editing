@@ -112,7 +112,7 @@ def video():
   ff(['-v','warning','-i',clean,'-vf',"ass='"+sub.relative_to(R).as_posix()+"'",*enc(),'-c:a','copy',captioned],Q/'captioned-render.log');record(captioned,inp)
  save(E/'final-timeline.json',{'frames':totalframes,'duration':cursor,'segments':timeline,'actualMovingSeconds':sum(x['end']-x['start'] for x in timeline if x['kind']=='actual-game-motion'),'ratioPolicy':'reality-check-no-ratio-v1'})
  m['paths'].update(videoClean=clean.relative_to(R).as_posix(),videoBurnedCaptions=captioned.relative_to(R).as_posix())
- m['delivery']['localStorageRoot']='projects/indie-publishing-trap/production/local/critical-v2-delivery'
+ m['delivery']['localStorageRoot']='projects/indie-publishing-trap/production/local/critical-v3-delivery'
  m['membershipOutro']['appliedToFinal']=True;m['status']='final-qa';m['publishReady']=False
  m['finalRender']={'width':1920,'height':1080,'fps':60,'duration':cursor,'openItems':['최종 사용자 청취·발음 검수 대기.'],'knownIssues':[]}
  save(P/'project.json',m);print('Video pair ready',cursor,flush=True)

@@ -1,5 +1,5 @@
 from pathlib import Path
-import json,math,re,sys
+import json,math,re,sys,hashlib
 import runpy
 alignment_equivalences=runpy.run_path(str(Path(__file__).with_name('alignment-text.py')))['alignment_equivalences']
 R=Path(__file__).resolve().parents[3];P=R/'projects/indie-publishing-trap';L=P/'production/local';M=R/'motion-canvas/src/projects/indie-publishing-trap';M.mkdir(parents=True,exist_ok=True)
@@ -66,15 +66,17 @@ for i,row in enumerate(rows):
    cues.append(max(0,min(duration-.6,sm['starts'][at]-sm['origin']-lead-.15)))
  img=images.get(row['id']);image=fs(L/'assets'/img) if img else None
  d={k:row[k] for k in ['kind','title','labels','notes','bottom']};d.update(headline=row['title'],duration=duration+.1,image=image,cueTimes=cues,id=row['id'],kicker='인디게임 퍼블리싱 · 돈과 권리')
- if row['id']=='03b':d['images']=[fs(L/'assets'/f'{x}-store-0.jpg') for x in ['skul','sanabi','shape']]
- if row['id']=='03c':d['kicker']='NICE평가정보 → 사람인 · 2025년 회사 전체 연간 실적'
- if row['id']=='03d':d['kicker']='NEOWIZ 공식 IR 2026.11 · ZAKAZANE 계약 발표 2024.11'
+ if row['id']=='03b':d['images']=[fs(L/'assets'/f'{x}-store-0.jpg') for x in ['sanabi','unsouled','shape']]
+ if row['id']=='03c':d['kicker']='고용노동부 2026년 확정 공고 · 가상 팀의 인건비 기준'
+ if row['id']=='03d':d['kicker']='NEOWIZ 공식 사업 자료 · ZAKAZANE 계약 발표 2024.11'
  if row['id'] in ['13a','13b']:d['kicker']='드래곤소드 · 2026년 지급 및 퍼블리싱 권한 분쟁'
  if img:d['imageLabel']=names[img.split('-')[0]]+' · 공식 게임 화면'
- if row['id'] in ['08','09','10','11']:d['kicker']='가상 계약 예시 · 특정 회사의 조건이 아닙니다'
+ if row['id'] in ['08','09','10','11']:d['kicker']='정산 구조 설명을 위해 설정한 가상 계약과 팀'
  if row['id']=='12':d['kicker']='개발자 공개 정산 · 달러 · 반올림한 자체 보고'
  if row['id']=='13':d['kicker']='개발자 공개 회고 · 달러 · 회사 수입과 운영비'
- (M/f"s{row['id']}.tsx").write_text("import {makeScene2D} from '@motion-canvas/2d';\nimport {visual} from './visuals';\nexport default makeScene2D(function*(view){yield* visual(view,"+json.dumps(d,ensure_ascii=False)+");});\n",'utf-8')
+ module='visuals-v3' if row['kind'].endswith('-v3') else 'visuals'
+ comment=('// visual-module-sha256: '+hashlib.sha256((M/(module+'.tsx')).read_bytes()).hexdigest()+'\n') if module=='visuals-v3' else ''
+ (M/f"s{row['id']}.tsx").write_text(comment+"import {makeScene2D} from '@motion-canvas/2d';\nimport {visual} from './"+module+"';\nexport default makeScene2D(function*(view){yield* visual(view,"+json.dumps(d,ensure_ascii=False)+");});\n",'utf-8')
  (M/f"s{row['id']}-project.ts").write_text("import {makeProject} from '@motion-canvas/core';\nimport scene from './s"+row['id']+"?scene';\nexport default makeProject({scenes:[scene]});\n",'utf-8')
  jobs.append({'id':row['id'],'name':f"indie-publishing-s{row['id']}",'frames':frames-round(lead*60),'sceneFrames':frames,'moving':moving,'route':f"/src/projects/indie-publishing-trap/s{row['id']}-project.ts",'startFrame':cursor,'spokenRevealMarkers':markers[row['id']],'diagram':d});cursor+=frames
 (L/'visual-jobs.json').write_text(json.dumps({'measured':bool(timing),'totalFrames':cursor,'jobs':jobs},ensure_ascii=False,indent=2)+'\n','utf-8')
