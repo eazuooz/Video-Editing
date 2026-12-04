@@ -19,7 +19,7 @@ while True:
  pid=state['coordinator']['pid'];assert psutil.pid_exists(pid),'Voice job ended without completion'
  assert time.monotonic()<deadline,'Voice job monitoring deadline'
  time.sleep(5)
-print('Current voice completed; running one whole source readback',flush=True)
-for script,args in [('readback.py',['source']),('prepare-edit.py',[]),('build-visual-jobs.py',[])]:
+print('Current voice completed; applying two final wording edits',flush=True)
+for script,args in [('finalize-critical-wording.py',[]),('render-voice.py',[]),('record-critical-takes.py',[]),('readback.py',['source']),('prepare-edit.py',[]),('build-visual-jobs.py',[])]:
  subprocess.run([sys.executable,str(P/script),*args],cwd=R,check=True)
 print('Current voice, word-aligned captions and measured scene jobs prepared',flush=True)

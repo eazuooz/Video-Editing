@@ -10,8 +10,8 @@ export function* visual(view:View2D,d:any){
  if(d.kind==='catalog-v3'){
   box(0,-232,1590,130,'현재 Steam에서 확인한 외부 개발명 출시 본편 9편','역대 전체 계약 수와 구분',1,C.gold);
   ['스컬 · 산나비 · 메탈유닛','댄디 에이스 · 사망여각 · 블레이드 어썰트','언소울드 · 아카 · 셰이프 오브 드림즈'].forEach((s,i)=>add(1,text(s,0,-102+i*64,36)));
-  box(-430,170,790,130,'플레비 퀘스트 / Kill The Shadow','입사 또는 배급 표기 변경 · 별도 확인',2,C.teal);
-  box(430,170,790,130,'모바일 · 온라인 · 출시 예정작','계약·서비스 범위별 분리',3,C.red);
+  box(-430,170,790,130,'개발팀이 거는 수년의 노동','퍼블리셔에게는 여러 계약 중 하나',2,C.teal);
+  box(430,170,790,130,'실제 정산과 다음 개발비','성공작 이름 뒤에 확인할 숫자',3,C.red);
  }else if(d.kind==='team-years-v3'){
   d.labels.forEach((s:string,i:number)=>{const x=-570+i*570;add(i,<Node><Img src={d.images[i]} x={x} y={-110} width={510} height={287}/>{text(s,x,81,i===2?34:40,[C.teal,C.gold,C.red][i])}{text(d.notes[i],x,151,27,C.muted)}</Node>)});
  }else if(d.kind==='labor-budget-v3'){

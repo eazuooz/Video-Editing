@@ -1,14 +1,15 @@
 """Produce complete paragraph comparisons for direct editorial readback review."""
 from pathlib import Path
 from difflib import SequenceMatcher
-import hashlib,json,re,sys
+import hashlib,json,re,sys,runpy
 R=Path(__file__).resolve().parents[3];P=R/'projects/indie-publishing-trap';L=P/'production/local';Q=L/'qa'
 mode=sys.argv[1];assert mode in ['source','final'];shift=0 if mode=='source' else 2
 read=lambda p:json.loads(p.read_text(encoding='utf-8'))
+alignment_equivalences=runpy.run_path(str(Path(__file__).with_name('alignment-text.py')))['alignment_equivalences']
 asr=read(Q/f'{mode}-asr.timestamps.json');timing=read(L/'narration/indie-publishing-trap.timing.json');ko=read(P/'script/narration.ko.json');aliases=read(P/'script/pronunciation.json')['aliases']
 def norm(s):
  for a,b in sorted(aliases.items(),key=lambda x:len(x[0]),reverse=True):s=re.sub(re.escape(a),lambda _:b,s,flags=re.I)
- return re.sub(r'[^가-힣a-z0-9]','',s.lower())
+ return alignment_equivalences(s)
 report=[];lines=[]
 for e,(scene,line) in zip(timing['entries'],[(s['id'],line) for s in ko['scenes'] for line in s['lines']]):
  # The first final-ASR word may be aligned over the preceding two-second

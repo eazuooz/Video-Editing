@@ -98,3 +98,17 @@ Goodbye Seoul(미출시)은 제외. 큐레이터 첫 화면의 Game 13은 검색
 가처분 기각을 본안 확정판결이나 모든 법적 쟁점의 종결로 부르지 않는다. 2026.12.03 현재 후속 확정판결을 확인하지 못했다. 대본은 확인된 기각과 실제 자체 출시까지만 진술한다. 계약 책임은 양측 주장과 법적 절차를 구분한다. 이 사건을 매출 10억/개발자 1억 사례로 연결하지 않는다. 투자액(지분투자 등)과 MG는 합치지 않는다.
 
 추가 실제 영상은 Hound13 공식 Steam의 Lute Gameplay Preview에서 4–14초를 발췌한다. 분쟁 이후 자체 출시판 Awakening이라는 표기를 유지하며, 1월 라이브 서비스판의 실황으로 제시하지 않는다. 사운드는 제거하고 기존 내레이션/BGM 체계를 유지한다.
+# 2026-12-04 critical-v3 추가 조사와 정정
+
+현행 조사 원장: [네오위즈 개발팀·기간·노동보수 검토](neowiz-livelihood-audit-v3.md). 아래 추가 원장은 현재 영상에 우선 적용하며, 과거의 14/10 Steam 표기 수를 독립 개발사 모집단으로 사용하지 않는다. 실제 최저임금 이상 수익 비율은 데이터 부족으로 미산출. 관측 불가를 실패로 계산하지 않는다.
+
+- `neowiz-catalog-audit-v3`: [공식 게임 목록](https://www.neowiz.com/en/game), [공식 IR 라인업](https://cdn.neowiz.com/neowiz-site/assets/ir-library/IR-Book-NWZ_2502K_NDR-7i2zmmbb.pdf), 기존 개별 Steam 상점 확인. 현재 외부 개발명 출시 본편 9편 검토와 관계 변경·모바일·온라인·미출시 계약을 분리. 역대 모든 계약의 전수 모집단은 미확정.
+- `plebby-team`: [2020 개발팀 인터뷰](https://www.inven.co.kr/webzine/news/?news=236595), 개발 도중 2018년 NEOWIZ 입사. 외부 개발자 정산 분모에 혼합 금지.
+- `kill-shadow-official`: [NEOWIZ 글로벌 계약 발표](https://prtimes.jp/main/html/rd/p/000001696.000010988.html), [현재 Steam](https://store.steampowered.com/app/2660230/)의 Phoenix Game 표기. 과거 계약과 현재 상점을 구별.
+- `sanabi-team-years`: [개발자 인터뷰](https://m.inven.co.kr/webzine/wznews.php?idx=291314), [2024 후속 인터뷰](https://zdnet.co.kr/view/?no=20240307104441). 약 4년·5명이라는 설명. 동일 인원 전업 투입 시간을 확인한 값은 아님.
+- `unsouled-team-years`: [개발자 인터뷰](https://m.kukinews.com/article/view/kuk202205100257), 약 6년 1인 개발. [2021.01 계약 결렬 보도](https://www.inven.co.kr/webzine/news/?news=250315)는 2021.05 NEOWIZ 계약 이전이며 해당 문제를 NEOWIZ에 귀속하지 않음.
+- `shape-team-years`: [대표 발표](https://zdnet.co.kr/view/?no=20251202110539), 2년 9개월. [팀 인터뷰](https://quasarzone.com/bbs/qn_report/views/477989), 팀 4명 중 개발자 2명. [NDC 발표](https://www.gamechosun.co.kr/webzine/article/view.php?no=222776), 대학생 2명 시작. 개인별 참여 시점·정산 미확인.
+- `moel-minimum-wage-2026`: [고용노동부 2025.08.05 확정 공고](https://www.moel.go.kr/news/enews/report/enewsView.do?news_seq=18144). 시간 10,320원·월 209시간 2,156,880원. 3인×36개월=232,943,040원은 현재 임금 수준으로 계산한 가상 비용 기준. 실제 과거 개발팀 소득·위법성 추정 금지.
+- `redbrick-gstar-2026`: [지스타 8종 출품](https://www.gamevu.co.kr/news/articleView.html?idxno=62447). 신규 지원 조직의 실행 의무를 요구하는 논평에 활용. 확인된 정산 피해 사실로 쓰지 않음.
+- `indiecater-official`: [INDIECATER](https://indiecater.io/) 2026-12-04 읽음. 10종 목록에 NDUS 자체 개발과 2027년 예정작이 함께 있음. 자금 유치액·정산 실패율로 전용하지 않음.
+- `unsouled-store-still-v3`: [공식 Steam](https://store.steampowered.com/app/1042920/), 상점 API의 공식 1920×1080 스크린샷 1장. 개발 기간을 설명하는 게임 식별용 정지 인용. 플레이 동작 영상으로 집계하지 않음. 실제 이미지 확인, 게임과 크레딧 보존, 오디오 없음. 로컬 `production/local/assets/unsouled-store-0.jpg`, 원본 URL과 메타데이터는 `1042920-v3.json`.

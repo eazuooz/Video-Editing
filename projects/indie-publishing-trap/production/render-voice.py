@@ -58,6 +58,10 @@ try:
     manifest['tts']['renderMode'] = 'scene'; manifest['tts']['sceneGapSeconds'] = manifest['tts'].get('lineGapSeconds', 0.28)
     MANIFEST = P / 'production/tts-manifest-lines.json'; save(MANIFEST, manifest); MANIFEST_REL = MANIFEST.relative_to(R).as_posix()
     worker.configure_project(P.name, MANIFEST_REL)
+    # This project's revision step removes only changed paragraphs. Preserve
+    # existing valid takes already reviewed in earlier revisions; a generic
+    # tail heuristic alone does not authorize regenerating approved speech.
+    worker.needs_render = lambda path: not worker.valid_wav(path)
     worker.load_tts_dependencies()
     generate = worker.Qwen3TTSModel.generate_voice_clone
     def measured(self, *args, **kwargs):
@@ -89,6 +93,13 @@ try:
             a, sr = worker._read_mono(C / f"{s['id']}-{n:02d}-scene.wav"); sr0 = sr0 or sr; assert sr == sr0
             before = speech_median(a, sr); gain_db = max(-eq['maxGainDb'], min(eq['maxGainDb'], eq['targetSpeechFrameMedianDbfs'] - before))
             out = worker._apply_edge_fades(a * np.float32(10 ** (gain_db / 20)), sr)
+            approved = P/'production/local/narration/approved-normalized'/f"{s['id']}-{n:02d}.json"
+            if approved.exists():
+                record=read(approved); assert record['text']==line and record['alreadyEqualizedAndEdgeFaded']
+                out,approved_sr=sf.read(P/record['file'],dtype='float32');assert approved_sr==sr
+                import hashlib
+                assert hashlib.sha256(out.tobytes()).hexdigest()==record['pcmSha256']
+                a=out;before=speech_median(out,sr);gain_db=0.0
             levels.append({'line': f"{s['id']}-{n:02d}", 'speechMedianDbfs': before, 'gainDb': gain_db, 'afterDbfs': before + gain_db, 'seconds': len(a) / sr, 'peak': float(np.abs(out).max())})
             if n > 1: parts.append(np.zeros(round(gap * sr), dtype=np.float32)); local += gap
             entries.append({'index': idx, 'scene_id': s['id'], 'scene_title': s['title'], 'text': line, 'start': position + local, 'end': position + local + len(out) / sr}); idx += 1

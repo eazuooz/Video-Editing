@@ -7,7 +7,8 @@ R=Path(__file__).resolve().parents[3];P=R/'projects/indie-publishing-trap';L=P/'
 sys.path.insert(0,str(R/'qwen3-tts'))
 import align_project_subtitles as align
 import runpy
-alignment_equivalences=runpy.run_path(str(Path(__file__).with_name('alignment-text.py')))['alignment_equivalences']
+alignment_helpers=runpy.run_path(str(Path(__file__).with_name('alignment-text.py')))
+alignment_equivalences=alignment_helpers['alignment_equivalences']
 read=lambda p:json.loads(p.read_text(encoding='utf-8'))
 def save(p,v):p.write_text(json.dumps(v,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
@@ -52,6 +53,7 @@ for scene,eng,voice in zip(ko['scenes'],en['scenes'],spoken['scenes']):
   assert norm(line)==norm(vline)
   words=[w for w in asr['chunks'] if w['timestamp'][0] is not None and w['timestamp'][1] is not None and e['start']-.2 <= (w['timestamp'][0]+w['timestamp'][1])/2 <= e['end']+.2]
   raw_words=words
+  words=alignment_helpers['join_numeric_asr_chunks'](words)
   try:starts,ends,coverage=align.align_characters(vline,words,timing['duration_seconds'])
   except ValueError as ex:raise ValueError(f"Scene {scene['id']}, paragraph {e['index']}: {ex}") from ex
   parts=clauses(line);translated=align.partition_fixed(english,48,len(parts))
