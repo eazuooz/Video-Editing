@@ -1,4 +1,4 @@
-// visual-module-sha256: 71acfc75bf49726ef30bacf3ac62fb4c5eb4ad4804917a25d29a681174156661
+// visual-module-sha256: e94b6a72da73710469e9b3a5faa226c689c992e7b378005e0e2c29a82dae8bf2
 import {makeScene2D} from '@motion-canvas/2d';
 import {visual} from './visuals-v3';
 export default makeScene2D(function*(view){yield* visual(view,{"kind": "team-years-v3", "title": "출시 매출에는 몇 년의 노동이 들어 있을까?", "labels": ["산나비", "언소울드", "셰이프 오브 드림즈"], "notes": ["약 4년 · 5명", "약 6년 · 1인 개발", "2년 9개월 · 시작 2명 → 팀 4명"], "bottom": "개발자 인터뷰 기준 · 참여 시점과 실제 노동시간은 별도 확인", "headline": "출시 매출에는 몇 년의 노동이 들어 있을까?", "duration": 38.2, "image": null, "cueTimes": [2.179999999999984, 6.239999999999986, 9.539999999999997, 35.32999999999996], "id": "03b", "kicker": "인디게임 퍼블리싱 · 돈과 권리", "images": ["/@fs/D:/Github/VideoEditing/projects/indie-publishing-trap/production/local/assets/sanabi-store-0.jpg", "/@fs/D:/Github/VideoEditing/projects/indie-publishing-trap/production/local/assets/unsouled-store-0.jpg", "/@fs/D:/Github/VideoEditing/projects/indie-publishing-trap/production/local/assets/shape-store-0.jpg"]});});

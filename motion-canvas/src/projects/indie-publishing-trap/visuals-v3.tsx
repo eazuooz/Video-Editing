@@ -8,8 +8,8 @@ export function* visual(view:View2D,d:any){
  const box=(x:number,y:number,w:number,h:number,title:string,note:string,i:number,col=C.teal)=>add(i,<Node><Rect x={x} y={y} width={w} height={h} fill={C.panel} stroke={col} lineWidth={3}/>{text(title,x,y-24,title.length>22?30:38,col)}{text(note,x,y+43,27,C.muted)}</Node>);
  view.fill(C.bg);view.add(text(d.headline,0,-443,d.headline.length>32?49:54,C.gold));view.add(<Line points={[[-860,-375],[860,-375]]} stroke={C.line} lineWidth={2}/>);view.add(text(d.kicker,-325,-339,26,C.muted));view.add(text('얌얌코딩',749,-339,26,C.muted));
  if(d.kind==='catalog-v3'){
-  box(0,-232,1590,130,'현재 Steam에서 확인한 외부 개발명 출시 본편 9편','역대 전체 계약 수와 구분',1,C.gold);
-  ['스컬 · 산나비 · 메탈유닛','댄디 에이스 · 사망여각 · 블레이드 어썰트','언소울드 · 아카 · 셰이프 오브 드림즈'].forEach((s,i)=>add(1,text(s,0,-102+i*64,36)));
+  box(0,-232,1590,130,'현재 Steam에서 확인한 외부 개발명 출시 본편 9편','역대 전체 계약 수와 구분',0,C.gold);
+  ['스컬 · 산나비 · 메탈유닛','댄디 에이스 · 사망여각 · 블레이드 어썰트','언소울드 · 아카 · 셰이프 오브 드림즈'].forEach((s,i)=>add(0,text(s,0,-102+i*64,36)));
   box(-430,170,790,130,'개발팀이 거는 수년의 노동','퍼블리셔에게는 여러 계약 중 하나',2,C.teal);
   box(430,170,790,130,'실제 정산과 다음 개발비','성공작 이름 뒤에 확인할 숫자',3,C.red);
  }else if(d.kind==='team-years-v3'){
