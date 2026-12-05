@@ -27,6 +27,8 @@ def check(episode):
         if item.get('classification') not in ('independent-gameplay','publisher-gameplay-excerpts'):
             errors.append(f'{name}: prohibited/unclassified footage')
         if digest(str(p))!=item['sha256']:errors.append(f'{name}: SHA changed')
+        if item.get('sourceRecovery', {}).get('sourceWindowReviewPending'):
+            pending.append(f'{name}: recovered source needs current-media window review')
         v=next(s for s in media(str(p))['streams'] if s['codec_type']=='video')
         if min(v['width'],v['height'])<1080:errors.append(f'{name}: native source below1080')
         inputs.append({'source':name,'path':str(p),'sha256':item['sha256']})

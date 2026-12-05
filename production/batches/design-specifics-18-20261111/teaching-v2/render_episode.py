@@ -1,9 +1,11 @@
 """Render a reviewed, speech-aligned edit; never overwrite a previous revision."""
 import argparse
 from pathlib import Path
+import os
 import shutil
+import subprocess
 from config import BASE, FPS, HERE, ROOT, load, paths, save, sha
-from sequence import VENC, shared, game, diagram, validate
+from sequence import VENC, shared, game, diagram, validate, verify_media
 
 def validate_body_alignment(plan, narration, timing_proof, captions):
     """Pure metadata gate: a shorter edit must never trim narration into the outro."""
@@ -54,7 +56,32 @@ def validate_body_alignment(plan, narration, timing_proof, captions):
             'sceneFrameRanges': ranges, 'roundingToleranceSeconds': tolerance}
 
 
-def checked_inputs(source, work, plan):
+def reviewed_media_inputs(plan, registry, media_cache=None):
+    """Pin only media used by this plan; expected hashes must precede rendering."""
+    media_cache = {} if media_cache is None else media_cache
+    unique = {}
+    def add(path, expected, role):
+        path = verify_media(path, expected, media_cache)
+        key = str(path).casefold()
+        if key in unique:
+            assert unique[key]['sha256'] == expected, ('Conflicting plan media hash', path)
+            unique[key]['roles'].append(role)
+        else:
+            unique[key] = {'path': str(path), 'sha256': expected, 'roles': [role]}
+    add(plan['branding']['path'], plan['branding']['sha256'], 'branding')
+    for index, row in enumerate(plan['segments']):
+        if row['kind'] == 'game':
+            item = registry[row['source']]
+            add(item['file'], item['sha256'], f'game:{index}:{row["source"]}')
+        elif row['kind'] == 'diagram':
+            for step_index, step in enumerate(row['diagramSequence']):
+                add(ROOT / step['asset'], step.get('assetSha256'), f'diagram:{index}:{step_index}')
+        elif row['kind'] == 'plate':
+            add(row['reviewedPlate'], row.get('plateSha256'), f'plate:{index}')
+    return {f'media_{i:03}': value for i, value in enumerate(unique.values())}
+
+
+def checked_inputs(source, work, plan, media_cache=None):
     from timing_integrity import validate_voice_timing
     manifest = load(work/'tts-manifest.json')
     voice_dir = work/'voice'; stem = manifest['tts']['filenameStem']
@@ -72,8 +99,10 @@ def checked_inputs(source, work, plan):
     assert hashes['ko_ass']['sha256'] == plan['captionAssSha256']
     narration = load(source/'narration.json')
     registry = load(source/'source-review.json')
+    hashes.update(reviewed_media_inputs(plan, registry, media_cache))
     for key in {row['source'] for row in plan['segments'] if row['kind'] == 'game'}:
         item = registry[key]
+        assert not item.get('sourceRecovery', {}).get('sourceWindowReviewPending'), (key, 'Recovered source needs a current-media window review.')
         audio_review = item.get('nativeAudioReview', {})
         assert audio_review.get('sourceSha256') == item['sha256'], (key, 'Review native sound from the current source.')
         if item.get('useNativeAudio', True):
@@ -125,7 +154,7 @@ def write_delivery(episode, rows, body, parts, files, mix, captions, output):
          'gameFrames':sum(r['frames'] for r in rows if r['kind']=='game'),'files':proof})
 
 
-def audio_mix(rows, sources, body_frames, work, voice, destination):
+def audio_mix(rows, sources, body_frames, work, voice, destination, media_cache=None):
     music = ROOT / 'shared/assets/music/youtube-audio-library/Nimbus-Eveningland.mp3'
     assert music.is_file() and music.with_suffix('.LICENSE.md').is_file()
     games = []
@@ -135,6 +164,7 @@ def audio_mix(rows, sources, body_frames, work, voice, destination):
         duration = row['frames'] / FPS
         target = work / f'audio-{index:03}.wav'
         if row['kind'] == 'game' and sources[row['source']].get('useNativeAudio', True):
+            verify_media(sources[row['source']]['file'], sources[row['source']]['sha256'], media_cache)
             rate = row.get('rate', 1)
             tempo = {1:'anull',.5:'atempo=0.5',.25:'atempo=0.5,atempo=0.5'}[rate]
             shared.ff('-threads', 2, '-filter_threads', 2, '-ss', row['offset'], '-t', duration*rate,
@@ -164,6 +194,11 @@ def audio_mix(rows, sources, body_frames, work, voice, destination):
 
 def main(episode):
     source, work, output = paths(episode)
+    temporary = work / 'temp'
+    subprocess.run(['node', str(ROOT/'scripts/production-storage.cjs'),
+                    str(work), str(output), str(temporary)], check=True)
+    temporary.mkdir(parents=True, exist_ok=True)
+    os.environ.update(TEMP=str(temporary), TMP=str(temporary))
     plan_path = work / 'render-plan.json'
     plan_digest = sha(plan_path)
     plan = load(plan_path)
@@ -172,27 +207,28 @@ def main(episode):
     assert plan['teachingPlanSha256'] == sha(source/'teaching-plan.json')
     sources = load(source/'source-review.json')
     rows = plan['segments']
-    validate(rows,sources)
     assert rows[0]['kind']=='brand' and rows[0]['frames']==120
     assert rows[-1]['kind']=='member' and rows[-1]['frames']==600
     body = sum(r['frames'] for r in rows[1:-1])
     actual = sum(r['frames'] for r in rows if r['kind']=='game')
     assert actual == round(body*.6), (actual,body)
-    voice, inputs, alignment = checked_inputs(source, work, plan)
+    media_cache = {}
+    voice, inputs, alignment = checked_inputs(source, work, plan, media_cache)
+    validate(rows,sources,media_cache)
     assert shutil.disk_usage(work).free > 8*1024**3, 'Keep at least8GiB free before this episode.'
     parts = work/'assembly';parts.mkdir(exist_ok=True)
     brand = plan['branding']
-    assert sha(brand['path']) == brand['sha256']
+    verify_media(brand['path'], brand['sha256'], media_cache)
     files=[]
     for index,row in enumerate(rows):
         destination = parts/f'{index:03}-{row["scene"]}-{row["kind"]}.mp4'
         if row['kind']=='game':
-            game(row,sources,destination)
+            game(row,sources,destination,media_cache)
         elif row['kind']=='diagram':
-            diagram(row,destination,parts)
+            diagram(row,destination,parts,media_cache)
         elif row['kind']=='plate':
             assert row.get('reviewedPlate') and Path(row['reviewedPlate']).is_file()
-            assert row.get('plateSha256') == sha(row['reviewedPlate']), 'Plate changed after visual review.'
+            verify_media(row['reviewedPlate'], row.get('plateSha256'), media_cache)
             options = []
             if row.get('classification') == 'observed-game-frame-explanation':
                 options = ['-vf', ("drawtext=fontfile='C\\:/Windows/Fonts/malgunbd.ttf':"
@@ -202,6 +238,7 @@ def main(episode):
                       *options,'-frames:v',row['frames'],*VENC,destination)
             shared.check_picture(destination,row['frames'])
         else:
+            verify_media(brand['path'], brand['sha256'], media_cache)
             offset = 0 if row['kind']=='brand' else brand['memberOffset']
             shared.ff('-threads',2,'-filter_threads',2,'-ss',offset,'-i',brand['path'],
                       '-an','-vf','fps=60,setsar=1','-frames:v',row['frames'],*VENC,destination)
@@ -211,7 +248,7 @@ def main(episode):
     mix = parts/'final-mix.m4a'
     assert sha(plan_path) == plan_digest, 'Edit plan changed during rendering.'
     assert_input_hashes(inputs)
-    audio_mix(rows,sources,body,parts,voice,mix)
+    audio_mix(rows,sources,body,parts,voice,mix,media_cache)
     write_delivery(episode,rows,body,parts,files,mix,work/'captions',output)
     assert sha(plan_path) == plan_digest, 'Edit plan changed during final encoding.'
     assert_input_hashes(inputs)

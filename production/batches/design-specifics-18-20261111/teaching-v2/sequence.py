@@ -22,15 +22,34 @@ def windows(source):
     rows = source.get('verifiedWindows') or source.get('clipWindows', [])
     return [(float(row[0]), float(row[1])) for row in rows]
 
-def verify_source(source, start, end):
+def verify_media(path, expected_sha256, cache=None):
+    """Verify reviewed bytes, reusing a hash only while file metadata is unchanged."""
+    path = Path(path).resolve()
+    assert isinstance(expected_sha256, str) and len(expected_sha256) == 64, ('Missing reviewed media hash', path)
+    assert path.is_file(), path
+    stat = path.stat()
+    fingerprint = (stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns)
+    key = str(path).casefold()
+    previous = cache.get(key) if cache is not None else None
+    if previous and previous['fingerprint'] == fingerprint:
+        assert previous['sha256'] == expected_sha256, ('Conflicting reviewed media hash', path)
+    else:
+        actual = sha(path)
+        assert actual == expected_sha256, ('Reviewed media changed', path)
+        assert fingerprint == (path.stat().st_size, path.stat().st_mtime_ns, path.stat().st_ctime_ns), ('Media changed while hashing', path)
+        if cache is not None:
+            cache[key] = {'sha256': actual, 'fingerprint': fingerprint}
+    return path
+
+def verify_source(source, start, end, media_cache=None):
     assert source['classification'] in ('independent-gameplay', 'publisher-gameplay-excerpts')
-    path = Path(source['file'])
-    assert path.is_file() and sha(path) == source['sha256'], path
+    path = verify_media(source['file'], source['sha256'], media_cache)
     video = next(s for s in shared.probe(path)['streams'] if s['codec_type'] == 'video')
     assert min(video['width'], video['height']) >= 1080, path
     assert any(a <= start and end <= b + 0.001 for a, b in windows(source)), (path, start, end)
 
-def validate(segments, sources):
+def validate(segments, sources, media_cache=None):
+    media_cache = {} if media_cache is None else media_cache
     native_seen = {}
     for row in segments:
         assert row['frames'] > 0 and row.get('purpose'), row
@@ -39,7 +58,7 @@ def validate(segments, sources):
             assert rate in (0.25, 0.5, 1), row
             start, end = row['offset'], row['offset'] + row['frames'] / FPS * rate
             source = sources[row['source']]
-            verify_source(source, start, end)
+            verify_source(source, start, end, media_cache)
             action = (row['source'], row.get('nativeActionId', row['actionId']))
             if rate != 1:
                 assert action in native_seen and row.get('slowDetail'), row
@@ -54,15 +73,17 @@ def validate(segments, sources):
             for step in row['diagramSequence']:
                 assert step['mode'] in ('play', 'hold') and step.get('purpose')
                 assert step['asset'] and step['startFrame'] >= 0
+                verify_media(ROOT / step['asset'], step.get('assetSha256'), media_cache)
                 if step['mode'] == 'play':
                     assert step['rate'] in (0.5, 1)
                     assert step['endFrame'] > step['startFrame']
         else:
             assert row['kind'] in ('brand', 'member', 'plate'), row
 
-def game(row, sources, destination):
+def game(row, sources, destination, media_cache=None):
     rate = row.get('rate', 1)
     source = sources[row['source']]
+    verify_media(source['file'], source['sha256'], media_cache)
     filters = f'setpts=(PTS-STARTPTS)/{rate},fps=60,setsar=1'
     filters += ',scale=1920:880:force_original_aspect_ratio=decrease:force_divisible_by=2,pad=1920:1080:(ow-iw)/2:12:color=0x0a110d'
     # The playback label is an editorial statement, never a claim about engine timing.
@@ -77,10 +98,10 @@ def game(row, sources, destination):
               '-an', '-vf', filters, '-frames:v', row['frames'], *VENC, destination)
     shared.check_picture(destination, row['frames'])
 
-def diagram(row, destination, work):
+def diagram(row, destination, work, media_cache=None):
     parts = []
     for index, step in enumerate(row['diagramSequence']):
-        asset = ROOT / step['asset']
+        asset = verify_media(ROOT / step['asset'], step.get('assetSha256'), media_cache)
         path = work / f'{destination.stem}-step-{index:02}.mp4'
         offset = step['startFrame'] / FPS
         if step['mode'] == 'hold':

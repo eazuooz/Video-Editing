@@ -3,6 +3,7 @@ import argparse
 from pathlib import Path
 from config import EPISODES, ROOT, load, paths, save, sha
 from prepare import sentences
+from timing_draft import primary_coverage
 
 def check(episode):
     source,work,_=paths(episode)
@@ -14,8 +15,13 @@ def check(episode):
     for scene in narration['scenes']:
         sid=scene['id'];expected=set(range(len(sentences(' '.join(scene['lines'])))))
         if sid not in blueprint['scenes']:errors.append(f'{sid}: no edit blueprint');continue
+        spec=blueprint['scenes'][sid]
+        primary=spec.get('primaryBeats',spec.get('beats',[]))
+        coverage=primary_coverage(primary,len(expected))
+        for issue in coverage['issues']:
+            errors.append(f'{sid}: primary coverage {issue}')
         covered=set()
-        for beat in blueprint['scenes'][sid]['beats']:
+        for beat in primary:
             ids=set(beat['sentenceIndices']);covered|=ids
             if not ids<=expected:errors.append(f'{sid}: sentence index out of bounds {ids-expected}')
             if not beat.get('purpose'):errors.append(f'{sid}: beat lacks viewing purpose')

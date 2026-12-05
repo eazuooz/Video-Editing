@@ -8,7 +8,10 @@ from config import BASE, EPISODES, HERE, REVISION, load, paths, save, sha
 def update(cpu_status):
     revision = load(REVISION)
     availability = load(HERE / 'source-availability.json')
-    missing = {row['episode']: row['missingSourceKeys'] for row in availability['affectedEpisodes']}
+    from recovery_progress import snapshot
+    recovery = snapshot()
+    missing = {row['episode']: row['missingSourceKeys'] for row in recovery['episodes']}
+    missing_count = recovery['uniqueMissingActiveSources']
     episodes = []
     for episode in EPISODES:
         source, work, output = paths(episode)
@@ -48,8 +51,8 @@ def update(cpu_status):
             'humanReviewed': False, 'youtubeChanged': False,
         })
     current = episodes[0]
-    revision['stage'] = ('expanded-script-and-visuals-prepared-gpu-and-source-restoration-pending'
-        if availability['uniqueMissingFiles'] else 'expanded-script-and-visuals-prepared-final-editing-pending')
+    revision['stage'] = ('d-drive-footage-recovery-and-editing-in-progress-gpu-voice-wait'
+        if missing_count else 'd-drive-sources-restored-editing-in-progress-gpu-voice-wait')
     revision['cpuNarrationStatus'] = {
         'episode': 'DS01', 'completedChunks': current['verifiedVoiceChunks'],
         'status': 'cpu-generation-complete' if current['newFullVoiceReady'] else 'voice-incomplete', 'rawChunksPreserved': True,
@@ -57,8 +60,12 @@ def update(cpu_status):
         'asrStatus': cpu_status, 'humanListened': False,
     }
     revision['sourceAvailability'] = {
-        'status': availability['stage'], 'missingFiles': availability['uniqueMissingFiles'],
-        'evidence': 'source-availability.json', 'userLocationQuestionPending': True,
+        'status': recovery['stage'], 'missingFiles': missing_count,
+        'evidence': 'source-recovery-progress.json',
+        'originalMissingSnapshot': 'source-availability.json',
+        'recoveredFiles': recovery['acquiredFiles'],
+        'userLocationQuestionPending': availability.get('userLocationQuestionPending', False),
+        'recoveryAuthorized': bool(availability.get('recoveryAuthorized')),
         'rootAgentMovedOrDeletedTheseFiles': False,
     }
     baseline_root = Path('C:/Users/1/Videos/YamyamCoding/design-specifics-18-review')
@@ -82,7 +89,7 @@ def update(cpu_status):
         'baselineAvailability': revision['baselineAvailability'],
         'integratedReviewReady': False, 'newIntegratedReviewUrl': None,
         'nextSteps': [
-            f'Locate or restore the{availability["uniqueMissingFiles"]} missing gameplay source files, verify bytes and native resolution, then repair only confirmed moved paths.',
+            f'Complete D recovery and current-media window checks; {recovery["acquiredFiles"]}/37 recovered, {missing_count} missing active inputs. Preserve historical receipts.',
             'Keep GPU narration blocked until the user explicitly confirms the current screen share has ended.',
             'Finish/read current DS01 CPU ASR and captions, then use measured speech to select the provisional observation cuts.',
             'Generate remaining voices when the resource condition is satisfied; preserve successful same-input chunks.',
@@ -95,7 +102,7 @@ def update(cpu_status):
     }
     save(HERE / 'checkpoint.json', checkpoint)
     print('Checkpoint:', len(episodes), 'scripts; DS01 voice', current['newFullVoiceReady'],
-          'captions', current['alignedBilingualCaptionsCreated'], 'missing sources', availability['uniqueMissingFiles'])
+          'captions', current['alignedBilingualCaptionsCreated'], 'missing sources', missing_count)
 
 
 if __name__ == '__main__':
