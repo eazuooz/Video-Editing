@@ -51,8 +51,26 @@ def update(cpu_status):
             'humanReviewed': False, 'youtubeChanged': False,
         })
     current = episodes[0]
-    revision['stage'] = ('d-drive-footage-recovery-and-editing-in-progress-gpu-voice-wait'
-        if missing_count else 'd-drive-sources-restored-editing-in-progress-gpu-voice-wait')
+    unity_selected = revision.get('latestUserCorrection', {}).get('primaryRenderer') == 'Unity'
+    unity_stage = ('unity-scenes-sampled-final-edit-gpu-voice-wait'
+        if revision.get('unityProduction', {}).get('allSelectedPreflightSamplesReviewed')
+        else 'unity-game-behavior-explanations-rebuild-in-progress-gpu-voice-wait')
+    revision['stage'] = (unity_stage
+        if unity_selected else ('d-drive-footage-recovery-and-editing-in-progress-gpu-voice-wait'
+        if missing_count else 'd-drive-sources-restored-editing-in-progress-gpu-voice-wait'))
+    for item in episodes:
+        unity_plan = HERE / item['episode'] / 'unity-scene-plan.json'
+        item['unityExplanationPlanPresent'] = unity_plan.is_file()
+        if unity_plan.is_file():
+            current_plan = load(unity_plan)
+            item['unityExplanationPlanStatus'] = current_plan.get('status', 'planned-not-built')
+            item['unityPlanSha256'] = sha(unity_plan)
+            unity_scenes = [s for s in current_plan['scenes'].values()
+                            if s.get('buildRequired', s.get('renderer') == 'Unity')]
+            item['plannedUnityScenes'] = len(unity_scenes)
+            item['nativeUnityPreflightCaptures'] = sum(
+                bool(s.get('nativeCaptureEvidence')) for s in unity_scenes)
+            item['unityMotionAndFinalCompositionReviewed'] = False
     revision['cpuNarrationStatus'] = {
         'episode': 'DS01', 'completedChunks': current['verifiedVoiceChunks'],
         'status': 'cpu-generation-complete' if current['newFullVoiceReady'] else 'voice-incomplete', 'rawChunksPreserved': True,
@@ -89,7 +107,8 @@ def update(cpu_status):
         'baselineAvailability': revision['baselineAvailability'],
         'integratedReviewReady': False, 'newIntegratedReviewUrl': None,
         'nextSteps': [
-            f'Complete D recovery and current-media window checks; {recovery["acquiredFiles"]}/37 recovered, {missing_count} missing active inputs. Preserve historical receipts.',
+            'Build actual Unity game-behavior explanations for all18; native asset animation, before/action/result, saved editable scenes and current captures. Diagrams only support the demonstration.',
+            f'Reuse recovered and checked D sources; {recovery["acquiredFiles"]}/37 recovered, {missing_count} missing active inputs. Preserve historical receipts.',
             'Keep GPU narration blocked until the user explicitly confirms the current screen share has ended.',
             'Finish/read current DS01 CPU ASR and captions, then use measured speech to select the provisional observation cuts.',
             'Generate remaining voices when the resource condition is satisfied; preserve successful same-input chunks.',

@@ -73,7 +73,7 @@ def reviewed_media_inputs(plan, registry, media_cache=None):
         if row['kind'] == 'game':
             item = registry[row['source']]
             add(item['file'], item['sha256'], f'game:{index}:{row["source"]}')
-        elif row['kind'] == 'diagram':
+        elif row['kind'] in ('diagram', 'unity'):
             for step_index, step in enumerate(row['diagramSequence']):
                 add(ROOT / step['asset'], step.get('assetSha256'), f'diagram:{index}:{step_index}')
         elif row['kind'] == 'plate':
@@ -83,6 +83,8 @@ def reviewed_media_inputs(plan, registry, media_cache=None):
 
 def checked_inputs(source, work, plan, media_cache=None):
     from timing_integrity import validate_voice_timing
+    from unity_review import validate_unity_usage
+    unity_inputs = validate_unity_usage(source, plan)
     manifest = load(work/'tts-manifest.json')
     voice_dir = work/'voice'; stem = manifest['tts']['filenameStem']
     voice = voice_dir/(stem+'.wav'); timing = voice_dir/(stem+'.timing.json')
@@ -95,6 +97,7 @@ def checked_inputs(source, work, plan, media_cache=None):
         for extension in ('ass', 'srt'):
             tracked[f'{language}_{extension}'] = work/f'captions/captions.{language}.{extension}'
     hashes = {key: {'path': str(path), 'sha256': sha(path)} for key, path in tracked.items()}
+    hashes.update(unity_inputs)
     assert hashes['voice']['sha256'] == plan['voiceSha256']
     assert hashes['ko_ass']['sha256'] == plan['captionAssSha256']
     narration = load(source/'narration.json')
@@ -224,7 +227,7 @@ def main(episode):
         destination = parts/f'{index:03}-{row["scene"]}-{row["kind"]}.mp4'
         if row['kind']=='game':
             game(row,sources,destination,media_cache)
-        elif row['kind']=='diagram':
+        elif row['kind'] in ('diagram', 'unity'):
             diagram(row,destination,parts,media_cache)
         elif row['kind']=='plate':
             assert row.get('reviewedPlate') and Path(row['reviewedPlate']).is_file()

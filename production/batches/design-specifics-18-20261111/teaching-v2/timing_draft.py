@@ -137,6 +137,12 @@ def available_source(beat, registry, inventory=None):
             nativeSourceSeconds=float(end-start), availablePlaybackSeconds=float(seconds),
             availablePlaybackFrames=math.floor(seconds*FPS), reviewPending=True)
         return record
+    if kind=='unity':
+        record.update(mode='native-unity-placement-pending',
+            unitySceneId=beat['unitySceneId'],scenePath=beat['unityScenePath'],
+            assetRequiresRender=True,reviewPending=True,
+            pendingReason='Use the current complete native capture, inspect its motion, and align the action to measured speech. No static fallback or automatic duration fitting.')
+        return record
     assert kind in ('diagram', 'plate'), kind
     asset = str(beat.get('assetPath', ''))
     suffix = Path(asset).suffix.lower()
@@ -326,6 +332,7 @@ def main(episode):
     media_paths={str(v['file']) for v in registry.values() if isinstance(v,dict) and v.get('file')}
     def collect_media(value):
         if isinstance(value,dict):
+            if value.get('active') is False: return
             for key,item in value.items():
                 if key in ('assetPath','sourcePath','sourceFile') and isinstance(item,str):media_paths.add(item)
                 else:collect_media(item)

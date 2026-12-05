@@ -1,0 +1,955 @@
+{
+  "schemaVersion": 1,
+  "episode": "DS14",
+  "stage": "unity-native-scene-qa",
+  "requestedOn": "2026-12-05",
+  "basis": "사용자 지시: 유니티로 설명영상 제작. AGENTS.md, docs/VIDEO_WORKFLOW.md, docs/VIDEO_VISUAL_STYLE.md, docs/UNITY_ASSET_LIBRARY.md",
+  "narrationLock": {
+    "path": "D:\\Github\\VideoEditing\\production\\batches\\design-specifics-18-20261111\\teaching-v2\\DS14\\narration.json",
+    "sha256": "67e3536a6cba68c237c1c2c151261a474525ed380ab4d48073a5a704beb6802b",
+    "modified": false
+  },
+  "unityProject": "D:\\Github\\VideoEditing\\unity\\VideoEditing",
+  "editorVersion": "6000.6.0f1",
+  "renderPipeline": "URP17.6.0",
+  "capture": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 60,
+    "captionExclusionY": [
+      920,
+      1080
+    ],
+    "destination": "D:/YamyamProduction/design-specifics-18-teaching-v2/unity-captures/<version>/DS14",
+    "storageGuard": "node scripts/production-storage.cjs <absolute-D-output>",
+    "status": "native-v3-all-episode-scenes-saved-and-sample-reviewed"
+  },
+  "screenTimeContract": {
+    "independentGameplay": 0.6,
+    "authoredExplanation": 0.4,
+    "UnityClassification": "authoredExplanation",
+    "ratioState": "must be measured after actual speech/cuts; no padding or gameplay loops"
+  },
+  "originalOrder": [
+    "01",
+    "02",
+    "03",
+    "04",
+    "05",
+    "06",
+    "07",
+    "08",
+    "09",
+    "10"
+  ],
+  "sceneOrder": [
+    "02",
+    "04",
+    "06",
+    "07",
+    "08"
+  ],
+  "scenes": {
+    "02": {
+      "id": "02",
+      "title": "한 번의 추격 기회",
+      "narrationSceneId": "02",
+      "sentenceIndices": [
+        4
+      ],
+      "sentenceTexts": [
+        "도식에서는 두 차의 기본 주행을 같게 둔 채 뒤차에 한 번의 추격 기회만 더해, 간격이 어떻게 바뀌는지 비교하겠습니다."
+      ],
+      "renderer": "Unity",
+      "rendererReason": "대사에서 다루는 상태·명령·움직임·결과를 보유 자산으로 실제 실행한다. 도식은 실행 중 대상을 짚는 지원 요소다.",
+      "implementationKind": "actual-implementation-of-an-independent-teaching-model",
+      "sceneSaveStatus": "saved-in-Unity-Editor",
+      "scenePath": "Assets/VideoScenes/design-specifics-teaching-v2/DS14/02.unity",
+      "runtimeClass": "Yamyam.DesignSpecificsV2.Ds1318Stage",
+      "runtimeScript": "Assets/VideoScenes/design-specifics-teaching-v2/Ds1318Stage.cs",
+      "durationSeconds": 24,
+      "captureFrames": 1440,
+      "timingStatus": "native scene action budget; placement awaits actual speech/visual fit; no forced looping/stretch",
+      "assetKeys": [
+        "car",
+        "crystal"
+      ],
+      "sharedAssetPaths": [
+        "Assets/ThirdParty/YamyamAssetLibrary/009-cars-2-low-poly-cute-unity-godot-project/Low Poly Cars Stylized/Prefabs/Taxi/Taxi_3_MC_B.prefab",
+        "Assets/ThirdParty/YamyamAssetLibrary/032-cute-dungeon-megapack/Dungeon Megapack/Prefabs/Other/Crystal_2.prefab"
+      ],
+      "controlledVariable": "뒤차의 일회 부스트 허용",
+      "before": "두 차 기본 속도/코스/출발 간격은 A/B 동일. 앞차의 기본 성능은 바꾸지 않는다.",
+      "action": "두 복제 주행에서 같은 입력을 실행하고 B 뒤차만 아이템 획득 조건 충족 뒤 1회 부스트를 사용한다. 실제 진행 좌표로 간격을 계산한다.",
+      "result": "간격이 줄지만 자동 승리로 강제하지 않는다. 완료 후 차 두 대와 간격을 같은 화면에 남긴다.",
+      "phaseIntents": [
+        "0–4 동일 시작",
+        "4–12 기본 주행",
+        "12–19 부스트 전후 비교",
+        "19–24 간격 결과"
+      ],
+      "camera": "same 1920x1080 orthographic teaching camera; target remains above caption safe zone; compare persistent world objects",
+      "annotations": {
+        "source": "same runtime state and camera projected anchors",
+        "legend": "노랑 현재 초점 / 청록 기준과 확인 / 빨강 실패; 색과 짧은 한국어 라벨 함께",
+        "supportingDiagrams": "기존 흐름도·타임라인은 실제 오브젝트 상태 위 지원 요소로만 사용. 이 Unity 행동 컷을 기존 PNG/Manim으로 대체하지 않는다."
+      },
+      "telemetryRequired": [
+        "episode",
+        "cut",
+        "time",
+        "phase",
+        "commands",
+        "state",
+        "observedOutcome",
+        "worldPositions",
+        "controlledParameters"
+      ],
+      "acceptance": [
+        "전상태→실제명령→움직임/결과를 정상속도로 연속확인",
+        "공급 애니메이션 bone binding/발접지/손잡이 확인; 관절을 수동변형해 clip처럼 표시하지않음",
+        "A/B에서 지정한 변수 외 변경값과 가정을 명시",
+        "1080 및375px에서 대상·라벨·자막 가림확인",
+        "capture receipt의 scene/script/asset SHA와 final cut 대응 확인"
+      ],
+      "qaStatus": "awaiting-native-recapture-after-shared-stage-revision",
+      "stageClass": "Yamyam.DesignSpecificsV2.Ds1318Stage",
+      "buildRequired": true,
+      "runtimeStatus": "source-authored-native-validation-pending",
+      "captureOutputRoot": "D:/YamyamProduction/design-specifics-18-teaching-v2/unity-captures/<version>/DS14/02",
+      "sampleTimes": [
+        0,
+        4,
+        6,
+        7.5,
+        9,
+        11,
+        23.9
+      ],
+      "captureStatus": "native-preflight-captured-not-motion-reviewed",
+      "nativeCaptureEvidence": {
+        "receiptPath": "D:\\YamyamProduction\\design-specifics-18-teaching-v2\\unity-captures\\native-all-1318-v5\\DS14\\02\\preflight-success.json",
+        "receiptSha256": "e299198eb01f78e1e863aa377d59e4f403d9082d687ec27631b78ca3a510c04a",
+        "sceneSha256": "c76c1f8246b0a9f13ba02ddf1edd6ab454cceb7fd934234278e1d0374e23ecc1",
+        "sourceHash": "a07974edc7bc8432007f7a950815ccc571bfcfdba92b7d962662bce3c08037bc"
+      },
+      "latestCorrection": "자동차 진행방향/최장축/주행 경로/전후 간격 수정",
+      "currentSourceVisualApproval": false,
+      "nativeSceneQa": {
+        "version": "native-all-1318-v3",
+        "sceneSha256": "39b78968f78243591a981059793dfe6e07cb17446012e4e65e85ac9f84430460",
+        "sampledGeometryPass": true,
+        "fullMotionAndFinalAudioApproved": false
+      }
+    },
+    "04": {
+      "id": "04",
+      "title": "캐릭터 능력과 경기 규칙",
+      "narrationSceneId": "04",
+      "sentenceIndices": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "sentenceTexts": [
+        "스매시의 기본 대전에서는 순위만으로 모두의 공격력이나 날리는 힘을 일괄 조정하는 대신, 캐릭터 능력과 선택한 경기 규칙에 역전의 기회를 배치합니다.",
+        "피해가 쌓였을 때 생기는 변화와 순위에 따른 보정은 구별해서 봐야 합니다.",
+        "세피로스의 편익처럼 특정 캐릭터의 상황에 따라 발동하는 능력은 그 캐릭터를 구성하는 개성입니다.",
+        "도식의 안쪽 상자에는 캐릭터 능력을, 바깥쪽에는 참가자들이 함께 선택하는 경기 규칙을 두겠습니다.",
+        "이 둘을 나누면 내가 고른 캐릭터의 특징과 이번 경기에서 합의한 보정을 구별할 수 있습니다."
+      ],
+      "renderer": "Unity",
+      "rendererReason": "대사에서 다루는 상태·명령·움직임·결과를 보유 자산으로 실제 실행한다. 도식은 실행 중 대상을 짚는 지원 요소다.",
+      "implementationKind": "actual-implementation-of-an-independent-teaching-model",
+      "sceneSaveStatus": "saved-in-Unity-Editor",
+      "scenePath": "Assets/VideoScenes/design-specifics-teaching-v2/DS14/04.unity",
+      "runtimeClass": "Yamyam.DesignSpecificsV2.Ds1318Stage",
+      "runtimeScript": "Assets/VideoScenes/design-specifics-teaching-v2/Ds1318Stage.cs",
+      "durationSeconds": 26,
+      "captureFrames": 1560,
+      "timingStatus": "native scene action budget; placement awaits actual speech/visual fit; no forced looping/stretch",
+      "assetKeys": [
+        "hero",
+        "heroAlt",
+        "FightM_Idle",
+        "Pistol_Shoot",
+        "blaster"
+      ],
+      "sharedAssetPaths": [
+        "Assets/ThirdParty/YamyamAssetLibrary/011-cartoon-city-massive-pack-characters-unity-godot-fbx/Generated/Prefabs/Character_2_2_1_57b5b7b010ec.prefab",
+        "Assets/ThirdParty/YamyamAssetLibrary/011-cartoon-city-massive-pack-characters-unity-godot-fbx/Generated/Prefabs/Character_1_1_1_f0ff54f64441.prefab",
+        "Assets/ThirdParty/YamyamAssetLibrary/011-cartoon-city-massive-pack-characters-unity-godot-fbx/Characters Full/Unity FBX/Animations/FightM_Idle.fbx",
+        "Assets/ThirdParty/YamyamAssetLibrary/011-cartoon-city-massive-pack-characters-unity-godot-fbx/Characters Full/Unity FBX/Animations/Pistol_Shoot.fbx",
+        "Assets/ThirdParty/YamyamAssetLibrary/076-free-blaster-pack-mini-edition/Generated/Prefabs/SM_Blaster_1_A_SW_2ea685c403db.prefab"
+      ],
+      "controlledVariable": "보정이 적용되는 범위",
+      "before": "같은 캐릭터 둘과 같은 발사 명령. 개별 능력 조건과 공통 rules 설정을 서로 다른 데이터 필드로 보존.",
+      "action": "피해 상태 조건을 만족한 특정 캐릭터만 능력을 켠다. 별도 비교에서 공통 아이템 규칙을 켜면 양쪽 모두 픽업할 수 있다.",
+      "result": "한 캐릭터의 발동과 양측 공통 규칙이 실제 행동 범위로 다르게 적용된다. 순위만으로 전원의 공격력을 바꿔 놓지 않는다.",
+      "phaseIntents": [
+        "0–6 조건과 캐릭터",
+        "6–13 개별 능력 실행",
+        "13–20 공통 규칙 적용",
+        "20–26 대상 범위 비교"
+      ],
+      "camera": "same 1920x1080 orthographic teaching camera; target remains above caption safe zone; compare persistent world objects",
+      "annotations": {
+        "source": "same runtime state and camera projected anchors",
+        "legend": "노랑 현재 초점 / 청록 기준과 확인 / 빨강 실패; 색과 짧은 한국어 라벨 함께",
+        "supportingDiagrams": "기존 흐름도·타임라인은 실제 오브젝트 상태 위 지원 요소로만 사용. 이 Unity 행동 컷을 기존 PNG/Manim으로 대체하지 않는다."
+      },
+      "telemetryRequired": [
+        "episode",
+        "cut",
+        "time",
+        "phase",
+        "commands",
+        "state",
+        "observedOutcome",
+        "worldPositions",
+        "controlledParameters"
+      ],
+      "acceptance": [
+        "전상태→실제명령→움직임/결과를 정상속도로 연속확인",
+        "공급 애니메이션 bone binding/발접지/손잡이 확인; 관절을 수동변형해 clip처럼 표시하지않음",
+        "A/B에서 지정한 변수 외 변경값과 가정을 명시",
+        "1080 및375px에서 대상·라벨·자막 가림확인",
+        "capture receipt의 scene/script/asset SHA와 final cut 대응 확인"
+      ],
+      "qaStatus": "awaiting-native-recapture-after-shared-stage-revision",
+      "stageClass": "Yamyam.DesignSpecificsV2.Ds1318Stage",
+      "buildRequired": true,
+      "runtimeStatus": "source-authored-native-validation-pending",
+      "captureOutputRoot": "D:/YamyamProduction/design-specifics-18-teaching-v2/unity-captures/<version>/DS14/04",
+      "sampleTimes": [
+        0,
+        6.5,
+        8,
+        13,
+        17,
+        19.8,
+        20.5,
+        25.9
+      ],
+      "captureStatus": "native-preflight-captured-not-motion-reviewed",
+      "nativeCaptureEvidence": {
+        "receiptPath": "D:\\YamyamProduction\\design-specifics-18-teaching-v2\\unity-captures\\native-all-1318-v5\\DS14\\04\\preflight-success.json",
+        "receiptSha256": "991ed8eed8c8617583cd89a918684de0992df050e289961d2d1a8c6a9abcb1c7",
+        "sceneSha256": "a607145abffea2464a84e97c56aace1824fd55c3fa8b22d8d0d7898bb5e44e26",
+        "sourceHash": "a07974edc7bc8432007f7a950815ccc571bfcfdba92b7d962662bce3c08037bc"
+      },
+      "latestCorrection": "공통 아이템 접근 배우 간격 확보 및 실제 획득 반경 일치",
+      "currentSourceVisualApproval": false,
+      "nativeSceneQa": {
+        "version": "native-all-1318-v3",
+        "sceneSha256": "64ffb4e3931e025f6a5017422411891d73a156cdc83259e6b7af160c8510ee03",
+        "sampledGeometryPass": true,
+        "fullMotionAndFinalAudioApproved": false
+      }
+    },
+    "06": {
+      "id": "06",
+      "title": "접근할 시간을 주는 합의",
+      "narrationSceneId": "06",
+      "sentenceIndices": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "sentenceTexts": [
+        "한 기술 때문에 초보자가 아무것도 해 보지 못한다면, 이번에는 그 기술을 잠깐 쉬자고 말할 수 있습니다.",
+        "아이템을 두고 다툰 뒤 다음 판의 설정을 바꾸는 과정도 함께 노는 경험이 되죠.",
+        "숙련자가 초보자에게 접근할 시간을 주거나 도구를 먼저 집게 하는 행동 역시 기회를 조절합니다.",
+        "게임 안의 자동 계산에 더해, 참가자들이 상대의 표정과 반응을 보고 조건을 맞추는 것입니다."
+      ],
+      "renderer": "Unity",
+      "rendererReason": "대사에서 다루는 상태·명령·움직임·결과를 보유 자산으로 실제 실행한다. 도식은 실행 중 대상을 짚는 지원 요소다.",
+      "implementationKind": "actual-implementation-of-an-independent-teaching-model",
+      "sceneSaveStatus": "saved-in-Unity-Editor",
+      "scenePath": "Assets/VideoScenes/design-specifics-teaching-v2/DS14/06.unity",
+      "runtimeClass": "Yamyam.DesignSpecificsV2.Ds1318Stage",
+      "runtimeScript": "Assets/VideoScenes/design-specifics-teaching-v2/Ds1318Stage.cs",
+      "durationSeconds": 24,
+      "captureFrames": 1440,
+      "timingStatus": "native scene action budget; placement awaits actual speech/visual fit; no forced looping/stretch",
+      "assetKeys": [
+        "hero",
+        "heroAlt",
+        "Runing_A",
+        "Pistol_Idle",
+        "Pistol_Shoot",
+        "FightM_Hit_A",
+        "crystal",
+        "blaster"
+      ],
+      "sharedAssetPaths": [
+        "Assets/ThirdParty/YamyamAssetLibrary/011-cartoon-city-massive-pack-characters-unity-godot-fbx/Generated/Prefabs/Character_2_2_1_57b5b7b010ec.prefab",
+        "Assets/ThirdParty/YamyamAssetLibrary/011-cartoon-city-massive-pack-characters-unity-godot-fbx/Generated/Prefabs/Character_1_1_1_f0ff54f64441.prefab",
+        "Assets/ThirdParty/YamyamAssetLibrary/011-cartoon-city-massive-pack-characters-unity-godot-fbx/Characters Full/Unity FBX/Animations/Runing_A.fbx",
+        "Assets/ThirdParty/YamyamAssetLibrary/011-cartoon-city-massive-pack-characters-unity-godot-fbx/Characters Full/Unity FBX/Animations/Pistol_Idle.fbx",
+        "Assets/ThirdParty/YamyamAssetLibrary/011-cartoon-city-massive-pack-characters-unity-godot-fbx/Characters Full/Unity FBX/Animations/Pistol_Shoot.fbx",
+        "Assets/ThirdParty/YamyamAssetLibrary/011-cartoon-city-massive-pack-characters-unity-godot-fbx/Characters Full/Unity FBX/Animations/FightM_Hit_A.fbx",
+        "Assets/ThirdParty/YamyamAssetLibrary/032-cute-dungeon-megapack/Dungeon Megapack/Prefabs/Other/Crystal_2.prefab",
+        "Assets/ThirdParty/YamyamAssetLibrary/076-free-blaster-pack-mini-edition/Generated/Prefabs/SM_Blaster_1_A_SW_2ea685c403db.prefab"
+      ],
+      "controlledVariable": "숙련자의 반복 견제 중단",
+      "before": "초보 이동 입력/시작거리/아이템 위치가 동일. A는 견제 유지, B는 합의 후 발사 대기.",
+      "action": "초보가 아이템으로 접근한다. 탄 충돌시 이동이 잠깐 막히는 동일 규칙을 실행하고 B에서만 발사 명령을 중단한다.",
+      "result": "B는 아이템에 닿아 획득하고 이후 행동을 이어간다. 사람의 합의가 실제 명령의 변화로 보인다.",
+      "phaseIntents": [
+        "0–5 같은 접근",
+        "5–12 견제와 피격",
+        "12–20 합의 후 발사 대기/획득",
+        "20–24 결과"
+      ],
+      "camera": "same 1920x1080 orthographic teaching camera; target remains above caption safe zone; compare persistent world objects",
+      "annotations": {
+        "source": "same runtime state and camera projected anchors",
+        "legend": "노랑 현재 초점 / 청록 기준과 확인 / 빨강 실패; 색과 짧은 한국어 라벨 함께",
+        "supportingDiagrams": "기존 흐름도·타임라인은 실제 오브젝트 상태 위 지원 요소로만 사용. 이 Unity 행동 컷을 기존 PNG/Manim으로 대체하지 않는다."
+      },
+      "telemetryRequired": [
+        "episode",
+        "cut",
+        "time",
+        "phase",
+        "commands",
+        "state",
+        "observedOutcome",
+        "worldPositions",
+        "controlledParameters"
+      ],
+      "acceptance": [
+        "전상태→실제명령→움직임/결과를 정상속도로 연속확인",
+        "공급 애니메이션 bone binding/발접지/손잡이 확인; 관절을 수동변형해 clip처럼 표시하지않음",
+        "A/B에서 지정한 변수 외 변경값과 가정을 명시",
+        "1080 및375px에서 대상·라벨·자막 가림확인",
+        "capture receipt의 scene/script/asset SHA와 final cut 대응 확인"
+      ],
+      "qaStatus": "awaiting-native-recapture-after-shared-stage-revision",
+      "stageClass": "Yamyam.DesignSpecificsV2.Ds1318Stage",
+      "buildRequired": true,
+      "runtimeStatus": "source-authored-native-validation-pending",
+      "captureOutputRoot": "D:/YamyamProduction/design-specifics-18-teaching-v2/unity-captures/<version>/DS14/06",
+      "sampleTimes": [
+        0,
+        3,
+        7,
+        12,
+        15,
+        19,
+        23.9
+      ],
+      "captureStatus": "native-preflight-captured-not-motion-reviewed",
+      "nativeCaptureEvidence": {
+        "receiptPath": "D:\\YamyamProduction\\design-specifics-18-teaching-v2\\unity-captures\\native-all-1318-v5\\DS14\\06\\preflight-success.json",
+        "receiptSha256": "3db2e487a4a3fdfc48b27a17a505f82883ae5b062a49fcfca9fee9f1f1327f9b",
+        "sceneSha256": "cf151fc1ed03af421c988436080c0330bbd18760a6b7e462e21f27f13f018902",
+        "sourceHash": "a07974edc7bc8432007f7a950815ccc571bfcfdba92b7d962662bce3c08037bc"
+      },
+      "latestCorrection": "견제→합의후 대기 헤더를 실제 실행 단계에 맞춤",
+      "currentSourceVisualApproval": false,
+      "nativeSceneQa": {
+        "version": "native-all-1318-v3",
+        "sceneSha256": "afbe9d8a56db25fedc9c7061025c13f29055637023ec030435f9ab0b82784398",
+        "sampledGeometryPass": true,
+        "fullMotionAndFinalAudioApproved": false
+      }
+    },
+    "07": {
+      "id": "07",
+      "title": "보이는 설정으로 입장",
+      "narrationSceneId": "07",
+      "sentenceIndices": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "sentenceTexts": [
+        "서로 모르는 사람과 온라인으로 만날 때는 그 대화가 같은 방식으로 작동하기 어렵습니다.",
+        "한쪽만 머릿속으로 생각한 규칙을 다른 참가자가 알 수 없기 때문입니다.",
+        "그래서 어떤 보정과 아이템이 적용되는지, 언제 승패가 정해지는지를 경기 전에 읽을 수 있게 해야 합니다.",
+        "화면의 두 로비를 비교해 보세요.",
+        "한쪽은 설정을 숨긴 채 시작하고, 다른 쪽은 적용 규칙을 확인한 뒤 참가하도록 연결했습니다."
+      ],
+      "renderer": "Unity",
+      "rendererReason": "대사에서 다루는 상태·명령·움직임·결과를 보유 자산으로 실제 실행한다. 도식은 실행 중 대상을 짚는 지원 요소다.",
+      "implementationKind": "actual-implementation-of-an-independent-teaching-model",
+      "sceneSaveStatus": "saved-in-Unity-Editor",
+      "scenePath": "Assets/VideoScenes/design-specifics-teaching-v2/DS14/07.unity",
+      "runtimeClass": "Yamyam.DesignSpecificsV2.Ds1318Stage",
+      "runtimeScript": "Assets/VideoScenes/design-specifics-teaching-v2/Ds1318Stage.cs",
+      "durationSeconds": 22,
+      "captureFrames": 1320,
+      "timingStatus": "native scene action budget; placement awaits actual speech/visual fit; no forced looping/stretch",
+      "assetKeys": [
+        "car",
+        "crystal"
+      ],
+      "sharedAssetPaths": [
+        "Assets/ThirdParty/YamyamAssetLibrary/009-cars-2-low-poly-cute-unity-godot-project/Low Poly Cars Stylized/Prefabs/Taxi/Taxi_3_MC_B.prefab",
+        "Assets/ThirdParty/YamyamAssetLibrary/032-cute-dungeon-megapack/Dungeon Megapack/Prefabs/Other/Crystal_2.prefab"
+      ],
+      "controlledVariable": "입장 전 규칙 공개 여부",
+      "before": "두 로비의 실제 boostAllowed는 같다. 왼쪽은 숨기고 오른쪽은 참가 전에 표시한다.",
+      "action": "각 로비에서 참가 명령을 받아 같은 Rules를 레이스에 전달하고, 경기 시작 후 해당 아이템을 실제 사용한다.",
+      "result": "설정 미공개/공개의 차이는 같은 규칙을 예상할 수 있었는지이다. 규칙 자체와 승패는 바꾸지 않는다.",
+      "phaseIntents": [
+        "0–7 로비 규칙 읽기",
+        "7–12 참가/규칙 전달",
+        "12–19 실제 부스트",
+        "19–22 미리 알 수 있는 조건"
+      ],
+      "camera": "same 1920x1080 orthographic teaching camera; target remains above caption safe zone; compare persistent world objects",
+      "annotations": {
+        "source": "same runtime state and camera projected anchors",
+        "legend": "노랑 현재 초점 / 청록 기준과 확인 / 빨강 실패; 색과 짧은 한국어 라벨 함께",
+        "supportingDiagrams": "기존 흐름도·타임라인은 실제 오브젝트 상태 위 지원 요소로만 사용. 이 Unity 행동 컷을 기존 PNG/Manim으로 대체하지 않는다."
+      },
+      "telemetryRequired": [
+        "episode",
+        "cut",
+        "time",
+        "phase",
+        "commands",
+        "state",
+        "observedOutcome",
+        "worldPositions",
+        "controlledParameters"
+      ],
+      "acceptance": [
+        "전상태→실제명령→움직임/결과를 정상속도로 연속확인",
+        "공급 애니메이션 bone binding/발접지/손잡이 확인; 관절을 수동변형해 clip처럼 표시하지않음",
+        "A/B에서 지정한 변수 외 변경값과 가정을 명시",
+        "1080 및375px에서 대상·라벨·자막 가림확인",
+        "capture receipt의 scene/script/asset SHA와 final cut 대응 확인"
+      ],
+      "qaStatus": "awaiting-native-recapture-after-shared-stage-revision",
+      "stageClass": "Yamyam.DesignSpecificsV2.Ds1318Stage",
+      "buildRequired": true,
+      "runtimeStatus": "source-authored-native-validation-pending",
+      "captureOutputRoot": "D:/YamyamProduction/design-specifics-18-teaching-v2/unity-captures/<version>/DS14/07",
+      "sampleTimes": [
+        0,
+        5,
+        10,
+        12,
+        13.5,
+        17,
+        21.9
+      ],
+      "captureStatus": "native-preflight-captured-not-motion-reviewed",
+      "nativeCaptureEvidence": {
+        "receiptPath": "D:\\YamyamProduction\\design-specifics-18-teaching-v2\\unity-captures\\native-all-1318-v5\\DS14\\07\\preflight-success.json",
+        "receiptSha256": "c27969f4627da50ee1cffa40a87a0f7ffa8fc6d020688d169c9ee78bc34781a9",
+        "sceneSha256": "c2db94937d85c5261eb4a4a2fd4d37f81b9d7f706deb221276d284ee680fad5f",
+        "sourceHash": "a07974edc7bc8432007f7a950815ccc571bfcfdba92b7d962662bce3c08037bc"
+      },
+      "latestCorrection": "자동차 진행방향/최장축/주행 경로/전후 간격 수정",
+      "currentSourceVisualApproval": false,
+      "nativeSceneQa": {
+        "version": "native-all-1318-v3",
+        "sceneSha256": "6094fb5c735bc09db8a2a5d1da309896670779805b737eebdca80a96e10616d3",
+        "sampledGeometryPass": true,
+        "fullMotionAndFinalAudioApproved": false
+      }
+    },
+    "08": {
+      "id": "08",
+      "title": "경기 결과가 다음 출발 조건으로",
+      "narrationSceneId": "08",
+      "sentenceIndices": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "sentenceTexts": [
+        "자동 핸디캡은 앞선 경기 결과를 바탕으로 다음 경기의 시작 피해를 조정하는 기능입니다.",
+        "매번 참가자가 수치를 다시 정하지 않아도, 경기를 거듭하며 조건이 바뀌는 것이죠.",
+        "도식에서는 이전 승자의 시작 피해를 늘린 예로 이 흐름을 보겠습니다.",
+        "출발 조건이 달라진 뒤에도 이동과 공격을 고르는 조작은 두 사람에게 그대로 남습니다.",
+        "보정한 경기를 함께 해 보고, 원하는 승부에 맞는 기능인지 확인하면 됩니다."
+      ],
+      "renderer": "Unity",
+      "rendererReason": "대사에서 다루는 상태·명령·움직임·결과를 보유 자산으로 실제 실행한다. 도식은 실행 중 대상을 짚는 지원 요소다.",
+      "implementationKind": "actual-implementation-of-an-independent-teaching-model",
+      "sceneSaveStatus": "saved-in-Unity-Editor",
+      "scenePath": "Assets/VideoScenes/design-specifics-teaching-v2/DS14/08.unity",
+      "runtimeClass": "Yamyam.DesignSpecificsV2.Ds1318Stage",
+      "runtimeScript": "Assets/VideoScenes/design-specifics-teaching-v2/Ds1318Stage.cs",
+      "durationSeconds": 26,
+      "captureFrames": 1560,
+      "timingStatus": "native scene action budget; placement awaits actual speech/visual fit; no forced looping/stretch",
+      "assetKeys": [
+        "hero",
+        "heroAlt",
+        "FightM_Idle",
+        "FightM_Punch_A",
+        "FightM_Hit_A"
+      ],
+      "sharedAssetPaths": [
+        "Assets/ThirdParty/YamyamAssetLibrary/011-cartoon-city-massive-pack-characters-unity-godot-fbx/Generated/Prefabs/Character_2_2_1_57b5b7b010ec.prefab",
+        "Assets/ThirdParty/YamyamAssetLibrary/011-cartoon-city-massive-pack-characters-unity-godot-fbx/Generated/Prefabs/Character_1_1_1_f0ff54f64441.prefab",
+        "Assets/ThirdParty/YamyamAssetLibrary/011-cartoon-city-massive-pack-characters-unity-godot-fbx/Characters Full/Unity FBX/Animations/FightM_Idle.fbx",
+        "Assets/ThirdParty/YamyamAssetLibrary/011-cartoon-city-massive-pack-characters-unity-godot-fbx/Characters Full/Unity FBX/Animations/FightM_Punch_A.fbx",
+        "Assets/ThirdParty/YamyamAssetLibrary/011-cartoon-city-massive-pack-characters-unity-godot-fbx/Characters Full/Unity FBX/Animations/FightM_Hit_A.fbx"
+      ],
+      "controlledVariable": "앞선 승자의 시작 피해만0→30. 동일 프리팹, 방향, 타격 궤적과 명령. 넉백은 설명용 식.",
+      "before": "같은 캐릭터/타격/카메라/입력. 설명용 이전 승패 기록을 읽어 다음 라운드 시작 피해만 바꾼다. 실제 Smash 공식 수치로 표시하지 않는다.",
+      "action": "첫 경기 결과를 MatchResult에 기록→새 라운드 생성→AutoHandicap 함수로 시작 피해 결정→동일 타격을 실행한다.",
+      "result": "시작 피해 변경에 따른 변위를 비교한 뒤 이동 입력이 유지됨을 실행한다.",
+      "phaseIntents": [
+        "0–5 지난 경기 결과",
+        "5–11 다음 시작 피해 갱신",
+        "11–20 같은 공격/반응",
+        "20–26 조작 계속"
+      ],
+      "camera": "same 1920x1080 orthographic teaching camera; target remains above caption safe zone; compare persistent world objects",
+      "annotations": {
+        "items": [
+          "피격 시작선",
+          "현재 위치까지의 실제 변위",
+          "이전 결과→다음 경기 시작 피해",
+          "20초 이후 양쪽 같은 이동 명령"
+        ],
+        "source": "actual runtime values and object-projected observation anchors",
+        "role": "support the Unity state/action/result, not replace it"
+      },
+      "telemetryRequired": [
+        "episode",
+        "cut",
+        "time",
+        "phase",
+        "commands",
+        "state",
+        "observedOutcome",
+        "worldPositions",
+        "controlledParameters"
+      ],
+      "acceptance": [
+        "전상태→실제명령→움직임/결과를 정상속도로 연속확인",
+        "공급 애니메이션 bone binding/발접지/손잡이 확인; 관절을 수동변형해 clip처럼 표시하지않음",
+        "A/B에서 지정한 변수 외 변경값과 가정을 명시",
+        "1080 및375px에서 대상·라벨·자막 가림확인",
+        "capture receipt의 scene/script/asset SHA와 final cut 대응 확인"
+      ],
+      "qaStatus": "sampled-geometry-and-state-pass",
+      "stageClass": "Yamyam.DesignSpecificsV2.Ds1318Stage",
+      "buildRequired": true,
+      "runtimeStatus": "source-authored-native-validation-pending",
+      "captureOutputRoot": "D:/YamyamProduction/design-specifics-18-teaching-v2/unity-captures/<version>/DS14/08",
+      "sampleTimes": [
+        0,
+        4.9,
+        6,
+        9.8,
+        10.5,
+        13,
+        19,
+        21,
+        24,
+        25.9
+      ],
+      "nativeQaReport": "D:/Github/VideoEditing/production/batches/design-specifics-18-20261111/teaching-v2/DS14/unity-native-qa.json",
+      "priorCapturedSceneSha256": "7d483148a3f013bc688465d8d9c425999b3515bd1aaa42fe685051b8a3b523da",
+      "captureStatus": "native-preflight-captured-not-motion-reviewed",
+      "nativeCaptureEvidence": {
+        "receiptPath": "D:\\YamyamProduction\\design-specifics-18-teaching-v2\\unity-captures\\native-all-1318-v5\\DS14\\08\\preflight-success.json",
+        "receiptSha256": "50b520bfb3f741211c95f60b95290357a40747f122ea786a41bde44f5930b36f",
+        "sceneSha256": "9305f4e53e4c7f57700fb5c67233e744cac63999abe13dd4d87777c7f55312aa",
+        "sourceHash": "a07974edc7bc8432007f7a950815ccc571bfcfdba92b7d962662bce3c08037bc"
+      },
+      "nativeSceneQa": {
+        "version": "native-all-1318-v3",
+        "sceneSha256": "371f327278021bdf4b5d5bbfad85a63ffef056d7c5b97cfdb27f6bad8cfb4eb6",
+        "sampledGeometryPass": true,
+        "fullMotionAndFinalAudioApproved": false
+      }
+    }
+  },
+  "assetRecords": [
+    {
+      "key": "FightM_Hit_A",
+      "assetPath": "Assets/ThirdParty/YamyamAssetLibrary/011-cartoon-city-massive-pack-characters-unity-godot-fbx/Characters Full/Unity FBX/Animations/FightM_Hit_A.fbx",
+      "guid": "57fd669f42019c214c91f2cb3e081123",
+      "sha256": "b72a2aa8e134a1cadab59929ff38082b328ecf6c06ecaf043ecc5dfad91c73b9",
+      "kind": "animation-fbx",
+      "libraryProductId": "011",
+      "creator": "RG Poly",
+      "sourceUrl": "https://rg-poly.itch.io/cartoon-city-massive-pack-characters",
+      "catalog": "shared/assets/unity-asset-library.json",
+      "sourceProvenancePath": "D:\\얌얌코딩 에셋\\Cartoon City Massive Pack- Characters (Unity, Godot, FBX)\\asset-info.json",
+      "license": "CC0-1.0",
+      "creditRequired": false,
+      "descriptionCreditRecommended": true,
+      "redistributeSourceFiles": false,
+      "nativeSceneUseValidation": "pending",
+      "fileAndGuidVerified": true,
+      "rightsEvidence": {
+        "type": "official-publisher-page",
+        "url": "https://rg-poly.itch.io/cartoon-city-massive-pack-characters",
+        "checkedOn": "2026-12-05",
+        "observed": "Asset license CC0; personal/commercial use. Source model kept local."
+      },
+      "animationImport": {
+        "animationType": 1,
+        "explicitClipAnimations": [],
+        "subClipName": "resolve actual non-preview AnimationClip in AssetDatabase; no invented name",
+        "binding": "same 011 skeleton; native sample and feet/hand alignment still pending",
+        "modifyVendorRig": false
+      }
+    },
+    {
+      "key": "FightM_Idle",
+      "assetPath": "Assets/ThirdParty/YamyamAssetLibrary/011-cartoon-city-massive-pack-characters-unity-godot-fbx/Characters Full/Unity FBX/Animations/FightM_Idle.fbx",
+      "guid": "1f571191711f74b7c2f685cfc45887ed",
+      "sha256": "6fa451d52ec861e78fae69239f52ac4b7ff04172a5be5504acdedaea1986c404",
+      "kind": "animation-fbx",
+      "libraryProductId": "011",
+      "creator": "RG Poly",
+      "sourceUrl": "https://rg-poly.itch.io/cartoon-city-massive-pack-characters",
+      "catalog": "shared/assets/unity-asset-library.json",
+      "sourceProvenancePath": "D:\\얌얌코딩 에셋\\Cartoon City Massive Pack- Characters (Unity, Godot, FBX)\\asset-info.json",
+      "license": "CC0-1.0",
+      "creditRequired": false,
+      "descriptionCreditRecommended": true,
+      "redistributeSourceFiles": false,
+      "nativeSceneUseValidation": "pending",
+      "fileAndGuidVerified": true,
+      "rightsEvidence": {
+        "type": "official-publisher-page",
+        "url": "https://rg-poly.itch.io/cartoon-city-massive-pack-characters",
+        "checkedOn": "2026-12-05",
+        "observed": "Asset license CC0; personal/commercial use. Source model kept local."
+      },
+      "animationImport": {
+        "animationType": 1,
+        "explicitClipAnimations": [],
+        "subClipName": "resolve actual non-preview AnimationClip in AssetDatabase; no invented name",
+        "binding": "same 011 skeleton; native sample and feet/hand alignment still pending",
+        "modifyVendorRig": false
+      }
+    },
+    {
+      "key": "FightM_Punch_A",
+      "assetPath": "Assets/ThirdParty/YamyamAssetLibrary/011-cartoon-city-massive-pack-characters-unity-godot-fbx/Characters Full/Unity FBX/Animations/FightM_Punch_A.fbx",
+      "guid": "ae856443a4f7b68add065602ff539dad",
+      "sha256": "9231b67fb60d2929c6e0c03c9744d90e0b3c8c2e02411bbb99c10d7b52ba1fbc",
+      "kind": "animation-fbx",
+      "libraryProductId": "011",
+      "creator": "RG Poly",
+      "sourceUrl": "https://rg-poly.itch.io/cartoon-city-massive-pack-characters",
+      "catalog": "shared/assets/unity-asset-library.json",
+      "sourceProvenancePath": "D:\\얌얌코딩 에셋\\Cartoon City Massive Pack- Characters (Unity, Godot, FBX)\\asset-info.json",
+      "license": "CC0-1.0",
+      "creditRequired": false,
+      "descriptionCreditRecommended": true,
+      "redistributeSourceFiles": false,
+      "nativeSceneUseValidation": "pending",
+      "fileAndGuidVerified": true,
+      "rightsEvidence": {
+        "type": "official-publisher-page",
+        "url": "https://rg-poly.itch.io/cartoon-city-massive-pack-characters",
+        "checkedOn": "2026-12-05",
+        "observed": "Asset license CC0; personal/commercial use. Source model kept local."
+      },
+      "animationImport": {
+        "animationType": 1,
+        "explicitClipAnimations": [],
+        "subClipName": "resolve actual non-preview AnimationClip in AssetDatabase; no invented name",
+        "binding": "same 011 skeleton; native sample and feet/hand alignment still pending",
+        "modifyVendorRig": false
+      }
+    },
+    {
+      "key": "Pistol_Idle",
+      "assetPath": "Assets/ThirdParty/YamyamAssetLibrary/011-cartoon-city-massive-pack-characters-unity-godot-fbx/Characters Full/Unity FBX/Animations/Pistol_Idle.fbx",
+      "guid": "5050f11a5ae3cbda2a3314493520b2be",
+      "sha256": "6c20ec157e679a43530d32ced44f50ead540b16e2e65c853eb2e201847c3e68d",
+      "kind": "animation-fbx",
+      "libraryProductId": "011",
+      "creator": "RG Poly",
+      "sourceUrl": "https://rg-poly.itch.io/cartoon-city-massive-pack-characters",
+      "catalog": "shared/assets/unity-asset-library.json",
+      "sourceProvenancePath": "D:\\얌얌코딩 에셋\\Cartoon City Massive Pack- Characters (Unity, Godot, FBX)\\asset-info.json",
+      "license": "CC0-1.0",
+      "creditRequired": false,
+      "descriptionCreditRecommended": true,
+      "redistributeSourceFiles": false,
+      "nativeSceneUseValidation": "pending",
+      "fileAndGuidVerified": true,
+      "rightsEvidence": {
+        "type": "official-publisher-page",
+        "url": "https://rg-poly.itch.io/cartoon-city-massive-pack-characters",
+        "checkedOn": "2026-12-05",
+        "observed": "Asset license CC0; personal/commercial use. Source model kept local."
+      },
+      "animationImport": {
+        "animationType": 1,
+        "explicitClipAnimations": [],
+        "subClipName": "resolve actual non-preview AnimationClip in AssetDatabase; no invented name",
+        "binding": "same 011 skeleton; native sample and feet/hand alignment still pending",
+        "modifyVendorRig": false
+      }
+    },
+    {
+      "key": "Pistol_Shoot",
+      "assetPath": "Assets/ThirdParty/YamyamAssetLibrary/011-cartoon-city-massive-pack-characters-unity-godot-fbx/Characters Full/Unity FBX/Animations/Pistol_Shoot.fbx",
+      "guid": "fe0e102b2657b90a398396e86690a12e",
+      "sha256": "41ab4de169079029ea4fd75db56e0676b9ef9e340170625dd0b0e41144adc70d",
+      "kind": "animation-fbx",
+      "libraryProductId": "011",
+      "creator": "RG Poly",
+      "sourceUrl": "https://rg-poly.itch.io/cartoon-city-massive-pack-characters",
+      "catalog": "shared/assets/unity-asset-library.json",
+      "sourceProvenancePath": "D:\\얌얌코딩 에셋\\Cartoon City Massive Pack- Characters (Unity, Godot, FBX)\\asset-info.json",
+      "license": "CC0-1.0",
+      "creditRequired": false,
+      "descriptionCreditRecommended": true,
+      "redistributeSourceFiles": false,
+      "nativeSceneUseValidation": "pending",
+      "fileAndGuidVerified": true,
+      "rightsEvidence": {
+        "type": "official-publisher-page",
+        "url": "https://rg-poly.itch.io/cartoon-city-massive-pack-characters",
+        "checkedOn": "2026-12-05",
+        "observed": "Asset license CC0; personal/commercial use. Source model kept local."
+      },
+      "animationImport": {
+        "animationType": 1,
+        "explicitClipAnimations": [],
+        "subClipName": "resolve actual non-preview AnimationClip in AssetDatabase; no invented name",
+        "binding": "same 011 skeleton; native sample and feet/hand alignment still pending",
+        "modifyVendorRig": false
+      }
+    },
+    {
+      "key": "Runing_A",
+      "assetPath": "Assets/ThirdParty/YamyamAssetLibrary/011-cartoon-city-massive-pack-characters-unity-godot-fbx/Characters Full/Unity FBX/Animations/Runing_A.fbx",
+      "guid": "fdb56300c2394596cbd94f6bbc08236c",
+      "sha256": "aef81509460e5deef761836c45bca751455a9a6d5fbff97084f60612f6339865",
+      "kind": "animation-fbx",
+      "libraryProductId": "011",
+      "creator": "RG Poly",
+      "sourceUrl": "https://rg-poly.itch.io/cartoon-city-massive-pack-characters",
+      "catalog": "shared/assets/unity-asset-library.json",
+      "sourceProvenancePath": "D:\\얌얌코딩 에셋\\Cartoon City Massive Pack- Characters (Unity, Godot, FBX)\\asset-info.json",
+      "license": "CC0-1.0",
+      "creditRequired": false,
+      "descriptionCreditRecommended": true,
+      "redistributeSourceFiles": false,
+      "nativeSceneUseValidation": "pending",
+      "fileAndGuidVerified": true,
+      "rightsEvidence": {
+        "type": "official-publisher-page",
+        "url": "https://rg-poly.itch.io/cartoon-city-massive-pack-characters",
+        "checkedOn": "2026-12-05",
+        "observed": "Asset license CC0; personal/commercial use. Source model kept local."
+      },
+      "animationImport": {
+        "animationType": 1,
+        "explicitClipAnimations": [],
+        "subClipName": "resolve actual non-preview AnimationClip in AssetDatabase; no invented name",
+        "binding": "same 011 skeleton; native sample and feet/hand alignment still pending",
+        "modifyVendorRig": false
+      }
+    },
+    {
+      "key": "blaster",
+      "assetPath": "Assets/ThirdParty/YamyamAssetLibrary/076-free-blaster-pack-mini-edition/Generated/Prefabs/SM_Blaster_1_A_SW_2ea685c403db.prefab",
+      "guid": "aadd87820d17be048bbacbc8bdbe6ebe",
+      "sha256": "ff4e6d8c4b253a12a05fc0df38ef6fc64fd1aa4332da964fa080a7bc5a416dd6",
+      "kind": "prefab",
+      "libraryProductId": "076",
+      "creator": "RG Poly",
+      "sourceUrl": "https://rg-poly.itch.io/free-blaster-pack-mini-edition",
+      "catalog": "shared/assets/unity-asset-library.json",
+      "sourceProvenancePath": "D:\\얌얌코딩 에셋\\[FREE] Blaster Pack – Mini Edition\\asset-info.json",
+      "license": "CC0-1.0",
+      "creditRequired": false,
+      "descriptionCreditRecommended": true,
+      "redistributeSourceFiles": false,
+      "nativeSceneUseValidation": "pending",
+      "fileAndGuidVerified": true,
+      "rightsEvidence": {
+        "type": "retained-verified-product-license-record",
+        "path": "unity/VideoEditing/Assets/VideoScenes/design-25-30-unity-v2/asset-map.json",
+        "checkedOn": "2026-10-28",
+        "currentAssetShaMatches": true
+      }
+    },
+    {
+      "key": "car",
+      "assetPath": "Assets/ThirdParty/YamyamAssetLibrary/009-cars-2-low-poly-cute-unity-godot-project/Low Poly Cars Stylized/Prefabs/Taxi/Taxi_3_MC_B.prefab",
+      "guid": "cfda661473b241d42b14bc5acd10edb5",
+      "sha256": "7b5465c44e9b85a3d8547245d9a6a34a3e99e88162dd51090b1e5ff003f65bc3",
+      "kind": "prefab",
+      "libraryProductId": "009",
+      "creator": "RG Poly",
+      "sourceUrl": "https://rg-poly.itch.io/cars-2-low-poly-cute",
+      "catalog": "shared/assets/unity-asset-library.json",
+      "sourceProvenancePath": "D:\\얌얌코딩 에셋\\Cars 2 - Low Poly Cute (Unity, Godot Project)\\asset-info.json",
+      "license": "CC0-1.0",
+      "creditRequired": false,
+      "descriptionCreditRecommended": true,
+      "redistributeSourceFiles": false,
+      "nativeSceneUseValidation": "pending",
+      "fileAndGuidVerified": true,
+      "rightsEvidence": {
+        "type": "retained-verified-product-license-record",
+        "path": "unity/VideoEditing/Assets/VideoScenes/design-25-30-unity-v2/asset-map.json",
+        "checkedOn": "2026-10-28",
+        "currentAssetShaMatches": true
+      }
+    },
+    {
+      "key": "crystal",
+      "assetPath": "Assets/ThirdParty/YamyamAssetLibrary/032-cute-dungeon-megapack/Dungeon Megapack/Prefabs/Other/Crystal_2.prefab",
+      "guid": "83a34d7d3267a3544ac740cd49f0bb33",
+      "sha256": "f35c34acf5bc29a84c29ae917c9f3aefe276a5b9ac2dd55a656e13067d232d56",
+      "kind": "prefab",
+      "libraryProductId": "032",
+      "creator": "RG Poly",
+      "sourceUrl": "https://rg-poly.itch.io/cute-dungeon-megapack",
+      "catalog": "shared/assets/unity-asset-library.json",
+      "sourceProvenancePath": "D:\\얌얌코딩 에셋\\Cute Dungeon Megapack\\asset-info.json",
+      "license": "CC0-1.0",
+      "creditRequired": false,
+      "descriptionCreditRecommended": true,
+      "redistributeSourceFiles": false,
+      "nativeSceneUseValidation": "pending",
+      "fileAndGuidVerified": true,
+      "rightsEvidence": {
+        "type": "retained-verified-product-license-record",
+        "path": "unity/VideoEditing/Assets/VideoScenes/design-25-30-unity-v2/asset-map.json",
+        "checkedOn": "2026-10-28",
+        "currentAssetShaMatches": true
+      }
+    },
+    {
+      "key": "hero",
+      "assetPath": "Assets/ThirdParty/YamyamAssetLibrary/011-cartoon-city-massive-pack-characters-unity-godot-fbx/Generated/Prefabs/Character_2_2_1_57b5b7b010ec.prefab",
+      "guid": "b4f6ef5ff38f6ee48b39837f6c29620b",
+      "sha256": "eeb14f00402c31844f1d7a75860ac70b01e57b4ff79712cddf472b60ae79d7a1",
+      "kind": "prefab",
+      "libraryProductId": "011",
+      "creator": "RG Poly",
+      "sourceUrl": "https://rg-poly.itch.io/cartoon-city-massive-pack-characters",
+      "catalog": "shared/assets/unity-asset-library.json",
+      "sourceProvenancePath": "D:\\얌얌코딩 에셋\\Cartoon City Massive Pack- Characters (Unity, Godot, FBX)\\asset-info.json",
+      "license": "CC0-1.0",
+      "creditRequired": false,
+      "descriptionCreditRecommended": true,
+      "redistributeSourceFiles": false,
+      "nativeSceneUseValidation": "pending",
+      "fileAndGuidVerified": true,
+      "rightsEvidence": {
+        "type": "retained-verified-product-license-record",
+        "path": "unity/VideoEditing/Assets/VideoScenes/design-25-30-unity-v2/asset-map.json",
+        "checkedOn": "2026-10-28",
+        "currentAssetShaMatches": true
+      }
+    },
+    {
+      "key": "heroAlt",
+      "assetPath": "Assets/ThirdParty/YamyamAssetLibrary/011-cartoon-city-massive-pack-characters-unity-godot-fbx/Generated/Prefabs/Character_1_1_1_f0ff54f64441.prefab",
+      "guid": "9861d58937f4c844baf2a434e90a02f6",
+      "sha256": "3734e39353c9c129982e29192c55e79908b28eeb82ee6e2ad975148286df0a36",
+      "kind": "prefab",
+      "libraryProductId": "011",
+      "creator": "RG Poly",
+      "sourceUrl": "https://rg-poly.itch.io/cartoon-city-massive-pack-characters",
+      "catalog": "shared/assets/unity-asset-library.json",
+      "sourceProvenancePath": "D:\\얌얌코딩 에셋\\Cartoon City Massive Pack- Characters (Unity, Godot, FBX)\\asset-info.json",
+      "license": "CC0-1.0",
+      "creditRequired": false,
+      "descriptionCreditRecommended": true,
+      "redistributeSourceFiles": false,
+      "nativeSceneUseValidation": "pending",
+      "fileAndGuidVerified": true,
+      "rightsEvidence": {
+        "type": "retained-verified-product-license-record",
+        "path": "unity/VideoEditing/Assets/VideoScenes/design-25-30-unity-v2/asset-map.json",
+        "checkedOn": "2026-10-28",
+        "currentAssetShaMatches": true
+      }
+    }
+  ],
+  "otherNarrationScenes": {
+    "ids": [
+      "01",
+      "03",
+      "05",
+      "09",
+      "10"
+    ],
+    "policy": "기존 독립 실제게임·메뉴·근거집계·개론·정리를 보존한다. 숫자통계/인력/보안/서버처럼 실제 게임행동이 아닌 관계는 지원 도식으로 설명하며 가짜게임 시연을 추가하지 않는다."
+  },
+  "constraints": [
+    "새 내레이션/TTS 변경 금지; 현재 승인 순서/핵심설명 보존",
+    "계획된 .unity 파일은 아직 저장되지 않았으며 파일 생성과 native replay 이전엔 완성 표시 금지",
+    "구현 모형 수치/알고리즘은 상용게임 내부값으로 주장하지 않는다",
+    "실제 게임 원본창/권리/audio/비율 검증은 별도 유지",
+    "Unity/GPU/TTS/전체렌더 실행은 root가 공용 capture 준비와 자원 점검 후 수행",
+    "원본 공용 자산/애니메이션을 복제·변형하지 않고 참조. 소스에셋 Git 추가 금지"
+  ],
+  "status": "native-scenes-captured-motion-review-pending",
+  "runtimeScriptSha256": "71dfe0f9e61d4536735ad61a3ae1636a1935e82184b9fff5dbc5d3d008e7b3cd",
+  "helperScripts": [],
+  "staticValidation": {
+    "literalAndRewardAssetKeys": "verified against retained asset map plus module-local exact path mapping",
+    "unknownRuntimeKeys": [],
+    "assetFilesAndGuidRecords": "verified",
+    "nativeQA": "pending"
+  },
+  "representativeQaFindings": "D:/Github/VideoEditing/production/batches/design-specifics-18-20261111/teaching-v2/DS14/unity-native-qa.json",
+  "codeFreeze": {
+    "sha256": "71dfe0f9e61d4536735ad61a3ae1636a1935e82184b9fff5dbc5d3d008e7b3cd",
+    "status": "frozen-for-root-native-recapture",
+    "narrationChanged": false
+  },
+  "all28CorrectionPass": {
+    "sourceSha256": "71dfe0f9e61d4536735ad61a3ae1636a1935e82184b9fff5dbc5d3d008e7b3cd",
+    "helperSha256": "8340f0ddbe49d4566368655c225d7c689a014fefe69b4e210a020f722a3d6e52",
+    "changedCuts": {
+      "02": "자동차 진행방향/최장축/주행 경로/전후 간격 수정",
+      "04": "공통 아이템 접근 배우 간격 확보 및 실제 획득 반경 일치",
+      "06": "견제→합의후 대기 헤더를 실제 실행 단계에 맞춤",
+      "07": "자동차 진행방향/최장축/주행 경로/전후 간격 수정"
+    },
+    "previousEvidenceVersion": "native-all-1318-v1",
+    "actualCurrentCaptureReviewed": false,
+    "finalAudioOrContinuousPlaybackApproved": false
+  },
+  "lastScopedSourceChange": {
+    "beforeSha256": "d20859361124332ed82e37e12e5c063f417b96d4a54b9874043b42d7ee9a903e",
+    "afterSha256": "71dfe0f9e61d4536735ad61a3ae1636a1935e82184b9fff5dbc5d3d008e7b3cd",
+    "cutOnly": "DS16/07",
+    "change": "phase RectTransform y875 h48; camera/actor/motion/state code unchanged",
+    "other27Reuse": "native-v3 receipts/images remain preserved; unchanged execution branch",
+    "unchangedOtherBranchesProof": {
+      "method": "remove the single added cut-specific RectTransform line; reconstructed source byte hash matches native-v3 stage",
+      "reconstructedBeforeSha256": "d20859361124332ed82e37e12e5c063f417b96d4a54b9874043b42d7ee9a903e",
+      "exactlyOneAddedLine": true
+    }
+  },
+  "finalDeliveryQaBoundary": {
+    "native375ReviewPurpose": "layout, object separation, and principal action/state only; final captions are absent in native preflight",
+    "finalCaptionLegibilityApproved": false,
+    "finalMobileVideoApproved": false,
+    "continuousFinalPlaybackApproved": false,
+    "finalVoiceApproved": false
+  },
+  "currentSourceSnapshot": {
+    "runtimeScriptSha256": "71dfe0f9e61d4536735ad61a3ae1636a1935e82184b9fff5dbc5d3d008e7b3cd",
+    "keyholeHelperSha256": "8340f0ddbe49d4566368655c225d7c689a014fefe69b4e210a020f722a3d6e52",
+    "frozen": true
+  }
+}

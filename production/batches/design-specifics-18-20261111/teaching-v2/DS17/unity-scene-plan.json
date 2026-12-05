@@ -1,0 +1,856 @@
+{
+  "schemaVersion": 1,
+  "episode": "DS17",
+  "stage": "unity-native-scene-qa",
+  "requestedOn": "2026-12-05",
+  "basis": "사용자 지시: 유니티로 설명영상 제작. AGENTS.md, docs/VIDEO_WORKFLOW.md, docs/VIDEO_VISUAL_STYLE.md, docs/UNITY_ASSET_LIBRARY.md",
+  "narrationLock": {
+    "path": "D:\\Github\\VideoEditing\\production\\batches\\design-specifics-18-20261111\\teaching-v2\\DS17\\narration.json",
+    "sha256": "e9a7cf3fd876a3ecf4d7bed5a2131be43d825f9ea45c05e5d06de2fa945fe8f3",
+    "modified": false
+  },
+  "unityProject": "D:\\Github\\VideoEditing\\unity\\VideoEditing",
+  "editorVersion": "6000.6.0f1",
+  "renderPipeline": "URP17.6.0",
+  "capture": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 60,
+    "captionExclusionY": [
+      920,
+      1080
+    ],
+    "destination": "D:/YamyamProduction/design-specifics-18-teaching-v2/unity-captures/<version>/DS17",
+    "storageGuard": "node scripts/production-storage.cjs <absolute-D-output>",
+    "status": "native-v3-all-episode-scenes-saved-and-sample-reviewed"
+  },
+  "screenTimeContract": {
+    "independentGameplay": 0.6,
+    "authoredExplanation": 0.4,
+    "UnityClassification": "authoredExplanation",
+    "ratioState": "must be measured after actual speech/cuts; no padding or gameplay loops"
+  },
+  "originalOrder": [
+    "01",
+    "02",
+    "03",
+    "04",
+    "05",
+    "06",
+    "07",
+    "08",
+    "09"
+  ],
+  "sceneOrder": [
+    "02",
+    "03",
+    "06",
+    "07",
+    "08"
+  ],
+  "scenes": {
+    "02": {
+      "id": "02",
+      "title": "화면 변화와 입력 잠금",
+      "narrationSceneId": "02",
+      "sentenceIndices": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "sentenceTexts": [
+        "어두워지는 페이드가 길고, 검은 화면에서 다시 오래 머물면 다음 행동까지 기다리는 시간도 늘어납니다.",
+        "한 번은 짧게 느껴져도 방이나 메뉴를 여러 번 오갈수록 같은 중단을 반복하게 되죠.",
+        "도식의 위쪽에는 화면이 변하는 시간, 아래쪽에는 조작을 막는 시간을 따로 표시했습니다.",
+        "전환 효과가 끝나도 입력 제한이 계속 남는다면 그 부분도 플레이어에게는 기다림입니다.",
+        "다음 장면을 읽는 데 필요한 연결을 남기면서, 아무 일도 하지 않는 구간부터 줄여 보겠습니다."
+      ],
+      "renderer": "Unity",
+      "rendererReason": "대사에서 다루는 상태·명령·움직임·결과를 보유 자산으로 실제 실행한다. 도식은 실행 중 대상을 짚는 지원 요소다.",
+      "implementationKind": "actual-implementation-of-an-independent-teaching-model",
+      "sceneSaveStatus": "saved-in-Unity-Editor",
+      "scenePath": "Assets/VideoScenes/design-specifics-teaching-v2/DS17/02.unity",
+      "runtimeClass": "Yamyam.DesignSpecificsV2.Ds1318Stage",
+      "runtimeScript": "Assets/VideoScenes/design-specifics-teaching-v2/Ds1318Stage.cs",
+      "durationSeconds": 24,
+      "captureFrames": 1440,
+      "timingStatus": "native scene action budget; placement awaits actual speech/visual fit; no forced looping/stretch",
+      "assetKeys": [
+        "hero",
+        "Walk_A",
+        "Idle_A",
+        "door",
+        "floor"
+      ],
+      "sharedAssetPaths": [
+        "Assets/ThirdParty/YamyamAssetLibrary/011-cartoon-city-massive-pack-characters-unity-godot-fbx/Generated/Prefabs/Character_2_2_1_57b5b7b010ec.prefab",
+        "Assets/ThirdParty/YamyamAssetLibrary/011-cartoon-city-massive-pack-characters-unity-godot-fbx/Characters Full/Unity FBX/Animations/Walk_A.fbx",
+        "Assets/ThirdParty/YamyamAssetLibrary/011-cartoon-city-massive-pack-characters-unity-godot-fbx/Characters Full/Unity FBX/Animations/Idle_A.fbx",
+        "Assets/ThirdParty/YamyamAssetLibrary/032-cute-dungeon-megapack/Dungeon Megapack/Prefabs/Walls A/Waals_Doors.prefab",
+        "Assets/ThirdParty/YamyamAssetLibrary/032-cute-dungeon-megapack/Dungeon Megapack/Prefabs/Furniture/Floor_1_1A.prefab"
+      ],
+      "controlledVariable": "전환 뒤 남은 입력 잠금 시간",
+      "before": "두 방·출발/도착·로딩 준비 시간 동일. A는 과도한 fade/black/input 대기, B는 준비와 읽기 시간을 확보한 뒤 해제.",
+      "action": "전환 상태 머신이 fadeOut→ready→fadeIn→unlock을 실행한다. 계속 누른 전진 입력이 gate 해제 뒤 실제 캐릭터 이동으로 이어진다.",
+      "result": "화면이 보인 시각과 다시 움직인 시각을 실제 로그로 별도 표시한다. 검정 시간만 줄인 것을 전체 입력 개선이라 표시하지 않는다.",
+      "phaseIntents": [
+        "0–9 긴 전환/이동 시도",
+        "9–12 같은 출발점 복원",
+        "12–21 짧은 전환/조작 재개",
+        "21–24 두 시간 구분"
+      ],
+      "camera": "same 1920x1080 orthographic teaching camera; target remains above caption safe zone; compare persistent world objects",
+      "annotations": {
+        "source": "same runtime state and camera projected anchors",
+        "legend": "노랑 현재 초점 / 청록 기준과 확인 / 빨강 실패; 색과 짧은 한국어 라벨 함께",
+        "supportingDiagrams": "기존 흐름도·타임라인은 실제 오브젝트 상태 위 지원 요소로만 사용. 이 Unity 행동 컷을 기존 PNG/Manim으로 대체하지 않는다."
+      },
+      "telemetryRequired": [
+        "episode",
+        "cut",
+        "time",
+        "phase",
+        "commands",
+        "state",
+        "observedOutcome",
+        "worldPositions",
+        "controlledParameters"
+      ],
+      "acceptance": [
+        "전상태→실제명령→움직임/결과를 정상속도로 연속확인",
+        "공급 애니메이션 bone binding/발접지/손잡이 확인; 관절을 수동변형해 clip처럼 표시하지않음",
+        "A/B에서 지정한 변수 외 변경값과 가정을 명시",
+        "1080 및375px에서 대상·라벨·자막 가림확인",
+        "capture receipt의 scene/script/asset SHA와 final cut 대응 확인"
+      ],
+      "qaStatus": "awaiting-native-recapture-after-shared-stage-revision",
+      "stageClass": "Yamyam.DesignSpecificsV2.Ds1318Stage",
+      "buildRequired": true,
+      "runtimeStatus": "source-authored-native-validation-pending",
+      "captureOutputRoot": "D:/YamyamProduction/design-specifics-18-teaching-v2/unity-captures/<version>/DS17/02",
+      "sampleTimes": [
+        0,
+        2,
+        5,
+        6.5,
+        7.5,
+        8,
+        10,
+        12,
+        13.65,
+        14,
+        16,
+        23.9
+      ],
+      "captureStatus": "native-preflight-captured-not-motion-reviewed",
+      "nativeCaptureEvidence": {
+        "receiptPath": "D:\\YamyamProduction\\design-specifics-18-teaching-v2\\unity-captures\\native-all-1318-v5\\DS17\\02\\preflight-success.json",
+        "receiptSha256": "f37aecf855de4061e4152b2a807cf5a25595623d29ad9907da8d807206775f6f",
+        "sceneSha256": "5ab1b1e4acf5c621b981ad4176b6e5536dcc223e8e36bb417093d536eed4d74a",
+        "sourceHash": "a07974edc7bc8432007f7a950815ccc571bfcfdba92b7d962662bce3c08037bc"
+      },
+      "latestCorrection": "화면 전환 완료와 이동 진행률을 별도로 추적; 잠금해제후 문구 일치",
+      "currentSourceVisualApproval": false,
+      "nativeSceneQa": {
+        "version": "native-all-1318-v3",
+        "sceneSha256": "683152ab890c95d543bbadfaf8d8f68557502dbe97dce96e16112789faaa89e3",
+        "sampledGeometryPass": true,
+        "fullMotionAndFinalAudioApproved": false
+      }
+    },
+    "03": {
+      "id": "03",
+      "title": "문을 여는 동안 다음 방 준비",
+      "narrationSceneId": "03",
+      "sentenceIndices": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "sentenceTexts": [
+        "그 기다림에 제작상의 역할이 있는 경우도 있습니다.",
+        "초기 바이오하자드의 문 열기 장면은 다음 구역을 준비하는 로딩 시간을 가리는 연출로 쓰였습니다.",
+        "닫힌 문 너머를 아직 보여 주지 않은 채 손잡이와 문이 움직이니, 다음 공간에 무엇이 있을지 신경 쓰게 됩니다.",
+        "이 경우 문은 이동의 경계를 보여 주면서 공포 분위기까지 이어 줍니다.",
+        "같은 기다림이라도 플레이의 맥락 속에서 무엇을 기대하게 하는지에 따라 경험이 달라집니다."
+      ],
+      "renderer": "Unity",
+      "rendererReason": "대사에서 다루는 상태·명령·움직임·결과를 보유 자산으로 실제 실행한다. 도식은 실행 중 대상을 짚는 지원 요소다.",
+      "implementationKind": "actual-implementation-of-an-independent-teaching-model",
+      "sceneSaveStatus": "saved-in-Unity-Editor",
+      "scenePath": "Assets/VideoScenes/design-specifics-teaching-v2/DS17/03.unity",
+      "runtimeClass": "Yamyam.DesignSpecificsV2.Ds1318Stage",
+      "runtimeScript": "Assets/VideoScenes/design-specifics-teaching-v2/Ds1318Stage.cs",
+      "durationSeconds": 24,
+      "captureFrames": 1440,
+      "timingStatus": "native scene action budget; placement awaits actual speech/visual fit; no forced looping/stretch",
+      "assetKeys": [
+        "hero",
+        "Walk_A",
+        "Idle_A",
+        "door",
+        "floor"
+      ],
+      "sharedAssetPaths": [
+        "Assets/ThirdParty/YamyamAssetLibrary/011-cartoon-city-massive-pack-characters-unity-godot-fbx/Generated/Prefabs/Character_2_2_1_57b5b7b010ec.prefab",
+        "Assets/ThirdParty/YamyamAssetLibrary/011-cartoon-city-massive-pack-characters-unity-godot-fbx/Characters Full/Unity FBX/Animations/Walk_A.fbx",
+        "Assets/ThirdParty/YamyamAssetLibrary/011-cartoon-city-massive-pack-characters-unity-godot-fbx/Characters Full/Unity FBX/Animations/Idle_A.fbx",
+        "Assets/ThirdParty/YamyamAssetLibrary/032-cute-dungeon-megapack/Dungeon Megapack/Prefabs/Walls A/Waals_Doors.prefab",
+        "Assets/ThirdParty/YamyamAssetLibrary/032-cute-dungeon-megapack/Dungeon Megapack/Prefabs/Furniture/Floor_1_1A.prefab"
+      ],
+      "controlledVariable": "같은 준비 대기 중 보여 주는 전환",
+      "before": "두 roomRoot 중 도착 방은 준비 완료 전 비활성. 설명용 준비지연 고정. 실제 디스크 로딩 성능으로 표시하지 않음.",
+      "action": "문 선택→입력 잠금→힌지 회전/카메라 전진→도착 방 준비 신호→방 전환→조작 해제를 실행한다.",
+      "result": "문 동작이 준비시간과 겹치고 마지막에는 도착 방에서 걷기까지 이어진다. 실제 Resident Evil 구간은 기존독립영상 유지.",
+      "phaseIntents": [
+        "0–5 문 접근",
+        "5–13 손잡이/힌지와 다음방 준비",
+        "13–18 문 너머 공개",
+        "18–24 도착 후 이동"
+      ],
+      "camera": "same 1920x1080 orthographic teaching camera; target remains above caption safe zone; compare persistent world objects",
+      "annotations": {
+        "source": "same runtime state and camera projected anchors",
+        "legend": "노랑 현재 초점 / 청록 기준과 확인 / 빨강 실패; 색과 짧은 한국어 라벨 함께",
+        "supportingDiagrams": "기존 흐름도·타임라인은 실제 오브젝트 상태 위 지원 요소로만 사용. 이 Unity 행동 컷을 기존 PNG/Manim으로 대체하지 않는다."
+      },
+      "telemetryRequired": [
+        "episode",
+        "cut",
+        "time",
+        "phase",
+        "commands",
+        "state",
+        "observedOutcome",
+        "worldPositions",
+        "controlledParameters"
+      ],
+      "acceptance": [
+        "전상태→실제명령→움직임/결과를 정상속도로 연속확인",
+        "공급 애니메이션 bone binding/발접지/손잡이 확인; 관절을 수동변형해 clip처럼 표시하지않음",
+        "A/B에서 지정한 변수 외 변경값과 가정을 명시",
+        "1080 및375px에서 대상·라벨·자막 가림확인",
+        "capture receipt의 scene/script/asset SHA와 final cut 대응 확인"
+      ],
+      "qaStatus": "awaiting-native-recapture-after-shared-stage-revision",
+      "stageClass": "Yamyam.DesignSpecificsV2.Ds1318Stage",
+      "buildRequired": true,
+      "runtimeStatus": "source-authored-native-validation-pending",
+      "captureOutputRoot": "D:/YamyamProduction/design-specifics-18-teaching-v2/unity-captures/<version>/DS17/03",
+      "sampleTimes": [
+        0,
+        4,
+        6,
+        9,
+        12,
+        14,
+        17,
+        20,
+        23.9
+      ],
+      "doorImplementation": "Actual032 Door_L/Door_R hinge animation. Actor approaches and passes along door-normal +Z.",
+      "captureStatus": "native-preflight-captured-not-motion-reviewed",
+      "nativeCaptureEvidence": {
+        "receiptPath": "D:\\YamyamProduction\\design-specifics-18-teaching-v2\\unity-captures\\native-all-1318-v5\\DS17\\03\\preflight-success.json",
+        "receiptSha256": "13f693b0f7eb7130761c40b3b9784fac17b90ee1b95011c7adf1918e2d3f31bf",
+        "sceneSha256": "f349422d99918720bf7dcecf7957197a434d7f3c2196bcbc5f109370fa53c46f",
+        "sourceHash": "a07974edc7bc8432007f7a950815ccc571bfcfdba92b7d962662bce3c08037bc"
+      },
+      "latestCorrection": "열리는 문 위쪽 여백 확보; 화면 준비 완료 표시 독립",
+      "currentSourceVisualApproval": false,
+      "nativeSceneQa": {
+        "version": "native-all-1318-v3",
+        "sceneSha256": "13051ddcce0891e2efd8b3ddbcb49ec244d73d8ef7a961819d8e705017e43873",
+        "sampledGeometryPass": true,
+        "fullMotionAndFinalAudioApproved": false
+      }
+    },
+    "06": {
+      "id": "06",
+      "title": "같은 두 지역의 전환 속도",
+      "narrationSceneId": "06",
+      "sentenceIndices": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "sentenceTexts": [
+        "이 원리를 유지하면서도 전환 속도는 조정할 수 있습니다.",
+        "도식에서는 같은 두 지역을 두고, 연결 방향과 도착 위치를 모두 같게 맞췄습니다.",
+        "먼저 오래 이동하는 화면을 보고, 이어서 짧게 이동한 뒤 자연스럽게 멈추는 화면을 비교하세요.",
+        "시청할 지점은 어느 쪽으로 이동했는지 읽히는 순간과 다음 조작으로 이어지는 순간입니다.",
+        "둘이 충분히 읽히면 전환을 더 오래 유지할 이유가 줄어듭니다."
+      ],
+      "renderer": "Unity",
+      "rendererReason": "대사에서 다루는 상태·명령·움직임·결과를 보유 자산으로 실제 실행한다. 도식은 실행 중 대상을 짚는 지원 요소다.",
+      "implementationKind": "actual-implementation-of-an-independent-teaching-model",
+      "sceneSaveStatus": "saved-in-Unity-Editor",
+      "scenePath": "Assets/VideoScenes/design-specifics-teaching-v2/DS17/06.unity",
+      "runtimeClass": "Yamyam.DesignSpecificsV2.Ds1318Stage",
+      "runtimeScript": "Assets/VideoScenes/design-specifics-teaching-v2/Ds1318Stage.cs",
+      "durationSeconds": 24,
+      "captureFrames": 1440,
+      "timingStatus": "native scene action budget; placement awaits actual speech/visual fit; no forced looping/stretch",
+      "assetKeys": [
+        "hero",
+        "Walk_A",
+        "Idle_A",
+        "floor",
+        "chest"
+      ],
+      "sharedAssetPaths": [
+        "Assets/ThirdParty/YamyamAssetLibrary/011-cartoon-city-massive-pack-characters-unity-godot-fbx/Generated/Prefabs/Character_2_2_1_57b5b7b010ec.prefab",
+        "Assets/ThirdParty/YamyamAssetLibrary/011-cartoon-city-massive-pack-characters-unity-godot-fbx/Characters Full/Unity FBX/Animations/Walk_A.fbx",
+        "Assets/ThirdParty/YamyamAssetLibrary/011-cartoon-city-massive-pack-characters-unity-godot-fbx/Characters Full/Unity FBX/Animations/Idle_A.fbx",
+        "Assets/ThirdParty/YamyamAssetLibrary/032-cute-dungeon-megapack/Dungeon Megapack/Prefabs/Furniture/Floor_1_1A.prefab",
+        "Assets/ThirdParty/YamyamAssetLibrary/032-cute-dungeon-megapack/Dungeon Megapack/Prefabs/Other/Chest_1.prefab"
+      ],
+      "controlledVariable": "카메라 이동 지속시간",
+      "before": "같은 두 공간/경계표식/도착점/이동 방향. A 긴 선형 전환, B 짧은 부드러운 정착; 시간과 easing 비교를 순차 표시.",
+      "action": "캐릭터가 경계에 닿으면 카메라 목표를 옆 방으로 바꾸고 실제 보간 위치를 매 프레임 갱신한다. 완료 후 입력을 해제한다.",
+      "result": "공통 경계가 사라졌다 나타나지 않고 연속 이동한다. 방향이 읽힌 시각과 조작 재개 시각을 비교한다.",
+      "phaseIntents": [
+        "0–9 긴 수평 이동",
+        "9–12 출발점 복원",
+        "12–20 짧은 수평 이동",
+        "20–24 도착점과 입력"
+      ],
+      "camera": "same 1920x1080 orthographic teaching camera; target remains above caption safe zone; compare persistent world objects",
+      "annotations": {
+        "source": "same runtime state and camera projected anchors",
+        "legend": "노랑 현재 초점 / 청록 기준과 확인 / 빨강 실패; 색과 짧은 한국어 라벨 함께",
+        "supportingDiagrams": "기존 흐름도·타임라인은 실제 오브젝트 상태 위 지원 요소로만 사용. 이 Unity 행동 컷을 기존 PNG/Manim으로 대체하지 않는다."
+      },
+      "telemetryRequired": [
+        "episode",
+        "cut",
+        "time",
+        "phase",
+        "commands",
+        "state",
+        "observedOutcome",
+        "worldPositions",
+        "controlledParameters"
+      ],
+      "acceptance": [
+        "전상태→실제명령→움직임/결과를 정상속도로 연속확인",
+        "공급 애니메이션 bone binding/발접지/손잡이 확인; 관절을 수동변형해 clip처럼 표시하지않음",
+        "A/B에서 지정한 변수 외 변경값과 가정을 명시",
+        "1080 및375px에서 대상·라벨·자막 가림확인",
+        "capture receipt의 scene/script/asset SHA와 final cut 대응 확인"
+      ],
+      "qaStatus": "awaiting-native-recapture-after-shared-stage-revision",
+      "stageClass": "Yamyam.DesignSpecificsV2.Ds1318Stage",
+      "buildRequired": true,
+      "runtimeStatus": "source-authored-native-validation-pending",
+      "captureOutputRoot": "D:/YamyamProduction/design-specifics-18-teaching-v2/unity-captures/<version>/DS17/06",
+      "sampleTimes": [
+        0,
+        6.0,
+        12.0,
+        18.0,
+        23.983333333333334
+      ],
+      "captureStatus": "native-preflight-captured-not-motion-reviewed",
+      "nativeCaptureEvidence": {
+        "receiptPath": "D:\\YamyamProduction\\design-specifics-18-teaching-v2\\unity-captures\\native-all-1318-v5\\DS17\\06\\preflight-success.json",
+        "receiptSha256": "d73d4e0b16cf21d9ac6256258b2b961078a3c53c7a9a1355040d40637a75844e",
+        "sceneSha256": "c3035e1d3ba5cd08a08e05aecf6ba70c7c909324057d388e922fd040ed6e7229",
+        "sourceHash": "a07974edc7bc8432007f7a950815ccc571bfcfdba92b7d962662bce3c08037bc"
+      },
+      "nativeSceneQa": {
+        "version": "native-all-1318-v3",
+        "sceneSha256": "4520f3f6eb5654d5a207a029dc5605729775d3d4245aeb9e85acbc9c0fcf6778",
+        "sampledGeometryPass": true,
+        "fullMotionAndFinalAudioApproved": false
+      }
+    },
+    "07": {
+      "id": "07",
+      "title": "페이드와 와이프",
+      "narrationSceneId": "07",
+      "sentenceIndices": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "sentenceTexts": [
+        "전환 모양도 장면을 이어 주는 역할에 맞춰 선택할 수 있습니다.",
+        "페이드는 화면 전체의 밝기나 투명도가 변하며 사라지고 나타나는 방식입니다.",
+        "와이프는 움직이는 경계가 이전 화면을 가리거나 새 화면을 드러내는 방식입니다.",
+        "같은 두 화면에 먼저 페이드를, 그다음 좌우로 움직이는 와이프를 적용해 보겠습니다.",
+        "경계의 방향이나 모양에 의미를 주면, 단순한 장면 교체가 게임 안의 행동처럼 읽힐 수 있습니다."
+      ],
+      "renderer": "Unity",
+      "rendererReason": "대사에서 다루는 상태·명령·움직임·결과를 보유 자산으로 실제 실행한다. 도식은 실행 중 대상을 짚는 지원 요소다.",
+      "implementationKind": "actual-implementation-of-an-independent-teaching-model",
+      "sceneSaveStatus": "saved-in-Unity-Editor",
+      "scenePath": "Assets/VideoScenes/design-specifics-teaching-v2/DS17/07.unity",
+      "runtimeClass": "Yamyam.DesignSpecificsV2.Ds1318Stage",
+      "runtimeScript": "Assets/VideoScenes/design-specifics-teaching-v2/Ds1318Stage.cs",
+      "durationSeconds": 24,
+      "captureFrames": 1440,
+      "timingStatus": "native scene action budget; placement awaits actual speech/visual fit; no forced looping/stretch",
+      "assetKeys": [
+        "hero",
+        "Idle_A",
+        "floor",
+        "chest"
+      ],
+      "sharedAssetPaths": [
+        "Assets/ThirdParty/YamyamAssetLibrary/011-cartoon-city-massive-pack-characters-unity-godot-fbx/Generated/Prefabs/Character_2_2_1_57b5b7b010ec.prefab",
+        "Assets/ThirdParty/YamyamAssetLibrary/011-cartoon-city-massive-pack-characters-unity-godot-fbx/Characters Full/Unity FBX/Animations/Idle_A.fbx",
+        "Assets/ThirdParty/YamyamAssetLibrary/032-cute-dungeon-megapack/Dungeon Megapack/Prefabs/Furniture/Floor_1_1A.prefab",
+        "Assets/ThirdParty/YamyamAssetLibrary/032-cute-dungeon-megapack/Dungeon Megapack/Prefabs/Other/Chest_1.prefab"
+      ],
+      "controlledVariable": "전환의 화면 덮기 함수",
+      "before": "동일 roomA→roomB/동일 총시간/카메라. A는 전체 alpha, B는 이동하는 경계 위치만 사용.",
+      "action": "동일 방에 전체 밝기 페이드와 수평 경계 와이프를 차례로 실행한다. 각 전환 종료 후 입력을 해제해 실제Walk_A+x이동을 적용한다.",
+      "result": "경계 형태와 입력 해제가 실제 화면 변화·캐릭터 위치 변화와 일치한다.",
+      "phaseIntents": [
+        "0–10 페이드",
+        "10–12 같은 방 복원",
+        "12–22 와이프",
+        "22–24 새 방 결과"
+      ],
+      "camera": "same 1920x1080 orthographic teaching camera; target remains above caption safe zone; compare persistent world objects",
+      "annotations": {
+        "items": [
+          "페이드: 전체 밝기",
+          "와이프: 이동 경계",
+          "화면 준비/조작 잠금 상태"
+        ],
+        "source": "actual runtime values and object-projected observation anchors",
+        "role": "support the Unity state/action/result, not replace it"
+      },
+      "telemetryRequired": [
+        "episode",
+        "cut",
+        "time",
+        "phase",
+        "commands",
+        "state",
+        "observedOutcome",
+        "worldPositions",
+        "controlledParameters"
+      ],
+      "acceptance": [
+        "전상태→실제명령→움직임/결과를 정상속도로 연속확인",
+        "공급 애니메이션 bone binding/발접지/손잡이 확인; 관절을 수동변형해 clip처럼 표시하지않음",
+        "A/B에서 지정한 변수 외 변경값과 가정을 명시",
+        "1080 및375px에서 대상·라벨·자막 가림확인",
+        "capture receipt의 scene/script/asset SHA와 final cut 대응 확인"
+      ],
+      "qaStatus": "sampled-geometry-and-state-pass",
+      "stageClass": "Yamyam.DesignSpecificsV2.Ds1318Stage",
+      "buildRequired": true,
+      "runtimeStatus": "source-authored-native-validation-pending",
+      "captureOutputRoot": "D:/YamyamProduction/design-specifics-18-teaching-v2/unity-captures/<version>/DS17/07",
+      "sampleTimes": [
+        0,
+        2,
+        3.5,
+        5,
+        6.5,
+        8,
+        9,
+        11,
+        12,
+        15,
+        17,
+        19,
+        21,
+        23.9
+      ],
+      "nativeQaReport": "D:/Github/VideoEditing/production/batches/design-specifics-18-20261111/teaching-v2/DS17/unity-native-qa.json",
+      "priorCapturedSceneSha256": "80f619c08151bce1276b0b377bdd2c5600f31f46962a5158beddde3aa7e2bba3",
+      "captureStatus": "native-preflight-captured-not-motion-reviewed",
+      "nativeCaptureEvidence": {
+        "receiptPath": "D:\\YamyamProduction\\design-specifics-18-teaching-v2\\unity-captures\\native-all-1318-v5\\DS17\\07\\preflight-success.json",
+        "receiptSha256": "83d362cac7892e88c347e22e6eb706b88bbbbd9ac0ef10ba1ee55f660bb21767",
+        "sceneSha256": "dc2b12aa5e076330eaa64abeebeb62223be98a0fbee174a8598c7c7dad47ac2c",
+        "sourceHash": "a07974edc7bc8432007f7a950815ccc571bfcfdba92b7d962662bce3c08037bc"
+      },
+      "nativeSceneQa": {
+        "version": "native-all-1318-v3",
+        "sceneSha256": "bc73c3d4741d23f1771e4a65bb2986baf50ab797445a554982637b6616cfe287",
+        "sampledGeometryPass": true,
+        "fullMotionAndFinalAudioApproved": false
+      }
+    },
+    "08": {
+      "id": "08",
+      "title": "열쇠 구멍으로 연결",
+      "narrationSceneId": "08",
+      "sentenceIndices": [
+        0,
+        1,
+        2
+      ],
+      "sentenceTexts": [
+        "슈퍼 마리오 월드의 열쇠 구멍 전환은 이런 연결을 사용하는 사례입니다.",
+        "작아지는 열쇠 구멍 형태를 따라가면 비밀 통로 안으로 들어간다는 느낌이 이어집니다.",
+        "여기서는 그 원리를 자체 도식으로 보여 드리겠습니다."
+      ],
+      "renderer": "Unity",
+      "rendererReason": "대사에서 다루는 상태·명령·움직임·결과를 보유 자산으로 실제 실행한다. 도식은 실행 중 대상을 짚는 지원 요소다.",
+      "implementationKind": "actual-implementation-of-an-independent-teaching-model",
+      "sceneSaveStatus": "saved-in-Unity-Editor",
+      "scenePath": "Assets/VideoScenes/design-specifics-teaching-v2/DS17/08.unity",
+      "runtimeClass": "Yamyam.DesignSpecificsV2.Ds1318Stage",
+      "runtimeScript": "Assets/VideoScenes/design-specifics-teaching-v2/Ds1318Stage.cs",
+      "durationSeconds": 18,
+      "captureFrames": 1080,
+      "timingStatus": "native scene action budget; placement awaits actual speech/visual fit; no forced looping/stretch",
+      "assetKeys": [
+        "hero",
+        "Walk_A",
+        "Idle_A",
+        "door",
+        "floor",
+        "key"
+      ],
+      "sharedAssetPaths": [
+        "Assets/ThirdParty/YamyamAssetLibrary/011-cartoon-city-massive-pack-characters-unity-godot-fbx/Generated/Prefabs/Character_2_2_1_57b5b7b010ec.prefab",
+        "Assets/ThirdParty/YamyamAssetLibrary/011-cartoon-city-massive-pack-characters-unity-godot-fbx/Characters Full/Unity FBX/Animations/Walk_A.fbx",
+        "Assets/ThirdParty/YamyamAssetLibrary/011-cartoon-city-massive-pack-characters-unity-godot-fbx/Characters Full/Unity FBX/Animations/Idle_A.fbx",
+        "Assets/ThirdParty/YamyamAssetLibrary/032-cute-dungeon-megapack/Dungeon Megapack/Prefabs/Walls A/Waals_Doors.prefab",
+        "Assets/ThirdParty/YamyamAssetLibrary/032-cute-dungeon-megapack/Dungeon Megapack/Prefabs/Furniture/Floor_1_1A.prefab",
+        "Assets/ThirdParty/YamyamAssetLibrary/032-cute-dungeon-megapack/Dungeon Megapack/Prefabs/Other/Key_1_1.prefab"
+      ],
+      "controlledVariable": "전환 마스크의 의미 있는 중심/형태",
+      "before": "자체 방과 열쇠 획득 대상. 동일한 camera와대상. 원작이미지 추출 없음.",
+      "action": "문 상호작용 뒤 실제 화면 마스크의 keyhole 중심을 문 위치에 두고 축소해 다음 공간으로 전환한다.",
+      "result": "경계가 줄며 통로로 들어간다는 연결이 읽히고 다음 방에서 행동을 재개한다. 이어지는 Smash 실제 종료는 기존 독립영상.",
+      "phaseIntents": [
+        "0–4 열쇠/문",
+        "4–10 열쇠구멍 닫힘",
+        "10–14 다음방 열림",
+        "14–18 조작 재개"
+      ],
+      "camera": "same 1920x1080 orthographic teaching camera; target remains above caption safe zone; compare persistent world objects",
+      "annotations": {
+        "source": "same runtime state and camera projected anchors",
+        "legend": "노랑 현재 초점 / 청록 기준과 확인 / 빨강 실패; 색과 짧은 한국어 라벨 함께",
+        "supportingDiagrams": "기존 흐름도·타임라인은 실제 오브젝트 상태 위 지원 요소로만 사용. 이 Unity 행동 컷을 기존 PNG/Manim으로 대체하지 않는다."
+      },
+      "telemetryRequired": [
+        "episode",
+        "cut",
+        "time",
+        "phase",
+        "commands",
+        "state",
+        "observedOutcome",
+        "worldPositions",
+        "controlledParameters"
+      ],
+      "acceptance": [
+        "전상태→실제명령→움직임/결과를 정상속도로 연속확인",
+        "공급 애니메이션 bone binding/발접지/손잡이 확인; 관절을 수동변형해 clip처럼 표시하지않음",
+        "A/B에서 지정한 변수 외 변경값과 가정을 명시",
+        "1080 및375px에서 대상·라벨·자막 가림확인",
+        "capture receipt의 scene/script/asset SHA와 final cut 대응 확인"
+      ],
+      "qaStatus": "awaiting-native-recapture-after-shared-stage-revision",
+      "stageClass": "Yamyam.DesignSpecificsV2.Ds1318Stage",
+      "buildRequired": true,
+      "runtimeStatus": "source-authored-native-validation-pending",
+      "captureOutputRoot": "D:/YamyamProduction/design-specifics-18-teaching-v2/unity-captures/<version>/DS17/08",
+      "sampleTimes": [
+        0,
+        4.5,
+        6,
+        7.5,
+        8.5,
+        9,
+        11,
+        12.8,
+        13.5,
+        15,
+        17.9
+      ],
+      "captureStatus": "native-preflight-captured-not-motion-reviewed",
+      "nativeCaptureEvidence": {
+        "receiptPath": "D:\\YamyamProduction\\design-specifics-18-teaching-v2\\unity-captures\\native-all-1318-v5\\DS17\\08\\preflight-success.json",
+        "receiptSha256": "43141e9ddd2d6cd9d2b13fd6f0772aff0f6b356291f036a925290bac8b6cd500",
+        "sceneSha256": "e7e0a59359793c89a6880479bf0878f5b7b74370abd5989556ef0eaeb94c9982",
+        "sourceHash": "a07974edc7bc8432007f7a950815ccc571bfcfdba92b7d962662bce3c08037bc"
+      },
+      "latestCorrection": "실제 키홀 Mesh/Material/Texture 명시 연결; 외곽 차폐 및 정점 수 telemetry",
+      "currentSourceVisualApproval": false,
+      "nativeSceneQa": {
+        "version": "native-all-1318-v3",
+        "sceneSha256": "e659936244bba13b19f81b749d76931a57771c88fc97ccc74aed78a5d519c65d",
+        "sampledGeometryPass": true,
+        "fullMotionAndFinalAudioApproved": false
+      }
+    }
+  },
+  "assetRecords": [
+    {
+      "key": "Idle_A",
+      "assetPath": "Assets/ThirdParty/YamyamAssetLibrary/011-cartoon-city-massive-pack-characters-unity-godot-fbx/Characters Full/Unity FBX/Animations/Idle_A.fbx",
+      "guid": "5d97cd98f19fa6d462f901ac5b5b1174",
+      "sha256": "f25308ec16a9d854e6f5501b62ea7f6c786611fa321d8cf0ab6a687cb07e4067",
+      "kind": "animation-fbx",
+      "libraryProductId": "011",
+      "creator": "RG Poly",
+      "sourceUrl": "https://rg-poly.itch.io/cartoon-city-massive-pack-characters",
+      "catalog": "shared/assets/unity-asset-library.json",
+      "sourceProvenancePath": "D:\\얌얌코딩 에셋\\Cartoon City Massive Pack- Characters (Unity, Godot, FBX)\\asset-info.json",
+      "license": "CC0-1.0",
+      "creditRequired": false,
+      "descriptionCreditRecommended": true,
+      "redistributeSourceFiles": false,
+      "nativeSceneUseValidation": "pending",
+      "fileAndGuidVerified": true,
+      "rightsEvidence": {
+        "type": "official-publisher-page",
+        "url": "https://rg-poly.itch.io/cartoon-city-massive-pack-characters",
+        "checkedOn": "2026-12-05",
+        "observed": "Asset license CC0; personal/commercial use. Source model kept local."
+      },
+      "animationImport": {
+        "animationType": 1,
+        "explicitClipAnimations": [],
+        "subClipName": "resolve actual non-preview AnimationClip in AssetDatabase; no invented name",
+        "binding": "same 011 skeleton; native sample and feet/hand alignment still pending",
+        "modifyVendorRig": false
+      }
+    },
+    {
+      "key": "Walk_A",
+      "assetPath": "Assets/ThirdParty/YamyamAssetLibrary/011-cartoon-city-massive-pack-characters-unity-godot-fbx/Characters Full/Unity FBX/Animations/Walk_A.fbx",
+      "guid": "8265209a23117dc43d7e4a22cf6e2507",
+      "sha256": "198906168e596c3f05334798da6dd858d05c5a7ed577337f586ce3a501caaea4",
+      "kind": "animation-fbx",
+      "libraryProductId": "011",
+      "creator": "RG Poly",
+      "sourceUrl": "https://rg-poly.itch.io/cartoon-city-massive-pack-characters",
+      "catalog": "shared/assets/unity-asset-library.json",
+      "sourceProvenancePath": "D:\\얌얌코딩 에셋\\Cartoon City Massive Pack- Characters (Unity, Godot, FBX)\\asset-info.json",
+      "license": "CC0-1.0",
+      "creditRequired": false,
+      "descriptionCreditRecommended": true,
+      "redistributeSourceFiles": false,
+      "nativeSceneUseValidation": "pending",
+      "fileAndGuidVerified": true,
+      "rightsEvidence": {
+        "type": "official-publisher-page",
+        "url": "https://rg-poly.itch.io/cartoon-city-massive-pack-characters",
+        "checkedOn": "2026-12-05",
+        "observed": "Asset license CC0; personal/commercial use. Source model kept local."
+      },
+      "animationImport": {
+        "animationType": 1,
+        "explicitClipAnimations": [],
+        "subClipName": "resolve actual non-preview AnimationClip in AssetDatabase; no invented name",
+        "binding": "same 011 skeleton; native sample and feet/hand alignment still pending",
+        "modifyVendorRig": false
+      }
+    },
+    {
+      "key": "chest",
+      "assetPath": "Assets/ThirdParty/YamyamAssetLibrary/032-cute-dungeon-megapack/Dungeon Megapack/Prefabs/Other/Chest_1.prefab",
+      "guid": "da794b268882ae34f89350f33226a963",
+      "sha256": "120d4b55ef8e0d3d556d6c8122eb5a4323285a83694a25b1706c9126d2d7bcb6",
+      "kind": "prefab",
+      "libraryProductId": "032",
+      "creator": "RG Poly",
+      "sourceUrl": "https://rg-poly.itch.io/cute-dungeon-megapack",
+      "catalog": "shared/assets/unity-asset-library.json",
+      "sourceProvenancePath": "D:\\얌얌코딩 에셋\\Cute Dungeon Megapack\\asset-info.json",
+      "license": "CC0-1.0",
+      "creditRequired": false,
+      "descriptionCreditRecommended": true,
+      "redistributeSourceFiles": false,
+      "nativeSceneUseValidation": "pending",
+      "fileAndGuidVerified": true,
+      "rightsEvidence": {
+        "type": "retained-verified-product-license-record",
+        "path": "unity/VideoEditing/Assets/VideoScenes/design-25-30-unity-v2/asset-map.json",
+        "checkedOn": "2026-10-28",
+        "currentAssetShaMatches": true
+      }
+    },
+    {
+      "key": "door",
+      "assetPath": "Assets/ThirdParty/YamyamAssetLibrary/032-cute-dungeon-megapack/Dungeon Megapack/Prefabs/Walls A/Waals_Doors.prefab",
+      "guid": "d9dba266b48ca0544874bdea57b8d46a",
+      "sha256": "39a6ebe016cfa5c2f1dc19e834e8198a9baafb8174b528fef0cedb1e4c2ef531",
+      "kind": "prefab",
+      "libraryProductId": "032",
+      "creator": "RG Poly",
+      "sourceUrl": "https://rg-poly.itch.io/cute-dungeon-megapack",
+      "catalog": "shared/assets/unity-asset-library.json",
+      "sourceProvenancePath": "D:\\얌얌코딩 에셋\\Cute Dungeon Megapack\\asset-info.json",
+      "license": "CC0-1.0",
+      "creditRequired": false,
+      "descriptionCreditRecommended": true,
+      "redistributeSourceFiles": false,
+      "nativeSceneUseValidation": "pending",
+      "fileAndGuidVerified": true,
+      "rightsEvidence": {
+        "type": "retained-verified-product-license-record",
+        "path": "unity/VideoEditing/Assets/VideoScenes/design-25-30-unity-v2/asset-map.json",
+        "checkedOn": "2026-10-28",
+        "currentAssetShaMatches": true
+      }
+    },
+    {
+      "key": "floor",
+      "assetPath": "Assets/ThirdParty/YamyamAssetLibrary/032-cute-dungeon-megapack/Dungeon Megapack/Prefabs/Furniture/Floor_1_1A.prefab",
+      "guid": "51e023b7fb1ca814fb3c8cedb1d6013c",
+      "sha256": "c69f31878ffc3c7d1033640f70ff6c9de1f313e9b9a2635ee0571fb8c1764ffd",
+      "kind": "prefab",
+      "libraryProductId": "032",
+      "creator": "RG Poly",
+      "sourceUrl": "https://rg-poly.itch.io/cute-dungeon-megapack",
+      "catalog": "shared/assets/unity-asset-library.json",
+      "sourceProvenancePath": "D:\\얌얌코딩 에셋\\Cute Dungeon Megapack\\asset-info.json",
+      "license": "CC0-1.0",
+      "creditRequired": false,
+      "descriptionCreditRecommended": true,
+      "redistributeSourceFiles": false,
+      "nativeSceneUseValidation": "pending",
+      "fileAndGuidVerified": true,
+      "rightsEvidence": {
+        "type": "retained-product032-license",
+        "path": "unity/VideoEditing/Assets/VideoScenes/design-25-30-unity-v2/asset-map.json",
+        "checkedOn": "2026-10-28",
+        "includedLicenseSha256": "a2267ca0048c3e42a808ab3dee662ff6ea713f9fdb15420a13789b798007dd19"
+      }
+    },
+    {
+      "key": "hero",
+      "assetPath": "Assets/ThirdParty/YamyamAssetLibrary/011-cartoon-city-massive-pack-characters-unity-godot-fbx/Generated/Prefabs/Character_2_2_1_57b5b7b010ec.prefab",
+      "guid": "b4f6ef5ff38f6ee48b39837f6c29620b",
+      "sha256": "eeb14f00402c31844f1d7a75860ac70b01e57b4ff79712cddf472b60ae79d7a1",
+      "kind": "prefab",
+      "libraryProductId": "011",
+      "creator": "RG Poly",
+      "sourceUrl": "https://rg-poly.itch.io/cartoon-city-massive-pack-characters",
+      "catalog": "shared/assets/unity-asset-library.json",
+      "sourceProvenancePath": "D:\\얌얌코딩 에셋\\Cartoon City Massive Pack- Characters (Unity, Godot, FBX)\\asset-info.json",
+      "license": "CC0-1.0",
+      "creditRequired": false,
+      "descriptionCreditRecommended": true,
+      "redistributeSourceFiles": false,
+      "nativeSceneUseValidation": "pending",
+      "fileAndGuidVerified": true,
+      "rightsEvidence": {
+        "type": "retained-verified-product-license-record",
+        "path": "unity/VideoEditing/Assets/VideoScenes/design-25-30-unity-v2/asset-map.json",
+        "checkedOn": "2026-10-28",
+        "currentAssetShaMatches": true
+      }
+    },
+    {
+      "key": "key",
+      "assetPath": "Assets/ThirdParty/YamyamAssetLibrary/032-cute-dungeon-megapack/Dungeon Megapack/Prefabs/Other/Key_1_1.prefab",
+      "guid": "46a0461afc47a2648b5c3c0cc1f765f1",
+      "sha256": "2b1110c6eedf534f543d0b36eca10efe5281abeeff6247e67ef1cd320a58bb15",
+      "kind": "prefab",
+      "libraryProductId": "032",
+      "creator": "RG Poly",
+      "sourceUrl": "https://rg-poly.itch.io/cute-dungeon-megapack",
+      "catalog": "shared/assets/unity-asset-library.json",
+      "sourceProvenancePath": "D:\\얌얌코딩 에셋\\Cute Dungeon Megapack\\asset-info.json",
+      "license": "CC0-1.0",
+      "creditRequired": false,
+      "descriptionCreditRecommended": true,
+      "redistributeSourceFiles": false,
+      "nativeSceneUseValidation": "pending",
+      "fileAndGuidVerified": true,
+      "rightsEvidence": {
+        "type": "retained-product032-license",
+        "path": "unity/VideoEditing/Assets/VideoScenes/design-25-30-unity-v2/asset-map.json",
+        "checkedOn": "2026-10-28",
+        "includedLicenseSha256": "a2267ca0048c3e42a808ab3dee662ff6ea713f9fdb15420a13789b798007dd19"
+      }
+    }
+  ],
+  "otherNarrationScenes": {
+    "ids": [
+      "01",
+      "04",
+      "05",
+      "09"
+    ],
+    "policy": "기존 독립 실제게임·메뉴·근거집계·개론·정리를 보존한다. 숫자통계/인력/보안/서버처럼 실제 게임행동이 아닌 관계는 지원 도식으로 설명하며 가짜게임 시연을 추가하지 않는다."
+  },
+  "constraints": [
+    "새 내레이션/TTS 변경 금지; 현재 승인 순서/핵심설명 보존",
+    "계획된 .unity 파일은 아직 저장되지 않았으며 파일 생성과 native replay 이전엔 완성 표시 금지",
+    "구현 모형 수치/알고리즘은 상용게임 내부값으로 주장하지 않는다",
+    "실제 게임 원본창/권리/audio/비율 검증은 별도 유지",
+    "Unity/GPU/TTS/전체렌더 실행은 root가 공용 capture 준비와 자원 점검 후 수행",
+    "원본 공용 자산/애니메이션을 복제·변형하지 않고 참조. 소스에셋 Git 추가 금지"
+  ],
+  "status": "native-scenes-captured-motion-review-pending",
+  "runtimeScriptSha256": "71dfe0f9e61d4536735ad61a3ae1636a1935e82184b9fff5dbc5d3d008e7b3cd",
+  "helperScripts": [
+    {
+      "path": "Assets/VideoScenes/design-specifics-teaching-v2/Ds1318KeyholeMask.cs",
+      "sha256": "8340f0ddbe49d4566368655c225d7c689a014fefe69b4e210a020f722a3d6e52"
+    }
+  ],
+  "staticValidation": {
+    "literalAndRewardAssetKeys": "verified against retained asset map plus module-local exact path mapping",
+    "unknownRuntimeKeys": [],
+    "assetFilesAndGuidRecords": "verified",
+    "nativeQA": "pending"
+  },
+  "representativeQaFindings": "D:/Github/VideoEditing/production/batches/design-specifics-18-20261111/teaching-v2/DS17/unity-native-qa.json",
+  "codeFreeze": {
+    "sha256": "71dfe0f9e61d4536735ad61a3ae1636a1935e82184b9fff5dbc5d3d008e7b3cd",
+    "status": "frozen-for-root-native-recapture",
+    "narrationChanged": false
+  },
+  "all28CorrectionPass": {
+    "sourceSha256": "71dfe0f9e61d4536735ad61a3ae1636a1935e82184b9fff5dbc5d3d008e7b3cd",
+    "helperSha256": "8340f0ddbe49d4566368655c225d7c689a014fefe69b4e210a020f722a3d6e52",
+    "changedCuts": {
+      "02": "화면 전환 완료와 이동 진행률을 별도로 추적; 잠금해제후 문구 일치",
+      "03": "열리는 문 위쪽 여백 확보; 화면 준비 완료 표시 독립",
+      "08": "실제 키홀 Mesh/Material/Texture 명시 연결; 외곽 차폐 및 정점 수 telemetry"
+    },
+    "previousEvidenceVersion": "native-all-1318-v1",
+    "actualCurrentCaptureReviewed": false,
+    "finalAudioOrContinuousPlaybackApproved": false,
+    "keyholeRuntimeFailureResolvedInSource": "RequireComponent CanvasRenderer explicitly on custom MaskableGraphic; native recheck pending"
+  },
+  "lastScopedSourceChange": {
+    "beforeSha256": "d20859361124332ed82e37e12e5c063f417b96d4a54b9874043b42d7ee9a903e",
+    "afterSha256": "71dfe0f9e61d4536735ad61a3ae1636a1935e82184b9fff5dbc5d3d008e7b3cd",
+    "cutOnly": "DS16/07",
+    "change": "phase RectTransform y875 h48; camera/actor/motion/state code unchanged",
+    "other27Reuse": "native-v3 receipts/images remain preserved; unchanged execution branch",
+    "unchangedOtherBranchesProof": {
+      "method": "remove the single added cut-specific RectTransform line; reconstructed source byte hash matches native-v3 stage",
+      "reconstructedBeforeSha256": "d20859361124332ed82e37e12e5c063f417b96d4a54b9874043b42d7ee9a903e",
+      "exactlyOneAddedLine": true
+    }
+  },
+  "finalDeliveryQaBoundary": {
+    "native375ReviewPurpose": "layout, object separation, and principal action/state only; final captions are absent in native preflight",
+    "finalCaptionLegibilityApproved": false,
+    "finalMobileVideoApproved": false,
+    "continuousFinalPlaybackApproved": false,
+    "finalVoiceApproved": false
+  },
+  "currentSourceSnapshot": {
+    "runtimeScriptSha256": "71dfe0f9e61d4536735ad61a3ae1636a1935e82184b9fff5dbc5d3d008e7b3cd",
+    "keyholeHelperSha256": "8340f0ddbe49d4566368655c225d7c689a014fefe69b4e210a020f722a3d6e52",
+    "frozen": true
+  }
+}

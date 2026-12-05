@@ -48,6 +48,24 @@ def verify_source(source, start, end, media_cache=None):
     assert min(video['width'], video['height']) >= 1080, path
     assert any(a <= start and end <= b + 0.001 for a, b in windows(source)), (path, start, end)
 
+def validate_unity_playback(row):
+    """Native studies already contain their teaching timing; never speed-fit them.
+
+    Purposeful holds retain an explicit editorial-still badge in diagram(). A
+    future slow-motion mode needs its own reviewed normal-first/label contract.
+    """
+    if row['kind'] != 'unity':
+        return
+    assert float(row.get('rate', 1)) == 1, 'Unity playback must remain at its captured native rate.'
+    assert row.get('diagramSequence'), 'Unity output needs the actual captured sequence.'
+    for step in row['diagramSequence']:
+        assert float(step.get('rate', 1)) == 1, 'Unity clips cannot silently change speed.'
+        assert step['mode'] in ('play', 'hold')
+        if step['mode'] == 'play':
+            assert type(step.get('startFrame')) is int and type(step.get('endFrame')) is int
+            assert step['endFrame'] > step['startFrame']
+            assert step['frames'] == step['endFrame'] - step['startFrame'], 'Unity playback cannot stretch or pad an action.'
+
 def validate(segments, sources, media_cache=None):
     media_cache = {} if media_cache is None else media_cache
     native_seen = {}
@@ -67,7 +85,8 @@ def validate(segments, sources, media_cache=None):
             else:
                 native_seen.setdefault((row['source'], row['actionId']), []).append((start, end))
             assert row.get('label'), row
-        elif row['kind'] == 'diagram':
+        elif row['kind'] in ('diagram', 'unity'):
+            validate_unity_playback(row)
             assert row.get('diagramSequence'), row
             assert sum(step['frames'] for step in row['diagramSequence']) == row['frames']
             for step in row['diagramSequence']:
@@ -99,6 +118,8 @@ def game(row, sources, destination, media_cache=None):
     shared.check_picture(destination, row['frames'])
 
 def diagram(row, destination, work, media_cache=None):
+    # Defend direct callers too, before any encoder or media read is launched.
+    validate_unity_playback(row)
     parts = []
     for index, step in enumerate(row['diagramSequence']):
         asset = verify_media(ROOT / step['asset'], step.get('assetSha256'), media_cache)

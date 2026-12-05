@@ -9,6 +9,7 @@ def check(episode):
     source,work,_=paths(episode)
     blueprint=load(source/'edit-blueprint.json')
     narration=load(source/'narration.json');sources=load(source/'source-review.json')
+    unity=load(source/'unity-scene-plan.json') if (source/'unity-scene-plan.json').is_file() else None
     assert blueprint['stage']=='sentence-matched-edit-draft-awaiting-tts'
     assert blueprint['narrationSha256']==sha(source/'narration.json')
     errors=[];game_beats=0;explanation_beats=0
@@ -33,6 +34,13 @@ def check(episode):
                 if beat.get('loop'):errors.append(f'{sid}: blind loop requested')
             else:
                 explanation_beats+=1
+                if beat['kind']=='unity':
+                    native=unity and unity['scenes'].get(beat.get('unitySceneId'))
+                    if not native or not native.get('buildRequired',native.get('renderer')=='Unity'):
+                        errors.append(f'{sid}: Unity beat lacks selected native scene')
+                    elif not (ROOT/'unity/VideoEditing'/beat['unityScenePath']).is_file():
+                        errors.append(f'{sid}: Unity scene has not been saved')
+                    continue
                 if beat['kind'] not in ('diagram','plate'):errors.append(f'{sid}: unsupported kind {beat["kind"]}')
                 asset=beat.get('assetPath')
                 if asset and not (ROOT/asset).is_file():errors.append(f'{sid}: missing explanatory asset {asset}')
