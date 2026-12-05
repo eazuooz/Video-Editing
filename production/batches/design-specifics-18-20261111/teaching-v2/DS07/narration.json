@@ -1,0 +1,108 @@
+{
+  "title": "속도의 단위 | 똑같은 속도인데 게임마다 왜 빠르기가 다를까?",
+  "stage": "expanded-script-draft-pending-current-footage-and-timing-review",
+  "captionDisplay": {
+    "삼차원": "3차원",
+    "엔이에스": "NES",
+    "시피유": "CPU",
+    "에이아이": "AI"
+  },
+  "scenes": [
+    {
+      "id": "01",
+      "title": "빠르기는 무엇과 비교해서 느끼나",
+      "lines": [
+        "셀레스트에서 매들린이 대시하는 모습을 먼저 보세요. 짧은 동작 하나로 몸길이보다 훨씬 먼 곳까지 이동하니, 작은 캐릭터도 아주 빠르게 느껴집니다. 그런데 개발 문서에 속도를 십이라고만 적으면, 이 움직임을 그대로 만들 수 있을까요? 거리와 시간의 기준을 정한 뒤, 화면 크기와 캐릭터의 몸집까지 연결해 보겠습니다."
+      ],
+      "en": "Watch Madeline dash in Celeste. One brief action carries her many body lengths, making even a small character feel fast. Could another developer reproduce that motion from a document that only says the speed is ten? We will define distance and time, then connect those units to screen size and the character's scale."
+    },
+    {
+      "id": "02",
+      "title": "속력의 분자와 분모",
+      "lines": [
+        "속력은 얼마나 먼 거리를 얼마의 시간 동안 이동했는지를 나타냅니다. 같은 시간에 더 멀리 가면 더 빠르고, 같은 거리를 더 짧은 시간에 가도 더 빠르죠. 화면의 두 점을 동시에 출발시켜 보면 이 관계가 바로 드러납니다. 어떤 거리 단위와 어떤 시간 단위를 쓰는지 정해야, 두 움직임을 같은 기준으로 비교할 수 있습니다."
+      ],
+      "en": "Speed describes how much distance is covered over a period of time. Traveling farther in the same time, or covering the same distance in less time, means moving faster. Two dots starting together make this relationship visible. We must choose the units for distance and time before comparing their movement."
+    },
+    {
+      "id": "03",
+      "title": "픽셀 퍼 프레임을 읽는 법",
+      "lines": [
+        "스프라이트 게임에서는 한 프레임마다 몇 픽셀을 옮기는지로 속력을 적기 쉽습니다. 픽셀은 화면의 작은 칸이고, 프레임은 시간 순서대로 표시되는 화면 한 장입니다. 한 장이 바뀔 때마다 캐릭터의 위치를 같은 칸 수만큼 옮기면, 그 위치들이 이동 경로가 되죠. 여기서는 우리 설명용 격자에서 이동 간격을 고정하고, 화면이 갱신될 때 위치가 어떻게 바뀌는지 보겠습니다."
+      ],
+      "en": "Sprite-based games can express speed as the number of pixels moved per frame. A pixel is a small picture element, and a frame is one image in the displayed sequence. Moving the character by the same number of cells for each new image creates a sequence of positions. Our explanatory grid fixes that step size so we can follow the position at each update."
+    },
+    {
+      "id": "04",
+      "title": "같은 한 칸인데 화면은 먼저 끝난다",
+      "lines": [
+        "이제 이동 간격과 프레임 간격을 그대로 두고, 화면의 가로폭만 다르게 만들어 보죠. 좁은 화면에서는 캐릭터가 가장자리에 먼저 닿고, 넓은 화면에서는 아직 가운데를 지나고 있습니다. 캐릭터가 한 번에 옮겨 가는 픽셀 수는 같아도, 화면 전체를 건너는 시간은 달라지는 겁니다. 다른 해상도의 기기로 옮길 때 속력 숫자만 복사하면, 플레이어가 느끼는 공간과 이동의 리듬도 달라질 수 있습니다."
+      ],
+      "en": "Keep the movement step and frame interval fixed, but change the width of the canvas. The character reaches the edge of the narrow canvas while still crossing the wider one. Equal pixel steps therefore produce different times to cross the screen. Copying a speed number to another resolution can change the player's sense of space and movement rhythm."
+    },
+    {
+      "id": "05",
+      "title": "게임 공간에 실제 길이 기준을 둔다",
+      "lines": [
+        "삼차원 공간에서는 캐릭터와 건물의 크기에 공통 길이 단위를 정할 수 있습니다. 미터를 기준으로 삼으면 이동은 초당 몇 미터, 자동차의 속도계는 시속 몇 킬로미터처럼 표현할 수 있죠. 이때 게임 공간에서 움직인 거리와 화면에 보이는 픽셀 거리는 따로 봐야 합니다. 같은 캐릭터를 멀리서 찍으면 화면에서는 작게 움직여도, 게임 공간에서 이동한 거리는 그대로입니다."
+      ],
+      "en": "A 3D world can give characters and buildings a shared unit of length. With meters as the basis, movement can use meters per second and a vehicle's display can use kilometers per hour. Distance in the game world and displacement in screen pixels must be considered separately. Moving the camera farther away reduces the apparent motion without changing the distance traveled in the world."
+    },
+    {
+      "id": "06",
+      "title": "프레임과 시뮬레이션의 시계",
+      "lines": [
+        "거리 단위를 정해도 시간의 기준이 남습니다. 게임 상태를 한 번 계산하는 단계를 틱이라고 하는데, 계산의 간격과 화면을 그리는 프레임의 간격은 다르게 정할 수 있습니다. 고정된 틱마다 이동량을 정하거나, 초당 속력에 그동안 지난 시간을 곱해 이동량을 정하는 방식이 가능합니다. 화면을 더 자주 그렸다는 이유만으로 같은 실제 시간에 더 멀리 가면 곤란하니, 속력을 적을 때 어떤 시계를 쓰는지 함께 적어야 합니다."
+      ],
+      "en": "Choosing a distance unit still leaves the time basis to define. A tick is one update of the game state, and its interval can differ from the interval between rendered frames. Movement can use a fixed amount per fixed tick or a per-second speed multiplied by elapsed time. Specify the clock so more rendered frames do not change travel over the same real time."
+    },
+    {
+      "id": "07",
+      "title": "커비의 속도계를 읽을 때",
+      "lines": [
+        "커비 에어라이드를 보면서 오른쪽 아래 속도계와 도로를 함께 따라가 보세요. 표시된 숫자만 보면 느리게 느껴질 수 있지만, 작은 기체는 자기 몸길이의 여러 배에 해당하는 거리를 금세 지나갑니다. 작은 캐릭터에게 같은 실제 거리는 몸집에 비해 훨씬 긴 구간인 셈이죠. 이 녹화는 북미판이라 속도계가 마일 단위로 표시되니, 킬로미터 기준의 숫자와도 구분해서 읽어야 합니다."
+      ],
+      "en": "Follow both the lower-right speedometer and the road in Kirby Air Ride. A modest-looking number can accompany rapid travel across many lengths of the small vehicle. The same physical distance represents a much longer journey relative to a small character's body. This North American recording displays miles per hour, so its numbers also need to be distinguished from kilometers per hour."
+    },
+    {
+      "id": "08",
+      "title": "화면에 멈춰 있어도 달리고 있다",
+      "lines": [
+        "이번에는 기체의 화면 위치와 지나가는 배경을 따로 보세요. 기체는 화면 아래의 비슷한 자리에 있지만, 길과 기둥은 계속 뒤로 흘러갑니다. 카메라가 기체를 따라가기 때문에 화면 좌표만으로는 이동 거리를 읽기 어려운 거죠. 기체 옆을 지나가는 사물과 속도계를 함께 보면, 게임 공간의 이동과 카메라가 보여 주는 움직임을 구분할 수 있습니다."
+      ],
+      "en": "Watch the vehicle on screen and the scenery separately. The vehicle stays near the bottom while the road and posts stream past. The following camera makes screen position a poor measure of world travel. Passing landmarks and the speedometer help separate world movement from camera movement."
+    },
+    {
+      "id": "09",
+      "title": "이동 속력에 다리 동작이 따라가지 못하면",
+      "lines": [
+        "이 크기의 차이는 사람처럼 생긴 캐릭터의 애니메이션에도 이어집니다. 키드 이카루스 업라이징의 피트는 걷는 상태부터 빠르게 이동하고, 달릴 때는 더 많은 거리를 지나갑니다. 실제 사람처럼 발이 바닥을 딛는 거리만으로 그 이동을 모두 채우려 하면, 다리를 지나치게 빨리 움직여야 하죠. 그래서 이 게임은 몸이 튀어 오르는 듯한 움직임과 바닥을 미끄러지는 이동을 섞어, 빠른 조작을 읽기 쉬운 동작으로 표현합니다."
+      ],
+      "en": "That relationship also affects animation for human-shaped characters. Pit in Kid Icarus: Uprising moves quickly even while walking and covers still more ground when running. Matching all that travel with realistic planted-foot steps would require extremely rapid leg motion. The game uses a bounding quality and sliding ground travel to give its fast controls a readable animation."
+    },
+    {
+      "id": "10",
+      "title": "몸과 바닥을 따로 따라가 본다",
+      "lines": [
+        "피트가 복도를 빠져나오는 구간을 이번에는 조금 느리게 보겠습니다. 몸의 자세가 바뀌는 동안에도 바닥 무늬는 계속 뒤로 지나가죠. 발만 확대해서 보기보다, 몸과 바닥을 같은 화면에 두어야 실제로 얼마나 이동하는지 함께 느낄 수 있습니다. 빠른 이동을 읽기 쉽게 표현하려면 전진하는 거리와 몸이 움직이는 리듬을 같이 맞춰야 한다는 뜻입니다."
+      ],
+      "en": "Now watch Pit leave the corridor at a slower playback speed. The floor keeps moving past as his pose changes. Keep his body and the floor together to read the travel as well as the animation. Readable fast movement depends on coordinating world travel and the rhythm of the body."
+    },
+    {
+      "id": "11",
+      "title": "숫자와 움직임을 함께 전달한다",
+      "lines": [
+        "두 게임을 다시 보면, 속도계의 숫자와 몸의 움직임이 서로 다른 정보를 주고 있다는 게 보입니다. 기획서에는 이동할 거리의 기준, 시간을 재는 기준, 그 이동을 표현할 동작을 연결해서 적어 보세요. 카메라를 바꾸고 싶은 상황에서 월드 속력만 올리거나, 이동을 빠르게 만든 뒤 걷기 동작을 그대로 두면 다른 부분도 함께 어긋날 수 있습니다. 팀이 같은 장면을 보면서 무엇이 빨라져야 하는지 합의하면, 숫자를 바꾸고 다시 확인하는 과정도 훨씬 정확해집니다."
+      ],
+      "en": "Looking at the two games again reveals that the speedometer and body motion communicate different information. Connect the distance unit, time basis, and animation that expresses the travel in the specification. Changing world speed to solve a camera problem or retaining a slow walk cycle can upset that balance. A shared visual example helps the team agree on what should become faster and evaluate each change more precisely."
+    },
+    {
+      "id": "12",
+      "title": "속도를 읽는 세 가지 기준",
+      "lines": [
+        "속력의 단위를 정하고, 화면과 몸집을 함께 보세요. 실제 이동과 동작까지 맞추면 원하는 빠르기가 전달됩니다."
+      ],
+      "en": "Define the speed units and consider screen and body scale. Match world travel and animation to convey the intended speed."
+    }
+  ]
+}
