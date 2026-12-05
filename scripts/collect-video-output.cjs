@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const {spawnSync} = require('node:child_process');
+const {assertDDriveOutputs} = require('./production-storage.cjs');
 const root = path.resolve(__dirname, '..');
 const slug = process.argv[2];
 if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug || '')) throw Error('Provide a project slug.');
@@ -106,6 +107,7 @@ async function main() {
     captionAlignment=p.captionAlignmentReview;
   }
   const deliveryRoots=deliveryStorageRoots(root,project,manifest.delivery);
+  assertDDriveOutputs([deliveryRoots.outputRoot, deliveryRoots.stagingRoot, deliveryRoots.archiveRoot]);
   if (deliveryRoots.storageRoot) {
     fs.mkdirSync(deliveryRoots.storageRoot,{recursive:true});
     if (!fs.lstatSync(deliveryRoots.storageRoot).isDirectory() || fs.lstatSync(deliveryRoots.storageRoot).isSymbolicLink()) throw Error('Delivery storage root must be a regular directory, not a link.');

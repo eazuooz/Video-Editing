@@ -10,6 +10,19 @@
 - `node scripts/media-policy.cjs`와 `node scripts/build-rebuild-manifests.cjs <slug> --check` 등 변경 범위의 필수 검사를 실행한다. 전체 index lock/다른 미완료 프로젝트 실패를 무시해 전체통과라 하지 않는다. 명령·범위·한계를 기록하고 자신의 manifest만 수정한다.
 - 실제 commit/push/remote SHA를 확인해 증거를 남긴다. 미래 자신의 SHA를 예상해 문서에 쓰지 않는다. 같은 완료 전달을 매 턴 다시커밋/푸시하거나 증거의 증거를 무한히 커밋하지 않는다.
 
+<!-- D-DRIVE-PRODUCTION-STORAGE-20261205-START -->
+## 새 제작 파일은 D드라이브에 저장
+
+2026-12-05 사용자 지시 `d-drive-production-storage-v1`. 새 영상·음성·Unity/Unreal 촬영·중간 렌더·검수본·완성본·작업 임시 파일의 기본 위치는 **`D:/YamyamProduction/<project>/<version>/`**다. `work`, `captures`, `audio`, `review`, `output`, `temp`로 구분하며 실제 선택한 프로젝트/버전만 생성한다. 설정 원본은 `shared/production-storage.json`이고 `node scripts/production-storage.cjs --project <slug> <version>`으로 경로를 얻는다. 이미 D드라이브 저장소 안에 지정한 `D:/Github/VideoEditing/output` 또는 프로젝트별 로컬 출력도 유지할 수 있다.
+
+- 미디어를 쓰는 작업을 시작하기 전에 계획된 출력·캐시·촬영·믹스·검수/전달·해당 작업의 임시 경로를 확인한다. `node scripts/production-storage.cjs <output-path> ...`는 절대 D 경로를 검사하며 C/상대/네트워크 경로와 다른 드라이브로 연결된 경로를 거부한다. 공용 `collect-video-output.cjs`도 output/staging/archive를 만들기 전에 같은 검사를 수행한다.
+- 외부 도구의 작업 임시 위치는 지원되는 옵션 또는 해당 자식 프로세스의 TEMP/TMP로 D의 해당 작업 `temp`를 지정한다. Windows 전체 TEMP·사용자 Videos 폴더·다른 앱의 설정은 바꾸지 않는다. D 공간이나 권한이 부족하면 C로 자동 전환하지 않고 원인을 기록한다.
+- 기존 C 경로의 원본·승인 음성·프로젝트·동결 실행기 입력은 읽기용으로 보존한다. 기존 작업을 수정해 재개할 때는 새 출력 버전을 D에 지정하고 영향받는 경로 검증을 한다. 과거 영수증의 경로/해시를 새 위치인 것처럼 바꾸거나 전체 문자열 치환으로 오래된 작업을 다시 실행하지 않는다. 실제 이동이 필요하면 별도 파일별 경로·해시 대응과 현재 참조를 확인한다.
+- 2026-12-05의 **이번 C드라이브 정리**는 업로드된 로컬 영상 삭제를 명시했으므로, 실제 업로드 ID·완료 기록·원본 SHA256이 연결되는 완성 영상과 동일 사본, 해당 완료 편의 생성된 영상 중간물을 정리할 수 있다. 업로드 완료된 예약/비공개본도 포함한다. 아직 미업로드인 편·진행 중인 수정본·다른 작업이 사용하는 파일·원본 게임 자료/녹음·공용 에셋·대본·자막·프로젝트·썸네일·출처 기록은 보존한다. 파일별 경로·크기·해시·소유 편·업로드 근거·삭제 결과를 남기고, 삭제 직전 C의 지정 루트 내부인지와 링크/정션·내용 변경·사용 중 여부를 확인한다. 폴더 전체를 재귀 삭제하지 않는다.
+
+이번 정리의 실제 결과는 [기록](../shared/publishing/c-videos-cleanup-20261205.json)에 연결한다. 온라인 영상·예약·클라우드 자료는 변경하지 않는다. 이번 허가는 미업로드 자료의 삭제나 예약/비공개본에 대한 상시 자동 정리 확대가 아니며, 기존 공개 후 정리 규칙은 별도로 유지한다.
+<!-- D-DRIVE-PRODUCTION-STORAGE-20261205-END -->
+
 ## 재현과 외부 보관
 
 `projects/<slug>/rebuild.json`은 현재 설정·대본·편집·원본위치/컷·타이밍·믹스·자막해시·렌더 소스의 재현 목록이다. `projects/rebuild-index.json`은 공유 전체 목록이며 동시 작업 중 함부로 재작성하지 않는다. record 수는 최종 컷 수가 아닐 수 있고 supporting 항목은 역사 자료다. 현재 매니페스트가 고른 입력부터 읽는다.
