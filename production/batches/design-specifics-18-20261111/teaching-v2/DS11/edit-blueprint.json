@@ -1,16 +1,11 @@
 {
   "episode": "DS11",
   "stage": "sentence-matched-edit-draft-awaiting-tts",
-  "narrationSha256": "124fe6a116628b77b1e76702eb388a12d281408725ebefeb7fa3c1e63edef773",
-  "teachingPlanSha256": "f5ede20a5d1d074b7c971a57c915818052228a94d5cc6aa318645051fd468180",
+  "narrationSha256": "d1c416aee068028c2637df74ef14b7503b0d2e22b2ad5b955db312bfeedaa2e3",
+  "teachingPlanSha256": "629564c79beed0835c7c5657796ef9811ccd1ff694928ca167140fff3533b6e6",
   "sourceRegistry": "source-review.json",
   "detailRegistry": "D:\\Github\\VideoEditing\\production\\batches\\design-specifics-18-20261111\\teaching-v2\\local\\DS11\\details\\manifest.json",
-  "editorialStatus": {
-    "composed": false,
-    "ttsTimingFinalized": false,
-    "fullEncodedReviewed": false,
-    "humanReviewed": false
-  },
+  "editorialStatus": "CPU source samples and sentence matching reviewed; current Unity capture, exact speech fit and final comprehension review pending",
   "ratio": {
     "targetMovingGameplay": 0.6,
     "targetExplanation": 0.4,
@@ -649,8 +644,25 @@
       ],
       "constraints": [
         "스매시 민감도 설정이 걷기·대시·스매시 공격 전체를 같은 방식으로 바꾼다고 주장하지 않는다. 각 행동을 따로 시험한다는 질문으로 유지한다.",
-        "Sentence-to-cut durations remain drafts until locked TTS/ASR timings exist."
-      ]
+        "Sentence-to-cut durations remain drafts until locked TTS/ASR timings exist.",
+        "Before final assembly, sentence2/3 need an attack-input-window illustration; the generic walk/dash sensitivity comparison is valid only for sentence0/1, not evidence of the Ultimate setting."
+      ],
+      "narrationClarification": {
+        "date": "2026-12-11",
+        "scene": "06",
+        "before": "빠른 기울임에 의미를 주면, 급히 방향만 바꾸려다 대시가 나오는 실수도 생길 수 있습니다. 천천히 걷고 싶은 의도와 빠르게 젖힌 손동작이 서로 어긋나는 거죠. 스매시 얼티밋에는 스틱 민감도를 고르는 설정도 있어서, 입력 판정과 사용자의 손버릇을 함께 살펴볼 수 있습니다. 설정을 바꾼 뒤에는 걷기와 대시, 스매시 공격을 따로 해 보며 어떤 행동의 입력이 달라졌는지 확인해야 합니다.",
+        "after": "빠른 기울임에 의미를 주면, 급히 방향만 바꾸려다 대시가 나오는 실수도 생길 수 있습니다. 천천히 걷고 싶은 의도와 빠르게 젖힌 손동작이 서로 어긋나는 거죠. 스매시 얼티밋의 스틱 민감도 설정은 스틱을 빠르게 민 뒤, 공격 버튼을 눌러 스매시 공격으로 인정받는 시간 범위를 조절합니다. 이렇게 바뀌는 입력 판정을 정확히 구분하고, 걷기와 대시, 스매시 공격을 각각 시험해 손버릇에 맞춰야 합니다.",
+        "englishAfter": "Giving quick tilts a separate meaning also creates the risk of an accidental dash during a hurried turn. The intended walk and the quick hand movement can disagree. Smash Ultimate's stick sensitivity setting adjusts the time window for pressing attack after a stick flick to register a smash attack. Identify the affected input rule precisely, then test walking, dashing, and smash attacks separately against your hand movements.",
+        "reason": "The current native model changes a generic dash recognition window; Ultimate stick sensitivity changes the smash-input window and must not be illustrated as changing dash thresholds.",
+        "previousNarrationSha256": "124fe6a116628b77b1e76702eb388a12d281408725ebefeb7fa3c1e63edef773",
+        "currentNarrationSha256": "d1c416aee068028c2637df74ef14b7503b0d2e22b2ad5b955db312bfeedaa2e3",
+        "ttsWasGenerated": false,
+        "orderAndSentenceCountPreserved": true,
+        "sources": [
+          "https://www.ssbwiki.com/Control_stick#Stick_sensitivity",
+          "https://gaming.stackexchange.com/questions/353851/what-exactly-does-stick-sensitivity-do-in-smash-ultimate-custom-controls"
+        ]
+      }
     },
     "07": {
       "title": "공격을 기다렸다가 피하는 리듬",
@@ -658,7 +670,9 @@
       "beats": [
         {
           "sentenceIndices": [
-            0
+            0,
+            1,
+            2
           ],
           "kind": "game",
           "source": "pit",
@@ -668,7 +682,7 @@
           ],
           "rate": 1,
           "actionId": "pit-projectile-dodge",
-          "purpose": "게임 안의 안내 시범을 정상 재생해 기다림→회피→지나간 탄을 먼저 본다.",
+          "purpose": "게임 내 대기→탄 접근→옆 회피→통과→회복을 한 번 정상 재생해 세 문장의 실제 대상을 먼저 확인한다.",
           "annotationFocus": [
             "피트",
             "보라색 탄"
@@ -678,121 +692,22 @@
           "maxAvailableSeconds": 4.8,
           "sourceEvidenceStatus": "sampled source frames reviewed; exact final continuous cut remains to inspect",
           "audio": "Preserve source-approved game audio at normal speed; at 0.5x use approved natural processing, not invented effects.",
-          "fitPolicy": "After TTS choose an intact observed action within this window. Never loop or change rate just to fill speech."
-        },
-        {
-          "sentenceIndices": [
-            1
-          ],
-          "kind": "unity",
-          "source": "pit",
-          "sourceTimeSeconds": 9.5,
-          "actionId": "pit-dodge-wait-state",
-          "purpose": "탄이 가까워지는 동안 피트가 아직 서 있는 상태를 읽는다.",
-          "annotationFocus": [
-            "보라색 탄과 피트 사이",
-            "피트의 대기 자세"
-          ],
-          "assetType": "verified-gameplay-video-frame-to-extract-at-composition",
-          "countAsMovingGameplay": false,
-          "frameEvidence": "Recovered current file exact native frame visually inspected; final layout review remains.",
-          "nativeFrameEvidencePath": "D:\\YamyamProduction\\design-specifics-18-teaching-v2\\work\\source-audit\\ds07-12-recovery\\R17\\native-stills\\9.5.png",
-          "supersededExplanationImplementation": {
-            "active": false,
-            "kind": "plate",
-            "assetPath": "D:\\YamyamProduction\\design-specifics-18-teaching-v2\\recovered-footage\\DS07\\DS07-kid-icarus-land.mp4",
-            "assetFrame": 570,
-            "sourceFPS": 60.0,
-            "holdPurpose": "탄이 가까워지는 동안 피트가 아직 서 있는 상태를 읽는다."
-          },
-          "unitySceneId": "07",
-          "unityScenePlan": "unity-scene-plan.json",
-          "unityScenePath": "Assets/VideoScenes/design-specifics-teaching-v2/DS11/07.unity",
-          "runtimeScript": {
-            "path": "unity/VideoEditing/Assets/VideoScenes/design-specifics-teaching-v2/Ds0712Stage.cs",
-            "sha256": "b4ea6e6401722b28a0b2a6bdb1101cba88ad26c440356e16331ab5f64056588d",
-            "compileStatus": "additional-source-written-awaiting-native-capture",
-            "runtimeReviewed": false,
-            "humanReview": false,
-            "sourceOnlyIsNotRendered": true,
-            "visualAuditFile": "D:/Github/VideoEditing/production/batches/design-specifics-18-20261111/teaching-v2/DS11/unity-native-qa.json",
-            "visualAuditStatus": "native-all-0712-v1 sampled findings recorded; updated source has not been captured or visually passed",
-            "pendingRevision": {
-              "version": "missing-action-explainers-20261205",
-              "sourceSha256": "b4ea6e6401722b28a0b2a6bdb1101cba88ad26c440356e16331ab5f64056588d",
-              "newScenes": [
-                "04",
-                "05"
-              ],
-              "newNativeCaptureReviewed": false,
-              "embeddedViewRefresh": "Moved to shared pre-main-render RefreshEmbeddedViews hook; source views need fresh native validation."
+          "fitPolicy": "After TTS choose an intact observed action within this window. Never loop or change rate just to fill speech.",
+          "speechFitRequirement": "세 문장이 4.8초보다 길면 행동을 루프하지 않는다. 대기·통과 결과의 표본을 해당 설명 순간에 목적 있게 정지해 읽고 정지 시간은 explanation으로 분류한다. 최종 분할은 PCM/ASR 뒤 결정한다.",
+          "intentionalStateReading": [
+            {
+              "sentenceIndex": 1,
+              "sourceTimeSeconds": 9.5,
+              "purpose": "아직 서 있는 피트와 다가온 탄",
+              "countAsMovingGameplay": false
+            },
+            {
+              "sentenceIndex": 2,
+              "sourceTimeSeconds": 11.5,
+              "purpose": "옆으로 이동한 피트의 회복; 이미 사라진 탄을 새로 그리지 않음",
+              "countAsMovingGameplay": false
             }
-          },
-          "captureRequired": true,
-          "nativeFirst": true,
-          "automaticRepeat": false,
-          "placementStatus": "await-current-render-motion-review-and-measured-speech-fit",
-          "rate": 1,
-          "nativeDuration": 29,
-          "visualReviewed": false,
-          "playback": "native-unity-state-timed-once"
-        },
-        {
-          "sentenceIndices": [
-            2
-          ],
-          "kind": "unity",
-          "source": "pit",
-          "sourceTimeSeconds": 11.5,
-          "actionId": "pit-dodge-result-state",
-          "purpose": "탄이 지나간 뒤 피트가 옆으로 이동해 회복하는 상태를 읽는다.",
-          "annotationFocus": [
-            "옆으로 이동한 피트",
-            "탄이 더 이상 없는 이전 공격 경로"
-          ],
-          "assetType": "verified-gameplay-video-frame-to-extract-at-composition",
-          "countAsMovingGameplay": false,
-          "frameEvidence": "Recovered current file exact native frame visually inspected; final layout review remains.",
-          "nativeFrameEvidencePath": "D:\\YamyamProduction\\design-specifics-18-teaching-v2\\work\\source-audit\\ds07-12-recovery\\R17\\native-stills\\11.5.png",
-          "supersededExplanationImplementation": {
-            "active": false,
-            "kind": "plate",
-            "assetPath": "D:\\YamyamProduction\\design-specifics-18-teaching-v2\\recovered-footage\\DS07\\DS07-kid-icarus-land.mp4",
-            "assetFrame": 690,
-            "sourceFPS": 60.0,
-            "holdPurpose": "탄이 지나간 뒤 피트가 옆으로 이동해 회복하는 상태를 읽는다."
-          },
-          "unitySceneId": "07",
-          "unityScenePlan": "unity-scene-plan.json",
-          "unityScenePath": "Assets/VideoScenes/design-specifics-teaching-v2/DS11/07.unity",
-          "runtimeScript": {
-            "path": "unity/VideoEditing/Assets/VideoScenes/design-specifics-teaching-v2/Ds0712Stage.cs",
-            "sha256": "b4ea6e6401722b28a0b2a6bdb1101cba88ad26c440356e16331ab5f64056588d",
-            "compileStatus": "additional-source-written-awaiting-native-capture",
-            "runtimeReviewed": false,
-            "humanReview": false,
-            "sourceOnlyIsNotRendered": true,
-            "visualAuditFile": "D:/Github/VideoEditing/production/batches/design-specifics-18-20261111/teaching-v2/DS11/unity-native-qa.json",
-            "visualAuditStatus": "native-all-0712-v1 sampled findings recorded; updated source has not been captured or visually passed",
-            "pendingRevision": {
-              "version": "missing-action-explainers-20261205",
-              "sourceSha256": "b4ea6e6401722b28a0b2a6bdb1101cba88ad26c440356e16331ab5f64056588d",
-              "newScenes": [
-                "04",
-                "05"
-              ],
-              "newNativeCaptureReviewed": false,
-              "embeddedViewRefresh": "Moved to shared pre-main-render RefreshEmbeddedViews hook; source views need fresh native validation."
-            }
-          },
-          "captureRequired": true,
-          "nativeFirst": true,
-          "automaticRepeat": false,
-          "placementStatus": "await-current-render-motion-review-and-measured-speech-fit",
-          "rate": 1,
-          "nativeDuration": 29,
-          "visualReviewed": false,
-          "playback": "native-unity-state-timed-once"
+          ]
         },
         {
           "sentenceIndices": [
@@ -944,7 +859,127 @@
         "정지 분석 프레임은 실제 움직이는 게임 영상 60%에 포함하지 않는다. 같은 4.8초 행동의 추가 무목적 반복은 금지한다.",
         "정확한 9.5초는 보라색 탄 앞의 대기, 11.5초는 탄이 지나간 뒤 옆으로 이동한 회복 자세다. 11.5초 화면에 이미 사라진 탄을 현재 물체로 그리지 않는다.",
         "Sentence-to-cut durations remain drafts until locked TTS/ASR timings exist."
-      ]
+      ],
+      "supersededIncorrectPlacement": {
+        "date": "2026-12-11",
+        "reason": "실제 피트와 보라색 탄을 가리키는 문장1/2가 Unity로 일괄 변환돼 있었음",
+        "beats": [
+          {
+            "sentenceIndices": [
+              1
+            ],
+            "kind": "unity",
+            "source": "pit",
+            "sourceTimeSeconds": 9.5,
+            "actionId": "pit-dodge-wait-state",
+            "purpose": "탄이 가까워지는 동안 피트가 아직 서 있는 상태를 읽는다.",
+            "annotationFocus": [
+              "보라색 탄과 피트 사이",
+              "피트의 대기 자세"
+            ],
+            "assetType": "verified-gameplay-video-frame-to-extract-at-composition",
+            "countAsMovingGameplay": false,
+            "frameEvidence": "Recovered current file exact native frame visually inspected; final layout review remains.",
+            "nativeFrameEvidencePath": "D:\\YamyamProduction\\design-specifics-18-teaching-v2\\work\\source-audit\\ds07-12-recovery\\R17\\native-stills\\9.5.png",
+            "supersededExplanationImplementation": {
+              "active": false,
+              "kind": "plate",
+              "assetPath": "D:\\YamyamProduction\\design-specifics-18-teaching-v2\\recovered-footage\\DS07\\DS07-kid-icarus-land.mp4",
+              "assetFrame": 570,
+              "sourceFPS": 60.0,
+              "holdPurpose": "탄이 가까워지는 동안 피트가 아직 서 있는 상태를 읽는다."
+            },
+            "unitySceneId": "07",
+            "unityScenePlan": "unity-scene-plan.json",
+            "unityScenePath": "Assets/VideoScenes/design-specifics-teaching-v2/DS11/07.unity",
+            "runtimeScript": {
+              "path": "unity/VideoEditing/Assets/VideoScenes/design-specifics-teaching-v2/Ds0712Stage.cs",
+              "sha256": "b4ea6e6401722b28a0b2a6bdb1101cba88ad26c440356e16331ab5f64056588d",
+              "compileStatus": "additional-source-written-awaiting-native-capture",
+              "runtimeReviewed": false,
+              "humanReview": false,
+              "sourceOnlyIsNotRendered": true,
+              "visualAuditFile": "D:/Github/VideoEditing/production/batches/design-specifics-18-20261111/teaching-v2/DS11/unity-native-qa.json",
+              "visualAuditStatus": "native-all-0712-v1 sampled findings recorded; updated source has not been captured or visually passed",
+              "pendingRevision": {
+                "version": "missing-action-explainers-20261205",
+                "sourceSha256": "b4ea6e6401722b28a0b2a6bdb1101cba88ad26c440356e16331ab5f64056588d",
+                "newScenes": [
+                  "04",
+                  "05"
+                ],
+                "newNativeCaptureReviewed": false,
+                "embeddedViewRefresh": "Moved to shared pre-main-render RefreshEmbeddedViews hook; source views need fresh native validation."
+              }
+            },
+            "captureRequired": true,
+            "nativeFirst": true,
+            "automaticRepeat": false,
+            "placementStatus": "await-current-render-motion-review-and-measured-speech-fit",
+            "rate": 1,
+            "nativeDuration": 29,
+            "visualReviewed": false,
+            "playback": "native-unity-state-timed-once"
+          },
+          {
+            "sentenceIndices": [
+              2
+            ],
+            "kind": "unity",
+            "source": "pit",
+            "sourceTimeSeconds": 11.5,
+            "actionId": "pit-dodge-result-state",
+            "purpose": "탄이 지나간 뒤 피트가 옆으로 이동해 회복하는 상태를 읽는다.",
+            "annotationFocus": [
+              "옆으로 이동한 피트",
+              "탄이 더 이상 없는 이전 공격 경로"
+            ],
+            "assetType": "verified-gameplay-video-frame-to-extract-at-composition",
+            "countAsMovingGameplay": false,
+            "frameEvidence": "Recovered current file exact native frame visually inspected; final layout review remains.",
+            "nativeFrameEvidencePath": "D:\\YamyamProduction\\design-specifics-18-teaching-v2\\work\\source-audit\\ds07-12-recovery\\R17\\native-stills\\11.5.png",
+            "supersededExplanationImplementation": {
+              "active": false,
+              "kind": "plate",
+              "assetPath": "D:\\YamyamProduction\\design-specifics-18-teaching-v2\\recovered-footage\\DS07\\DS07-kid-icarus-land.mp4",
+              "assetFrame": 690,
+              "sourceFPS": 60.0,
+              "holdPurpose": "탄이 지나간 뒤 피트가 옆으로 이동해 회복하는 상태를 읽는다."
+            },
+            "unitySceneId": "07",
+            "unityScenePlan": "unity-scene-plan.json",
+            "unityScenePath": "Assets/VideoScenes/design-specifics-teaching-v2/DS11/07.unity",
+            "runtimeScript": {
+              "path": "unity/VideoEditing/Assets/VideoScenes/design-specifics-teaching-v2/Ds0712Stage.cs",
+              "sha256": "b4ea6e6401722b28a0b2a6bdb1101cba88ad26c440356e16331ab5f64056588d",
+              "compileStatus": "additional-source-written-awaiting-native-capture",
+              "runtimeReviewed": false,
+              "humanReview": false,
+              "sourceOnlyIsNotRendered": true,
+              "visualAuditFile": "D:/Github/VideoEditing/production/batches/design-specifics-18-20261111/teaching-v2/DS11/unity-native-qa.json",
+              "visualAuditStatus": "native-all-0712-v1 sampled findings recorded; updated source has not been captured or visually passed",
+              "pendingRevision": {
+                "version": "missing-action-explainers-20261205",
+                "sourceSha256": "b4ea6e6401722b28a0b2a6bdb1101cba88ad26c440356e16331ab5f64056588d",
+                "newScenes": [
+                  "04",
+                  "05"
+                ],
+                "newNativeCaptureReviewed": false,
+                "embeddedViewRefresh": "Moved to shared pre-main-render RefreshEmbeddedViews hook; source views need fresh native validation."
+              }
+            },
+            "captureRequired": true,
+            "nativeFirst": true,
+            "automaticRepeat": false,
+            "placementStatus": "await-current-render-motion-review-and-measured-speech-fit",
+            "rate": 1,
+            "nativeDuration": 29,
+            "visualReviewed": false,
+            "playback": "native-unity-state-timed-once"
+          }
+        ]
+      }
     },
     "08": {
       "title": "장치 기능을 게임의 행동으로 고른다",
@@ -1092,5 +1127,7 @@
     "gameplayBeatsChanged": false,
     "narrationChanged": false,
     "finalMotionAndSpeechAlignmentReviewed": false
-  }
+  },
+  "editorialObservationFile": "editorial-observation-20261211.json",
+  "pcmBindingPreparationFile": "editorial-preparation-20261211.json"
 }

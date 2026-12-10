@@ -197,7 +197,7 @@ def prepare(queue):
         hold(210,n-a-165,'Read pending input-release response separately from movement speed.')]))
     n0=relative('08',1);n1=relative('08',2)-n0;n2=length('08')-n0-n1
     add(native('08',0,n0,[play(0,240,'Observe the full moving interval at60Hz versus15Hz display, with identical simulation.'),hold(103,n0-240,'Read the displayed timestamp difference.')]),
-        native('08',1,n1,[hold(103,n1-150,'Compare each lane’s displayed timestamp and position, an explicitly labelled still.'),play(90,240,'Re-observe the uneven visual steps during native motion.')]),
+        native('08',1,n1,[hold(103,n1-150,'Compare each lane’s displayed timestamp and position, an explicitly labelled still.'),play(90,240,'Re-observe the discrete15Hz display steps during native motion.')]),
         native('08',2,n2,[hold(103,n2,'Read the display-clock difference; do not imply this measures total input latency.')]))
     n=relative('09',2)
     add(native('09',0,n,[play(0,510,'First approach, reset at6s, then the result-guided earlier release through both final stops.'),

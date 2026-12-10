@@ -19,6 +19,10 @@ public sealed class Ds0712Stage : DsLessonStage {
   public bool leftGrounded,rightGrounded,leftPassed,rightPassed,leftHit,rightHit;
   public int leftTapCount,rightTapCount;
   public bool leftModifierHeld,rightModifierHeld;
+  public float leftDecisionWindowFrames,rightDecisionWindowFrames,attackAfterFlickFrames,routeLength,routeDistance;
+  public bool leftInstructionVisible,rightInstructionVisible;
+  public bool leftAttackPressed,rightAttackPressed;
+  public string demonstrationPhase;
   public string measurementKind="our-implementation";
  }
  Snapshot sample=new Snapshot();
@@ -32,6 +36,9 @@ public sealed class Ds0712Stage : DsLessonStage {
  readonly List<RenderTexture> targets=new List<RenderTexture>();
  Image[] fills=new Image[2],stickDots=new Image[2];
  Image modifierButton; Text modifierLabel;
+ Image[] attackButtons=new Image[2],attackWindowBacks=new Image[2],attackWindows=new Image[2],attackCursors=new Image[2];
+ Text[] attackButtonLabels=new Text[2],attackWindowLabels=new Text[2];
+ GameObject[] attackTargets=new GameObject[2];
  GameObject[,] pieces=new GameObject[2,2];
  GameObject[] hazards=new GameObject[2],requestedDirections=new GameObject[2];
  GameObject[] actualDodgeTrails=new GameObject[2];
@@ -45,6 +52,7 @@ public sealed class Ds0712Stage : DsLessonStage {
  readonly NativeMotionAnchor[] motionAnchors=new NativeMotionAnchor[2];
  readonly float[] centres={-4.25f,4.25f};
  readonly Vector3[] route={new Vector3(-5,0,-1),new Vector3(-1,0,-1),new Vector3(-1,0,2),new Vector3(4,0,2)};
+ const float AttackStudyStart=10f,AttackFlickAt=1.3f,AttackInputDelayFrames=6f,AttackTimelineScale=20f;
  const string Dungeon="Assets/ThirdParty/YamyamAssetLibrary/032-cute-dungeon-megapack/Dungeon Megapack/Prefabs/";
  static float Ramp(float a,float b,float t){return Mathf.Clamp01((t-a)/(b-a));}
  static Vector3 V(float x,float y=0,float z=0){return new Vector3(x,y,z);}
@@ -359,6 +367,18 @@ public sealed class Ds0712Stage : DsLessonStage {
   }
   objective=Asset("chest",route[3],.85f,180);
   worldCue=Line("World destination cue",new[]{route[3]+V(-.6f,1.7f),route[3]+V(0,1.2f),route[3]+V(.6f,1.7f)},Yellow,.09f);
+   if(scene==8||scene==9){
+    // The spoken bright entrance is a visible object at the actual route goal.
+    // Keep it behind the arrival point, so the character remains in front of it.
+    objective.SetActive(false);var goal=route[route.Length-1];
+    Box("Entrance left jamb",goal+V(-1.0f,1.5f,.5f),V(.22f,3,.4f),Hex("745A37"));
+    Box("Entrance right jamb",goal+V(1.0f,1.5f,.5f),V(.22f,3,.4f),Hex("745A37"));
+    Box("Entrance lintel",goal+V(0,3,.5f),V(2.2f,.23f,.4f),Hex("745A37"));
+    var opening=Box("Bright destination opening",goal+V(0,1.45f,.62f),V(1.8f,2.8f,.08f),Hex("FFE6A3"));
+    opening.GetComponent<Renderer>().sharedMaterial=Mat(Hex("FFF0BF"),true);
+    Box("Lit entrance threshold",goal+V(0,.035f,-.1f),V(1.8f,.07f,1.3f),Hex("C5A85E"));
+    worldCue.GetComponent<LineRenderer>().SetPositions(new[]{goal+V(-.6f,3.75f),goal+V(0,3.35f),goal+V(.6f,3.75f)});
+   }
   if(scene==3){
    var backing=RectUI(960,510,1880,620,Color.black);backing.transform.SetAsFirstSibling();
    Box("Upper bridge",V(0,3,0),V(8,.35f,1.3f),Hex("C5A85E"));
@@ -389,7 +409,8 @@ public sealed class Ds0712Stage : DsLessonStage {
    d=0;float length=Mathf.Max(10,frames/60f);
    for(float t=2;t<now;t+=1f/60){float pAt=t/length;bool open=pAt>.18f&&pAt<.31f||pAt>.50f&&pAt<.63f;if(!open)d+=.7f/60;}
   }
-  const float arrivalDistance=10.75f;
+  float RouteLength(){float result=0;for(int i=0;i<route.Length-1;i++)result+=Vector3.Distance(route[i],route[i+1]);return result;}
+   float arrivalDistance=RouteLength();
   Vector3 p=RouteAt(Mathf.Min(arrivalDistance,d));people[0].transform.position=p;
   bool moving=now>2&&!fullMap&&d<arrivalDistance&&(scene==4||actionTime<9);
   float walkingTime=scene==4?d/.7f:actionTime;
@@ -410,6 +431,7 @@ public sealed class Ds0712Stage : DsLessonStage {
   phase.text=fullMap?"지도를 열면 이동을 잠시 멈춥니다":scene==3?"캐릭터가 위 통로 아래를 지나는 순간을 보세요":"움직인 위치가 지도에도 함께 표시됩니다";
   status.text=scene==3?"평면에서 겹친 두 길은 실제로 서로 다른 높이에 있습니다":scene==6?"통로를 읽는 정보와 바로 앞 위험을 읽는 정보":scene==8?"목적지는 지도와 실제 공간의 같은 위치를 가리킵니다":"본 화면의 위치가 바뀌면 지도 표식도 함께 이동합니다";
   sample.leftX=p.x;sample.leftY=p.y;sample.leftZ=p.z;sample.leftClock=walkingTime;sample.rightX=scene==6?hazards[0].transform.position.x:0;sample.leftState=fullMap?"map-open":moving?"traversal":"arrived";sample.changedVariable=scene==3?"cameraProjection":scene==4?"mapMode":scene==6?"mapProminence":"cueLocation";
+   sample.routeLength=arrivalDistance;sample.routeDistance=Mathf.Min(arrivalDistance,d);
  }
 
  void BuildClock(){
@@ -498,7 +520,7 @@ public sealed class Ds0712Stage : DsLessonStage {
   }
   if(scene==2){captions[0].text="작은 기울기";captions[1].text="큰 기울기";}
   if(scene==3){captions[0].text="천천히 끝까지";captions[1].text="빠르게 끝까지";}
-  if(scene==6){captions[0].text="짧은 플릭 판정 구간";captions[1].text="긴 플릭 판정 구간";}
+   if(scene==6){captions[0].text="짧은 플릭 판정 구간";captions[1].text="긴 플릭 판정 구간";BuildAttackWindowStudy();}
   if(scene==8){captions[0].text="눌림/해제 · 버튼 입력";captions[1].text="방향과 크기 · 연속 입력";}
   if(scene==5||scene==9){captions[0].text="작은 기울기 · 정밀 이동";captions[1].text="빠른 요청 · 대시";}
   if(scene==7){
@@ -538,6 +560,16 @@ public sealed class Ds0712Stage : DsLessonStage {
  }
  void Stick(){
   if(scene==4){RunRequests();return;}
+   if(scene==6){
+    bool attackStudy=now>=AttackStudyStart;
+    SetAttackStudyVisible(attackStudy);
+    if(attackStudy){AttackWindowStudy();return;}
+    captions[0].text="짧은 플릭 판정 구간";captions[1].text="긴 플릭 판정 구간";
+    captions[0].fontSize=captions[1].fontSize=40;
+    sample.leftAttackPressed=sample.rightAttackPressed=false;
+    sample.demonstrationPhase="generic-movement-window";
+    sample.rule="Illustrative movement decision window; not Smash Ultimate stick sensitivity";
+   }
   for(int i=0;i<2;i++){
    var q=StickSim(i,actionTime);var pos=V(centres[i]-2+q.x,0,q.z);
    if(scene==7)pos=V(centres[i],0,q.z);
@@ -562,6 +594,64 @@ public sealed class Ds0712Stage : DsLessonStage {
   status.text=scene==2?"방향은 진행 방향에, 기울기 크기는 이동량에 연결됩니다":scene==6?"같은 손동작도 판정 구간에 따라 다른 행동이 나옵니다":scene==7?"탄과 몸의 위치, 입력을 받은 시점을 함께 보세요":scene==8?"필요한 조작의 정밀함에 맞춰 입력 방식을 선택하세요":scene==5||scene==9?"입력의 크기와 변화 시간이 서로 다른 움직임을 만듭니다":"끝 위치가 같아도, 빨리 밀면 다른 행동이 나옵니다";
   sample.changedVariable=scene==2?"inputMagnitude":scene==6?"flickDecisionWindow":scene==7?"flickTime":scene==5?"inputProfile":"inputRiseTime";
  }
+
+  void BuildAttackWindowStudy(){
+   for(int i=0;i<2;i++){
+    float px=i==0?480:1440;Color color=i==0?Teal:Yellow;
+    attackButtons[i]=RectUI(px+180,325,150,72,Hex("273B33"));
+    attackButtonLabels[i]=Label("공격",px+180,325,38,White,140,68);
+    attackWindowBacks[i]=RectUI(px,699,540,22,Hex("273B33"));
+    attackWindows[i]=RectUI(px,699,1,22,color);
+    attackCursors[i]=RectUI(px-270,699,5,45,White);
+    attackWindowLabels[i]=Label("스매시 공격 인정 구간",px,659,32,color,710,50);
+    attackTargets[i]=Box("Attack classification target "+i,V(centres[i]+.75f,1),V(.35f,1.8f,.5f),Hex("485C55"));
+   }
+   SetAttackStudyVisible(false);
+  }
+  void SetAttackStudyVisible(bool visible){
+   for(int i=0;i<2;i++){
+    attackButtons[i].gameObject.SetActive(visible);attackButtonLabels[i].gameObject.SetActive(visible);
+    attackWindowBacks[i].gameObject.SetActive(visible);attackWindows[i].gameObject.SetActive(visible);
+    attackCursors[i].gameObject.SetActive(visible);attackWindowLabels[i].gameObject.SetActive(visible);attackTargets[i].SetActive(visible);
+    marks[i].SetActive(!visible);arrows[i].SetActive(!visible);
+   }
+  }
+  void AttackWindowStudy(){
+   // The retail setting changes the attack-after-flick window, not dash speed.
+   // Show this as a separate input model with an expanded timeline. The installed
+   // native punch clips illustrate the two classifications, not retail animations.
+   float t=now-AttackStudyStart;
+   float timelineFrame=Mathf.Max(0,(t-AttackFlickAt)*60/AttackTimelineScale);
+   float attackAt=AttackFlickAt+AttackInputDelayFrames/60*AttackTimelineScale;
+   bool attack=t>=attackAt;float magnitude=Ramp(AttackFlickAt-.15f,AttackFlickAt,t);
+   for(int i=0;i<2;i++){
+    float px=i==0?480:1440,window=i==0?5:7;Color color=i==0?Teal:Yellow;
+    bool smash=AttackInputDelayFrames<=window;
+    captions[i].text=i==0?"스틱 민감도 낮음 · 짧은 판정창":"스틱 민감도 높음 · 긴 판정창";
+    captions[i].fontSize=34;
+    string attackClip=smash?"Fight_Punch_C":"Fight_Punch_A";
+    float elapsed=Mathf.Max(0,t-attackAt),clipLength=ClipLength(attackClip);
+    bool playing=attack&&elapsed<clipLength;
+    PlaceActor(i,V(centres[i]-.65f),playing?attackClip:"Idle_A",playing?OneShot(attackClip,elapsed):0);
+    people[i].transform.rotation=Quaternion.identity;
+    stickDots[i].rectTransform.anchoredPosition=new Vector2(px-960+magnitude*55,540-325);
+    float width=540*window/8;
+    attackWindows[i].rectTransform.sizeDelta=new Vector2(width,22);
+    attackWindows[i].rectTransform.anchoredPosition=new Vector2(px-960-270+width*.5f,540-699);
+    attackWindows[i].color=timelineFrame<=window?color:Hex("48564D");
+    attackCursors[i].rectTransform.anchoredPosition=new Vector2(px-960-270+540*Mathf.Clamp01(timelineFrame/8),540-699);
+    bool buttonHeld=attack&&elapsed<AttackTimelineScale/60;
+    attackButtons[i].color=buttonHeld?color:Hex("273B33");attackButtonLabels[i].color=buttonHeld?Color.black:White;
+    values[i].text=attack?(smash?"판정창 안의 공격 → 스매시 공격":"판정창 지난 공격 → 일반 공격"):t<AttackFlickAt?"같은 빠른 기울임을 준비":"같은 시점의 공격 버튼을 기다림";
+    Tint(attackTargets[i],attack?(smash?Yellow:Teal):Hex("485C55"));
+    if(i==0){sample.leftInput=magnitude;sample.leftClock=timelineFrame;sample.leftAttackPressed=buttonHeld;sample.leftDecisionWindowFrames=window;sample.leftPassed=attack&&smash;sample.leftState=values[i].text;}
+    else{sample.rightInput=magnitude;sample.rightClock=timelineFrame;sample.rightAttackPressed=buttonHeld;sample.rightDecisionWindowFrames=window;sample.rightPassed=attack&&smash;sample.rightState=values[i].text;}
+   }
+   phase.text="빠른 기울임 → 같은 시점에 공격 · 입력 간격 20배 확대";
+   status.text="설정이 바꾸는 것은 공격 인정 구간 · 걷기와 대시는 따로 시험합니다";
+   sample.attackAfterFlickFrames=AttackInputDelayFrames;sample.demonstrationPhase="attack-after-flick-window";
+   sample.changedVariable="attackDecisionWindow";sample.rule="Explanatory forward-smash window model: 5 versus 7 logical frames, same attack at frame 6, input timeline expanded 20x; native clips are illustrative, no retail input recording";
+  }
 
  void BuildRunRequests(){
   Title("달리기를 요청하는 입력");Pair("같은 방향을 두 번","방향 + 전용 버튼");Actors();for(int i=0;i<2;i++)Grid(centres[i]);
@@ -655,7 +745,13 @@ public sealed class Ds0712Stage : DsLessonStage {
    float poseTime=clip=="Jump_C_Full"?OneShot(clip,q.jumpClock/1.72f*ClipLength(clip)):actionTime*.7f;
    PlaceActor(i,V(centres[i]+q.x,q.y),clip,poseTime);
    fills[i].color=q.jumped?Hex("3C6D57"):Hex("273B33");
-   if(scene==3||scene==5){bool visible=i==0?progress<.24f:q.x>-.9f&&!q.success;fills[i].gameObject.SetActive(visible);helpLabels[i].gameObject.SetActive(visible);}
+    if(scene==3||scene==5){
+     // Event-local timing: lengthening narration must not keep the early manual
+     // visible all the way through the obstacle, erasing the demonstrated change.
+     bool visible=i==0?now<2.5f:q.x>=-1.1f&&!q.success;
+     fills[i].gameObject.SetActive(visible);helpLabels[i].gameObject.SetActive(visible);
+     if(i==0)sample.leftInstructionVisible=visible;else sample.rightInstructionVisible=visible;
+    }
    if(scene==9){bool visible=i==0?progress<.5f:q.blocked;fills[i].gameObject.SetActive(visible);helpLabels[i].gameObject.SetActive(visible);}
    hazards[i].SetActive(q.success&&!((scene==4||scene==10)&&i==0));
    values[i].text=q.success?"목표 지점 도착":q.blocked?"막힌 이유를 보고 재시도":q.jumped?"입력 → 점프 → 착지":"장애물 앞에서 준비";
@@ -663,7 +759,7 @@ public sealed class Ds0712Stage : DsLessonStage {
    if(i==0){sample.leftPassed=q.success;sample.leftGrounded=Mathf.Abs(q.vy)<.001f;sample.leftVerticalVelocity=q.vy;sample.leftState=values[i].text;}else{sample.rightPassed=q.success;sample.rightGrounded=Mathf.Abs(q.vy)<.001f;sample.rightVerticalVelocity=q.vy;sample.rightState=values[i].text;}
   }
   phase.text="읽기  →  직접 행동  →  눈에 보이는 결과";
-  status.text=scene==6?"시범을 본 뒤에도 직접 타이밍을 맞출 기회가 필요합니다":scene==9?"실패는 가까이서 다시 · 이미 알면 바로 진행":"발판과 목표가 방금 배운 조작을 쓸 이유가 됩니다";
+   status.text=scene==6?"시범을 본 뒤에도 직접 타이밍을 맞출 기회가 필요합니다":scene==9?"실패는 가까이서 다시 · 이미 알면 바로 진행":scene==3||scene==5?"같은 이동과 점프 · 안내가 나오는 시점만 비교합니다":"발판과 목표가 방금 배운 조작을 쓸 이유가 됩니다";
   sample.changedVariable=scene==4||scene==10?"practiceGoal":scene==6?"controlSource":scene==9?"helpPolicy":"instructionTiming";
  }
  public override void Apply(float t){
