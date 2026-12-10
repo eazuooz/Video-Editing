@@ -29,6 +29,11 @@ def run(episodes,dry_run=False):
     if dry_run:
         print(plan,flush=True);return
     state_path=HERE/'local/voice-batch-progress.json'
+    if state_path.exists():
+        prior=load(state_path)
+        assert prior.get('scope')=='Finite user-authorized DS01–DS18 teaching revision'
+        history=HERE/'local/voice-batch-history'/(sha(state_path)+'.json')
+        if not history.exists():save(history,prior)
     state=dict(scope='Finite user-authorized DS01–DS18 teaching revision',requestedEpisodes=episodes,
                plan=plan,status='running',completed=[],humanListened=False)
     save(state_path,state)
