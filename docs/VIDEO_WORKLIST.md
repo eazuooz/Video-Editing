@@ -789,7 +789,7 @@ A06 원본 그대로 보존.나머지15편만 실제 게임/원리 도식/화면
 
 | 영상 | 제작 | 검수 | 플랫폼 |
 |---|---|---|---|
-| S-GEMINI-LIVE2D · 그림 한 장이 버튜버가 된다? | Nano Banana 3·AI 아바타 직접 실행 | 4개 공개 시연 1080p60 녹화·10챕터 대본 완료 / 음성 생성 중 | 최종 영상 미완성·사용자 검수 전 | 업로드 권한 없음·미업로드 |
+| S-GEMINI-LIVE2D · 그림 한 장이 버튜버가 된다? | Nano Banana 3·AI 아바타 직접 실행 | 4분35초 1080p60 검수본·클린본·한영 자막·위키 완성 | 기술/화면 검수 완료; 사용자 최종 청취·검수 대기 | 업로드 권한 없음·미업로드 |
 
 - [대본·장면 구성](../projects/gemini-live2d-wave/production/plan.json) · [검수 기록](../projects/gemini-live2d-wave/production/review-ledger.json) · [진행 상태](../projects/gemini-live2d-wave/production/checkpoint.json)
 <!-- GEMINI-LIVE2D-20261210-END -->
