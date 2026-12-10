@@ -46,8 +46,11 @@ def run(episodes,dry_run=False):
                 cwd=HERE.parents[3],env=env,stdout=output,stderr=subprocess.STDOUT,
                 creationflags=subprocess.CREATE_NO_WINDOW)
         if child.returncode:
-            state.update(status='stopped-on-worker-failure',exitCode=child.returncode,log=str(log))
+            state.update(status='yielded-before-model-for-native-capture' if child.returncode==86 else 'stopped-on-worker-failure',exitCode=child.returncode,log=str(log))
             save(state_path,state)
+            if child.returncode==86:
+                print('GPU handed back before',episode,'for this batch\'s native capture. Completed takes retained.',flush=True)
+                return
             raise RuntimeError(f'{episode} worker failed; completed paragraphs retained. See {log}')
         manifest=load(work/'tts-manifest.json');voice=work/'voice'/(manifest['tts']['filenameStem']+'.wav')
         timing=voice.with_suffix('.timing.json');ledger=work/'voice/chunk-inputs.json'

@@ -1,0 +1,19 @@
+{
+  "scope": "D Design Specifics teaching-v2 paragraph voice resumption",
+  "problem": "The generic narration renderer split hyphenated paragraph IDs at their first hyphen. A requested 13-01 retake was missed, while tail-quality rechecking unnecessarily regenerated completed 01-01 and 02-01 takes.",
+  "detection": "Post-render SHA assertions stopped the operation before a final edit could be approved.",
+  "change": "The batch wrapper selects complete paragraph IDs, reuses text/audio ledger matches, preserves every previous selected take, and asserts that all retained takes are unchanged. The shared Qwen renderer and voice identity remain unchanged.",
+  "correctedIntegrationRun": {
+    "episode": "DS02",
+    "retakenParagraph": "13-01",
+    "priorTakePreserved": true,
+    "otherCurrentTakesUnchanged": 16,
+    "newSummarySha256": "04bf3cacf719eabf7666e6d4a9d69e925b97c87f98dad1bea2be84f11eec927d",
+    "currentVoiceSha256": "438181337076d64b1de9d9aa889087fed54aa7df54ed3a7006b6b68db42c25fe",
+    "narrationSha256": "bb67fe454f3113126a2e71666c768b2a8755aca1dbb25197357c8669e282b0bd",
+    "newASRRequiredFor": ["01", "02", "13"],
+    "humanListening": false
+  },
+  "DS03ThroughDS18Preflight": "All 16 current narration hashes match their preflight manifests; finite selected batch is ready to resume after DS02 native capture.",
+  "youtubeAuthorized": false
+}

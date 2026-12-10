@@ -5,8 +5,15 @@ input hashes are retained so a restart never repeats a successful take.
 """
 import argparse,builtins,copy,hashlib,os,re,sys
 from datetime import datetime,timezone
-from config import ROOT,REVISION,paths,load,save,sha
+from config import ROOT,HERE,REVISION,paths,load,save,sha
 ap=argparse.ArgumentParser();ap.add_argument('episode');ap.add_argument('--dry-run',action='store_true');args=ap.parse_args()
+handoff=HERE/'local/native-capture-handoff.json'
+if not args.dry_run and handoff.exists():
+ gate=load(handoff)
+ assert gate['owner']=='ds-teaching-v2-current-chat'
+ if args.episode in gate['holdEpisodes']:
+  print('Native capture handoff requested; no model loaded and no take changed.',flush=True)
+  raise SystemExit(86)
 source,work,_=paths(args.episode);script=load(source/'narration.json');original=load(work/'tts-manifest.json');locked=sha(source/'narration.json')
 assert load(work/'preflight.json')['narrationSha256']==locked
 assert args.dry_run or load(REVISION)['currentScreenShareEndedConfirmed'] is True
@@ -23,6 +30,30 @@ sys.path.insert(0,str(ROOT/'qwen3-tts'));import render_narration as worker
 sys.argv=['render_narration.py','--project',manifest['slug'],'--manifest',str(work/'paragraph-manifest.json'),'--batch-size','1','--device','cuda:0']
 if forced:sys.argv.extend(['--force-scenes',','.join(forced)])
 if args.dry_run:sys.argv.append('--dry-run')
+# A completed ledger entry is a retained take, including retry-selected endings.
+# The generic worker parses hyphenated scene IDs differently and rechecks tail
+# quality on every launch. Select exact paragraph IDs here instead, so resuming
+# does not silently replace unrelated completed recordings.
+retained={p.name:sha(p) for p in (take_dir/'chunks').glob('*-scene.wav')
+          if p.stem.removesuffix('-scene') not in forced
+          and ledger['takes'].get(p.stem.removesuffix('-scene'),{}).get('audioSha256')==sha(p)}
+original_render_chunks=worker.render_chunks
+original_needs_render=worker.needs_render
+def render_selected(items,batch_size,force_scenes=None):
+ selected=[item for item in items if item.key.removesuffix('-scene') in forced
+           or item.path.name not in retained]
+ for item in selected:
+  if item.path.is_file():
+   import shutil
+   backup=take_dir/'preserved'/f'{item.path.stem}-{sha(item.path)}.wav'
+   backup.parent.mkdir(exist_ok=True)
+   if not backup.exists():shutil.copy2(item.path,backup)
+   assert sha(backup)==sha(item.path)
+ try:
+  worker.needs_render=lambda path: True
+  return original_render_chunks(selected,batch_size,set())
+ finally:worker.needs_render=original_needs_render
+worker.render_chunks=render_selected
 old_print=builtins.print
 def record(*values,**options):
  old_print(*values,**options);m=re.match(r'^Rendered (.+)-scene \((.*)\):',' '.join(str(v)for v in values))
@@ -33,6 +64,8 @@ try:builtins.print=record;worker.main()
 finally:builtins.print=old_print
 if args.dry_run:raise SystemExit
 assert sha(source/'narration.json')==locked
+for name,digest in retained.items():
+ assert sha(take_dir/'chunks'/name)==digest,('Completed take changed',name)
 # A clean worker return also checkpoints completed retry-selected takes. Their
 # status text may contain nested parentheses, so do not depend only on log text.
 for key,digest in hashes.items():
