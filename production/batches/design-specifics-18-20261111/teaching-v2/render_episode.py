@@ -158,6 +158,9 @@ def write_delivery(episode, rows, body, parts, files, mix, captions, output):
 
 
 def audio_mix(rows, sources, body_frames, work, voice, destination, media_cache=None):
+    from narration_levels import prepare as balance_narration
+    narration_receipt=balance_narration(voice,Path(voice).with_suffix('.timing.json'),work/'narration-balanced.wav')
+    balanced_voice=Path(narration_receipt['output'])
     music = ROOT / 'shared/assets/music/youtube-audio-library/Nimbus-Eveningland.mp3'
     assert music.is_file() and music.with_suffix('.LICENSE.md').is_file()
     games = []
@@ -188,12 +191,13 @@ def audio_mix(rows, sources, body_frames, work, voice, destination, media_cache=
        '[music][music_side]sidechaincompress=threshold=0.045:ratio=3.2:attack=14:release=250[under];'
        f'[2:a]adelay=2000:all=1,apad,atrim=duration={total}[games];'
        '[games][game_side]sidechaincompress=threshold=0.08:ratio=2.2:attack=15:release=280[game_under];'
-       '[voice][under][game_under]amix=inputs=3:normalize=0,alimiter=limit=0.89:level=false[mix]')
+       '[voice][under][game_under]amix=inputs=3:normalize=0,alimiter=limit=0.79:level=false[mix]')
     shared.ff('-threads',2,'-filter_threads',2,'-filter_complex_threads',2,
-        '-i',voice,'-threads',2,'-stream_loop',-1,'-i',music,
+        '-i',balanced_voice,'-threads',2,'-stream_loop',-1,'-i',music,
         '-threads',2,'-f','concat','-safe',0,'-i',listing,
         '-filter_complex',graph,'-map','[mix]','-t',total,'-c:a','aac','-b:a','256k',
         '-ar',48000,'-ac',2,'-threads',2,destination)
+    return narration_receipt
 
 def main(episode):
     source, work, output = paths(episode)
@@ -251,7 +255,8 @@ def main(episode):
     mix = parts/'final-mix.m4a'
     assert sha(plan_path) == plan_digest, 'Edit plan changed during rendering.'
     assert_input_hashes(inputs)
-    audio_mix(rows,sources,body,parts,voice,mix,media_cache)
+    narration_receipt=audio_mix(rows,sources,body,parts,voice,mix,media_cache)
+    inputs['balancedNarration']=dict(path=narration_receipt['output'],sha256=narration_receipt['outputSha256'])
     write_delivery(episode,rows,body,parts,files,mix,work/'captions',output)
     assert sha(plan_path) == plan_digest, 'Edit plan changed during final encoding.'
     assert_input_hashes(inputs)
@@ -259,7 +264,7 @@ def main(episode):
     receipt.update(revision='teaching-v2',narrationSha256=plan['narrationSha256'],
         teachingPlanSha256=plan['teachingPlanSha256'],voiceSha256=plan['voiceSha256'],
         renderPlanSha256=plan_digest, renderInputs=inputs, bodyAlignment=alignment,
-        status='full-encoded-review-pending',humanReviewed=False)
+        status='full-encoded-review-pending',humanReviewed=False,narrationLevelPreparation=narration_receipt)
     save(output/'delivery.json',receipt)
 
 if __name__=='__main__':

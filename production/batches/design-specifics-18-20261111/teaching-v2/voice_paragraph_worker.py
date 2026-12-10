@@ -25,7 +25,7 @@ if forced:sys.argv.extend(['--force-scenes',','.join(forced)])
 if args.dry_run:sys.argv.append('--dry-run')
 old_print=builtins.print
 def record(*values,**options):
- old_print(*values,**options);m=re.match(r'^Rendered (.+)-scene \(([^)]*)\):',' '.join(str(v)for v in values))
+ old_print(*values,**options);m=re.match(r'^Rendered (.+)-scene \((.*)\):',' '.join(str(v)for v in values))
  if args.dry_run or not m:return
  key=m.group(1);assert sha(source/'narration.json')==locked and key in hashes
  ledger['takes'][key]={'textSha256':hashes[key],'audioSha256':sha(take_dir/'chunks'/f'{key}-scene.wav'),'renderStatus':m.group(2),'completedUtc':datetime.now(timezone.utc).isoformat()};save(ledger_path,ledger)
@@ -33,6 +33,13 @@ try:builtins.print=record;worker.main()
 finally:builtins.print=old_print
 if args.dry_run:raise SystemExit
 assert sha(source/'narration.json')==locked
+# A clean worker return also checkpoints completed retry-selected takes. Their
+# status text may contain nested parentheses, so do not depend only on log text.
+for key,digest in hashes.items():
+ p=take_dir/'chunks'/f'{key}-scene.wav'
+ assert p.is_file()
+ ledger['takes'][key]=dict(ledger['takes'].get(key,{}),textSha256=digest,audioSha256=sha(p),workerCompleted=True)
+save(ledger_path,ledger)
 import numpy as np,soundfile as sf
 parts=[];entries=[];levels=[];position=0;rate=None;scene_ledger={};voice=work/'voice';(voice/'chunks').mkdir(exist_ok=True)
 for si,s in enumerate(script['scenes']):
