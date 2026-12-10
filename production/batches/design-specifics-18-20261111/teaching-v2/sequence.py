@@ -136,6 +136,12 @@ def diagram(row, destination, work, media_cache=None):
             length = (step['endFrame'] - step['startFrame']) / FPS
             filters = f'trim=duration={length},setpts=(PTS-STARTPTS)/{step["rate"]},fps=60'
             assert abs(step['frames'] - (step['endFrame'] - step['startFrame']) / step['rate']) <= 1
+        if row.get('nativeCanvasInset'):
+            inset = row['nativeCanvasInset']
+            assert row['kind'] == 'unity' and inset == {'width':1728,'height':972,'x':96,'y':12}
+            # Keep the entire native canvas, including its causal footer. The
+            # selected 90% inset puts that footer above the final caption box.
+            filters += ',scale=1728:972,pad=1920:1080:96:12:color=0x0a110d,setsar=1'
         shared.ff('-threads', 2, '-filter_threads', 2, '-ss', offset, '-i', asset,
                   '-an', '-vf', filters, '-frames:v', step['frames'], *VENC, path)
         shared.check_picture(path, step['frames'])

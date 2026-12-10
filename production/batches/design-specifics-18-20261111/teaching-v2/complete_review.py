@@ -15,6 +15,9 @@ def finish(episode):
     digest=sha(master)
     assert qa['masterSha256']==digest
     assert qa['renderPlanSha256']==plan_digest and qa['ptsAndEndpointsPassed']
+    assert qa['encodedNarrationAlignmentPassed']
+    alignment=load(qa['encodedNarrationAlignmentEvidence'])
+    assert alignment['masterSha256']==digest and alignment['passed']
     assert qa['visualReviewed'] and qa['finalMixAsrReviewed'], 'Actual current-master review is still pending.'
     asr=load(qa['finalMixAsr'])
     assert asr['masterSha256']==digest and asr['renderPlanSha256']==plan_digest and asr['reviewed']

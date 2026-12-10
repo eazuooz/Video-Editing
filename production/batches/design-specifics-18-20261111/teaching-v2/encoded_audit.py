@@ -13,6 +13,46 @@ from render_episode import assert_input_hashes
 
 def normalize(text): return re.sub(r'[^가-힣a-z0-9]','',text.lower())
 
+
+def read_encoded_body(audio, work, receipt, recognize):
+    """Read every encoded PCM sample in measured paragraph-sized intervals.
+
+    Short resumable calls avoid a single multi-minute word-timestamp operation.
+    Boundaries include each following silence, so there is no omitted interval.
+    """
+    import soundfile as sf
+    from pathlib import Path
+    manifest=load(work/'tts-manifest.json')
+    timing=load(work/'voice'/(manifest['tts']['filenameStem']+'.timing.json'))
+    pcm,rate=sf.read(audio,dtype='float32')
+    assert pcm.ndim==1 and rate==16000
+    assert abs(len(pcm)/rate-receipt['bodyFrames']/FPS)<=1/rate+.0001
+    boundaries=[round(e['start']*rate) for e in timing['entries']]+[len(pcm)]
+    assert boundaries[0]==0 and all(a<b for a,b in zip(boundaries,boundaries[1:]))
+    digest=sha(audio); folder=work/'qa/final-audio-paragraphs'/digest[:16]
+    folder.mkdir(parents=True,exist_ok=True)
+    words=[];texts=[];evidence=[]
+    for i,(a,b) in enumerate(zip(boundaries,boundaries[1:])):
+        path=folder/f'{i:03}.wav';proof_path=path.with_suffix('.json')
+        if not path.exists():sf.write(path,pcm[a:b],rate,subtype='FLOAT')
+        saved,saved_rate=sf.read(path,dtype='float32')
+        assert saved_rate==rate and len(saved)==b-a and (saved==pcm[a:b]).all()
+        cached=load(proof_path) if proof_path.exists() else {}
+        if cached.get('audioSha256')!=sha(path):
+            result=recognize(str(path),generate_kwargs={'language':'korean','task':'transcribe'},
+                             return_timestamps='word',batch_size=1)
+            assert result.get('chunks') and result.get('text','').strip()
+            cached=dict(audioSha256=sha(path),result=result,humanListened=False)
+            save(proof_path,cached)
+        result=cached['result'];texts.append(result['text'].strip())
+        for word in result['chunks']:
+            timestamps=[None if value is None else value+a/rate for value in word['timestamp']]
+            words.append(dict(text=word['text'],timestamp=timestamps))
+        evidence.append(dict(sampleStart=a,sampleEndExclusive=b,path=str(proof_path),sha256=sha(proof_path)))
+        print('Final encoded paragraph',i+1,'/',len(boundaries)-1,result['text'].strip(),flush=True)
+    return dict(text=' '.join(texts),chunks=words,encodedBodyPcmSha256=digest,
+                sampleRate=rate,coveredSamples=len(pcm),paragraphEvidence=evidence)
+
 def validate_receipt_plan(receipt, plan, plan_digest):
     assert receipt['renderPlanSha256'] == plan_digest, 'Current plan is not the encoded plan.'
     rows = plan['segments']
@@ -99,6 +139,8 @@ def audit(episode):
         assert sha(path)==files[path.name]['sha256']
         assert files[path.name]['fullDecode']=='passed'
     qa=work/'qa';qa.mkdir(exist_ok=True)
+    from encoded_audio_alignment import measure
+    audio_alignment=measure(master,work,receipt)
     audio_hashes=[]; clocks={}
     for path in (clean,master):
         clocks[path.name]={'sha256':files[path.name]['sha256'],**media_clock(path,total_frames)}
@@ -137,14 +179,38 @@ def audit(episode):
     asr_file=qa/'final-mix-asr.json'
     audio=qa/'final-mix-body.wav'
     expected=' '.join(' '.join(s['lines']) for s in load(source/'narration.json')['scenes'])
+    if asr_file.exists():
+        cached=load(asr_file)
+        if (cached.get('masterSha256')!=sha(master)
+            and cached.get('encodedAudioHash')==audio_hashes[1]
+            and cached.get('bodyFrames')==receipt['bodyFrames']
+            and cached.get('audioBodyOffsetSeconds')==2
+            and cached.get('expectedText')==expected):
+            # A picture-only revision may reuse measured ASR of byte-identical
+            # encoded audio. Preserve the original evidence identity explicitly.
+            previous={'masterSha256':cached['masterSha256'],
+                      'renderPlanSha256':cached.get('renderPlanSha256'),
+                      'asrEvidenceSha256':sha(asr_file)}
+            cached.setdefault('sameAudioReuseHistory',[]).append(previous)
+            cached.update(masterSha256=sha(master),renderPlanSha256=plan_digest,
+                          reviewed=False,humanListened=False)
+            save(asr_file,cached)
     if not asr_file.exists() or load(asr_file).get('masterSha256')!=sha(master):
-        shared.ff('-threads',2,'-filter_threads',2,'-ss',2,'-i',master,'-t',receipt['bodyFrames']/FPS,
-                  '-vn','-ac',1,'-ar',16000,'-c:a','pcm_s16le','-threads',2,audio)
+        # Sample-index trimming after full decode/resample keeps the measured
+        # body complete. ffmpeg -ss/-t produced 40–50 ms short PCM here.
+        body_samples=round(receipt['bodyFrames']/FPS*16000)
+        audio_filter=f'aresample=16000,atrim=start_sample=32000:end_sample={32000+body_samples},asetpts=PTS-STARTPTS'
+        shared.ff('-threads',2,'-filter_threads',2,'-i',master,'-vn','-af',audio_filter,
+                  '-ac',1,'-ar',16000,'-c:a','pcm_s16le','-threads',2,audio)
         sys.path.insert(0,str(ROOT/'production/batches/animation-18-20261031/contrast-v5/review-notes-20261110'))
         from read_observations import initialize
         recognize=initialize()
-        result=recognize(str(audio),generate_kwargs={'language':'korean','task':'transcribe'},return_timestamps='word',batch_size=1)
+        result=read_encoded_body(audio,work,receipt,recognize)
         save(asr_file,{'masterSha256':sha(master),'renderPlanSha256':plan_digest,'text':result['text'],'expectedText':expected,
+            'encodedAudioHash':audio_hashes[1],'bodyFrames':receipt['bodyFrames'],'audioBodyOffsetSeconds':2,
+            'encodedBodyPcmSha256':result['encodedBodyPcmSha256'],
+            'coveredSamples':result['coveredSamples'],'sampleRate':result['sampleRate'],
+            'paragraphEvidence':result['paragraphEvidence'],
             'characterSimilarity':difflib.SequenceMatcher(None,normalize(expected),normalize(result['text']),autojunk=False).ratio(),
             'words':result.get('chunks',[]),'reviewed':False,'humanListened':False})
     else:
@@ -164,6 +230,8 @@ def audit(episode):
         'stage':'evidence-collected-review-pending','mediaClocks':clocks,'ptsAndEndpointsPassed':True,
         'captionAndCutSamples':len(samples),'contactSheets':pages,'finalMixAsr':str(asr_file),
         'aacHashIdentical':True,'meanDbfs':float(volume['mean']),'peakDbfs':float(volume['max']),
+        'encodedNarrationAlignmentPassed':audio_alignment['passed'],
+        'encodedNarrationAlignmentEvidence':str(qa/'encoded-audio-alignment.json'),
         'visualReviewed':False,'finalMixAsrReviewed':False,'humanReviewed':False,'durationSeconds':at})
     print(episode,'encoded evidence collected; actual visual and ASR review remain',flush=True)
 

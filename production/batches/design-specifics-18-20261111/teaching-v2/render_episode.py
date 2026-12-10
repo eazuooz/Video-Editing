@@ -183,21 +183,29 @@ def audio_mix(rows, sources, body_frames, work, voice, destination, media_cache=
         games.append(target)
     listing = work / 'ambient-list.txt'
     listing.write_text(''.join(f"file '{p.as_posix()}'\n" for p in games),encoding='utf-8')
+    mix_prepared_audio(balanced_voice, music, listing, body_frames, destination)
+    return narration_receipt
+
+
+def mix_prepared_audio(balanced_voice, music, listing, body_frames, destination):
+    """Mix sample-aligned retained stems, including the two-second branding."""
     total = body_frames/FPS + 12
+    # Canonical sample clocks are required after loudnorm/resampling/delay.
+    # Without them, mixed FFmpeg 9 inputs discarded nearly two seconds of the
+    # intended narration lead-in despite apparently correct stream endpoints.
     graph = ('[0:a]loudnorm=I=-16:TP=-2:LRA=8,aresample=48000,pan=stereo|c0=c0|c1=c0,'
-       f'adelay=2000:all=1,apad,atrim=duration={total},asplit=3[voice][music_side][game_side];'
-       f'[1:a]loudnorm=I=-28:TP=-8:LRA=9,aresample=48000,atrim=duration={total},'
+       f'adelay=2000:all=1,asetpts=N/SR/TB,apad,atrim=duration={total},asplit=3[voice][music_side][game_side];'
+       f'[1:a]loudnorm=I=-28:TP=-8:LRA=9,aresample=48000,asetpts=N/SR/TB,atrim=duration={total},'
        f'afade=t=in:d=0.6,afade=t=out:st={total-2}:d=2[music];'
        '[music][music_side]sidechaincompress=threshold=0.045:ratio=3.2:attack=14:release=250[under];'
-       f'[2:a]adelay=2000:all=1,apad,atrim=duration={total}[games];'
+       f'[2:a]adelay=2000:all=1,asetpts=N/SR/TB,apad,atrim=duration={total}[games];'
        '[games][game_side]sidechaincompress=threshold=0.08:ratio=2.2:attack=15:release=280[game_under];'
-       '[voice][under][game_under]amix=inputs=3:normalize=0,alimiter=limit=0.79:level=false[mix]')
+       '[voice][under][game_under]amix=inputs=3:normalize=0,alimiter=limit=0.79:level=false:latency=true[mix]')
     shared.ff('-threads',2,'-filter_threads',2,'-filter_complex_threads',2,
         '-i',balanced_voice,'-threads',2,'-stream_loop',-1,'-i',music,
         '-threads',2,'-f','concat','-safe',0,'-i',listing,
         '-filter_complex',graph,'-map','[mix]','-t',total,'-c:a','aac','-b:a','256k',
         '-ar',48000,'-ac',2,'-threads',2,destination)
-    return narration_receipt
 
 def main(episode):
     source, work, output = paths(episode)

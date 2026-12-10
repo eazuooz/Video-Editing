@@ -140,6 +140,7 @@ for r in rows:
         assert beat['kind']=='unity'
         r['sentenceIndices']=beat['sentenceIndices']
         r['actionId']=beat['actionId']
+        r['nativeCanvasInset']={'width':1728,'height':972,'x':96,'y':12}
 save(W/'assembly-selection.json',dict(episode='DS01',stage='await-native-capture-review',renderAuthorized=False,
     sourceReviewSha256=sha(S/'source-review.json'),editBlueprintSha256=sha(S/'edit-blueprint.json'),
     narrationSha256=sha(S/'narration.json'),bodySegments=rows,
