@@ -79,7 +79,7 @@ def play(a,b,purpose):return dict(mode='play',startFrame=a,endFrame=b,frames=b-a
 def hold(frame,frames,purpose):return dict(mode='hold',startFrame=frame,frames=frames,rate=1,purpose=purpose)
 plans={
  '03':[play(0,360,'First intact native swing, identical contact in both lanes.'),
-       hold(107,270,'Compare left follow-through with the right held contact pose; clearly labelled editorial still.'),
+        hold(115,270,'Compare the visibly lowered left blade with the right blade still touching the target; clearly labelled editorial still.'),
        play(0,360,'The narration explicitly requests a second observation of contact duration.')],
  '08':[play(0,360,'Show collision, disappearance and return once.'),
        hold(176,849,'Compare the retained terrain with missing terrain at the same observed explosion state.'),
@@ -87,7 +87,8 @@ plans={
  '14':[play(0,360,'Recap all four treatments in one synchronized native pass.'),
        hold(210,264,'Read the distinct contact/aftermath treatments during the narrated conclusion.')],
 }
-for sid,first,second,last,freeze in [('09',350,361,371,176),('10',217,398,396,166),('11',191,469,412,166),('12',250,395,404,215)]:
+for sid,freeze in [('09',176),('10',166),('11',166),('12',215)]:
+    first,second,last=[b['draftTiming']['frames'] for b in draft['scenes'][sid]['beats']]
     if first>=360:
         first_steps=[play(0,360,'Intact normal-speed comparison.'),hold(freeze,first-360,'Read the difference already observed.')]
         second_steps=[hold(freeze,second,'Labelled state comparison while explaining the contact or aftermath.')]
@@ -132,7 +133,13 @@ for sid in draft['sceneOrder']:
 assert sum(r['frames']for r in rows)==draft['clock']['bodyFrames']
 assert sum(r['frames']for r in rows if r['kind']=='game')==draft['ratioReview']['targetGameFrames']
 for r in rows:
-    if r['kind']=='unity':assert sum(s['frames']for s in r['diagramSequence'])==r['frames'],r['scene']
+    if r['kind']=='unity':
+        assert sum(s['frames']for s in r['diagramSequence'])==r['frames'],r['scene']
+        scene_blueprint=load(S/'edit-blueprint.json')['scenes'][r['scene']]
+        beat=scene_blueprint.get('primaryBeats',scene_blueprint['beats'])[r['blueprintIndex']]
+        assert beat['kind']=='unity'
+        r['sentenceIndices']=beat['sentenceIndices']
+        r['actionId']=beat['actionId']
 save(W/'assembly-selection.json',dict(episode='DS01',stage='await-native-capture-review',renderAuthorized=False,
     sourceReviewSha256=sha(S/'source-review.json'),editBlueprintSha256=sha(S/'edit-blueprint.json'),
     narrationSha256=sha(S/'narration.json'),bodySegments=rows,
