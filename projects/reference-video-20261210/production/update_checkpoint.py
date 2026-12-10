@@ -8,9 +8,10 @@ sources=read(P/'research/sources.json')
 items=sources.get('sources',sources.get('items'))
 assert items is not None
 candidate=read(P/'research/footage-observations.json')['items'][0]
-if not any(i['id']=='FHD-TLOU' for i in items):items.append({'id':'FHD-TLOU','title':candidate['title'],'url':candidate['url'],'creator':candidate['creator'],'support':'실제 Building Shaders 대기 화면의 FHD60 독립 녹화 자료. 시작 질문·컴파일 질문 회수에 짧은 분석용 발췌.','status':'selected-FHD60-video-only','rights':candidate['rights'],'sourceRangeSeconds':[20,80]})
-sources['footageNotes']=[note for note in sources.get('footageNotes',[]) if not note.startswith('우선안은')]
-sources['footageNotes'].append('채택 영상의 원본 진행률만 확대 표시한다. 전체 대기시간·컴파일 성능을 측정한 사례로 해석하지 않는다. 영상 오디오는 사용하지 않는다.') if not any('채택 영상' in x for x in sources['footageNotes']) else None
+if not any(i['id']=='FHD-TLOU' for i in items):items.append({'id':'FHD-TLOU','title':candidate['title'],'url':candidate['url'],'creator':candidate['creator'],'support':'실제 Building Shaders 대기 화면의 FHD60 독립 녹화 자료. 시작 질문·컴파일 질문 회수에 짧은 분석용 발췌.','rights':candidate['rights'],'sourceRangeSeconds':[20,80]})
+next(i for i in items if i['id']=='FHD-TLOU')['status']='selected-FHD60-and-synchronized-original-audio'
+sources['footageNotes']=[note for note in sources.get('footageNotes',[]) if not note.startswith(('우선안은','채택 영상'))]
+sources['footageNotes'].append('채택 영상의 원본 진행률만 확대 표시한다. 전체 대기시간·컴파일 성능을 측정한 사례로 해석하지 않는다. 실제 선택 구간의 원음만 동기화하여 보존하고 내레이션 구간에는 덕킹한다. 네 가지 VAD 설정에서 선택 구간에 음성 검출 겹침이 없음을 확인했다.')
 save(P/'research/sources.json',sources)
 observations=read(P/'research/footage-observations.json');observations['items'][0]['audio']='Original source audio additionally acquired for source20–80s; selected excerpts have no speech overlap in four VAD settings. Preserve only matching game excerpts at -23 LUFS before speech ducking.';observations['items'][0]['status']='selected-native-FHD60-and-synchronized-source-audio';save(P/'research/footage-observations.json',observations)
 plan=read(P/'planning/scene-plan.json');timing=read(W/'edit/timing.json') if (W/'edit/timing.json').exists() else None
@@ -33,5 +34,5 @@ if final and final.get('completeFinalQA'):text=text.replace('시연·도식 준�
 state={'nativeCaptures':17,'motionCanvasDiagrams':16,'dataCards':7,'voiceCompletedParagraphs':len(read(P/'production/local/audio-v1/input-ledger.json')['takes']),'voiceExpectedParagraphs':33,'ASRParagraphs':len(list((W/'voice/asr').glob('R*.json'))),'timingBound':bool(timing),'finalDelivery':final or None,'wikiOwnedByParent':True,'youtubeAuthorized':False}
 save(P/'planning/production-checkpoint.json',state)
 if (W/'voice/narration-receipt.json').exists():
- receipt=read(W/'voice/narration-receipt.json');pre=read(P/'production/voice-preflight.json');pre.update(gpuStarted=True,gpuGenerationCompleted=True,durationSeconds=receipt['durationSeconds'],normalizedParagraphASRComplete=state['ASRParagraphs']==33,pending='Final encoded-media readback and visual review; user playback remains separate.');save(P/'production/voice-preflight.json',pre)
+ receipt=read(W/'voice/narration-receipt.json');pre=read(P/'production/voice-preflight.json');pre.update(gpuStarted=True,gpuGenerationCompleted=True,durationSeconds=receipt['durationSeconds'],normalizedParagraphASRComplete=state['ASRParagraphs']==33,finalEncodedMediaQAComplete=bool(final and final.get('completeFinalQA')),pending='User playback and listening review.' if final and final.get('completeFinalQA') else 'Final encoded-media readback and visual review; user playback remains separate.');save(P/'production/voice-preflight.json',pre)
 print(json.dumps({k:v for k,v in state.items() if k!='finalDelivery'},ensure_ascii=False))

@@ -13,6 +13,6 @@
 
 최종 파일: `D:/YamyamProduction/reference-video-20261210/analysis-v1/delivery`
 
-[영상 검수](http://127.0.0.1:9347/) · [대본](http://127.0.0.1:9347/script.html) · [구성 대응표](http://127.0.0.1:9347/correspondence.html) · [규칙 비교](http://127.0.0.1:9347/rules.html)
+[영상 검수](http://127.0.0.1:9347/) · [대본](http://127.0.0.1:9347/script.html) · [구성 대응표](http://127.0.0.1:9347/correspondence.html) · [규칙 비교](http://127.0.0.1:9347/rules.html) · [얌얌코딩 위키](https://www.yamyamcoding.com/4320b1ff-a61e-81e3-aaa1-cf271a90cca1)
 
 위 항목은 자동 검사와 샘플 프레임 시각 확인이다. 사람의 전체 재생·청취, 사용자 승인, YouTube 업로드는 완료로 표시하지 않았다.
