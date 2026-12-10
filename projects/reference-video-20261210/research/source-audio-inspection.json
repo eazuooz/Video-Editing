@@ -95,5 +95,120 @@
     ]
   },
   "humanListening": false,
-  "noSpeechAssertion": "Inspect recognized text; ASR cannot certify rights or absence of all speech."
+  "noSpeechAssertion": "Inspect recognized text; ASR cannot certify rights or absence of all speech.",
+  "vad": {
+    "model": "silero-vad 6.3 ONNX CPU",
+    "reference": "https://github.com/snakers4/silero-vad",
+    "tests": [
+      {
+        "gainDb": 0.0,
+        "threshold": 0.5,
+        "speechSpans": [
+          {
+            "start": 27.5,
+            "end": 27.8
+          },
+          {
+            "start": 59.6,
+            "end": 60.0
+          }
+        ]
+      },
+      {
+        "gainDb": 0.0,
+        "threshold": 0.35,
+        "speechSpans": [
+          {
+            "start": 27.5,
+            "end": 27.9
+          },
+          {
+            "start": 59.6,
+            "end": 60.0
+          }
+        ]
+      },
+      {
+        "gainDb": 17.616271845615827,
+        "threshold": 0.5,
+        "speechSpans": []
+      },
+      {
+        "gainDb": 17.616271845615827,
+        "threshold": 0.35,
+        "speechSpans": [
+          {
+            "start": 27.5,
+            "end": 27.8
+          }
+        ]
+      }
+    ],
+    "humanListening": false
+  },
+  "largeASR": {
+    "audio_sha256": "6a18bb60419ae413151a0c6937046e98963dce76d9c93f4878216fb0fb8c7f16",
+    "words": [
+      {
+        "text": " I",
+        "timestamp": [
+          0.0,
+          13.04
+        ]
+      },
+      {
+        "text": " don't",
+        "timestamp": [
+          13.04,
+          13.16
+        ]
+      },
+      {
+        "text": " know.",
+        "timestamp": [
+          13.16,
+          27.14
+        ]
+      },
+      {
+        "text": " Thank",
+        "timestamp": [
+          30.0,
+          31.38
+        ]
+      },
+      {
+        "text": " you.",
+        "timestamp": [
+          31.38,
+          57.42
+        ]
+      }
+    ],
+    "text": "I don't know. Thank you.",
+    "model": "openai/whisper-large-v3-turbo",
+    "device": "cuda",
+    "humanListened": false
+  },
+  "inspectionConclusion": "The source is non-silent. None of the three selected excerpts overlaps any speech detected in four independent VAD settings. ASR phrases with implausible word durations are retained as unreliable evidence rather than accepted as commentary. Preserve synchronized source ambience only.",
+  "selectedCuts": [
+    {
+      "cut": "R01-wait",
+      "sourceStart": 0,
+      "sourceEnd": 12.2,
+      "VADOverlaps": []
+    },
+    {
+      "cut": "R27-question",
+      "sourceStart": 13,
+      "sourceEnd": 20.366666666666667,
+      "VADOverlaps": []
+    },
+    {
+      "cut": "R31-prepare",
+      "sourceStart": 30,
+      "sourceEnd": 35.31666666666666,
+      "VADOverlaps": []
+    }
+  ]
 }

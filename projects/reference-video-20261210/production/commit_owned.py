@@ -13,7 +13,7 @@ for directory, folders, files in os.walk(P,followlinks=False):
  folders[:]=[name for name in folders if name not in ['local','__pycache__','node_modules','.git']]
  for filename in files:
   path=Path(directory)/filename
-  if path.relative_to(P).as_posix()=='production/wiki-article.ko.md':continue # Owned by the parent wiki task.
+  # Parent authorized including the four completed wiki/review receipts in this final commit.
   if path.suffix in ['.md','.json','.py','.cs','.shader','.compute','.txt','.tsx','.ts','.cjs','.meta','.html']:paths.append(path.relative_to(R).as_posix())
 head=git('rev-parse','HEAD').decode().strip();before=entries();data={p:(R/p).read_bytes() for p in paths}
 env=os.environ.copy();env['GIT_INDEX_FILE']=str(WORK/('index-'+str(uuid.uuid4())))

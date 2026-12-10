@@ -52,7 +52,8 @@ export default makeScene2D(function*(view){
   const labels=mode==='painter'?['하늘','산','건물','사람']:['사람 0.4','건물 0.8','벽 0.2'];
   const colors=mode==='depth_cell'?[C.a,C.line,C.b]:[C.line,C.a,C.b,C.title];
   labels.forEach((label,i)=>{const x=-630+i*350;box(label,[x,-210],290,95,colors[i]);arrow([x,-160],[x,10],colors[i]);});
-  const state=()=>Math.min(labels.length-1,Math.floor(p()*labels.length));
+  // R17's measured narration names the farther building at 4.50s and updates the closer wall at 7.80s.
+  const state=()=>mode==='depth_cell'?(p()*seconds<4.5?0:p()*seconds<7.8?1:2):Math.min(labels.length-1,Math.floor(p()*labels.length));
   view.add(new Rect({position:[-80,100],width:180,height:180,fill:()=>mode==='depth_cell'?(state()<2?C.a:C.b):colors[state()],stroke:C.text,lineWidth:4}));
   view.add(text('같은 화면 샘플',[-80,240],34));
   if(mode==='depth_cell'){
