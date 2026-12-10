@@ -30,6 +30,9 @@ namespace Yamyam.ShaderJourney
         public Transform[] boneParents, boneChildren;
         public Transform normalPlate;
         public LineRenderer plateNormalLine;
+        public MeshFilter wireSurface;
+        public MeshFilter[] wireSurfaces;
+        public SkinnedMeshRenderer[] wireSources;
         public int gridSize=128;
         public float lambdaSquared=0.22f, damping=0.997f;
         public float latestSelectedWeight;
@@ -37,11 +40,14 @@ namespace Yamyam.ShaderJourney
         public Vector3 latestSelectedPosition;
         PlayableGraph graph;
         AnimationClipPlayable clipPlayable;
-        Mesh baked;
+        Mesh baked,runtimeWire;
         RenderTexture previous,current,next;
         int lastSimulationFrame=-1;
         [SerializeField] List<Transform> vertexMarkers=new List<Transform>();
         [SerializeField] List<int> markerIndices=new List<int>();
+        [SerializeField] List<SkinnedMeshRenderer> markerSources=new List<SkinnedMeshRenderer>();
+        readonly Dictionary<SkinnedMeshRenderer,Mesh> posedMeshes=new Dictionary<SkinnedMeshRenderer,Mesh>();
+        readonly Dictionary<MeshFilter,Mesh> posedWires=new Dictionary<MeshFilter,Mesh>();
 
         void EnsureAnimation()
         {
@@ -80,7 +86,7 @@ namespace Yamyam.ShaderJourney
             waterMaterial.SetTexture("_Height",current);waterMaterial.SetFloat("_Resolution",gridSize);
         }
         public RenderTexture CurrentHeight=>current;
-        public void RegisterVertexMarker(Transform marker,int index){vertexMarkers.Add(marker);markerIndices.Add(index);}
+        public void RegisterVertexMarker(Transform marker,int index,SkinnedMeshRenderer source){vertexMarkers.Add(marker);markerIndices.Add(index);markerSources.Add(source);}
         public void Evaluate(double seconds)
         {
             EnsureAnimation();if(graph.IsValid()){clipPlayable.SetTime(Math.Max(0,seconds)%Math.Max(0.1,sourceClip.length));graph.Evaluate(0);}
@@ -91,16 +97,26 @@ namespace Yamyam.ShaderJourney
                 if(plateNormalLine){plateNormalLine.SetPosition(0,normalPlate.position);plateNormalLine.SetPosition(1,normalPlate.position-normalPlate.forward*.65f);}
             }
             for(int b=0;b<(boneLines?.Length??0);b++)if(boneParents[b]&&boneChildren[b]){boneLines[b].SetPosition(0,boneParents[b].position);boneLines[b].SetPosition(1,boneChildren[b].position);}
+            var posedPositions=new Dictionary<SkinnedMeshRenderer,Vector3[]>();
+            foreach(var source in actor.GetComponentsInChildren<SkinnedMeshRenderer>()){
+                if(!posedMeshes.TryGetValue(source,out var pose)){pose=new Mesh();posedMeshes[source]=pose;}
+                source.BakeMesh(pose);posedPositions[source]=pose.vertices;
+            }
+            for(int w=0;w<(wireSurfaces?.Length??0);w++){
+                var filter=wireSurfaces[w];if(!posedWires.TryGetValue(filter,out var mesh)){mesh=Instantiate(filter.sharedMesh);posedWires[filter]=mesh;filter.sharedMesh=mesh;}
+                mesh.vertices=posedPositions[wireSources[w]];mesh.RecalculateBounds();
+            }
             if(skin&&skin.sharedMesh){
                 if(!baked)baked=new Mesh{name="Selected live baked pose"};skin.BakeMesh(baked);
                 var positions=baked.vertices;var normals=baked.normals;int ix=Mathf.Clamp(selectedVertex,0,Math.Max(0,positions.Length-1));
+                if(wireSurface){if(!runtimeWire){runtimeWire=Instantiate(wireSurface.sharedMesh);wireSurface.sharedMesh=runtimeWire;}runtimeWire.vertices=positions;runtimeWire.RecalculateBounds();}
                 if(positions.Length>0){
                     latestSelectedPosition=skin.transform.TransformPoint(positions[ix]);if(selectionMarker)selectionMarker.position=latestSelectedPosition;
                     var uv=skin.sharedMesh.uv;if(ix<uv.Length)latestSelectedUV=uv[ix];
                     var weights=skin.sharedMesh.boneWeights;if(ix<weights.Length)latestSelectedWeight=weights[ix].weight0;
                     if(normalArrow&&ix<normals.Length){normalArrow.SetPosition(0,latestSelectedPosition);normalArrow.SetPosition(1,latestSelectedPosition+skin.transform.TransformDirection(normals[ix]).normalized*0.3f);}
                 }
-                for(int n=0;n<vertexMarkers.Count;n++)if(markerIndices[n]<positions.Length)vertexMarkers[n].position=skin.transform.TransformPoint(positions[markerIndices[n]]);
+                for(int n=0;n<vertexMarkers.Count;n++){var source=markerSources[n];var points=posedPositions[source];if(markerIndices[n]<points.Length)vertexMarkers[n].position=source.transform.TransformPoint(points[markerIndices[n]]);}
             }
             foreach(var m in surfaceMaterials??Array.Empty<Material>()){
                 if(!m)continue;m.SetFloat("_Cut",mode=="effects"?Mathf.PingPong((float)seconds*0.13f,0.75f):0);
@@ -115,6 +131,6 @@ namespace Yamyam.ShaderJourney
             System.IO.File.WriteAllText(path,JsonUtility.ToJson(report,true));
         }
         [Serializable]class SelectionReport{public string mode,mesh,clip,note,bone0,bone1,bone2,bone3;public int vertex;public Vector2 uv;public Vector3 position;public float primaryWeight;public float[] weights;}
-        void OnDestroy(){if(graph.IsValid())graph.Destroy();foreach(var r in new[]{previous,current,next})if(r){r.Release();DestroyImmediate(r);}if(baked)DestroyImmediate(baked);}
+        void OnDestroy(){if(graph.IsValid())graph.Destroy();foreach(var r in new[]{previous,current,next})if(r){r.Release();DestroyImmediate(r);}if(baked)DestroyImmediate(baked);if(runtimeWire)DestroyImmediate(runtimeWire);foreach(var mesh in posedMeshes.Values)if(mesh)DestroyImmediate(mesh);foreach(var mesh in posedWires.Values)if(mesh)DestroyImmediate(mesh);}
     }
 }

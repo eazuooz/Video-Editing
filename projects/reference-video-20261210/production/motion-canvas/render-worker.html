@@ -1,0 +1,16 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>Shader Journey local renderer</title>
+<body style="margin:0;background:black"><script type="module">
+import {Renderer,Vector2} from '@motion-canvas/core';
+window.renderDiagram=async(job)=>{
+ const {default:project}=await import('./project.ts?project');
+ project.variables={mode:job.mode,seconds:job.seconds,heightFrames:job.heightFrames??[]};
+ const errors=[];project.logger.onLogged.subscribe(x=>{if(x.level==='error')errors.push(x.message)});
+ const renderer=new Renderer(project);document.body.appendChild(renderer.stage.finalBuffer);
+ window.renderJob={frame:0,done:false,result:null,errors};renderer.onFrameChanged.subscribe(frame=>window.renderJob.frame=frame);renderer.onFinished.subscribe(result=>window.renderJob.result=result);
+ await document.fonts.load('48px "Malgun Gothic"');await document.fonts.ready;
+ const settings={...project.meta.getFullRenderingSettings(),name:job.mode,fps:60,range:[0,(Math.round(job.seconds*60)-1.25)/60],size:new Vector2(1920,1080),resolutionScale:1,exporter:{name:'@motion-canvas/ffmpeg',options:{fastStart:true,includeAudio:false}}};
+ if(job.still){await renderer.renderFrame(settings,job.seconds*1.4);window.still=renderer.stage.finalBuffer.toDataURL('image/png');}
+ else await renderer.render(settings);
+ window.renderJob.done=true;
+};
+</script></body></html>

@@ -43,5 +43,26 @@ Shader "Yamyam/ShaderJourney/Surface"
             }
             ENDHLSL
         }
+        Pass
+        {
+            Name "DepthOnly"
+            Tags { "LightMode"="DepthOnly" }
+            ZWrite On ColorMask R Cull Back
+            HLSLPROGRAM
+            #pragma vertex VertDepth
+            #pragma fragment FragDepth
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            struct A { float4 positionOS:POSITION; };
+            struct V { float4 positionCS:SV_POSITION; float3 world:TEXCOORD0; };
+            CBUFFER_START(UnityPerMaterial)
+            float4 _BaseMap_ST,_BaseColor; float _Mode,_Cut,_DepthMax,_ZTest,_ZWrite;
+            CBUFFER_END
+            V VertDepth(A a){V o;o.world=TransformObjectToWorld(a.positionOS.xyz);o.positionCS=TransformWorldToHClip(o.world);return o;}
+            half4 FragDepth(V i):SV_Target{
+                if(_Mode>4.5&&_Mode<5.5){float noise=frac(sin(dot(floor(i.world*15),float3(12.9898,78.233,37.719)))*43758.5453);clip(noise-_Cut);}
+                return 0;
+            }
+            ENDHLSL
+        }
     }
 }

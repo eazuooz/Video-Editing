@@ -41,6 +41,7 @@ flat=np.zeros((5,5));check('flat initial water remains flat',np.count_nonzero(2*
 # Compile only; do not start Unity or dispatch shaders/GPU work.
 editor=Path('C:/Program Files/Unity/Hub/Editor/6000.6.0f1/Editor/Data')
 refs=list((editor/'NetStandard/ref/2.1.0').glob('*.dll'))+list((editor/'Managed/UnityEngine').glob('*.dll'))+[editor/'Managed/UnityEditor.dll']
+refs+=list((WORK/'LocalUnity/Library/ScriptAssemblies').glob('Unity.RenderPipelines.*.dll'))
 unique={}
 for r in refs: unique.setdefault(r.name,r)
 rsp=WORK/'shader-journey-cpu-check.rsp'

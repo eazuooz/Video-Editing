@@ -10,6 +10,7 @@ Shader "Hidden/Yamyam/ShaderJourney/Post"
    float4 _MainTex_TexelSize,_Direction;
    float _Threshold,_Focus,_Mode;
    half4 frag(v2f_img i):SV_Target {
+    if(_Mode>3.5){float d=tex2D(_MainTex,i.uv).r;float depthValue=LinearEyeDepth(d)/55;return half4(depthValue,depthValue,depthValue,1);}
     half3 c=tex2D(_MainTex,i.uv).rgb;
     if(_Mode<0.5){float b=max(c.r,max(c.g,c.b));return half4(c*saturate((b-_Threshold)/max(1e-4,1-_Threshold)),1);}
     if(_Mode<1.5){

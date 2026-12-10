@@ -31,15 +31,19 @@ for key,digest in hashes.items():
 if forced:sys.argv.extend(['--force-scenes',','.join(forced)])
 old_print=builtins.print
 def record(*values,**options):
- old_print(*values,**options);match=re.match(r'^Rendered (.+)-scene \(([^)]*)\):',' '.join(str(v) for v in values))
+ old_print(*values,**options);match=re.match(r'^Rendered (.+)-scene \((.*)\):',' '.join(str(v) for v in values))
  if not match:return
  key=match.group(1);assert sha(P/'script/narration.ko.json')==locked and key in hashes
  ledger['takes'][key]={'textSha256':hashes[key],'audioSha256':sha(RAW/'chunks'/(key+'-scene.wav')),'renderStatus':match.group(2)};save(ledger_path,ledger)
 try:builtins.print=record;worker.main()
 finally:builtins.print=old_print
 assert sha(P/'script/narration.ko.json')==locked
+for key,digest in hashes.items():
+ raw=RAW/'chunks'/(key+'-scene.wav');assert raw.is_file()
+ ledger['takes'][key]={'textSha256':digest,'audioSha256':sha(raw),'renderStatus':ledger['takes'].get(key,{}).get('renderStatus','worker-completed')}
+save(ledger_path,ledger)
 import numpy as np,soundfile as sf
-parts=[];entries=[];levels=[];position=0;rate=None;voice=W/'voice';(voice/'chunks').mkdir(exist_ok=True)
+parts=[];entries=[];levels=[];position=0;rate=None;voice=W/'voice';(voice/'chunks').mkdir(parents=True,exist_ok=True)
 for index,s in enumerate(derived['scenes']):
  raw=worker.CHUNK_DIR/(s['id']+'-scene.wav');a,sr=sf.read(raw,dtype='float32');rate=rate or sr;assert sr==rate and a.ndim==1
  n=round(sr*.05);frames=a[:len(a)//n*n].reshape(-1,n);db=20*np.log10(np.maximum(np.sqrt(np.mean(frames*frames,axis=1)),1e-10));active=db[db>db.max()-25];before=float(np.median(active));gain=max(-12,min(12,-22-before));a*=10**(gain/20)

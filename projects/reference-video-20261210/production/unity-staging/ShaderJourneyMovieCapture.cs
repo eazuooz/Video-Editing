@@ -13,13 +13,22 @@ public static class ShaderJourneyMovieCapture
     const string Work="D:/YamyamProduction/reference-video-20261210/analysis-v1";
     [Serializable] public class Request {public string mode; public float duration=6;}
     [Serializable] public class Queue {public Request[] requests;}
+    public static void FinishSurfaceShots()
+    {
+        ShaderJourneyCapture.ConfigurePipeline();
+        foreach(string mode in new[]{"surface","solid"}){
+            var stage=ShaderJourneyBuilder.Build(mode);AssetDatabase.SaveAssets();
+            stage.Evaluate(1.1);ShaderJourneyCapture.Capture(stage.shotCamera,Work+"/unity-review-v2/"+mode+".png");
+            Capture(stage,new Request{mode=mode,duration=8});
+        }
+        EditorApplication.Exit(0);
+    }
     public static void Run()
     {
         var root=Path.GetFullPath(Application.dataPath).Replace('\\','/');
         if(!root.Equals(Work+"/LocalUnity/Assets",StringComparison.OrdinalIgnoreCase))throw new InvalidOperationException("Isolated project required");
         var q=JsonUtility.FromJson<Queue>(File.ReadAllText(Work+"/motion-requests.json"));
-        var pipeline=AssetDatabase.LoadAssetAtPath<RenderPipelineAsset>("Assets/Settings/PC_RPAsset.asset");
-        GraphicsSettings.defaultRenderPipeline=pipeline;QualitySettings.renderPipeline=pipeline;
+        ShaderJourneyCapture.ConfigurePipeline();
         Directory.CreateDirectory(Work+"/unity-motion");
         foreach(var item in q.requests){
             if(string.IsNullOrEmpty(item.mode)||Array.IndexOf(ShaderJourneyBuilder.Modes,item.mode)<0)throw new InvalidOperationException("Unknown shot");
