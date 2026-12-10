@@ -4,7 +4,8 @@ import json,os,re,subprocess,uuid
 R=Path(__file__).resolve().parents[3];P=R/'projects/gemini-live2d-wave';L=P/'production/local/git';L.mkdir(parents=True,exist_ok=True)
 KEY='geminiLive2dWave20261210';ID='S-GEMINI-LIVE2D'
 ROOTS=['projects/gemini-live2d-wave']
-SHARED=['shared/publishing/video-production-control.json','shared/publishing/video-worklist.json','docs/VIDEO_WORKLIST.md']
+SHARED=['shared/publishing/video-production-control.json','shared/publishing/video-worklist.json','docs/VIDEO_WORKLIST.md','.gitignore','shared/git-essential-images.json']
+THUMB='projects/gemini-live2d-wave/publishing/thumbnail-v1.png'
 def git(*args,data=None,env=None):
  p=subprocess.run(['git',*args],cwd=R,input=data,stdout=subprocess.PIPE,stderr=subprocess.PIPE,env=env)
  if p.returncode:raise RuntimeError((args,p.stderr.decode('utf8','replace')))
@@ -29,6 +30,17 @@ def clean(v):
 scope=read(P/'production/worklist-scope.json');row=read(P/'production/worklist-row.json')
 def patch(path,b):
  s=b.decode('utf8')
+ if path=='.gitignore':
+  line='!/'+THUMB
+  return (s if line in s.splitlines() else s.rstrip('\r\n')+'\n'+line+'\n').encode('utf8')
+ if path=='shared/git-essential-images.json':
+  old=json.loads(s);entry=read(P/'publishing/thumbnail-manifest.json')
+  entries=[x for x in old['entries'] if x['path']!=THUMB]+[entry]
+  result=upsert(s,'entries',entries)
+  check=json.loads(result);check['entries']=[x for x in check['entries'] if x['path']!=THUMB]
+  original=json.loads(s);original['entries']=[x for x in original['entries'] if x['path']!=THUMB]
+  assert check==original
+  return result.encode('utf8')
  if path.endswith('.md'):
   begin='<!-- GEMINI-LIVE2D-20261210-START -->';end='<!-- GEMINI-LIVE2D-20261210-END -->'
   section=f"{begin}\n## 2026-12-10 선택 제작: AI 아바타 공개 시연\n\n| 영상 | 제작 | 검수 | 플랫폼 |\n|---|---|---|---|\n| {ID} · {row['title']} | {row['productionStatus']} | {row['reviewStatus']} | {row['platformStatus']} |\n\n- [대본·장면 구성](../projects/gemini-live2d-wave/production/plan.json) · [검수 기록](../projects/gemini-live2d-wave/production/review-ledger.json) · [진행 상태](../projects/gemini-live2d-wave/production/checkpoint.json)\n{end}"
@@ -48,7 +60,7 @@ def put(path,b,env=None):
  oid=git('hash-object','-w','--stdin',data=b).decode().strip();git('update-index','--add','--cacheinfo',f'100644,{oid},{path}',env=env)
 head=git('rev-parse','HEAD').decode().strip();before=entries()
 own=sorted({p.decode() for p in (git('ls-files','-z','--',*ROOTS)+git('ls-files','--others','--exclude-standard','-z','--',*ROOTS)).split(b'\0') if p and b'/local/' not in p and b'__pycache__' not in p})
-for p in own:assert (R/p).stat().st_size<500000 and (Path(p).suffix not in ['.mp4','.wav','.mp3','.jpg','.png'] or p in ['projects/gemini-live2d-wave/publishing/thumbnail-v1.png','projects/gemini-live2d-wave/publishing/thumbnail-v2.png']),p
+for p in own:assert (R/p).stat().st_size<(2000000 if p==THUMB else 500000) and (Path(p).suffix not in ['.mp4','.wav','.mp3','.jpg','.png'] or p==THUMB),p
 snapshot={p:{'head':git('show','HEAD:'+p),'index':git('show',':'+p),'work':(R/p).read_bytes()} for p in SHARED};prepared={p:{k:patch(p,b) for k,b in x.items()} for p,x in snapshot.items()}
 env=os.environ.copy();env['GIT_INDEX_FILE']=str(L/('index-'+str(uuid.uuid4())));git('read-tree',head,env=env);git('add','--',*own,env=env)
 for p in SHARED:put(p,prepared[p]['head'],env)
