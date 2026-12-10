@@ -1,0 +1,158 @@
+{
+  "items": [
+    {
+      "id": "F01",
+      "segments": [
+        "R03",
+        "R04"
+      ],
+      "claim": "정점 셰이더는 클립 공간 위치 등 속성을 출력한다. 실제 화면 샘플 선택은 후속 단계다.",
+      "sourceIds": [
+        "VS",
+        "PIPELINE"
+      ]
+    },
+    {
+      "id": "F02",
+      "segments": [
+        "R05",
+        "R06"
+      ],
+      "claim": "스키닝은 vertex shader 전용이 아니다. Unity6 GPU/GPUBatched는 compute다.",
+      "sourceIds": [
+        "SKIN",
+        "VS"
+      ]
+    },
+    {
+      "id": "F03",
+      "segments": [
+        "R08"
+      ],
+      "claim": "픽셀 중심 포함 예시는 단일 샘플 기본 조건. 경계에는 top-left 규칙, MSAA는 여러 샘플.",
+      "sourceIds": [
+        "RASTER"
+      ]
+    },
+    {
+      "id": "F04",
+      "segments": [
+        "R10",
+        "R11"
+      ],
+      "claim": "정점 UV를 내부로 보간하며 기본 원근 투영에는 perspective correction을 쓴다.",
+      "sourceIds": [
+        "INTERPOLATION"
+      ]
+    },
+    {
+      "id": "F05",
+      "segments": [
+        "R12"
+      ],
+      "claim": "단순 Lambert 확산광 모형. 실제 material은 반사/여러 광원 등을 추가할 수 있다.",
+      "sourceIds": [
+        "VS",
+        "PS"
+      ]
+    },
+    {
+      "id": "F06",
+      "segments": [
+        "R14",
+        "R17"
+      ],
+      "claim": "깊이를 검사·기록하는 불투명 조건에서 앞뒤 가림을 처리한다. 투명 블렌딩 순서는 별도다.",
+      "sourceIds": [
+        "PIPELINE",
+        "PS"
+      ]
+    },
+    {
+      "id": "F07",
+      "segments": [
+        "R17"
+      ],
+      "claim": "해설용0–1과 실제raw depth 또는 미터를 섞지 않는다. 실제UnityAPI/플랫폼의 reversed-Z 확인을 촬영 로그에 기록.",
+      "sourceIds": [
+        "PIPELINE"
+      ]
+    },
+    {
+      "id": "F08",
+      "segments": [
+        "R18",
+        "R19"
+      ],
+      "claim": "Early-Z는 가능한 조건에서 색 계산을 줄인다. discard/깊이 출력/UAV 등 실제 파이프라인 상태를 검사.",
+      "sourceIds": [
+        "EARLY"
+      ]
+    },
+    {
+      "id": "F09",
+      "segments": [
+        "R20"
+      ],
+      "claim": "GPU 코어와 CPU 코어를 같은 물건처럼 비교하지 않고 병렬 처리 역할만 설명.",
+      "sourceIds": [
+        "COMPUTE"
+      ]
+    },
+    {
+      "id": "F10",
+      "segments": [
+        "R21",
+        "R22",
+        "R23"
+      ],
+      "claim": "한정된2D파동 격자모형과 ping-pong 결과를 사용. 동일 높이표를 시연/법선/메시에서 재사용.",
+      "sourceIds": [
+        "WAVE",
+        "WATER",
+        "COMPUTE"
+      ]
+    },
+    {
+      "id": "F11",
+      "segments": [
+        "R28",
+        "R29"
+      ],
+      "claim": "게임의중간표현에서 GPU/드라이버코드로 이어지는 컴파일과 PSO생성을 구분.",
+      "sourceIds": [
+        "ASD",
+        "PSO"
+      ]
+    },
+    {
+      "id": "F12",
+      "segments": [
+        "R30",
+        "R31"
+      ],
+      "claim": "현재PC도컴파일결과사전배포가존재한다. 항상플레이어PC에서만가능하다고말하지않는다.",
+      "sourceIds": [
+        "ASD2026"
+      ]
+    },
+    {
+      "id": "F13",
+      "segments": [
+        "R30",
+        "R32"
+      ],
+      "claim": "스터터나캐시재구축은실제로그가있을때만실측주장. 로딩문구만으로매번전체컴파일이라고판정하지않는다.",
+      "sourceIds": [
+        "PSO",
+        "CACHE"
+      ]
+    }
+  ],
+  "notMeasured": [
+    "원본 오버드로 수치",
+    "우리 Unity 실제 GPU 호출 수",
+    "우리 빌드 컴파일 프레임 타임",
+    "상용 게임 내부 GPU 구현"
+  ]
+}

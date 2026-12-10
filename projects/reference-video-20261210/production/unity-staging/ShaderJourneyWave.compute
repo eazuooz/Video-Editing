@@ -1,0 +1,27 @@
+#pragma kernel Step
+#pragma kernel Impulse
+// c*dt/dx <= 1/sqrt(2); fixed boundaries, ping-pong buffers. No in-place update.
+Texture2D<float> _Previous;
+Texture2D<float> _Current;
+RWTexture2D<float> _Next;
+int _Size;
+float _LambdaSquared;
+float _Damping;
+int2 _ImpulseAt;
+float _ImpulseAmplitude;
+[numthreads(8,8,1)]
+void Step(uint3 id:SV_DispatchThreadID)
+{
+    int2 p=int2(id.xy);if(any(p>=_Size))return;
+    if(any(p<=0)||any(p>=_Size-1)){_Next[p]=0;return;}
+    float c=_Current[p];
+    float lap=_Current[p+int2(-1,0)]+_Current[p+int2(1,0)]+_Current[p+int2(0,-1)]+_Current[p+int2(0,1)]-4*c;
+    _Next[p]=(2*c-_Previous[p]+_LambdaSquared*lap)*_Damping;
+}
+[numthreads(8,8,1)]
+void Impulse(uint3 id:SV_DispatchThreadID)
+{
+    int2 p=int2(id.xy);if(any(p>=_Size))return;
+    float2 delta=p-_ImpulseAt;
+    _Next[p]=_Current[p]+_ImpulseAmplitude*exp(-dot(delta,delta)/8.0);
+}
