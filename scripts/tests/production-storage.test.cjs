@@ -15,6 +15,8 @@ test('job cache overrides leave the current process and model/source locations u
   assert.equal(job.environment.TEMP, job.paths.temp);
   assert.equal(job.environment.TMP, job.paths.temp);
   assert.equal(job.environment.TMPDIR, job.paths.temp);
+  assert.equal(job.environment.BEE_CACHE_DIRECTORY, job.paths.cache+'\\unity-bee');
+  assert.equal(job.unityGiCache, job.paths.cache+'\\unity-gi');
   assertDDriveOutputs([...Object.values(job.environment), job.unityGiCache]);
   assert.deepEqual({...process.env}, before);
   for (const name of ['USERPROFILE', 'LOCALAPPDATA', 'APPDATA', 'XDG_CACHE_HOME', 'HF_HOME', 'TORCH_HOME']) {

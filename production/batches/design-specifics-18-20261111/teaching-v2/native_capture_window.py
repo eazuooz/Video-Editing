@@ -80,16 +80,26 @@ def main(paths):
             assert not any((Path(j['output'])/'unity.mp4').exists()for j in q['jobs']), 'Partial capture preserved; prepare an explicit retry selection.'
             log=path.parent/'window-editor.log'
             assert not log.exists(), 'Preserve the prior capture log; inspect before retry.'
-            env=os.environ.copy();temp=path.parent/'temp';temp.mkdir(exist_ok=True)
-            env['TEMP']=str(temp);env['TMP']=str(temp)
+            storage=json.loads(subprocess.check_output(['node',str(ROOT/'scripts/production-storage.cjs'),
+                '--job','design-specifics-18-teaching-v2',path.parent.name],text=True,
+                creationflags=subprocess.CREATE_NO_WINDOW))
+            for directory in storage['directories']:Path(directory).mkdir(parents=True,exist_ok=True)
+            subprocess.run(['node',str(ROOT/'scripts/production-storage.cjs'),*storage['directories']],
+                check=True,capture_output=True,creationflags=subprocess.CREATE_NO_WINDOW)
+            env=os.environ.copy();env.update(storage['environment'])
             startup=subprocess.STARTUPINFO();startup.dwFlags|=subprocess.STARTF_USESHOWWINDOW
             startup.wShowWindow=subprocess.SW_HIDE
             command=[str(EDITOR),'-batchmode','-force-d3d11','-projectPath',str(PROJECT),
+                     '-giCustomCacheLocation',storage['unityGiCache'],
                      '-executeMethod','Yamyam.DesignSpecificsV2.Editor.DsCapture.Run',
                      '-dsJob',str(path),'-logFile',str(log)]
             print('Capturing',len(q['jobs']),'native cuts:',path,flush=True)
             child=subprocess.run(command,cwd=ROOT,env=env,startupinfo=startup,creationflags=subprocess.CREATE_NO_WINDOW)
             assert child.returncode==0,(child.returncode,str(log))
+            save(path.parent/'storage-receipt.json',dict(policy=storage['policyId'],
+                environment=storage['environment'],unityGiCache=storage['unityGiCache'],
+                command=command,editorLog=str(log),existingCachesMoved=False,
+                globalEnvironmentChanged=False))
             result=receipts(path,q)
             state['completed'].append(dict(queue=str(path),reused=False,jobs=result));save(STATE,state)
             print('Captured',len(result),'cuts; motion/editorial review remains.',flush=True)

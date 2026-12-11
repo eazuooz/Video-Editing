@@ -45,7 +45,11 @@ public sealed class Ds0106Stage : DsLessonStage {
     readonly List<Vector3> strikePoints=new List<Vector3>();
     readonly List<Image> sessionTimeline=new List<Image>();
     readonly List<Image> jumpStateCells=new List<Image>();
+    readonly List<Image> jumpStickCells=new List<Image>();
+    readonly List<Image> jumpAttackCells=new List<Image>();
     readonly List<Text> jumpInputLabels=new List<Text>();
+    readonly List<GameObject> jumpDirectionGuides=new List<GameObject>();
+    readonly List<Text> jumpDirectionLabels=new List<Text>();
     readonly List<GameObject> followupHitMarkers=new List<GameObject>();
     readonly List<GameObject> bladeTrails=new List<GameObject>();
     readonly List<Vector3[]> bladeLocalPaths=new List<Vector3[]>();
@@ -87,6 +91,13 @@ public sealed class Ds0106Stage : DsLessonStage {
     static Vector3 V(float x,float y=0,float z=0){return new Vector3(x,y,z);}
     static float Ease(float t,float a,float b){return Mathf.SmoothStep(0,1,Mathf.InverseLerp(a,b,t));}
     void Put(GameObject line,params Vector3[] points){var r=line.GetComponent<LineRenderer>();r.positionCount=points.Length;r.SetPositions(points);}
+    void PutArrow(GameObject line,Vector3 start,Vector3 end){
+        var delta=end-start;line.SetActive(delta.magnitude>.025f);if(!line.activeSelf)return;
+        var direction=delta.normalized;var side=Vector3.Cross(direction,Vector3.forward).normalized;
+        float head=Mathf.Min(.23f,delta.magnitude*.42f);
+        Put(line,start,end,end-direction*head+side*head*.55f,end,end-direction*head-side*head*.55f);
+    }
+    void PlaceWorldLabel(Text label,Vector3 position){var point=camera.WorldToViewportPoint(position);label.rectTransform.anchoredPosition=new Vector2((point.x-.5f)*1920,(point.y-.5f)*1080);}
     Text Readout(string s,float x,float y=780,float w=800){var a=Label(s,x,y>=700?810:y,32,White,w,84);values.Add(a);return a;}
     void Footer(string s){status=Label(s,960,885,34,White,1740,55);}
     GameObject Container(string n,Vector3 pos){var o=new GameObject(n);o.transform.SetParent(transform,false);o.transform.position=pos;o.layer=29;return o;}
@@ -561,18 +572,32 @@ public sealed class Ds0106Stage : DsLessonStage {
             props.Add(Box("Ground line "+i,V(x,-.02f,0),V(7,.06f,1),Grey));
             bullets.Add(Sphere("Low hazard "+i,V(x-3,.25f,0),.45f,Red));bullets[i].SetActive(cut==17);
             if(cut==18)Box("Collision ceiling "+i,V(x,3.85f,0),V(6,.2f,1),Grey);
+            if(cut==12){
+                jumpDirectionGuides.Add(Line("Body motion arrow "+i,new[]{V(x),V(x)},Teal,.065f));
+                jumpDirectionGuides.Add(Line("Projectile motion arrow "+i,new[]{V(x),V(x)},Yellow,.065f));
+                jumpDirectionLabels.Add(Label("몸: 뒤로",0,0,28,Teal,230,40));
+                jumpDirectionLabels.Add(Label("발사체: 앞으로 →",i==0?670:1630,267,28,Yellow,270,40));
+            }
             if(cut==14||cut==15){
                 float cx=i==0?480:1440;
+                Label("입력 전: 지상  →  아래 표는 입력 처리 직후 상태",cx,244,23,Grey,830,30);
+                Label("상태",cx-350,307,25,Grey,100,32);
+                Label("스틱",cx-350,345,25,Grey,100,32);
+                Label("공격 버튼",cx-350,383,23,Grey,120,32);
                 for(int j=0;j<4;j++){
                     float px=cx-225+j*150;
-                    jumpStateCells.Add(RectUI(px,295,144,30,Grey));
-                    Label(j+"프레임",px,260,25,Grey,145,32);
-                    Label(j>=2?(i==1?"지상 공격":"공중 공격"):j==0?"지상":i==1?"준비":"공중",px,295,25,White,145,32);
+                    jumpStateCells.Add(RectUI(px,307,144,32,Hex("283334")));
+                    Label(j+"프레임",px,276,25,Grey,145,30);
+                    Label(j>=2?(i==1?"지상 공격":"공중 공격"):i==1?"준비":"공중",px,307,25,White,145,32);
+                    jumpStickCells.Add(RectUI(px,345,144,32,Hex("172323")));
+                    Label(j==0?"↑ 입력":"—",px,345,25,White,145,32);
+                    jumpAttackCells.Add(RectUI(px,383,144,32,Hex("172323")));
+                    Label(j==2?"누름":"—",px,383,25,White,145,32);
                 }
-                jumpInputLabels.Add(Label("↑ 스틱 입력: 0프레임  →  공격 입력: 2프레임",cx,346,27,White,830,40));
+                jumpInputLabels.Add(Label("같은 스틱 입력과 같은 공격 버튼 입력",cx,422,25,White,830,34));
             }
         }
-        Footer("떠오르는 순간 → 가장 높은 지점 → 다시 발이 닿는 순간");
+        Footer(cut==14||cut==15?"같은 입력 → 입력 처리 시점의 상태 → 선택되는 공격":"떠오르는 순간 → 가장 높은 지점 → 다시 발이 닿는 순간");
     }
     void ApplyJump(float t){
         Begin(2,"fixed-step-jump-controller",t);
@@ -594,7 +619,11 @@ public sealed class Ds0106Stage : DsLessonStage {
                 if(attack&&attackAge>=Clip(ActorClipPath("FightM_Punch_A")).length)OnePose(actors[i],"Idle_A",.4f);
                 else OnePose(actors[i],attack?"FightM_Punch_A":eventTime>=0?"Jump_A_Start":"Idle_A",attack?attackAge:Mathf.Max(0,eventTime));
                 int shownFrame=Mathf.FloorToInt(eventTime*60+.001f);
-                for(int j=0;j<4;j++)jumpStateCells[i*4+j].color=j>shownFrame?Grey:j>=2?(i==1?Green:Teal):j==0?Green:i==1?Yellow:Teal;
+                for(int j=0;j<4;j++){
+                    jumpStateCells[i*4+j].color=j>shownFrame?Hex("283334"):j>=2?(i==1?Hex("24503A"):Hex("24635C")):i==1?Hex("685728"):Hex("24635C");
+                    jumpStickCells[i*4+j].color=j==0&&shownFrame>=0?Hex("24635C"):Hex("172323");
+                    jumpAttackCells[i*4+j].color=j==2&&shownFrame>=2?Hex("685728"):Hex("172323");
+                }
                 jumpInputLabels[i].text=attack?"같은 공격 입력 → "+(i==1?"지상 공격 선택":"공중 공격 선택"):eventTime>=0?"↑ 스틱 입력  →  2프레임 뒤 공격 입력":"↑ 스틱 입력: 0프레임  →  공격 입력: 2프레임";
             }else JumpPose(actors[i],cut==4?Mathf.Max(.12f,s.flight):t<1.5f?-1:s.flight,s.y,s.vy,s.grounded,Mathf.Max(0,t-s.landedAt));
             actors[i].transform.position=V(x-1+s.x,s.y);
@@ -602,7 +631,20 @@ public sealed class Ds0106Stage : DsLessonStage {
                 actors[i].transform.rotation=Quaternion.Euler(0,0,0);actors[i].transform.position=V(x+1-s.x,s.y);
                 bullets[i].SetActive(t>=1.85f&&t<3.1f);bullets[i].transform.position=actors[i].transform.position+V(Mathf.Max(0,t-1.85f)*3.2f,1.3f,0);
             }
-            var p=actors[i].transform.position;Put(guides[i*2],p+V(.65f,1.1f,-.2f),p+V(.65f,1.1f+s.vy*.12f,-.2f));
+            var p=actors[i].transform.position;
+            if(cut==12){
+                guides[i*2].SetActive(false);
+                var previous=JumpAt(Mathf.Max(0,t-Dt),i);float bodySpeed=-(s.x-previous.x)/Dt;
+                var bodyStart=p+V(0,.28f,-.55f);var bodyEnd=bodyStart+V(bodySpeed*.65f);
+                PutArrow(jumpDirectionGuides[i*2],bodyStart,bodyEnd);
+                var projectileStart=bullets[i].transform.position+V(0,.45f,-.55f);
+                PutArrow(jumpDirectionGuides[i*2+1],projectileStart,projectileStart+V((bodySpeed+3.2f)*.65f));
+                jumpDirectionGuides[i*2+1].SetActive(bullets[i].activeSelf);
+                jumpDirectionLabels[i*2].gameObject.SetActive(jumpDirectionGuides[i*2].activeSelf);
+                jumpDirectionLabels[i*2+1].gameObject.SetActive(bullets[i].activeSelf);
+                PlaceWorldLabel(jumpDirectionLabels[i*2],(bodyStart+bodyEnd)*.5f+V(0,-.38f));
+            }else if(cut==14||cut==15)guides[i*2].SetActive(false);
+            else PutArrow(guides[i*2],p+V(1.15f,1.1f,-.4f),p+V(1.15f,1.1f+s.vy*.12f,-.4f));
             var trail=new List<Vector3>();for(float a=0;a<=Mathf.Min(t,4);a+=.05f){var q=JumpAt(a,i);trail.Add(V(cut==12?x+1-q.x:x-1+q.x,q.y,-.3f));}if(trail.Count<2)trail.Add(trail[0]);Put(guides[i*2+1],trail.ToArray());
             guides[i*2+1].SetActive(cut!=3&&cut!=4&&cut!=14&&cut!=15);
             hurt[i].transform.position=p+V(0,1);hit[i].transform.position=V(x-3+Mathf.Clamp(t-1.5f,0,.35f)*16.6667f,.6f);if(cut!=12)bullets[i].transform.position=hit[i].transform.position;

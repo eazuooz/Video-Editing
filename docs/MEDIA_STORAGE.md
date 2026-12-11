@@ -35,3 +35,7 @@
 2026-09-29의 미디어 이력 제거는 완료/과거 작업 기록이며 새 자동 이력 재작성 명령이 아니다. 과거 원문은 [보관본](history/video-policy-before-20261013-consolidation/docs/MEDIA_STORAGE.md)에 있다.
 
 2026-10-25 사용자 요청의 로컬 공간 정리: 업로드 완료가 실제 YouTube ID와 업로드 영수증·동일 SHA256으로 확인된 로컬 완성 영상은 명시된 정리 범위에서 삭제할 수 있다. 먼저 필요한 썸네일 프레임과 현재 작업의 입력 의존성을 확인하고, 경로·크기·해시·플랫폼 ID·삭제 결과를 기록한다. 대본·자막·씬·프로젝트·원본 게임 자료·오디오·썸네일 및 미업로드/수정 중인 버전은 보존한다. 이 요청은 YouTube/Drive 영상 삭제나 이후 자동 삭제 정책의 허가가 아니다.
+
+<!-- UNITY-CHILD-CACHE-20261211-START -->
+Unity를 Python 같은 하위 실행기에서 시작할 때도 최종 `Unity.exe` 인자에 `-giCustomCacheLocation <D 경로>`를 전달한다. 부모의 TEMP/TMP·UPM 환경만 바꾸면 GI 캐시는 C에 남을 수 있다. 공유 설정의 `unityGiCache` 값을 사용하고 엔진 로그의 실제 GI 경로를 검사한다. 빌드 공용 캐시는 `BEE_CACHE_DIRECTORY`로 D에 지정한다. [Unity 빌드 캐시 위치](https://docs.unity3d.com/Manual/build-cache-location-reference.html)를 참고한다. 기존 Editor나 기존 C 캐시는 그대로 보존한다.
+<!-- UNITY-CHILD-CACHE-20261211-END -->
