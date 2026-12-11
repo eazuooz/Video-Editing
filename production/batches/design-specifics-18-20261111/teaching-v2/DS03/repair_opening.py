@@ -15,6 +15,8 @@ LEAD = '점프의 움직임을 이어서 살펴보겠습니다.'
 
 
 def prepare():
+    assert load(HERE / 'revision.json')['currentScreenShareEndedConfirmed'] is True
+    assert load(WORK / 'preflight.json')['narrationSha256'] == sha(HERE / 'DS03/narration.json')
     narration = load(HERE / 'DS03/narration.json')
     line = next(s for s in narration['scenes'] if s['id'] == '06')['lines'][0]
     assert line.startswith('지금까지의 계산은')
