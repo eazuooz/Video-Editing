@@ -1,12 +1,26 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {assertDDriveOutputs, projectStoragePaths} = require('../production-storage.cjs');
+const {assertDDriveOutputs, projectStoragePaths, productionJobSettings} = require('../production-storage.cjs');
 
 test('new media, review and temporary outputs all use the D production root', () => {
   const paths = projectStoragePaths('storage-check', 'v1');
   assert.equal(paths.root, 'D:\\YamyamProduction\\storage-check\\v1');
-  assert.equal(Object.keys(paths).length, 7);
+  assert.equal(Object.keys(paths).length, 8);
   for (const value of Object.values(paths)) assert.match(value, /^D:\\YamyamProduction\\/);
+});
+
+test('job cache overrides leave the current process and model/source locations untouched', () => {
+  const before = {...process.env};
+  const job = productionJobSettings('storage-check', 'v2');
+  assert.equal(job.environment.TEMP, job.paths.temp);
+  assert.equal(job.environment.TMP, job.paths.temp);
+  assert.equal(job.environment.TMPDIR, job.paths.temp);
+  assertDDriveOutputs([...Object.values(job.environment), job.unityGiCache]);
+  assert.deepEqual({...process.env}, before);
+  for (const name of ['USERPROFILE', 'LOCALAPPDATA', 'APPDATA', 'XDG_CACHE_HOME', 'HF_HOME', 'TORCH_HOME']) {
+    assert.equal(Object.hasOwn(job.environment, name), false);
+  }
+  assert.notEqual(job.environment.MPLCONFIGDIR, productionJobSettings('storage-check', 'v3').environment.MPLCONFIGDIR);
 });
 test('existing repository output roots on D are retained', () => {
   assert.deepEqual(assertDDriveOutputs(['D:/Github/VideoEditing/output']), ['D:\\Github\\VideoEditing\\output']);

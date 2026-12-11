@@ -35,17 +35,32 @@ function projectStoragePaths(slug, version) {
   }
   const root = path.win32.join(config.mediaRoot, slug, version);
   const result = {root};
-  for (const name of ['work', 'captures', 'audio', 'review', 'output', 'temp']) {
+  for (const name of ['work', 'captures', 'audio', 'review', 'output', 'temp', 'cache']) {
     result[name] = path.win32.join(root, name);
   }
   assertDDriveOutputs(Object.values(result));
   return result;
 }
 
-module.exports = {assertDDriveOutputs, projectStoragePaths};
+// Return explicit overrides only. Never change this process or relocate model/source inputs.
+function productionJobSettings(slug, version) {
+  const paths = projectStoragePaths(slug, version);
+  const environment = {TEMP: paths.temp, TMP: paths.temp, TMPDIR: paths.temp};
+  for (const [name, directory] of Object.entries(config.jobCacheDirectories)) {
+    environment[name] = path.win32.join(paths.cache, directory);
+  }
+  const unityGiCache = path.win32.join(paths.cache, 'unity-gi');
+  const directories = [...new Set([...Object.values(paths), ...Object.values(environment), unityGiCache])];
+  assertDDriveOutputs(directories);
+  return {policyId: config.jobEnvironmentPolicyId, paths, environment, unityGiCache, directories};
+}
+
+module.exports = {assertDDriveOutputs, projectStoragePaths, productionJobSettings};
 if (require.main === module) {
   const args = process.argv.slice(2);
-  const result = args[0] === '--project'
+  const result = args[0] === '--job'
+    ? productionJobSettings(args[1], args[2])
+    : args[0] === '--project'
     ? projectStoragePaths(args[1], args[2])
     : assertDDriveOutputs(args);
   console.log(JSON.stringify(result, null, 2));
