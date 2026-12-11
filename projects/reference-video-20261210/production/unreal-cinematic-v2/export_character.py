@@ -30,7 +30,7 @@ try:
     (W/'character-data.json').write_text(json.dumps({'mesh':mesh.get_path_name(),'lod':0,'positions':positions,'triangles':tris,'triangleUV0':uv,'weights':weights,'bones':bone_rows,'engineVersion':u.SystemLibrary.get_engine_version()}),encoding='utf8')
     docs={n:getattr(u,n).__doc__ for n in ['GeometryScriptBoneInfo','GeometryScriptBoneWeight','GeometryScript_MeshVertexColors','DynamicMeshActor','GeometryScript_Primitives'] if hasattr(u,n)}
     docs['copy']=u.GeometryScript_AssetUtils.copy_mesh_from_skeletal_mesh.__doc__
-    docs['create']=u.GeometryScript_AssetUtils.create_new_static_mesh_asset_from_mesh.__doc__
+    docs['create']=u.GeometryScript_NewAssetUtils.create_new_static_mesh_asset_from_mesh.__doc__
     docs['classes']=[n for n in dir(u) if n.startswith('GeometryScript') and any(s in n for s in ['Color','Deform','Transform','UV'])]
     (W/'character-api.json').write_text(json.dumps(docs,indent=2),encoding='utf8')
     u.log('CHARACTER_DATA_READY '+str(len(positions)))

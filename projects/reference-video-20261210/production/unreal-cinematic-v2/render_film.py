@@ -35,7 +35,15 @@ def main(mode):
         with (WORK/'logs'/(mode+'-render.log')).open('wb')as log:
             process=subprocess.Popen(args,stdout=log,stderr=log,env=env,creationflags=subprocess.CREATE_NO_WINDOW|subprocess.BELOW_NORMAL_PRIORITY_CLASS)
             save(WORK/(mode+'-render-job.json'),{'pid':process.pid,'args':args,'createdAt':time.time()})
-            code=process.wait()
+            deadline=time.monotonic()+600
+            engine_log=WORK/'logs'/(mode+'-render-engine.log')
+            while process.poll() is None:
+                time.sleep(2)
+                tail=engine_log.read_text('utf8',errors='ignore')[-50000:] if engine_log.exists() else ''
+                if ('error X3000' in tail or 'Fatal error:' in tail or time.monotonic()>deadline):
+                    process.terminate();process.wait(timeout=30)
+                    raise RuntimeError('Owned capture failed shader compilation or exceeded ten minutes: '+mode)
+            code=process.returncode
         frames=sorted((WORK/'captures'/mode).glob('*.png'))
         assert code==0 and len(frames)==row['frames'],(code,len(frames),row['frames'])
         dest=WORK/'captures'/(mode+'.mp4')

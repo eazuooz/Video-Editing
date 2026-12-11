@@ -10,7 +10,7 @@ registry=u.AssetRegistryHelpers.get_asset_registry();registry.search_all_assets(
 out['meshes']=[];out['clips']=[]
 for a in registry.get_assets_by_path('/Game/Characters',True):
     if str(a.asset_class_path.asset_name)=='SkeletalMesh':
-        obj=a.get_asset();out['meshes'].append({'path':obj.get_path_name(),'skeleton':obj.skeleton.get_path_name()})
+        obj=a.get_asset();out['meshes'].append({'path':obj.get_path_name(),'skeleton':obj.get_editor_property('skeleton').get_path_name()})
 for root in ['/Game/Characters','/Game/FreeSampleAnimationSet','/Game/FreeAnimationSet','/Game/MC_Sample']:
     for a in registry.get_assets_by_path(root,True):
         if str(a.asset_class_path.asset_name)=='AnimSequence' and any(s in str(a.asset_name).lower() for s in ['idle','wave','walk','drink','stretch','look','reach']):

@@ -42,7 +42,9 @@ def animate_material(seq,actor,component,index,values,frames):
         for f,value in keys:
             if isinstance(section,u.MovieSceneComponentMaterialParameterSection):
                 parameter=u.MaterialParameterInfo();parameter.set_editor_property('name',name)
-                section.add_scalar_parameter_key(parameter,u.FrameNumber(f),value,'','',u.MovieSceneKeyInterpolation.LINEAR)
+                tick=seq.get_tick_resolution();display=seq.get_display_rate()
+                tick_frame=round(f*tick.numerator/tick.denominator*display.denominator/display.numerator)
+                section.add_scalar_parameter_key(parameter,u.FrameNumber(tick_frame),value,'','',u.MovieSceneKeyInterpolation.LINEAR)
             else:section.add_scalar_parameter_key(name,u.FrameNumber(f),value,u.MovieSceneKeyInterpolation.LINEAR)
 
 def override(component,m):
@@ -87,19 +89,36 @@ def setup(g,seq,frames,mode,actor):
                 select=sorted([(abs(sum(v for b,v in row if b==bone)-.65),i) for i,row in enumerate(data['weights']) if sum(v for b,v in row if b==bone)>.15])[0][1]
                 (g['W']/'selected-weight.json').write_text(json.dumps({'vertex':select,'position':data['positions'][select],'bone':bone,'boneName':'lowerarm_twist_01_r','influences':[{'name':data['bones'][b]['name'],'weight':v} for b,v in data['weights'][select] if v>.0001]}),encoding='utf8')
             else:
-                uv=ex(m,u.MaterialExpressionTextureCoordinate);pr(cu(m,'float2 q=frac(U*12);float line=step(q.x,.04)+step(q.y,.04);return lerp(float3(U.x,U.y,.18),float3(.04,.04,.04),saturate(line));',{'U':uv}),'BASE_COLOR')
+                uv=ex(m,u.MaterialExpressionTextureCoordinate);pr(cu(m,'float2 q=frac(U*12);float edgeMask=step(q.x,.04)+step(q.y,.04);return lerp(float3(U.x,U.y,.18),float3(.04,.04,.04),saturate(edgeMask));',{'U':uv}),'BASE_COLOR')
             pr(sc(m,.7),'ROUGHNESS');u.MaterialEditingLibrary.recompile_material(m);u.EditorAssetLibrary.save_loaded_asset(m,False)
             mesh=static_mesh(g,'MC_Reference_'+mode,dm,m)
         a=g['ED'].spawn_actor_from_class(u.StaticMeshActor,actor.get_actor_location(),actor.get_actor_rotation());a.set_actor_label('Real character geometry '+mode);a.static_mesh_component.set_static_mesh(mesh)
         override(a.static_mesh_component,m)
+    elif mode=='mesh':
+        # Real sample topology, simplified for readable triangle edges at 1080p.
+        actor.set_actor_hidden_in_game(True);dm=actual_mesh(g)
+        u.GeometryScript_MeshSimplification.apply_editor_simplify_to_triangle_count(dm,3500)
+        m=mat('M_ReadableMesh',(.06,.48,.39),wire=True)
+        mesh=static_mesh(g,'MC_ReadableTriangleMesh',dm,m)
+        a=g['ED'].spawn_actor_from_class(u.StaticMeshActor,actor.get_actor_location(),actor.get_actor_rotation());a.static_mesh_component.set_static_mesh(mesh)
     elif mode=='skinning':
         m=mat('M_BoneMarkers',(.10,.80,.68),emissive=2)
         m.set_editor_property('blend_mode',u.BlendMode.BLEND_TRANSLUCENT);m.set_editor_property('disable_depth_test',True);pr(sc(m,1.),'OPACITY');u.MaterialEditingLibrary.recompile_material(m);u.EditorAssetLibrary.save_loaded_asset(m,False)
-        for bone in ['pelvis','spine_03','neck_01','head','upperarm_l','lowerarm_l','hand_l','upperarm_r','lowerarm_r','hand_r']:
-            a=shape('Native bone '+bone,(0,0,0),(.05,.05,.05),m,'Sphere')
-            a.attach_to_component(c,bone,u.AttachmentRule.SNAP_TO_TARGET,u.AttachmentRule.SNAP_TO_TARGET,u.AttachmentRule.KEEP_WORLD,False)
+        bones=['pelvis','spine_03','neck_01','head','upperarm_l','lowerarm_l','hand_l','upperarm_r','lowerarm_r','hand_r']
+        clip=u.load_asset(g['REACH']);opts=u.AnimPoseEvaluationOptions();opts.optional_skeletal_mesh=c.skeletal_mesh
+        sampled={name:[] for name in bones};transform=actor.get_actor_transform()
+        for frame in range(frames):
+            pose=u.AnimPoseExtensions.get_anim_pose_at_time(clip,(frame/60.)%clip.sequence_length,opts)
+            for bone in bones:
+                p=u.AnimPoseExtensions.get_bone_pose(pose,bone,u.AnimPoseSpaces.WORLD).translation
+                p=transform.transform_location(p);sampled[bone].append((frame,(p.x,p.y,p.z),u.Rotator()))
+        for bone in bones:
+            a=shape('Native bone '+bone,sampled[bone][0][1],(.055,.055,.055),m,'Sphere')
+            g['key_transform'](seq,a,sampled[bone])
+        (g['W']/'native-bone-samples.json').write_text(json.dumps({'clip':g['REACH'],'fps':60,'worldPositions':{b:[p[1] for p in samples] for b,samples in sampled.items()},'source':'Evaluated native animation, no invented pose'}),encoding='utf8')
     elif mode=='effects':
         m=g['asset']('M_Dissolve','Materials',u.Material,u.MaterialFactoryNew());u.MaterialEditingLibrary.delete_all_material_expressions(m);m.set_editor_property('blend_mode',u.BlendMode.BLEND_MASKED)
+        m.set_editor_property('used_with_skeletal_mesh',True)
         p=ex(m,u.MaterialExpressionWorldPosition);progress=param(g,m,'Progress',0)
         mask=cu(m,'float n=frac(sin(dot(floor(P/5),float3(12.9898,78.233,33.719)))*43758.5453);return n-Q;',{'P':p,'Q':progress},u.CustomMaterialOutputType.CMOT_FLOAT1)
         pr(mask,'OPACITY_MASK');pr(co(m,(.08,.32,.38)),'BASE_COLOR');pr(cu(m,'return float3(1,.28,.035)*step(0,M)*step(M,.09)*4;',{'M':mask}),'EMISSIVE_COLOR')
@@ -111,20 +130,80 @@ def setup(g,seq,frames,mode,actor):
         # Same physical surface point; light moves, surface normal stays fixed.
         pos=(70,0,95);surface=shape('Sample surface',pos,(.12,1.05,1.05),mat('M_NormalPanel',(.4,.45,.48),rough=1))
         tip=(150,0,95);rod('N normal',pos,tip,1.2,mat('M_NormalArrow',(.1,.8,.68),emissive=1))
-        shape('Normal arrow tip',tip,(.08,.08,.15),mat('M_NormalArrowTip',(.1,.8,.68),emissive=1),'Cone',u.Rotator(pitch=90,yaw=0,roll=0))
-        light=g['ED'].spawn_actor_from_class(u.PointLight,u.Vector(260,-5,95));light.light_component.set_editor_property('intensity',8000.);light.light_component.set_editor_property('attenuation_radius',700.)
+        shape('Normal arrow tip',tip,(.08,.08,.15),mat('M_NormalArrowTip',(.1,.8,.68),emissive=1),'Cone',u.Rotator(pitch=-90,yaw=0,roll=0))
+        light=g['ED'].spawn_actor_from_class(u.PointLight,u.Vector(260,-5,95));light.light_component.set_editor_property('intensity',20.);light.light_component.set_editor_property('attenuation_radius',700.)
         points=[]
         for j in range(61):
             angle=-math.pi/2+j/60*math.pi;lp=(70+190*math.cos(angle),190*math.sin(angle),125);points.append((round((frames-1)*j/60),lp,u.Rotator()))
         g['key_transform'](seq,light,points)
         marker=shape('Moving light marker',points[0][1],(.10,.10,.10),mat('M_LightMarker',(1,.58,.15),emissive=5),'Sphere');g['key_transform'](seq,marker,points)
+    elif mode=='water_render':
+        actor.set_actor_hidden_in_game(True)
+        evidence=json.loads((g['W']/'wave-compute.json').read_text('utf8'))
+        tex=g['import_texture'](g['W']/'textures/compute-height-atlas.png')
+        tex.set_editor_property('srgb',False);tex.set_editor_property('compression_settings',u.TextureCompressionSettings.TC_VECTOR_DISPLACEMENTMAP)
+        tex.set_editor_property('mip_gen_settings',u.TextureMipGenSettings.TMGS_NO_MIPMAPS);tex.set_editor_property('filter',u.TextureFilter.TF_NEAREST)
+        u.EditorAssetLibrary.save_loaded_asset(tex,False)
+        m=g['asset']('M_ComputeHeightPlayback','Materials',u.Material,u.MaterialFactoryNew());u.MaterialEditingLibrary.delete_all_material_expressions(m)
+        m.set_editor_property('tangent_space_normal',False)
+        t=ex(m,u.MaterialExpressionTextureObject);t.texture=tex
+        uv=ex(m,u.MaterialExpressionTextureCoordinate);frame=param(g,m,'Frame',0)
+        decode='float f=clamp(floor(F+.5),0,719);float2 tile=float2(fmod(f,32),floor(f/32));float2 pos=(tile*128+clamp(U,0,1)*127+.5)/float2(4096,2944);float2 rg=Texture2DSampleLevel(T,TSampler,pos,0).rg;float h=((rg.r*255*256+rg.g*255)/65535-.5)*'+str(evidence['range'])+';'
+        pr(cu(m,decode+'return float3(0,0,h*12);',{'T':t,'U':uv,'F':frame}),'WORLD_POSITION_OFFSET')
+        normal='float f=clamp(floor(F+.5),0,719);float2 tile=float2(fmod(f,32),floor(f/32));float2 q=clamp(U,0,1)*127;float2 offsets[4]={float2(-1,0),float2(1,0),float2(0,-1),float2(0,1)};float h[4];for(int k=0;k<4;k++){float2 p=(tile*128+clamp(q+offsets[k],0,127)+.5)/float2(4096,2944);float2 rg=Texture2DSampleLevel(T,TSampler,p,0).rg;h[k]=((rg.r*255*256+rg.g*255)/65535-.5)*'+str(evidence['range'])+';}return normalize(float3(-(h[1]-h[0])*12/4.7244,-(h[3]-h[2])*12/4.7244,1));'
+        pr(cu(m,normal,{'T':t,'U':uv,'F':frame}),'NORMAL');pr(co(m,(.04,.18,.15)),'BASE_COLOR');pr(sc(m,.19),'ROUGHNESS');pr(sc(m,.15),'METALLIC')
+        u.MaterialEditingLibrary.recompile_material(m);u.EditorAssetLibrary.save_loaded_asset(m,False)
+        dm=u.DynamicMesh();u.GeometryScript_Primitives.append_rectangle_xy(dm,u.GeometryScriptPrimitiveOptions(),u.Transform(),300,300,127,127)
+        mesh=static_mesh(g,'ComputeWaterGrid',dm,m);a=g['ED'].spawn_actor_from_class(u.StaticMeshActor,u.Vector(0,350,65));a.static_mesh_component.set_static_mesh(mesh)
+        animate_material(seq,a,a.static_mesh_component,0,{'Frame':[(0,0),(frames-1,frames-1)]},frames)
+        rim=mat('M_PoolRim',(.2,.24,.22),rough=.4)
+        shape('Pool base',(0,350,2),(3.4,3.4,.06),rim)
+        for x in (-160,160):shape('Pool side',(x,350,46),(.16,3.4,.60),rim)
+        for y in (190,510):shape('Pool end',(0,y,46),(3.4,.16,.60),rim)
+        light=g['ED'].spawn_actor_from_class(u.RectLight,u.Vector(0,350,450),u.Rotator(pitch=-90,yaw=0,roll=0))
+        light.light_component.set_editor_property('intensity',60.);light.light_component.set_editor_property('source_width',240.);light.light_component.set_editor_property('source_height',120.)
     elif mode=='interior':
+        actor.set_actor_hidden_in_game(True)
+        for scene_actor in g['ED'].get_all_level_actors():
+            if scene_actor.get_actor_label() in ('Depth comparison low wall','Low wall cap'):
+                scene_actor.set_actor_hidden_in_game(True)
         # Ray/box intersection inside one flat plane, implemented in the material.
         m=g['asset']('M_InteriorMapping','Materials',u.Material,u.MaterialFactoryNew());u.MaterialEditingLibrary.delete_all_material_expressions(m)
-        uv=ex(m,u.MaterialExpressionTextureCoordinate);cam=ex(m,u.MaterialExpressionCameraVectorWS)
-        code='float3 ro=float3((U-.5)*2,0);float3 rd=normalize(float3(V.y,-V.z,-max(abs(V.x),.05)));float3 inv=1.0/rd;float3 far=(sign(rd)*float3(1,1,2)-ro)*inv;float t=min(far.x,min(far.y,far.z));float3 h=ro+rd*t;float3 c=abs(h.z)>1.99?float3(.12,.32,.38):(abs(h.y)>.99?float3(.28,.16,.065):float3(.42,.28,.12));float shelf=step(abs(h.y+.35),.025);return c*(.6+.4*frac((h.x+1)*4))+shelf*.25;'
-        n=cu(m,code,{'U':uv,'V':cam});pr(n,'BASE_COLOR');pr(cu(m,'return C*.5;',{'C':n}),'EMISSIVE_COLOR');u.MaterialEditingLibrary.recompile_material(m);u.EditorAssetLibrary.save_loaded_asset(m,False)
+        position=ex(m,u.MaterialExpressionWorldPosition);cam=ex(m,u.MaterialExpressionCameraVectorWS)
+        code='''float3 ro=float3((P.y-40)/130,(150-P.z)/120,0);
+float3 rd=normalize(float3(-V.y/130,V.z/120,-max(abs(V.x),.05)/130));
+float3 inv=sign(rd+1e-7)/max(abs(rd),.0001);
+float3 far=(sign(rd+1e-7)*float3(1,1,2)-ro)*inv;
+float t=min(far.x,min(far.y,far.z));float3 h=ro+rd*t;
+float3 c;
+if(abs(h.z)>1.99){
+  c=float3(.24,.43,.39);
+  if(abs(h.x)<.62 && h.y>-.72 && h.y<.08){
+    c=float3(.10,.065,.035);
+    if(abs(h.x)<.55 && h.y>-.65 && h.y<.01){
+      c=float3(.37,.65,.77);
+      if(h.y>-.34+abs(h.x+.18)*.45)c=float3(.16,.32,.27);
+      if(h.y>-.20+abs(h.x-.25)*.32)c=float3(.09,.20,.18);
+    }
+  }
+  if(abs(h.x)<.78 && h.y>.29 && h.y<.89){
+    float shelf=step(frac((h.y-.29)*5),.10);
+    float book=frac((h.x+.78)*13);
+    c=lerp(float3(.22,.11,.045),lerp(float3(.54,.22,.12),float3(.12,.34,.42),step(.5,book)),step(.10,book));
+    c=lerp(c,float3(.09,.055,.025),shelf);
+  }
+}else if(abs(h.y)>.99){
+  float checker=fmod(floor((h.x+1)*4)+floor((h.z+2)*4),2);
+  c=h.y>0?lerp(float3(.28,.17,.075),float3(.42,.29,.14),checker):float3(.63,.59,.47);
+}else c=float3(.49,.40,.25)*(1-.08*cos(h.z*12));
+if(h.y>.91)c*=.40;
+return c*(.75+.25*saturate((h.z+2)/2));'''
+        m.set_editor_property('shading_model',u.MaterialShadingModel.MSM_UNLIT)
+        n=cu(m,code,{'P':position,'V':cam});pr(n,'EMISSIVE_COLOR');u.MaterialEditingLibrary.recompile_material(m);u.EditorAssetLibrary.save_loaded_asset(m,False)
         shape('Flat interior-mapped window',(0,40,150),(.04,2.6,2.4),m)
+        rim=mat('M_InteriorWindowFrame',(.12,.07,.035),rough=.7)
+        for z in (25,275):shape('Window horizontal frame',(4,40,z),(.12,2.8,.10),rim)
+        for y in (-95,175):shape('Window vertical frame',(4,y,150),(.12,.10,2.6),rim)
 
 def camera_setup(g,camera,mode):
     if mode!='depth':return

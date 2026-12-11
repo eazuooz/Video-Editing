@@ -6,7 +6,7 @@ input hashes are retained so a restart never repeats a successful take.
 import argparse,builtins,copy,hashlib,os,re,sys
 from datetime import datetime,timezone
 from config import ROOT,HERE,REVISION,paths,load,save,sha
-ap=argparse.ArgumentParser();ap.add_argument('episode');ap.add_argument('--dry-run',action='store_true');args=ap.parse_args()
+ap=argparse.ArgumentParser();ap.add_argument('episode');ap.add_argument('--dry-run',action='store_true');ap.add_argument('--retake',nargs='+',default=[],help='Exact paragraph IDs for a documented same-script repair; all other ledger-matched takes remain unchanged.');args=ap.parse_args()
 handoff=HERE/'local/native-capture-handoff.json'
 if not args.dry_run and handoff.exists():
  gate=load(handoff)
@@ -25,6 +25,10 @@ hashes={s['id']:hashlib.sha256(s['lines'][0].encode('utf8')).hexdigest()for s in
 for key,digest in hashes.items():
  p=take_dir/'chunks'/f'{key}-scene.wav';old=ledger['takes'].get(key,{})
  if p.exists()and(old.get('textSha256')!=digest or old.get('audioSha256')!=sha(p)):forced.append(key)
+assert len(args.retake)==len(set(args.retake)) and set(args.retake)<=set(hashes),'Unknown or repeated paragraph retake ID'
+for key in args.retake:
+ if key not in forced:forced.append(key)
+if args.retake:print('Explicit same-script paragraph retakes:',','.join(args.retake),flush=True)
 temp=work/'temp';temp.mkdir(exist_ok=True);os.environ['TMP']=str(temp);os.environ['TEMP']=str(temp);os.environ['OMP_NUM_THREADS']='2';os.environ['MKL_NUM_THREADS']='2'
 sys.path.insert(0,str(ROOT/'qwen3-tts'));import render_narration as worker
 sys.argv=['render_narration.py','--project',manifest['slug'],'--manifest',str(work/'paragraph-manifest.json'),'--batch-size','1','--device','cuda:0']

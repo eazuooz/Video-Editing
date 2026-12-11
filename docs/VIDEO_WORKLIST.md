@@ -793,3 +793,14 @@ A06 원본 그대로 보존.나머지15편만 실제 게임/원리 도식/화면
 
 - [대본·장면 구성](../projects/gemini-live2d-wave/production/plan.json) · [검수 기록](../projects/gemini-live2d-wave/production/review-ledger.json) · [진행 상태](../projects/gemini-live2d-wave/production/checkpoint.json)
 <!-- GEMINI-LIVE2D-20261210-END -->
+
+<!-- SHADER-UNREAL-20261211-START -->
+## 셰이더 언리얼 수정본 · 2026-12-11
+
+| 영상 | 제작 | 검수 | 플랫폼 |
+|---|---|---|---|
+| 게임은 설치했는데, 셰이더는 왜 내 PC에서 또 만들까? | 언리얼 수정본 10분01초 1080p60 · 영상2종·한영 자막 완료 | 화면·기술 검사 완료; 사용자 시청·청취 대기 | 미업로드; 이번 버전 업로드 승인 없음 |
+
+[영상 검수](http://127.0.0.1:9348/) · [검사 기록](../projects/reference-video-20261210/planning/unreal-cinematic-v2-checkpoint.json) · [얌얌코딩 위키](https://www.yamyamcoding.com/4320b1ff-a61e-81e3-aaa1-cf271a90cca1)
+
+<!-- SHADER-UNREAL-20261211-END -->

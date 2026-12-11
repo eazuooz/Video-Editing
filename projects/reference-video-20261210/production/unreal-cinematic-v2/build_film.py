@@ -37,6 +37,7 @@ def custom(m,code,inputs,kind=u.CustomMaterialOutputType.CMOT_FLOAT3):
 def material(name,rgb,metal=0.,rough=.55,emissive=0.,wire=False):
     m=asset(name,'Materials',u.Material,u.MaterialFactoryNew())
     u.MaterialEditingLibrary.delete_all_material_expressions(m)
+    m.set_editor_property('used_with_skeletal_mesh',True)
     c=color(m,rgb);prop(c,'BASE_COLOR');prop(scalar(m,rough),'ROUGHNESS');prop(scalar(m,metal),'METALLIC')
     if emissive:prop(custom(m,'return C*'+str(emissive)+';',{'C':c}),'EMISSIVE_COLOR')
     if wire:m.set_editor_property('wireframe',True);m.set_editor_property('shading_model',u.MaterialShadingModel.MSM_UNLIT);prop(c,'EMISSIVE_COLOR')
@@ -78,10 +79,15 @@ def rod(name,a,b,r,mat):
     actor.set_actor_rotation(u.MathLibrary.make_rot_from_z(delta),False);return actor
 
 def key_transform(seq,actor,points):
+    actor.root_component.set_mobility(u.ComponentMobility.MOVABLE)
     binding=seq.add_possessable(actor);track=binding.add_track(u.MovieScene3DTransformTrack);section=track.add_section();section.set_range(0,seq.get_playback_end())
     channels=section.get_all_channels()
+    scale=actor.get_actor_scale3d();previous_angles=None
     for frame,pos,rot in points:
-        values=[*pos,rot.roll,rot.pitch,rot.yaw,1,1,1]
+        angles=[rot.roll,rot.pitch,rot.yaw]
+        if previous_angles is not None:angles=[p+(a-p+180)%360-180 for a,p in zip(angles,previous_angles)]
+        previous_angles=angles
+        values=[*pos,*angles,scale.x,scale.y,scale.z]
         for channel,value in zip(channels,values):channel.add_key(u.FrameNumber(frame),float(value))
     return binding
 
@@ -130,7 +136,8 @@ def environment():
     shape('Low wall cap',(-145,75,125),(3.85,.5,.12),stone)
     for y in (450,1250,2150):rod('Overhead cable',(-475,y,690),(475,y-100,640),1.0,black)
     sun=ED.spawn_actor_from_class(u.DirectionalLight,u.Vector(0,1000,1600),u.Rotator(pitch=-23,yaw=-115,roll=0));sun.light_component.set_editor_property('intensity',3.0);sun.light_component.set_light_color(u.LinearColor(1,.78,.56,1));sun.light_component.set_editor_property('light_source_angle',3.)
-    sky=ED.spawn_actor_from_class(u.SkyLight,u.Vector(0,0,1000));sky.light_component.set_editor_property('intensity',1.2);sky.light_component.set_editor_property('real_time_capture',True)
+    sky=ED.spawn_actor_from_class(u.SkyLight,u.Vector(0,0,1000));sky.light_component.set_editor_property('intensity',.15)
+    hdr=import_texture(W/'textures/spruit_sunrise_1k.hdr');sky.light_component.set_editor_property('source_type',u.SkyLightSourceType.SLS_SPECIFIED_CUBEMAP);sky.light_component.set_editor_property('cubemap',hdr);sky.light_component.set_editor_property('real_time_capture',False)
     sun.light_component.set_editor_property('atmosphere_sun_light',True)
     fill=ED.spawn_actor_from_class(u.DirectionalLight,u.Vector(0,0,1200),u.Rotator(pitch=-38,yaw=50,roll=0));fill.light_component.set_editor_property('intensity',.45);fill.light_component.set_light_color(u.LinearColor(.52,.68,1,1));fill.light_component.set_editor_property('cast_shadows',False)
     ED.spawn_actor_from_class(u.SkyAtmosphere,u.Vector())
@@ -141,10 +148,14 @@ def stage_lights():
     for pos,rot,intensity,col in [((0,-250,350),(-25,120,0),4,(.78,.9,1)),((0,350,300),(-20,-90,0),3,(1,.72,.45)),((0,-300,100),(-10,150,0),1.8,(.8,.9,1))]:
         a=ED.spawn_actor_from_class(u.DirectionalLight,u.Vector(*pos),u.Rotator(pitch=rot[0],yaw=rot[1],roll=0));a.light_component.set_editor_property('intensity',intensity);a.light_component.set_light_color(u.LinearColor(*col,1))
     floor=material('M_StageFloor',(.028,.042,.047),metal=.3,rough=.38)
-    shape('Technical stage',(0,0,-10),(20,20,.15),floor)
+    shape('Technical stage',(0,0,-7.5),(20,20,.15),floor)
+    grid=material('M_StageGrid',(.055,.085,.10),rough=.7,emissive=.1)
+    for x in range(-800,801,100):
+        shape('Grid X',(x,0,.1),(.008,20,.004),grid)
+        shape('Grid Y',(0,x,.1),(20,.008,.004),grid)
 
 def character(seq,frames,mode):
-    a=ED.spawn_actor_from_class(u.SkeletalMeshActor,u.Vector(0,240 if mode in ('overview','occlusion','depth','order_far','order_near','postprocess','water_render') else 0,0),u.Rotator(pitch=0,yaw=20,roll=0));a.set_actor_label('Native sample character')
+    a=ED.spawn_actor_from_class(u.SkeletalMeshActor,u.Vector(0,240 if mode in ('overview','occlusion','depth','order_far','order_near','postprocess','water_render') else 0,0),u.Rotator(pitch=0,yaw=200,roll=0));a.set_actor_label('Native sample character')
     c=a.skeletal_mesh_component;c.set_skeletal_mesh(u.load_asset(MESH));c.set_editor_property('visibility_based_anim_tick_option',u.VisibilityBasedAnimTickOption.ALWAYS_TICK_POSE_AND_REFRESH_BONES)
     clip=u.load_asset(REACH if mode in ('skinning','weights') else IDLE)
     assert clip.get_editor_property('skeleton')==c.skeletal_mesh.get_editor_property('skeleton')
@@ -174,14 +185,17 @@ def build(mode,frames):
     if mode in ('overview','postprocess'):a.set_actor_location(u.Vector(70,-50,0),False,False)
     tech.setup(globals(),seq,frames,mode,a)
     if exterior:
-        start=(260,-690,225);end=(180,-580,210);target=(0,360,150)
+        start=(240,-850,260);end=(180,-780,245);target=(70,-50,100)
         if mode in ('occlusion','depth','order_far','order_near'):start=end=(50,-520,195);target=(0,240,100)
+        if mode=='interior':start=(330,-180,200);end=(330,210,200);target=(0,40,150)
+        if mode=='water_render':start=(390,-250,380);end=(250,-180,330);target=(0,350,65)
     else:start=(430,-700,150);end=(400,-680,150);target=(0,0,100)
     camera=ED.spawn_actor_from_class(u.CineCameraActor,u.Vector(*start));camera.set_actor_label('Cinematic teaching camera')
     cc=camera.get_cine_camera_component();cc.set_editor_property('current_focal_length',38. if exterior else 55.)
+    if mode=='interior':cc.set_editor_property('current_focal_length',22.)
     cc.set_editor_property('current_aperture',5.6);cc.filmback=u.CameraFilmbackSettings(sensor_width=36.,sensor_height=20.25)
     focus=cc.focus_settings;focus.focus_method=u.CameraFocusMethod.MANUAL;focus.manual_focus_distance=(u.Vector(*target)-u.Vector(*start)).length();cc.focus_settings=focus
-    pp=cc.post_process_settings;pp.override_auto_exposure_method=True;pp.auto_exposure_method=u.AutoExposureMethod.AEM_MANUAL;pp.override_auto_exposure_apply_physical_camera_exposure=True;pp.auto_exposure_apply_physical_camera_exposure=False;pp.override_auto_exposure_bias=True;pp.auto_exposure_bias=-1.2 if exterior else -.35
+    pp=cc.post_process_settings;pp.override_auto_exposure_method=True;pp.auto_exposure_method=u.AutoExposureMethod.AEM_MANUAL;pp.override_auto_exposure_apply_physical_camera_exposure=True;pp.auto_exposure_apply_physical_camera_exposure=False;pp.override_auto_exposure_bias=True;pp.auto_exposure_bias=-.2 if exterior else -.35
     pp.override_bloom_intensity=True;pp.bloom_intensity=.35;pp.override_motion_blur_amount=True;pp.motion_blur_amount=0.;cc.post_process_settings=pp
     tech.camera_setup(globals(),camera,mode)
     points=[(0,start,u.MathLibrary.find_look_at_rotation(u.Vector(*start),u.Vector(*target))),(frames-1,end,u.MathLibrary.find_look_at_rotation(u.Vector(*end),u.Vector(*target)))]

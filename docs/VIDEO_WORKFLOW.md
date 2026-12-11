@@ -1,5 +1,15 @@
 # 통합 영상 제작 규칙 — 한 편씩 제작·로컬 최종 검수·업로드
 
+<!-- D-DRIVE-PRODUCTION-STORAGE-20261205-START -->
+2026-12-05 사용자 최신 저장 지시: 새 제작 미디어·작업 임시 파일·검수본·완성본은 `shared/production-storage.json`의 **D:/YamyamProduction/<project>/<version>**를 기본으로 사용한다. 기존 D 저장소 내 출력도 유지할 수 있다. 미디어를 쓰기 전 `scripts/production-storage.cjs`로 출력 경로를 검사하고 C로 자동 대체하지 않는다. 과거 C 입력·동결 영수증은 보존한다. 기존 공개 후 상시 정리와 별도로, 이번에 명시된 C:/Users/1/Videos 정리는 실제 업로드 완료된 예약/비공개본도 포함하며 확인된 로컬 영상 파일만 삭제한다. 미업로드/진행 중인 편·원본 자료·공용 에셋·메타데이터와 온라인 영상은 유지한다. 상세 저장/삭제 범위는 [미디어 규칙](MEDIA_STORAGE.md), 실제 결과는 [정리 기록](../shared/publishing/c-videos-cleanup-20261205.json)을 따른다.
+2026-12-11 보강: 새 제작의 임시파일과 캐시도 같은 D 루트의 `temp`/`cache`로 지정한다. `scripts/Invoke-ProductionJob.ps1` 또는 동일한 자식 환경을 사용하고 실제 도구가 채택한 경로를 검수 원장에 기록한다. 작업 중인 영상·원본·에셋·모델과 기존 캐시는 그대로 두며 전역 환경/실행 중인 앱은 바꾸지 않는다. 상세 실행법은 위 미디어 규칙을 따른다.
+
+<!-- D-DRIVE-PRODUCTION-STORAGE-20261205-END -->
+
+<!-- SPEECH-FIRST-QUIETER-GAME-MUSIC-20261211-START -->
+2026-12-11 최신 사용자 음량 정정 `speech-first-quieter-game-music-v1`: 해설 중 게임 배경음악을 더 작게 한다. 내레이션 약 -16 LUFS, 음악이 섞인 게임 원음 -28 LUFS, 별도 BGM -32 LUFS를 시작값으로 사용하고 게임/음악만 발화 덕킹한다. 분리 가능한 효과음은 설명에 필요한 만큼 살린다. 과거 게임 -23 LUFS 유지·추가 감쇠 금지 지침보다 이 정정이 우선한다. 최종 렌더의 전체 음성·음악 겹침과 국소 크기, 전환 펌핑을 확인한다. 셰이더 언리얼 수정본과 뒤이어 제작하는 디자인 세부 18편 및 향후 선택 작업에 적용한다. 자세한 수치·검수는 [오디오 규격](NARRATION_AUDIO_STANDARD.md)의 같은 항목을 따른다. 이미 게시된 영상·예약을 자동 변경하지 않는다.
+<!-- SPEECH-FIRST-QUIETER-GAME-MUSIC-20261211-END -->
+
 정책 `preproduction-first-v1` · 2026-10-13 사용자 요청으로 기존 누적 규칙을 통합했다. 이 문서는 현재 운영의 단일 기준이다. 세부 문서는 수치·구현 참조이며 별도 승인 절차를 추가하지 않는다. 과거 원문과 완료 이력은 [이전 규칙 보관 목록](history/video-policy-before-20261013-consolidation/manifest.json)에 바이트 그대로 보존했다. 이력은 필요한 사건을 찾을 때만 읽는다.
 
 ## 1. 작업 범위와 사용자 확인
