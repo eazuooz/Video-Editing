@@ -195,11 +195,11 @@ def mix_prepared_audio(balanced_voice, music, listing, body_frames, destination)
     # intended narration lead-in despite apparently correct stream endpoints.
     graph = ('[0:a]loudnorm=I=-16:TP=-2:LRA=8,aresample=48000,pan=stereo|c0=c0|c1=c0,'
        f'adelay=2000:all=1,asetpts=N/SR/TB,apad,atrim=duration={total},asplit=3[voice][music_side][game_side];'
-       f'[1:a]loudnorm=I=-28:TP=-8:LRA=9,aresample=48000,asetpts=N/SR/TB,atrim=duration={total},'
+       f'[1:a]loudnorm=I=-32:TP=-10:LRA=9,aresample=48000,asetpts=N/SR/TB,atrim=duration={total},'
        f'afade=t=in:d=0.6,afade=t=out:st={total-2}:d=2[music];'
        '[music][music_side]sidechaincompress=threshold=0.045:ratio=3.2:attack=14:release=250[under];'
-       f'[2:a]adelay=2000:all=1,asetpts=N/SR/TB,apad,atrim=duration={total}[games];'
-       '[games][game_side]sidechaincompress=threshold=0.08:ratio=2.2:attack=15:release=280[game_under];'
+       f'[2:a]volume=-5dB,adelay=2000:all=1,asetpts=N/SR/TB,apad,atrim=duration={total}[games];'
+       '[games][game_side]sidechaincompress=threshold=0.045:ratio=3.2:attack=15:release=350[game_under];'
        '[voice][under][game_under]amix=inputs=3:normalize=0,alimiter=limit=0.79:level=false:latency=true[mix]')
     shared.ff('-threads',2,'-filter_threads',2,'-filter_complex_threads',2,
         '-i',balanced_voice,'-threads',2,'-stream_loop',-1,'-i',music,
