@@ -10,6 +10,20 @@
 - `node scripts/media-policy.cjs`와 `node scripts/build-rebuild-manifests.cjs <slug> --check` 등 변경 범위의 필수 검사를 실행한다. 전체 index lock/다른 미완료 프로젝트 실패를 무시해 전체통과라 하지 않는다. 명령·범위·한계를 기록하고 자신의 manifest만 수정한다.
 - 실제 commit/push/remote SHA를 확인해 증거를 남긴다. 미래 자신의 SHA를 예상해 문서에 쓰지 않는다. 같은 완료 전달을 매 턴 다시커밋/푸시하거나 증거의 증거를 무한히 커밋하지 않는다.
 
+## 새 작업의 임시파일·캐시 실행 설정 (2026-12-11)
+
+기본 저장 위치: `D:/YamyamProduction/<project>/<version>/{temp,cache}`. 진행 중인 영상·원본·에셋은 보존한다.
+
+- 경로에 `cache`를 추가한다. 새 작업은 `scripts/Invoke-ProductionJob.ps1 -Project <slug> -Version <version> -Command <실행파일> -ArgumentList <인자배열>`로 시작한다. 또는 `productionJobSettings()`가 반환하는 경로를 D드라이브에 생성·검증하고 `environment`를 **자식 프로세스에만** 전달한다. 현재 자원/소유권 검사와 승인된 실행 인자는 그대로 유지한다. 이 실행기는 자원 검사나 제작 허가를 대신하지 않는다.
+- `TEMP`, `TMP`, `TMPDIR`는 해당 버전의 `temp`, Python 바이트코드·Matplotlib·Numba·CUDA·TorchInductor·pip·npm 및 Unity Package Manager·Unreal DDC/Zen 캐시는 해당 버전의 `cache`를 사용한다. 경로가 실제 D인지 링크 대상까지 검사하며 실패하면 실행하지 않는다. 부모 환경은 실행 후 복구한다. `scripts/render-manim.ps1`, `scripts/render-motion-canvas.ps1`도 이 실행기를 사용한다. 직접 npm/Python/ffmpeg/엔진을 실행하는 별도 제작 어댑터에도 이 환경을 명시적으로 전달해야 한다.
+- Unity를 새로 직접 시작할 때 `-Engine Unity`를 지정하면 세션용 `-giCustomCacheLocation`이 D 경로로 추가된다. 기존 Hub/Editor에 붙는 방식은 새 환경 적용으로 간주하지 않는다. 프로젝트의 `Library/Temp/Logs`는 기존 D 프로젝트 위치를 유지하며, 로그/촬영 경로도 D로 지정한다. 실행 중인 Editor·Zen서버는 종료·재시작·경로 변경하지 않는다. 새 엔진 로그에서 실제 채택한 캐시 경로를 확인하고 기존 서버가 C를 사용 중이면 그 서버를 건드리지 않고 새 작업을 기다린다.
+- 원본·공용 에셋·모델 다운로드 위치를 바꿀 수 있는 `USERPROFILE`, `APPDATA`, `LOCALAPPDATA`, `XDG_CACHE_HOME`, `HF_HOME`, `TORCH_HOME`은 일괄 변경하지 않는다. 승인된 모델은 기존 명시 경로로 읽는다. 다운로드 도구의 임시/캐시 옵션, 편집 앱의 scratch/media cache처럼 위 환경을 따르지 않는 출력은 **새 작업별 설정**으로 D에 지정하고 실제 위치를 확인한다. 환경변수 설정만으로 모든 앱의 캐시 이전이 완료됐다고 기록하지 않는다.
+- 이번 변경은 앞으로 시작할 작업에만 적용한다. 진행 중인 영상·미업로드본·기존 C/D 파일·원본 자료·에셋·기존 캐시는 이동하거나 삭제하지 않는다. 자동 정리, Windows 전역 TEMP 변경, 기존 작업 재렌더를 추가하지 않는다.
+
+지원 옵션 근거: [Unity Package Manager 캐시](https://docs.unity3d.com/6000.0/Documentation/Manual/upm-config-cache.html), [Unity 세션 GI 캐시 인자](https://docs.unity3d.com/6000.0/Documentation/Manual/EditorCommandLineArguments.html), [Unreal DDC/Zen 경로](https://dev.epicgames.com/documentation/ko-kr/unreal-engine/using-zen-storage-server-as-cooked-output-store-for-unreal-engine). 실제 엔진 버전의 적용 로그를 검수 원장에 남긴다.
+
+검증 기록: [D드라이브 저장 확인](../shared/publishing/production-storage-check-20261211.json).
+
 ## 재현과 외부 보관
 
 `projects/<slug>/rebuild.json`은 현재 설정·대본·편집·원본위치/컷·타이밍·믹스·자막해시·렌더 소스의 재현 목록이다. `projects/rebuild-index.json`은 공유 전체 목록이며 동시 작업 중 함부로 재작성하지 않는다. record 수는 최종 컷 수가 아닐 수 있고 supporting 항목은 역사 자료다. 현재 매니페스트가 고른 입력부터 읽는다.

@@ -7,7 +7,8 @@ param(
     [ValidateSet("ql", "qm", "qh", "qk")]
     [string]$Quality = "qh",
     [ValidatePattern('^[a-z0-9]+(?:-[a-z0-9]+)*$')]
-    [string]$Project = ""
+    [string]$Project = "",
+    [string]$Version = "development"
 )
 
 Set-StrictMode -Version Latest
@@ -23,10 +24,11 @@ if (-not [string]::IsNullOrWhiteSpace($Project)) {
     }
 
     $mediaDir = Join-Path $manimRoot "../shared/output/manim/$Project"
-    manim render "-$Quality" --media_dir $mediaDir $sceneFile
+    & "$PSScriptRoot/Invoke-ProductionJob.ps1" -Project $Project -Version $Version -Command manim -ArgumentList @('render', "-$Quality", '--media_dir', $mediaDir, $sceneFile)
     exit $LASTEXITCODE
 }
 
 Get-ChildItem -LiteralPath (Join-Path $manimRoot "scenes") -Filter "*.py" | ForEach-Object {
-    manim render "-$Quality" $_.FullName
+    & "$PSScriptRoot/Invoke-ProductionJob.ps1" -Project 'manim-legacy' -Version $Version -Command manim -ArgumentList @('render', "-$Quality", $_.FullName)
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 }
