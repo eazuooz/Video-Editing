@@ -23,12 +23,32 @@ def confirmed(n,p):
  assert {'captioned.mp4','clean.mp4','ko.srt','en.srt','cover.jpg','title.ko.txt','title.en.txt','description.ko.txt','description.en.txt'}<=v['files'].keys()
  assert all(Path(name).name==name and (base/name).stat().st_size and sha(base/name)==digest for name,digest in v['files'].items())
  return v
+def samples(plan):
+ n=plan['draft']['n'];doc=P/'trials'/f'{n:03}.json'
+ if not doc.is_file():return ''
+ r=read(doc)
+ if r['plan']!=plan['sha256']:return ''
+ base=Q/f'{n:03}'
+ evidence=base/r['proof']
+ assert evidence.resolve().is_relative_to(base.resolve()) and sha(evidence)==r['sha256']
+ capture=read(evidence);folder=Path(capture['capture'])
+ assert capture['inputs']['plan']==r['plan'] and folder.resolve().is_relative_to(W.resolve())
+ links=[]
+ if r.get('movie'):
+  m=base/r['movie']
+  assert m.resolve().is_relative_to(base.resolve()) and sha(m)==r['movieSha']
+  links.append(link(m.as_uri(),'2초 비교 영상 · 무음'))
+ for name,title in r['samples'].items():
+  f=folder/name
+  assert f.resolve().is_relative_to(folder.resolve()) and sha(f)==capture['frames'][name]
+  links.append(link(f.as_uri(),title))
+ return '<details><summary>시험 촬영 표본 · 편집 전</summary><p>'+esc(r['observation'])+'</p><p>'+'　'.join(links)+'</p><p>'+esc(r['remaining'])+'</p></details>'
 def details(plan,env):
  x=plan['draft'];out=[]
  for s,t in zip(x['experiments'],plan['checks']):
   e=s['engine']
   label='편집기·후보 에셋 확인' if t['inputsFound'] else '입력 확인 필요'
-  status='시험 근거 연결됨' if x['status']=='locked' else '시험 촬영 미확인'
+  status='시험 근거 연결됨' if x['status']=='locked' else ('시험 표본 있음 · 확인 중' if (P/'trials'/('{:03}.json'.format(x['n']))).is_file() and samples(plan) else '시험 촬영 미확인')
   out.append('<section><b>'+esc(s['shot']+'　'+s['question'])+'</b><p>'+esc(s['change'])+' → '+esc(s['result'])+'</p><p>'+esc(s['why'])+'</p><small>'+esc('대사 '+', '.join(map(str,s['cues']))+' · '+e+' '+env[e]['version']+' · '+s['project']+' · '+s['assets'])+'</small><p>'+esc(label+' · '+status+' · '+s['needs'])+'</p></section>')
  narration=''.join('<p><small>'+str(l['id']).zfill(2)+' · '+esc(l['shot'])+'</small> '+esc(l['ko'])+'<br><small lang="en">'+esc(l['en'])+'</small></p>' for l in x['lines'])
  maps=''.join('<p>'+esc(k)+'　'+esc(t)+'</p>' for k,items in x['refmap'].items() for t in items)
@@ -50,6 +70,7 @@ def main():
  cards=[];table=io.StringIO();c=csv.writer(table)
  c.writerow(['작업 순서','참고작','채널','참고작 제목','원본','제작 제목 또는 후보','상태','시연 엔진','장면 및 선택 사유','원본 자동 전사','로컬 검수 경로'])
  complete=[];registry={};seen=[]
+ flags=read(P/'reference-flags.json')['flagged'] if (P/'reference-flags.json').exists() else {}
  for n,r in rows.items():
   k=f'{n:03}';p=plans.get(n);x=p['draft'] if p else None
   title=x['title'] if x else r['title']
@@ -77,14 +98,17 @@ def main():
    if p:stage='planned';status='대본 초안 · 시연 설계' if x['status']=='draft' else '대본 확정'
    meta=esc('참고작 자동 전사 '+str(count)+'/'+str(len(r['refs']))) if p else esc(r['demo'])
    if r['previous']:meta+=' · '+link(r['link'],'기존작과 차이 검토')
+  issues=[key for key in r['refs'] if key in flags]
+  if issues:
+   body+='<p><strong>원음 대조 필요</strong> · '+esc(', '.join(issues))+'<br>단어 시각이 겹친 구간이나 잘못 인식된 끝부분은 제외하고 원음을 확인합니다.</p>'
   if p:
-   body+=details(p,env)
+   body+=samples(p)+details(p,env)
    why=' / '.join(s['shot']+' '+s['engine']+' · '+s['why'] for s in x['experiments'])
   sources=[]
   for z in r['refs']:
    seen.append(z);a=source(z);sources.append(link(a['url'],z+' '+a['channel']))
-   c.writerow([k,z,a['channel'],a['title'],a['url'],title,status,eng,why,('확인' if z in done else '대기') if n in scope else '기존',url])
-  registry[k]=dict(n=n,refs=r['refs'],title=title,status=status,engines=eng,planSha=p['sha256'] if p else None,local=url)
+   c.writerow([k,z,a['channel'],a['title'],a['url'],title,status,eng,why,('원음 대조 필요' if z in flags else '자동 전사' if z in done else '대기') if n in scope else '기존',url])
+  registry[k]=dict(n=n,refs=r['refs'],checkOriginalAudio=issues,title=title,status=status,engines=eng,planSha=p['sha256'] if p else None,local=url)
   cards.append(f'<article id="e{k}" data-stage="{stage}" data-engine="{esc(eng)}"><div class="top"><b>{k} · {esc(r["area"])}</b><span>{esc(status)}</span></div><h2>{esc(title)}</h2><div class="line">{esc(eng or ("초안 작성 후 엔진 비교" if n in scope else ""))}</div><p>{meta}</p>{body}<footer>{"　".join(sources)}</footer></article>')
  assert len(seen)==len(set(seen))==225 and len(cards)==208
  put(O/'references.csv','\ufeff'+table.getvalue())

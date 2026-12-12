@@ -25,6 +25,23 @@ class Verify(unittest.TestCase):
    with self.assertRaises(AssertionError):check(n,bad,env)
    if x['status']=='draft':
     with self.assertRaises((AssertionError,FileNotFoundError)):check(n,x,env,True)
+ def test_demo_sources(self):
+  from timing019 import simulate
+  self.assertEqual(simulate(),read(P/'fixtures/019-timing.json'))
+  self.assertEqual(sha(cat),read(P/'queue.json')['catalogSha'])
+  self.assertEqual(len({r for n in scope for r in rows[n]['refs']}),207)
+  env,plans=collect()
+  for n,v in plans.items():
+   x=v['draft']
+   self.assertTrue(all(c['inputsFound'] for c in v['checks']))
+   self.assertTrue(all(l['shot'].startswith('G') or l['id'] in next(s['cues'] for s in x['experiments'] if s['shot']==l['shot']) for l in x['lines']))
+   for sh in x['experiments']:
+    self.assertIn(sh['shot'],' '.join(t for m in x['refmap'].values() for t in m))
+   if n<=19:
+    ev=read(D/'game'/x['clip']/'evidence.json')
+    self.assertEqual(ev['id'],x['clip'])
+    stream=ev['probe']['streams'][0]
+    self.assertEqual((stream['width'],stream['height']),(1920,1080))
  def test_board(self):
   state=read(O/'status.json')
   with (O/'references.csv').open(encoding='utf-8-sig',newline='') as f:rows_csv=list(csv.reader(f))[1:]
