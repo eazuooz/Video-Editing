@@ -1,0 +1,183 @@
+#01|고스트 오브 쓰시마에서|풀의 움직임을 만드는 방법|How to animate grass like Ghost of Tsushima
+a|바람과 발자국|g0 g1 g2
+1|물리 실험 · 몸의 범위|1
+1|몸을 감싼 캡슐|몸을 알약 모양의 캡슐로 감싸고,|Wrap the body in a capsule.
+1|풀 끝의 위치와 속도|풀잎 끝이 어디로 얼마나 빨리 가는지 기록해요.|Track the position and velocity of each tip.
+2|밀렸다가 일어나는 힘|2
+2|많이 휠수록 세게|많이 휠수록 원래 자리로 더 세게 당겨요.|The more it bends, the stronger the restoring force.
+2|기억할 값이 늘어난다|4 5
+b|바람은 넓게, 흔적은 좁게|g3 g4 g5 g6
+3|공유하는 한 장의 지도|6
+3|색으로 저장하는 텍스처|이 지도는 색을 저장하는 그림, 텍스처예요.|This map is a texture, an image that stores colors.
+3|방향과 세기를 색으로|7
+4|뿌리 아래 한 픽셀|8 9
+c|닿은 풀만 움직이려면|g8 g9 g10
+5|평면 지도의 실수|10 11
+6|남은 색에 높이도 기록|그래서 남는 색상 채널에 몸이 뜬 높이도 적어요.|Use a spare color channel for height above ground.
+6|높이가 맞을 때만|12 13
+7|왼쪽 물리 · 오른쪽 지도|양쪽 풀의 움직임은 비슷하죠?|See how similar the two sides look?
+7|줄기마다 저장 vs 한 장 공유|14
+7|참고 실험의 결과|참고 영상의 비교에선 지도 쪽이 메모리도 덜 쓰고,|In the reference test the map used less memory
+7|같은 밀도에서 비교|그래픽 처리 부담도 줄었어요.|and less GPU work under similar conditions.
+#02|셀레스트는 왜 늦게 눌러도|점프가 될까?|Why late jumps still work in Celeste
+a|끝에서 뛰고 싶은데|g0 g1 g2
+1|발은 이미 공중|분명 눌렀는데, 억울하지 않나요?|You pressed jump. Doesn't that feel unfair?
+1|똑같은 입력|1 2 3
+2|마지막 발 디딤을 기억|4 5 6
+2|코요테 타임의 유래|만화 속 코요테가 절벽 밖에서 잠깐 멈추는 장면에서 왔죠.|It's named after a cartoon coyote hanging in midair.
+b|눈에 보이지 않는 입력|g3 g4
+3|착지보다 빠른 입력|7 8 9 10
+3|점프 버퍼링|이렇게 입력을 잠깐 맡아 두는 게 점프 버퍼링이에요.|Holding an early input is called jump buffering.
+c|연속 점프의 비밀|g6 g7 g8
+4|격투 게임의 콤보도|격투 게임에서도 첫 동작이 끝나기 직전에,|In a fighting game, just before one move ends,
+4|다음 동작을 예약|다음 버튼을 눌러 두면 콤보가 이어지죠.|you can queue the next input to continue a combo.
+4|작은 오차만 흡수|11
+#03|하이파이 러시는 어떻게|빛으로 만화를 그렸을까?|How Hi-Fi Rush draws comics with light
+a|만화처럼 보이는 단서|g0 g1 g2 g3
+1|불빛 옆 벽을 확대|1 2 3
+b|종이에 인쇄하듯|g4 g5 g6
+2|붙여 둔 그림의 문제|4 5
+3|매 프레임 다시 그리기|6
+3|가까우면 크고 멀면 작게|전등 바로 옆은 크고, 먼 쪽은 작아지죠.|Big dots by the lamp shrink with distance.
+4|부드러운 빛을 뺀 이유|빛이 매끈하게 번지면 컴퓨터로 그린 티가 나요.|A smooth light gradient looks computer generated.
+4|만화의 질감 선택|그래서 개발팀은 그 느낌을 덜어 냈어요.|The developers toned down that smooth shading.
+c|그림자는 어떻게?|g7 g8 g9
+5|선이 겹치는 해칭|9
+5|점과 선을 함께|선을 겹쳐 명암을 만드는 걸 해칭이라고 해요.|Overlapping strokes for tone is a form of hatching.
+5|코믹 셰이더|개발팀은 이 표현에 코믹 셰이더라는 이름을 붙였죠.|The team calls the effect a comic shader.
+6|효과 끄기|10
+7|같은 벽에 효과 켜기|11
+#04|세키로에서 벽이 시야를|가린다면 어떻게 풀까?|Three ways to see past walls like those in Sekiro
+a|지붕에 가린 인물|g0 g1 g2
+1|위에서 본 카메라|벽을 만나면 줄어드는 카메라 팔을 스프링 암이라고 해요.|A spring arm retracts when it meets a wall.
+1|책장 앞까지 당기면|2 3 4
+b|왜 답답해질까?|g3 g4
+2|첫째 · 거리 두 개 비교|5
+2|화면 한 점의 깊이|화면에 보이는 거리와 인물까지의 거리를 따로 적어요.|Store scene depth and character depth separately.
+2|벽보다 먼 부분만|인물이 더 멀면 그 부분만 벽 위에 다시 그려요.|Draw only the hidden parts over the wall.
+3|둘째 · 시선이 닿는 벽|카메라에서 인물까지 선을 쏴 볼게요.|Cast a ray from the camera to the character.
+3|걸린 책장만 투명하게|8
+3|완전히 숨길 수도 있다|아예 안 보이게 할 수도 있고요.|You can also hide it completely.
+c|길도 보여야 한다면|g5 g7 g8
+4|셋째 · 둥글게 도려내기|9 10
+4|선 근처의 픽셀만 제외|선을 따라 가까운 픽셀만 그리지 않는 거죠.|Skip just the pixels near that line.
+4|경계에 불규칙한 무늬|가장자리에 노이즈를 섞으면 경계도 부드러워요.|Noise breaks up the hard rim.
+4|어떤 시점이 편했나요?|여러분은 어느 게임의 카메라가 제일 편했나요?|Which game camera felt best to you?
+#05|팩맨의 유령은 왜 잡기|직전에 돌아설까?|Why Pac-Man ghosts sometimes turn away
+a|빨간 유령의 방향|g0 g1
+1|쫓다가 흩어지는 이유|거의 잡았는데 색도 그대로인 채 돌아서네요?|Why turn away without changing color?
+1|추격 시간과 흩어질 시간|다른 유령들도 흩어져요. 정해진 시간이 됐거든요.|The others scatter too. A timer just switched modes.
+b|추격할 때의 목적지|g2 g3 g4
+2|미로 밖 두 목표|빨강은 오른쪽 위, 분홍은 왼쪽 위를 향해요.|Red heads to the upper right and pink to the upper left.
+2|벽 너머의 목표|g5 6
+2|옆에 있어도 지나친다|그래서 바로 옆에 먹잇감이 있어도 멀어지는 거죠.|A ghost can move away even at point blank range.
+c|파란색은 별도 상태|g6 g7
+3|일부러 숨 돌릴 시간|제작자 이와타니 도루는 계속 쫓기면 너무 긴장된다고 봤어요.|Designer Toru Iwatani wanted relief from constant pressure.
+3|지금이 기회|그 짧은 틈에 남은 점을 챙기세요.|Use that break to collect a few more dots.
+3|다시 추격|시간이 지나면 다시 쫓아오니까요.|The chase starts again when time is up.
+#06|스타듀 밸리에서 잠들면|농장은 어떻게 저장될까?|How can a save remember a farm like Stardew Valley?
+a|내일도 그대로일까?|g0 g1 g2
+1|바뀐 사실만 저장|2 3
+1|기록으로 세계 복원|다시 켤 때 그 기록을 읽고 밭을 만들면 돼요.|Rebuild the field from that record when loading.
+2|게임보이 · 포켓몬스터 레드|게임보이의 포켓몬스터 레드는 배터리로 기억을 유지했어요.|A battery kept the Game Boy Pokémon Red save alive.
+2|카트리지 SRAM · 32 KB|카트리지에 든 저장용 램은 삼십이 킬로바이트였죠.|The cartridge had 32 KB of save RAM.
+2|이름 위치 파티 도구|이름과 위치, 데리고 다니는 포켓몬과 도구를 다 담아야 해요.|That had to hold your name, location, party and items.
+3|사건 하나에 한 비트|그래서 사건이 일어났으면 일, 아니면 영으로 적어요.|Record an event as one if it happened, zero otherwise.
+3|8개를 한 바이트에|4
+3|예시 · 500개도 63바이트|이러면 사건 오백 개도 육십삼 바이트면 돼요.|Even 500 such flags fit in 63 bytes.
+b|저장은 언제 할까?|g5 g6
+4|게임보이 어드밴스 · 루비|게임보이 어드밴스의 포켓몬스터 루비는,|Pokémon Ruby on Game Boy Advance
+4|플래시 메모리 · 128 KB|백이십팔 킬로바이트의 플래시 메모리를 썼어요.|used 128 KB of flash memory.
+4|두 칸에 번갈아 쓰기|5 6 7 8 9
+5|전원이 꺼진 경우|0 10 11 12
+6|수동 저장의 이유|당시엔 쓰는 시간이 길어서 직접 저장할 때를 고르곤 했죠.|Slow writes made player-triggered saves practical.
+6|동물의 숲 · 저장 알림|옛 동물의 숲은 저장 없이 끝내면 두더지가 잔소리까지 했어요.|In early Animal Crossing, a mole scolded you for quitting unsaved.
+c|정산과 저장은 다르다|g7 g8 g9
+7|수동에서 자동으로|지금은 기기가 빨라져서 게임이 알아서 저장하기도 쉬워졌죠.|Faster hardware makes automatic saves easier today.
+#07|슈퍼 마리오 3D 월드에서|발판을 따라가는 비밀|Why moving platforms carry you in Super Mario 3D World
+a|발판은 멀리 갔는데|g0 g1 g2
+1|배만 움직이면|0 1 2
+1|현실과 다른 캡슐|현실과 달리 몸을 대신하는 캡슐은 저절로 따라가지 않아요.|A code-driven capsule won't ride along by itself.
+2|매 프레임 바닥 검사|3 4 5
+b|바닥이 바뀌는 순간|g4 g5
+3|회전하면 어쩌지?|6 7 8
+3|발의 위치와 몸의 방향|몸이 보는 방향도 그만큼 돌려요.|Turn the body by the same angle.
+c|뛴 뒤에도 붙잡으면|g6 g7
+4|속도 없이 뛰면|그렇다고 혼자 멈추면 배가 먼저 가 버리겠죠?|But if you stop, the boat will leave you behind.
+5|떠날 때의 속도를 유지|9 10
+5|관성을 코드로|현실에선 당연한 관성을 이렇게 코드로 만드는 거죠.|That's how code gives you the inertia you expect.
+#08|엘든 링에서 문이 크면|뭐가 편해질까?|What huge doors like Elden Ring’s do for players
+a|머리 위의 빈자리|g0 g1 g2
+1|현실 크기의 문|1 2
+1|조작의 부담|조금만 비껴도 손잡이를 조심조심 움직여야 해요.|A slight miss forces fine adjustments on the stick.
+2|충돌 캡슐의 너비|5 6 3 4
+b|폭이 주는 여유|g3 g4 g5
+3|뒤따라오는 카메라|7 8 9
+c|풍경이 먼저 보인다|g6 g7 g8
+4|같은 방 · 넓은 시야각|카메라가 넓게 담을수록 같은 물건도 작게 보여요.|A wider field of view makes the same object look smaller.
+4|설계 예시 · 방을 두 배로|그래서 삼인칭 슈팅 게임의 방을 두 배로 넓혀도,|So even doubling a room in a third-person shooter
+4|움직일 공간 확보|생각보다 티가 덜 나면서 움직이기는 편해질 수 있죠.|can feel subtle while leaving space to move.
+5|복도와 계단|복도도 넓히고, 계단은 폭을 늘리고 단 높이는 낮춰요.|Widen corridors and stairs and lower each step.
+6|가구까지 두 배라면?|의자까지 두 배로 키우면 사람이 아이처럼 보이겠죠?|But double the chair and your character looks like a child.
+6|가구는 조금만|그래서 가구는 조금만 키워서 몸과 방의 균형을 맞춰요.|Scale furniture modestly to balance the room and the body.
+#09|언타이틀드 구스 게임에서|거위가 피아노를 지휘한다?|Who conducts the piano in Untitled Goose Game?
+a|정원사와 거위|g0 g1 g2
+1|열쇠를 낚아채면?|정원사의 열쇠를 물고 달아난다고 해 볼게요.|Imagine running off with the gardener's keys.
+1|피아노는 어떻게 따라갈까?|2
+b|피아니스트의 두 연주|g3 g4 g5
+2|같은 가락 · 차분하게|3 4
+3|같은 가락 · 다급하게|5
+4|같은 길이로 자르기|6
+4|들킨 순간에도 기다린다|g6
+5|다음 두 박에서 교체|8
+6|두 박 쉬기|아예 두 박을 쉴 수도 있죠.|It can also rest for two beats.
+7|다시 조용하게|9
+c|가락은 이어진다|g7 g8
+8|첫 예고편은 반대였다|그런데 첫 예고편에선 반대로 음악에 맞춰 영상을 잘랐어요.|For the first trailer, the team cut the video to the music.
+8|관객이 먼저 떠올린 발상|관객들은 피아노가 거위에 맞춘 줄 알았대요.|Viewers thought the piano was reacting to the goose.
+9|출시판에 들어간 아이디어|그 반응을 보고 출시판에선 정말 행동에 맞춰 연주하게 했죠.|The team made that illusion interactive for release.
+9|행동이 바꾸는 연주|10
+#10|GTA에서 바닥이 깜빡이면|두 면이 싸우는 걸까?|Could Z-fighting explain flickering surfaces in GTA?
+a|바닥과 카메라|g0 g1 g2 g3
+1|옆에서 본 두 면|0 1 2
+2|한 픽셀에 한 값|3
+2|일반 깊이 · 가까이 0 멀리 1|보통은 각 점의 깊이를 영에서 일 사이로 적고,|In a conventional buffer each pixel gets a depth from zero to one.
+2|더 작은 값이 앞|더 작은 값이 앞이니까 그 색을 보여 줘요.|Show the color with the smaller value.
+3|멀어지면 부족해지는 눈금|4 5 6 7
+3|지 파이팅|이렇게 두 면이 보이려고 다투는 게 지 파이팅이에요.|That struggle for visibility is called Z-fighting.
+b|먼 바닥을 구별하려면|g4 g5 g6
+4|리버스 Z · 가까이 1 멀리 0|가까운 곳은 일, 먼 곳은 영으로 뒤집는 리버스 지예요.|Reversed Z maps near to one and far to zero.
+4|부동소수점과 함께|그러면 멀리 가도 한 눈금이 담당하는 거리가 천천히 늘죠.|With floating point, the distance per step grows more slowly.
+c|완전히 겹치면?|g8 g9
+5|깊이 편향|11
+5|자리는 그대로 · 값만 변경|이게 깊이 편향이에요.|That's depth bias.
+5|겹친 선을 선명하게|12
+#11|모여봐요 동물의 숲에서|땅이 둥글게 굴러가는 이유|Why the ground rolls in Animal Crossing New Horizons
+a|굴러오는 풍경|g0 g1 g2 g3
+1|같은 마을을 옆에서 보기|1 2
+1|평평한 길은 그대로|원통을 만들지 않고 셰이더로 그릴 위치만 바꿔 볼게요.|Use a shader to change drawing positions without building a cylinder.
+b|앞쪽 거리를 밝기로|g4 g5 g6
+2|깊이 맵|거리를 담은 이런 그림을 깊이 맵이라고 해요.|An image storing depth like this is a depth map.
+3|한 칸 → 한 단위|3 4
+4|두 칸 → 네 단위|5
+5|세 칸 → 아홉 단위|6 7 8
+6|땅만 휘면?|9 10
+c|나무 밑동 확인|g7 g8 g9
+7|휘는 정도를 0으로|이제 휘는 정도를 영으로 줄이면 같은 마을이 쫙 펼쳐져요.|Reduce curvature to zero and the same village flattens out.
+8|배치는 그대로 · 풍경만 곡선|11 12
+#12|마인크래프트처럼 많은|아이템을 빨리 보여 주려면?|How to show a huge item list like Minecraft’s
+a|같은 자리 다른 물건|g0 g1 g2
+1|가방은 커도 화면은 한정|0
+1|예시 · 일곱 칸씩 다섯 줄|한 줄에 일곱 칸씩, 다섯 줄이면 서른다섯 칸만 보이죠.|Seven across and five down gives 35 visible slots.
+1|칸은 보이는 만큼만|2
+2|번호 · 개수 · 위치|3
+2|위치 인덱스|어느 칸에 뒀는지도 순번으로 적어요. 이게 위치 인덱스예요.|Record the slot number too. That's the position index.
+b|번호로 표에서 찾기|g4 g5
+3|한 줄씩 넘길 때|한 줄을 넘길 땐 첫 칸의 순번에 일곱만 더해요.|Add seven to the first index to advance a row.
+3|칸은 고정 · 내용만 교체|칸은 안 움직여도 표에서 새 이름과 그림을 꺼내 오죠.|The fixed slots fetch new names and icons from a table.
+c|첫 줄만 살펴보세요|g6 g7 g8
+4|부드럽게 넘길 때|9 10
+4|여분 한 줄을 준비|5
+5|한 줄 높이만 움직이기|6 7 8
+6|저장할 때 빈칸 제외|저장할 땐 빈칸을 빼고 물건 번호와 개수, 위치만 남겨요.|Skip empty slots and save only item ID, count and position.
+6|빈칸을 다시 만드는 법|다시 열면 그 위치에만 물건을 놓으면 되니까요.|Restore just those positions when you reopen the bag.
