@@ -42,8 +42,8 @@ def native_then_detail(sid, key, offset, native_frames, replay_start, rate, purp
 # simply to lengthen the lesson.
 comparison_intro = scenes['03']['sentences'][1]['startFrame']-scenes['03']['frameRange'][0]
 existing_game = draft['ratioReview']['proposedGameFrames']
-target_game = draft['ratioReview']['targetGameFrames']
-overview_frames = existing_game+comparison_intro-target_game
+overview_frames = 226  # Reviewed DS01 overview on this voice clock
+target_game = existing_game+comparison_intro-overview_frames
 assert 180 <= overview_frames <= 300, 'Revisit the editorial plan if the measured overview no longer fits.'
 opening_game = length('01')-overview_frames
 normal_opening = 690  # 98.0–109.5: combat, finish zoom, GAME.

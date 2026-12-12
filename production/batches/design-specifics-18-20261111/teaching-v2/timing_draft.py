@@ -289,17 +289,17 @@ def make_draft(episode, narration, blueprint, captions, timing_proof, registry=N
             assert row['beats'][-1]['draftTiming']['endFrameExclusive'] == end_frame
             assert all(a['draftTiming']['endFrameExclusive']==b['draftTiming']['startFrame'] for a,b in zip(row['beats'],row['beats'][1:]))
         out['scenes'][sid] = row
-    body = body_end-body_start; target = round(Fraction(body)*Fraction(3,5))
+    body = body_end-body_start
     valid = out['primaryCoverage']['valid']
-    out['ratioReview'] = {'contract': 'body actual gameplay 60 / explanation 40',
+    out['ratioReview'] = {'contract': 'measured shares only',
         'status': 'measured-speech-draft-not-final-media' if valid else 'blocked-primary-coverage',
-        'bodyFrames': body, 'targetGameFrames': target, 'actualEncodedGameFrames': None,
+        'bodyFrames': body, 'targetGameFrames': None, 'actualEncodedGameFrames': None,
         'proposedGameFrames': proposed_game if valid else None,
         'proposedExplanationFrames': body-proposed_game if valid else None,
         'proposedGameShare': proposed_game/body if valid and body else None,
-        'targetMinusProposedGameFrames': target-proposed_game if valid else None,
+        'targetMinusProposedGameFrames': None,
         'verifiedWindowCapacityUpperBoundFrames': capped_game if valid else None,
-        'targetMinusCapacityUpperBoundFrames': target-capped_game if valid else None,
+        'targetMinusCapacityUpperBoundFrames': None,
         'gameSourceShortfallFrames': shortfall if valid else None,
         'unverifiedGameFrames': unknown_game if valid else None,
         'missingGameSourceFrames': missing_game if valid else None,

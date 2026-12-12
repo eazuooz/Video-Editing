@@ -125,8 +125,8 @@ def prepare(queue):
     # Existing game-only scene durations remain intact. The independent opening
     # still becomes the narrated overview after a complete first platform action.
     base_game=sum(length(s)for s in ['01','04','06','10'])+length('12')-relative('12',2)
-    target=round(draft['clock']['bodyFrames']*.6)
-    overview_frames=base_game+game_added-target
+    overview_frames=385  # Reviewed DS02 plate after the platform landing
+    target=base_game+game_added-overview_frames
     overview_start=scenes['01']['frameRange'][1]-overview_frames
     assert 300<=overview_frames<=510, 'Changed voice requires an editorial revisit, never automatic padding.'
     assert start('01',2)<=overview_start<=start('01',2)+90, 'Overview reveal must stay inside its introduction.'

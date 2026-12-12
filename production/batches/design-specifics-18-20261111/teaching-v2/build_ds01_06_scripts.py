@@ -188,7 +188,7 @@ def write_episode(ep,rows):
     old=json.loads((OLD/ep/'narration.json').read_text(encoding='utf-8-sig'))
     narr={'title':old['title'],'stage':'expanded-script-and-screen-plan-ready-render-pending','version':'teaching-v2','scenes':[]}
     if 'captionDisplay' in old:narr['captionDisplay']=old['captionDisplay']
-    plan={'episode':ep,'version':'teaching-v2','gameplayShare':0.6,'durationPolicy':'No fixed runtime. Preserve all teaching steps and narrated observation; no blind speed change or silent padding.','scenes':{}}
+    plan={'episode':ep,'version':'teaching-v2','gameplayShare':None,'durationPolicy':'No fixed runtime. Preserve all teaching steps and narrated observation; no blind speed change or silent padding.','scenes':{}}
     review={'episode':ep,'referenceUsage':'research-reference-only','fullCaptionReadbackReviewed':True,'contactSheetsReviewed':True,'continuousAudioListeningClaimed':False,'sourceMapping':[],'omissions':[{'content':'Presenter biography, production credit, promotional ending and personal authorship framing','reason':'Not required to teach the concepts; no first-person experience appropriation.'}],'outputStatus':'script-and-plan-only-render-and-final-QA-pending'}
     for n,r in enumerate(rows,1):
         sid=f'{n:02d}'

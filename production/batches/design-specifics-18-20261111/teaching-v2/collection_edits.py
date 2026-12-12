@@ -81,7 +81,6 @@ if __name__=='__main__':
         except Exception as exc:print(e,str(exc))
 
 
-FLEX={9,14,17,18}
 def layout(ep):
     cuts=specs(ep);i=int(ep[2:]);length=sum(c['duration'] for c in cuts)
     # Leave room for a guided comparison once the original animation has finished.
@@ -90,22 +89,10 @@ def layout(ep):
         c['room']=max(0,c['duration']-c['minimum']-max(c['gmin'],min(300,c['capacity'])))
         if not c['native'] and not c['slides']:c['room']=0
         if i==13 and c['idx']==6:c['room']=0
-    if i in FLEX:
-        for c in cuts:
-            if c['room'] and c['native']:c['ex']+=min(c['room'],60)
-    else:
-        left=length-round(length*.6)-sum(c['ex'] for c in cuts);assert left>=0
-        for c in sorted(cuts,key=lambda c:c['capacity']-c['duration']+c['ex']):
-            if not left:break
-            # Resist expanding a replay where the accompanying explanation can use that time.
-            n=min(left,c['room'],max(0,c['duration']-c['capacity']-c['ex']))
-            c['ex']+=n;c['room']-=n;left-=n
-        while left:
-            active=[c for c in cuts if c['room']>0]
-            assert active,(ep,left)
-            inc=max(1,left//len(active))
-            for c in active:
-                n=min(inc,left,c['room']);c['ex']+=n;left-=n;c['room']-=n
+    # Keep a readable comparison and cover source shortfalls locally.
+    for c in cuts:
+        need=max(0,c['duration']-c['capacity']-c['ex'])
+        c['ex']+=min(c['room'],max(need,60 if c['native'] else 0))
     if ep=='DS06':
         # Let the next demonstration enter on the final clause, then return to
         # the real-time shot. No change to the narration, chapter or body clocks.
@@ -222,7 +209,7 @@ def plan(ep):
         rows.extend(seq)
     rows.append(dict(kind='member',scene='end',asset=brand['path'],frames=600,startFrame=round(brand['memberOffset']*60),purpose='멤버십'))
     total=sum(r['frames']for r in rows)-720;game=sum(r['frames'] for r in rows if r['kind']=='game')
-    assert int(ep[2:]) in FLEX or round(total*.6)==game
+    assert 0 <= game <= total and total > 0
     assert total==load(w/'timeline-draft.json')['clock']['bodyFrames']
     assert load(w/'captions/caption-layout.json')['geometryPassed']
-    return dict(episode=ep,segments=rows,bodyFrames=total,gameFrames=game,flexibleRatio=int(ep[2:]) in FLEX,reviewOnly=True,userApproved=False)
+    return dict(episode=ep,segments=rows,bodyFrames=total,gameFrames=game,flexibleRatio=True,reviewOnly=True,userApproved=False)

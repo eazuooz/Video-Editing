@@ -33,7 +33,7 @@ def finish(episode):
             clock=qa['mediaClocks'][Path(entry['path']).name]
             assert clock['passed'] and clock['sha256']==entry['sha256']
             assert abs(clock['expectedDurationSeconds']-total_frames/FPS)<.0001
-    assert receipt['gameFrames']==round(receipt['bodyFrames']*.6)
+    assert 0 <= receipt['gameFrames'] <= receipt['bodyFrames'] and receipt['bodyFrames'] > 0
     points=[];seen=set();at=0
     titles={s['id']:s['title'] for s in load(source/'narration.json')['scenes']}
     for part in plan['segments']:

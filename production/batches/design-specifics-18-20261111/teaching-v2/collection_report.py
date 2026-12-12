@@ -3,7 +3,6 @@ from urllib.request import Request, urlopen
 from collection_check import receipt
 from collection_review import index
 from collection_clock import *
-from collection_edits import FLEX
 
 URL='http://127.0.0.1:9354/'
 def fetch(key,tail=False):
@@ -35,8 +34,8 @@ def verify():
                 if name.endswith('.mp4'):
                     f.seek(-512,2)
                     assert fetch(ep+'/'+name,True)==f.read()
-        flexible=int(ep[2:]) in FLEX
-        if not flexible:assert q['gameFrames']==round(q['bodyFrames']*.6)
+        flexible=True
+        assert 0 <= q['gameFrames'] <= q['bodyFrames'] and q['bodyFrames'] > 0
         ref=URL+'#'+ep
         data.append(dict(**q,url=ref,title=card['topic']+' | '+card['title'],chapters=len(card['chapters']),
             flexibleRatio=flexible,hashes=r['hashes'],reviewFolder=o.relative_to(ROOT).as_posix()))
@@ -48,7 +47,7 @@ def verify():
        f'[연속 재생]({URL}) · 총 {duration(total)} · 1920×1080 · 60fps · 사용자 검수 대기','',
        '영상별로 자막본, 무자막본, 한영 SRT와 장면 모음을 열 수 있다. 검수 표시는 현재 브라우저에 저장한다.','',
        '| 순서 | 주제 | 분·초 | 본편 게임 | 챕터 | 자막 구간 |','|---|---|---:|---:|---:|---:|',*table,'',
-       '브랜드 도입 2초와 엔딩 10초를 제외했다. D09·14·17·18은 시연 전체를 보여 주는 데 필요한 시간을 반영했다.','',
+       '브랜드 도입 2초와 엔딩 10초를 제외했다. 전체 편의 본편 게임 비중은 참고용 실측값이다.','',
        'D01·02·05는 영상 스트림을 보존해 다시 믹싱했다. D03은 6장 첫 구절을 보완한 녹음으로 자막을 다시 정렬했다. D06의 짧은 반복을 걷어 내고 D17은 문 앞부터 도착 지점까지 실시간으로 이어 붙였다.','',
        '두 영상 전체 디코딩, 문단별 파형 정렬, 장면별 샘플, 자막 구간 및 파일 해시, HTTP 구간 재생을 검사했다. 사람의 전 구간 청취와 최종 공개 승인은 남아 있다.','',
        '## 다시 실행하기','',

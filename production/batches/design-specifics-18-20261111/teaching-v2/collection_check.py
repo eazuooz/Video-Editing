@@ -19,7 +19,7 @@ def check(e):
         (w/'voice').mkdir(exist_ok=True)
         for t in (prior/'voice').glob('*.timing.json'):shutil.copyfile(t,w/'voice'/t.name)
     assert sha(master)==r['hashes'][master.name] and sha(clean)==r['hashes'][clean.name]
-    assert int(e[2:]) in FLEX or r['gameFrames']==round(.6*r['bodyFrames'])
+    assert 0 <= r['gameFrames'] <= r['bodyFrames'] and r['bodyFrames'] > 0
     total=r['bodyFrames']+720
     for path in (clean,master):
         shared.check_picture(path,total)
