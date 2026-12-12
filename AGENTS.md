@@ -2,6 +2,10 @@
 
 Current policy: 2026-10-19, `preproduction-first-v1` with `local-final-review-before-youtube-v1`. The human user's latest instructions take precedence.
 
+<!-- VIDEO-EFFORT-20261212 -->
+2026-12-12 얌얌코딩 영상 제작은 [작업별 추론 강도](docs/VIDEO_WORKFLOW.md#video-effort)를 따른다. 매 단계에서 별도 질문 없이 계획·검수·문제 해결은 기본 High, 검증된 반복 제작은 Medium, 정해진 값의 단순 입력은 Low, 고난도 신규 기술 구현은 XHigh를 선택한다. 하나만 설정할 수 있으면 High를 사용한다. 실제 전환 기능이 없는 환경에서는 같은 기준으로 작업 깊이를 조절하며 설정 변경으로 기록하지 않는다.
+<!-- /VIDEO-EFFORT-20261212 -->
+
 ## Start here; read only what the current stage needs
 
 - Read `shared/publishing/video-production-control.json` and `docs/VIDEO_WORKFLOW.md`, then the selected project's manifest and latest checkpoint. Check relevant input changes; do not replay historical logs or reread every project/script on every turn.
