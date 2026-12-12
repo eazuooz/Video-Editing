@@ -19,10 +19,10 @@ def metadata(k):
  return dict(id=k,game=ep['game'],headline=ep['top']+' '+ep['bot'],ko=ko,en=en,description=desc,duration=round(ep['frames']/60,3))
 def cover(k):
  ep=read(H/f'timeline-{k}.json');dest=O/k
- i={'01':1,'02':3,'03':0,'04':3}[k];c=ep['cues'][i]
- b=Image.fromarray(panel(k,i,c,c['count']//2,False))
+ i={'01':1,'02':3,'03':3,'04':3}[k];c=ep['cues'][i]
+ b=Image.fromarray(panel(k,i,c,c['count']//2 if k!='04' else 0,False))
  im=Image.new('RGB',(1080,1920),navy)
- y={'01':794,'02':720,'03':846,'04':708}[k];im.paste(b,(48,y))
+ y={'01':794,'02':720,'03':762,'04':708}[k];im.paste(b,(48,y))
  d=ImageDraw.Draw(im)
  for pos,title,col in [(y-175,ep['top'],white),(y-75,ep['bot'],gold)]:txt(d,540,pos,title,80,col,maxw=860)
  im.save(dest/'cover.jpg',quality=97,subsampling=0)
@@ -48,6 +48,8 @@ def page():
  (O/'index.html').write_text((H/'review.html').read_text('utf8').replace('<!--cards-->','\n'.join(cards)),'utf8')
  save(H/'worklist-rows.json',rows)
  ledger=read(H/'review-ledger.json');ledger.update(items=items,review=O.as_uri()+'/index.html',capture=sha(H/'capture.json'),reviewDateKst='2026-12-12',referenceReused=False,source='Original Unity scenes, procedural pixel assets, custom palette and graph panels',reviewScope='Local machine checks and sampled visual/audio review. No human approval. No upload.',fullRealTimePlayback=False)
+ raw=read(Q/'readback-v2/short.asr-review.json')
+ ledger.update(asr=[{key:s[key] for key in ('scene','similarity','differences')} for s in raw['scenes']],referenceMap=sha(H/'reference-map.json'),traceVerification=read(H/'trace-check.json'),audioReview='Heard the narration in segments, the three revised lines, and samples of final captioned masters. Differences include Korean numbers, spacing and particles. No real-time full playback.',visualReview='Sampled both pilots and Unity capture, tested all 130 cue edges, decoded both 60 fps streams for each episode and checked 375px samples and covers.')
  save(O/'review.json',ledger);save(H/'review-ledger.json',ledger)
  save(H/'checkpoint.json',dict(status='local-review',review=ledger['review'],ledgerSha256=sha(H/'review-ledger.json'),voice=sha(H/'voice-proof.json'),clarity=sha(H/'clarity.json'),masters={x['id']:x['files']['captioned.mp4']['sha256'] for x in items},uploaded=False,humanReview=False))
  project=read(P/'project.json');project.update(status='local-review',revision='v1',humanReview=False,youtubeAuthorized=False,episodes=[r['reviewUrl'] for r in rows]);project['paths'].update(review=str(O/'index.html'));save(P/'project.json',project)

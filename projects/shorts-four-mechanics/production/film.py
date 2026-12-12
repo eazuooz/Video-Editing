@@ -149,7 +149,7 @@ def compose(k,i,c,f,pilot=False):
  im=label(k,i).copy();b=panel(k,i,c,f,pilot)
  if i in [0,len(episodes[k]['cues'])-1] and f<130:
   e=min(ease(f/12),ease((min(130,c['count'])-f)/12))
-  x=788;y=807+round((1-e)*20);p=np.asarray(cat('puzzled' if i==0 else 'relief'))
+  x=788;y=799+round((1-e)*20);p=np.asarray(cat('puzzled' if i==0 else 'relief'))
   a=p[:,:,3:]*e/255
   b[y:y+159,x:x+159]=(1-a)*b[y:y+159,x:x+159]+a*p[:,:,:3]
  im[396:1380,48:1032]=b

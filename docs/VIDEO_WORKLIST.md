@@ -813,3 +813,13 @@ A06 원본 그대로 보존.나머지15편만 실제 게임/원리 도식/화면
 | SHORT-GEMINI-LIVE2D | 나노바나나 3로 Spine·Live2D 애니메이션 완전 정복? 그림 한 장이 윙크한다! | 58.23초 · 1080×1920 · 60fps · 한영 자막 · [PC 검수표](file:///D:/YamyamProduction/shorts-gemini-live2d/v1/output/index.html) · [검수 기록](../projects/shorts-gemini-live2d/production/review-ledger.json) | [YouTube 공개 · 2026-12-12](https://www.youtube.com/shorts/mshJaNpUacw) · 사용자 게시 승인 · 시청자 화면 재생 미확인 |
 
 [본편](https://youtu.be/UjPZG_Pj8pY)과 [기존 학습 글](https://www.yamyamcoding.com/4320b1ff-a61e-812a-a7c5-ee8b4e07b79b)을 함께 사용한다. 본편의 게시 이력과 쇼츠의 검수는 별개다.
+
+
+## 게임 속 숨은 규칙 · 쇼츠 4편
+
+| 순번 | 제목 | 제작 | 검수와 게시 |
+|---|---|---|---|
+| SHORT-MECHANICS-01 | 슬라임 3마리를 그림 한 장으로 만드는 비밀 | 39.72초 · 자체 Unity 시연 · 한영 자막 · v1 | [PC 검수](file:///D:/YamyamProduction/shorts-four-mechanics/v1/output/index.html#v01) · 미업로드 |
+| SHORT-MECHANICS-02 | 똑같이 뛰었는데 오른쪽이 더 높아 보이는 이유 | 43.98초 · 자체 Unity 시연 · 한영 자막 · v1 | [PC 검수](file:///D:/YamyamProduction/shorts-four-mechanics/v1/output/index.html#v02) · 미업로드 |
+| SHORT-MECHANICS-03 | 3D 숲을 옆에서 봤더니 버섯이 종이 한 장? | 47.82초 · 자체 Unity 시연 · 한영 자막 · v1 | [PC 검수](file:///D:/YamyamProduction/shorts-four-mechanics/v1/output/index.html#v03) · 미업로드 |
+| SHORT-MECHANICS-04 | 귀에 닿았는데 왜 안 맞았지? 게임이 봐주는 순간 | 53.77초 · 자체 Unity 시연 · 한영 자막 · v1 | [PC 검수](file:///D:/YamyamProduction/shorts-four-mechanics/v1/output/index.html#v04) · 미업로드 |
