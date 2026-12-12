@@ -4,6 +4,7 @@ Current policy: 2026-10-19, `preproduction-first-v1` with `local-final-review-be
 
 ## Start here; read only what the current stage needs
 
+- 시연이 있는 쇼츠·강의·롱폼은 대본 초안에서 장면별로 Unity와 Unreal을 비교한다. 내레이션 확정 전에 선택 엔진과 이유, 촬영할 전후 차이와 준비 상태를 콘티·작업표에 남긴다. [대본 단계의 시연 엔진 선택](docs/VIDEO_WORKFLOW.md#대본-단계의-시연-엔진-선택) `script-demo-engine-choice-v1`
 - 참고작 지정 쇼츠는 `shorts-reference-upgrade-v1`을 적용한다. 원본의 질문·컷·구도·소리·공개 순서를 시간별로 분석하고, 효과적인 제작기법을 최대한 살려 우리 대본·실제 게임 사례·원리 시연으로 설명을 보강한다. 검수표에 원본과 결과의 대응 시각, 달라진 점과 추가한 증거를 남긴다. [제작 순서](docs/VIDEO_WORKFLOW.md#쇼츠-참고-영상의-설명-순서와-게임-교체)
 - Read `shared/publishing/video-production-control.json` and `docs/VIDEO_WORKFLOW.md`, then the selected project's manifest and latest checkpoint. Check relevant input changes; do not replay historical logs or reread every project/script on every turn.
 - Select reasoning effort at each video production stage without asking. Follow the task table in [VIDEO_WORKFLOW.md](docs/VIDEO_WORKFLOW.md#작업별-에포트-자동-선택) and the user's explicit override. Where effort is fixed, adapt analysis depth and keep all required quality checks.

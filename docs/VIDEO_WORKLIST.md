@@ -1,3 +1,12 @@
+<!-- DEV-CATALOG-BEGIN -->
+## 게임 개발 쇼츠 013–204 · 2026-12-13
+
+[제작 순서와 장면별 엔진 선택](file:///D:/YamyamProduction/shorts-dev-catalog/v1/output/work.html) · [PC 검수표](file:///D:/YamyamProduction/shorts-dev-catalog/v1/output/review.html) · [원본 대응표](file:///D:/YamyamProduction/shorts-dev-catalog/v1/output/references.csv) · [재개 기록](../projects/shorts-dev-catalog/README.md)
+
+게임 개발 참고작 225개를 주제 208개로 정리했다. 기존 검수본 12편과 기존 예약 4편을 유지하며 나머지 192편을 제작한다. 186–204는 기존작과 사례를 비교한다. 대본 초안에서 Unity와 Unreal을 비교하고 선택 이유와 촬영 시험 상태를 표에 기록한다. 자동 전사와 대본은 검수본에 포함하지 않는다. 신규 영상은 PC 검수까지 진행한다.
+
+<!-- DEV-CATALOG-END -->
+
 <!-- ARCHITECTURAL-111-20261106-START -->
 ## 레벨 디자인 111편 제작 현황
 

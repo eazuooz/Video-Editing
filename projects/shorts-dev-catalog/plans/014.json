@@ -1,0 +1,217 @@
+{
+  "n": 14,
+  "title": "셀레스트의 작은 불빛을 픽셀로 만드는 방법",
+  "game": "셀레스트",
+  "clip": "RL2hZXRsZ0I",
+  "refmap": {
+    "A02": [
+      "0–12 계산량과 병렬 처리 → G1/D1",
+      "12–25 한 픽셀의 계산과 입력·출력 구분 → D1",
+      "25–35 색 바꾸기 → D2",
+      "35–45 반사 왜곡은 자체 실험에서만 재현 → G2/D2",
+      "45–58.97 안개, 거리 감쇠와 마무리 → D3/G3"
+    ]
+  },
+  "lines": [
+    {
+      "id": 1,
+      "shot": "G1",
+      "ko": "셀레스트의 어두운 방에서 파란 불빛이 벽까지 번져 보이죠. 이걸 한 칸씩 다 그렸을까요?",
+      "en": "In Celeste, blue light spills across a dark room. Did someone paint every pixel?"
+    },
+    {
+      "id": 2,
+      "shot": "D1",
+      "ko": "우리 실험실에서도 등불 하나로 색과 물결을 만들어 볼게요.",
+      "en": "In our lab, one lamp will give us both color and ripples."
+    },
+    {
+      "id": 3,
+      "shot": "D1",
+      "ko": "먼저 카메라가 찍은 그림을 바둑판처럼 확대해 볼게요.",
+      "en": "Magnify the camera image into a grid."
+    },
+    {
+      "id": 4,
+      "shot": "D1",
+      "ko": "작은 칸 하나가 픽셀이에요.",
+      "en": "Each tiny square is a pixel."
+    },
+    {
+      "id": 5,
+      "shot": "D1",
+      "ko": "가로 천구백이십, 세로 천팔십이면 한 장에 이백만 칸이 넘어요.",
+      "en": "At 1920 by 1080, one picture holds over two million pixels."
+    },
+    {
+      "id": 6,
+      "shot": "D1",
+      "ko": "이걸 한 칸씩 차례로 칠하면 오래 걸리겠죠?",
+      "en": "Coloring them one by one would take a while."
+    },
+    {
+      "id": 7,
+      "shot": "D1",
+      "ko": "그래서 한 칸의 색을 정하는 계산법을 적어 줘요.",
+      "en": "Instead, write a rule for the color of one pixel."
+    },
+    {
+      "id": 8,
+      "shot": "D1",
+      "ko": "이게 픽셀 셰이더예요. 그래픽 카드는 수많은 칸에 이 계산을 나눠서 돌려요.",
+      "en": "That is a pixel shader. The GPU runs it across many pixels in parallel."
+    },
+    {
+      "id": 9,
+      "shot": "D1",
+      "ko": "여기선 옆 칸이 지금 쓰는 답을 기다리지 않아요.",
+      "en": "Our example never waits for a neighbor to finish."
+    },
+    {
+      "id": 10,
+      "shot": "D1",
+      "ko": "다 같이 이미 그려 둔 그림을 읽고 새 그림에 각자 답을 쓰죠.",
+      "en": "Everyone reads the previous image and writes to a fresh one."
+    },
+    {
+      "id": 11,
+      "shot": "D2",
+      "ko": "같은 자리에서 색을 읽고 파란 기운만 더해 볼까요?",
+      "en": "Read the same spot and add a blue tint."
+    },
+    {
+      "id": 12,
+      "shot": "D2",
+      "ko": "방은 그대로인데 화면이 차가워졌네요.",
+      "en": "Same room, cooler colors."
+    },
+    {
+      "id": 13,
+      "shot": "G2",
+      "ko": "게임에서도 파란 불빛과 노란 불빛을 비교해 보세요. 그럼, 빛이 물에 비쳐 흔들리는 효과까지 내려면요?",
+      "en": "Compare the blue and yellow lights in the game. What if we also want a rippling reflection?"
+    },
+    {
+      "id": 14,
+      "shot": "D2",
+      "ko": "이번엔 원래 자리보다 두 칸 오른쪽에서 색을 가져올게요.",
+      "en": "Now sample two squares to the right."
+    },
+    {
+      "id": 15,
+      "shot": "D2",
+      "ko": "오른쪽에 있던 불빛이 왼쪽 칸에 그려졌어요.",
+      "en": "The light on the right now appears farther left."
+    },
+    {
+      "id": 16,
+      "shot": "D2",
+      "ko": "이 거리를 줄마다 다르게 하고 시간에 따라 바꿔 보세요.",
+      "en": "Vary that offset by row and over time."
+    },
+    {
+      "id": 17,
+      "shot": "D2",
+      "ko": "탁자는 가만있는데 물에 비친 선만 출렁이죠.",
+      "en": "The table stays put while the reflected lines ripple."
+    },
+    {
+      "id": 18,
+      "shot": "D3",
+      "ko": "여기다 흐르는 흰 무늬를 옅게 섞으면 안개처럼 보여요.",
+      "en": "Blend in a faint moving white pattern for mist."
+    },
+    {
+      "id": 19,
+      "shot": "D3",
+      "ko": "전등 바로 옆은 밝게, 멀어질수록 약하게 노란빛을 더하면요?",
+      "en": "Add yellow near the lamp and fade it with distance."
+    },
+    {
+      "id": 20,
+      "shot": "D3",
+      "ko": "작은 불빛이 주위로 퍼져 보입니다.",
+      "en": "The little light appears to spread."
+    },
+    {
+      "id": 21,
+      "shot": "G3",
+      "ko": "처음 방으로 돌아가 볼게요. 등불 가까이와 멀리 있는 벽을 비교해 보세요.",
+      "en": "Back in the first room, compare the wall near the lamp with the one farther away."
+    },
+    {
+      "id": 22,
+      "shot": "G3",
+      "ko": "수많은 칸에 같은 규칙을 써도, 위치가 다르면 이렇게 다른 색이 나올 수 있어요.",
+      "en": "Even with the same rule, different positions can give us different colors."
+    }
+  ],
+  "experiments": [
+    {
+      "shot": "D1",
+      "engine": "Unreal",
+      "project": "unreal/VideoEditing/VideoEditing.uproject",
+      "question": "같은 규칙으로 여러 칸을 어떻게 계산하나?",
+      "change": "원본 판과 출력 판을 분리하고 한 칸에서 영역으로 확대",
+      "result": "이미 그린 입력과 지금 쓰는 결과를 색으로 구분",
+      "why": "Unreal의 PostProcessInput0를 원본 판과 연결해 보여준다. Unity URP로도 가능하지만 여기서는 재질 그래프의 입력 연결 자체를 확대한다.",
+      "needs": "5.8 재질 그래프와 고정 노출, 두 판의 샘플 좌표 검증",
+      "assets": "LevelPrototyping/Meshes/SM_Plane.uasset",
+      "cues": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ]
+    },
+    {
+      "shot": "D2",
+      "engine": "Unreal",
+      "project": "unreal/VideoEditing/VideoEditing.uproject",
+      "question": "그대로인 물체의 반사는 왜 움직일까?",
+      "change": "같은 카메라로 색, 일정한 좌표 이동, 행별 이동 순으로 교체",
+      "result": "조명 본체와 프레임 고정, 반사만 출렁임",
+      "why": "같은 Unreal 재질의 입력을 바꿔 전후를 동일한 렌더 경로에서 보여준다. Unity로 전환하면 색 변환까지 달라질 수 있다.",
+      "needs": "반사 영역 마스크와 화면 가장자리, 두 칸의 이동 방향을 시험",
+      "assets": "LevelPrototyping/Meshes/SM_Plane.uasset",
+      "cues": [
+        11,
+        12,
+        14,
+        15,
+        16,
+        17
+      ]
+    },
+    {
+      "shot": "D3",
+      "engine": "Unreal",
+      "project": "unreal/VideoEditing/VideoEditing.uproject",
+      "question": "미세한 무늬와 빛은 어떻게 더하나?",
+      "change": "흰 무늬와 노란 빛의 감쇠를 차례로 켬",
+      "result": "안개와 원형 광채가 분리돼 보인다",
+      "why": "Unreal 실험실의 이전 입력과 노출을 고정한다. Unity에서는 별도 노출 일치 작업이 생긴다.",
+      "needs": "색 포화와 대비, 단순 효과를 물리적 안개나 실제 블룸으로 부르지 않기",
+      "assets": "LevelPrototyping/Meshes/SM_Cylinder.uasset",
+      "cues": [
+        18,
+        19,
+        20
+      ]
+    }
+  ],
+  "notes": [
+    "후보 0–1074초 30초 간격 36장 관찰. 120초 서로 다른 등불과 180초 푸른 광원, 270초 인물 주변만 밝은 벽을 확인했다. 거울의 물결은 표본에서 확인할 수 없어 게임 관찰 문구를 등불로 고쳤다. 자막 및 대화가 없는 구간을 정밀 확인하고 채택한다.",
+    "재질 입력 연결과 렌더 타깃 분리 시험 전. 일반 셰이더가 모든 이웃 참조를 못한다는 절대 명제는 쓰지 않는다."
+  ],
+  "docs": [
+    "https://dev.epicgames.com/documentation/unreal-engine/post-process-materials-in-unreal-engine"
+  ],
+  "status": "draft",
+  "policy": "script-demo-engine-choice-v1"
+}

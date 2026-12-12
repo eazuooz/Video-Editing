@@ -1,0 +1,52 @@
+"""Regression checks for the scene gate and the offline PC review page."""
+from decisions import *
+from copy import deepcopy
+import unittest, csv, urllib.parse
+from html.parser import HTMLParser
+class Page(HTMLParser):
+ def __init__(self):
+  super().__init__();self.cards=[];self.links=[];self.videos=0
+ def handle_starttag(self,t,attrs):
+  a=dict(attrs)
+  if t=='article':self.cards.append(a)
+  if t=='video':self.videos+=1
+  for k in ('src','poster','href'):
+   if k in a and a[k].startswith('file:'):
+    self.links.append(Path(urllib.parse.unquote(urllib.parse.urlparse(a[k]).path).lstrip('/')))
+class Verify(unittest.TestCase):
+ def test_gate(self):
+  env,plans=collect()
+  for n,p in plans.items():
+   x=p['draft'];shot=x['experiments'][0]
+   for key,value in [('engine','automatic'),('why',''),('project','wrong'),('cues',[])]:
+    bad=deepcopy(x);bad['experiments'][0][key]=value
+    with self.assertRaises((AssertionError,KeyError)):check(n,bad,env)
+   bad=deepcopy(x);bad['experiments'].pop()
+   with self.assertRaises(AssertionError):check(n,bad,env)
+   if x['status']=='draft':
+    with self.assertRaises((AssertionError,FileNotFoundError)):check(n,x,env,True)
+ def test_board(self):
+  state=read(O/'status.json')
+  with (O/'references.csv').open(encoding='utf-8-sig',newline='') as f:rows_csv=list(csv.reader(f))[1:]
+  self.assertEqual(len(rows_csv),225)
+  self.assertEqual([x[1] for x in rows_csv],[z for r in rows.values() for z in r['refs']])
+  for name in ('work','review'):
+   page=(O/(name+'.html')).read_text('utf8');a=Page();a.feed(page)
+   self.assertNotIn('@@',page)
+   self.assertEqual([x['id'] for x in a.cards],[f'e{n:03}' for n in rows])
+   self.assertEqual(a.videos,12+len(state['newReady']))
+   self.assertTrue(all(p.exists() for p in a.links))
+   code=page.split('<script>')[1].split('</script>')[0]
+   stub="""const nodes={},elements="""+json.dumps([dict(id=c['id'],dataset=dict(stage=c['data-stage'],engine=c['data-engine']),textContent='') for c in a.cards])+""";
+   for(const a of elements)a.querySelector=()=>null;
+   const document={getElementById:k=>nodes[k]??={value:'',addEventListener(){}},querySelectorAll:()=>elements,addEventListener(){}},location={hash:''};
+   """
+   js=stub+code+"""
+   const test=(n)=>{if(elements.filter(a=>!a.hidden).length!==n)throw Error(n)};
+   test("""+str(a.videos if name=='review' else 208)+""");
+   stage.value='all';term.value='014';apply();test(1);
+   term.value='';stage.value='scheduled';apply();test(4);
+   stage.value='all';engine.value='Unreal';apply();test(elements.filter(a=>a.dataset.engine.includes('Unreal')).length);
+   """
+   subprocess.run(['node','-'],input=js.encode(),check=True)
+if __name__=='__main__':unittest.main()

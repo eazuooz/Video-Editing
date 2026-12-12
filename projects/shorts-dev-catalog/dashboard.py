@@ -1,0 +1,95 @@
+"""Read-only inputs. Regenerate local work and review pages without modifying review notes."""
+from decisions import *
+import html,csv,io
+def esc(s):return html.escape(str(s),quote=True)
+def link(url,label):
+ return '<a href="'+esc(url)+'" target="_blank" rel="noopener">'+esc(label)+'</a>'
+def put(path,text):
+ data=text.encode('utf8')
+ if path.exists() and path.read_bytes()==data:return
+ path.parent.mkdir(exist_ok=True,parents=True)
+ temp=path.with_suffix('.'+uuid.uuid4().hex+'.tmp');temp.write_bytes(data);os.replace(temp,path)
+def confirmed(n,p):
+ k=f'{n:03}';receipt=P/'delivery'/f'{k}.json'
+ if not receipt.is_file():return None
+ v=read(receipt);base=O/k
+ assert p and p['draft']['status']=='locked' and p['sha256']==v['planSha']
+ assert v['n']==n and v['version'] and v['duration']>0
+ assert len(v['reviews'])==3 and [x['pass'] for x in v['reviews']]==[1,2,3]
+ assert not v['holds'] and v['reviews'][-1]['captionedSha']==v['files']['captioned.mp4']
+ for row in v['reviews']:
+  assert all(row[k] for k in ('sources','observations','actions','recheck'))
+  assert sha(Q/k/('pass-'+str(row['pass'])+'.json'))==row['evidenceSha']
+ assert {'captioned.mp4','clean.mp4','ko.srt','en.srt','cover.jpg','title.ko.txt','title.en.txt','description.ko.txt','description.en.txt'}<=v['files'].keys()
+ assert all(Path(name).name==name and (base/name).stat().st_size and sha(base/name)==digest for name,digest in v['files'].items())
+ return v
+def details(plan,env):
+ x=plan['draft'];out=[]
+ for s,t in zip(x['experiments'],plan['checks']):
+  e=s['engine']
+  label='편집기·후보 에셋 확인' if t['inputsFound'] else '입력 확인 필요'
+  status='시험 근거 연결됨' if x['status']=='locked' else '시험 촬영 미확인'
+  out.append('<section><b>'+esc(s['shot']+'　'+s['question'])+'</b><p>'+esc(s['change'])+' → '+esc(s['result'])+'</p><p>'+esc(s['why'])+'</p><small>'+esc('대사 '+', '.join(map(str,s['cues']))+' · '+e+' '+env[e]['version']+' · '+s['project']+' · '+s['assets'])+'</small><p>'+esc(label+' · '+status+' · '+s['needs'])+'</p></section>')
+ narration=''.join('<p><small>'+str(l['id']).zfill(2)+' · '+esc(l['shot'])+'</small> '+esc(l['ko'])+'<br><small lang="en">'+esc(l['en'])+'</small></p>' for l in x['lines'])
+ maps=''.join('<p>'+esc(k)+'　'+esc(t)+'</p>' for k,items in x['refmap'].items() for t in items)
+ clips=''
+ for key in dict.fromkeys([x['clip']]+x.get('otherClips',[])):
+  assert re.fullmatch('[A-Za-z0-9_-]{11}',key)
+  ev=D/'game'/key/'evidence.json'
+  if ev.exists():
+   c=read(ev);assert c['id']==key
+   sheets=' '.join(link(p.as_uri(),'표본 '+p.stem) for p in (Q/'game'/key).glob('*.jpg'))
+   clips+='<p>'+link(c['url'],c['author'] or c['id'])+' · '+esc(c['title'])+' '+sheets+'</p>'
+ return ('<details><summary>엔진 선택 이유와 시험 항목</summary>'+''.join(out)+'</details><details><summary>한영 대본 · '+str(len(x['lines']))+'개 대사</summary><p>G는 실제 게임 후보, D는 자체 시연</p>'+narration+'</details><details><summary>참고작 대응과 게임 자료</summary>'+maps+clips+''.join('<p>'+esc(t)+'</p>' for t in x['notes'])+' '.join(link(url,'기술 자료') for url in x['docs'])+'</details>')
+def main():
+ env,plans=collect()
+ old=read(prev/'delivery.json');q=read(P/'queue.json')
+ assert q['previousDelivery']==sha(prev/'delivery.json') and len(old)==12 and q['new']==list(scope)
+ trans=read(P/'reference-checkpoint.json')['items']
+ done={k for k,v in trans.items() if (Q/'reference/asr'/(k+'.json')).is_file() and sha(Q/'reference/asr'/(k+'.json'))==v['asr'] and v['words']>0}
+ cards=[];table=io.StringIO();c=csv.writer(table)
+ c.writerow(['작업 순서','참고작','채널','참고작 제목','원본','제작 제목 또는 후보','상태','시연 엔진','장면 및 선택 사유','원본 자동 전사','로컬 검수 경로'])
+ complete=[];registry={};seen=[]
+ for n,r in rows.items():
+  k=f'{n:03}';p=plans.get(n);x=p['draft'] if p else None
+  title=x['title'] if x else r['title']
+  eng=' · '.join(dict.fromkeys(s['engine'] for s in x['experiments'])) if x else ''
+  reviewed=confirmed(n,p);url='';body='';why='';stage='waiting';meta=''
+  count=sum(key in done for key in r['refs'])
+  if n<=12 or reviewed:
+   stage='video';kfile=f'{n:02}' if n<=12 else k
+   v=old[kfile] if n<=12 else reviewed
+   if n<=12:eng='Unity';title=v['title'].split(' #')[0]
+   else:complete.append(n)
+   folder=(v3/'output' if n<=12 else O)/kfile
+   assert all((folder/name).is_file() for name in v['files'])
+   version='v3' if n<=12 else v['version']
+   status='기존 검수본' if n<=12 else '3차 대조 완료'
+   url=(folder/'captioned.mp4').as_uri()
+   meta=esc(f"{version} · {v['duration']:.2f}초 · ")+link(folder.as_uri()+'/','출력 폴더')
+   if n<=12:meta+='　'+link((folder/'player.html').as_uri(),'기존 검수 화면')
+   body='<video controls preload="none" playsinline poster="'+esc((folder/'cover.jpg').as_uri())+'" src="'+esc(url)+'"></video><p>'+link(url,'자막 영상')+'　'+link((folder/'clean.mp4').as_uri(),'클린 영상')+'　'+link((folder/'ko.srt').as_uri(),'한국어')+'　'+link((folder/'en.srt').as_uri(),'English')+'</p>'
+   body+='<details><summary>제목 · 설명 · SHA-256</summary>'+''.join('<pre>'+esc((folder/name).read_text(encoding='utf-8-sig'))+'</pre>' for name in ['title.ko.txt','description.ko.txt','title.en.txt','description.en.txt'])+''.join('<small>'+esc(s+' '+digest)+'</small><br>' for s,digest in v['files'].items())+'</details>'
+  elif n>=205:
+   status='기존 예약 보존';stage='scheduled';meta=esc(r['previous'])+' · '+link(r['link'],'기존 링크')
+  else:
+   status='원본 전사 대기' if not count else '원본 전사 '+str(count)+'/'+str(len(r['refs']))
+   if p:stage='planned';status='대본 초안 · 시연 설계' if x['status']=='draft' else '대본 확정'
+   meta=esc('참고작 자동 전사 '+str(count)+'/'+str(len(r['refs']))) if p else esc(r['demo'])
+   if r['previous']:meta+=' · '+link(r['link'],'기존작과 차이 검토')
+  if p:
+   body+=details(p,env)
+   why=' / '.join(s['shot']+' '+s['engine']+' · '+s['why'] for s in x['experiments'])
+  sources=[]
+  for z in r['refs']:
+   seen.append(z);a=source(z);sources.append(link(a['url'],z+' '+a['channel']))
+   c.writerow([k,z,a['channel'],a['title'],a['url'],title,status,eng,why,('확인' if z in done else '대기') if n in scope else '기존',url])
+  registry[k]=dict(n=n,refs=r['refs'],title=title,status=status,engines=eng,planSha=p['sha256'] if p else None,local=url)
+  cards.append(f'<article id="e{k}" data-stage="{stage}" data-engine="{esc(eng)}"><div class="top"><b>{k} · {esc(r["area"])}</b><span>{esc(status)}</span></div><h2>{esc(title)}</h2><div class="line">{esc(eng or ("초안 작성 후 엔진 비교" if n in scope else ""))}</div><p>{meta}</p>{body}<footer>{"　".join(sources)}</footer></article>')
+ assert len(seen)==len(set(seen))==225 and len(cards)==208
+ put(O/'references.csv','\ufeff'+table.getvalue())
+ store(O/'status.json',dict(newReady=complete,previousLocal=12,scheduledPreserved=4,sourceRows=len(seen),transcripts=len(done),plans=len(plans),environment=env,rows=registry))
+ htmlpage=(P/'index.html').read_text('utf8').replace('@@STATS@@',f'새 검수본 {len(complete)} / 192　 ·　시연 설계 {len(plans)}편　 ·　자동 전사 {len(done)} / 207개').replace('@@CARDS@@',''.join(cards))
+ for page in ['work','review']:put(O/(page+'.html'),htmlpage.replace('@@MODE@@','video' if page=='review' else 'all'))
+ print('Board',len(seen),'references',len(cards),'topics',len(plans),'drafted or locked',len(done),'ASR',len(complete),'new outputs')
+if __name__=='__main__':main()
