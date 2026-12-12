@@ -810,6 +810,6 @@ A06 원본 그대로 보존.나머지15편만 실제 게임/원리 도식/화면
 
 | 검수 순서 | 제목 | 제작 상태 | 게시 상태 |
 | --- | --- | --- | --- |
-| SHORT-GEMINI-LIVE2D | 그림 한 장이 어떻게 윙크할까? | 58.23초 · 1080×1920 · 60fps · 한영 자막 · [PC 검수표](file:///D:/YamyamProduction/shorts-gemini-live2d/v1/output/index.html) · [검수 기록](../projects/shorts-gemini-live2d/production/review-ledger.json) | 사용자 검수 전 · 미업로드 |
+| SHORT-GEMINI-LIVE2D | 나노바나나 3로 Spine·Live2D 애니메이션 완전 정복? 그림 한 장이 윙크한다! | 58.23초 · 1080×1920 · 60fps · 한영 자막 · [PC 검수표](file:///D:/YamyamProduction/shorts-gemini-live2d/v1/output/index.html) · [검수 기록](../projects/shorts-gemini-live2d/production/review-ledger.json) | [YouTube 공개 · 2026-12-12](https://www.youtube.com/shorts/mshJaNpUacw) · 사용자 게시 승인 · 시청자 화면 재생 미확인 |
 
 [본편](https://youtu.be/UjPZG_Pj8pY)과 [기존 학습 글](https://www.yamyamcoding.com/4320b1ff-a61e-812a-a7c5-ee8b4e07b79b)을 함께 사용한다. 본편의 게시 이력과 쇼츠의 검수는 별개다.
