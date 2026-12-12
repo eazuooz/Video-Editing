@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>그림 한 장이 어떻게 윙크할까? · 얌얌코딩 쇼츠</title>
+<style>
+:root{color-scheme:dark;--accent:#92e2ce;--txt:#f3f4f6;--sub:#adb8cc}
+*{box-sizing:border-box}body{margin:0;color:var(--txt);font:16px/1.55 'Malgun Gothic',sans-serif;background:#0c1019}
+main{display:grid;grid-template-columns:min(47vw,49vh,480px) minmax(0,480px);align-items:center;gap:clamp(26px,5vw,84px);justify-content:center;min-height:100dvh;padding:4vh 24px}
+video{display:block;aspect-ratio:9/16;width:100%;background:#000;border-radius:14px;box-shadow:0 15px 70px #020510}
+h1{font-size:clamp(26px,2.3vw,38px);line-height:1.32;letter-spacing:-.045em;margin:14px 0}p{color:var(--sub);word-break:keep-all;margin:8px 0}
+nav{display:flex;flex-wrap:wrap;gap:10px 18px}a{color:var(--accent);text-decoration:underline;text-underline-offset:5px;font-size:14px}
+button{font:inherit;color:inherit;cursor:pointer;background:#192132;text-align:left;border:1px solid #2c364b;border-radius:9px;padding:10px 14px}
+button:hover,button:focus-visible,button[aria-current=true]{border-color:#75ceba;background:#192d32}button span,.eyebrow{color:var(--accent);font-weight:700;font-size:14px;letter-spacing:.05em}
+button span{font-variant-numeric:tabular-nums;margin-right:18px}
+ol{padding:0;list-style:none;display:grid;gap:6px;margin:24px 0}li button{width:100%;font-size:15px}footer{font-size:13px;color:var(--sub);margin-top:23px}
+@media(max-width:760px){main{display:flex;flex-direction:column;padding:12px 16px 40px;align-items:center}video{width:min(100%,43vh)}article{width:min(480px,100%)}}
+</style>
+<main>
+<video playsinline controls preload="metadata" poster="cover.jpg" src="shorts-gemini-live2d.captioned.mp4" aria-label="한국어 자막 쇼츠"></video>
+<article>
+<div class="eyebrow">얌얌코딩　/　Gemini × Live2D</div>
+<h1>그림 한 장이 어떻게 윙크할까?</h1>
+<p>앞머리를 옮기면 그 뒤에는 뭐가 있을까요? 가려진 부분을 채우는 과정부터 눈과 입을 따로 조절하는 순간까지 살펴보세요.</p>
+<ol>%%CHAPTERS%%</ol>
+<nav><a href="shorts-gemini-live2d.captioned.mp4">자막 영상</a><a href="shorts-gemini-live2d.clean.mp4">클린 영상</a><a href="shorts-gemini-live2d.ko.srt" download>한국어 자막</a><a href="shorts-gemini-live2d.en.srt" download>영어 자막</a><a href="cover.jpg">썸네일</a></nav>
+<footer>검수본 v1　·　58.23초　·　1080 × 1920　·　60 fps　·　미게시
+<p>한국어 음성과 자막을 담았습니다. 구간을 누르면 그 장면부터 재생됩니다.</p>
+<nav><a href="title.ko.txt">제목</a><a href="description.ko.txt">설명</a><a href="title.en.txt">영어 제목</a><a href="description.en.txt">영어 설명</a><a href="https://youtu.be/UjPZG_Pj8pY">본편</a><a href="https://www.yamyamcoding.com/4320b1ff-a61e-812a-a7c5-ee8b4e07b79b">위키</a></nav></footer>
+</article>
+</main>
+<script>
+const v=document.querySelector('video'),buttons=[...document.querySelectorAll('button')];
+buttons.forEach(b=>b.onclick=()=>{v.currentTime=Number(b.dataset.time);v.play().catch(()=>{v.focus()})});
+function mark(){buttons.forEach((b,i)=>b.setAttribute('aria-current',String(v.currentTime>=Number(b.dataset.time)&&(!buttons[i+1]||v.currentTime<Number(buttons[i+1].dataset.time)))))}
+v.addEventListener('timeupdate',mark);mark()
+</script>
+</html>

@@ -804,3 +804,12 @@ A06 원본 그대로 보존.나머지15편만 실제 게임/원리 도식/화면
 [영상 검수](http://127.0.0.1:9348/) · [검사 기록](../projects/reference-video-20261210/planning/unreal-cinematic-v2-checkpoint.json) · [얌얌코딩 위키](https://www.yamyamcoding.com/4320b1ff-a61e-81e3-aaa1-cf271a90cca1)
 
 <!-- SHADER-UNREAL-20261211-END -->
+
+
+## Gemini × Live2D 본편에서 만든 교육 쇼츠
+
+| 검수 순서 | 제목 | 제작 상태 | 게시 상태 |
+| --- | --- | --- | --- |
+| SHORT-GEMINI-LIVE2D | 그림 한 장이 어떻게 윙크할까? | 58.23초 · 1080×1920 · 60fps · 한영 자막 · [PC 검수표](file:///D:/YamyamProduction/shorts-gemini-live2d/v1/output/index.html) · [검수 기록](../projects/shorts-gemini-live2d/production/review-ledger.json) | 사용자 검수 전 · 미업로드 |
+
+[본편](https://youtu.be/UjPZG_Pj8pY)과 [기존 학습 글](https://www.yamyamcoding.com/4320b1ff-a61e-812a-a7c5-ee8b4e07b79b)을 함께 사용한다. 본편의 게시 이력과 쇼츠의 검수는 별개다.
