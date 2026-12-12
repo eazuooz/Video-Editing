@@ -1,3 +1,10 @@
+## 2026-12-12 · 디자인 세부 18편 원본 비교
+
+[장면별 대조표](http://127.0.0.1:9355/design-review.html) · [검수 기록](../production/batches/design-specifics-18-20261111/teaching-v2/comparison-20261212.md)
+
+- 화면 우선 수정은 D03·08·10·11·13·14, 보완 권장은 D01·02·04·06·07·09·12, 현행 유지는 D05·15·16·17·18이다.
+- 218개 장면과 896개 한글 자막을 대조했다. 기존 검수본과 게시 상태를 보존했다. 다음 편집부터 화면 비중은 참고용으로 기록하고 시연 도구는 장면에 맞춰 결정한다.
+
 ## 마사히로 재생목록 전체 진행 · 2026-12-12
 
 [전체 진행표](http://127.0.0.1:9355/) · [로컬 HTML](../production/planning/sakurai-progress/index.html) · [디자인 세부 검수](http://127.0.0.1:9354/) · [공식 채널](https://www.youtube.com/@sora_sakurai_en/playlists)
