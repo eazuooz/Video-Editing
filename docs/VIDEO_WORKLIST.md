@@ -826,20 +826,20 @@ A06 원본 그대로 보존.나머지15편만 실제 게임/원리 도식/화면
 <!-- DEV12-BEGIN -->
 ## 게임 개발 실험실 · 우선 12편
 
-[225편 작업표](file:///D:/YamyamProduction/shorts-dev-twelve/v2/output/work.html) · [검수표](file:///D:/YamyamProduction/shorts-dev-twelve/v2/output/review.html)
+[225편 작업표](file:///D:/YamyamProduction/shorts-dev-twelve/v3/output/work.html) · [검수표](file:///D:/YamyamProduction/shorts-dev-twelve/v3/output/review.html)
 
 | 번호 | 제목 | 진행 | 직접 검수 | 게시 |
 | --- | --- | --- | --- | --- |
-| SHORT-DEV12-01 | 풀밭을 달릴 때 내 발밑만 눕는 이유 #게임개발 #게임제작 #유니티 #셰이더 #게임그래픽 | PC 검수 가능 | [직접 검수 전](file:///D:/YamyamProduction/shorts-dev-twelve/v2/output/review.html#B01) | 미업로드 |
-| SHORT-DEV12-02 | 절벽에서 이미 떨어졌는데 왜 점프가 될까? #게임개발 #게임제작 #유니티 #점프 #코요테타임 | PC 검수 가능 | [직접 검수 전](file:///D:/YamyamProduction/shorts-dev-twelve/v2/output/review.html#A52) | 미업로드 |
-| SHORT-DEV12-03 | 빛을 확대했더니 만화책의 점이 보인다? #게임개발 #게임제작 #유니티 #하프톤 #셰이더 | PC 검수 가능 | [직접 검수 전](file:///D:/YamyamProduction/shorts-dev-twelve/v2/output/review.html#C01) | 미업로드 |
-| SHORT-DEV12-04 | 벽에 등만 대면 카메라는 어디로 갈까? #게임개발 #게임제작 #유니티 #카메라 #게임디자인 | PC 검수 가능 | [직접 검수 전](file:///D:/YamyamProduction/shorts-dev-twelve/v2/output/review.html#B07) | 미업로드 |
-| SHORT-DEV12-05 | 잡기 직전에 추격을 포기하는 이유 #게임개발 #게임제작 #유니티 #게임AI #레벨디자인 | PC 검수 가능 | [직접 검수 전](file:///D:/YamyamProduction/shorts-dev-twelve/v2/output/review.html#C08) | 미업로드 |
-| SHORT-DEV12-06 | 저장 중에 전원이 꺼져도 살아남는 파일 #게임개발 #게임제작 #유니티 #게임저장 #프로그래밍 | PC 검수 가능 | [직접 검수 전](file:///D:/YamyamProduction/shorts-dev-twelve/v2/output/review.html#A26) | 미업로드 |
-| SHORT-DEV12-07 | 움직이는 발판에 가만히 서 있기가 어려운 이유 #게임개발 #게임제작 #유니티 #게임물리 #캐릭터이동 | PC 검수 가능 | [직접 검수 전](file:///D:/YamyamProduction/shorts-dev-twelve/v2/output/review.html#B61) | 미업로드 |
-| SHORT-DEV12-08 | 사람이 들어가는 문을 왜 거인 크기로 만들까? #게임개발 #게임제작 #유니티 #레벨디자인 #게임카메라 | PC 검수 가능 | [직접 검수 전](file:///D:/YamyamProduction/shorts-dev-twelve/v2/output/review.html#A18) | 미업로드 |
-| SHORT-DEV12-09 | 사고를 치면 피아노까지 급해지는 이유 #게임개발 #게임제작 #유니티 #게임음악 #사운드디자인 | PC 검수 가능 | [직접 검수 전](file:///D:/YamyamProduction/shorts-dev-twelve/v2/output/review.html#C09) | 미업로드 |
-| SHORT-DEV12-10 | 멀리서만 바닥이 깜빡이는 이유 #게임개발 #게임제작 #유니티 #그래픽스 #깊이버퍼 | PC 검수 가능 | [직접 검수 전](file:///D:/YamyamProduction/shorts-dev-twelve/v2/output/review.html#B05) | 미업로드 |
-| SHORT-DEV12-11 | 평평한 섬이 지구처럼 둥글게 보이는 비밀 #게임개발 #게임제작 #유니티 #셰이더 #게임수학 | PC 검수 가능 | [직접 검수 전](file:///D:/YamyamProduction/shorts-dev-twelve/v2/output/review.html#C54) | 미업로드 |
-| SHORT-DEV12-12 | 아이템이 만 개인데 가방 칸은 스무 개뿐? #게임개발 #게임제작 #유니티 #게임UI #최적화 | PC 검수 가능 | [직접 검수 전](file:///D:/YamyamProduction/shorts-dev-twelve/v2/output/review.html#B30) | 미업로드 |
+| SHORT-DEV12-01 | 고스트 오브 쓰시마에서 풀의 움직임을 만드는 방법 #게임개발 #게임제작 #유니티 #셰이더 #게임그래픽 | PC 검수 가능 | [직접 검수 전](file:///D:/YamyamProduction/shorts-dev-twelve/v3/output/review.html#B01) | 미업로드 |
+| SHORT-DEV12-02 | 셀레스트는 왜 늦게 눌러도 점프가 될까? #게임개발 #게임제작 #유니티 #점프 #코요테타임 | PC 검수 가능 | [직접 검수 전](file:///D:/YamyamProduction/shorts-dev-twelve/v3/output/review.html#A52) | 미업로드 |
+| SHORT-DEV12-03 | 하이파이 러시는 어떻게 빛으로 만화를 그렸을까? #게임개발 #게임제작 #유니티 #하프톤 #셰이더 | PC 검수 가능 | [직접 검수 전](file:///D:/YamyamProduction/shorts-dev-twelve/v3/output/review.html#C01) | 미업로드 |
+| SHORT-DEV12-04 | 세키로에서 벽이 시야를 가린다면 어떻게 풀까? #게임개발 #게임제작 #유니티 #카메라 #게임디자인 | PC 검수 가능 | [직접 검수 전](file:///D:/YamyamProduction/shorts-dev-twelve/v3/output/review.html#B07) | 미업로드 |
+| SHORT-DEV12-05 | 팩맨의 유령은 왜 잡기 직전에 돌아설까? #게임개발 #게임제작 #유니티 #게임AI #레벨디자인 | PC 검수 가능 | [직접 검수 전](file:///D:/YamyamProduction/shorts-dev-twelve/v3/output/review.html#C08) | 미업로드 |
+| SHORT-DEV12-06 | 스타듀 밸리에서 잠들면 농장은 어떻게 저장될까? #게임개발 #게임제작 #유니티 #게임저장 #프로그래밍 | PC 검수 가능 | [직접 검수 전](file:///D:/YamyamProduction/shorts-dev-twelve/v3/output/review.html#A26) | 미업로드 |
+| SHORT-DEV12-07 | 슈퍼 마리오 3D 월드에서 발판을 따라가는 비밀 #게임개발 #게임제작 #유니티 #게임물리 #캐릭터이동 | PC 검수 가능 | [직접 검수 전](file:///D:/YamyamProduction/shorts-dev-twelve/v3/output/review.html#B61) | 미업로드 |
+| SHORT-DEV12-08 | 엘든 링에서 문이 크면 뭐가 편해질까? #게임개발 #게임제작 #유니티 #레벨디자인 #게임카메라 | PC 검수 가능 | [직접 검수 전](file:///D:/YamyamProduction/shorts-dev-twelve/v3/output/review.html#A18) | 미업로드 |
+| SHORT-DEV12-09 | 언타이틀드 구스 게임에서 거위가 피아노를 지휘한다? #게임개발 #게임제작 #유니티 #게임음악 #사운드디자인 | PC 검수 가능 | [직접 검수 전](file:///D:/YamyamProduction/shorts-dev-twelve/v3/output/review.html#C09) | 미업로드 |
+| SHORT-DEV12-10 | GTA에서 바닥이 깜빡이면 두 면이 싸우는 걸까? #게임개발 #게임제작 #유니티 #그래픽스 #깊이버퍼 | PC 검수 가능 | [직접 검수 전](file:///D:/YamyamProduction/shorts-dev-twelve/v3/output/review.html#B05) | 미업로드 |
+| SHORT-DEV12-11 | 모여봐요 동물의 숲에서 땅이 둥글게 굴러가는 이유 #게임개발 #게임제작 #유니티 #셰이더 #게임수학 | PC 검수 가능 | [직접 검수 전](file:///D:/YamyamProduction/shorts-dev-twelve/v3/output/review.html#C54) | 미업로드 |
+| SHORT-DEV12-12 | 마인크래프트처럼 많은 아이템을 빨리 보여 주려면? #게임개발 #게임제작 #유니티 #게임UI #최적화 | PC 검수 가능 | [직접 검수 전](file:///D:/YamyamProduction/shorts-dev-twelve/v3/output/review.html#B30) | 미업로드 |
 <!-- DEV12-END -->

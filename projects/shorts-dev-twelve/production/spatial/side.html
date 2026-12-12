@@ -1,0 +1,41 @@
+<style>
+div.match{border-radius:12px;background:#11243a;padding:16px;color:white;margin:14px 0}
+.match h3{margin:0;font-size:17px}.match p{font-size:14px}.match a{color:#89ebd4}
+.dual{display:grid;gap:12px;grid-template-columns:1fr 1fr}.dual video{background:#07131f;width:100%;height:min(52vh,520px);border-radius:8px}
+.match button,.point{font:inherit;cursor:pointer;font-weight:600;border:1px solid #9fc9c5;padding:6px 12px;border-radius:8px;background:#ebfaf3;color:#07564d;margin:3px}
+.match button[aria-pressed=true]{background:#75e3c3;color:#11243a}.bar{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#cue{background:#1c3952;border-radius:6px;padding:10px}#cue em{font-style:normal;color:#86e6d9;font-weight:bold}
+@media(max-width:600px){.dual video{height:30vh}.match button,.point{font-size:13px}.match{padding:9px}}
+</style>
+<div class="match" id="match" hidden>
+<div class="bar"><h3 id="heading"></h3><button type="button" id="hide">비교 닫기</button></div>
+<div class="dual">
+<div><p>참고 원본　<a target="_blank" rel="noopener" id="leftlink">파일 열기 ↗</a></p><video id="left" controls playsinline preload="metadata"></video></div>
+<div><p>Unity 수정본　<a target="_blank" rel="noopener" id="rightlink">파일 열기 ↗</a></p><video id="right" controls playsinline preload="metadata"></video></div>
+</div>
+<div id="cue"><em id="cuehead"></em>　<span id="line"></span></div>
+<div class="bar" id="points"></div><p>번호를 누르면 양쪽이 같은 내용을 설명하는 지점에서 멈춥니다. 한쪽을 재생하면 반대쪽은 일시 정지합니다. 재생이 안 되면 파일 열기 또는 <a id="standalone" target="_blank" rel="noopener">별도 재생창 ↗</a>을 이용하세요.</p>
+</div>
+<script>
+const table=/*PAIRS*/,get=id=>document.getElementById(id),left=get('left'),right=get('right'),panel=get('match');
+let current=0;
+left.onplay=()=>right.pause();right.onplay=()=>left.pause();
+get('hide').onclick=()=>{left.pause();right.pause();panel.hidden=true;current++};
+function mark(video,url,pos,id){
+ video.pause();video.onloadedmetadata=null;
+ const seek=()=>{if(id===current)video.currentTime=Math.max(0,Math.min(video.duration-.03,pos))};
+ if(video.getAttribute('src')!==url){video.src=url;video.load()}
+ if(video.readyState>0)seek();else video.onloadedmetadata=seek;
+}
+function match(k,i,move=true){
+ const bundle=table[k],pt=bundle.points[i],id=++current;
+ const here=get('ep'+k),place=here.querySelector('ul');if(panel.parentNode!==here)here.insertBefore(panel,place);
+ panel.hidden=false;get('heading').textContent=k+' · '+bundle.title;get('cuehead').textContent=(i+1)+' / '+bundle.points.length+'　'+pt.why;
+ get('line').textContent=pt.text;get('leftlink').href=bundle.src+'#t='+pt.ref;get('rightlink').href=k+'/captioned.mp4#t='+pt.sec;
+ get('standalone').href=k+'/player.html';
+ let buttons=get('points');buttons.replaceChildren();
+ bundle.points.forEach((q,n)=>{let b=document.createElement('button');b.textContent=(n+1)+' · '+q.ref+'초 → '+q.sec+'초';b.setAttribute('aria-pressed',n===i?'true':'false');b.title=q.why;b.onclick=()=>match(k,n,false);buttons.append(b)});
+ mark(left,bundle.src,pt.ref,id);mark(right,k+'/captioned.mp4',pt.sec,id);
+ if(move)panel.scrollIntoView({block:'center'});
+}
+</script>
