@@ -35,8 +35,30 @@ def packets(n=21):
     for v in range(count):score.append((len(score),i,v,(index+v)/60,v/(count-1)))
    index+=count;result.append(cue)
  return dict(plan=h,voice=pin,frames=index,engineFrames=len(score),gameFrames=index-len(score),cues=result,shortages=short),score
+def bind_draw(timing,rows):
+ # Play the same experiment with three steps on actual whole-word boundaries.
+ job=Q/'021'/('blind-'+timing['voice'][:20])
+ f=job/'audit.json'
+ assert sha(f)=='b90a5ecbad02d2658718958ec1df7e580865f09339f65ae4877892f594b1019e'
+ raw=job/'asr/c029.json';assert sha(raw)==read(f)['files']['asr/c029.json']
+ words=read(raw)['words'];c=timing['cues'][28]
+ assert c['id']==29 and c['sha256']==read(raw)['audio_sha256']
+ marks=[]
+ for k in ['되감고','둘']:
+  idx,=[j for j,w in enumerate(words)if w['text'].strip()==k]
+  a,b=words[idx-1]['timestamp'];d,e=words[idx]['timestamp']
+  assert 0<=a<b<=d<e<=c['samples']/24000
+  marks.append(round(d*60))
+ left,right=marks;end=c['count']-1
+ assert 0<left<right<end
+ timing['draw']={'asr':sha(raw),'rewind':left,'equal':right,'audit':sha(f)}
+ def phase(i):
+  if i<left:return .405*i/left
+  if i<right:return .406+.144*(i-left)/(right-left)
+  return .551+.449*(i-right)/(end-right)
+ return [(n,i,j,t,phase(j) if i==29 else u) for n,i,j,t,u in rows]
 def make():
- timing,rows=packets()
+ timing,rows=packets();rows=bind_draw(timing,rows)
  assert len(timing['cues'])==36 and [r[0]for r in rows]==list(range(len(rows)))
  pts=[ts for c in timing['cues'] for ts in c.get('sourcePts',[])]
  assert not timing['shortages'],timing['shortages']

@@ -7,7 +7,7 @@ gold='#edce83';mint='#79e3ce';white='#f5f5f5';navy='#101d32'
 @lru_cache(None)
 def plate(index):
  im=Image.new('RGB',(984,984),navy);d=ImageDraw.Draw(im)
- words={1:'회관 옆 일꾼들을 보세요',2:'모두의 위치를 보낼까요?',18:'회관 앞에서 걷는 일꾼들',19:'한 명에서 수백 명으로',30:'초기작 설계  ·  두 차례 뒤 실행',31:'초기작 설계  ·  도착할 시간',35:'모든 발걸음을 보내야 할까요?',36:'같은 조건과 명령이면?'}
+ words={1:'회관 옆 일꾼들을 보세요',2:'모두의 위치를 보낼까요?',18:'건물 앞에서 걷는 일꾼들',19:'한 명에서 수백 명으로',30:'초기작 설계  ·  두 차례 뒤 실행',31:'초기작 설계  ·  도착할 시간',35:'모든 발걸음을 보내야 할까요?',36:'같은 조건과 명령이면?'}
  for x,s,n,col in [(169,'에이지 2 결정판',35,mint),(646,words[index],36,gold)]:
   f=ImageFont.truetype('C:/Windows/Fonts/malgunbd.ttf',n)
   l,t,r,b=d.textbbox((0,0),s,font=f);assert r-l<(303 if x==169 else 595)
