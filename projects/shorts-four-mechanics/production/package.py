@@ -45,12 +45,18 @@ def page():
 <p>1080 × 1920　·　60 fps　·　{v['level']['input_i']} LUFS　·　{v['level']['input_tp']} dBTP</p>
 <details><summary>한영 제목과 전체 설명</summary>{details}</details><details><summary>검증 정보와 SHA-256</summary><pre>{esc(json.dumps(v['files'],ensure_ascii=False,indent=2))}</pre></details>
 <label><input type="checkbox" id="check{k}"> 시청 완료</label><textarea id="memo{k}" placeholder="수정할 시간과 내용을 적어 두세요"></textarea></div></article>''')
- (O/'index.html').write_text((H/'review.html').read_text('utf8').replace('<!--cards-->','\n'.join(cards)),'utf8')
+ template=(H/'review.template.html').read_text('utf8')
+ assert template.count('<!--cards-->')==1
+ page_html=template.replace('<!--cards-->','\n'.join(cards))
+ assert page_html.count('<video ')==len(episodes)==4
+ (O/'index.html').write_text(page_html,'utf8')
  save(H/'worklist-rows.json',rows)
  ledger=read(H/'review-ledger.json');ledger.update(items=items,review=O.as_uri()+'/index.html',capture=sha(H/'capture.json'),reviewDateKst='2026-12-12',referenceReused=False,source='Original Unity scenes, procedural pixel assets, custom palette and graph panels',reviewScope='Local machine checks and sampled visual/audio review. No human approval. No upload.',fullRealTimePlayback=False)
  raw=read(Q/'readback-v2/short.asr-review.json')
  ledger.update(asr=[{key:s[key] for key in ('scene','similarity','differences')} for s in raw['scenes']],referenceMap=sha(H/'reference-map.json'),traceVerification=read(H/'trace-check.json'),audioReview='Heard the narration in segments, the three revised lines, and samples of final captioned masters. Differences include Korean numbers, spacing and particles. No real-time full playback.',visualReview='Sampled both pilots and Unity capture, tested all 130 cue edges, decoded both 60 fps streams for each episode and checked 375px samples and covers.')
  save(O/'review.json',ledger);save(H/'review-ledger.json',ledger)
+ from offline_review import offline
+ offline(O)
  save(H/'checkpoint.json',dict(status='local-review',review=ledger['review'],ledgerSha256=sha(H/'review-ledger.json'),voice=sha(H/'voice-proof.json'),clarity=sha(H/'clarity.json'),masters={x['id']:x['files']['captioned.mp4']['sha256'] for x in items},uploaded=False,humanReview=False))
  project=read(P/'project.json');project.update(status='local-review',revision='v1',humanReview=False,youtubeAuthorized=False,episodes=[r['reviewUrl'] for r in rows]);project['paths'].update(review=str(O/'index.html'));save(P/'project.json',project)
 if __name__=='__main__':
