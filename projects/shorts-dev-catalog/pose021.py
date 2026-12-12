@@ -43,7 +43,8 @@ def frame(num,i,local,sec,t):
     x=0 if not row else 1 if i<=14 else 1-ease(t*1.8)if i==15 else 0
     y=0 if not row or i<14 else ease(t*1.9) if i==14 else 1-ease(t*1.8)if i==15 else ease((t-.44)*2.3) if i==16 else 1
     walk=0<y<1 or 0<x<1
-   actor(2,-1.65+x*3.3,z-.64+y*1.45,0 if y>0 else 90,1 if row else 2,walk,.87)
+   angle=-114 if row and i==15 and walk else 0 if y>0 or row and i>=16 else 90
+   actor(2,-1.65+x*3.3,z-.64+y*1.45,angle,1 if row else 2,walk,.87)
   state=[int(i>=13 and (t>.33 or i>13)),int(i>=15 and (t>.57 or i>15)),delay,local-9,int(i>=14),int(i>=16),0,0]
  elif mode==3:
   cam=[0,24,-8,0,0,0,46]
@@ -53,10 +54,10 @@ def frame(num,i,local,sec,t):
   assert all(x['last']==[x['lead'][0]+19,9]for x in (left,right))
   state=[x0+(x1-x0)*f,int(i>=21),int(i>=22),int(x0!=x1),info['order']['turn'],x0,x1,0]
  elif mode==4:
-  cam=[0,6,-8,0,.6,.25,45]
-  for side in (0,1):actor(1,-2.1+4.2*side,1.14,180,0,False,1)
+  cam=[0,6.5,-8.25,0,.55,.25,46]
+  for side in (0,1):actor(1,(2*side-1)*3.22,.36,124-248*side,0,False,1)
   bird=int(i>=28);private=i==29 and t>.55
-  draws=info['bonus'];sample=0 if not bird or private else 1
+  draws=info['bonus'];sample=2 if private else 0 if not bird else 1
   amounts=[draws[0][0][1],draws[sample][0][1]]
   if i==24:amounts=[0,0]
   if i==25:amounts=[2,1]
