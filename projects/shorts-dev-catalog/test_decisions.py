@@ -57,6 +57,28 @@ class Verify(unittest.TestCase):
   spans=sorted((i['inFrame'],i['outExclusive']) for i in plan['gameShots'].values())
   self.assertTrue(all(a[1]<=b[0] for a,b in zip(spans,spans[1:])))
   self.assertEqual(sha(Q/'013/pilot.json'),read(P/'trials/013-sources.json')['pilotSha'])
+ def test_014(self):
+  from film014 import build, destination
+  from pilot014 import verify
+  from narrate import locked
+  x,h=locked(14)
+  self.assertEqual(build(),destination.read_bytes())
+  trial=read(P/'trials/014.json');trial_path=Q/'014'/trial['proof']
+  self.assertEqual(verify(Path(read(trial_path)['capture'])),trial['grid'])
+  self.assertEqual(trial['grid']['samples'],3456)
+  record=read(P/'delivery/014.json');self.assertEqual(record['planSha'],h)
+  self.assertEqual(record['frames'],record['gameFrames']+record['unityFrames'])
+  cuts=read(Q/'014/pass-1.json');spans=cuts['sourceWindows']
+  self.assertEqual(sum(r['last']-r['first']+1 for r in spans),record['gameFrames'])
+  pairs=cuts['referenceMap']
+  self.assertEqual(pairs[0]['ref'][0],0)
+  self.assertAlmostEqual(pairs[-1]['ref'][1],source('A02')['duration'],places=3)
+  self.assertTrue(all(a[k][1]==b[k][0] for a,b in zip(pairs,pairs[1:]) for k in ['ref','cutFrames']))
+  self.assertEqual(pairs[-1]['cutFrames'][1],record['frames'])
+  for name in ('work','review'):
+   html=(O/(name+'.html')).read_text('utf8')
+   self.assertIn('403.200–405.183',html)
+   self.assertIn((O/'014/captioned.mp4').as_uri(),html)
  def test_board(self):
   state=read(O/'status.json')
   with (O/'references.csv').open(encoding='utf-8-sig',newline='') as f:rows_csv=list(csv.reader(f))[1:]

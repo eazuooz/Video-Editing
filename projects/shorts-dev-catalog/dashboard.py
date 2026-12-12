@@ -69,7 +69,7 @@ def details(plan,env):
    sheets=' '.join(link(p.as_uri(),'표본 '+p.stem) for p in (Q/'game'/key).glob('*.jpg'))
    clips+='<p>'+link(c['url'],c['author'] or c['id'])+' · '+esc(c['title'])+' '+sheets+'</p>'
  if x.get('gameShots'):
-  clips+='<p>실제 게임 · 로컬 검수용 사용 구간</p>'
+  clips+='<p>실제 게임 · 편집에 사용할 수 있는 원본 범위</p>'
   for name,g in x['gameShots'].items():
    clips+='<p>'+esc(f"{name}　{g['start']:.2f}–{g['end']:.2f}초　"+g['observation'])+'</p>'
   for folder in dict.fromkeys(g['clip'] for g in x['gameShots'].values()):
@@ -118,6 +118,21 @@ def main():
     for rev in v['reviews']:
      body+='<section><b>'+esc(str(rev['pass'])+'차 대조')+'</b>'+''.join('<p>'+esc(rev[z])+'</p>' for z in ('observations','actions','recheck'))+'</section>'
     body+='</details>'
+    evidence=read(Q/k/'pass-1.json')
+    reference=evidence.get('referenceMap',evidence.get('mapping'))
+    if reference:
+     body+='<details><summary>참고작과 본편 설명 순서 · 초 단위</summary>'
+     for pair in reference:
+      ra,rb=pair['ref'];a,b=pair['cutFrames'];i,j=pair['cues']
+      body+='<p>'+esc(f'참고 {ra:.2f}–{rb:.2f} → 본편 {a/60:.2f}–{b/60:.2f} · 대사 {i}–{j}')+'</p>'
+     body+='</details>'
+    if evidence.get('sourceWindows'):
+     body+='<details><summary>본편에 들어간 실제 게임 화면 · 첫 프레임과 마지막 프레임</summary>'
+     for cut in evidence['sourceWindows']:
+      g=x['gameShots'][cut['window']]
+      assert g['start']<=cut['startMs']/1000<=cut['lastMs']/1000<g['end']
+      body+='<p>'+esc(f"본편 {cut['first']/60:.3f}–{cut['last']/60:.3f}초 · 원본 {cut['startMs']/1000:.3f}–{cut['lastMs']/1000:.3f}초")+'</p>'
+     body+='</details>'
   elif n>=205:
    status='기존 예약 보존';stage='scheduled';meta=esc(r['previous'])+' · '+link(r['link'],'기존 링크')
   else:
