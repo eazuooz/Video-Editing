@@ -13,6 +13,7 @@ def get(pattern,s):
     return re.search(pattern,s)[1]
 inventory=(P.parent/'sakurai-coverage-20261119/index.html').read_text('utf-8-sig')
 ledger={r['id']:r for r in read('shared/publishing/video-worklist.json')['rows']}
+latest={r['episode']:r for r in read('production/batches/design-specifics-18-20261111/teaching-v2/evidence_v3/review-20261212.json')['episodes']}
 demos={r['episode']:r for r in read('production/batches/design-specifics-18-20261111/teaching-v2/collection-review-20261212.json')['episodes']}
 reserved={r['id']:r for r in read('projects/reference-video-20261210/publishing/schedule-shift-20261212.json')['videos']}
 names={k:v.split('|') for k,v in (line.split(' ',1) for line in (P/'topics.ko.txt').read_text('utf-8-sig').splitlines() if line)}
@@ -44,10 +45,10 @@ for line in inventory.splitlines():
     day='';duration='';note=''
     if own:assert own in ledger
     if cat=='D':
-        item=demos[own];assert item['decodedBoth'] and item['hashes'][own+'.captioned.mp4']==ledger[own]['reviewMasterSha256']
-        name=item['title'];topic=name.split(' | ')[0];links=[item['url']]
+        item=demos[own];review=latest[own];assert item['decodedBoth'] and review['hashes'][own+'.captioned.mp4']==ledger[own]['reviewMasterSha256']
+        name=item['title'];topic=name.split(' | ')[0];links=[review['review']]
         duration='%d:%02d'%divmod(round(item['duration']),60)
-        note='확장본 · '+duration+' · 실제 게임 %.1f%%'%item['gamePercentage']
+        note=('수정본' if review['interval'] else '기존 유지')+' · '+duration+' · 실제 게임 %.1f%%'%review['screenShare']
     elif status is None:
         vid=get(r'(?:v=|video/)([\w-]{11})',links[0])
         if vid in reserved:

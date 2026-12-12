@@ -1,3 +1,9 @@
+## 2026-12-12 · 디자인 세부 수정본 18편 검수 대기
+
+[통합 재생 및 수정 장면 이동](http://127.0.0.1:9356/) · [편별 수정과 검증 기록](../production/batches/design-specifics-18-20261111/teaching-v2/evidence_v3/review-20261212.json)
+
+우선 6편과 보완 7편의 장면을 교체하고 D07·09·12의 대사와 한영 자막을 맞췄다. D05·15·16·17·18은 그대로 유지했다. 사용자 검수 전이며 업로드하지 않았다.
+
 ## 2026-12-12 · 디자인 세부 18편 원본 비교
 
 [장면별 대조표](http://127.0.0.1:9355/design-review.html) · [검수 기록](../production/batches/design-specifics-18-20261111/teaching-v2/comparison-20261212.md)
