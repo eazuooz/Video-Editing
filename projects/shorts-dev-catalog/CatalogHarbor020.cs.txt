@@ -1,0 +1,355 @@
+// Private Unity editor production. All geometry, light draws, scalar buffers and projected callouts share a clock.
+using System;
+using System.IO;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using static UnityEngine.Mathf;
+using V=UnityEngine.Vector3;
+using M=UnityEngine.Matrix4x4;
+using O=UnityEngine.Object;
+using Qr=UnityEngine.Quaternion;
+public static class CatalogHarbor020 {
+ const string root="D:/YamyamProduction/shorts-dev-catalog/v1/work/";
+ const int red=0xe94535,cyan=0x22ebdf,lemon=0xffdd47,coal=0x142945,foam=0xfff1ce,navy=0x1a4563,teal=0x278d97;
+ static V U=V.up,R=V.right,F=V.forward,Z=V.zero;
+ static Material mat,depth;
+ static Camera cam,lamp;
+ static Mesh box,cylinder,orb;
+ static Color Ink(int v)=>new Color((v>>16)/255f,(v>>8&255)/255f,(v&255)/255f);
+ static float Ease(float a)=>SmoothStep(0,1,Clamp01(a));
+ static M TR(V p,V scale)=>M.TRS(p,Qr.identity,scale);
+ static M Pose(V p,float yaw)=>M.TRS(p,Qr.Euler(0,yaw,0),V.one);
+ static V A=new V(-.04368853f,0,7.69691f),B=new V(2.499953f,0,8.00789f);
+ static List<string> inventory=new List<string>();
+ static string folder;
+ class Part {
+  public Mesh mesh; public M m;public Color color;public float kind;
+  public Part(Mesh shape,M matrix,int paint,float type=0,float height=1){
+   mesh=shape;m=matrix;color=Ink(paint);color.a=height;kind=type;
+  }
+  public void Draw(bool shade=false){
+   Material a=shade?depth:mat;
+   if(!shade){a.SetColor("_Tone",color);a.SetFloat("_Kind",kind);}
+   if(!a.SetPass(0))throw new Exception("Material pass");
+   for(int k=0;k<mesh.subMeshCount;k++)Graphics.DrawMeshNow(mesh,m,k);
+  }
+ }
+ class Fixture {
+  MeshFilter[] parts; M baseMatrix;int kind;float height;
+  public Fixture(string file,int style,float h){
+   GameObject source=AssetDatabase.LoadAssetAtPath<GameObject>(file);
+   var obj=O.Instantiate(source);parts=obj.GetComponentsInChildren<MeshFilter>(true);
+   Bounds b=parts[0].GetComponent<Renderer>().bounds;int vertices=0;
+   foreach(var f in parts){b.Encapsulate(f.GetComponent<Renderer>().bounds);vertices+=f.sharedMesh.vertexCount;}
+   kind=style;height=h;
+   baseMatrix=style==4?HarborProbe020.FitFence(b):
+    M.Scale(V.one*(h/b.size.y))*M.Translate(-new V(b.center.x,b.min.y,b.center.z));
+   inventory.Add(file+" "+parts.Length+" "+vertices+" "+b.ToString("F3"));
+   obj.SetActive(false);
+  }
+  public void Add(List<Part> group,M move){
+   for(int k=0;k<parts.Length;k++){
+    var m=parts[k];
+    int paint=kind==4?(k%2==0?0xab4523:0xe38634):kind==2?(k%2==0?foam:0xff9651):(k%2==0?0xbc704f:0x875242);
+    group.Add(new Part(m.sharedMesh,move*baseMatrix*m.transform.localToWorldMatrix,paint,kind,height));
+   }
+  }
+ }
+ static void Draw(List<Part> set,bool shade=false){foreach(var o in set)o.Draw(shade);}
+ static void Solid(Mesh shape,M matrix,int paint,float kind=0){new Part(shape,matrix,paint,kind).Draw();}
+ static void Block(V origin,float w,float h,float d,int color,float kind=0){Solid(box,TR(origin,new V(w,h,d)),color,kind);}
+ static void Ball(V p,float radius,int c){Solid(orb,TR(p,V.one*radius*2),c,8);}
+ static void Bar(V a,V b,float r,int c){
+  if((b-a).sqrMagnitude<.00001f)return;
+  Solid(cylinder,M.TRS((a+b)*.5f,Qr.FromToRotation(U,b-a),new V(r*2,(b-a).magnitude*.5f,r*2)),c,8);
+ }
+ static void Disc(V p,float radius,int c,float pulse=0){
+  Solid(cylinder,TR(p+U*.011f,new V(radius*2,.008f,radius*2)),coal,8);
+  Solid(cylinder,TR(p+U*.021f,new V(radius*1.56f,.005f,radius*1.56f)),c,8);
+  Ball(p+U*(.064f+.04f*pulse),radius*.45f,c);
+ }
+ static void Look(Camera c,V p,V target,float fov,float span=0){
+  V f=(target-p).normalized;
+  c.transform.SetPositionAndRotation(p,Qr.LookRotation(f,Abs(f.y)>.9999f?F:U));
+  c.nearClipPlane=.045f;c.farClipPlane=85;c.aspect=1;c.orthographic=span>0;
+  if(span>0)c.orthographicSize=span*.5f;else c.fieldOfView=fov;
+ }
+ static void Lens(V p,V target,float fov=42,float span=0){
+  Look(cam,p,target,fov,span);
+  mat.SetMatrix("_Observe",cam.worldToCameraMatrix);
+  mat.SetMatrix("_Lens",GL.GetGPUProjectionMatrix(cam.projectionMatrix,true));
+ }
+ static RenderTexture Target(int n,RenderTextureFormat format){
+  var rt=new RenderTexture(n,n,24,format,RenderTextureReadWrite.Linear);
+  rt.wrapMode=TextureWrapMode.Clamp;rt.filterMode=FilterMode.Point;
+  if(!rt.Create())throw new Exception("RenderTexture");return rt;
+ }
+ static RenderTexture[] maps=new RenderTexture[4];
+ static RenderTexture pack,room;
+ static void Free(RenderTexture rt){if(rt){rt.Release();O.DestroyImmediate(rt);}}
+ static void Map(int slot,List<Part> group,V p,V center,float size,int pixels,float fov=70){
+  var old=RenderTexture.active;var tex=maps[slot];
+  if(!tex||tex.width!=pixels){Free(tex);tex=maps[slot]=Target(pixels,RenderTextureFormat.RFloat);}
+  Look(lamp,p,center,fov,size);
+  M view=lamp.worldToCameraMatrix;
+  depth.SetMatrix("_Observer",view);
+  depth.SetMatrix("_ProjectionGPU",GL.GetGPUProjectionMatrix(lamp.projectionMatrix,true));
+  RenderTexture.active=tex;GL.Clear(true,true,new Color(80,0,0,0));
+  Draw(group,true);
+  RenderTexture.active=old;
+  mat.SetMatrix("_L"+slot,view);mat.SetMatrix("_P"+slot,lamp.projectionMatrix);
+  mat.SetTexture("_M"+slot,tex);
+ }
+ static void WriteMap(RenderTexture tex,string name,bool rgba=false){
+  var old=RenderTexture.active;RenderTexture.active=tex;
+  var t=new Texture2D(tex.width,tex.height,rgba?TextureFormat.RGBA32:TextureFormat.RFloat,false,true);
+  t.ReadPixels(new Rect(0,0,tex.width,tex.height),0,0,false);
+  File.WriteAllBytes(folder+name+".bin",t.GetRawTextureData());
+  RenderTexture.active=old;O.DestroyImmediate(t);
+ }
+ static List<Part> props=new List<Part>(),boat=new List<Part>();
+ static Fixture rail,light,building;
+ static int scene=0;static V left=new V(-4,5,-5),right=new V(4,5,-5),lampCenter=new V(0,4.5f,0);
+ static V TestSun=new V(0,14,-10);
+ static void Railing(float x,float z,float rot=0){
+  rail.Add(props,Pose(new V(x,0,z),rot)*M.Translate(-F*4.425f));
+ }
+ static void Set(int s){
+  props.Clear();scene=s;mat.SetFloat("_Stage",s);
+  switch(s){
+   case 1:
+    rail.Add(props,M.identity);Map(0,props,lampCenter,lampCenter+F,0,128,72);
+    WriteMap(maps[0],"rail");
+    break;
+   case 2:
+    Railing(-.45f,-1.05f,-29);
+    Map(0,props,TestSun,Z,7,32);Map(1,props,TestSun,Z,7,64);
+    WriteMap(maps[0],"step32");WriteMap(maps[1],"step64");break;
+   case 3:
+    for(int j=0;j<3;j++){
+     Railing((j-1)*2.21f,0);
+     Railing((j-1)*2.21f,9);
+    }
+    Map(0,props,TestSun,Z,8,64);Map(1,props,TestSun,Z,32,64);
+    WriteMap(maps[0],"close");WriteMap(maps[1],"far");break;
+   case 4:
+    building.Add(props,M.identity);
+    Map(0,props,left,Z,0,256,99);Map(1,props,right,Z,0,256,99);
+    WriteMap(maps[0],"left");WriteMap(maps[1],"right");break;
+   case 5:
+    light.Add(props,M.identity);
+    for(int k=0;k<4;k++){
+     float angle=(-75+50*k)*Deg2Rad;
+     Map(k,props,new V(Sin(angle),1,Cos(angle))*14,Z,17,256);
+    }
+    var old=RenderTexture.active;
+    RenderTexture.active=pack;GL.Clear(true,true,Color.clear);
+    Lens(U*17,Z,40,16);
+    Block(-U*.0001f,16,.0002f,16,foam,9);
+    RenderTexture.active=old;
+    mat.SetTexture("_Pack",pack);
+    WriteMap(pack,"rgba",true);
+    break;
+  }
+ }
+ static void Hull(float x,float sec){
+  boat.Clear();
+  M baseBoat=M.TRS(new V(x,.11f+Sin(sec*3)*.033f,-2.12f),Qr.Euler(1.5f*Sin(sec*3),0,1.8f*Cos(sec*2)),V.one);
+  void Add(Mesh m,V p,V dims,int c){boat.Add(new Part(m,baseBoat*TR(p,dims),c));}
+  Add(orb,Z,new V(2.65f,.8f,1.08f),red);
+  Add(box,U*.25f,new V(2,.3f,.91f),foam);
+  Add(box,new V(-.18f,.68f,0),new V(1, .65f,.72f),0xfbc23a);
+  Add(box,new V(-.18f,.78f,0),new V(1.01f,.28f,.74f),navy);
+  Add(box,new V(-.18f,1.07f,0),new V(1.2f,.17f,.84f),red);
+  Add(cylinder,new V(-.55f,1.37f,0),new V(.25f,.29f,.25f),coal);
+  Add(cylinder,new V(-.55f,1.59f,0),new V(.28f,.05f,.28f),foam);
+ }
+ [Serializable] public class Shot { public int frame,cue;public float t,sec; }
+ [Serializable] public class Seen {
+  public int frame,cue,stage; public float phase;
+  public Vector4 values,blend;
+  public V pointA,pointB,firstHit,boat,baseOfTower;
+ }
+ static V Screen(V p){
+  var view=cam.WorldToViewportPoint(p);return new V(view.x,1-view.y,view.z);
+ }
+ static void Shore(int s,float sec){
+  Block(new V(0,-.4f,0),140,.3f,140,navy,7);
+  float w=s==1?10:s==2?10:s==3?13:14;
+  float l=s==1?15:s==2?10:s==3?21:14;
+  float z=s==1?5:s==3?4:0;
+  Block(new V(0,-.19f,z),w,.36f,l,0x97522d);
+  Block(new V(0,-.002f,z),w,.004f,l,foam,1);
+  for(int k=0;k<2;k++){
+   for(int i=0;i<8;i++){
+    V at=new V((k-.5f)*(w+.2f),0,z+l*(i/7f-.5f));
+    Solid(cylinder,TR(at,new V(.24f,.34f,.24f)),0x783828);
+    Solid(cylinder,TR(at+U*.28f,new V(.26f,.047f,.26f)),lemon);
+   }
+  }
+  if(s==4) {
+   for(int i=0;i<2;i++){
+    float p=(2*i-1)*4.12f;
+    Block(new V(p,.012f,-2.12f),5.72f,.02f,1.46f,teal);
+    for(int j=0;j<5;j++){
+     float phase=Repeat(sec*.23f+j*.27f,1);
+     V a=new V(p+phase*5-2.5f,.032f,-2.6f+.2f*j);
+     Bar(a,a+R*.23f,.018f,foam);
+    }
+   }
+  }
+ }
+ static Seen Display(Shot state){
+  int i=state.cue;
+  float t=state.t,time=state.sec,e=Ease(t),u=Ease((t-.13f)/.68f);
+  int s=i<=10?1:i<=14?2:i<=20?3:i<=28?4:5;
+  if(s!=scene)Set(s);
+  var o=new Seen(){frame=state.frame,cue=i,stage=s,phase=t};
+  V key=new V(-.5f,1,-.6f);
+  Vector4 a=new Vector4(0,0,0,0),b=new Vector4(1,0,0,0);
+  float x=-5.3f;
+  if(s==1){
+   float f=i<5?0:i==5?u:1;
+   V look=new V(.25f,1.2f,4.75f);
+   V eye=i==3?V.Lerp(new V(10,8,-7),new V(7,6,2),e):new V(7,6,2);
+   if(i==4){eye=V.Lerp(eye,new V(6,7,3),e);look=V.Lerp(look,new V(1,.7f,6.6f),e);}
+   if(i>=5){eye=new V(6,7,3);look=new V(1,.7f,6.6f);}
+   if(i>=9)f=i==9?1-u:0;
+   Lens(V.Lerp(eye,lampCenter,f),V.Lerp(look,new V(.24f,1.43f,5.1f),f),Lerp(i==3?51:53,57,f));
+   a.x=i>=6?1:0;
+  }else if(s==2){
+   float tilt=i==11?e:1;
+   Lens(V.Lerp(new V(3.85f,3.9f,-5.9f),new V(2.0f,7.2f,3.4f),tilt),V.Lerp(new V(0,.42f,.5f),new V(0,.28f,.05f),tilt),42,6.3f-1.02f*tilt-.78f*(i==12?Sin(PI*t):0));
+   a.x=i==13&&t>.45f||i==14?1:0;
+   a.z=i==12||i==14?1:.17f;
+   key=TestSun.normalized;
+  }else if(s==3){
+   float rise=i<=16?0:i==17?e:1;
+   float turn=i==15?1-e:i==16?-e:i==17?e-1:0;
+   V eye=V.Lerp(new V(3.8f+turn,3.65f,-5.8f),new V(1.2f,16,-5),rise);
+   V aim=V.Lerp(new V(0,1,2.6f),new V(0,.5f,4.05f),rise);
+   float zoom=i==19?e:i==20?1-e:0;
+   Lens(V.Lerp(eye,new V(.9f,6.2f,5.4f),zoom),V.Lerp(aim,new V(0,.3f,1),zoom),Lerp(Lerp(59,62,rise),46,zoom));
+   key=TestSun.normalized;a.x=i>=19?1:0;
+   a.y=rise;a.z=(i>=18?.85f:0);
+  }else if(s==4){
+   a.x=i==23?Ease(t*3):i==25&&t>.5f?0:1;
+   a.y=i==23?Ease(t*3-1):i==25&&t<=.5f?0:i==26?1-u:i>=27?0:1;
+   a.z=i==28&&t>.23f?1:0;
+   float orbit=i==23?1-e:i==24?-.48f*e:i==25?.48f*(e-1):0;
+   Lens(new V(7*orbit-3,12,10),new V(0,1,-.2f),45,15.8f);
+   if(i>=27)x=i==27?Lerp(-5.3f,-3.4f,e):Lerp(-3.4f,-1.68f,Ease((t-.24f)/.76f));
+   Hull(x,time);
+   if(i>=27){
+    Map(2,boat,left,Z,0,128,99);Map(3,boat,right,Z,0,128,99);
+   }else if(i==23&&maps[2]==null){
+    Map(2,new List<Part>(),left,Z,0,128,99);Map(3,new List<Part>(),right,Z,0,128,99);
+   }
+  }else{
+   float swing=i==29?1-e:i==36?.48f*e:0;
+   Lens(new V(5*swing,13,-9),new V(0,.72f,-1.45f),42,14.5f+2*swing);
+   float part=i==29?0:i<=32?Min(3,FloorToInt(t*4)):i==33?.5f*u:i==34?.5f+.5f*u:i==35?(t<.5f?(t<.25f?0:1):Ease((t-.5f)*2)):u*3;
+   if(i==31)part=3;
+   int j=Min(2,FloorToInt(part));b=Vector4.zero;b[j]=1-(part-j);b[j+1]=part-j;
+   float rad=(-75+50*part)*Deg2Rad;key=new V(Sin(rad),1,Cos(rad)).normalized;
+   a.x=part;a.y=1-Abs(1.5f-part)/1.5f;
+  }
+  o.values=a;o.blend=b;
+  mat.SetVector("_Param",a);mat.SetVector("_Blend4",b);mat.SetVector("_Key",key);mat.SetFloat("_TimeS",time);
+  RenderTexture.active=room;GL.Clear(true,true,Ink(0x8edcee));
+  Shore(s,time);
+  Draw(props);
+  if(s==1){
+   V meet=lampCenter+(A-lampCenter)*(4.36118f/A.z);
+   o.pointA=Screen(A);o.pointB=Screen(B);o.firstHit=Screen(meet);
+   if(i<=4||i>=10||i==9&&t>.39f){
+    var beacon=new List<Part>();light.Add(beacon,Pose(-F*.66f,0));Draw(beacon);
+    Ball(lampCenter,.19f,lemon);
+   }
+   if(i>=4){
+    Disc(A,.245f,red,Sin(time*6));Disc(B,.245f,cyan,Sin(time*6));
+   }
+   if(i>=10||i==9&&t>.39f){
+    float line=i==9?Ease((t-.40f)/.50f):1;
+    Bar(lampCenter,V.Lerp(lampCenter,meet,line),.04f,lemon);
+    if(line>.91f)Ball(meet,.125f,lemon);
+    if(i==10){
+     Bar(lampCenter,V.Lerp(lampCenter,B,u),.03f,cyan);
+     for(int l=0;l<12*u;l++)Bar(V.Lerp(meet,A,l/12f),V.Lerp(meet,A,(l+.48f)/12),.025f,red);
+    }
+   }
+  }
+  if(s==2){o.pointA=Screen(new V(-.45f,0,.2f));o.pointB=Screen(new V(.12f,0,.84f));}
+  if(s==3){
+   o.pointA=Screen(new V(0,2.5f,0));o.pointB=Screen(new V(0,2.5f,9));
+   if(i>=17){
+    for(int k=0;k<4;k++){
+     V v=new V(k<2?-4:4,.035f,k==0||k==3?-4:4);
+     V w=new V(k+1<2||k==3?-4:4,.035f,k==0||k==1?4:-4);
+     Bar(v,V.Lerp(v,w,a.y),.054f,0x138778);
+    }
+   }
+  }
+  if(s==4){
+   o.pointA=Screen(left);o.pointB=Screen(right);
+   for(int k=0;k<2;k++){
+    V p=k==0?left:right;
+    Bar(p-U*5,p,.066f,coal);Ball(p,.23f,a[k]<.05f?navy:k==0?lemon:cyan);
+   }
+   if(i>=27){Draw(boat);o.boat=Screen(new V(x,.75f,-2.12f));}
+  }
+  if(s==5){
+   o.pointA=Screen(new V(-5.12f*Sin((-75+50*a.x)*Deg2Rad),.03f,-5.12f*Cos((-75+50*a.x)*Deg2Rad)));
+   o.pointB=Screen(U*5.12f);
+  }
+  o.baseOfTower=Screen(Z);
+  return o;
+ }
+ static Material From(string key){
+  var s=AssetDatabase.LoadAssetAtPath<Shader>("Assets/Editor/"+key+".shader");
+  if(!s||!s.isSupported||ShaderUtil.ShaderHasError(s))throw new Exception(key);
+  return new Material(s);
+ }
+ static Mesh Primitive(PrimitiveType type){
+  var obj=GameObject.CreatePrimitive(type);obj.SetActive(false);
+  return obj.GetComponent<MeshFilter>().sharedMesh;
+ }
+ public static void Run(){
+  bool full=Environment.GetEnvironmentVariable("CATALOG020_FILM")=="1";
+  string prefix=root+(full?"film020":"pilot020"),id=File.ReadAllText(prefix+".id").Trim();
+  if(!System.Text.RegularExpressions.Regex.IsMatch(id,"^[a-f0-9]{16}$"))throw new Exception("Capture identity");
+  folder=prefix+"-"+id+"/";
+  if(Directory.Exists(folder))throw new Exception("Preserve earlier output");
+  EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
+  Directory.CreateDirectory(folder);
+  var names=File.ReadAllLines(prefix+"-"+id+".paths");
+  box=Primitive(PrimitiveType.Cube);orb=Primitive(PrimitiveType.Sphere);cylinder=Primitive(PrimitiveType.Cylinder);
+  light=new Fixture(names[0],2,5.12f);rail=new Fixture(names[1],4,2.5f);building=new Fixture(names[2],3,4.52f);
+  File.WriteAllLines(folder+"mesh.txt",inventory);
+  cam=new GameObject("Study").AddComponent<Camera>();lamp=new GameObject("Observer").AddComponent<Camera>();
+  cam.enabled=lamp.enabled=false;
+  mat=From("HarborStudy020");depth=From("HarborDepth020");
+  var old=RenderTexture.active;bool write=GL.sRGBWrite;GL.sRGBWrite=false;
+  room=Target(1080,RenderTextureFormat.ARGB32);pack=Target(256,RenderTextureFormat.ARGB32);
+  var photo=new Texture2D(1080,1080,TextureFormat.RGB24,false,true);
+  int n=0;
+  try {
+   using(var trace=new StreamWriter(folder+"trace.txt")){
+    foreach(string line in File.ReadLines(prefix+"-"+id+".csv")){
+     var row=JsonUtility.FromJson<Shot>(line);
+     if(n!=row.frame)throw new Exception("Frame order");
+     var result=Display(row);
+     photo.ReadPixels(new Rect(0,0,1080,1080),0,0,false);
+     File.WriteAllBytes(folder+(full?n.ToString("D6")+".jpg":n.ToString("D4")+".png"),full?photo.EncodeToJPG(97):photo.EncodeToPNG());
+     trace.WriteLine(JsonUtility.ToJson(result));n++;
+    }
+   }
+  }finally{
+   RenderTexture.active=old;GL.sRGBWrite=write;Free(room);Free(pack);foreach(var tex in maps)Free(tex);
+   foreach(var obj in new O[]{photo,mat,depth})O.DestroyImmediate(obj);
+  }
+  File.WriteAllText(folder+"done.txt",Application.unityVersion+" "+n+" frames");
+ }
+}

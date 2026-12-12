@@ -1,0 +1,109 @@
+Shader "Catalog/HarborStudy020" {
+ SubShader { Pass {
+  Cull Off ZTest LEqual ZWrite On
+  CGPROGRAM
+  #pragma target 4.5
+  #pragma vertex vs
+  #pragma fragment fs
+  #include "UnityCG.cginc"
+  float4x4 _Observe;
+  float4x4 _Lens;
+  float4x4 _L0, _L1, _L2, _L3;
+  float4x4 _P0, _P1, _P2, _P3;
+  sampler2D _M0, _M1, _M2, _M3;
+  sampler2D _Pack;
+  float4 _Tone,_Param,_Blend4,_Key;
+  float _Kind,_Stage,_TimeS;
+  struct Output {float4 clip:SV_POSITION;float3 world:TEXCOORD0;float3 normal:TEXCOORD1;float3 local:TEXCOORD2;};
+  Output vs(appdata_base i){
+   Output r;
+   float4 world=mul(unity_ObjectToWorld,i.vertex);
+   r.clip=mul(_Lens,mul(_Observe,world));
+   r.world=world.xyz;r.normal=UnityObjectToWorldNormal(i.normal);r.local=i.vertex.xyz;
+   return r;
+  }
+  float hit(float3 p,float4x4 view,float4x4 proj,sampler2D tex){
+   float4 v=mul(view,float4(p,1));
+   float4 q=mul(proj,v);
+   float2 uv=.5+.5*q.xy/max(.001,q.w);
+   float valid=(all(uv>0)&&all(uv<1)&&v.z<0)?1:0;
+   return valid*step(tex2Dlod(tex,float4(uv,0,0)).r+.002,-v.z);
+  }
+  float a0(float3 p){return hit(p,_L0,_P0,_M0);}
+  float a1(float3 p){return hit(p,_L1,_P1,_M1);}
+  float a2(float3 p){return hit(p,_L2,_P2,_M2);}
+  float a3(float3 p){return hit(p,_L3,_P3,_M3);}
+  float stripe(float x,float width){
+   float d=abs(frac(x+.5)-.5);return 1-smoothstep(width,width+.012,d);
+  }
+  float4 fs(Output i):SV_Target{
+   float3 p=i.world,n=normalize(i.normal);
+   if(_Kind>8.5) return float4(a0(p),a1(p),a2(p),a3(p));
+   float3 c=_Tone.rgb;
+   if(_Kind>7.5) return float4(c,1);
+   if(_Kind>6.5){
+    float2 uv=p.xz+float2(0,.5*_TimeS);
+    float wave=sin(uv.y*17+cos(uv.x*3))+sin(uv.y*8+uv.x+sin(_TimeS*1.5));
+    float3 ocean=lerp(float3(.09,.37,.53),float3(.16,.65,.69),.5+.48*sin(.9*uv.y+.33*uv.x));
+    return float4(ocean+smoothstep(1.70,1.96,wave)*.2,1);
+   }
+   if(_Kind>.5&&_Kind<1.5){
+    // Only y=0 is a receiver. Hull silhouettes are rasterized separately from the tower.
+    float3 base=float3(.95,.83,.65);
+    float2 tiles=p.xz*float2(1,1.5);tiles.x+=.5*fmod(abs(floor(tiles.y)),2);
+    float grout=max(stripe(tiles.x,.008),stripe(tiles.y,.01));
+    base=lerp(base,base*.89,grout);
+    float3 cool=float3(.17,.26,.42);
+    float shade=0;
+    if(_Stage<1.5){
+     shade=a0(p)*_Param.x;
+     base*=.83+.18*saturate(1-length(p.xz-float2(0,6))*.12);
+    }else if(_Stage<2.5){
+     shade=lerp(a0(p),a1(p),_Param.x);
+     if(_Param.z>.01){
+      float4 v=mul(_P0,mul(_L0,float4(p,1)));
+      float2 uv=.5+.5*v.xy;
+      float2 g=uv*lerp(32,64,_Param.x);
+      base*=1-.22*max(stripe(g.x,.027),stripe(g.y,.027))*_Param.z;
+     }
+    }else if(_Stage<3.5){
+     float nearMask=1-step(4.,max(abs(p.x),abs(p.z)));
+     float3 farColor=float3(.62,.79,.95),nearColor=float3(.46,.91,.79);
+     base=lerp(base,lerp(farColor,nearColor,nearMask),_Param.y*.73);
+     float inGrid=nearMask;
+     float cell=lerp(.5,.125,inGrid);
+     float2 g=p.xz/cell;
+     if(_Param.z>0.)base*=1-.26*max(stripe(g.x,.024),stripe(g.y,.024))*_Param.z;
+     shade=lerp(a1(p),a0(p),inGrid*_Param.x);
+    }else if(_Stage<4.5){
+     float2 da=p.xz-float2(-4,-5),db=p.xz-float2(4,-5);
+     float u=_Param.x*(1-max(a0(p),a2(p)*_Param.z));
+     float v=_Param.y*(1-max(a1(p),a3(p)*_Param.z));
+     base=float3(.16,.24,.36)+float3(.98,.59,.22)*u*21/(25+dot(da,da)*.3)+float3(.23,.67,.79)*v*21/(25+dot(db,db)*.3);
+     base*=1-.14*grout;
+    }else{
+     float2 tex=p.xz/16+.5;
+     float4 layers=tex2D(_Pack,tex);
+     float within=(all(tex>0)&&all(tex<1))?1:0;
+     shade=dot(layers,_Blend4)*within;
+     base*=lerp(float3(1,.78,.69),float3(1,.99,.97),_Param.y);
+     cool=lerp(float3(.35,.18,.33),cool,_Param.y);
+    }
+    return float4(lerp(base,cool,saturate(shade)),1);
+   }
+   float diffuse=saturate(dot(n,normalize(_Key.xyz)));
+   float light=.66+.35*diffuse+.12*n.y;
+   if(_Kind>1.5&&_Kind<3.5){
+    float h=saturate(p.y/_Tone.a);
+    c=lerp(c,float3(.10,.23,.35),step(.63,h));
+    if(_Kind<2.5){
+     c=lerp(c,float3(.83,.22,.18),step(.30,h)*step(h,.46));
+     c=lerp(c,float3(1,.80,.35),step(.71,h)*step(h,.85));
+    }
+    c=lerp(c,float3(.17,.26,.33),.4*max(0.,1-abs(n.y*5))*step(h,.08));
+   }
+   return float4(c*light+.055*saturate(n.y),1);
+  }
+  ENDCG
+ } }
+}
