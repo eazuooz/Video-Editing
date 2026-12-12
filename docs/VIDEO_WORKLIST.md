@@ -830,16 +830,16 @@ A06 원본 그대로 보존.나머지15편만 실제 게임/원리 도식/화면
 
 | 번호 | 제목 | 진행 | 직접 검수 | 게시 |
 | --- | --- | --- | --- | --- |
-| SHORT-DEV12-01 | 풀밭을 달릴 때 내 발밑만 눕는 이유 | 녹음 완료 | [대기](file:///D:/YamyamProduction/shorts-dev-twelve/v1/output/review.html#B01) | 미업로드 |
-| SHORT-DEV12-02 | 절벽에서 이미 떨어졌는데 왜 점프가 될까? | 녹음 완료 | [대기](file:///D:/YamyamProduction/shorts-dev-twelve/v1/output/review.html#A52) | 미업로드 |
-| SHORT-DEV12-03 | 빛을 확대했더니 만화책의 점이 보인다? | 녹음 완료 | [대기](file:///D:/YamyamProduction/shorts-dev-twelve/v1/output/review.html#C01) | 미업로드 |
-| SHORT-DEV12-04 | 벽에 등만 대면 카메라는 어디로 갈까? | 녹음 완료 | [대기](file:///D:/YamyamProduction/shorts-dev-twelve/v1/output/review.html#B07) | 미업로드 |
-| SHORT-DEV12-05 | 잡기 직전에 추격을 포기하는 이유 | 녹음 중 | [대기](file:///D:/YamyamProduction/shorts-dev-twelve/v1/output/review.html#C08) | 미업로드 |
-| SHORT-DEV12-06 | 저장 중에 전원이 꺼져도 살아남는 파일 | 대본 완료 | [대기](file:///D:/YamyamProduction/shorts-dev-twelve/v1/output/review.html#A26) | 미업로드 |
-| SHORT-DEV12-07 | 움직이는 발판에 가만히 서 있기가 어려운 이유 | 대본 완료 | [대기](file:///D:/YamyamProduction/shorts-dev-twelve/v1/output/review.html#B61) | 미업로드 |
-| SHORT-DEV12-08 | 사람이 들어가는 문을 왜 거인 크기로 만들까? | 대본 완료 | [대기](file:///D:/YamyamProduction/shorts-dev-twelve/v1/output/review.html#A18) | 미업로드 |
-| SHORT-DEV12-09 | 사고를 치면 피아노까지 급해지는 이유 | 대본 완료 | [대기](file:///D:/YamyamProduction/shorts-dev-twelve/v1/output/review.html#C09) | 미업로드 |
-| SHORT-DEV12-10 | 멀리서만 바닥이 깜빡이는 이유 | 대본 완료 | [대기](file:///D:/YamyamProduction/shorts-dev-twelve/v1/output/review.html#B05) | 미업로드 |
-| SHORT-DEV12-11 | 평평한 섬이 지구처럼 둥글게 보이는 비밀 | 대본 완료 | [대기](file:///D:/YamyamProduction/shorts-dev-twelve/v1/output/review.html#C54) | 미업로드 |
-| SHORT-DEV12-12 | 아이템이 만 개인데 가방 칸은 스무 개뿐? | 대본 완료 | [대기](file:///D:/YamyamProduction/shorts-dev-twelve/v1/output/review.html#B30) | 미업로드 |
+| SHORT-DEV12-01 | 풀밭을 달릴 때 내 발밑만 눕는 이유 | 시연 검토 중 | [대기](file:///D:/YamyamProduction/shorts-dev-twelve/v1/output/review.html#B01) | 미업로드 |
+| SHORT-DEV12-02 | 절벽에서 이미 떨어졌는데 왜 점프가 될까? | 시연 검토 중 | [대기](file:///D:/YamyamProduction/shorts-dev-twelve/v1/output/review.html#A52) | 미업로드 |
+| SHORT-DEV12-03 | 빛을 확대했더니 만화책의 점이 보인다? | 시연 검토 중 | [대기](file:///D:/YamyamProduction/shorts-dev-twelve/v1/output/review.html#C01) | 미업로드 |
+| SHORT-DEV12-04 | 벽에 등만 대면 카메라는 어디로 갈까? | 시연 검토 중 | [대기](file:///D:/YamyamProduction/shorts-dev-twelve/v1/output/review.html#B07) | 미업로드 |
+| SHORT-DEV12-05 | 잡기 직전에 추격을 포기하는 이유 | 시연 검토 중 | [대기](file:///D:/YamyamProduction/shorts-dev-twelve/v1/output/review.html#C08) | 미업로드 |
+| SHORT-DEV12-06 | 저장 중에 전원이 꺼져도 살아남는 파일 | 시연 검토 중 | [대기](file:///D:/YamyamProduction/shorts-dev-twelve/v1/output/review.html#A26) | 미업로드 |
+| SHORT-DEV12-07 | 움직이는 발판에 가만히 서 있기가 어려운 이유 | 시연 검토 중 | [대기](file:///D:/YamyamProduction/shorts-dev-twelve/v1/output/review.html#B61) | 미업로드 |
+| SHORT-DEV12-08 | 사람이 들어가는 문을 왜 거인 크기로 만들까? | 시연 검토 중 | [대기](file:///D:/YamyamProduction/shorts-dev-twelve/v1/output/review.html#A18) | 미업로드 |
+| SHORT-DEV12-09 | 사고를 치면 피아노까지 급해지는 이유 | 시연 검토 중 | [대기](file:///D:/YamyamProduction/shorts-dev-twelve/v1/output/review.html#C09) | 미업로드 |
+| SHORT-DEV12-10 | 멀리서만 바닥이 깜빡이는 이유 | 시연 검토 중 | [대기](file:///D:/YamyamProduction/shorts-dev-twelve/v1/output/review.html#B05) | 미업로드 |
+| SHORT-DEV12-11 | 평평한 섬이 지구처럼 둥글게 보이는 비밀 | 시연 검토 중 | [대기](file:///D:/YamyamProduction/shorts-dev-twelve/v1/output/review.html#C54) | 미업로드 |
+| SHORT-DEV12-12 | 아이템이 만 개인데 가방 칸은 스무 개뿐? | 시연 검토 중 | [대기](file:///D:/YamyamProduction/shorts-dev-twelve/v1/output/review.html#B30) | 미업로드 |
 <!-- DEV12-END -->

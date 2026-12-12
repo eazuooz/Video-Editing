@@ -33,14 +33,16 @@ def shots():
   for i,c in enumerate(read(H/f'timeline-{k}.json')['cues']):
    yield dict(ep=int(k),i=i,start=c['start'],count=c['count'],t=c['start']/60)
 def capture(pilot):
- job=dict(shots=list(shots()),pilot=pilot)
+ job=dict(shots=[a for a in shots() if not pilot or a['ep'] in (1,2,3,4,6,8,12)],pilot=pilot)
  save(W/'job.json',job)
- folder=W/('pilot2' if pilot else 'capture')
- log=W/('unity-pilot2.log' if pilot else 'unity.log')
+ folder=W/('pilot3' if pilot else 'capture')
+ log=W/('unity-pilot3b.log' if pilot else 'unity.log')
  assert not (folder/'done.txt').exists()
  with reserve('unity-capture'):
   ref=H/'DevTwelveCapture.cs.txt';dst=R/'unity/VideoEditing/Assets/Editor/DevTwelveCapture.cs'
   assert not (R/'unity/VideoEditing/Temp/UnityLockfile').exists()
+  if pilot and dst.exists() and sha(dst)=='8ff5d6664dcd30b46387dee7b8702b59392fe271a0259088b093a7f7a38f5701' and sha(dst)!=sha(ref):
+   (W/'original-pilot-destination.cs.txt').write_bytes(dst.read_bytes());dst.write_bytes(ref.read_bytes())
   if not dst.exists():dst.write_bytes(ref.read_bytes())
   assert sha(dst)==sha(ref)
   setup=subprocess.check_output(['node','scripts/production-storage.cjs','--job',P.name,'v1'])
@@ -49,7 +51,7 @@ def capture(pilot):
   assert r.returncode==0 and (folder/'done.txt').exists(),(r.returncode,log)
  count=sum(1 if pilot else s['count'] for s in job['shots'])
  assert len(list(folder.glob('*.jpg')))==count
- save(H/('pilot2.json' if pilot else 'capture.json'),dict(unity=(folder/'done.txt').read_text(),frames=count,trace=sha(folder/'trace.csv'),job=job,code=sha(R/'unity/VideoEditing/Assets/Editor/DevTwelveCapture.cs')))
+ save(H/('pilot3.json' if pilot else 'capture.json'),dict(unity=(folder/'done.txt').read_text(),frames=count,trace=sha(folder/'trace.csv'),job=job,code=sha(R/'unity/VideoEditing/Assets/Editor/DevTwelveCapture.cs')))
  sheet=Image.new('RGB',(6*186,math.ceil(len(job['shots'])/6)*186))
  for j,s in enumerate(job['shots']):
   f=folder/("%s-%05d.jpg"%(s['ep'],s['start']+s['count']//2))

@@ -72,6 +72,9 @@ public static class DevTwelveCapture {
  for(int j=-1;j<=1;j+=2){D(sk+j*16,-111-b,6,8,ink);D(sk+j*16+1,-114-b,2,2,white);D(sk+j*27,-96-b,6,4,pink);}
  D(sk*2,-96-b,kind==1||kind==4?15:6,6,kind==1||kind==4?gold:ink);
  if(kind==0||kind==2){R(-42,-77-b,84,13,kind==2?red:sea);L(-30,-72-b,-83,-75+run*13-b,13,kind==2?red:sea);}
+ if(kind==2&&(ep==8||ep==4&&!(i>=1&&i<=3))){
+ D(0,-109-b,49,42,0x7c4835);D(-4,-131-b,51,23,pine);D(-2,-146-b,42,25,teal);
+ R(-43,-85-b,86,65,wood);Box(-43,-85-b,86,65,gold,5);R(-26,-66-b,52,9,cream);R(-6,-71-b,12,22,ink);}
  x0=tx;y0=ty;s=sc;}
  static void grass(){
  float x=80+850*u,jump=i>=10&&i<=13?300*bell((u-.19f)/.59f):0;
@@ -83,14 +86,14 @@ public static class DevTwelveCapture {
  grad(0x133c45,0x245846);
  bool map=i>=6&&i!=13;int cols=i==14?44:28;
  for(int row=0;row<20;row++)for(int col=0;col<cols;col++){
- float a=1000f*(col+.5f)/cols,b=57+row*49,age=(x-a)/850,mag=Exp(-Max(0,age)*5)*Clamp01((age+.07f)*20)*Clamp01(1-Abs(b-515)/160);
+ float a=1000f*(col+.5f)/cols,b=57+row*49,age=(x-a)/850,mag=Clamp01(1.65f*Exp(-Max(0,age)*4.5f)*Clamp01((age+.07f)*20)*Clamp01(1-Abs(b-515)/161));
  if(i>=12&&i<=13&&300*bell(((a-80)/850-.19f)/.59f)>80)mag=0;
- float dx=(b>515?1:-1)*mag;
+ float dx=(b>515?1:-1)*mag;if(!map&&mag>.08f)R(a-530f/cols,b-49,1060f/cols,52,0x0b2c31,(int)(250*mag));
  if(map){R(a-480f/cols,b-42,960f/cols,46,sea,110);R(a-480f/cols,b-42,960f/cols,46,gold,(int)(240*mag));
  if(mag>.34f&&col%3==0&&row%2==0)Arrow(a-12,b-30,a+12,b-30+dx*20,cream,4);}
  if(!map||row%2==0)for(int g=-1;g<=1;g++){
  float seed=Sin(row*734+col*35+g*21),h=54+17*seed;
- L(a,b,a+g*13+5*Sin(seed+t*3)+dx*37,b-h*(1-.74f*mag),6+seed*2,g==0?0xa6dd67:leaf);}
+ L(a,b,a+g*13+5*Sin(seed+t*3)+dx*56,b-h*(1-.93f*mag),6+seed*2,mag>.52f?0x16817a:g==0?0xa6dd67:leaf);}
  if(row==12&&col==cols-1)actor(x,555-jump,1.05f);}
  if(i==4||i==5)for(int a=60;a<1000;a+=90)for(int b=110;b<900;b+=125){D(a,b,7,7,gold);Arrow(a,b,a+17,b-33,cream,4);}
  if(jump>15){D(x,552,54,12,ink,110);L(x,550,x,548-jump,4,gold);}
@@ -99,6 +102,7 @@ public static class DevTwelveCapture {
  grad(blue,sea);
  bool early=i>=7&&i<=10;float time=Clamp(elapsed-Round(duration*60*.38f)/60,-.49f,.845f);
  if(i==5||i==6||i==9)time=Clamp((u-.38f)*.42f,-.15f,.22f);
+ if(i==11&&u>.49f){early=true;time=(u-.71f)*2.6f;}
  for(int j=0;j<2;j++){float y=382+j*490;
  R(0,y+16,1000,90,ink);R(0,y,early?1000:380,48,ice);R(664,y,336,48,ice);
  R(0,y,early?1000:380,11,white);R(664,y,336,11,white);
@@ -124,7 +128,7 @@ public static class DevTwelveCapture {
  else for(float a=10;a<1000;a+=sz)for(float b=160;b<788;b+=sz){
  float d=Clamp01(1-new V(a-(i==4||i==5?350:x),b-450).magnitude/405);
  if(d>.04f)D(a,b,sz*.59f*d,sz*.59f*d,gold,255,10);
- else if(i>=8&&i!=10){L(a-12,b+12,a+12,b-12,5,ink);if(Abs(a-x)>451)L(a-12,b-12,a+12,b+12,4,ink);}}
+ else if(i>=8&&i!=10){L(a-12,b+12,a+12,b-12,6,0xa887cc);if(Abs(a-x)>451)L(a-12,b-12,a+12,b+12,5,0xa887cc);}}
  L(x,0,x,90,9,ink);D(x,118,52,47,cream);R(x-48,69,96,37,plum);
  R(0,790,1000,210,ink);for(int j=0;j<14;j++)L(500+j*75-525,790,500+(j-7)*154,1000,3,pink);
  R(0,799,1000,10,teal);actor(x,832,1,2,.5f);R(x-90,830,180,12,red);D(x-59,851,13,13,ice);D(x+59,851,13,13,ice);va=x;}
@@ -186,7 +190,7 @@ public static class DevTwelveCapture {
  R(x,y,176,144,wood);Box(x,y,176,144,0x8c4940,10);D(x+88,y+87,54,15,plum);
  if((mask&(1<<j))!=0)carrot(x+88,y+52,1.38f);
  R(103+j*100,490,82,78,(mask&(1<<j))!=0?teal:blue);
- digit((mask>>j)&1,126+j*100,497,1,white);}
+ digit((mask>>j)&1,126+j*100,497,1,(mask&(1<<j))!=0?ink:white);}
  if(i==0&&u<.6f)carrot(813,165-110*E(u*3),1.3f);
  R(820,402,137,70,0xe89848);Box(820,402,137,70,wood);if(harvest&&(i!=0||u>=.55f))carrot(883,404,.85f);
  if(i==4)Box(83,477,834,105,gold);
@@ -240,7 +244,7 @@ public static class DevTwelveCapture {
  R(0,0,1000,top,wood);R(0,top-20,1000,20,plum);
  L(564,940,564,331,6,teal);
  float z=1.91f-.48f*u;if(!wide)y=Max(y,675);
- actor(x,y,z,2,1);R(x-50*z,y-91*z,100*z,66*z,wood);Box(x-50*z,y-91*z,100*z,66*z,gold,6);
+ actor(x,y,z,2,1);
  if(!wide&&u>.36f)D(645,624,22,22,red);
  if(i>=8)Arrow(225,345,225,top,cream);
  va=wd;vb=y;}
@@ -323,7 +327,7 @@ public static class DevTwelveCapture {
  float x=94+164*k;int id=j*5+k,slots=smooth?25:20;
  R(x,y,151,162,blue);Box(x,y,151,162,id%slots==0&&i>=5?gold:sea,id%slots==0?10:4);
  if(i!=3){
- switch(id%4){case 0:star(x+74,y+76,46,gold);break;case 1:carrot(x+74,y+67,.87f);break;case 2:D(x+74,y+74,38,38,plum);D(x+66,y+65,25,25,pink);break;default:Q(x+75,y+23,x+115,y+72,x+75,y+122,x+35,y+72,teal);break;}}
+ switch((id+id/20)%4){case 0:star(x+74,y+76,46,gold);break;case 1:carrot(x+74,y+67,.87f);break;case 2:D(x+74,y+74,38,38,plum);D(x+66,y+65,25,25,pink);break;default:Q(x+75,y+23,x+115,y+72,x+75,y+122,x+35,y+72,teal);break;}}
  digit(id/10,x+91,y+119,.52f,cream);digit(id%10,x+114,y+119,.52f,cream);}
  }
  R(0,0,1000,128,ink);R(0,846,1000,154,ink);if(i==1||i==2||i==3||i==11){int r=Min(19,(int)(20*u));Box(94+164*(r%5),130+179*(r/5),151,162,teal,7);}
@@ -335,7 +339,7 @@ public static class DevTwelveCapture {
  switch(ep){case 1:grass();break;case 2:iceStep();break;case 3:dots();break;case 4:library();break;case 5:maze();break;case 6:farm();break;case 7:boat();break;case 8:door();break;case 9:piano();break;case 10:depth();break;case 11:hill();break;case 12:bag();break;}}
  public static void Run(){
  var job=JsonUtility.FromJson<Job>(File.ReadAllText(root+"job.json"));
- var folder=root+(job.pilot?"pilot2/":"capture/");Directory.CreateDirectory(folder);
+ var folder=root+(job.pilot?"pilot3/":"capture/");Directory.CreateDirectory(folder);
  if(File.Exists(folder+"done.txt"))throw new Exception("Completed job exists");
  EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
  var mat=new Material(Shader.Find("Hidden/Internal-Colored"));

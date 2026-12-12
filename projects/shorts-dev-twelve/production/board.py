@@ -18,6 +18,7 @@ def sheet():
   if k:
    ep=episodes[k]
    tl=H/f'timeline-{k}.json'
+   clip['note']='자동 인식 결과가 원문과 달랐던 두 단어를 원음과 믹스에서 다시 들었습니다. 검수 시 발음을 확인해 주세요.' if v and k=='06' else ''
    clip['lines']=[x['ko'] for x in (read(tl) if tl.exists() else ep)['cues']]
    clip['cues']=[round(x['start']/60,3) for x in read(tl)['cues']] if tl.exists() else []
    shared.append(dict(id='SHORT-DEV12-'+k,slug=P.name+'-'+k,title=v.get('title',r['title']),series='게임 개발 실험실',productionStatus=phase,reviewStatus=clip['review'],platformStatus='미업로드',reviewUrl=O.as_uri()+'/review.html#'+r['code'],evidence=[short(H/'review-ledger.json'),short(H/'script.json')]))
@@ -27,10 +28,10 @@ def sheet():
  assert len(entries)==len(set(r['code'] for r in entries))==225 and len(shared)==12
  for mode in ['work','review']:
   buf=io.StringIO();z=csv.writer(buf)
-  z.writerow('원본번호 제작순서 구분 연결대표 채널 원제 원본주소 원본길이(초) 자료확인 분야 기획가제 자체시연안 제작상태 버전 기술검사 직접검수 게시상태 기존작 기존주소 검수영상 SHA256 검수메모'.split())
-  for a in entries:z.writerow([a[c] for c in 'code order relation main channel source url seconds refQA area topic demo phase version qa review platform previous link'.split()]+[(O/a['id']/'captioned.mp4').as_uri() if a.get('hash') else '',a.get('hash',''),''])
+  z.writerow('원본번호 제작순서 구분 연결대표 채널 원제 원본주소 원본길이(초) 자료확인 분야 기획가제 자체시연안 제작상태 버전 기술검사 직접검수 게시상태 기존작 기존주소 검수영상 SHA256 검수메모 청취확인사항'.split())
+  for a in entries:z.writerow([a[c] for c in 'code order relation main channel source url seconds refQA area topic demo phase version qa review platform previous link'.split()]+[(O/a['id']/'captioned.mp4').as_uri() if a.get('hash') else '',a.get('hash',''),'',a.get('note','')])
   if mode=='review':
-   cols=[0,1,2,3,4,9,10,12,13,14,15,16,19,20,21,6]
+   cols=[0,1,2,3,4,9,10,12,13,14,15,16,19,20,21,22,6]
    rows=list(csv.reader(io.StringIO(buf.getvalue())));buf=io.StringIO();z=csv.writer(buf)
    for j,row in enumerate(rows):z.writerow([row[m] for m in cols]+(['화면·자막','내레이션·음량','설명 이해','수정 시각','수정 확인'] if not j else ['']*5))
   (O/('작업표.csv' if mode=='work' else '검수표.csv')).write_bytes(buf.getvalue().encode('utf-8-sig'))

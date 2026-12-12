@@ -1,4 +1,5 @@
 from deliver import *
+from endings import apply_replacements
 def prelim():
  cfg=read(A/'id.json')
  assert cfg['lines']==sha(H/'lines.txt')
@@ -19,6 +20,7 @@ def mapshots():
 if __name__=='__main__':
  assert (H/'voice-proof.json').exists()
  prelim()
+ apply_replacements()
  mapshots()
  capture(True)
  for k in episodes:preview(k)

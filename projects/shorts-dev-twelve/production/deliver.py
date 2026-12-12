@@ -42,7 +42,7 @@ def register(k):
  if k not in a:a[k]=package(k);save(f,a);sheet()
 def run():
  import csv
- assert sha(R/'unity/VideoEditing/Assets/Editor/DevTwelveCapture.cs')==read(H/'pilot2.json')['code']
+ assert sha(R/'unity/VideoEditing/Assets/Editor/DevTwelveCapture.cs')==read(H/'pilot3.json')['code']
  if not (H/'capture.json').exists():capture(False)
  log=W/'capture/trace.csv'
  assert sha(log)==read(H/'capture.json')['trace']

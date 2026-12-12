@@ -45,13 +45,20 @@ def cat(p):
 def panel(k,i,c,f,pilot):
  u=f/c['count'];n=c['start']+f
 
- pic=W/('pilot2' if pilot else 'capture')/f"{int(k)}-{n:05d}.jpg"
+ pic=W/(('pilot3' if int(k) in (1,2,3,4,6,8,12) else 'pilot2') if pilot else 'capture')/f"{int(k)}-{n:05d}.jpg"
  with Image.open(pic) as src:
   assert src.size==(1080,1080),pic
   b=np.array(src.resize((984,984),Image.Resampling.BILINEAR))
+ if k=='10' and (3<=i<=6 or i in [8,9]):
+  a=Image.fromarray(b);d=ImageDraw.Draw(a)
+  for j,tag in enumerate(['가까이','중간','멀리']):chip(d,141,191+209*j,tag,white,31)
+  chip(d,492,851,'노랑 · 바닥     흰색 · 선',gold,35)
+  b=np.array(a)
+ if k=='07' and 6<=i<=8:
+  a=Image.fromarray(b);d=ImageDraw.Draw(a);chip(d,492,206,'민트색 점 · 발이 놓일 자리',mint,35);b=np.array(a)
  if k=='02':
   a=Image.fromarray(b);d=ImageDraw.Draw(a)
-  chip(d,785,87,'기본 판정',cream,29);chip(d,785,572,'시간 보정',mint,29)
+  chip(d,785,87,'기본 판정',gold,29);chip(d,785,572,'시간 보정',mint,29)
   b=np.array(a)
  return b
 def compose(k,i,c,f,pilot=False):
