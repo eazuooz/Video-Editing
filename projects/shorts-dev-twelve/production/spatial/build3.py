@@ -26,3 +26,20 @@ for line in (Z/'script.txt').read_text('utf8').splitlines():
    item=dict(ko=ko,en=en,key=f"{k}-n{len(fresh):03}",origin=3,stage=s,tag=tag)
    book[k]['cues'].append(item);fresh.append(item)
 assert list(book)==list(extra)
+
+@contextlib.contextmanager
+def reserve(phase):
+ # A new external editor can appear during the second live scan.
+ # Retry only before yielding control to the application.
+ for attempt in range(180):
+  started=False
+  try:
+   with base.reserve(phase):
+    started=True
+    yield
+   return
+  except RuntimeError as e:
+   if started or 'Another Unity editor or batch worker is running' not in str(e):raise
+   print('Rechecking ownership after external Unity launch',flush=True)
+   time.sleep(8)
+ raise TimeoutError('No stable interval to enter '+phase)
