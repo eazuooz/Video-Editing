@@ -33,7 +33,10 @@ def grid(pic,i,n,engine):
   if i in (4,5,6,7):
    a=math.radians(r['sun'])
    v=max(0,.80831*math.cos(a)+.54903*math.sin(a))
-   tag(d,233,819,'빛을 향한 정도  '+f'{v:.2f}',white,31,375)
+   # Truncate this example dot product so 0.419 never displays as a lit 0.42.
+   vShown=math.floor(100*v)/100
+   assert (vShown>=.42)==(v>=.42)
+   tag(d,233,819,'볼이 빛을 향한 정도  '+f'{vShown:.2f}',white,31,375)
    tag(d,670,819,('0.42 이상  ·  밝게' if v>=.42 else '0.42 미만  ·  어둡게'),gold if v>=.42 else '#ebbdff',32,360)
   else:tag(d,451,819,'같은 인형과 조명' if i==3 else '부드러운 빛과 끊어지는 빛' if i==8 else '보라색에서 주황색으로',white)
  elif i in (10,11,12):
