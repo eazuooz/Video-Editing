@@ -13,11 +13,13 @@ def sheet():
   k=f"{r['n']:02d}" if r in primary else ''
   v=parts.get(k,{})
   old=r['status']=='예약 완료'
-  phase=('PC 검수 가능' if v else '영상 검사 중' if (O/k/'captioned.mp4').exists() else 'Unity 촬영 완료' if (H/'capture.json').exists() else '시연 검토 중' if (H/'pilot2.json').exists() else '녹음 완료' if (H/'voice-proof.json').exists() else '녹음 중' if any(A.glob(k+'-*.wav')) else '대본 완료') if k else r['status']
+  phase=('PC 검수 가능' if v else '영상 검사 중' if (O/k/'captioned.mp4').exists() else 'Unity 촬영 완료' if (H/'capture.json').exists() else '시연 검토 중' if (H/'pilot2.json').exists() else '녹음 완료' if (H/'voice-proof.json').exists() else '녹음 완료' if all((A/(c['key']+'.wav')).exists() for c in episodes[k]['cues']) else '녹음 중' if any(A.glob(k+'-*.wav')) else '대본 완료') if k else r['status']
   clip=dict(order=r['n'],id=k,topic=r['title'],area=r['area'],demo=r['demo'],flow=r['sequence'],phase=phase,previous=r['previous'],link=r['link'],platform='예약됨' if old else '미업로드' if k else '미선정',qa='영상·소리·자막 자동 검사 통과' if v else '기존 4편 기록 참조' if old else '미실시',review='직접 검수 전' if v else '기존 예약' if old else '대기',version='v1' if k or old else '',**v)
   if k:
    ep=episodes[k]
-   clip['lines']=[x['ko'] for x in ep['cues']]
+   tl=H/f'timeline-{k}.json'
+   clip['lines']=[x['ko'] for x in (read(tl) if tl.exists() else ep)['cues']]
+   clip['cues']=[round(x['start']/60,3) for x in read(tl)['cues']] if tl.exists() else []
    shared.append(dict(id='SHORT-DEV12-'+k,slug=P.name+'-'+k,title=v.get('title',r['title']),series='게임 개발 실험실',productionStatus=phase,reviewStatus=clip['review'],platformStatus='미업로드',reviewUrl=O.as_uri()+'/review.html#'+r['code'],evidence=[short(H/'review-ledger.json'),short(H/'script.json')]))
   for j,code in enumerate(r['refs']):
    src=data['sources'][code];assert (refs/src['local']).exists()
@@ -27,6 +29,10 @@ def sheet():
   buf=io.StringIO();z=csv.writer(buf)
   z.writerow('원본번호 제작순서 구분 연결대표 채널 원제 원본주소 원본길이(초) 자료확인 분야 기획가제 자체시연안 제작상태 버전 기술검사 직접검수 게시상태 기존작 기존주소 검수영상 SHA256 검수메모'.split())
   for a in entries:z.writerow([a[c] for c in 'code order relation main channel source url seconds refQA area topic demo phase version qa review platform previous link'.split()]+[(O/a['id']/'captioned.mp4').as_uri() if a.get('hash') else '',a.get('hash',''),''])
+  if mode=='review':
+   cols=[0,1,2,3,4,9,10,12,13,14,15,16,19,20,21,6]
+   rows=list(csv.reader(io.StringIO(buf.getvalue())));buf=io.StringIO();z=csv.writer(buf)
+   for j,row in enumerate(rows):z.writerow([row[m] for m in cols]+(['화면·자막','내레이션·음량','설명 이해','수정 시각','수정 확인'] if not j else ['']*5))
   (O/('작업표.csv' if mode=='work' else '검수표.csv')).write_bytes(buf.getvalue().encode('utf-8-sig'))
   page=(H/'board.html').read_text('utf8').replace('/*DATA*/',json.dumps(entries,ensure_ascii=False).replace('</','<\\/')).replace('/*MODE*/',mode)
   (O/(mode+'.html')).write_bytes(page.encode())
