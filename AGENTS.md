@@ -2,13 +2,10 @@
 
 Current policy: 2026-10-19, `preproduction-first-v1` with `local-final-review-before-youtube-v1`. The human user's latest instructions take precedence.
 
-<!-- VIDEO-EFFORT-20261212 -->
-2026-12-12 얌얌코딩 영상 제작은 [작업별 추론 강도](docs/VIDEO_WORKFLOW.md#video-effort)를 따른다. 매 단계에서 별도 질문 없이 계획·검수·문제 해결은 기본 High, 검증된 반복 제작은 Medium, 정해진 값의 단순 입력은 Low, 고난도 신규 기술 구현은 XHigh를 선택한다. 하나만 설정할 수 있으면 High를 사용한다. 실제 전환 기능이 없는 환경에서는 같은 기준으로 작업 깊이를 조절하며 설정 변경으로 기록하지 않는다.
-<!-- /VIDEO-EFFORT-20261212 -->
-
 ## Start here; read only what the current stage needs
 
 - Read `shared/publishing/video-production-control.json` and `docs/VIDEO_WORKFLOW.md`, then the selected project's manifest and latest checkpoint. Check relevant input changes; do not replay historical logs or reread every project/script on every turn.
+- Select reasoning effort at each video production stage without asking. Follow the task table in [VIDEO_WORKFLOW.md](docs/VIDEO_WORKFLOW.md#작업별-에포트-자동-선택) and the user's explicit override. Where effort is fixed, adapt analysis depth and keep all required quality checks.
 - `docs/VIDEO_WORKFLOW.md` is the single operational authority. The short specialist documents it links contain implementation details, not separate approval loops. Archived policy snapshots are historical evidence, not live instructions; do not load them routinely.
 - User-directed 2026-10-22 `recommended-production-choice-v1`: when a production preference or implementation choice would otherwise need a user response, select the recommended option automatically within the authorized scope and continue. Recommend using the current quality rules, preservation requirements and verified evidence; record the choice and reason in the existing plan/checkpoint without adding an approval gate. This delegation is not evidence of actual human viewing/listening, missing source facts or rights. Preserve explicit production/platform boundaries; if a required fact cannot be obtained, record the blocker and continue other authorized work.
 - User consolidated game-design, rendering-special and game-math work into this chat and `D:/Github/VideoEditing` on 2026-10-16. Maintain `shared/publishing/video-worklist.json` and its rendered `docs/VIDEO_WORKLIST.md` with per-video order, production, review and actual platform states. Historical remote production chats are read-only evidence; do not dispatch or resume work there. Listing future items is not batch authorization; continue only the selected video and an explicitly authorized next video.
