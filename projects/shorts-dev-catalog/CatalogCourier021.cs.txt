@@ -1,0 +1,356 @@
+using System.Collections.Generic;
+using System;
+using System.IO;
+using UnityEngine;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using static UnityEngine.Mathf;
+using V=UnityEngine.Vector3;
+using O=UnityEngine.Object;
+using UnityEngine.Rendering;
+// Couriers on paired piers. Actor sampling and mesh cache shared with 018.
+public class CatalogCourier021 {
+ const string area="D:/YamyamProduction/shorts-dev-catalog/v1/work/";
+ const int ink=0x152241,dusk=0x334967,blue=0x3781ca,teal=0x51edd0,sea=0x1d8999,leaf=0x88cf66,pine=0x207762,cream=0xffeaba,white=0xfffaff,gold=0xffc74d,red=0xff604d,pink=0xfc72aa,wood=0xb96348,plum=0x6e4699,ice=0x8addec;
+ static V U=V.up,F=V.forward,R=V.right,zero=V.zero,eye;
+
+ static float E(float v)=>SmoothStep(0,1,v);
+ static float T(float v)=>.5f-.5f*Cos(v*PI*2);
+ static float H(int k)=>Mathf.Repeat(Sin(k*38.732f)*13232.53f,1);
+ static Color32 C(int c,float light=1,byte a=255)=>new Color32((byte)Min(255,(c>>16)*light),(byte)Min(255,((c>>8)&255)*light),(byte)Min(255,(c&255)*light),a);
+ static void Cam(V pos,V focus,float fov=38){
+  eye=pos;GL.LoadProjectionMatrix(Matrix4x4.Perspective(fov,1,.06f,150));
+  GL.modelview=Matrix4x4.Scale(new V(1,1,-1))*Matrix4x4.TRS(eye,Quaternion.LookRotation(focus-pos),V.one).inverse;
+  GL.Begin(GL.TRIANGLES);
+ }
+ static void Q(V a,V b,V c,V d,int col,float li=1,byte alpha=255){
+  GL.Color(C(col,li,alpha));GL.Vertex(a);GL.Vertex(b);GL.Vertex(c);GL.Vertex(c);GL.Vertex(d);GL.Vertex(a);
+ }
+ static void Brick(V a,V x,V y,V z,int col,byte alpha=255){
+  V b=a+x,c=b+z,d=a+z;
+  Q(b,c,c+y,b+y,col,.67f,alpha);Q(d,a,a+y,d+y,col,.86f,alpha);
+  Q(a,b,b+y,a+y,col,.92f,alpha);Q(c,d,d+y,c+y,col,.71f,alpha);
+  Q(a,d,c,b,col,.54f,alpha);Q(a+y,b+y,c+y,d+y,col,1.08f,alpha);
+ }
+ static void Box(V a,float w,float ht,float d,int col,byte alpha=255){
+  Brick(a-new V(w,0,d)*.5f,R*w,U*ht,F*d,col,alpha);
+ }
+ static void Rod(V a,V b,float thick,int col){
+  V v=b-a;V r=V.Cross(v,Abs(v.normalized.y)>.97f?F:U).normalized*thick;
+  V z=V.Cross(r,v).normalized*thick;Brick(a-(r+z)/2,r,v,z,col);
+ }
+ static V Circ(float a)=>new V(Cos(a),0,Sin(a));
+ static void Cone(V at,float r1,float r2,float height,int color,int n=9,byte a=255){
+  V prev=R;
+  for(int j=1;j<=n;j++){
+   V b=Circ(PI*2*j/n);V end=at+U*height;
+   Q(at+prev*r1,at+b*r1,end+b*r2,end+prev*r2,color,.83f-.16f*b.x-.12f*b.z,a);
+   if(r2>0)Q(end,end+b*r2,end+prev*r2,end,color,1.1f,a);
+   prev=b;
+  }
+ }
+ static void Dot(V m,float r,int col){Cone(m-U*r,0,r,r,col,8);Cone(m,r,.6f*r,r*.85f,col,8);}
+ static V P(float x,float y,float z)=>new V(x,y,z);
+ static readonly string root="Assets/ThirdParty/YamyamAssetLibrary/011-cartoon-city-massive-pack-characters-unity-godot-fbx/Characters Full/";
+ [Serializable] class Walker {public int id,color;public bool far,idle;public float x,z,yaw,phase,size;}
+ [Serializable] class Shot {public int frame,cue,local,mode,queries;public float sec,t,turn;public float[] cam;public Walker[] actors;public float[] state;}
+ static int[] palette={wood,teal,0xff902e,red,0xd794ff,0x9aaec2};
+ static int[] models={1,3,6,8,10,11};
+ static List<string> inventory=new List<string>();
+ static Texture2D atlas;
+ static AnimationClip Clip(string file){
+  foreach(var asset in AssetDatabase.LoadAllAssetsAtPath(root+"Unity FBX/Animations/"+file+".fbx"))
+   if(asset is AnimationClip clip&&!clip.name.StartsWith("__preview__"))return clip;
+  throw new Exception("Missing clip "+file);
+ }
+ class Body{
+  public Mesh detail,low; public float contact,height;
+ }
+ class Actor{
+  GameObject host;SkinnedMeshRenderer skin;AnimationClip walk,idle;
+  V anchor;float unit;
+  int[] tris,links,thin,groupN;
+  Color32[] pigments;
+  Dictionary<int,Body> cache=new Dictionary<int,Body>();
+  Mesh bake=new Mesh();
+  V[] Verts(){
+   skin.BakeMesh(bake);
+   V[] vs=bake.vertices;
+   for(int j=0;j<vs.Length;j++)vs[j]=skin.transform.TransformPoint(vs[j]);
+   return vs;
+  }
+  public Actor(int id){
+   host=O.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(root+"Unity FBX/Characters/Character_"+models[id]+"_1_1.fbx"));
+   host.transform.position=zero;host.transform.rotation=Quaternion.identity;
+   var skins=host.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+   if(skins.Length!=1)throw new Exception("Skin count "+skins.Length);
+   skin=skins[0];skin.updateWhenOffscreen=true;
+   walk=Clip("Walk_"+("ABC"[id%3]));idle=Clip("Idle_A");
+   var p=Verts();tris=bake.triangles;
+   Bounds b=new Bounds(p[0],zero);
+   foreach(var v in p)b.Encapsulate(v);
+   anchor=P(b.center.x,b.min.y,b.center.z);unit=1.69f/b.size.y;
+   V[] normals=bake.normals;var uv=bake.uv;
+   pigments=new Color32[p.Length];links=new int[p.Length];
+   var bins=new Dictionary<Vector3Int,int>();
+   for(int k=0;k<p.Length;k++){
+    V v=(p[k]-anchor)*unit;
+    Vector3Int key=Vector3Int.RoundToInt(v*12);
+    if(!bins.ContainsKey(key))bins.Add(key,bins.Count);
+    links[k]=bins[key];
+    Color32 tint=atlas.GetPixelBilinear(uv[k].x,uv[k].y);
+    float light=.82f+.22f*skin.transform.TransformDirection(normals[k]).y;
+    pigments[k]=new Color32((byte)Min(255,tint.r*light+4),(byte)Min(255,tint.g*light+4),(byte)Min(255,tint.b*light+6),255);
+   }
+   groupN=new int[bins.Count];foreach(int j in links)groupN[j]++;
+   var small=new List<int>();
+   for(int j=0;j<tris.Length;j+=3){
+    int a=links[tris[j]],c=links[tris[j+1]],d=links[tris[j+2]];
+    if(a==c||c==d||a==d)continue;
+    small.Add(a);small.Add(c);small.Add(d);
+   }
+   thin=small.ToArray();
+   Body first=Pose(0,false),second=Pose(14,false);
+   var av=first.detail.vertices;var bv=second.detail.vertices;float delta=0;
+   for(int k=0;k<av.Length;k++)if(av[k].y<.58f)delta=Max(delta,V.Distance(av[k],bv[k]));
+   inventory.Add(string.Join(",",new object[]{models[id],walk.name,walk.length,skin.bones.Length,p.Length,tris.Length/3,thin.Length/3,delta,first.height,second.height}));
+  }
+  public Body Pose(int q,bool standing){
+   int slot=standing?q+100:q;
+   if(cache.TryGetValue(slot,out Body old))return old;
+   AnimationClip clip=standing?idle:walk;
+   clip.SampleAnimation(host,clip.length*q/60f);
+   host.transform.position=zero;host.transform.rotation=Quaternion.identity;
+   V[] vs=Verts();Bounds bounds=new Bounds(vs[0],zero);
+   foreach(V v in vs)bounds.Encapsulate(v);
+   V origin=P(anchor.x,bounds.min.y,anchor.z);
+   var points=new V[groupN.Length];var colors=new Color32[points.Length];
+   for(int k=0;k<vs.Length;k++){
+    vs[k]=(vs[k]-origin)*unit;
+    points[links[k]]+=vs[k]/groupN[links[k]];colors[links[k]]=pigments[k];
+   }
+   float lo=99;foreach(V p in points)lo=Min(lo,p.y);
+   for(int j=0;j<points.Length;j++)points[j]-=U*lo;
+   Mesh high=new Mesh(){vertices=vs,colors32=pigments,triangles=tris};
+   Mesh low=new Mesh(){vertices=points,colors32=colors,triangles=thin};
+   high.RecalculateBounds();low.RecalculateBounds();
+   Body pose=new Body{detail=high,low=low,height=high.bounds.size.y,contact=Max(Abs(high.bounds.min.y),Abs(low.bounds.min.y))};
+   cache.Add(slot,pose);return pose;
+  }
+  public int Count(bool simple)=>(simple?thin.Length:tris.Length)/3;
+ }
+ static Actor[] cast;
+ static void Cast(){
+  atlas=new Texture2D(4,4,TextureFormat.RGBA32,false,true);
+  if(!atlas.LoadImage(File.ReadAllBytes(root+"Texture/City Atlas Map.png")))throw new Exception("Missing atlas");
+  cast=new Actor[models.Length];for(int i=0;i<cast.Length;i++)cast[i]=new Actor(i);
+ }
+ static void Ring(V c,float r,float thick,int col){
+  V p=R;
+  for(int k=1;k<=32;k++){
+   V b=Circ(2*PI*k/32);
+   Q(c+p*(r-thick),c+p*r,c+b*r,c+b*(r-thick),col);
+   p=b;
+  }
+ }
+ static void Stroke(V a,V b,float weight,int col,bool tip=false){
+  V v=b-a;float len=v.magnitude;if(len<.004f)return;
+  V u=v/len,n=V.Cross(u,U)*weight*.5f;
+  V end=tip?b-u*Min(weight*1.9f,len*.42f):b;
+  Q(a+n,a-n,end-n,end+n,col);
+  if(tip)Q(end+2.3f*n,end-2.3f*n,b,b,col);
+ }
+ static void Number(V c,int n,float sz,int col){
+  if(n>=10){Number(c-R*sz*.7f,n/10,sz*.86f,col);Number(c+R*sz*.7f,n%10,sz*.86f,col);return;}
+  int m=new[]{63,6,91,79,102,109,125,7,127,111}[n];
+  V x=R*sz*.46f,y=F*sz*.83f;
+  V[] p={c-x+y,c+x+y,c+x,c+x-y,c-x-y,c-x,c-x+y,c+x};
+  for(int i=0;i<7;i++)if((m&(1<<i))!=0)Stroke(i==6?c-x:p[i],p[i+1],sz*.23f,col);
+ }
+ static void Pier(V c,float w,float d,int band) {
+  Box(c-U*.52f,w,.5f,d,wood);
+  int rows=CeilToInt(d/.54f);
+  for(int j=0;j<rows;j++){
+   float z=(j+.5f)/rows*d-d/2;
+   Box(c+F*z-U*.044f,w,.044f,d/rows-.018f,j%3==0?0xd49c6c:0xebbc86);
+  }
+  Box(c-F*(d/2-.08f),w,.022f,.16f,band);
+  foreach(int k in new[]{-1,1})foreach(int j in new[]{-1,1}){
+   V p=c+P((w/2-.16f)*k,-1,(d/2-.17f)*j);Cone(p,.14f,.14f,1.17f,wood);Cone(p+U*1.16f,.16f,.16f,.07f,cream);
+  }
+ }
+ static void Key(V v,float scale,int color){
+  // Upright ring, shaft and two teeth facing the viewer.
+  V At(float x,float y)=>v+scale*P(x,y,.2f*y);
+  for(int j=0;j<12;j++){
+   float a=PI*j/6,b=PI*(j+1)/6;
+   Rod(At(-.39f+.24f*Cos(a),.24f*Sin(a)),At(-.39f+.24f*Cos(b),.24f*Sin(b)),scale*.12f,color);
+  }
+  Rod(At(-.19f,0),At(.67f,0),.14f*scale,color);
+  foreach(float x in new[]{.34f,.57f})Rod(At(x,0),At(x,-.24f),.125f*scale,color);
+ }
+ static void Chest(V v,float h){
+  Box(v,1.38f,.64f,.94f,wood);
+  for(int k=-1;k<=1;k+=2)Box(v+R*.46f*k, .13f,.65f,.98f,ink);
+  Box(v+P(0,.33f,-.49f),.26f,.21f,.04f,gold);
+  float angle=h*PI*.56f;
+  Brick(v+P(-.72f,.64f,.49f),R*1.44f,(U*Cos(angle)+F*Sin(angle))*.19f,(-F*Cos(angle)+U*Sin(angle))*.98f,wood);
+ }
+ static void World(Shot s){
+  float t=s.t;float[] a=s.state;
+  Box(P(0,-2.5f,0),90,1.7f,90,sea);
+  for(int k=0;k<255;k++){
+   float x=Repeat(k*17.7f+s.sec*.67f,30)-15;
+   Box(P(x,-.78f,28*H(k)-14),.26f+H(k+1),.02f,.05f,k%5==0?ice:0x3aa4ad);
+  }
+  if(s.mode==1){
+   Pier(zero,8,5.85f,dusk);
+   Cone(zero,.62f,.51f,.67f,plum);
+   Cone(U*.67f,.53f,.53f,.07f,ink);
+   Ring(U*.027f,1.74f,.06f,cream);
+   if(a[0]==0&&a[1]==0)Key(U*(1.1f+.08f*Sin(4*s.sec)),.84f,gold);
+   if(a[0]>0||a[1]>0)Key(P(-1.42f,2.15f,0),1,gold);
+   if(a[0]>1)Key(P(1.42f,2.15f,0),1,gold);
+   if(a[2]>0||a[3]>0)for(int k=-1;k<=1;k+=2)Rod(P(1.12f,2.16f+.33f*k,-.13f),P(1.72f,2.16f-.33f*k,-.13f),.13f,red);
+   for(int k=0;k<2;k++){
+    V p=P(k==0?-1.42f:1.42f,.08f,-.65f),q=P(0,.08f,-1.94f);
+    if(s.cue>=7){
+     Stroke(p,q,.115f,palette[2-k],true);
+     if(a[4+k]>0)Dot(V.Lerp(p,q,a[4+k])+U*.15f,.125f,white);
+    }
+   }
+  }else if(s.mode==2){
+   for(int k=0;k<2;k++){
+    float z=1.96f-4.05f*k;
+    V c=F*z;Pier(c,7.8f,3.64f,palette[2-k]);
+    V p=c+P(-1.65f,.035f,-.64f),dest=p+R*3.3f;
+    Stroke(p,dest,.14f,cream,true);
+    if(k==1&&a[4]>0){
+     Stroke(dest,dest+F*1.45f,.14f,plum,true);
+     Ring(dest+F*1.45f,.45f,.07f,plum);
+    }
+    if(k==1&&a[5]>0)Stroke(p,p+F*1.45f,.18f,pine,true);
+    V door=c-F*.64f;
+    for(int m=-1;m<=1;m+=2)Box(door+F*m*.87f,.21f,1.54f,.21f,dusk);
+    if(a[k]>0){
+     for(int h=0;h<3;h++)Box(door+U*(.1f+h*.36f),.21f,.3f,1.75f,red);
+     Key(door+U*1.47f,.64f,gold);
+    }
+    if(s.cue>=11&&s.cue<=12&&a[3]>=0){
+     V from=c+P(-3,.035f,.85f);float u=Clamp01(a[3]/a[2]);
+     Box(from+R*.81f,1.65f,.08f,.25f,dusk);
+     Box(from+P(.81f*u,.09f,0),Max(.01f,1.62f*u),.05f,.21f,u>=1?teal:gold);
+    }
+   }
+  }else if(s.mode==3){
+   for(int k=0;k<2;k++){
+    V c=F*(1-2*k)*3.7f;Pier(c,18.9f,6.8f,palette[2-k]);
+    Box(c+R*7.92f,2.45f,.012f,5.18f,0x469e85);
+    if(a[1]>0)Stroke(c+P(-6,.043f,-2.93f),c+P(8,.043f,-2.93f),.22f,ink,true);
+    if(a[2]>0)Number(c+P(-8,.05f,2.73f),s.queries,.42f,dusk);
+   }
+  }else if(s.mode==4){
+   for(int k=0;k<2;k++){
+    int sign=k*2-1;V c=P(sign*2.1f,0,0);
+    Pier(c,3.95f,5.3f,k==0?gold:teal);Chest(c-F*.46f,a[k]>0?1:0);
+    for(int j=0;j<a[k];j++){
+     V p=c+P((j-(a[k]-1)*.5f)*.95f,.03f,-1.74f);
+     Box(p,.83f,.67f,.78f,gold);Box(p+U*.24f,.84f,.14f,.79f,wood);
+     Box(p,.115f,.68f,.8f,cream);
+    }
+    if(s.cue>=26){
+     V at=c+P(-1.43f*sign,.05f,1.4f);
+     Number(at,s.cue==26||s.cue==28&&t<.44f?3:(int)a[5+k],.48f,ink);
+    }
+    if(k==1&&a[2]>0){
+     V p=c+P(-.9f,2.16f+.11f*Sin(s.sec*6),.21f);
+     Dot(p,.24f,a[3]>0?ice:plum);
+     Rod(p,p-F*.41f,.105f,gold);
+     for(int m=-1;m<=1;m+=2)Rod(p,p+P(m*.47f,.31f*Sin(13*s.sec),0),.14f,white);
+    }
+   }
+  }else{
+   for(int k=0;k<2;k++){
+    V c=F*(1-2*k)*1.85f;Pier(c,8.19f,3.24f,palette[k+1]);
+    for(int j=0;j<6;j++)Box(c+P(-3.1f+j*1.13f,.005f,0),.98f,.008f,1.33f,j%2==0?cream:0xffd897);
+    V post=c+P(3.32f,.01f,.45f);
+    Rod(post,post+U*1.68f,.077f,ink);Box(post+P(-.3f,1.18f,0),.64f,.51f,.075f,a[4]>0?teal:red);
+    Number(c+P(-2.82f,.02f,1.02f),s.queries,.43f,dusk);
+    if(a[0]==0)for(int m=-1;m<=1;m+=2)Box(c+P(-1.96f+m*.19f,.04f,0),.23f,1.04f,.17f,red);
+   }
+  }
+  foreach(var a1 in s.actors){
+   V p=P(a1.x,.017f,a1.z);
+   Cone(p,.419f*a1.size,.419f*a1.size,.001f,ink,12,99);
+   if(a1.color>0)Ring(p+U*.008f,.54f*a1.size,.093f*a1.size,palette[a1.color]);
+  }
+ }
+ static string Display(Shot s){
+  var c=s.cam;
+  Cam(P(c[0],c[1],c[2]),P(c[3],c[4],c[5]),c[6]);
+  World(s);GL.End();
+  if(s.mode==3){
+   // Expand one checked 20 by 10 formation per pier, no extra network messages.
+   var people=new Walker[400];
+   for(int k=0;k<400;k++){
+    int j=k%200;
+    people[k]=new Walker{id=j%6,x=-7.92f+.44f*(s.state[0]+j%20),z=3.7f*(k<200?1:-1)+.48f*(j/20-4.5f),
+      yaw=90,size=.37f,phase=Repeat(s.sec*1.54f+H(j),1),idle=s.state[3]==0,far=true};
+   }
+   s.actors=people;
+  }
+  float contact=0;int tris=0,lo=0,count=0;
+  foreach(var g in s.actors){
+   Actor rig=cast[g.id%cast.Length];
+   int phase=RoundToInt(60*g.phase)%60;
+   Body actor=rig.Pose(phase,g.idle);
+   contact=Max(contact,actor.contact);tris+=rig.Count(g.far);if(g.far)lo++;
+   if(!g.idle)count++;
+   var m=Matrix4x4.TRS(P(g.x,s.mode==5?.013f:s.mode==3&&g.x>6.695f?.012f:0f,g.z),Quaternion.Euler(0,g.yaw+180,0),V.one*g.size);
+   Graphics.DrawMeshNow(g.far?actor.low:actor.detail,m);
+  }
+  return string.Join(",",new object[]{s.frame,s.cue,s.local,s.t,s.mode,s.queries,s.actors.Length,count,lo,tris,contact});
+ }
+ public static void Run(){
+  bool full=Environment.GetEnvironmentVariable("CATALOG021_FILM")=="1";
+  string prefix=area+(full?"film021":"pilot021");
+  string key=File.ReadAllText(prefix+".id").Trim();
+  if(!System.Text.RegularExpressions.Regex.IsMatch(key,"^[a-f0-9]{16}$"))throw new Exception("Bad job");
+  string folder=prefix+"-"+key+"/";
+  if(Directory.Exists(folder))throw new Exception("Existing capture");
+  EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
+  Cast();
+  var mat=new Material(AssetDatabase.LoadAssetAtPath<Shader>("Assets/Editor/DevSpatial.shader"));
+  if(!mat.shader.isSupported||ShaderUtil.ShaderHasError(mat.shader))throw new Exception("Shader unavailable");
+  var old=RenderTexture.active;bool saved=GL.sRGBWrite;
+  Directory.CreateDirectory(folder);
+  var room=new RenderTexture(1080,1080,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+  room.Create();
+  var read=new Texture2D(1080,1080,TextureFormat.RGB24,false,true);
+  int count=0;
+  using(var log=new StreamWriter(folder+"trace.csv")){
+   File.WriteAllText(folder+"mesh.txt",string.Join("\n",inventory)+"\n");
+   log.WriteLine("frame,cue,local,fraction,mode,queries,guests,walking,low,triangles,contact");
+   var ci=System.Globalization.CultureInfo.InvariantCulture;
+   foreach(string line in File.ReadLines(prefix+"-"+key+".csv")){
+    Shot state=JsonUtility.FromJson<Shot>(line);
+    int frame=state.frame;
+    if(frame!=count)throw new Exception("Frame order");
+    RenderTexture.active=room;GL.sRGBWrite=false;GL.Clear(true,true,C(0x97c4dd));
+    GL.PushMatrix();
+    if(!mat.SetPass(0))throw new Exception("Material not supported");
+    string stats=Display(state);
+    GL.PopMatrix();
+    read.ReadPixels(new Rect(0,0,1080,1080),0,0,false);
+
+    if(full)File.WriteAllBytes(folder+$"{frame:D6}.jpg",read.EncodeToJPG(96));
+    else File.WriteAllBytes(folder+$"{frame:D4}.png",read.EncodeToPNG());
+    log.WriteLine(stats);
+    count++;
+   }
+  }
+  RenderTexture.active=old;GL.sRGBWrite=saved;room.Release();
+  foreach(O o in new O[]{mat,read,room})O.DestroyImmediate(o);
+  File.WriteAllText(folder+"done.txt",Application.unityVersion+" "+count+" frames");
+ }
+}
