@@ -44,7 +44,7 @@ def grid(pic,i,n,engine):
  elif i==7:
   count=int(r['choices']);styles=min(20,count);hats=count//styles
   assert count==styles*hats and 1<=count<=600
-  bubble(451,87,f'머리 {styles}종 × 모자 {hats}종 = {count}가지',gold,36)
+  bubble(451,87,'머리 20종 × 모자 30종'+(' = 600가지' if u>=.625 else ''),gold,36)
  elif i in (8,9):
   pair('착용 가능','귀가 겹쳐요' if r['capR']=='1' else '착용 제한',jade,coral)
  elif i in (12,13):

@@ -22,12 +22,14 @@ def plate(index):
 def window(index,when):
  # Focus on the ear, including the cuts to the full outfit in the last source excerpt.
  if index<=2:
-  u=ease((when-539.1)/1.5)
-  return round(1034-80*u),round(508+35*u),292
- if index<=11:return 1000,510,325
- if 411.45<=when<413.55 or when>=415.82:
-  return 960,344,396
- return 961,531,337
+  u=ease((when-539.15)/.55)
+  return round(1007-46*u),round(633-8*u),280
+ if index<=11:return 995,579,304
+ # Screen readings taken every two 30 Hz source frames while the menu pulls out.
+ track=[(411.80,584),(411.867,541),(411.933,453),(412,364),(412.067,322),(412.133,287),(412.2,242),(412.3,210),(413.467,210),(413.533,225),(413.60,239),(413.667,278),(413.733,318),(413.8,355),(413.867,418),(413.933,480),(414.0,523),(414.10,584)]
+ cy=round(np.interp(when,*zip(*track)))
+ u=(cy-210)/374
+ return round(960+62*u),cy,round(223+79*u)
 def panel(rgb,index,j,length,when):
  im=plate(index).copy();d=ImageDraw.Draw(im)
  im.paste(rgb.resize((984,554),Image.Resampling.LANCZOS),(0,191))
