@@ -5,6 +5,7 @@ def stamp(f):
  ms=round(f*1000/60);return f'{ms//3600000:02d}:{ms//60000%60:02d}:{ms//1000%60:02d},{ms%1000:03d}'
 def prepare(k):
  ep=episodes[k];track=[];n=0
+ if k=='04':ep['bot']='등만 보일까?'
  d=O/k;d.mkdir(exist_ok=True)
  for i,c in enumerate(ep['cues']):
   file=A/c.get('subdir','')/(c['key']+'.wav')

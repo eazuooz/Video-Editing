@@ -18,7 +18,7 @@ def sheet():
   if k:
    ep=episodes[k]
    tl=H/f'timeline-{k}.json'
-   clip['note']='자동 인식 결과가 원문과 달랐던 두 단어를 원음과 믹스에서 다시 들었습니다. 검수 시 발음을 확인해 주세요.' if v and k=='06' else ''
+   clip['note']='자동 인식 결과와 달라 다시 들은 부분은 4.82초 ‘밭을’과 29.20초부터 나오는 ‘지켰어요’입니다.' if v and k=='06' else ''
    clip['lines']=[x['ko'] for x in (read(tl) if tl.exists() else ep)['cues']]
    clip['cues']=[round(x['start']/60,3) for x in read(tl)['cues']] if tl.exists() else []
    shared.append(dict(id='SHORT-DEV12-'+k,slug=P.name+'-'+k,title=v.get('title',r['title']),series='게임 개발 실험실',productionStatus=phase,reviewStatus=clip['review'],platformStatus='미업로드',reviewUrl=O.as_uri()+'/review.html#'+r['code'],evidence=[short(H/'review-ledger.json'),short(H/'script.json')]))

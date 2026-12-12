@@ -45,10 +45,17 @@ def cat(p):
 def panel(k,i,c,f,pilot):
  u=f/c['count'];n=c['start']+f
 
+ # Preserve slot 00 while introducing it. The following cue performs the scroll.
+ if k=='12' and i==5 and not pilot:n=c['start']
  pic=W/(('pilot3' if int(k) in (1,2,3,4,6,8,12) else 'pilot2') if pilot else 'capture')/f"{int(k)}-{n:05d}.jpg"
  with Image.open(pic) as src:
   assert src.size==(1080,1080),pic
   b=np.array(src.resize((984,984),Image.Resampling.BILINEAR))
+ if k=='12' and i==5 and not pilot:
+  a=Image.fromarray(b);d=ImageDraw.Draw(a)
+  pad=round(4+5*math.sin(u*math.pi)**2)
+  d.rounded_rectangle((90-pad,128-pad,242+pad,288+pad),6,outline=gold,width=6)
+  b=np.array(a)
  if k=='10' and (3<=i<=6 or i in [8,9]):
   a=Image.fromarray(b);d=ImageDraw.Draw(a)
   for j,tag in enumerate(['가까이','중간','멀리']):chip(d,141,191+209*j,tag,white,31)

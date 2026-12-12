@@ -2,6 +2,7 @@ from board import *
 from check import *
 from html import escape
 def package(k):
+ from audit import credit
  d=O/k
  qa=read(H/f'qa-{k}.json');ep=read(H/f'timeline-{k}.json')
  r=primary[int(k)-1]
@@ -16,8 +17,8 @@ def package(k):
   if k=='09':
    body=body[:body.index('배경음악　' if lang=='ko' else 'Music　')]+('배경음악　얌얌코딩 자체 제작 건반 구절 · 두 박 단위로 연주 전환' if lang=='ko' else 'Music　Original keyboard phrases by Yamyam Coding, switched every two beats')
   desc=text+'\n\n'+body
-  for file,txt in [(f'title.{lang}.txt',title1),(f'description.{lang}.txt',desc)]:
-   (d/file).write_bytes((txt+'\n').encode())
+  for file,value in [(f'title.{lang}.txt',title1),(f'description.{lang}.txt',desc)]:
+   (d/file).write_bytes((value+'\n').encode())
   if lang=='ko':result.update(title=title1,description=desc)
   else:result['english']=title1+'\n'+desc
  cover=Image.new('RGB',(1080,1920),navy)
@@ -35,6 +36,7 @@ def package(k):
  assert len(fs)>=9
  level=read(H/f'levels-{k}.json')['final']
  result.update(hash=fs['captioned.mp4'],duration=round(ep['frames']/60,3),files=fs,lufs=level['input_i'])
+ credit(k,r,result)
  return result
 def register(k):
  f=H/'delivery.json'
