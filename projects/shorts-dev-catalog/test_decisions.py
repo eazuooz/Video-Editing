@@ -25,6 +25,11 @@ class Verify(unittest.TestCase):
    with self.assertRaises(AssertionError):check(n,bad,env)
    if x['status']=='draft':
     with self.assertRaises((AssertionError,FileNotFoundError)):check(n,x,env,True)
+ def test_016_hat_inputs(self):
+  from fit016 import measure
+  from pose016 import test as check_pose
+  self.assertEqual(measure(),read(P/'fixtures/016-fit.json'))
+  self.assertEqual(check_pose(),read(P/'fixtures/016-poses.json'))
  def test_demo_sources(self):
   from timing019 import simulate
   self.assertEqual(simulate(),read(P/'fixtures/019-timing.json'))
