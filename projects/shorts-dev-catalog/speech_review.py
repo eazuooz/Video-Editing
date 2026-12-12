@@ -36,7 +36,7 @@ def analyze(n):
  script=root/'input.json';chunks=root/'chunks';manifest=P/'voice-settings'/(k+'-'+pin[:20]+'.json')
  pairs=[('c'+str(i['id']).zfill(3),i) for i in doc['items']]
  store(script,dict(scenes=[dict(id=c,lines=['']) for c,_ in pairs]))
- store(manifest,dict(slug=P.name,paths=dict(script=script.as_posix()),tts=dict(outputDir=root.as_posix(),filenameStem='voice',tailRatioThreshold=.12,tailDecayMsThreshold=70)))
+ store(manifest,dict(slug=P.name,paths=dict(script=script.as_posix()),tts=dict(outputDir=root.as_posix(),filenameStem='voice',tailRatioThreshold=.07,tailDecayMsThreshold=70)))
  chunks.mkdir(exist_ok=True)
  for c,i in pairs:
   file=chunks/(c+'-scene.wav')

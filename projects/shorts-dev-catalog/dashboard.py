@@ -111,6 +111,13 @@ def main():
    if n<=12:meta+='　'+link((folder/'player.html').as_uri(),'기존 검수 화면')
    body='<video controls preload="none" playsinline poster="'+esc((folder/'cover.jpg').as_uri())+'" src="'+esc(url)+'"></video><p>'+link(url,'자막 영상')+'　'+link((folder/'clean.mp4').as_uri(),'클린 영상')+'　'+link((folder/'ko.srt').as_uri(),'한국어')+'　'+link((folder/'en.srt').as_uri(),'English')+'</p>'
    body+='<details><summary>제목 · 설명 · SHA-256</summary>'+''.join('<pre>'+esc((folder/name).read_text(encoding='utf-8-sig'))+'</pre>' for name in ['title.ko.txt','description.ko.txt','title.en.txt','description.en.txt'])+''.join('<small>'+esc(s+' '+digest)+'</small><br>' for s,digest in v['files'].items())+'</details>'
+   if reviewed:
+    body+='<p>'+link((folder/'player.html').as_uri(),'별도 재생 화면')+'　'+link((folder/'cover.jpg').as_uri(),'실제 게임 표지')+'</p>'
+    body+='<details><summary>세 차례 대조 기록과 검수 범위</summary>'
+    body+='<p>'+esc(v['visualReview']+' · '+v['audioReview'])+'</p><p>실시간 연속 재생과 사용자 승인은 별도입니다.</p>'
+    for rev in v['reviews']:
+     body+='<section><b>'+esc(str(rev['pass'])+'차 대조')+'</b>'+''.join('<p>'+esc(rev[z])+'</p>' for z in ('observations','actions','recheck'))+'</section>'
+    body+='</details>'
   elif n>=205:
    status='기존 예약 보존';stage='scheduled';meta=esc(r['previous'])+' · '+link(r['link'],'기존 링크')
   else:
@@ -135,7 +142,7 @@ def main():
   if issues:
    body+='<p><strong>원음 대조 필요</strong> · '+esc(', '.join(issues))+'<br>단어 시각이 겹친 구간이나 잘못 인식된 끝부분은 제외하고 원음을 확인합니다.</p>'
   if p:
-   body+=samples(p)+details(p,env)
+   body+=('' if reviewed else samples(p))+details(p,env)
    why=' / '.join(s['shot']+' '+s['engine']+' · '+s['why'] for s in x['experiments'])
   sources=[]
   for z in r['refs']:
