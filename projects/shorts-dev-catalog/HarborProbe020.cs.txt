@@ -1,0 +1,81 @@
+// Editor-only instrument for D1. The floor alone and both obstacles share light-space pixel centres.
+using System;
+using System.IO;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+using O=UnityEngine.Object;
+using V=UnityEngine.Vector3;
+using M=UnityEngine.Matrix4x4;
+public static class HarborProbe020 {
+ const string root="D:/YamyamProduction/shorts-dev-catalog/v1/work/depth020";
+ static M Box(V center,V size) => M.TRS(center,Quaternion.identity,size);
+ static void Draw(Material mat, Mesh mesh,M pose) {
+  if(!mat.SetPass(0)) throw new Exception("No linear light-depth pass");
+  for(int j=0;j<mesh.subMeshCount;j++)Graphics.DrawMeshNow(mesh,pose,j);
+ }
+ public static M FitFence(Bounds b) {
+  if(b.size.x*b.size.y*b.size.z<1e-7f)throw new Exception("Degenerate fence");
+  bool swap=b.size.z>b.size.x;
+  V size=swap?new V(b.size.z,b.size.y,b.size.x):b.size;
+  M rot=M.Rotate(Quaternion.Euler(0,swap?90:0,0));
+  return Box(new V(0,1.25f,4.425f),new V(2.2f/size.x,2.5f/size.y,.25f/size.z))*rot*M.Translate(-b.center);
+ }
+ public static void Run() {
+  string id=File.ReadAllText(root+".id").Trim();
+  if(!System.Text.RegularExpressions.Regex.IsMatch(id,"^[a-f0-9]{16}$")) throw new Exception("Identity");
+  string folder=root+"-"+id+"/";
+  if(Directory.Exists(folder)) throw new Exception("Keep old probe");
+  Directory.CreateDirectory(folder);
+  EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
+  Shader shader=AssetDatabase.LoadAssetAtPath<Shader>("Assets/Editor/HarborDepth020.shader");
+  if(!shader || !shader.isSupported || ShaderUtil.ShaderHasError(shader)) throw new Exception("Depth shader");
+  if(!SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.RFloat) || !SystemInfo.SupportsTextureFormat(TextureFormat.RFloat)) throw new Exception("No RFloat");
+  var material=new Material(shader);
+  var shape=GameObject.CreatePrimitive(PrimitiveType.Cube);
+  var cube=shape.GetComponent<MeshFilter>().sharedMesh;shape.SetActive(false);
+  var source=AssetDatabase.LoadAssetAtPath<GameObject>(File.ReadAllText(root+"-"+id+".assetpath").Trim());
+  if(!source||!cube)throw new Exception("Missing inputs");
+  var fence=O.Instantiate(source);
+  var parts=fence.GetComponentsInChildren<MeshFilter>(true);
+  if(parts.Length==0)throw new Exception("Fence mesh");
+  Bounds bounds=parts[0].GetComponent<Renderer>().bounds;
+  int vertices=0;
+  foreach(var part in parts) {
+   bounds.Encapsulate(part.GetComponent<Renderer>().bounds);
+   vertices+=part.sharedMesh.vertexCount;
+  }
+  M fit=FitFence(bounds);
+  var cam=new GameObject("Harbor observer").AddComponent<Camera>();
+  cam.enabled=false;cam.transform.SetPositionAndRotation(new V(0,4.5f,0),Quaternion.identity);
+  cam.fieldOfView=72;cam.aspect=1f;cam.nearClipPlane=.1f;cam.farClipPlane=40f;
+  material.SetMatrix("_Observer",cam.worldToCameraMatrix);
+  material.SetMatrix("_ProjectionGPU",GL.GetGPUProjectionMatrix(cam.projectionMatrix,true));
+  M floor=Box(new V(0,-.1f,12),new V(48,.2f,24));
+  M box=Box(new V(0,1.25f,4.425f),new V(2.2f,2.5f,.25f));
+  var old=RenderTexture.active;bool saved=GL.sRGBWrite;
+  try {
+   foreach(int n in new int[]{32,64,128}) {
+    var rt=new RenderTexture(n,n,24,RenderTextureFormat.RFloat,RenderTextureReadWrite.Linear);
+    if(!rt.Create())throw new Exception("Target");
+    var read=new Texture2D(n,n,TextureFormat.RFloat,false,true);
+    try {
+     foreach(string mode in new[]{"floor","box","fence"}) {
+      RenderTexture.active=rt;GL.sRGBWrite=false;
+      GL.Clear(true,true,new Color(40,0,0,0));
+      Draw(material,cube,floor);
+      if(mode=="box")Draw(material,cube,box);
+      if(mode=="fence")foreach(var part in parts)Draw(material,part.sharedMesh,fit*part.transform.localToWorldMatrix);
+      read.ReadPixels(new Rect(0,0,n,n),0,0,false);
+      File.WriteAllBytes(folder+mode+n+".bin",read.GetRawTextureData());
+     }
+    } finally {RenderTexture.active=old;rt.Release();O.DestroyImmediate(rt);O.DestroyImmediate(read);}
+   }
+  } finally {
+   RenderTexture.active=old; GL.sRGBWrite=saved; O.DestroyImmediate(fence);O.DestroyImmediate(shape);
+   O.DestroyImmediate(cam.gameObject);O.DestroyImmediate(material);
+  }
+  File.WriteAllText(folder+"done.txt",string.Join("\n",Application.unityVersion,SystemInfo.graphicsDeviceType.ToString(),parts.Length.ToString(),vertices.ToString(),bounds.ToString("F6")));
+ }
+}

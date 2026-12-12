@@ -1,0 +1,25 @@
+Shader "Catalog/HarborDepth020" {
+ SubShader {
+  Pass {
+   Cull Off ZWrite On ZTest LEqual
+   CGPROGRAM
+   #pragma vertex vert
+   #pragma fragment frag
+   #pragma target 3.5
+   #include "UnityCG.cginc"
+   struct input { float4 vertex:POSITION; };
+   struct vary { float4 clip:SV_POSITION; float z:TEXCOORD0; };
+   float4x4 _Observer;
+   float4x4 _ProjectionGPU;
+   vary vert(input i) {
+    vary o;
+    float4 v=mul(_Observer,mul(unity_ObjectToWorld,i.vertex));
+    o.clip=mul(_ProjectionGPU,v);
+    o.z=-v.z;
+    return o;
+   }
+   float frag(vary i):SV_Target { return i.z; }
+   ENDCG
+  }
+ }
+}
