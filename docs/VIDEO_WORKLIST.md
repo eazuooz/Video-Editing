@@ -819,7 +819,7 @@ A06 원본 그대로 보존.나머지15편만 실제 게임/원리 도식/화면
 
 | 순번 | 제목 | 제작 | 검수와 게시 |
 |---|---|---|---|
-| SHORT-MECHANICS-01 | 슬라임 3마리를 그림 한 장으로 만드는 비밀 | 39.72초 · 자체 Unity 시연 · 한영 자막 · v1 | [PC 검수](file:///D:/YamyamProduction/shorts-four-mechanics/v1/output/index.html#v01) · 미업로드 |
-| SHORT-MECHANICS-02 | 똑같이 뛰었는데 오른쪽이 더 높아 보이는 이유 | 43.98초 · 자체 Unity 시연 · 한영 자막 · v1 | [PC 검수](file:///D:/YamyamProduction/shorts-four-mechanics/v1/output/index.html#v02) · 미업로드 |
-| SHORT-MECHANICS-03 | 3D 숲을 옆에서 봤더니 버섯이 종이 한 장? | 47.82초 · 자체 Unity 시연 · 한영 자막 · v1 | [PC 검수](file:///D:/YamyamProduction/shorts-four-mechanics/v1/output/index.html#v03) · 미업로드 |
-| SHORT-MECHANICS-04 | 귀에 닿았는데 왜 안 맞았지? 게임이 봐주는 순간 | 53.77초 · 자체 Unity 시연 · 한영 자막 · v1 | [PC 검수](file:///D:/YamyamProduction/shorts-four-mechanics/v1/output/index.html#v04) · 미업로드 |
+| SHORT-MECHANICS-01 | 슬라임 3마리를 그림 한 장으로 만드는 비밀 | 옛날 게임에 색깔만 다른 몬스터가 많았던 이유 | [PC 검수](file:///D:/YamyamProduction/shorts-four-mechanics/v1/output/index.html#v01) · [예약됨 · 2027. 1. 11. 07:00 KST](https://youtube.com/shorts/bhxjE5F793g) |
+| SHORT-MECHANICS-02 | 똑같이 뛰었는데 오른쪽이 더 높아 보이는 이유 | 똑같이 점프했는데 왜 오른쪽이 더 높아 보일까? | [PC 검수](file:///D:/YamyamProduction/shorts-four-mechanics/v1/output/index.html#v02) · [예약됨 · 2027. 1. 12. 07:00 KST](https://youtube.com/shorts/qhKAoG-oGlg) |
+| SHORT-MECHANICS-03 | 3D 숲을 옆에서 봤더니 버섯이 종이 한 장? | 3D 게임 속 버섯은 왜 뒤로 가도 앞모습만 보일까? | [PC 검수](file:///D:/YamyamProduction/shorts-four-mechanics/v1/output/index.html#v03) · [예약됨 · 2027. 1. 13. 07:00 KST](https://youtube.com/shorts/57XVZ01p4Zs) |
+| SHORT-MECHANICS-04 | 귀에 닿았는데 왜 안 맞았지? 게임이 봐주는 순간 | 분명 맞았는데 살았다? 게임이 몰래 봐주는 순간 | [PC 검수](file:///D:/YamyamProduction/shorts-four-mechanics/v1/output/index.html#v04) · [예약됨 · 2027. 1. 14. 07:00 KST](https://youtube.com/shorts/E-8pupR-BUM) |
