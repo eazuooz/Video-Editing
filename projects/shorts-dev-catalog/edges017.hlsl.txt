@@ -1,0 +1,18 @@
+// Only mark the doll, never the wall. Thicken the measured one-pixel lines
+// by evaluating the same one-pixel predicate in adjacent rows and columns.
+if (CenterDepth>430.0) return SceneColor;
+float2 invRes=View.BufferSizeAndInvSize.zw;
+float2 texel=GetDefaultSceneTextureUV(Parameters,1);
+[unroll] for(int y=-2;y<=2;++y) {
+ [unroll] for(int x=-2;x<=2;++x) {
+  if (x*x+y*y>4 || (x==0 && y==0)) continue;
+  float2 p=texel+float2(x,y)*invRes;
+  float2 pr=p+float2(invRes.x,0);
+  float2 pd=p+float2(0,invRes.y);
+  float3 d=float3(SceneTextureLookup(p,1,false).x,SceneTextureLookup(pr,1,false).x,SceneTextureLookup(pd,1,false).x);
+  float3 w=normalize(SceneTextureLookup(p,8,false).xyz);
+  float3 r=normalize(SceneTextureLookup(pr,8,false).xyz);
+  float3 b=normalize(SceneTextureLookup(pd,8,false).xyz);
+  if (max(abs(d.x-d.y),abs(d.x-d.z))/max(1.,min(d.x,min(d.y,d.z)))>.025 || min(dot(w,r),dot(w,b))<.76) borderMask=1.;
+ }
+}

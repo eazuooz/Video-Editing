@@ -1,0 +1,17 @@
+// Additional marks drawn on the original head. The shape comes from surface normals.
+// On the right fringe use an eye-shaped mask in projection, not a cut or moving geometry.
+if (Forehead > 0.0) {
+ float a = dot(normalWS,normalize(cross(forwardWS,float3(0,0,1))));
+ float b = dot(normalWS,float3(0,0,1));
+ float wave = .38+.11*sin(16*a)-.11*a;
+ float strokes = smoothstep(wave-.006,wave+.006,b) * step(.15,dot(normalWS,forwardWS));
+ result=lerp(result,shade,strokes*saturate(Forehead));
+}
+if (ShowEye > 0.0) {
+ float2 q = (eyeWS.yz / min(eyeWS.x,-.001))*Eye.x - Eye.yz;
+ float pupil = step(length((q+float2(.45,-.38))/float2(1.7,3.15)),1.);
+ float sclera = step(length(q/float2(3.15,4.55)),1.);
+ float3 peep = lerp(float3(.72,.95,.95),float3(.04,.20,.21),pupil);
+ peep += step(length(q-float2(-1.1,1.45)),.8)*float3(.76,.98,1);
+ result=lerp(result,peep,sclera*ShowEye*.60);
+}
