@@ -92,3 +92,8 @@ D:/Github/VideoEditing에서 아래 실행기를 사용한다. 각 실행 전 �
 - [대본 32개 대사와 엔진 선택](plans/019.json) · [A08의 8개 구간과 게임 원본 대조](trials/019-source-notes.json) · [시연 시험 입력](trials/019-preflight.json). 전사문을 원음 전체와 대조하고 화면 64장과 GranaDy의 첫 60초 3,600장 시각을 확인했다. 39.63초 부근에서 다음 출발로 넘어가는 편집을 그대로 보여 준다. 게임 화면의 두 기록은 제작자가 올린 글자다. 결승 통과 시각은 자체 등속 실험으로만 추정한다.
 - 셀레스트의 [남은 이동량 처리](https://www.mattmakesgames.com/articles/celeste_and_towerfall_physics/index.html), [50Hz와 60Hz의 지역별 차이](https://arstechnica.com/gaming/2021/10/nintendo-of-europe-will-offer-60-hz-workaround-for-n64-frame-rate-problems/), [경과 시간](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Time-deltaTime.html), [입력 대기](https://gafferongames.com/post/deterministic_lockstep/)를 구분했다. 프레임 수를 바꾸는 실험과 이동 속도를 보정하는 실험은 따로 시연한다.
 - [자체 차량 실험](CatalogRace019.cs.txt)에는 009 팩의 차량 A·B를 지정했다. [계산 검증](timing019.py)과 [대사별 동작](pose019.py), Unity 편집기용 코드의 독립 컴파일까지 확인했다. [pilot019.py](pilot019.py)는 기존 실행기와 자원 검사로 60개 표본을 촬영한다. 작업 중인 편집기와 작업 파일·증거를 먼저 확인한다. 표본의 앞범퍼 기준점, 바퀴, 반 칸, 입력 대기 표시가 확인되기 전에는 촬영 완료나 대본 확정으로 세지 않는다.
+
+### 019 시험 촬영 결과
+
+- [60장 표본 대조](trials/019.json)에서 첫 번째 촬영은 차체가 잘렸고 두 번째 촬영은 도로가 짧았다. 세 번째에 출발 위치와 도로 길이를 바로잡아 두 차의 바퀴와 범퍼가 프레임 안에 들어왔다. 반 칸 차이, 결승선 전후, 시간 보정 전후의 도착점과 입력을 기다리는 동안 위치가 유지되는 것을 확인했다.
+- [확정 대본](plans/019.json)과 [이전 초안](drafts/019-preflight.json)을 분리했다. 발화 길이가 확인되면 cue019.py로 실제 시간과 원본 시각을 대조하고 film019.py와 race019.py로 시연과 주행 구간을 각각 준비한다. 게임 영상의 왼쪽 위 기록은 편집자가 적은 숫자로 표시한다.

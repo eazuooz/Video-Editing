@@ -175,9 +175,9 @@ public class CatalogRace019 {
  }
  static void Corner(int lane,float p,bool wait,bool pending,float sec){
   V shift=F*lane*2.71f;
-  const float length=9.4f;
-  V path(float u)=>P((u-.5f)*length,0,-1.04f*Cos(PI*u))+shift;
-  for(int j=-8;j<40;j++){
+  const float length=8.65f;
+  V path(float u)=>P(.91f+(u-.5f)*length,0,-1.04f*Cos(PI*u))+shift;
+  for(int j=-16;j<40;j++){
    V a=path(j/32f),b=path((j+1)/32f);
    V f=F*1.52f;
    Q(a-f,b-f,b+f,a+f,0xb56641);
@@ -187,7 +187,7 @@ public class CatalogRace019 {
   V at=path(p);
   (lane==1?A:B).Draw(at,Atan2(PI*1.04f*Sin(p*PI),length),p*length,.68f);
   if(wait){
-   V beacon=shift+P(-1.1f,0,1.12f);
+   V beacon=shift+P(-.25f,0,1.42f);
    Cone(beacon,.333f,.333f,.11f,ink);
    Cone(beacon+U*.11f,.26f,.26f,.13f,pending?gold:teal);
    if(pending)Rod(beacon+U*.285f,beacon+U*.285f+Circ(sec*10)*.22f,.052f,ink);
