@@ -19,7 +19,7 @@ def progress(i,v,count):
  if i==21:return .13+.12*t
  if i==22:return .25+.60*t
  if i==25:return .13+.72*t
- if i==29:return .13+.72*(7+19*t)/26
+ if i==29:return .13+.72*(7+19*max(0,(t-.8)/.2))/26
  return t
 def packets(n=19):
  x,h=locked(n);doc=verify(n,h);k=f'{n:03}';pin=sha(proofpath(n,h))
