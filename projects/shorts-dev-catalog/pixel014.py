@@ -16,7 +16,7 @@ def light(x,y,phase,stage,c):
   c=tuple(v+f*w for v,f in zip(c,(.32,.22,0)))
  return [round(min(1,max(0,v)),6) for v in c]
 def test():
- x=read(planpath(14));env=inventory();checked=check(14,x,env)
+ draft=P/'drafts/014-preflight.json';x=read(draft);env=inventory();checked=check(14,x,env)
  assert all(q['inputsFound'] and q['engine']=='Unreal' for q in checked)
  fixture=P/'fixtures';files=['014-coordinates.hlsl','014-light.hlsl']
  vectors=[];count=0
@@ -36,7 +36,7 @@ def test():
  assert len({src(8,9,t,3) for t in [0.,1.5,3.]})>=2
  assert light(10,3,0.,5,(0,0,0))[0]>light(10,3,0.,4,(0,0,0))[0]
  assert light(4,3,0.,5,(0,0,0))==light(4,3,0.,4,(0,0,0))
- return dict(plan=sha(planpath(14)),inputShaders={k:sha(fixture/k) for k in files},environment=env['Unreal'],assetSha={k:sha(R/k) for q in checked for k in q['assets']},
+ return dict(plan=sha(draft),inputShaders={k:sha(fixture/k) for k in files},environment=env['Unreal'],assetSha={k:sha(R/k) for q in checked for k in q['assets']},
   grid=[nx,ny],waterFrom=water,lamp=[10,3],colorIn=[.15,.25,.38],checks=count,vectors=vectors,
   test='Read X=10 for output X=8 in row 9. The reflection moves left while the physical lamp stays at X=10. Verify the UV conversion on a padded viewport and render at fixed exposure.',
   materialCompiled=False,engineCaptured=False)
