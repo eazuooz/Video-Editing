@@ -1,0 +1,542 @@
+{
+  "n": 20,
+  "title": "포켓몬 레전드 Z-A는 왜 멀리 있는 건물의 그림자를 미리 그릴까?",
+  "game": "포켓몬 레전드 Z-A",
+  "clip": "rE7gkKXOyzE",
+  "refmap": {
+    "A09": [
+      "0–6 발밑의 햇빛과 그늘에서 먼 건물로 → G1. 등대 불빛과 도시의 평행광은 D1에서 D2로 갈 때 구분한다.",
+      "6–16 광원에서 본 첫 깊이 → D1 실제 가림 판정",
+      "16–25 작은 맵의 계단과 비용 → D2 같은 구도에서 해상도만 두 배",
+      "25–36 카메라 분할 → D3 같은 칸 수가 덮는 거리",
+      "36–42 실제 도심 사례 → G2 제작진의 근거리 설명",
+      "42–51 고정 조명별 저장 → D4 부두와 움직이는 배",
+      "51–58 해가 움직인다면 → D5 시간대별 마스크",
+      "58–65 네 방향을 시간에 따라 혼합 → D5 RGBA를 분리해 읽기",
+      "65–74 갑작스러운 전환의 불편 → D5 같은 시점에서 혼합 여부를 비교한다. 강제 밤 전환의 개발 원인은 미확인",
+      "74–끝 가까운 곳은 자주 계산하고 먼 곳은 저장값을 사용 → D5와 G4를 연결한다."
+    ]
+  },
+  "lines": [
+    {
+      "shot": "G1",
+      "id": 1,
+      "ko": "포켓몬 레전드 제트 에이. 발밑을 보세요. 그늘로 들어가죠?",
+      "en": "Look down in Pokémon Legends: Z-A. See the runner enter the shade?"
+    },
+    {
+      "shot": "G1",
+      "id": 2,
+      "ko": "해가 움직일 때마다 저 멀리 건물 그림자까지 새로 그려야 할까요?",
+      "en": "Must we redraw even those distant shadows each time the sun moves?"
+    },
+    {
+      "shot": "D1",
+      "id": 3,
+      "ko": "등대 앞에 울타리 하나를 놓고 실험해 볼게요.",
+      "en": "Let’s try a fence in front of a lighthouse."
+    },
+    {
+      "shot": "D1",
+      "id": 4,
+      "ko": "여기 바닥에 찍은 두 점, 우리 눈에는 다 보이죠?",
+      "en": "Can you see both markers on the ground?"
+    },
+    {
+      "shot": "D1",
+      "id": 5,
+      "ko": "이번엔 등대 꼭대기에서 내려다볼까요?",
+      "en": "Now look down from the top of the lighthouse."
+    },
+    {
+      "shot": "D1",
+      "id": 6,
+      "ko": "민트색만 보이네요. 빛이 빨간 점에 닿기 전에 울타리에 막힌 거예요.",
+      "en": "Only the mint dot is visible. The fence blocks the light before it reaches the red dot."
+    },
+    {
+      "shot": "D1",
+      "id": 7,
+      "ko": "불빛이 보는 화면을 작은 칸으로 나눕니다. 칸마다 맨 앞에 보이는 물체의 깊이를 적어요.",
+      "en": "Divide the light’s view into cells. Record the depth of the first object in each one."
+    },
+    {
+      "shot": "D1",
+      "id": 8,
+      "ko": "이렇게 빛 쪽에서 본 깊이를 기록한 표를 그림자 맵이라고 해요.",
+      "en": "This grid of depths seen from the light is called a shadow map."
+    },
+    {
+      "shot": "D1",
+      "id": 9,
+      "ko": "빛이 향하는 쪽으로 깊이를 재 볼게요. 여기엔 울타리까지의 깊이가 남습니다.",
+      "en": "Measure depth along the light camera’s forward axis. This cell holds the fence depth."
+    },
+    {
+      "shot": "D1",
+      "id": 10,
+      "ko": "같은 칸에 잡힌 바닥은 더 뒤에 있어요. 그래서 빨간 점이 그늘에 들어가죠.",
+      "en": "The ground in this cell is farther away. That puts the red dot in shadow."
+    },
+    {
+      "shot": "D2",
+      "id": 11,
+      "ko": "도시에 비치는 햇살은 거의 나란해요. 나란한 빛으로 바꿔 보니, 발밑 그림자가 계단처럼 꺾이죠?",
+      "en": "Sunlight reaches the city in nearly parallel rays. Switch to parallel light and look at the steps along the shadow."
+    },
+    {
+      "shot": "D2",
+      "id": 12,
+      "ko": "한 칸이 너무 커서 밝은 쪽과 어두운 쪽이 같은 값을 쓰거든요.",
+      "en": "A single wide cell gives the same value to both sides of the edge."
+    },
+    {
+      "shot": "D2",
+      "id": 13,
+      "ko": "가로와 세로의 칸 수를 두 배로 늘려 볼까요? 계단이 작아졌죠?",
+      "en": "Double the number of cells on both axes. See the smaller steps?"
+    },
+    {
+      "shot": "D2",
+      "id": 14,
+      "ko": "대신 저장할 칸은 네 배죠. 도시 전체를 이렇게 채우면 부담이 커집니다.",
+      "en": "That takes four times as many cells. Imagine doing that across a city."
+    },
+    {
+      "shot": "D3",
+      "id": 15,
+      "ko": "화면을 가득 채운 울타리와 저 멀리 있는 울타리를 비교해 보세요.",
+      "en": "Compare the fence filling the screen with the distant one."
+    },
+    {
+      "shot": "D3",
+      "id": 16,
+      "ko": "같은 크기의 틈인데 멀리 있는 건 몇 점으로밖에 안 보여요.",
+      "en": "The same gap fills only a few pixels in the distance."
+    },
+    {
+      "shot": "D3",
+      "id": 17,
+      "ko": "카메라 앞을 두 구역으로 나눠 볼게요. 민트색 안쪽이 가까운 곳이에요.",
+      "en": "Split the camera view into two regions. The mint area is the near region."
+    },
+    {
+      "shot": "D3",
+      "id": 18,
+      "ko": "두 구역 모두 가로로 예순네 칸이에요. 가까운 쪽은 더 좁은 땅을 덮죠?",
+      "en": "Each grid is sixty-four cells across. The one nearby covers less ground."
+    },
+    {
+      "shot": "D3",
+      "id": 19,
+      "ko": "발밑 그림자를 촘촘하게 그리니까 가로대 사이도 잘 보이네요.",
+      "en": "With a finer shadow near our feet we can see the gaps between the rails."
+    },
+    {
+      "shot": "D3",
+      "id": 20,
+      "ko": "여러 구역을 잇는 이 방법을 캐스케이드 그림자 맵이라고 해요. 제작진은 이걸 어디까지 썼을까요?",
+      "en": "That chain of grids is called cascaded shadow mapping. How far did the developers use it?"
+    },
+    {
+      "shot": "G2",
+      "id": 21,
+      "ko": "수십 미터까지요.",
+      "en": "A few dozen metres."
+    },
+    {
+      "shot": "G3",
+      "id": 22,
+      "ko": "그럼 그 너머 건물은요?",
+      "en": "What about buildings beyond that?"
+    },
+    {
+      "shot": "D4",
+      "id": 23,
+      "ko": "항구에선 먼저 움직이지 않는 조명 두 개로 시험해 볼게요.",
+      "en": "Back at the harbour, try two fixed lights."
+    },
+    {
+      "shot": "D4",
+      "id": 24,
+      "ko": "불빛도 탑도 그대로라면, 빛을 가리는 곳도 그대로예요.",
+      "en": "If the lights and tower stay put, so do the shadows they cast."
+    },
+    {
+      "shot": "D4",
+      "id": 25,
+      "ko": "각 조명이 가려지는 곳을 미리 계산해 저장해요. 이걸 베이크라고 부릅니다.",
+      "en": "Compute and store where each light is blocked. This is called baking."
+    },
+    {
+      "shot": "D4",
+      "id": 26,
+      "ko": "한쪽을 끄면 남은 조명의 빛만 더해 주면 됩니다.",
+      "en": "Switch one light off and add only the light that remains."
+    },
+    {
+      "shot": "D4",
+      "id": 27,
+      "ko": "하지만 배가 지나가면요? 미리 저장한 그림에는 배가 없네요.",
+      "en": "What happens when a boat goes by? The saved map has no boat in it."
+    },
+    {
+      "shot": "D4",
+      "id": 28,
+      "ko": "그래서 움직이는 물체의 그림자는 따로 갱신해 봤어요.",
+      "en": "In this demo we update the moving object's shadow separately."
+    },
+    {
+      "shot": "D5",
+      "id": 29,
+      "ko": "낮에는 해도 움직이잖아요. 여기서 게임 제작진의 아이디어가 나옵니다.",
+      "en": "The sun moves too. Here is the trick the game team used."
+    },
+    {
+      "shot": "D5",
+      "id": 30,
+      "ko": "태양의 방향을 네 가지로 나눠서 그림자를 미리 계산했어요.",
+      "en": "They precomputed shadows for four different sun directions."
+    },
+    {
+      "shot": "D5",
+      "id": 31,
+      "ko": "그림 한 장에 빨강, 초록, 파랑을 담아요. 투명도까지 합치면 네 칸이죠.",
+      "en": "A texture stores red, green and blue. Alpha makes four channels."
+    },
+    {
+      "shot": "D5",
+      "id": 32,
+      "ko": "네 칸에 색 대신 방향별 그림자를 하나씩 넣었어요.",
+      "en": "They used each channel to hold a shadow from one direction."
+    },
+    {
+      "shot": "D5",
+      "id": 33,
+      "ko": "이번엔 등대의 아침 그림자와 낮 그림자를 절반씩 섞어 볼게요.",
+      "en": "Now blend the morning and noon shadows of our lighthouse in equal parts."
+    },
+    {
+      "shot": "D5",
+      "id": 34,
+      "ko": "한쪽이 옅어지면서 다른 쪽이 짙어지죠? 멀리서 보면 그림자가 옮겨 가는 듯해요.",
+      "en": "One fades as the other deepens. From a distance the shadow seems to move."
+    },
+    {
+      "shot": "D5",
+      "id": 35,
+      "ko": "곧바로 바꾸면 그림자가 툭 튀어요. 섞으면 변화가 덜 눈에 띄죠.",
+      "en": "Switch abruptly and the shadows pop. Blending makes the change less noticeable."
+    },
+    {
+      "shot": "D5",
+      "id": 36,
+      "ko": "도시의 그림자를 전부 다시 그리는 대신, 가까운 곳만 자주 계산하는 거예요.",
+      "en": "Update nearby shadows frequently without redrawing every shadow in the city."
+    },
+    {
+      "shot": "G4",
+      "id": 37,
+      "ko": "멀리 있는 건물은 저장한 그림자를 섞어 쓰면 되거든요.",
+      "en": "For distant buildings we can blend the shadows we already stored."
+    }
+  ],
+  "experiments": [
+    {
+      "shot": "D1",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "question": "왜 바닥 한 점은 그림자일까?",
+      "change": "움직이지 않는 두 표식을 관찰 카메라에서 등대 광원 카메라로 전환한다.",
+      "result": "앞에 있는 울타리가 한 점을 가리고, 그 칸에 기록된 깊이가 바닥까지의 깊이보다 작다.",
+      "why": "Unity의 Harboria 등대와 울타리로 같은 자리에서 두 카메라의 깊이를 직접 읽는다. Unreal의 기본 메시보다 실루엣이 뚜렷하고 FBX를 옮길 필요가 없다.",
+      "needs": "광원 공간의 같은 축에서 깊이를 비교한다. 실제로 가린 점의 좌표를 측정해 표시하고 깊이 편향에 따른 오차를 남긴다.",
+      "assets": "012/EA_Bulding_LightHouse_Small_01a.fbx",
+      "cues": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "pilot": "등대에서 본 빨간 점은 가려지고 민트 점은 남는다. 광원축의 첫 깊이는 4.361m이고 빨간 점은 7.697m다. 처음 9번의 황색 섬광을 없애고 5~8번 카메라를 아래로 기울여 판자를 중앙에 놓았다.",
+      "engineVersion": "6000.6.0f1",
+      "recording": "CatalogHarbor020.Display · 1080×1080 · 60 fps",
+      "settings": "HarborStudy020 · RFloat · point sampling"
+    },
+    {
+      "shot": "D2",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "question": "왜 그림자 경계가 계단처럼 보일까?",
+      "change": "같은 구도에서 깊이 지도를 32×32에서 64×64로 바꾸고 짧은 구간만 확대한다.",
+      "result": "한 변의 칸 폭은 절반, 전체 칸 수는 1,024개에서 4,096개가 된다.",
+      "why": "Unity의 같은 RenderTexture 규격에서 필터를 고정해 해상도만 바꾼다. Unreal의 가상 그림자 페이지나 자동 배율을 실험에 섞지 않는다.",
+      "needs": "울타리 틈이 읽히는 사선 구도를 먼저 촬영한다. 칸 수 증가를 렌더 시간 증가와 동일시하지 않는다.",
+      "assets": "012/EA_Enviro_Fence_01a.fbx",
+      "cues": [
+        11,
+        12,
+        13,
+        14
+      ],
+      "pilot": "같은 울타리의 꺾인 그림자가 격자를 세분하면 작아진다. 같은 광원과 시야에 32×32와 64×64를 썼고 가림 기록은 각각 30칸, 127칸이다.",
+      "engineVersion": "6000.6.0f1",
+      "recording": "CatalogHarbor020.Display · 1080×1080 · 60 fps",
+      "settings": "HarborStudy020 · RFloat · point sampling"
+    },
+    {
+      "shot": "D3",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "question": "두 장의 해상도가 같아도 가까운 그림자가 더 선명할까?",
+      "change": "나란한 울타리 두 곳을 비추는 평행광의 범위를 8m와 32m로 바꾼다.",
+      "result": "가로 64칸의 한 칸은 근거리 12.5cm, 원거리 50cm를 덮는다.",
+      "why": "Unity에서 평행광 카메라 두 대의 실제 범위를 표시할 수 있다. Unreal에서 별도 그림자 지도를 구성할 때보다 바로 앞 실험의 같은 물체와 척도를 유지하기 쉽다.",
+      "needs": "두 범위를 화면 안에서 구분한다. 등대 국소 조명과 햇빛을 전환할 때 표식을 바꾼다.",
+      "assets": "012/EA_Enviro_Fence_01a.fbx",
+      "cues": [
+        15,
+        16,
+        17,
+        18,
+        19,
+        20
+      ],
+      "pilot": "작아 보이는 뒤 울타리는 그대로 두고 앞 정사각형에만 작은 칸을 적용한다. 움직이며 가까워지면 가로대 사이 빈 곳까지 보인다.",
+      "engineVersion": "6000.6.0f1",
+      "recording": "CatalogHarbor020.Display · 1080×1080 · 60 fps",
+      "settings": "HarborStudy020 · RFloat · point sampling"
+    },
+    {
+      "shot": "D4",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "question": "이미 계산한 그림자를 다시 쓰면 언제 틀릴까?",
+      "change": "부두 고정 조명 두 개를 켜고 끈 다음 배를 지나가게 한다.",
+      "result": "고정 그림자 두 장의 기여가 달라진다. 배가 빠진 화면 뒤에 배만 갱신한 결과를 붙인다.",
+      "why": "Unity에서 직전 타워와 깊이 표를 계속 쓴다. Unreal의 기본 조명 굽기 전체를 반복할 필요 없이 저장한 값과 실제 이동을 나란히 보여 줄 수 있다.",
+      "needs": "배는 자체 선체와 선실로 만든다. 두 조명의 빛을 각각 가림 값으로 조절한 다음 더한다.",
+      "assets": "012/EA_Bulding_Tower_02a.fbx",
+      "cues": [
+        23,
+        24,
+        25,
+        26,
+        27,
+        28
+      ],
+      "pilot": "주황빛과 푸른빛을 따로 켜면 탑 그림자의 방향이 반대다. 주황빛 아래 지나는 배에는 추가 깊이 계산을 켠 뒤부터 그림자가 붙는다.",
+      "engineVersion": "6000.6.0f1",
+      "recording": "CatalogHarbor020.Display · 1080×1080 · 60 fps",
+      "settings": "HarborStudy020 · RFloat · point sampling"
+    },
+    {
+      "shot": "D5",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "question": "멀리 보이는 그림자는 해를 어떻게 따라갈까?",
+      "change": "같은 등대에 네 방향의 햇빛을 비춘다. 가림 정도를 RGBA에 저장하고 즉시 교체와 점진적 혼합을 비교한다.",
+      "result": "두 방향의 그림자를 번갈아 켜고 같은 화면에서 가중치를 섞어 옅어지는 한쪽과 짙어지는 다른 쪽을 대조한다.",
+      "why": "Unity에서 같은 항구를 유지한 채 채널을 하나씩 풀어 보여 준다. Unreal로 바꾸면 노출과 좌표가 달라져 앞의 물체에 대한 비교가 어렵다.",
+      "needs": "먼저 등대 그림자의 끝이 겹치지 않는 장면을 시험한다. 깊이 자체를 섞거나 해가 연속으로 이동한 정확한 그림자라고 말하지 않는다.",
+      "assets": "012/EA_Bulding_LightHouse_Small_01a.fbx",
+      "cues": [
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36
+      ],
+      "pilot": "각 채널에 실제로 가린 칸이 2021, 1999, 1997, 2022개다. 바로 전환하면 그림자가 뛰고 혼합하면 두 실루엣이 각기 다른 농도로 보인다.",
+      "engineVersion": "6000.6.0f1",
+      "recording": "CatalogHarbor020.Display · 1080×1080 · 60 fps",
+      "settings": "HarborStudy020 · RFloat · point sampling"
+    }
+  ],
+  "notes": [
+    "도심에서 그늘을 지나가는 발밑과 올려다본 건물, 저녁 풍경을 확인했다. 실제 화면은 원리의 관찰 예시다. 항구와 수치는 직접 설계한 모형이다.",
+    "CEDEC 2026의 게임프리크 발표 및 CGWORLD의 현장 보도에서 수십 미터까지의 캐스케이드, 원경의 사전 계산, 네 방향의 RGBA 혼합을 구분했다.",
+    "참고작의 낮에서 밤으로 넘어가는 장면만 보고 전환 연출이 특정 그림자 기술 때문에 반드시 필요했다고 단정할 수 없다. 자체 실험으로 갑작스러운 변화와 혼합의 차이를 비교한다.",
+    "숫자는 항구 실험의 조건이다. 체크무늬 확대에서 필터를 고정한다. 게임 내부의 각 맵 해상도는 미확인이다.",
+    "1123400ms와 1123467ms에 오른쪽 끝에 말풍선 일부가 남아 두 표본을 추가로 제외했다.",
+    "게임 자료는 Slice of Life의 CC 표시 무음본으로 로컬 검수에 한정한다. 제3자 공개 이용 승인과는 구분한다."
+  ],
+  "docs": [
+    "https://cedec.cesa.or.jp/2026/timetable/detail/s6985921593265/",
+    "https://cgworld.jp/article/202609-cedec-pkmnza.html",
+    "https://learn.microsoft.com/en-us/windows/win32/dxtecharts/cascaded-shadow-maps"
+  ],
+  "status": "locked",
+  "policy": "script-demo-engine-choice-v1",
+  "previousDraft": "f0f16e18d23879d7912ec891b3cc59e8e9f4f098de64402ca27a2dedf21458d4",
+  "gameCandidates": {
+    "G1": {
+      "cues": [
+        1,
+        2
+      ],
+      "observed": [
+        "햇빛을 받은 잔디 위에서 방향을 틀고 그늘을 가로질러 밝은 도로와 건물로 돌아온다."
+      ],
+      "type": "gameplay",
+      "sourceId": "rE7gkKXOyzE",
+      "sourceSha": "a8c62e72f6facbc6fa6be0931e147c82a7c8f35686ce49620e680b94b53d7bda",
+      "testShot": "G1",
+      "rangeMs": [
+        1045800,
+        1056080
+      ],
+      "crop": [
+        548,
+        0,
+        1028
+      ],
+      "frameCount": 617,
+      "evidence": "ce8f8266edfd23d7004e39b85c8e983233f470ca6319ed8252de2006626ac328"
+    },
+    "G2": {
+      "cues": [
+        21
+      ],
+      "observed": [
+        "진행 방향 오른쪽의 대화가 완전히 사라진 뒤 도로에서 인도로 달려간다. 수십 미터는 기술 발표에 따른 설명이며 영상 프레임에서 추정하지 않는다."
+      ],
+      "type": "gameplay",
+      "sourceId": "rE7gkKXOyzE",
+      "sourceSha": "a8c62e72f6facbc6fa6be0931e147c82a7c8f35686ce49620e680b94b53d7bda",
+      "testShot": "G2",
+      "rangeMs": [
+        1123950,
+        1125600
+      ],
+      "crop": [
+        550,
+        0,
+        1020
+      ],
+      "frameCount": 99,
+      "evidence": "ce8f8266edfd23d7004e39b85c8e983233f470ca6319ed8252de2006626ac328"
+    },
+    "G3": {
+      "cues": [
+        22
+      ],
+      "observed": [
+        "건물 창문을 올려다본다. 시점이 돌아오기 전에 끊어 앞뒤 전환을 피한다."
+      ],
+      "type": "gameplay",
+      "sourceId": "rE7gkKXOyzE",
+      "sourceSha": "a8c62e72f6facbc6fa6be0931e147c82a7c8f35686ce49620e680b94b53d7bda",
+      "testShot": "G3",
+      "rangeMs": [
+        1128850,
+        1131830
+      ],
+      "crop": [
+        420,
+        0,
+        1080
+      ],
+      "frameCount": 179,
+      "evidence": "ce8f8266edfd23d7004e39b85c8e983233f470ca6319ed8252de2006626ac328"
+    },
+    "G4": {
+      "cues": [
+        37
+      ],
+      "observed": [
+        "석양에 길을 건너 코너 가까이에서 건물 쪽으로 돈다. 대화를 제외한다."
+      ],
+      "type": "gameplay",
+      "sourceId": "rE7gkKXOyzE",
+      "sourceSha": "a8c62e72f6facbc6fa6be0931e147c82a7c8f35686ce49620e680b94b53d7bda",
+      "testShot": "G4",
+      "rangeMs": [
+        1677720,
+        1681980
+      ],
+      "crop": [
+        566,
+        0,
+        1014
+      ],
+      "frameCount": 255,
+      "evidence": "ce8f8266edfd23d7004e39b85c8e983233f470ca6319ed8252de2006626ac328"
+    }
+  },
+  "priorFraming": "a357bb185b04df08b85fe04936338237d674ea2481e79f2deeefeb2242c88ab5",
+  "gameShots": {
+    "G1": {
+      "clip": "rE7gkKXOyzE",
+      "sha256": "a8c62e72f6facbc6fa6be0931e147c82a7c8f35686ce49620e680b94b53d7bda",
+      "start": 1045.8,
+      "end": 1056.08,
+      "crop": [
+        548,
+        0,
+        1028
+      ],
+      "ptsSha": "ce8f8266edfd23d7004e39b85c8e983233f470ca6319ed8252de2006626ac328",
+      "kind": "gameplay",
+      "observation": "햇빛을 받은 잔디 위에서 방향을 틀고 그늘을 가로질러 밝은 도로와 건물로 돌아온다.",
+      "localScopeChecked": true,
+      "publicApproved": false
+    },
+    "G2": {
+      "clip": "rE7gkKXOyzE",
+      "sha256": "a8c62e72f6facbc6fa6be0931e147c82a7c8f35686ce49620e680b94b53d7bda",
+      "start": 1123.95,
+      "end": 1125.6,
+      "crop": [
+        550,
+        0,
+        1020
+      ],
+      "ptsSha": "ce8f8266edfd23d7004e39b85c8e983233f470ca6319ed8252de2006626ac328",
+      "kind": "gameplay",
+      "observation": "진행 방향 오른쪽의 대화가 완전히 사라진 뒤 도로에서 인도로 달려간다. 수십 미터는 기술 발표에 따른 설명이며 영상 프레임에서 추정하지 않는다.",
+      "localScopeChecked": true,
+      "publicApproved": false
+    },
+    "G3": {
+      "clip": "rE7gkKXOyzE",
+      "sha256": "a8c62e72f6facbc6fa6be0931e147c82a7c8f35686ce49620e680b94b53d7bda",
+      "start": 1128.85,
+      "end": 1131.83,
+      "crop": [
+        420,
+        0,
+        1080
+      ],
+      "ptsSha": "ce8f8266edfd23d7004e39b85c8e983233f470ca6319ed8252de2006626ac328",
+      "kind": "gameplay",
+      "observation": "건물 창문을 올려다본다. 시점이 돌아오기 전에 끊어 앞뒤 전환을 피한다.",
+      "localScopeChecked": true,
+      "publicApproved": false
+    },
+    "G4": {
+      "clip": "rE7gkKXOyzE",
+      "sha256": "a8c62e72f6facbc6fa6be0931e147c82a7c8f35686ce49620e680b94b53d7bda",
+      "start": 1677.72,
+      "end": 1681.98,
+      "crop": [
+        566,
+        0,
+        1014
+      ],
+      "ptsSha": "ce8f8266edfd23d7004e39b85c8e983233f470ca6319ed8252de2006626ac328",
+      "kind": "gameplay",
+      "observation": "석양에 길을 건너 코너 가까이에서 건물 쪽으로 돈다. 대화를 제외한다.",
+      "localScopeChecked": true,
+      "publicApproved": false
+    }
+  },
+  "priorPlanSha": "c5b4111552fd89ceaf8d9a1d92cfa9bec2e8ad9842b56086f0a3d6bcec3a1171"
+}
