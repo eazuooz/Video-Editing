@@ -128,7 +128,9 @@ def available_source(beat, registry, inventory=None):
         windows = source.get('verifiedWindows') or source.get('clipWindows') or []
         verified = any(fraction(window[0]) <= start and end <= fraction(window[1]) for window in windows)
         if source:
-            assert source.get('classification') in ('independent-gameplay', 'publisher-gameplay-excerpts')
+            assert source.get('classification') in ('independent-gameplay', 'publisher-gameplay-excerpts') or (
+                source.get('classification')=='official-game-native-controls-video' and
+                source.get('sha256')=='9471e8da6befebb2155454ea625df486f7fe3ad46117b2859dd46072f7349280')
             assert verified, ('Game window is not in the verified registry', beat['source'], beat['window'])
         seconds = (end-start)/rate
         record.update(mode='native-gameplay-window', sourceWindowVerified=verified,

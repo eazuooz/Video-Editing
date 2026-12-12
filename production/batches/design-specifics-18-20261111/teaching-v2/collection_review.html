@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>디자인 세부 · 얌얌코딩 검수실</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101412;color:#f4f3ec;font:16px/1.55 "Pretendard","Malgun Gothic",sans-serif;word-break:keep-all}
+header,main{max-width:1650px;margin:auto;padding:20px 4vw}header,nav,.tools{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{border-bottom:1px solid #35423f}
+.brand{font-size:19px;font-weight:900;letter-spacing:-.8px}b,small,time{font-variant-numeric:tabular-nums}.gold{color:#ffdf86}
+main{display:grid;grid-template-columns:minmax(0,2.45fr) minmax(318px,1fr);gap:2.4vw}video{width:100%;aspect-ratio:16/9;display:block;background:black;border-radius:7px}h1{font-size:clamp(20px,2vw,32px);line-height:1.35;letter-spacing:-1px;margin:9px 0 15px}h2{font-size:17px;margin:0}
+small,time,.muted{color:#adc1b9;font-size:14px}a{color:#95dbc7;text-decoration:none}a:hover{text-decoration:underline}
+button{cursor:pointer;font:inherit;line-height:1.4;color:inherit;background:none;border:1px solid #3c5049;padding:7px 12px;border-radius:7px}button:hover,button:focus-visible{background:#253e35}button:disabled{cursor:default;opacity:.53}
+.tools{margin:14px 0 22px;justify-content:flex-start}.tools a{font-size:14px}.tools label{margin-right:auto}input{accent-color:#8ed3bf}
+#lessons{overflow:auto;max-height:79vh;scrollbar-width:thin;margin-top:10px}#lessons button{display:grid;grid-template-columns:38px auto 44px;align-items:center;text-align:left;width:100%;gap:8px;padding:14px 9px;border:0;border-radius:0;border-bottom:1px solid #2e3c37}
+#lessons button[aria-current=true]{background:#213b32;box-shadow:inset 3px 0 #7ed7bd;color:#a6ecd1}#lessons time{text-align:right}#lessons b{font-size:14px;color:#ffdf86}
+#chapters{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;margin:12px 0}#chapters button{display:flex;align-items:center;text-align:left;gap:10px;border:0;font-size:15px;padding:9px}#chapters button[aria-current=true]{background:#203a30}#chapters time{color:#8bd1ba}
+#quality{font-size:14px;color:#adbbb6;margin-top:8px}.sep{color:#46534e}
+@media(max-width:930px){main{grid-template-columns:1fr}aside{grid-row:2}#lessons{max-height:none}header,main{padding:15px}#chapters{grid-template-columns:1fr}.tools{gap:10px}#v{position:sticky;top:0;z-index:1}.tools label{font-size:14px}}
+</style>
+<header><div class="brand"><span class="gold">얌얌코딩</span>　/　디자인 세부</div><div id="stats" class="muted"></div></header>
+<main><section><div id="topic" class="gold"></div><h1 id="name"></h1>
+<video id="v" controls playsinline preload="metadata"></video>
+<div id="quality"></div><div class="tools"><button id="prev">이전 편</button><button id="next">다음 편</button>
+<label><input id="auto" type="checkbox" checked> 연속 재생</label><a id="clean" target="_blank">무자막본</a><a id="ko">한국어 SRT</a><a id="en">영어 SRT</a><a id="shots" target="_blank">장면 모음</a></div>
+<nav><h2>장면별로 보기</h2><button id="done">검수 표시</button></nav><div id="chapters"></div>
+<small>검수 표시는 이 브라우저에만 저장돼요. 영상 공개 설정에는 영향을 주지 않아요.</small></section>
+<aside><nav><h2>전체 영상</h2><span class="muted" id="progress"></span></nav><div id="lessons"></div></aside></main>
+<script>
+let items=/*CATALOG*/[],current=-1,seen=new Set(JSON.parse(localStorage.getItem('ds18-review-t2')||'[]'));
+const $=s=>document.getElementById(s),v=$('v'),time=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+function add(id,html,fn,state){let b=document.createElement('button');b.innerHTML=html;b.onclick=fn;b.setAttribute('aria-current',String(state));$(id).appendChild(b);return b}
+function list(){
+let count=items.filter(i=>i.ready).length,total=items.reduce((n,i)=>n+i.duration,0);
+$('stats').textContent='재생 가능 '+count+' / 18편　·　전체 '+Math.floor(total/3600)+'시간 '+Math.floor(total%3600/60)+'분　·　1080p60';
+$('lessons').replaceChildren();$('progress').textContent='검수 표시 '+seen.size+' / 18';
+let active;
+items.forEach((d,i)=>{let b=add('lessons','<b>'+d.id.replace('DS','D')+'</b><span>'+d.topic+(seen.has(d.id)?' ✓':'')+'</span><time>'+(d.ready?time(d.duration):'대기')+'</time>',()=>show(i,true),i===current);b.disabled=!d.ready;if(i===current)active=b});
+if(active&&innerWidth>930)$('lessons').scrollTop=Math.max(0,active.offsetTop-$('lessons').offsetTop-170);
+$('done').textContent=seen.has(items[current]?.id)?'✓ 검수 표시 해제':'검수 표시';
+$('prev').disabled=!items[current-1]?.ready;$('next').disabled=!items[current+1]?.ready;
+}
+function show(i,play=false){let d=items[i];if(!d?.ready)return;current=i;let prefix='/'+d.id+'/';
+history.replaceState(null,'','#'+d.id);$('name').textContent=d.title;$('topic').textContent=d.id.replace('DS','D')+'　'+d.topic;
+v.src=prefix+'captioned.mp4';$('clean').href=prefix+'clean.mp4';$('ko').href=prefix+'ko.srt';$('en').href=prefix+'en.srt';$('shots').href=prefix+'shots.jpg';
+$('quality').textContent='실제 게임 '+d.actual.toFixed(1)+'%　·　설명 '+(100-d.actual).toFixed(1)+'%　·　한영 자막 '+d.cues+'개 구간';
+$('chapters').replaceChildren();d.chapters.forEach(c=>add('chapters','<time>'+time(c.at)+'</time><span>'+c.title+'</span>',()=>{v.currentTime=c.at;v.play()},false));list();if(play)v.play().catch(()=>{})}
+v.ontimeupdate=()=>{let i=items[current]?.chapters.findLastIndex(c=>c.at<=v.currentTime);[...$('chapters').children].forEach((b,x)=>b.setAttribute('aria-current',String(x===i)))};
+$('prev').onclick=()=>show(current-1,true);$('next').onclick=()=>show(current+1,true);v.onended=()=>{if($('auto').checked)show(current+1,true)};
+$('done').onclick=()=>{let k=items[current].id;if(seen.has(k))seen.delete(k);else seen.add(k);localStorage.setItem('ds18-review-t2',JSON.stringify([...seen]));list()};
+window.addEventListener('hashchange',()=>{const n=items.findIndex(d=>d.ready&&d.id===location.hash.slice(1));if(n>=0&&current!==n)show(n)});
+const requested=items.findIndex(d=>d.ready&&d.id===location.hash.slice(1));show(requested>=0?requested:items.findIndex(d=>d.ready));if(current<0)list();
+if(items.some(d=>!d.ready)){let timer=setInterval(async()=>{items=await(await fetch('/index.json')).json();if(current<0)show(items.findIndex(d=>d.ready));list();if(items.every(d=>d.ready))clearInterval(timer)},30000)}
+</script></html>

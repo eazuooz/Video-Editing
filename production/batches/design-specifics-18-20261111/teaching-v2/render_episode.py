@@ -195,7 +195,7 @@ def mix_prepared_audio(balanced_voice, music, listing, body_frames, destination)
     # intended narration lead-in despite apparently correct stream endpoints.
     graph = ('[0:a]loudnorm=I=-16:TP=-2:LRA=8,aresample=48000,pan=stereo|c0=c0|c1=c0,'
        f'adelay=2000:all=1,asetpts=N/SR/TB,apad,atrim=duration={total},asplit=3[voice][music_side][game_side];'
-       f'[1:a]loudnorm=I=-32:TP=-10:LRA=9,aresample=48000,asetpts=N/SR/TB,atrim=duration={total},'
+       f'[1:a]loudnorm=I=-31:TP=-9:LRA=9,volume=-1dB,aresample=48000,asetpts=N/SR/TB,atrim=duration={total},'
        f'afade=t=in:d=0.6,afade=t=out:st={total-2}:d=2[music];'
        '[music][music_side]sidechaincompress=threshold=0.045:ratio=3.2:attack=14:release=250[under];'
        f'[2:a]volume=-5dB,adelay=2000:all=1,asetpts=N/SR/TB,apad,atrim=duration={total}[games];'
