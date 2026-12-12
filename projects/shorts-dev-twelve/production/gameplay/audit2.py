@@ -12,6 +12,7 @@ def boards():
   assert len(set(r['검수영상'] for r in rows if r['검수영상']))==12
   assert all(None not in r and None not in r.values() for r in rows)
   assert len([r for r in rows if r['현재표현겹침(%)']])==14
+  assert len([r for r in rows if r['청취확인사항']])>=1
  for page in ['work','review']:
   js=(O/(page+'.html')).read_text('utf8').split('<script>')[1].split('</script>')[0]
   test="""const assert=require('node:assert/strict'),els={};

@@ -20,13 +20,17 @@ def compare():
   assert len(a)>70 and len(c)>len(b)>70
   m=SequenceMatcher(None,a,c,autojunk=False).find_longest_match()
   notes=read(X/'notes.json')[k]
+  def when(key):
+   return round(next(u['start'] for u in new['cues'] if (u.get('old_i')==key if type(key)==int else u.get('block')==int(key[1])))/60,2)
+  maps=[dict(ref=t,sec=when(idx),why=why) for t,idx,why in read(X/'mapping.json')[k]]
+  pairs=''.join(f'<li>원본 약 {q["ref"]}초 → <a href="review.html#{r["code"]}@{q["sec"]}">수정 {q["sec"]}초</a>　{e(q["why"])}</li>' for q in maps)
   title=old['top']+' '+old['bot']
-  row=out[k]=dict(code=r['code'],title=title,url=r['url'],v1=overlap(a,b),v2=overlap(a,c),longest=m.size,chars=[len(a),len(b),len(c)],sourceSha=r['sourceSha'],transcriptSha=sha(cached),scriptSha=sha(X/f'timeline-{k}.json'),**notes)
+  row=out[k]=dict(mapping=maps,code=r['code'],title=title,url=r['url'],v1=overlap(a,b),v2=overlap(a,c),longest=m.size,chars=[len(a),len(b),len(c)],sourceSha=r['sourceSha'],transcriptSha=sha(cached),scriptSha=sha(X/f'timeline-{k}.json'),**notes)
   z.writerow([k,r['code'],title,r['url'],r['duration'],round(old['frames']/60,3),round(new['frames']/60,3),row['v1'],row['v2'],m.size,*[notes[key] for key in ['before','after','same','diff']]])
   print(k,row['v1'],row['v2'],m.size,c[m.b:m.b+min(m.size,20)],row['chars'])
   pieces.append(f"""<article id="ep{k}"><div class="head"><h2>{k}　{e(title)}</h2><a href="review.html#{r['code']}">수정본 재생 ↗</a></div>
 <div class="grid"><div><b>참고　<a href="{r['url']}">{r['code']} ↗</a>　{r['duration']:.1f}초</b><p>{e(notes['before'])}</p></div><div><b>수정　{old['frames']/60:.1f}초 → {new['frames']/60:.1f}초</b><p>{e(notes['after'])}</p></div></div>
-<p><b>공통점　</b>{e(notes['same'])}</p><p><b>차이　</b>{e(notes['diff'])}</p><footer>글자 조합 겹침　기존 {row['v1']}%　→　수정 {row['v2']}%　　 가장 길게 이어진 동일 표현　{m.size}자</footer></article>""")
+<p><b>공통점　</b>{e(notes['same'])}</p><p><b>차이　</b>{e(notes['diff'])}</p><ul>{pairs}</ul><footer>글자 조합 겹침　기존 {row['v1']}%　→　수정 {row['v2']}%　　 가장 길게 이어진 동일 표현　{m.size}자</footer></article>""")
  save(X/'comparison.json',out)
  (O/'대본비교.csv').write_bytes(buf.getvalue().encode('utf-8-sig'))
  page="""<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>게임 개발 실험실 · 대본 비교</title><style>

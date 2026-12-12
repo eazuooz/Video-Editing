@@ -29,9 +29,9 @@ guide={
 '06':['내일까지 남겨야 할 정보','밤에 집으로 돌아가는 길','정산 → 저장 안내 → 다음 날'],
 '07':['폭포에서 얼마나 멀어졌을까?','두 판 사이에서 바뀌는 기준','떠난 뒤에도 판을 따라갈까?'],
 '08':['키보다 높이 솟은 문','기둥 사이로 걸어갈 여유','몸보다 먼저 통과하는 시선'],
-'09':['화면과 함께 듣는 자체 연주','두 박마다 연주를 바꿀 기회','끊지 않고 바뀌는 빠르기'],
-'10':['카메라 옆으로 스치는 바닥','먼 곳에 모이는 깊이 값','눈금 부족과 같은 위치 구별'],
-'11':['멀리 있는 나무가 나타나는 곳','멀어질수록 많이 내리기','지면과 만나는 나무 밑동'],
+'09':['직접 만든 연주 · 한 칸에 한 음','두 박마다 연주를 바꿀 기회','같은 두 박 · 달라지는 음의 수'],
+'10':['카메라 옆으로 스치는 바닥','역방향 예시    가까이 1   →   멀리 0','눈금 부족과 같은 위치 구별'],
+'11':['멀리 있는 나무가 나타나는 곳','거리 예시    가까이   →   멀리','지면과 만나는 나무 밑동'],
 '12':['탭이 바뀌어도 같은 창','그림은 한 번만 보관','보이는 줄만 다시 그리기']}
 @lru_cache(2)
 def plate(k,b,name):
@@ -49,6 +49,42 @@ def plate(k,b,name):
  d.rectangle((0,y-3,983,y-1),fill=mint)
  d.rectangle((0,984-y,983,986-y),fill=mint)
  return np.asarray(a)
+def example(b,k,c,j):
+ block=c['block'];f=c['offset']+j
+ if k=='09':
+  fast=f>=300 if block!=2 else f<360
+  step=(f%60)*(8 if fast else 4)//60
+  n=8 if fast else 4
+  b[903:972]=[16,29,50]
+  for i in range(n):
+   x=170+644*i//n
+   b[917:954,x:x+644//n-9]=([237,206,131] if fast else [121,227,206]) if step==i else [54,74,99]
+ elif k=='11' and block==1:
+  b[903:972]=[16,29,50]
+  for u in range(21):
+   x=180+30*u
+   l=246-10*u
+   b[916:953,x:x+28]=[l,l,l]
+ elif k=='10' and block==1:
+  b[903:972]=[16,29,50]
+  b[937:941,160:824]=[117,149,177]
+  for n in range(24):
+   x=824-int(664*(n/23)**2)
+   b[919:958,x:x+4]=[237,206,131]
+ elif k=='06' and block==2:
+  a=Image.fromarray(b[774:].copy());d=ImageDraw.Draw(a)
+  for n,title in enumerate(['하루 정산','저장 대기','저장 완료']):
+   t=c['inTime']+f/60
+   on=(0 if t<34.1 else 1 if t<39.4 else 2)==n
+   x=190+n*300
+   d.rounded_rectangle((x-134,109,x+134,187),14,fill='#1b5a53' if on else '#243850')
+   txt(d,x,148,title,33,mint if on else '#a3b3c5')
+  if 39.4<=t<41.45:
+   box=Image.fromarray(b[702:768,0:438]).resize((876,132),Image.Resampling.LANCZOS)
+   b[511:643,54:930]=np.asarray(box)
+   b[643:647,54:930]=[121,227,206]
+  b[774:]=np.asarray(a)
+ return b
 def compose(k,i,c,j):
  global it
  im=film.label(k,i).copy()
@@ -57,6 +93,7 @@ def compose(k,i,c,j):
   a=next(it);h,w=a.shape[:2];x=(984-w)//2;y=(984-h)//2
   b=plate(k,c['block'],c['game']).copy();b[y:y+h,x:x+w]=a
   b[y+h:y+h+5,:round(984*(c['offset']+j+1)/c['span'])]=[237,206,131]
+  b=example(b,k,c,j)
   if c['offset']+j+1==c['span']:it.close()
  else:
   idx=c['old_i']

@@ -19,7 +19,7 @@ def sheet():
   if k:
    ep=episodes[k]
    tl=H/f'timeline-{k}.json'
-   clip['note']=''
+   clip['note']='7번 마지막에 자동 전사만 인사말을 추가했습니다. 재청취 결과 실제 녹음은 착지 설명으로 끝납니다.' if k=='07' else ''
    if v:clip['compare']=read(X/'comparison.json')[k]
    clip['lines']=[x['ko'] for x in (read(tl) if tl.exists() else ep)['cues']]
    clip['cues']=[round(x['start']/60,3) for x in read(tl)['cues']] if tl.exists() else []
