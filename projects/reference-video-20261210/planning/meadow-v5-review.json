@@ -1,0 +1,116 @@
+{
+  "revision": "meadow-v5",
+  "date": "2026-12-12",
+  "policy": "teaching-visual-review-loop-v1",
+  "reviewUrl": "http://127.0.0.1:9353/",
+  "masterSha256": "1f2da2e5451fca75e059efbc4c7ee5d962377f69ee2569e84ce3052a2a79c15e",
+  "cleanSha256": "96869e26ac55f647dffd5713e609374110328320671e83491e9a9baeb6a6288b",
+  "scope": "배경과 음악만 교체. V4와 동일한 36,077프레임과 장면 경계, 6개 시연의 캐릭터·애니메이션·카메라와 물결 높이표 파일 일치. 29구간은 새 배경을 반영하고 나머지 27개 구간은 원본 영상 소스 해시를 유지.",
+  "corrections": [
+    {
+      "round": 1,
+      "baseline": "df8077a6d2bdf6fbd47d83b3cbbb6dc983e76697280b3a41d913257a96ae8995",
+      "changes": [
+        "기존 시연의 골목과 물 설명을 살려 인물과 수면은 두고, 목조 건물과 석등 자리에 네온 숲과 발광 장치를 배치했다.",
+        "기존 음성 PCM과 게임 사운드는 그대로 두고, 80 BPM의 오리지널 신스 곡 Night Circuit을 더했다. 음성에 따라 배경음악만 낮췄고 게임 음원 구간에서는 추가 음악을 뺐다."
+      ],
+      "decision": "후처리 확대 기준을 새 네온 발광부에 맞춘 후 합본 확인."
+    },
+    {
+      "round": 2,
+      "changes": [
+        "06:58 후처리와 07:15 블룸에서 같은 네온 영역을 확대하고 07:29 인물 초점 그림을 새 깊이 캡처에서 합성했다.",
+        "두 마스터 전 구간 디코딩 및 타임스탬프 검사, 믹스 AAC 페이로드와 한영 자막 해시 확인. 편집 경계 37곳과 자막 137개 시점을 추출하여 표본 검수했다."
+      ],
+      "decision": "로컬 검수본 제공"
+    }
+  ],
+  "scores": {
+    "comprehension": 23,
+    "visualEvidence": 19,
+    "direction": 14,
+    "continuity": 13,
+    "demonstration": 9,
+    "accuracy": 9,
+    "audioCaptions": 5
+  },
+  "scoreScope": "편집 내부 판단. 전체 디코딩과 대표 시점 화면 및 믹스 발췌 확인.",
+  "limitations": [
+    "내레이션과 자막에서 골목·건물은 설명 모형의 용어로 유지했다. 숲의 시연에서는 벽 너머 네온 구조물이 먼 표면 역할을 한다.",
+    "깊이와 처리 횟수는 설명용이며 물결은 GPU 계산 결과를 재생한다.",
+    "6초 이상 정지 표본에 판독용 도식과 마지막 안내가 포함된다. 연속 시청 및 청취는 사용자 검수 대상이다."
+  ],
+  "audio": {
+    "title": "Night Circuit",
+    "originalScore": true,
+    "source": "production/meadow-v5/score.py",
+    "audioBaseline": "b5861306cecdef5c61e054f7541cf00f86b482547754860a99cd9ff561c647c6",
+    "voiceGainChangeDb": 0,
+    "tts": false,
+    "gameOnlyIntervals": [
+      {
+        "key": "R01-wait",
+        "start": 2.0,
+        "duration": 12.2,
+        "additionalGainDb": -5
+      },
+      {
+        "key": "R27-question",
+        "start": 471.23333333333335,
+        "duration": 7.366666666666666,
+        "additionalGainDb": -5
+      },
+      {
+        "key": "R31-prepare",
+        "start": 537.2,
+        "duration": 5.316666666666666,
+        "additionalGainDb": -5
+      }
+    ],
+    "musicTarget": -28.5,
+    "duckedMusic": {
+      "input_i": "-33.83",
+      "input_tp": "-17.59",
+      "input_lra": "1.60",
+      "input_thresh": "-43.89",
+      "output_i": "-17.92",
+      "output_tp": "-1.75",
+      "output_lra": "1.60",
+      "output_thresh": "-27.95",
+      "normalization_type": "dynamic",
+      "target_offset": "-0.08"
+    },
+    "final": {
+      "input_i": "-15.98",
+      "input_tp": "-1.56",
+      "input_lra": "3.00",
+      "input_thresh": "-26.22",
+      "output_i": "-18.09",
+      "output_tp": "-3.59",
+      "output_lra": "3.00",
+      "output_thresh": "-28.31",
+      "normalization_type": "dynamic",
+      "target_offset": "0.09"
+    },
+    "excerpt": {
+      "input_i": "-16.05",
+      "input_tp": "-1.73",
+      "input_lra": "3.00",
+      "input_thresh": "-26.26",
+      "output_i": "-18.09",
+      "output_tp": "-3.56",
+      "output_lra": "2.80",
+      "output_thresh": "-28.29",
+      "normalization_type": "dynamic",
+      "target_offset": "0.09"
+    },
+    "frames": 36077,
+    "aacHash": "SHA256=6502fa4def5c64563b41ef4f3a2768ca8e51c2eda9978c1d6ee49a14e41bc0c2"
+  },
+  "independentBlindReviewer": false,
+  "humanListening": false,
+  "humanPlayback": false,
+  "userApproved": false,
+  "youtubeUploaded": false,
+  "blockers": []
+}
