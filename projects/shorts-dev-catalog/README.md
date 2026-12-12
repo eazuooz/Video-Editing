@@ -28,7 +28,7 @@ D:/Github/VideoEditing에서 아래 실행기를 사용한다. 각 실행 전 �
 - 013은 CatalogDive013.cs.txt와 pilot013.py에서 실행 정보를 대조한다. 이미 실행한 동일한 키의 결과를 반복 촬영하지 않는다. work/pilot013-worker.json과 batch.json을 먼저 확인한다. 원본 전사 실행이 끝나고 단독 소유와 자원 검사를 통과해야 Unity 편집기가 열린다. 작업 로그에는 외부에 공유할 수 없는 정보가 포함될 수 있어 필요한 오류 코드만 확인한다.
 - 시점 검사 D4는 고개를 49도 돌리는 120프레임씩 두 번을 같은 시간표로 기록한다. 나머지 네 구간의 합계 10장은 대표 시점만 비교한다. inspect013.py에 실제 키를 주면 위쪽 중앙의 경고색 픽셀 수를 원본 크기와 375픽셀에서 집계한다. 글자를 실제로 읽을 수 있는지, 시각적으로 시선을 끄는지와 별도로 검토한다.
 - 019는 timing019.py와 fixtures/019-timing.json을 사용한다. 차량 앞의 기준점이 결승선 1미터 전부터 3미터 뒤까지 1/60초 동안 등속으로 움직인다면 1/240초에 선을 지난다. 이 예정값과 촬영한 진단값을 비교한다. 트랙매니아 내부 구현으로 설명하지 않는다.
-- 014–019의 대본은 초안이다. 이들의 게임 소스는 후보이며 로컬 용도 및 출처를 확인하고 최종 사용컷을 구분한다. 서브노티카의 게임사 정책은 [Unknown Worlds의 공식 문서](https://unknownworlds.com/en/pages/video-policy)에서 확인한다. 게시자별 녹화본의 재사용 범위는 별도로 확인한다.
+- 017–019의 대본은 초안이다. 이들의 게임 소스는 후보이며 로컬 용도 및 출처를 확인하고 최종 사용컷을 구분한다. 서브노티카의 게임사 정책은 [Unknown Worlds의 공식 문서](https://unknownworlds.com/en/pages/video-policy)에서 확인한다. 게시자별 녹화본의 재사용 범위는 별도로 확인한다.
 
 ## 검증된 인계 지점
 
@@ -86,3 +86,9 @@ D:/Github/VideoEditing에서 아래 실행기를 사용한다. 각 실행 전 �
 
 - [호그와트 레거시 PC 검수본](file:///D:/YamyamProduction/shorts-dev-catalog/v1/output/review.html#e016)과 [세 차례 검수 기록](delivery/016.json)을 연결했다. [변경 내역](trials/016-assembly.json)에 5·9·18번 재녹음과 기존 음성 20개 재사용, 확대창 추적과 600가지 조합을 보여 주는 시점을 기록했다. 게임에서 실제로 관찰한 부분과 우체부로 재현한 가상의 착용·복원 실험을 구분했다.
 - 두 파일은 각각 1080×1920, 초당 60장, 84.50초다. 5,070장 중 Unity 시연 3,976장, 게임 원본 547장을 같은 속도로 표시한 1,094장이다. 양쪽 전 프레임 자동 검사 후 자막 31구간에서 파일당 93장씩 대조했다. A04의 아홉 구간을 비교하고 게임 세 구간과 표지를 확인했다. 원음과 새 음성, 음악을 더한 전체 믹스를 나누어 들었고 두 파일의 디코딩 오디오는 청취한 믹스와 일치했다. 실시간 연속 시청, 사용자 승인, 게시는 하지 않았다.
+
+## 019 트랙매니아 촬영 준비
+
+- [대본 32개 대사와 엔진 선택](plans/019.json) · [A08의 8개 구간과 게임 원본 대조](trials/019-source-notes.json) · [시연 시험 입력](trials/019-preflight.json). 전사문을 원음 전체와 대조하고 화면 64장과 GranaDy의 첫 60초 3,600장 시각을 확인했다. 39.63초 부근에서 다음 출발로 넘어가는 편집을 그대로 보여 준다. 게임 화면의 두 기록은 제작자가 올린 글자다. 결승 통과 시각은 자체 등속 실험으로만 추정한다.
+- 셀레스트의 [남은 이동량 처리](https://www.mattmakesgames.com/articles/celeste_and_towerfall_physics/index.html), [50Hz와 60Hz의 지역별 차이](https://arstechnica.com/gaming/2021/10/nintendo-of-europe-will-offer-60-hz-workaround-for-n64-frame-rate-problems/), [경과 시간](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Time-deltaTime.html), [입력 대기](https://gafferongames.com/post/deterministic_lockstep/)를 구분했다. 프레임 수를 바꾸는 실험과 이동 속도를 보정하는 실험은 따로 시연한다.
+- [자체 차량 실험](CatalogRace019.cs.txt)에는 009 팩의 차량 A·B를 지정했다. [계산 검증](timing019.py)과 [대사별 동작](pose019.py), Unity 편집기용 코드의 독립 컴파일까지 확인했다. [pilot019.py](pilot019.py)는 기존 실행기와 자원 검사로 60개 표본을 촬영한다. 작업 중인 편집기와 작업 파일·증거를 먼저 확인한다. 표본의 앞범퍼 기준점, 바퀴, 반 칸, 입력 대기 표시가 확인되기 전에는 촬영 완료나 대본 확정으로 세지 않는다.

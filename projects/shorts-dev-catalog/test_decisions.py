@@ -47,6 +47,25 @@ class Verify(unittest.TestCase):
     self.assertEqual(ev['id'],x['clip'])
     stream=ev['probe']['streams'][0]
     self.assertEqual((stream['width'],stream['height']),(1920,1080))
+ def test_019_pilot(self):
+  from pose019 import exercise
+  from pilot019 import keys,score
+  proof=read(P/'trials/019-preflight.json')
+  self.assertTrue(exercise())
+  self.assertEqual(len(keys()),proof['plannedFrames'])
+  self.assertEqual(hashlib.sha256(score()).hexdigest(),proof['score'])
+  notes=read(P/'trials/019-source-notes.json')
+  pts=Q/'019/timeline-source.json'
+  self.assertEqual(sha(pts),proof['sourcePTS'])
+  survey=read(pts)
+  self.assertEqual(survey['game']['source'],notes['gameCandidate']['sha256'])
+  self.assertEqual(len(survey['reference']['times']),64)
+  self.assertEqual(survey['game']['discontinuities'],[])
+  windows=[a['frameRange'] for a in notes['gameShots'].values()]
+  self.assertTrue(all(x[1]<=y[0] for x,y in zip(windows,windows[1:])))
+  self.assertTrue(windows[1][0]<2378<2385<windows[1][1])
+  for name,record in survey['game']['sheets'].items():
+   self.assertEqual(sha(pts.parent/name),record['file'])
  def test_ui_comparison(self):
   from cue013 import score,validate
   from film013 import build
