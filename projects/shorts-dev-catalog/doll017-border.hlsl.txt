@@ -1,0 +1,7 @@
+// Adjacent world normals and linear depths come from the same scene view.
+// Set each material input offset to exactly one *scene texture* pixel.
+float nearest = max(1.0,min(CenterDepth,min(DepthR,DepthD)));
+float dz = max(abs(CenterDepth-DepthR), abs(CenterDepth-DepthD)) / nearest;
+float dn = min(dot(normalize(CenterNormal),normalize(NormalR)),dot(normalize(CenterNormal),normalize(NormalD)));
+float borderMask = max(dz>.025 ? 1.0:0.0, dn<.76 ? 1.0:0.0);
+return lerp(SceneColor, InkColor, saturate(Opacity) * borderMask);

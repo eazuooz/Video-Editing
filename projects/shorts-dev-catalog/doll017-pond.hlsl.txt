@@ -1,0 +1,9 @@
+// The UV input is the pond plane's unmodified texture coordinate.
+float2 first = frac(UV + float2(.135 * Seconds,0));
+float2 second = frac(UV + float2(0,-.082 * Seconds));
+float a = 6.2831853*(6.0*first.y + .34*sin(6.2831853*first.x*3.0));
+float b = 6.2831853*(5.0*second.x + .27*sin(6.2831853*second.y*4.0));
+float crest = cos(a) + saturate(SecondLayer) * cos(b);
+float threshold = lerp(.79, 1.12, saturate(SecondLayer));
+float3 body = lerp(DeepWater, ShallowWater, .5 + .5*sin(6.2831853*UV.y));
+return lerp(body, Foam, smoothstep(threshold-.035,threshold+.035,crest));

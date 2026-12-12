@@ -1,0 +1,27 @@
+// The signed face and view are both world-space. Each ramp is a linear RGB pair.
+float3 normalWS = normalize(WorldNormal);
+float3 eyeWS = normalize(ToCamera);
+float3 lightWS = normalize(ToSun);
+float3 forwardWS = normalize(FaceFront);
+float portraitBlend = saturate(FaceMode * IsSkin);
+float3 drawnNormal = normalize(lerp(normalWS, forwardWS, .44 * portraitBlend));
+float3 key = normalize(lerp(lightWS, forwardWS + float3(0,.34,.46), .79 * portraitBlend));
+float incidence = saturate(dot(key,drawnNormal));
+float facingCamera = saturate(dot(normalWS,eyeWS));
+float luminanceBand = step(.42,incidence);
+float weight = lerp(incidence, luminanceBand, saturate(Bands));
+float3 shade = lerp(ColdShadow, WarmShadow, saturate(Evening));
+float3 baseTint = lerp(shade,LightTint,weight);
+// The roof test is measured on the CPU once per pose, never inferred from screen brightness.
+baseTint = lerp(baseTint,shade,saturate(RoofHit));
+float3 bisector = normalize(eyeWS + key + float3(.0001,0,0));
+float3 delta = normalWS - bisector;
+float along = dot(delta,normalize(HairAxis));
+float r2 = max(0,dot(delta,delta)-along*along);
+float radius = lerp(.14,.80,saturate(IsHair));
+float ellipse = along*along/(radius*radius) + r2/(.14*.14);
+float sharp = 1.0-step(1.0,ellipse);
+float glint = lerp(exp(-ellipse),sharp,saturate(Bands));
+float rim = step(facingCamera,.29)*saturate(RimWeight);
+float3 result = baseTint + (1.0-saturate(RoofHit)) * glint * saturate(Gloss) * float3(.52,.50,.38);
+return result + rim*float3(.30,.49,.59);

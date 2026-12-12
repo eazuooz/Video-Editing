@@ -1,0 +1,7 @@
+// Expand a duplicate in world space. The shell material discards front faces.
+// The CPU sends the current view height and vertical half-angle tangent.
+float3 direction = normalize(WorldNormal);
+float3 axis = normalize(CameraFront);
+float3 tangent = direction - axis*dot(direction,axis);
+float radius = 2.0 * max(SceneDistance,1.0)*TanHalfAngle*PixelWidth / max(FrameHeight,1.0);
+return tangent*radius;
