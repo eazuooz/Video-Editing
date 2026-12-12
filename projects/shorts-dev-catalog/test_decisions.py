@@ -42,6 +42,21 @@ class Verify(unittest.TestCase):
     self.assertEqual(ev['id'],x['clip'])
     stream=ev['probe']['streams'][0]
     self.assertEqual((stream['width'],stream['height']),(1920,1080))
+ def test_ui_comparison(self):
+  from cue013 import score,validate
+  from film013 import build
+  from pixel014 import test
+  self.assertEqual(test(),read(P/'fixtures/014-sampling.json'))
+  self.assertIn(b'class CatalogFilm013',build())
+  plan=read(planpath(13))
+  self.assertEqual(sha(planpath(13)),read(P/'trials/013-sources.json')['plan'])
+  cues=[dict(id=v['id'],shot=v['shot'],count=210,start=i*210) for i,v in enumerate(plan['lines'])]
+  s=score(cues);validate(s)
+  next(z for z in s if z[1]==21)[7]=1
+  with self.assertRaises(AssertionError):validate(s)
+  spans=sorted((i['inFrame'],i['outExclusive']) for i in plan['gameShots'].values())
+  self.assertTrue(all(a[1]<=b[0] for a,b in zip(spans,spans[1:])))
+  self.assertEqual(sha(Q/'013/pilot.json'),read(P/'trials/013-sources.json')['pilotSha'])
  def test_board(self):
   state=read(O/'status.json')
   with (O/'references.csv').open(encoding='utf-8-sig',newline='') as f:rows_csv=list(csv.reader(f))[1:]

@@ -27,7 +27,15 @@ def samples(plan):
  n=plan['draft']['n'];doc=P/'trials'/f'{n:03}.json'
  if not doc.is_file():return ''
  r=read(doc)
- if r['plan']!=plan['sha256']:return ''
+ if r['plan']!=plan['sha256']:
+  archive=P/'drafts'/f'{n:03}-preflight.json'
+  if r['plan']!=plan['draft'].get('priorPlanSha') or not archive.exists() or sha(archive)!=r['plan']:return ''
+  # Differences from the keyframe trial are reconciled in the new plan-bound report.
+  bridge=Q/f'{n:03}'/'pilot.json'
+  if not bridge.exists():return ''
+  evidence=read(bridge)
+  if evidence.get('originalPilotPlan')!=r['plan'] or evidence['planSha']!=plan['sha256']:return ''
+  if any(rec['capture']['sha256']!=r['sha256'] for rec in evidence['experiments'].values()):return ''
  base=Q/f'{n:03}'
  evidence=base/r['proof']
  assert evidence.resolve().is_relative_to(base.resolve()) and sha(evidence)==r['sha256']
@@ -60,7 +68,19 @@ def details(plan,env):
    c=read(ev);assert c['id']==key
    sheets=' '.join(link(p.as_uri(),'표본 '+p.stem) for p in (Q/'game'/key).glob('*.jpg'))
    clips+='<p>'+link(c['url'],c['author'] or c['id'])+' · '+esc(c['title'])+' '+sheets+'</p>'
- return ('<details><summary>엔진 선택 이유와 시험 항목</summary>'+''.join(out)+'</details><details><summary>한영 대본 · '+str(len(x['lines']))+'개 대사</summary><p>G는 실제 게임 후보, D는 자체 시연</p>'+narration+'</details><details><summary>참고작 대응과 게임 자료</summary>'+maps+clips+''.join('<p>'+esc(t)+'</p>' for t in x['notes'])+' '.join(link(url,'기술 자료') for url in x['docs'])+'</details>')
+ if x.get('gameShots'):
+  clips+='<p>실제 게임 · 로컬 검수용 사용 구간</p>'
+  for name,g in x['gameShots'].items():
+   clips+='<p>'+esc(f"{name}　{g['start']:.2f}–{g['end']:.2f}초　"+g['observation'])+'</p>'
+  for folder in dict.fromkeys(g['clip'] for g in x['gameShots'].values()):
+   base=Q/f"{x['n']:03}"/folder
+   if (base/'decode.json').is_file():
+    scan=read(base/'decode.json')
+    assert scan['source']==read(D/'game'/folder/'evidence.json')['sha256']
+    for j,(path,digest) in enumerate(scan['sheets'].items(),1):
+     assert sha(base/path)==digest
+     clips+=link((base/path).as_uri(),f'원본 표본 {j}')+'　'
+ return ('<details><summary>엔진 선택 이유와 시험 항목</summary>'+''.join(out)+'</details><details><summary>한영 대본 · '+str(len(x['lines']))+'개 대사</summary><p>G는 실제 게임 장면, D는 자체 시연</p>'+narration+'</details><details><summary>참고작 대응과 게임 자료</summary>'+maps+clips+''.join('<p>'+esc(t)+'</p>' for t in x['notes'])+' '.join(link(url,'기술 자료') for url in x['docs'])+'</details>')
 def main():
  env,plans=collect()
  old=read(prev/'delivery.json');q=read(P/'queue.json')
@@ -96,6 +116,19 @@ def main():
   else:
    status='원본 전사 대기' if not count else '원본 전사 '+str(count)+'/'+str(len(r['refs']))
    if p:stage='planned';status='대본 초안 · 시연 설계' if x['status']=='draft' else '대본 확정'
+   if p and x['status']=='locked':
+    from narrate import proofpath,verify
+    voice=proofpath(n,p['sha256'])
+    if voice.is_file():
+     voiceDoc=verify(n,p['sha256'])
+     audit=Q/k/('blind-'+sha(voice)[:20])/'audit.json'
+     status=f"음성 {len(voiceDoc['items'])}개 생성 · 발음 확인 전"
+     if audit.exists() and read(audit)['voice']==sha(voice):
+      status='음성 자동 대조 · 청취 확인 중'
+      body+='<p>'+esc('우선 청취할 대사 번호　'+(', '.join(str(i) for i in read(audit)['needsListening']) or '자동 표시 없음'))+'</p>'
+    else:
+     have=sum((A/k/(k+f"-{l['id']:03}-"+hashlib.sha256(l['ko'].encode()).hexdigest()[:18]+'.wav')).exists() for l in x['lines'])
+     status=f"대본 확정 · 음성 파일 {have}/{len(x['lines'])}개 · 검증 전"
    meta=esc('참고작 자동 전사 '+str(count)+'/'+str(len(r['refs']))) if p else esc(r['demo'])
    if r['previous']:meta+=' · '+link(r['link'],'기존작과 차이 검토')
   issues=[key for key in r['refs'] if key in flags]
