@@ -1,0 +1,461 @@
+using System;
+using System.IO;
+using UnityEngine;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using static UnityEngine.Mathf;
+using V=UnityEngine.Vector3;
+using O=UnityEngine.Object;
+using UnityEngine.Rendering;
+// Skybox parallax, procedural density and two kinds of ray in a single lookout model.
+public class CatalogCloud038 {
+ const string area="D:/YamyamProduction/shorts-dev-catalog/v1/work/";
+ const int ink=0x152241,dusk=0x334967,blue=0x3781ca,teal=0x51edd0,sea=0x1d8999,leaf=0x88cf66,pine=0x207762,cream=0xffeaba,white=0xfffaff,gold=0xffc74d,red=0xff604d,pink=0xfc72aa,wood=0xb96348,plum=0x6e4699,ice=0x8addec;
+ static V U=V.up,F=V.forward,R=V.right,zero=V.zero;
+
+ static float H(int k)=>Mathf.Repeat(Sin(k*38.732f)*13232.53f,1);
+ static Color32 C(int c,float light=1,byte a=255)=>new Color32((byte)Min(255,(c>>16)*light),(byte)Min(255,((c>>8)&255)*light),(byte)Min(255,(c&255)*light),a);
+ static void Q(V a,V b,V c,V d,int col,float li=1,byte alpha=255){
+  GL.Color(C(col,li,alpha));GL.Vertex(a);GL.Vertex(b);GL.Vertex(c);GL.Vertex(c);GL.Vertex(d);GL.Vertex(a);
+ }
+ static void Brick(V a,V x,V y,V z,int col,byte alpha=255){
+  V b=a+x,c=b+z,d=a+z;
+  Q(b,c,c+y,b+y,col,.67f,alpha);Q(d,a,a+y,d+y,col,.86f,alpha);
+  Q(a,b,b+y,a+y,col,.92f,alpha);Q(c,d,d+y,c+y,col,.71f,alpha);
+  Q(a,d,c,b,col,.54f,alpha);Q(a+y,b+y,c+y,d+y,col,1.08f,alpha);
+ }
+ static void Box(V a,float w,float ht,float d,int col,byte alpha=255){
+  Brick(a-new V(w,0,d)*.5f,R*w,U*ht,F*d,col,alpha);
+ }
+ static void Rod(V a,V b,float thick,int col){
+  V v=b-a;V r=V.Cross(v,Abs(v.normalized.y)>.97f?F:U).normalized*thick;
+  V z=V.Cross(r,v).normalized*thick;Brick(a-(r+z)/2,r,v,z,col);
+ }
+ static V Circ(float a)=>new V(Cos(a),0,Sin(a));
+ static void Cone(V at,float r1,float r2,float height,int color,int n=9,byte a=255){
+  V prev=R;
+  for(int j=1;j<=n;j++){
+   V b=Circ(PI*2*j/n);V end=at+U*height;
+   Q(at+prev*r1,at+b*r1,end+b*r2,end+prev*r2,color,.83f-.16f*b.x-.12f*b.z,a);
+   if(r2>0)Q(end,end+b*r2,end+prev*r2,end,color,1.1f,a);
+   prev=b;
+  }
+ }
+ static V P(float x,float y,float z)=>new V(x,y,z);
+ static readonly System.Globalization.CultureInfo ci=System.Globalization.CultureInfo.InvariantCulture;
+ // A seamless gradient field and two Worley scales share a trilinear 3D lookup.
+ static uint Hash(int x,int y,int z,int cells) {
+  unchecked{
+   uint h=(uint)((x+cells)%cells+37*((y+cells)%cells)+1823*((z+cells)%cells)+476);
+   h=(h^(h>>16))*0x7feb352du;
+   h=(h^(h>>15))*0x846ca68bu;
+   return h^(h>>16);
+  }
+ }
+ static float Gradient(V p){
+  int i=FloorToInt(p.x),j=FloorToInt(p.y),k=FloorToInt(p.z);
+  V q=p-P(i,j,k);
+  float Fade(float a)=>a*a*a*(a*(a*6-15)+10);
+  V w=P(Fade(q.x),Fade(q.y),Fade(q.z));
+  float f=0;
+  for(int x=0;x<2;x++)for(int y=0;y<2;y++)for(int z=0;z<2;z++){
+   int id=(int)(Hash(x+i,y+j,z+k,4)%12);
+   V g=P((id&1)==0?1:-1,(id&2)==0?1:-1,0);
+   if(id>=8)g=P(0,g.x,g.y);else if(id>=4)g=P(g.x,0,g.y);
+   f+=V.Dot(q-P(x,y,z),g)*(x==0?1-w.x:w.x)*(y==0?1-w.y:w.y)*(z==0?1-w.z:w.z);
+  }
+  return Clamp01(.5f+f*.68f);
+ }
+ static float Worley(V pos,int cells) {
+  V p=pos*cells;
+  int i=FloorToInt(p.x),j=FloorToInt(p.y),k=FloorToInt(p.z);
+  float best=4;
+  for(int x=i-1;x<=i+1;x++)for(int y=j-1;y<=j+1;y++)for(int z=k-1;z<=k+1;z++){
+   uint h=Hash(x,y,z,cells);
+   V pt=P(x+.1f+.8f*(h&255)/255,y+.1f+.8f*((h>>8)&255)/255,z+.1f+.8f*((h>>16)&255)/255);
+   best=Min(best,(pt-p).sqrMagnitude);
+  }
+  return Clamp01(1-Sqrt(best));
+ }
+ static Texture3D Bake(){
+  const int N=72;
+  var pixels=new Color32[N*N*N];
+  System.Threading.Tasks.Parallel.For(0,N,new System.Threading.Tasks.ParallelOptions{MaxDegreeOfParallelism=3},z=>{
+   for(int y=0;y<N;y++)for(int x=0;x<N;x++){
+    V p=P(x+.5f,y+.5f,z+.5f)/N;
+    pixels[x+N*(y+N*z)]=new Color(Gradient(p*4),Worley(p,8),Worley(p,19)*.68f+Worley(p,28)*.32f,1);
+   }
+  });
+  var tex=new Texture3D(N,N,N,TextureFormat.RGBA32,false);
+  tex.SetPixels32(pixels);
+  tex.wrapMode=TextureWrapMode.Repeat;tex.filterMode=FilterMode.Bilinear;tex.Apply(false,true);
+  return tex;
+ }
+ class Asset {
+  public V[] pts;public int[] tri;public float[] lum;
+  public string info;
+  public Asset(string f){
+   var item=AssetDatabase.LoadAssetAtPath<GameObject>(f);
+   if(!item)throw new Exception("Missing mesh");
+   var vert=new System.Collections.Generic.List<V>();
+   var idx=new System.Collections.Generic.List<int>();
+   foreach(var mf in item.GetComponentsInChildren<MeshFilter>(true)){
+    var mesh=mf.sharedMesh;int n=vert.Count;
+    foreach(int t in mesh.triangles)idx.Add(t+n);
+    foreach(V a in mesh.vertices)vert.Add(mf.transform.TransformPoint(a));
+   }
+   pts=vert.ToArray();tri=idx.ToArray();
+   Bounds b=new Bounds(pts[0],zero);foreach(V v in pts)b.Encapsulate(v);
+   for(int i=0;i<pts.Length;i++){
+    V a=pts[i]-b.center;
+    pts[i]=P(a.x/b.size.x,a.y/b.size.y+.5f,a.z/b.size.z);
+   }
+   lum=new float[tri.Length/3];
+   for(int i=0;i<tri.Length;i+=3) {
+    V a=pts[tri[i]],normal=V.Cross(pts[tri[i+1]]-a,pts[tri[i+2]]-a).normalized;
+    lum[i/3]=.79f+.30f*V.Dot(normal,P(-.45f,.8f,-.32f));
+   }
+   info=Path.GetFileName(f)+" "+pts.Length+" vertices "+lum.Length+" triangles";
+  }
+  public void Draw(V basePoint,V size,int color,bool lighthouse=false) {
+   for(int i=0;i<tri.Length;i+=3){
+    float h=pts[tri[i]].y;
+    int paint=lighthouse?(h>.835f||h<.12f||h>.46f&&h<.61f?red:h>.72f?ink:cream):color;
+    GL.Color(C(paint,lum[i/3]));
+    for(int k=i;k<i+3;k++)GL.Vertex(basePoint+V.Scale(size,pts[tri[k]]));
+   }
+  }
+ }
+ static Asset crown,tower,rock;
+ static Material mat,field;
+ static void CameraAt(V at,V dir,float radius=0) {
+  GL.LoadProjectionMatrix(radius==0?Matrix4x4.Perspective(90,1,.05f,200):Matrix4x4.Ortho(-radius,radius,-radius,radius,.05f,200));
+  GL.modelview=Matrix4x4.Scale(P(1,1,-1))*Matrix4x4.TRS(at,Quaternion.LookRotation(dir),V.one).inverse;
+ }
+ static void Flat(float radius=5)=>CameraAt(P(0,0,-10),F,radius);
+ static void Start(){
+  if(!mat.SetPass(0))throw new Exception("Geometry");
+  GL.Begin(GL.TRIANGLES);
+ }
+ static void Face(V centre,V w,V h,V origin,V ux,V uy,Vector4 mode,V light){
+  field.SetVector("_Mode",mode);field.SetVector("_Light",light);
+  if(!field.SetPass(0))throw new Exception("Clouds");
+  GL.Begin(GL.TRIANGLES);
+  void At(float x,float y){
+   V coord=origin+ux*x+uy*y;
+   GL.TexCoord3(coord.x,coord.y,coord.z);
+   GL.Vertex(centre+w*x+h*y);
+  }
+  At(-1,-1);At(1,-1);At(-1,1);At(-1,1);At(1,-1);At(1,1);GL.End();
+ }
+ static void Screen(float w,float h,V centre,Vector4 mode,V light){
+  Face(centre,w*R,h*U,P(.5f,.5f,0),R*.5f,U*.5f,mode,light);
+ }
+ static void Sky(float day=1,float clouds=1,float yaw=0,float lift=0){
+  Flat();
+  var rot=Quaternion.Euler(-lift,yaw,0);
+  Face(F*115,5*R,5*U,rot*F,rot*R,rot*U,new Vector4(0,day,clouds,0),zero);
+ }
+ static void Ball(V c,float r,int color) {
+  for(int i=-3;i<3;i++){
+   float a=i*PI/6,b=a+PI/6;
+   Cone(c+U*Sin(a)*r,Cos(a)*r,Cos(b)*r,(Sin(b)-Sin(a))*r,color,16);
+  }
+ }
+ static void Tree(V at,float ht){
+  Box(at,.14f*ht,.64f*ht,.14f*ht,wood);
+  crown.Draw(at+U*.36f*ht,P(.67f,.86f,.68f)*ht,0x2a9174);
+ }
+ static void Ranges(float offset=0){
+  for(int j=-5;j<=5;j++) {
+   float height=2.5f+.92f*Sin(7*j+.85f);
+   Cone(P(j*1.18f+offset,-4.65f,5),2.3f,.01f,height,0x50618c);
+   Cone(P(j*1.18f+offset,-4.65f+height*.78f,5),.53f,.01f,height*.23f,0xd2ebff);
+  }
+  Box(P(0,-5,1),12,1.8f,3,pine);
+  for(int k=-6;k<=6;k++)if(k!=0&&k!=1)Tree(P(.87f*k+offset,-3.25f,-.38f),.62f+.53f*H(k));
+  rock.Draw(P(-3.95f,-3.15f,0),P(2.6f,1.4f,1.6f),0x475372);
+ }
+ [Serializable] public class Shot {public int view,id,tick;}
+ static float shift,remain,probeX,day;
+ static int nearest,done;
+ static V[] points={P(.18f,.45f,0),P(1.06f,.52f,0),P(.61f,1.84f,0),P(1.87f,1.67f,0)};
+ static float[] thin={0,.1f,.2f,.1f,0,0},deep={0,.1f,.5f,.8f,.5f,.1f};
+ static void Measure(int id,float p){
+  shift=2*(id==9?p:id==10?1:id==11?1-p:id==12?p:id==14?1:0);
+  probeX=.3f+.66f*(id==26?p:id>26?1:0);
+  nearest=0;
+  V q=P(probeX,.5f,0);
+  for(int j=1;j<4;j++)if((points[j]-q).sqrMagnitude<(points[nearest]-q).sqrMagnitude)nearest=j;
+  done=id==40||id==41||id==43||id==44||id==45?Min(6,FloorToInt(p*7)):id==50||id==60?6:0;
+  remain=1;var ray=id<=44?thin:deep;
+  for(int j=0;j<done;j++)remain*=Exp(-ray[j]);
+  day=1;
+ }
+ static void Fold(float p) {
+  float angle=p*PI/2;
+  V a=R*Cos(angle)+F*Sin(angle),y=U*Cos(angle)+F*Sin(angle),b=R*Cos(2*angle)+F*Sin(2*angle);
+  V z=R*(-1+p)+F*(-p);
+  float radius=4.52f-2.36f*p;
+  V dir=P(-.48f*p,-.45f*p,1);
+  CameraAt(-dir*12,dir,radius);
+  void Tile(V ctr,V w,V h,V d,V dx,V dy) {
+   Face(ctr,w*.994f,h*.994f,d,dx,dy,new Vector4(0,1,1,0),zero);
+   Start();
+   foreach(int n in new[]{-1,1}){
+    Rod(ctr+w*n+h,ctr+w*n-h,.033f,gold);
+    Rod(ctr+h*n+w,ctr+h*n-w,.033f,gold);
+   }
+   GL.End();
+  }
+  Tile(z,R,U,F,R,U);
+  Tile(z+R+a,a,U,R,-F,U);
+  Tile(z-R-a,a,U,-R,F,U);
+  Tile(z+U+y,R,y,U,R,-F);
+  Tile(z-U-y,R,y,-U,R,F);
+  Tile(z+R+2*a+b,b,U,-F,-R,U);
+ }
+ static void Inside(int i,float p){
+  float yaw=i==14?p*90:0;
+  Sky(1,1,yaw);
+  GL.Clear(true,false,Color.black); // switch from orthographic to perspective depth
+  V dir=Quaternion.Euler(0,yaw,0)*F;
+  CameraAt(P(shift,3,0),dir);
+  Start();
+  Box(P(0,-1,20),168,1,171,0x78c282);
+  for(int j=-4;j<=4;j++){
+   V foot=P(25*j,0,60+Abs(j)*3);
+   float height=j==0?14:7+H(j)*8;
+   Cone(foot,19,0,height,0x536da0);
+   Cone(foot+U*height*.72f,5.42f,0,height*.29f,white);
+  }
+  for(int j=-3;j<=3;j++)Cone(P(44,0,j*12),12,.02f,6+5*H(j),0x538584);
+  for(int j=-6;j<=6;j++)if(Abs(j)>1){
+   Tree(P(j*3,0,10+5*H(j)),3.5f+H(j)*3);
+   Tree(P(j*5,0,20),5.4f);
+  }
+  rock.Draw(P(-4.5f,0,8),P(4,2,2),dusk);
+  tower.Draw(P(16,0,1),P(4,8,4),white,true);
+  Box(P(0,0,6),.085f,2.83f,.085f,ink);
+  Ball(P(0,2.86f,6),.1f,gold);
+  Q(P(0,2.73f,6),P(1.44f,2.61f,6),P(1.44f,1.85f,6),P(0,1.97f,6),red);
+  if(i>=9&&i<=12){
+   Ball(P(0,14.3f,60),.96f,gold);
+   Ball(P(0,2.84f,5.91f),.11f,gold);
+  }
+  GL.End();
+ }
+ static void Lookout(int i,float p) {
+  if(i==6){Fold(p);return;}
+  if(i>=7&&i<=14){Inside(i,p);return;}
+  float up=i==16?1.4f*p:i==17?1.4f*(1-p):i==20?2.85f*p:i==51?5.2f*p:0;
+  day=i==55?1-p:i==56?0:i==57?p:1;
+  float clouds=i==17?1-p:i>=18?0:1;
+  float move=i==18?-1.2f+2.4f*p:i>=19?1.2f:-1.2f;
+  Sky(day,clouds,0,i>=52?39:i==16||i==17?0:10);
+  if(i>=52)return;
+  float pitch=i==18?.49f:i==19?.49f*(1-p):i==20?.09f:0;
+  V dir=P(0,-pitch,1);
+  float radius=i==4?5.9f-.9f*p:i==5?5-.47f*p:5;
+  float rise=i==51?p*3.2f:0;
+  CameraAt(-dir*12+U*rise,dir,radius);
+  Start();
+  Ranges(i==4?.42f*(p-1):0);
+  V anchor=P(-1.1f,-3.25f+up,-1);
+  if(i==51||i==20||i==16||i==17){
+   Cone(P(-1.1f,-3.45f,-1),.52f,.32f,up+.3f,dusk);
+   Box(anchor-U*.17f,2.4f,.19f,2,ink);
+   Box(anchor-U*.05f,2.4f,.08f,2,gold);
+  }
+  tower.Draw(anchor,P(1.95f,3.2f,1.95f),cream,true);
+  if(i==15||i==16||i==17) {
+   V centre=anchor+U*4.74f;
+   float k=i==17?1-p:1;
+   if(k>.01f){
+    for(int j=0;j<4;j++)Ball(centre+R*(j-1.5f)*.65f+U*(j%3==1?.28f:0),k*(j==1?.85f:.59f),white);
+    Rod(anchor+U*3.22f,centre-U*.65f,.045f,ink);
+    for(int j=0;j<2;j++)Box(anchor+U*(3.23f+.83f*j),.54f,.055f,.045f,ink);
+   }
+  }
+  if(i>=18&&i<=20){
+   float depth=i==20?.045f+1.6f*SmoothStep(0,1,Min(1,p*2.2f)):.045f;
+   for(int j=-4;j<=4;j++)for(int k=-2;k<=2;k++){
+    float edge=Abs(j)*.18f+Abs(k)*.23f;
+    if(edge>1-.11f*H(k*7+j))continue;
+    float thick=depth*(1-.55f*edge);
+    Box(P(move-1.42f+j*.79f,1.52f-thick*.5f,k*.78f),.79f,thick,.78f,0xe5f7ff);
+   }
+  }
+  GL.End();
+  if(i==51){
+   Flat();
+   Screen(5.5f,4.6f,P(-.9f,-rise,-3),new Vector4(2,1,1,0),P(-1,.68f,0));
+  }
+ }
+ static void Cells(int i,float p){
+  Sky(1,.23f);
+  Flat();Start();Ranges();GL.End();
+  float tilt=i==22?(.58f-.58f*p):i==29?.18f*p:0;
+  V dir=P(.22f*tilt,-tilt,1);
+  CameraAt(-dir*12,dir,5);
+  float fade=i==27?p*.28f:i==28?.28f+.78f*p:i==29?1.1f:0;
+  Screen(3.35f,3.35f,zero,new Vector4(1,fade,0,0),zero);
+  Start();
+  for(int j=-1;j<=1;j++){
+   Box(P(j*3.35f,-3.35f,-.05f),.034f,6.7f,.035f,j==0?0x84b6d6:cream);
+   Box(P(0,j*3.35f,-.05f),6.7f,.035f,.035f,j==0?0x84b6d6:cream);
+  }
+  V Transform(V q)=>3.35f*(q-R-U)-F*.24f;
+  V probe=Transform(P(probeX,.5f,0));
+  for(int k=0;k<4;k++){
+   if(i<23||i==23&&p<(k+1)*.19f)continue;
+   V pos=Transform(points[k]);
+   if(i>=24&&i<28 && (k==nearest||i==24))
+    Rod(probe,pos,k==nearest?.071f:.028f,k==nearest?gold:0x7790a9);
+   Ball(pos,.185f,ink);Ball(pos-F*.09f,.157f,white);
+  }
+  if(i>=24&&i<29){
+   Ball(probe-F*.20f,.205f,white);Ball(probe-F*.31f,.19f,0x1871ff);
+  }
+  GL.End();
+ }
+ static void Rays(int i,float p){
+  Sky(1,0);Flat();Start();
+  Ranges();
+  V origin=P(-4.16f,.24f,-1);
+  Box(origin-P(0,.38f,0),.94f,.76f,.98f,ink);
+  Box(origin+P(.58f,-.26f,0),.35f,.52f,.65f,red);
+  Ball(origin+P(.11f,.74f,0),.39f,0x253859);
+  Ball(origin+P(-.57f,.74f,0),.32f,0x253859);
+  Rod(origin+P(0,-.3f,0),origin+P(-.59f,-2,0),.09f,ink);
+  Rod(origin+P(0,-.3f,0),origin+P(.59f,-2,0),.09f,ink);
+  for(int k=0;k<2;k++) {
+   float y=k==0?1.22f:-1.3f;
+   V end=P(4.06f,y,-2);
+   rock.Draw(end-P(0,.65f,0),P(1.91f,1.45f,1.38f),0x435886);
+   Cone(end+P(0,.18f,0),.53f,.02f,.76f,white);
+   var dens=k==0?thin:deep;
+   bool chosen=i==45?k==1:k==0;
+   int col=chosen?(k==0?0x087768:0xac3435):0x476184;
+   V a=origin+P(.8f,0,-2),b=end-P(.5f,0,1);
+   for(int j=0;j<6;j++){
+    V at=V.Lerp(a,b,(j+.5f)/6);
+    float d=dens[j];
+    if(d>0&&i!=42) {
+     float thick=.39f+Sqrt(d)*.68f;
+     Ball(at+F*1.7f,thick,0xffffff);
+     Ball(at+F*1.9f+U*.38f,.71f*thick,white);
+     Ball(at+F*1.9f-U*.33f,.76f*thick,0xdfeafc);
+    }
+   }
+   if(i>=39||i==38){
+    float advance=i==39?p:i==38?.01f:1;
+    Rod(a,V.Lerp(a,b,Max(.001f,advance)),chosen?.072f:.037f,col);
+    for(int j=0;j<6;j++){
+     if(advance<(j+.5f)/6)continue;
+     V at=V.Lerp(a,b,(j+.5f)/6)-F*.13f;
+     bool hit=chosen&&j<done;
+     Ball(at,.156f,ink);Ball(at-F*.063f,.133f,hit?gold:cream);
+     if(hit&&j==done-1){
+      Cone(at+U*.28f,0,.17f,.28f,red);
+     }
+    }
+   }
+  }
+  GL.End();
+ }
+ static void Volume(int i,float p){
+  Sky(1,0); Flat();
+  Start();Ranges();GL.End();
+  if(i>=58||i==37){
+   Start();
+   Cone(P(.25f,-3.86f,2),3.5f,0,5.76f,0x35507f);
+   Cone(P(.25f,.24f,2),1.04f,0,1.68f,white);
+   GL.End();
+   if(i==58)return;
+  }
+  float puff=i==30?1-p:i==33?p:i>33?1:0;
+  float cut=i==34?p:i>34?1:0;
+  float tilt=i==35?p*.46f:i==36?.46f+p*.43f:0;
+  float light=i>=47&&i<=50?(i==49?p:i==50?1:0):.17f;
+  float angle=Lerp(2.86f,.28f,light);
+  V sun=P(Cos(angle)*4,Sin(angle)*2.05f+1.73f,-4);
+  V point=P(1.58f,.03f,-4);
+  V beam=(sun-point).normalized;
+  if(i==32) {
+   Screen(3.35f,3.35f,zero,new Vector4(3,0,0,0),zero);
+   return;
+  }
+  if(i==30||i==31){
+   Screen(3.35f,3.35f,zero,new Vector4(3,puff,0,0),zero);return;
+  }
+  float drift=i==59?-4.7f+p*4.7f:i==60?p*4.75f:0;
+  Screen(5,5,P(drift,0,-1),new Vector4(2,puff,cut,tilt),beam);
+  if(i>=47&&i<=50){
+   Start();
+   float fraction=i==47?p:1;
+   V target=V.Lerp(point,sun,fraction);
+   Rod(point,target,.045f,ink);
+   for(int j=0;j<13;j++)if((j+.5f)/13<fraction)
+    Ball(V.Lerp(point,sun,(j+.5f)/13)-F*.05f,.066f,gold);
+   for(int j=0;j<24;j++) {
+    V Edge(int k)=>point+P(.3f*Cos(k*PI/12),.3f*Sin(k*PI/12),0);
+    Rod(Edge(j),Edge(j+1),.055f,ink);
+   }
+   int tint=0xffed9a;
+   Rod(point+U*.24f-F*.14f,point+U*.51f-F*.14f,.09f,tint);
+   Ball(sun,.38f,0xffb13b);Ball(sun-F*.25f,.265f,0xfff39b);
+   for(int j=0;j<10;j++){
+    V r=P(Cos(j*PI/5),Sin(j*PI/5),0);
+    Rod(sun+r*.49f,sun+r*.68f,.055f,0xffb13b);
+   }
+   GL.End();
+  }
+ }
+ static void Draw(Shot s){
+  int id=s.id;
+  float p=SmoothStep(0,1,s.tick*.01f);
+  Measure(id,p);
+  if(id<=20||id>=51&&id<=57)Lookout(id,p);
+  else if(id<=29)Cells(id,p);
+  else if(id>=38&&id<=45)Rays(id,p);
+  else Volume(id,p);
+ }
+ public static void Run(){
+  string key=Environment.GetEnvironmentVariable("CATALOG038_KEY"),mode=Environment.GetEnvironmentVariable("CATALOG038_STAGE");
+  if(!(mode=="pilot"||mode=="full")||!System.Text.RegularExpressions.Regex.IsMatch(key,"^[a-f0-9]{16}$"))throw new Exception("Unknown job");
+  string path="D:/YamyamProduction/shorts-dev-catalog/v1/work/cloud038-"+key;
+  if(Directory.Exists(path))throw new IOException("Existing capture");
+  string[] inputs=File.ReadAllLines(path+".txt");
+  EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
+  crown=new Asset(inputs[0]);tower=new Asset(inputs[1]);rock=new Asset(inputs[2]);
+  field=new Material(AssetDatabase.LoadAssetAtPath<Shader>("Assets/Editor/Cloud038.shader"));
+  if(!field.shader.isSupported||ShaderUtil.ShaderHasError(field.shader))throw new Exception("Cloud shader unavailable");
+  var baked=Bake();field.SetTexture("_Volume",baked);
+  mat=new Material(AssetDatabase.LoadAssetAtPath<Shader>("Assets/Editor/DevSpatial.shader"));
+  if(!mat.shader.isSupported||ShaderUtil.ShaderHasError(mat.shader))throw new Exception("Shader unavailable");
+  var old=RenderTexture.active;bool saved=GL.sRGBWrite;
+  Directory.CreateDirectory(path);
+  File.WriteAllLines(path+"/geometry.txt",new[]{crown.info,tower.info,rock.info});
+  var room=new RenderTexture(1080,1080,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+  room.Create();
+  var read=new Texture2D(1080,1080,TextureFormat.RGB24,false,true);
+  int n=0;
+  using(var log=new StreamWriter(path+"/trace.csv")){
+   log.WriteLine("frame,view,id,tick,nearX,farX,nearest,done,transmission,day");
+   foreach(string row in File.ReadLines(path+".jsonl")){
+    Shot s=JsonUtility.FromJson<Shot>(row);
+    RenderTexture.active=room;GL.sRGBWrite=false;GL.Clear(true,true,C(0x92d9fb));
+    GL.PushMatrix();
+    if(!mat.SetPass(0))throw new Exception("Shader pass");
+    Draw(s);GL.PopMatrix();
+    read.ReadPixels(new Rect(0,0,1080,1080),0,0,false);
+    File.WriteAllBytes(path+$"/{n:D5}.png",read.EncodeToPNG());
+    log.WriteLine(String.Join(",",new object[]{n,s.view,s.id,s.tick,(540-shift*90).ToString("F5",ci),(540-shift*9).ToString("F5",ci),nearest,done,remain.ToString("F7",ci),day.ToString("F5",ci)}));n++;
+   }
+  }
+  RenderTexture.active=old;GL.sRGBWrite=saved;room.Release();
+  foreach(O o in new O[]{mat,read,room,field,baked})O.DestroyImmediate(o);
+  File.WriteAllText(path+"/done.txt",Application.unityVersion+" "+n);
+ }
+}

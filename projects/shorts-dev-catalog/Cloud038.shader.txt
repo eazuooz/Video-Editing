@@ -1,0 +1,100 @@
+Shader "Yamyam/SkyLab038" {
+ Properties { _Volume ("3D density components", 3D) = "" {} }
+ SubShader { Pass {
+  Cull Off ZWrite On ZTest LEqual Blend SrcAlpha OneMinusSrcAlpha
+  CGPROGRAM
+  #pragma target 4.0
+  #pragma vertex vert
+  #pragma fragment frag
+  #include "UnityCG.cginc"
+  sampler3D _Volume;
+  float4 _Mode, _Light;
+  struct vertex { float4 pos:POSITION; float3 uv:TEXCOORD0; };
+  struct varyingOut { float4 pos:SV_POSITION; float3 uv:TEXCOORD0; };
+  varyingOut vert(vertex v) {
+    varyingOut o;
+    o.pos=UnityObjectToClipPos(v.pos);
+    o.uv=v.uv;
+    return o;
+  }
+  float hash2(float2 p) {
+    float3 b=frac(p.xyx*float3(.1031,.103,.0973));
+    b+=dot(b,b.yzx+33.33);
+    return frac((b.x+b.y)*b.z);
+  }
+  float3 backdrop(float3 dir,float day,float clouds) {
+    float3 d=normalize(dir);
+    float3 c=lerp(float3(.97,.85,.66),float3(.42,.81,.99),smoothstep(-.12,.21,d.y));
+    c=lerp(c,float3(.055,.23,.58),smoothstep(.15,.92,d.y));
+    float3 sun=normalize(float3(.55,.24,-.28));
+    float h=max(0,dot(d,sun));
+    c+=float3(1,.7,.32)*(.75*pow(h,85)+smoothstep(.993,.994,h));
+    float2 uv=d.xz/max(.06,d.y);
+    float3 n=tex3Dlod(_Volume,float4(frac(.34*uv+float2(.41,.35)),.3,0)).rgb;
+    float alpha=smoothstep(.49,.58,n.r*.8+n.g*.4-n.b*.18)*smoothstep(.06,.21,d.y);
+    c=lerp(c,float3(.74,.84,.97)+n.r*.32,alpha*clouds);
+    float2 field=d.xy*38;
+    float2 g=floor(field);
+    float2 pos=.14+.72*float2(hash2(g+4),hash2(g+8));
+    float2 uvstar=frac(field)-pos;
+    float a=hash2(g+12);
+    float stars=smoothstep(.77,1,a)*(1-smoothstep(.025,.155,length(uvstar)));
+    float3 night=lerp(float3(.12,.15,.33),float3(.016,.028,.12),smoothstep(-.22,.8,d.y));
+    night+=float3(.12,.17,.22)*exp(-20*abs(d.x*.35+d.y-.2))*(.5+n.r);
+    // A fixed star signal and log response. Only the sky in front changes.
+    float whiteSky=exp2(lerp(0,17,day));
+    return lerp(night,c,day)+log2(1+180*stars/whiteSky)/12;
+  }
+  float density(float3 p) {
+    float3 q=p;
+    q.x*=.77; q.y*=1.48;
+    float shape=min(length(q-float3(.18,.055,0))-.53,length(q+float3(.33,.065,0))-.34);
+    shape=min(shape,length(q-float3(.565,-.12,.01))-.26);
+    float3 n=tex3Dlod(_Volume,float4(p*.47+.5,0)).rgb;
+    float inside=-shape+.24*(n.r-.47)+_Mode.y*(.24*n.g-.056)-_Mode.z*(.145*n.b+.035);
+    return smoothstep(-.035,.095,inside)*smoothstep(-.39,-.22,p.y);
+  }
+  float4 march(float2 uv) {
+    float3 total=0;
+    float remain=1;
+    float3 L=normalize(_Light.xyz);
+    float sn=sin(_Mode.w),cs=cos(_Mode.w);
+    float3 d=float3(sn,0,cs);
+    float3 orig=float3((uv.x-.5)*2.6,(uv.y-.5)*2.6,0);
+    orig.xz=float2(orig.x*cs,-orig.x*sn);
+    float stepLen=2.4/56;
+    [loop] for(int j=0;j<56;j++) {
+      float3 p=orig+d*((j+.5)*stepLen-1.2);
+      float w=density(p);
+      if(w<=0)continue;
+      float lightPath=0;
+      [unroll] for(int k=0;k<6;k++)lightPath+=density(p+L*(k+.6)*.122);
+      float3 shadow=lerp(float3(.32,.395,.62),float3(.80,.87,1),saturate(p.y+.385));
+      float3 lit=lerp(shadow,float3(1.13,1.075,.96),exp(-.55*lightPath));
+      float trans=exp(-w*stepLen*8.5);
+      total+=remain*(1-trans)*lit;
+      remain*=trans;
+      if(remain<.009)break;
+    }
+    return float4(total/max(.001,1-remain),1-remain);
+  }
+  float4 frag(varyingOut input):SV_Target {
+    float3 uv=input.uv;
+    if (_Mode.x<.5) return float4(backdrop(uv,_Mode.y,_Mode.z),1);
+    if (_Mode.x<1.5) {
+      float2 p=uv.xy*2;
+      float nearD=min(min(length(p-float2(.18,.45)),length(p-float2(1.06,.52))),
+                      min(length(p-float2(.61,1.84)),length(p-float2(1.87,1.67))));
+      float3 ink=lerp(float3(.035,.088,.188),float3(.04,.64,.73),saturate(1-nearD*1.32));
+      ink=lerp(ink,float3(1,.90,.40),1-smoothstep(.035,.42,nearD));
+      float wipe=1-smoothstep(_Mode.y-.04,_Mode.y+.001,uv.x);
+      return float4(lerp(float3(.05,.11,.23),ink,wipe),1);
+    }
+    if (_Mode.x<2.5) return march(uv.xy);
+    float3 noise=tex3Dlod(_Volume,float4(frac(.08+uv.xy*1.04),.51,0)).rgb;
+    float n=lerp(noise.r,noise.g,_Mode.y);
+    return float4(lerp(float3(.02,.10,.23),float3(.93,1,1),smoothstep(.06,.8,n)),1);
+  }
+  ENDCG
+ } }
+}
