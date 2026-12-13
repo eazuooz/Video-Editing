@@ -1,0 +1,25 @@
+Shader "Hidden/Yamyam/AlphaLayers029" {
+ Properties { _MainTex ("Layer", 2D) = "white" {} }
+ SubShader { Pass {
+  Cull Off ZWrite On ZTest LEqual
+  CGPROGRAM
+  #pragma vertex vert
+  #pragma fragment frag
+  #include "UnityCG.cginc"
+  sampler2D _MainTex;
+  struct input0 { float4 pos:POSITION;float2 uv:TEXCOORD0; };
+  struct result { float4 pos:SV_POSITION;float2 uv:TEXCOORD0; };
+  result vert(input0 v) {
+   result o;
+   o.pos=UnityObjectToClipPos(v.pos);
+   o.uv=v.uv;
+   return o;
+  }
+  float4 frag(result o):SV_Target {
+   float4 hair=tex2D(_MainTex,o.uv);
+   clip(hair.a-0.5);
+   return hair;
+  }
+  ENDCG
+ } }
+}

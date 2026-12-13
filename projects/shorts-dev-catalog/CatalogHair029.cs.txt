@@ -1,0 +1,279 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Collections.Generic;
+using System.Globalization;
+using UnityEngine;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using static UnityEngine.Mathf;
+using V=UnityEngine.Vector3;
+using O=UnityEngine.Object;
+
+public class CatalogHair029 {
+ [Serializable]public class Part { public float ax,ay,bx,by;public bool occluded; }
+ [Serializable]public class Guide { public float x,y; }
+ [Serializable]public class Shot {
+  public int id,view;
+  public float t,exitX,exitY,nearest,tip;
+  public Part[] segments;
+  public Guide[] points;
+ }
+ const int ink=0x152342,back=0x1a2a48, sky=0x334a70, teal=0x0c798d, mint=0x69f4d2, hair=0xf49a3c,gold=0xffce53,white=0xfff3d8,skin=0xffbf93,rose=0xff4351;
+ static V X=V.right,Y=V.up,Z=V.forward;
+ static V P(float x,float y,float z=0)=>new V(x,-y,z);
+ static float E(float t)=>SmoothStep(0,1,t);
+ static float L(float a,float b,float t)=>a+(b-a)*E(t);
+ static Color32 C(int c,float s=1)=>new Color32((byte)Min(255,(c>>16)*s),(byte)Min(255,(c>>8&255)*s),(byte)Min(255,(c&255)*s),255);
+ static void Q(V a,V b,V c,V d,int color,float l=1){
+  GL.Color(C(color,l));GL.Vertex(a);GL.Vertex(b);GL.Vertex(c);GL.Vertex(c);GL.Vertex(d);GL.Vertex(a);
+ }
+ static void Rod(V a,V b,float width,int color){
+  V side=V.Cross(b-a,Z).normalized*width*.5f;
+  Q(a+side,b+side,b-side,a-side,color);
+ }
+ static void Ring(V o,float r,float width,int col){
+  V a=o+X*r;
+  for(int i=1;i<=100;i++){
+   float theta=i*PI/50;
+   V b=o+r*P(Cos(theta),Sin(theta));Rod(a,b,width,col);a=b;
+  }
+ }
+ static V[,]unit=new V[17,29];
+ static V light=P(-.55f,-.7f,-.6f).normalized;
+ static Material mat,pattern;
+ static Texture2D[] cards=new Texture2D[3];
+ static Transform head;
+ static Quaternion rest,turn;
+ static string Setup(string[] inputs){
+  var figure=O.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(inputs[0]));
+  var idle=AssetDatabase.LoadAllAssetsAtPath(inputs[1]).OfType<AnimationClip>().First(c=>!c.name.StartsWith("__preview__"));
+  idle.SampleAnimation(figure,0);
+  head=figure.GetComponentsInChildren<Transform>(true).First(t=>t.name=="Head");
+  rest=head.rotation;
+  for(int i=0;i<=16;i++)for(int j=0;j<=28;j++){
+   float a=PI*(i/16f-.5f),b=j*PI/14;
+   unit[i,j]=P(Cos(a)*Cos(b),Sin(a),Cos(a)*Sin(b));
+  }
+  for(int i=0;i<3;i++){
+   var tex=new Texture2D(256,512,TextureFormat.RGBA32,false,true);
+   tex.wrapMode=TextureWrapMode.Clamp;
+   tex.LoadRawTextureData(File.ReadAllBytes(inputs[i+2]));tex.Apply(false,true);cards[i]=tex;
+  }
+  return figure.name+" "+idle.name+" "+AnimationUtility.CalculateTransformPath(head,figure.transform);
+ }
+ static void Ball(V p,float w,float h,float d,int col,Quaternion q){
+  V dim=new V(w,h,d);
+  V Pt(V a)=>p+q*V.Scale(a,dim);
+  for(int i=0;i<16;i++){
+   V a=unit[i,0],b=unit[i+1,0];
+   for(int j=1;j<=28;j++){
+    V c=unit[i+1,j],v=unit[i,j];
+    float dot=V.Dot(q*(a+b+c+v).normalized,light);
+    Q(Pt(a),Pt(b),Pt(c),Pt(v),col,.82f+.24f*dot);
+    a=v;b=c;
+   }
+  }
+ }
+ static void B(V p,float w,float h,float d,int c)=>Ball(p,w,h,d,c,Quaternion.identity);
+ static void Face(V origin,float size,float yaw,float blink,bool clay,float amount=1){
+  head.rotation=Quaternion.AngleAxis(yaw,Y)*rest;
+  turn=head.rotation*Quaternion.Inverse(rest);
+  V H(float x,float y,float z)=>origin+turn*P(x,y,z)*size;
+  void Bell(float x,float y,float z,float w,float h,float d,int pigment){
+   Ball(H(x,y,z),size*w,size*h,size*d,pigment,turn);
+  }
+  B(origin+P(0,1.15f,0)*size,.38f*size,.72f*size,.38f*size,skin);
+  Bell(0,0,0,.92f,1,.92f,skin);
+  for(int j=-1;j<=1;j+=2){
+   Bell(j*.91f,.12f,-.03f,.145f,.207f,.12f,skin);
+   Bell(j*.96f,.35f,-.095f,.067f,.08f,.065f,mint);
+   Bell(j*.345f,.07f,-.848f,.08f,.144f*blink,.062f,ink);
+   if(blink>.6f)Bell(j*.345f-.025f,.018f,-.899f,.023f,.027f,.02f,white);
+   Bell(j*.39f,-.17f,-.82f,.14f,.035f,.044f,0x66354a);
+   Bell(j*.535f,.282f,-.71f,.10f,.049f,.03f,0xf28d78);
+  }
+  Bell(0,.256f,-.887f,.086f,.067f,.077f,0xe28262);
+  for(int j=-5;j<5;j++)Rod(H(.033f*j,.47f-j*j*.0028f,-.83f),H(.033f*(j+1),.47f-(j+1)*(j+1)*.0028f,-.83f),.038f*size,ink);
+  int shade=clay?hair:0xb85439;
+  Bell(0,-.52f,.09f,1.03f,.665f,1,shade);
+  Bell(.34f,-.56f,-.66f,.50f,.31f,.26f,shade);
+  Bell(-.36f,-.56f,-.697f,.56f,.279f,.25f,shade);
+  Bell(.76f,-.28f,-.36f,.21f,.46f,.34f,shade);
+  if(clay){
+   float h=.69f+amount*.94f;
+   Bell(0,h-.9f,.735f,1.1f,h,.659f,0xe67f36);
+   Bell(-.86f,h-.78f,-.05f,.34f,h,.43f,hair);
+   Bell(.86f,h-.78f,-.05f,.34f,h,.43f,hair);
+   Bell(-.815f,-.42f,-.458f,.206f,.105f,.10f,mint);
+  }
+ }
+ static void Camera(float x,float y,float span){
+  GL.LoadProjectionMatrix(Matrix4x4.Ortho(-span/2,span/2,-span/2,span/2,.1f,300));
+  GL.modelview=Matrix4x4.Scale(new V(1,1,-1))*Matrix4x4.Translate(-P(x,y,-120));
+  Begin();
+  Q(P(x-span,y-span,60),P(x+span,y-span,60),P(x+span,y+span,60),P(x-span,y+span,60),back);
+  for(int j=-5;j<=5;j++){
+   float d=j*span/9f;
+   Rod(P(x+d,y-span,58),P(x+d,y+span,58),span*.0012f,0x273c5a);
+   Rod(P(x-span,y+d,58),P(x+span,y+d,58),span*.0012f,0x273c5a);
+  }
+  Ring(P(x,y,51),span*.415f,span*.003f,sky);
+ }
+ static void Begin(){
+  if(!mat.SetPass(0))throw new Exception("Color");
+  GL.Begin(GL.TRIANGLES);
+ }
+ static void Layers(Shot s){
+  int i=s.id;float t=s.t;
+  float a=i==6?L(68,0,t):i==7?L(0,39,t*1.4f):L(39,0,t*1.5f);
+  int count=i-5;
+  Camera(0,0,30);
+  head.rotation=Quaternion.AngleAxis(a,Y)*rest;
+  turn=head.rotation*Quaternion.Inverse(rest);
+  for(int j=count-1;j>=0;j--){
+   float gap=3.95f-3.4f*E((i-8+t)*1.5f);
+   V p=turn*Z*(j-1)*gap;
+   V r=turn*X*6.45f,up=Y*11.5f;
+   V x=p-r+up,y=p+r+up,z=p+r-up,w=p-r-up;
+   int pigment=j==0?gold:j==1?0xff8044:0xda90e9;
+   Rod(x,y,.25f,pigment);Rod(x,w,.09f,pigment);Rod(y,z,.09f,pigment);Rod(w,z,.09f,pigment);
+   GL.End();
+   pattern.mainTexture=cards[j];
+   if(!pattern.SetPass(0))throw new Exception("Alpha");
+   GL.Begin(GL.TRIANGLES);
+   void U(V vertex,float u,float v){GL.TexCoord2(u,v);GL.Vertex(vertex);}
+   U(x,0,1);U(y,1,1);U(z,1,0);U(z,1,0);U(w,0,0);U(x,0,1);
+   GL.End();Begin();
+  }
+ }
+ static void Section(Shot s){
+  int i=s.id;float t=s.t;
+  if(s.view==4)Camera(-3,20.5f,13.5f);
+  else Camera(2,10.9f,43.5f);
+  B(P(10,27,13),14,14,10,teal);
+  Face(P(6,1,3),7.5f,-38,.97f,false);
+  B(P(7,22,0),10,10,10,0x286c9f);
+  Ring(P(7,22,-10.5f),10,.17f,0x97dfeb);
+  Ring(P(7,22,-10.5f),9.5f,.05f,0x72bfd7);
+  // Hair is shown on the near face of a cutaway. The red segment is the part hidden inside.
+  Guide[] line=s.points;
+  if(i>=18){
+   int count=i==18?RoundToInt(20*E(t*1.6f)):20;
+   for(int j=1;j<=count;j++){
+    int n=line.Length-(j*7)%9;
+    V Fibre(int k){
+     float d=(k/(float)(line.Length-1));
+     float dx=-j*(.38f*d)+.16f*Sin(PI*d*2+j*.5f)*d;
+     if(s.view==4)dx*=.32f;
+     return P(line[k].x+dx,line[k].y,-11-.02f*j);
+    }
+    for(int k=1;k<n;k++)Rod(Fibre(k-1),Fibre(k),s.view==4?.043f:.19f,j%4==0?0xffe6a3:j%3==0?0xff8b42:0xf3b242);
+   }
+  }
+  float thick=s.view==4?.13f:i<15?.69f:.44f;
+  foreach(var e in s.segments){
+   V a=P(e.ax,e.ay,-13),b=P(e.bx,e.by,-13);
+   Rod(a,b,thick*1.35f,ink);
+   Rod(a-Z*.05f,b-Z*.05f,thick,e.occluded?rose:i>=17?mint:gold);
+  }
+  for(int j=0;j<line.Length;j++){
+   bool end=j==0||j==line.Length-1;
+   if(!end&&(i==19||s.view==4||i==15&&j>40*E(t*1.8f)||i==20&&j%4!=0))continue;
+   V p=P(line[j].x,line[j].y,-14);
+   float d=end?.595f:line.Length==3?.53f:.202f;
+   if(line.Length==3&&!end){
+    Ring(p-Z*.75f,.53f,.197f,mint);
+   }
+   if(s.view==4)d=.135f;
+   B(p,d,d,d,end?white:i==20?mint:ink);
+   if(line.Length==3||end)Ring(p-Z*.8f,d+.08f,s.view==4?.042f:.117f,ink);
+  }
+  if(i==12||i==14){
+   var seg=s.segments.First(x=>x.occluded);
+   V point=P((seg.ax+seg.bx)/2,(seg.ay+seg.by)/2,-16);
+   Arrow(point-X*6,point-X*.8f,rose,.43f);
+  }
+  if(s.view==4){
+   V p=P(s.exitX,s.exitY,-16);
+   Ring(P(-3,22,-15),.32f,.065f,white);
+   Ring(p,.3f,.115f,gold);
+   Arrow(p+X*3.7f,p+X*.54f,gold,.16f);
+  }
+ }
+ static void Arrow(V a,V b,int color,float w){
+  V v=(b-a).normalized,k=V.Cross(v,Z);
+  Rod(a,b,w,color);
+  Rod(b,b-v*3*w+k*2*w,w,color);Rod(b,b-v*3*w-k*2*w,w,color);
+ }
+ static void Detail(Shot s){
+  int i=s.id;float t=s.t;
+  float span=i==24?L(35,56,t*1.3f):56;
+  Camera(-1,5,span);
+  B(P(2,23,10),12,12,10,teal);
+  Face(P(2,0,3),8,0,.93f,false);
+  float fraction=i==25?E(t*1.8f):i>25?1:0;
+  float width=i==26?L(2,6,t*1.55f):i>26?6:2;
+  for(int j=0;j<30;j++){
+   float w=width*.1f;
+   if(j%3!=1)w*=1-fraction;
+   if(w<.001f)continue;
+   V Strand(int k){
+    float u=k/32f;
+    float dx=-9.0f+(j-14.5f)*.3f;
+    return P(dx+4.2f*Pow(Max(0,1-4*u),2)+1.75f*Pow(Max(0,1-5*u),2)-(j-14.5f)*.19f*Pow(Max(0,1-5*u),2)-.28f*Sin(2*PI*u),-6.25f+25.05f*u-.63f*Max(k-29,0)*(.5f+.45f*Sin(j*9)),-12+j*.001f);
+   }
+   for(int m=0;m<32;m++){
+    var a=Strand(m);var b=Strand(m+1);
+    V offset=X*w*.5f;
+    float f=Clamp01((32f-m)/4),g=Clamp01((31f-m)/4);
+    Q(a-offset*f,a+offset*f,b+offset*g,b-offset*g,j%2==0?gold:0xf5b247,.95f-.05f*Cos(m*.45f));
+   }
+  }
+ }
+ static string Num(float t)=>t.ToString("R",CultureInfo.InvariantCulture);
+ static void Draw(Shot s){
+  if(s.view==0){
+   Camera(0,5,34);
+   B(P(0,24,8),14,12.5f,10,teal);
+   float a=s.id==4?-33:L(-33,59,s.t*1.24f);
+   Face(P(0,0),8,a,1-.93f*Pow(Max(0,1-Abs(s.t-.7f)*12),2),true,s.id==4?E(s.t*1.55f):1);
+  }else if(s.view==1)Layers(s);
+  else if(s.view==3)Detail(s);
+  else Section(s);
+  GL.End();
+ }
+ public static void Run(){
+  string key=Environment.GetEnvironmentVariable("CATALOG029_KEY"),mode=Environment.GetEnvironmentVariable("CATALOG029_STAGE");
+  if(!(mode=="pilot"||mode=="full")||!System.Text.RegularExpressions.Regex.IsMatch(key,"^[a-f0-9]{16}$"))throw new Exception("Job id");
+  string path="D:/YamyamProduction/shorts-dev-catalog/v1/work/hair029-"+key;
+  if(Directory.Exists(path))throw new IOException("Existing capture");
+  EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
+  string frame=Setup(File.ReadAllLines(path+".txt"));
+  mat=new Material(AssetDatabase.LoadAssetAtPath<Shader>("Assets/Editor/DevSpatial.shader"));
+  pattern=new Material(AssetDatabase.LoadAssetAtPath<Shader>("Assets/Editor/HairCard029.shader"));
+  foreach(Material m in new[]{mat,pattern})if(!m.shader.isSupported||ShaderUtil.ShaderHasError(m.shader))throw new Exception("Shader");
+  var old=RenderTexture.active;bool saved=GL.sRGBWrite;
+  Directory.CreateDirectory(path);
+  File.WriteAllText(path+"/geometry.txt",frame);
+  var room=new RenderTexture(1080,1080,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+  room.Create();
+  var read=new Texture2D(1080,1080,TextureFormat.RGB24,false,true);
+  int n=0;
+  using(var log=new StreamWriter(path+"/trace.csv")){
+   log.WriteLine("frame,id,view,t,tip,nearest,inside,exitX,exitY,points");
+   foreach(string row in File.ReadLines(path+".jsonl")){
+    var s=JsonUtility.FromJson<Shot>(row);
+    RenderTexture.active=room;GL.sRGBWrite=false;GL.Clear(true,true,C(ink));
+    GL.PushMatrix();Draw(s);GL.PopMatrix();
+    read.ReadPixels(new Rect(0,0,1080,1080),0,0,false);
+    File.WriteAllBytes(path+$"/{n:D5}.png",read.EncodeToPNG());
+    log.WriteLine(string.Join(",",n,s.id,s.view,Num(s.t),Num(s.tip),Num(s.nearest),s.segments?.Count(a=>a.occluded)??0,Num(s.exitX),Num(s.exitY),s.points?.Length??0));n++;
+   }
+  }
+  RenderTexture.active=old;GL.sRGBWrite=saved;room.Release();
+  foreach(var tex in cards)O.DestroyImmediate(tex);
+  foreach(O o in new O[]{mat,pattern,read,room})O.DestroyImmediate(o);
+  File.WriteAllText(path+"/done.txt",Application.unityVersion+" "+n);
+ }
+}
