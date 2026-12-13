@@ -382,3 +382,6 @@ D:/Github/VideoEditing에서 아래 실행기를 사용한다. 각 실행 전 �
 
 ### 028 · 숲길, 등대와 깃발
 `trials/028-game.json`에 저장한 실제 숲길 세 구간과 `drafts/028-framing.json`의 설명 순서를 대조했다. `pilot028.py`의 첫 시험에서 산에 시선이 닿았을 때 아래 등대의 색이 잘못 바뀌었다. `CatalogTrail028.cs.txt`의 거리 계산을 고치고 동일한 접점과 두 전환 전후를 포함해 93장을 다시 확인했다. `trials/028.json`은 이 시험을 통과한 대본과 촬영 설정만 고정한다. 원본 영상, 측정 자료, 수정 전후 시험 화면은 D 드라이브의 028 검수 폴더와 작업 폴더에서 따로 보존한다.
+
+### 029 · 프래그마타의 긴 머리
+`trials/029-reference-listening.json`은 A19의 전체 소리와 화면 표본, CEDEC 발표 소개와 보도를 대응한다. [발표 소개](https://cedil.cesa.or.jp/cedil_sessions/view/3289.html), [단발도 검토한 이유](https://game.watch.impress.co.jp/docs/news/2127407.html), [장면별 수정](https://gamemakers.jp/article/2026_09_30_146106/), [가닥 수와 굵기](https://www.famitsu.com/article/202607/82539?page=1)를 분리해 확인했다. `contact029.py`에서 끝점만 꺼내도 중간 선분이 어깨 안에 남았다. 그 측정에 맞게 `drafts/029-shoulder.json`으로 설명을 고쳤다. 실제 게임 장면과 Unity 촬영 전이다. 028 완료 후 이 초안을 plans/029.json으로 복사해 `trials/029-input.json`의 영상 후보와 대조한다.
