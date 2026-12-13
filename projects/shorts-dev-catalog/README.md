@@ -400,3 +400,13 @@ D:/Github/VideoEditing에서 아래 실행기를 사용한다. 각 실행 전 �
 ### 029 · 머리카락의 층과 굵기 시험
 
 [cards029.py](cards029.py)에서 세 장의 카드에 쓸 투명 무늬를 만들고 [단면 시험](trials/029-cards.json)을 했다. 정면에서 겹치면 가려진 면적이 35.45%, 58.86%, 81.13%로 늘었다. 90픽셀 폭에서 30가닥을 10가닥으로 줄인 뒤 남은 선을 세 배 굵게 하면 차지하는 폭이 66.67%에서 22.22%로 줄었다가 다시 66.67%가 됐다. 픽셀 경계가 정확히 겹치면 왼쪽만 포함해 중복을 피했다. 독립 모형의 입력이며 게임의 실제 설정과 Unity 촬영 결과는 구분한다.
+
+### 029 · 어깨 단면과 머리카락의 움직임
+
+- [029 대본 초안](drafts/029-section.json)과 [모형 검사](trials/029-section.json)를 연결했다. 14개 설명 구간을 각각 121개 위치에서 계산했다. 짧은 머리와 긴 머리가 같은 각도로 회전하는지 61쌍을 대조했다. [단면 프로그램](section029.py)은 선분이 구를 지나는 두 교차점을 찾아 겹친 부분만 따로 표시할 수 있게 한다.
+- 바람을 설명하는 모형에서는 머리카락이 처음 닿는 자리가 고정되어 있다. 28번째 대사에서 머리카락이 어깨를 떠나는 지점을 보도록 바꿨다. 이전 버전은 [별도 초안](drafts/029-shoulder.json)에 보존했다. 가닥이 휘는 과정을 보간한 설명용 모형이며 물리 엔진의 계산 결과와 구분한다.
+
+### 030 · 디트로이트 비컴 휴먼의 거울과 조명
+
+- [A22와 B59의 설명 순서](trials/030-reference-listening.json)를 11개와 12개 구간으로 나눴다. 원음 전체를 분할 청취하고 128개 표본과 비교했다. [GDC 개발 발표 95쪽](https://media.gdcvault.com/gdc2018/presentations/Marchalot_Ronan_ClusteredRenderingAnd.pdf#page=95)에서 거울마다 조명 정보를 다시 분류하는 이유를 찾았다. [Epic의 평면 반사 설명](https://dev.epicgames.com/documentation/en-us/unreal-engine/planar-reflections-in-unreal-engine)과 [Unity의 반사 보정 설명](https://docs.unity3d.com/6000.0/Documentation/Manual/AdvancedRefProbe.html)을 참고해 방법별 한계를 분리했다.
+- [시야 실험](trials/030-mirror.json)에서 화면 밖으로 나가도 거울에 남는 점과 거울 테두리 바깥으로 벗어난 점을 구분했다. [44개 대사 초안](drafts/030-preflight.json)에 시연 여섯 개의 엔진 선택 이유를 남겼다. [독립 영상 후보](trials/030-input.json)는 FHD 30fps 제공 목록과 이용 표시까지 확인했다. 실제 장면과 권리 범위를 확인한 다음 대본과 촬영을 확정한다.
