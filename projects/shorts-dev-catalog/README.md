@@ -296,3 +296,9 @@ D:/Github/VideoEditing에서 아래 실행기를 사용한다. 각 실행 전 �
 - [A14 대조 기록](trials/025-reference-listening.json)에 64개 표본과 68.197초 전체 청취를 연결했다. 신발 교체에서 시작해 의자, 손잡이, 두 인물이 만나는 높이, 정강이 비율을 차례로 확인한다. [게임별 비교 자료](https://simonschreibt.de/gat/the-high-heel-problem/)에서 심즈 4의 신발에 따라 골반 높이와 정강이 비율이 어떻게 보이는지 살폈다. 원작 음원이나 화면은 삽입하지 않는다.
 - [접촉 모형](fitting025.py)으로 [4가지 높이와 앉는 각도 91개](trials/025-contact-model.json)를 검사했다. 예시로 발목을 8cm 높여야 할 때 기존 동작을 두면 신발이 바닥에 묻힌다. 온몸을 올리면 손과 의자가 8cm씩 어긋난다. 수직인 정강이를 줄이면 이 예시에서는 두 위치가 맞지만 다리 비율이 달라진다. 걷는 구간은 별도로 확인한다.
 - [Unity 손 목표점](https://docs.unity3d.com/6000.0/Documentation/Manual/InverseKinematics.html)과 [Unreal 두 뼈 제어](https://dev.epicgames.com/documentation/en-us/unreal-engine/animation-blueprint-two-bone-ik-in-unreal-engine)를 비교했다. 기존 인물과 걷기, 의자 파일이 있는 Unity를 먼저 시험한다. 현재는 수치 모형으로, 실제 게임 장면의 채택과 촬영은 남았다.
+
+### 024 · 목소리와 시연 시각 대조
+
+- [처음 34개 원음](drafts/024-voice-1.json)을 전부 듣고 후반 음량이 줄거나 발음이 모호한 일곱 문장을 [고쳤다](revise024.py). [두 번째](drafts/024-voice-2.json)와 [세 번째](drafts/024-voice-3.json)에서 남은 13번은 해변의 노란 띠와 강의 파란 줄을 각각 설명하도록 바꿨다. 교체한 대사만 합성하고 [그대로인 음성과 인식 기록](reuse_takes024.py)은 해시를 대조했다.
+- [청취용 부본](monitor024.py)과 [검사 기록](trials/024-voice-gate.json)에 자동 경고를 남겼다. [현재 대본](plans/024.json) 34개의 원음은 24kHz 3,116,161표본이다. 편집 전 원음과 음악을 더한 최종 청취를 구별한다.
+- [시각표](cue024.py)는 음성 인식에서 확인한 온전한 단어에 해안과 기후의 변화, 왼쪽 지형과 지표·천장·바닥을 연결한다. [Unity 촬영](film024.py)은 같은 시점의 중복 이미지를 재사용하고 [표식](grid024.py)은 실제 단면의 교차 지점에 맞춘다. [게임 화면](rush024.py)은 원본 시간 단위 1/15,360초의 연속된 네 구간에서 1,454장이다. 시연 6,768프레임과 합친 계획은 60fps 8,222프레임이다. 파일 검증과 최종 검수 전까지 작업표에만 표시한다.
