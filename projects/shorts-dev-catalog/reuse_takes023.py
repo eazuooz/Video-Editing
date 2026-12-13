@@ -3,8 +3,8 @@ from speech_review import *
 def carry():
  x,h=locked(23);current=verify(23,h)
  base=Q/'023';rev=read(base/'pilot.json')['revision']
- from revise023 import edits
- ids={1:list(edits)}
+ from revise023 import edits,followup
+ ids={1:list(edits),2:list(followup)}
  version,=[k for k in ids if ids[k]==rev['ids']]
  assert rev['priorPlan']==sha(P/f'drafts/023-voice-{version}.json')
  prior=proofpath(23,rev['priorPlan']);assert sha(prior)==rev['firstVoice']

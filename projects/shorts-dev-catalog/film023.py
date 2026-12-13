@@ -15,6 +15,12 @@ def build():
  assert cfg==tr['config']
  assert all(sha(editor/k)==h for k,h in cfg['files'].items())
  return destination.read_bytes()
+def check_trail(cue,mode,t,camera):
+ # D4 explains trails using the fixed roadside camera from setup 5.
+ assert cue['id']==29 and cue['shot']=='D4' and mode in ('trailStudy','trail')
+ assert all(row[1]=='5' and row[3]=='2' for row in camera)
+ expected=[0,max(0,t-11),max(0,t-7),max(0,t-4),t]
+ assert [float(row[2]) for row in camera]==expected
 def validate_output(folder,inputs,job):
  total=job['nativeImages']
  assert (folder/'done.txt').read_text('utf8').strip()==inputs['pilot']['environment']['version']+' '+str(total)+' frames'
@@ -34,6 +40,10 @@ def validate_output(folder,inputs,job):
   assert len(c['views'])==c['count']
   for mode,t,*ix in c['views']:
    camera=[trace[q] for q in ix]
+   if c['id']==29 or mode in ('trailStudy','trail'):
+    check_trail(c,mode,t,camera)
+    shown+=1
+    continue
    assert all(int(v[1])==int(c['shot'][1:])for v in camera)
    if mode=='pair':
     a,b=camera
@@ -44,8 +54,6 @@ def validate_output(folder,inputs,job):
     if a[1]=='5':assert [q[3]for q in camera]==['0','2']
    elif mode=='exposure':
     assert [float(z[2]) for z in camera]==pilot023.streak(t)
-   elif mode in ('trailStudy','trail'):
-    assert all(z[3]=='2'for z in camera) and float(camera[-1][2])==t
    else:assert len(ix)==1 and float(camera[0][2])==t
    shown+=1
   checks[c['id']]=[c['views'][i] for i in (0,c['count']//2,-1)]

@@ -102,6 +102,11 @@ def split():
    words=read(blind/'asr'/('c%03d.json'%i))['words']
    target=clean(ko[:pos])
    matches=[j for j in range(1,len(words)) if clean(''.join(w['text']for w in words[:j]))==target]
+   if i==29:
+    # The preceding particle is ambiguous. Anchor the intact second sentence to its own onset.
+    assert sha(blind/'asr/c029.json')=='404a456b584de231b3de641dfe4b860570bb6be479d5f33ba9d0a5a0efa9fb84'
+    assert clean(ko[pos:])=='이렇게잔상이따라오죠'
+    matches=[j for j in range(1,len(words)) if clean(''.join(w['text'] for w in words[j:]))==clean(ko[pos:])]
    assert len(matches)==1,(i,target,words)
    j=matches[0];a,z=words[j]['timestamp'];u,v=words[j-1]['timestamp']
    assert 0<=u<v<=a<z<=c['samples']/24000,(i,j,u,v,a,z)

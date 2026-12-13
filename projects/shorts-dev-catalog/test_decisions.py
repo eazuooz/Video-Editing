@@ -14,6 +14,18 @@ class Page(HTMLParser):
    if k in a and a[k].startswith('file:'):
     self.links.append(Path(urllib.parse.unquote(urllib.parse.urlparse(a[k]).path).lstrip('/')))
 class Verify(unittest.TestCase):
+ def test_023_trail_uses_only_the_fixed_side_view(self):
+  from film023 import check_trail
+  cue=dict(id=29,shot='D4')
+  rows=[['','5',str(t),'2']for t in (0,23,27,30,34)]
+  check_trail(cue,'trailStudy',34,rows)
+  check_trail(cue,'trail',0,[rows[0]]*5)
+  for col,value in [(1,'4'),(2,'24'),(3,'0')]:
+   wrong=deepcopy(rows)
+   wrong[1][col]=value
+   with self.assertRaises(AssertionError):check_trail(cue,'trailStudy',34,wrong)
+  with self.assertRaises(AssertionError):check_trail(dict(cue,id=28),'trail',34,rows)
+  with self.assertRaises(AssertionError):check_trail(cue,'exposure',34,rows)
  def test_continuous_scope(self):
   from dashboard import load_scan
   from remaining import sequence
