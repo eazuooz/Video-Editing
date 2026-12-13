@@ -1,0 +1,235 @@
+using System;
+using System.IO;
+using UnityEngine;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using static UnityEngine.Mathf;
+using V=UnityEngine.Vector3;
+using O=UnityEngine.Object;
+using UnityEngine.Rendering;
+// Musical timing experiment. The line is measured at the front bumper.
+public class CatalogBeat037 {
+ const string area="D:/YamyamProduction/shorts-dev-catalog/v1/work/";
+ const int ink=0x152241,dusk=0x334967,blue=0x3781ca,teal=0x51edd0,sea=0x1d8999,leaf=0x88cf66,pine=0x207762,cream=0xffeaba,white=0xfffaff,gold=0xffc74d,red=0xff604d,pink=0xfc72aa,wood=0xb96348,plum=0x6e4699,ice=0x8addec;
+ static V U=V.up,F=V.forward,R=V.right,zero=V.zero;
+
+ static float H(int k)=>Mathf.Repeat(Sin(k*38.732f)*13232.53f,1);
+ static Color32 C(int c,float light=1,byte a=255)=>new Color32((byte)Min(255,(c>>16)*light),(byte)Min(255,((c>>8)&255)*light),(byte)Min(255,(c&255)*light),a);
+ static void Q(V a,V b,V c,V d,int col,float li=1,byte alpha=255){
+  GL.Color(C(col,li,alpha));GL.Vertex(a);GL.Vertex(b);GL.Vertex(c);GL.Vertex(c);GL.Vertex(d);GL.Vertex(a);
+ }
+ static void Brick(V a,V x,V y,V z,int col,byte alpha=255){
+  V b=a+x,c=b+z,d=a+z;
+  Q(b,c,c+y,b+y,col,.67f,alpha);Q(d,a,a+y,d+y,col,.86f,alpha);
+  Q(a,b,b+y,a+y,col,.92f,alpha);Q(c,d,d+y,c+y,col,.71f,alpha);
+  Q(a,d,c,b,col,.54f,alpha);Q(a+y,b+y,c+y,d+y,col,1.08f,alpha);
+ }
+ static void Box(V a,float w,float ht,float d,int col,byte alpha=255){
+  Brick(a-new V(w,0,d)*.5f,R*w,U*ht,F*d,col,alpha);
+ }
+ static void Rod(V a,V b,float thick,int col){
+  V v=b-a;V r=V.Cross(v,Abs(v.normalized.y)>.97f?F:U).normalized*thick;
+  V z=V.Cross(r,v).normalized*thick;Brick(a-(r+z)/2,r,v,z,col);
+ }
+ static V Circ(float a)=>new V(Cos(a),0,Sin(a));
+ static void Cone(V at,float r1,float r2,float height,int color,int n=9,byte a=255){
+  V prev=R;
+  for(int j=1;j<=n;j++){
+   V b=Circ(PI*2*j/n);V end=at+U*height;
+   Q(at+prev*r1,at+b*r1,end+b*r2,end+prev*r2,color,.83f-.16f*b.x-.12f*b.z,a);
+   if(r2>0)Q(end,end+b*r2,end+prev*r2,end,color,1.1f,a);
+   prev=b;
+  }
+ }
+ static V P(float x,float y,float z)=>new V(x,y,z);
+ static readonly System.Globalization.CultureInfo ci=System.Globalization.CultureInfo.InvariantCulture;
+ class Part {
+  public V[] v;public V[] moved; public V center; public bool wheel;public int[] tri;public int[] pigment;
+ }
+ class Car {
+  public System.Collections.Generic.List<Part> parts=new System.Collections.Generic.List<Part>();
+  public float length,diameter,height,width;
+  public int wheelCount=0,vertices=0,faces=0;
+  public Car(string path,float size){
+   const string model="A";
+   var obj=AssetDatabase.LoadAssetAtPath<GameObject>(path);
+   if(!obj)throw new Exception("Car model unavailable "+model);
+   var meshes=obj.GetComponentsInChildren<MeshFilter>(true);
+   V ahead=zero,left=zero;
+   foreach(var mf in meshes){
+    V c=mf.transform.TransformPoint(mf.sharedMesh.bounds.center);
+    string n=mf.name;
+    if(!n.Contains("Wheel"))continue;
+    ahead+=(n.StartsWith("F")?1:-1)*c;
+    left+=(n.Substring(1,1)=="L"?1:-1)*c;
+    wheelCount++;
+   }
+   if(wheelCount!=4)throw new Exception("Wheel hierarchy "+model+" "+wheelCount+" "+String.Join(",",Array.ConvertAll(meshes,m=>m.name)));
+   V fwd=V.ProjectOnPlane(ahead,U).normalized;
+   V side=V.Cross(fwd,U);
+   if(fwd.sqrMagnitude<.98f||Abs(V.Dot(side,left.normalized))<.94f)throw new Exception("Car has unexpected axes");
+   Bounds ext=new Bounds();bool first=true;
+   foreach(var mf in meshes){
+    var m=mf.sharedMesh;
+    var section=new Part();parts.Add(section);
+    section.wheel=mf.name.Contains("Wheel");
+    V[] v=m.vertices;
+    section.v=v;section.moved=new V[v.Length];
+    Bounds bounds=new Bounds();
+    for(int j=0;j<v.Length;j++){
+     V w=mf.transform.TransformPoint(v[j]);
+     v[j]=P(V.Dot(w,fwd),w.y,V.Dot(w,side));
+     if(first){ext=new Bounds(v[j],zero);first=false;}else ext.Encapsulate(v[j]);
+     if(j==0)bounds=new Bounds(v[j],zero);else bounds.Encapsulate(v[j]);
+    }
+    section.center=bounds.center;
+    if(section.wheel)diameter=bounds.size.y;
+    vertices+=v.Length;
+    var materials=mf.GetComponent<MeshRenderer>().sharedMaterials;
+    var tri=new System.Collections.Generic.List<int>();var cols=new System.Collections.Generic.List<int>();
+    for(int j=0;j<m.subMeshCount;j++){
+     string name=materials[j]?materials[j].name:"";
+     int[] t=m.GetTriangles(j);
+     int col=section.wheel?0x202339:name.Contains("Windows")?0x325576:name.Contains("Car")?(model=="A"?0xe84634:0x16bbae):0xb1c5ca;
+     tri.AddRange(t);for(int k=0;k<t.Length/3;k++)cols.Add(col);
+    }
+    section.tri=tri.ToArray();section.pigment=cols.ToArray();faces+=cols.Count;
+   }
+   float scale=size/ext.size.x;
+   length=size;width=ext.size.z*scale;height=ext.size.y*scale;diameter*=scale;
+   if(width>size*.92f||diameter<size*.07f||height<size*.15f)throw new Exception("Bad car dimensions "+width+" "+height+" "+diameter);
+   V refpt=P(ext.max.x,ext.min.y,ext.center.z);
+   foreach(Part a in parts){
+    for(int j=0;j<a.v.Length;j++)a.v[j]=(a.v[j]-refpt)*scale;
+    a.center=(a.center-refpt)*scale;
+   }
+  }
+  public string Stats()=>String.Join(",",new object[]{vertices,faces,wheelCount,length,width,height,diameter});
+  // The supplied position is the foremost point of the car, projected down onto the road.
+  public void Draw(V nose,float heading,float odometer,float s=1){
+   var turn=Quaternion.AngleAxis(-heading*Rad2Deg,U);
+   var spin=Quaternion.AngleAxis(-odometer*2/diameter/s*Rad2Deg,F);
+   V axis=turn*R,lat=turn*F;
+   V start=nose+U*.009f-axis*(length*.965f*s)-lat*width*.48f*s;
+   Q(start,start+axis*length*.94f*s,start+axis*length*.94f*s+lat*width*.92f*s,start+lat*width*.92f*s,0x4a3435,.68f);
+   foreach(Part a in parts){
+    for(int j=0;j<a.v.Length;j++){
+     V v=a.v[j];
+     if(a.wheel)v=a.center+spin*(v-a.center);
+     a.moved[j]=nose+turn*(v*s);
+    }
+    for(int j=0;j<a.tri.Length;j+=3){
+     V p=a.moved[a.tri[j]],q=a.moved[a.tri[j+1]],r=a.moved[a.tri[j+2]];
+     V n=V.Cross(q-p,r-p).normalized;
+     float lit=.7f+.45f*V.Dot(n,P(-.36f,.81f,-.46f));
+     GL.Color(C(a.pigment[j/3],lit));GL.Vertex(p);GL.Vertex(q);GL.Vertex(r);
+    }
+    if(a.wheel) {
+     V c=nose+turn*(a.center*s);
+     float dir=Sign(a.center.z);
+     V hub=c+lat*dir*.145f*diameter*s;
+     V arrow=turn*(spin*U)*diameter*.206f*s;
+     Rod(hub-arrow,hub+arrow,s*.043f,cream);
+    }
+   }
+  }
+ }
+ static Car A;
+
+
+ [Serializable] public class Shot {
+  public int view,tick,offset,passed,layers;
+ }
+ static void Gate(float x,int color,bool finish,bool lit) {
+  for(int side=-1;side<=1;side+=2) {
+   float z=side*3.3f;
+   if(!finish||side==1){
+    Box(P(x,0,z),.31f,3.75f,.35f,ink);
+    Box(P(x,.33f,z),.42f,2.51f,.43f,color);
+    Box(P(x,3,z),.61f,.48f,.59f,lit?gold:cream);
+    if(finish) {
+     Box(P(x,3.82f,z),2.56f,.83f,.17f,ink);
+     for(int j=-1;j<2;j++) Box(P(x+j*.72f,3.98f,z-.111f),.48f,.49f,.11f,lit?0xffcf2f:0x939db7);
+    }
+   }
+  }
+  if(finish) {
+   for(int j=-8;j<8;j++)for(int r=0;r<2;r++)
+    Box(P(x+.2f+.4f*r,.019f,j*.4f+.2f),.40f,.008f,.4f,((r+j)&1)==0?white:ink);
+   Box(P(x-.05f,.019f,0),.10f,.01f,6.37f,lit?gold:red);
+  } else {
+   Box(P(x,3.65f,0),.25f,.42f,7.25f,color);
+   Box(P(x,.021f,0),.41f,.02f,6.38f,color);
+  }
+ }
+ static void Draw(Shot s) {
+  bool layers=s.view==1;
+  float x=(s.offset-60)*8f/60f;
+  V centre=P(x-.5f,1.65f,0);
+  V at=layers?P(x-9.0f,3.25f,-.25f):centre+P(0,6,-13);
+  V dir=layers?P(1,-.294f,.025f):centre-at;
+  GL.LoadProjectionMatrix(layers?Matrix4x4.Perspective(54,1,.12f,170):Matrix4x4.Ortho(-8,8,-8,8,.1f,85));
+  GL.modelview=Matrix4x4.Scale(new V(1,1,-1))*Matrix4x4.TRS(at,Quaternion.LookRotation(dir),V.one).inverse;
+  GL.Begin(GL.TRIANGLES);
+  Box(P(0,-.43f,0),320,.39f,186,0x8ec56f);
+  Box(P(0,-.24f,0),320,.24f,7.36f,0xbb805a);
+  int start=FloorToInt(x/4)-5;
+  for(int j=start;j<start+(layers?28:11);j++) {
+   for(int side=-1;side<=1;side+=2) {
+    float z=side*3.64f;
+    for(int i=0;i<2;i++) Box(P(4*j+2*i+1,.002f,z),2,.05f,.34f,i==0?cream:0xe45738);
+    if(side<0&&!layers)continue;
+    float u=H(5*j+side*3);
+    V foot=P(4*j+1.6f+u*1.7f,0,(5.8f+u*2.2f)*side);
+    Box(foot,.33f,1.34f,.33f,wood);
+    for(int i=0;i<3;i++) Cone(foot+U*(.75f+i*.92f),1.34f+u*.45f-i*.34f,.025f,2.57f+u,pine+0x031100*i);
+    Cone(P(4*j+2,-.16f,side*(16+4*H(j))),5.6f,.32f,4+6*u,0x52a299,9);
+    if(j%2==0) {
+     Box(P(j*4+2,.02f,side*4.44f),7.5f,.43f,.22f,0x355076);
+     Box(P(j*4+2,.45f,side*4.44f),7.5f,.095f,.24f,white);
+    }
+   }
+  }
+  if(layers){
+   Gate(8,0x1977df,false,s.layers>=2);
+   Gate(24,0x853cce,false,s.layers>=3);
+  } else Gate(0,red,true,s.passed!=0);
+  A.Draw(P(x,.03f,0),0,x);
+  GL.End();
+ }
+ public static void Run(){
+  string key=Environment.GetEnvironmentVariable("CATALOG037_KEY"),mode=Environment.GetEnvironmentVariable("CATALOG037_STAGE");
+  if(!(mode=="pilot"||mode=="full")||!System.Text.RegularExpressions.Regex.IsMatch(key,"^[a-f0-9]{16}$"))throw new Exception("Unknown job");
+  string path="D:/YamyamProduction/shorts-dev-catalog/v1/work/beat037-"+key;
+  if(Directory.Exists(path))throw new IOException("Existing capture");
+  string[] inputs=File.ReadAllLines(path+".txt");
+  EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
+  A=new Car(inputs[0],3.6f);
+  var mat=new Material(AssetDatabase.LoadAssetAtPath<Shader>("Assets/Editor/DevSpatial.shader"));
+  if(!mat.shader.isSupported||ShaderUtil.ShaderHasError(mat.shader))throw new Exception("Shader unavailable");
+  var old=RenderTexture.active;bool saved=GL.sRGBWrite;
+  Directory.CreateDirectory(path);
+  File.WriteAllLines(path+"/geometry.txt",new[]{A.Stats(),"nose at x=0 at finish","speed 8 metres per second"});
+  var room=new RenderTexture(1080,1080,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+  room.Create();
+  var read=new Texture2D(1080,1080,TextureFormat.RGB24,false,true);
+  int n=0;
+  using(var log=new StreamWriter(path+"/trace.csv")){
+   log.WriteLine("frame,view,tick,offset,passed,layers,nose");
+   foreach(string row in File.ReadLines(path+".jsonl")){
+    Shot s=JsonUtility.FromJson<Shot>(row);
+    string trace=String.Join(",",new object[]{n,s.view,s.tick,s.offset,s.passed,s.layers,((s.offset-60)*8f/60f).ToString("F5",ci)});
+    RenderTexture.active=room;GL.sRGBWrite=false;GL.Clear(true,true,C(0x92d9fb));
+    GL.PushMatrix();
+    if(!mat.SetPass(0))throw new Exception("Shader pass");
+    Draw(s);GL.PopMatrix();
+    read.ReadPixels(new Rect(0,0,1080,1080),0,0,false);
+    File.WriteAllBytes(path+$"/{n:D5}.png",read.EncodeToPNG());
+    log.WriteLine(trace);n++;
+   }
+  }
+  RenderTexture.active=old;GL.sRGBWrite=saved;room.Release();
+  foreach(O o in new O[]{mat,read,room})O.DestroyImmediate(o);
+  File.WriteAllText(path+"/done.txt",Application.unityVersion+" "+n);
+ }
+}
