@@ -526,3 +526,13 @@ D:/Github/VideoEditing에서 아래 실행기를 사용한다. 각 실행 전 �
 
 - [참고작](trials/034-reference-listening.json) 64장과 79.714초의 소리 전체를 나눠 확인했다. [한영 대사 33줄과 시연 네 가지](drafts/034-preflight.json)에 말없이 비교음을 듣는 구간 여덟 곳을 넣었다. [게임 후보](https://youtu.be/vSjirHAvNPQ) 등 네 건의 출처 중 두 건에 무음 FHD 형식이 있다. 실제 복도와 달리는 장면은 아직 확정하지 않았다.
 - [비교음 실험](acoustics034.py)에서 발을 구르는 소리, 접근과 이탈, 반사음, 벽으로 가린 소리를 만들고 각각 들었다. [음색과 높이 측정](trials/034-acoustics.json)에서 크기만 줄이면 고역과 저역의 비가 같았고, 필터를 더하니 약 13.34 dB 줄었다. 같은 440 Hz가 접근과 이탈 조건에서 479 Hz와 407 Hz로 들리는 실험이다. [Steam Audio 문서](https://valvesoftware.github.io/steam-audio/doc/unity/source.html)와 [도플러 효과 설명](https://openstax.org/books/university-physics-volume-1/pages/17-7-the-doppler-effect)을 대조했다. 수치는 직접 만든 소리에서 측정했다.
+
+### 032 · 두 번째 음성 수정과 본 촬영
+
+- [청취 결과](trials/032-voice-gate.json)로 앞선 대기 기록을 갱신했다. 여덟 줄을 교체하고 끝까지 다시 들었다. 도입 두 번째 문장이 짧고 마지막 정리가 작아 [2번과 37번](trials/032-voice-edit-2.json)만 다시 녹음하고 나머지 36줄은 그대로 사용했다. 새 38줄의 원음과 자동 전사를 대조했다.
+- [촬영 및 편집 근거](trials/032-assembly-source.json)에 Unity 2,355장과 실제 게임 432장의 원본 시각을 연결했다. 시연 87장과 게임 61장으로 가림 경계와 잎의 단면, 같은 각도의 한 장과 세 장, 스무 자리를 확인했다. [한영 자막과 믹스](edit032.py)를 적용해 두 파일을 만들었다. [디코딩](verify032.py), [원본과 비교](contrast032.py), [음량 연결](continuity032.py), [검수표 재생](package032.py) 기록은 별도로 남긴다.
+
+### 033·034 · 시연 준비
+
+- [033의 입력](trials/033-input.json)과 [034의 입력](trials/034-input.json)에서 시연별 프로젝트와 에셋을 확인했다. 두 대본은 게임 장면을 보고 조정할 초안이다.
+- [033의 면과 단면 생성](mesh033.py)을 실행했다. 앞 한 칸을 비운 모형은 외부로 드러나는 면이 54개에서 58개가 된다. 두 칸씩 쌓은 모형의 모서리를 비우면 세 면이 사라지고 세 면이 생긴다. 원의 교점으로 계산한 열두 꼭짓점과 함께 [촬영용 좌표](file:///D:/YamyamProduction/shorts-dev-catalog/v1/review/033/model-164bd448bb9a30ca.json)에 담았다. Unity 촬영은 남아 있다.
