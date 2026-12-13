@@ -29,7 +29,14 @@ def samples(plan):
  r=read(doc)
  if r['plan']!=plan['sha256']:
   archive=P/'drafts'/f'{n:03}-preflight.json'
-  if r['plan']!=plan['draft'].get('priorPlanSha') or not archive.exists() or sha(archive)!=r['plan']:return ''
+  if r['plan']!=plan['draft'].get('priorPlanSha') or not archive.exists():return ''
+  if sha(archive)!=r['plan']:
+   # A framing revision may sit between the original draft and the pilot.
+   framed=P/'drafts'/f'{n:03}-framing.json'
+   if not r.get('samples') or not framed.is_file() or sha(framed)!=r['plan']:return ''
+   if read(framed).get('previousDraft')!=sha(archive) or plan['draft'].get('previousDraft')!=sha(archive):return ''
+   if r.get('lockedPlan')!=plan['sha256'] or not (Q/f'{n:03}'/'pilot.json').is_file():return ''
+   if r.get('pilotSha')!=sha(Q/f'{n:03}'/'pilot.json'):return ''
   # Differences from the keyframe trial are reconciled in the new plan-bound report.
   bridge=Q/f'{n:03}'/'pilot.json'
   if not bridge.exists():return ''
@@ -147,6 +154,22 @@ def main():
      status=f"음성 {len(voiceDoc['items'])}개 생성 · 발음 확인 전"
      if audit.exists() and read(audit)['voice']==sha(voice):
       status='음성 자동 대조 · 청취 확인 중'
+      proof=P/'trials'/f'{k}-assembly-source.json'
+      if proof.exists():
+       data=read(proof);base=Q/k
+       if data['plan']==p['sha256'] and data['voice']==sha(voice) and data['blindSha']==sha(audit):
+        def source_record(label):
+         spec=data[label];file=base/spec['path']
+         assert file.resolve().is_relative_to(base.resolve()) and sha(file)==spec['sha256']
+         return read(file)
+        engine=source_record('capture');panels=source_record('panels')
+        assert engine['inputs']['timing']==panels['timing']==data['timing']['sha256']
+        assert source_record('timing')['frames']==data['frames']==len(engine['hashes'])+len(panels['frames'])
+        assert data['reviewed']==list(range(1,len(voiceDoc['items'])+1))
+        assert sha(P/'trials'/f'{k}-voice-gate.json')==data['voiceGate']
+        assert all(Path(engine['folder'],s).is_file()for s in engine['hashes'])
+        assert all(Path(panels['base'],z['file']).is_file() for z in panels['frames'])
+        status=f"발화 {len(data['reviewed'])}개 청취 · 엔진 촬영 {len(engine['hashes']):,}장 · 게임 장면 {len(panels['frames']):,}장 · 편집 중"
       body+='<p>'+esc('우선 청취할 대사 번호　'+(', '.join(str(i) for i in read(audit)['needsListening']) or '자동 표시 없음'))+'</p>'
     else:
      have=sum((A/k/(k+f"-{l['id']:03}-"+hashlib.sha256(l['ko'].encode()).hexdigest()[:18]+'.wav')).exists() for l in x['lines'])

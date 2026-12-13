@@ -41,6 +41,11 @@ def check_take():
  assert sha(prev)=='5962c4dd182d31b626893f1bb30481fb498ce9944aeb32a58877427ad8e2ebe3'
  assert all(sha(Path(read(prev)['capture'])/k)==h for k,h in read(prev)['frames'].items())
  return f,cfg
+def previews():
+ names=[(3,0,'양쪽 돌 열 개씩'),(5,25,'한 개와 두 개'),(8,0,'다섯 번 왕복'),(10,20,'자동 운반과 이동'),(15,0,'상자에 돌 두 개'),(16,100,'가공 장치에 직접 연결'),(20,100,'부두까지 한 길'),(23,67,'네 번째 돌 착지'),(24,74,'다리 중앙 보행'),(31,100,'여섯 개를 나른 뒤'),(32,100,'열 개를 나른 뒤')]
+ return dict(samples={f'{pilot.keys().index((i,k)):04}.png':caption for i,k,caption in names},
+             observation='같은 보행 속도로 짐의 양과 보상 시점만 바꾼다. 가공 장치와 부두의 두 경로는 자체 실험이다.',
+             remaining='음성에 맞춘 전체 촬영과 게임 화면 합성, 자막·소리·비교 검수가 남았다.')
 def lock():
  import narrate
  f,cfg=check_take()
@@ -82,6 +87,6 @@ def lock():
  store(base/'pilot.json',dict(planSha=sha(planpath(22)),originalPilotPlan=sha(draft),experiments=proof))
  _,actual=narrate.locked(22)
  store(P/'trials/022.json',dict(n=22,plan=sha(draft),lockedPlan=actual,pilotSha=sha(base/'pilot.json'),config=cfg,proof=f.name,sha256=sha(f),driver=sha(P/'pilot022.py'),observations=observations,
-  priorAttempts=['3cd0471ccc011c88','d17fcb910a6b7d75'],visualCheck='처음에는 다리 중앙의 틈에 걸려 24번 74%에서 중단됐다. 보행 면을 연결하고 짐을 옆에서 보이게 했다. 두 번째의 311장 중 135개 기본 표본을 보고 수송 중인 돌과 출발·정지 시점, 닫힌 길을 보완했다. 세 번째 363장 전체의 기록과 해시를 확인했다. 27개 대사의 0·25·50·75·100%와 확대 표본 15개를 살폈다.',extraViews=[[5,25],[8,0],[10,20],[10,70],[11,35],[15,50],[20,100],[21,100],[23,17],[23,33],[23,67],[23,83],[24,74],[31,100],[32,100]],localOnly=True,realTimePlayback=False,humanApproved=False,final=False))
+  priorAttempts=['3cd0471ccc011c88','d17fcb910a6b7d75'],visualCheck='처음에는 다리 중앙의 틈에 걸려 24번 74%에서 중단됐다. 보행 면을 연결하고 짐을 옆에서 보이게 했다. 두 번째의 311장 중 135개 기본 표본을 보고 수송 중인 돌과 출발·정지 시점, 닫힌 길을 보완했다. 세 번째 363장 전체의 기록과 해시를 확인했다. 27개 대사의 0·25·50·75·100%와 확대 표본 15개를 살폈다.',extraViews=[[5,25],[8,0],[10,20],[10,70],[11,35],[15,50],[20,100],[21,100],[23,17],[23,33],[23,67],[23,83],[24,74],[31,100],[32,100]],localOnly=True,realTimePlayback=False,humanApproved=False,final=False,**previews()))
  print(actual)
 if __name__=='__main__':lock()

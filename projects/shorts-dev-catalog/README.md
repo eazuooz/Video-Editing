@@ -224,3 +224,14 @@ D:/Github/VideoEditing에서 아래 실행기를 사용한다. 각 실행 전 �
 ### 024 지형 생성 참고 장면
 
 - [원본의 화면 64표본과 전 구간 소리](trials/024-reference-listening.json)를 대조했다. 버전 번호로 인식된 단어를 구버전으로 바로잡았다. 해안선부터 지하의 빈 공간까지 시점과 설명이 바뀌는 순서를 기록했다. 실제 게임 자료와 엔진 실험은 별도 준비 단계다.
+
+### 022 본촬영과 게임 발췌
+
+- [초기 발화](trials/022-listening-1.json) 34개를 듣고 [13개](trials/022-listening-2.json), [3개](trials/022-listening-3.json), 마지막 22번 한 개를 다시 녹음했다. [단어 검증](reuse_takes022.py)은 입력 파일과 내용이 똑같은 것만 이어받는다. [발화 검수](trials/022-voice-gate.json)에서 표기와 끝소리 경고가 남은 16곳을 따로 들었다. 발판을 놓는 22번 후반 음량 차이는 −7.35 dB에서 −1.73 dB로 줄었다.
+- [촬영 시각표](cue022.py)와 [Unity 본촬영](film022.py)의 5,812장, [게임 원본](rush022.py)에서 고른 1,661장을 대조했다. [실제 출력 시각](pickup022.py)을 확인해 같은 프레임의 상자 첫 칸을 확대했다. [추적](track022.py)에서 용광로가 화면 가로로 52픽셀 움직여 [표식과 자른 구간](settle022.py)을 고쳤다. 12번 연료 장면은 원래 길이를 유지하면서 23프레임 앞에서 시작한다. 나머지 발췌 시각은 같다.
+- [편집 입력](trials/022-assembly-source.json)과 [화면 표식](grid022.py)이 다음 작업의 기준이다. 합계 7,473프레임, 60 fps 기준 124.55초다. 실제 게임 구간은 편집 입력의 `panels.cut.changedSourcePts`를 우선한다. 12번만 이에 해당한다. 화면과 발화가 확정됐고 자막 분기, 배경음악 믹스, 두 버전의 렌더와 원본 대조가 남았다. PC 검수표의 완성본 수에는 포함하지 않는다.
+
+### 024 마인크래프트의 산과 동굴
+
+- [대본과 엔진 비교](plans/024.json)는 [이전 버전의 해안선 생성](https://minecraft.wiki/w/Biome/Before_1.18)과 [Java 1.18의 지형·동굴 변경](https://feedback.minecraft.net/hc/en-us/articles/4415128577293-Minecraft-Java-Edition-1-18)을 구분했다. [개발자의 지형 설명](https://www.youtube.com/watch?v=CSa5O6knuwI)을 추가 자료로 연결했다. [자체 단면 실험](island024.py)에서는 지점 4,365개의 표면을 고정하고 산 내부만 바꿨다. 같은 높이 아래에 동굴이 있을 때 천장과 바닥을 서로 다른 값으로 확인할 수 있다. 해안이 조각나던 첫 계산도 고쳐서 육지와 바다의 연결을 각각 검사했다.
+- [Replay Library의 Zyphon 리플레이](https://www.youtube.com/watch?v=n-K89JlUang)를 [64표본](trials/024-game.json)으로 살피고 [네 구간](trials/024-framing.json)의 실제 프레임 시각 2,463개를 검사했다. 카메라가 회전하며 어두워지는 부분을 피하고 [대사](drafts/024-framing.json)는 물가 언덕과 숲, 돌출된 능선을 가리키도록 수정했다. 셰이더를 쓴 리플레이에서 보이지 않는 내부는 Unity에서 같은 위치에 세로선을 긋고 단면을 여는 방식으로 먼저 시험한다. 실제 촬영과 음성 확정은 남았다.
