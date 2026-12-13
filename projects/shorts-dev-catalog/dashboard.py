@@ -64,14 +64,19 @@ def samples(plan):
   assert f.resolve().is_relative_to(folder.resolve()) and sha(f)==capture['frames'][name]
   links.append(link(f.as_uri(),title))
  return '<details><summary>시험 촬영 표본 · 편집 전</summary><p>'+esc(r['observation'])+'</p><p>'+'　'.join(links)+'</p><p>'+esc(r['remaining'])+'</p></details>'
-def details(plan,env):
+def details(plan,env,receipt=None):
  x=plan['draft'];out=[]
  for s,t in zip(x['experiments'],plan['checks']):
   e=s['engine']
   label='편집기·후보 에셋 확인' if t['inputsFound'] else '입력 확인 필요'
   status='시험 근거 연결됨' if x['status']=='locked' else ('시험 표본 있음 · 확인 중' if samples(plan) else '시험 촬영 미확인')
   out.append('<section><b>'+esc(s['shot']+'　'+s['question'])+'</b><p>'+esc(s['change'])+' → '+esc(s['result'])+'</p><p>'+esc(s['why'])+'</p><small>'+esc('대사 '+', '.join(map(str,s['cues']))+' · '+e+' '+env[e]['version']+' · '+s['project']+' · '+s['assets'])+'</small><p>'+esc(label+' · '+status+' · '+s['needs'])+'</p></section>')
- narration=''.join('<p><small>'+str(l['id']).zfill(2)+' · '+esc(l['shot'])+'</small> '+esc(l['ko'])+'<br><small lang="en">'+esc(l['en'])+'</small></p>' for l in x['lines'])
+ # The locked speech plan can predate a caption-only translation fix.
+ translations=(receipt or {}).get('englishCorrections',{})
+ for cue,caption in translations.items():
+  assert int(cue) in range(1,len(x['lines'])+1) and caption.strip()
+  assert caption in (O/f"{x['n']:03}"/'en.srt').read_text('utf8').splitlines()
+ narration=''.join('<p><small>'+str(l['id']).zfill(2)+' · '+esc(l['shot'])+'</small> '+esc(l['ko'])+'<br><small lang="en">'+esc(translations.get(str(l['id']),l['en']))+'</small></p>' for l in x['lines'])
  maps=''.join('<p>'+esc(k)+'　'+esc(t)+'</p>' for k,items in x['refmap'].items() for t in items)
  clips=''
  for key in dict.fromkeys([x['clip']]+x.get('otherClips',[])):
@@ -168,13 +173,20 @@ def main():
       ra,rb=pair['ref'];cuts=pair['cutFrames'];i,j=pair['cues'][0],pair['cues'][-1]
       a,b=(cuts[0][0],cuts[-1][-1]) if isinstance(cuts[0],list) else cuts
       assert 0<=a<b and i<=j
-      body+='<p>'+esc(f'참고 {ra:.2f}–{rb:.2f} → 본편 {a/60:.2f}–{b/60:.2f} · 대사 {i}–{j}')+'</p>'
+      label=pair.get('sourceLabel','')
+      if label:assert label in r['refs']
+      body+='<p>'+esc(('' if not label else label+' · ')+f'참고 {ra:.2f}–{rb:.2f} → 본편 {a/60:.2f}–{b/60:.2f} · 대사 {i}–{j}')+'</p>'
      body+='</details>'
     windows=evidence.get('sourceWindows') or evidence.get('gameWindows')
     if windows:
      body+='<details><summary>본편에 들어간 실제 게임 화면 · 첫 프레임과 마지막 프레임</summary>'
      for cut in windows:
-      g=x['gameShots'][cut['window']]
+      if cut['window'] in x['gameShots']:
+       g=x['gameShots'][cut['window']]
+      else:
+       # A single voice section can contain several separate game intervals.
+       (g,part),=[(g,t)for g in x['gameShots'].values() for t in g.get('cuts',[]) if t['window']==cut['window']]
+       assert cut['firstPts'] in part['pts'] and cut['lastPts'] in part['pts']
       assert g['start']<=cut['startMs']/1000<=cut['lastMs']/1000<g['end']
       body+='<p>'+esc(f"본편 {cut['first']/60:.3f}–{cut['last']/60:.3f}초 · 원본 {cut['startMs']/1000:.3f}–{cut['lastMs']/1000:.3f}초")+'</p>'
      body+='</details>'
@@ -230,7 +242,7 @@ def main():
   if issues:
    body+='<p><strong>원음 대조 필요</strong> · '+esc(', '.join(issues))+'<br>단어 시각이 겹친 구간이나 잘못 인식된 끝부분은 제외하고 원음을 확인합니다.</p>'
   if p:
-   body+=('' if reviewed else samples(p))+details(p,env)
+   body+=('' if reviewed else samples(p))+details(p,env,reviewed)
    why=' / '.join(s['shot']+' '+s['engine']+' · '+s['why'] for s in x['experiments'])
   sources=[]
   for z in r['refs']:
