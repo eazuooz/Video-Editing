@@ -56,7 +56,7 @@ def test_movie(k,segments):
       if tick in (origin-1,origin):
        # The amber lamps flank the track. Exclude tan scenery between the two gateposts.
        light=(red>198)&(green>150)&(blue<106)
-       lamps=[int(light[122:172,x:x+54].sum()) for x in (75,772)]
+       lamps=[int(light[50:100,x:x+54].sum()) for x in (75,772)]
        assert all(v>2050 if tick==origin else v<100 for v in lamps),(tick,lamps)
        area=sum(lamps)
        assert (area>3100 if tick==origin else area<350),(tick,area)

@@ -1,6 +1,6 @@
 """037 local v3 master. Captions follow real ASR word boundaries in longer explanations."""
 from narrate import *
-from grid037 import grid
+from grid037 import grid as filmed, panel, points, sample
 import math,functools,itertools,numpy as np,soundfile as sf
 from PIL import Image,ImageDraw,ImageFont
 rec=read(P/'trials/037-assembly-source.json');b=Q/'037';h=rec['plan']
@@ -16,6 +16,19 @@ assert sha(M)==read(prev/'levels-01.json')['music']
 key=hashlib.sha256((sha(Path(__file__))+sha(P/'grid037.py')+sha(P/'trials/037-assembly-source.json')).encode()).hexdigest()[:16]
 dest=W/('edition037-'+key);media=A/'037'/key;qa=b/('edition-'+key)
 mint='#79e3ce';white='#f5f5f5';navy='#101d32';gold='#edce83'
+def grid(c,t,engine):
+ # Keep the wheels clear of the score in the first chase-camera view.
+ if c['shot']!='D1':return filmed(c,t,engine)
+ shot,local,index=c['views'][t]
+ row=points(engine['folder'],engine['trace'])[index]
+ assert shot=='D1' and t==local and int(row['view'])==1 and c['id']<12
+ name=f'{index:05}.png'
+ source=sample(engine['folder'],name,engine['hashes'][name])
+ im=Image.new('RGB',(902,902),navy)
+ im.paste(source.crop((0,141,1080,859)).resize((902,600),Image.Resampling.LANCZOS))
+ im.paste(panel(c['id'],int(row['tick']),int(row['layers'])),(0,600))
+ return im
+
 def check_inputs():
  assert locked(37)[1]==h and verify(37,h)['samples']==rec['rawSamples']
  assert sha(blind/'audit.json')==rec['blindSha'] and sha(P/'trials/037-voice-gate.json')==rec['voiceGate']
