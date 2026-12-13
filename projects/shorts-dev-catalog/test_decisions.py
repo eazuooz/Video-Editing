@@ -14,6 +14,21 @@ class Page(HTMLParser):
    if k in a and a[k].startswith('file:'):
     self.links.append(Path(urllib.parse.unquote(urllib.parse.urlparse(a[k]).path).lstrip('/')))
 class Verify(unittest.TestCase):
+ def test_continuous_scope(self):
+  from dashboard import load_scan
+  from remaining import sequence
+  q=read(P/'queue.json');scan=load_scan();board=read(O/'status.json')
+  self.assertEqual(sequence(q,list(range(13,22))),list(range(22,205)))
+  self.assertEqual(sequence(q,board['newReady']),board['remaining'])
+  self.assertEqual(sequence(q,list(range(13,205))),[])
+  self.assertEqual([int(k) for k in scan],list(range(23,205)))
+  self.assertEqual([code for k,v in scan.items() for code in v['signals']],
+                   [code for n in range(23,205) for code in scope[n]['refs']])
+  self.assertEqual(sum(m['frames'] for v in scan.values()for m in v['signals'].values()),12544)
+  for n in board['remaining']:
+   self.assertFalse(board['rows'][f'{n:03}']['local'])
+  for n in q['reserved']:
+   self.assertEqual(board['rows'][f'{n:03}']['status'],'기존 예약 보존')
  def test_gate(self):
   env,plans=collect()
   for n,p in plans.items():

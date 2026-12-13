@@ -25,6 +25,8 @@ def confirmed(n,p):
  return v
 def samples(plan):
  n=plan['draft']['n'];doc=P/'trials'/f'{n:03}.json'
+ if not doc.is_file() and n==23 and plan['draft']['status']=='draft':
+  doc=P/'trials/023-lens-observation.json'
  if not doc.is_file():return ''
  r=read(doc)
  if r['plan']!=plan['sha256']:
@@ -53,6 +55,10 @@ def samples(plan):
   m=base/r['movie']
   assert m.resolve().is_relative_to(base.resolve()) and sha(m)==r['movieSha']
   links.append(link(m.as_uri(),'2초 비교 영상 · 무음'))
+ for image in r.get('extra',[]):
+  file=base/image['path']
+  assert file.resolve().is_relative_to(base.resolve()) and sha(file)==image['sha256']
+  links.append(link(file.as_uri(),image['title']))
  for name,title in r['samples'].items():
   f=folder/name
   assert f.resolve().is_relative_to(folder.resolve()) and sha(f)==capture['frames'][name]
@@ -63,7 +69,7 @@ def details(plan,env):
  for s,t in zip(x['experiments'],plan['checks']):
   e=s['engine']
   label='편집기·후보 에셋 확인' if t['inputsFound'] else '입력 확인 필요'
-  status='시험 근거 연결됨' if x['status']=='locked' else ('시험 표본 있음 · 확인 중' if (P/'trials'/('{:03}.json'.format(x['n']))).is_file() and samples(plan) else '시험 촬영 미확인')
+  status='시험 근거 연결됨' if x['status']=='locked' else ('시험 표본 있음 · 확인 중' if samples(plan) else '시험 촬영 미확인')
   out.append('<section><b>'+esc(s['shot']+'　'+s['question'])+'</b><p>'+esc(s['change'])+' → '+esc(s['result'])+'</p><p>'+esc(s['why'])+'</p><small>'+esc('대사 '+', '.join(map(str,s['cues']))+' · '+e+' '+env[e]['version']+' · '+s['project']+' · '+s['assets'])+'</small><p>'+esc(label+' · '+status+' · '+s['needs'])+'</p></section>')
  narration=''.join('<p><small>'+str(l['id']).zfill(2)+' · '+esc(l['shot'])+'</small> '+esc(l['ko'])+'<br><small lang="en">'+esc(l['en'])+'</small></p>' for l in x['lines'])
  maps=''.join('<p>'+esc(k)+'　'+esc(t)+'</p>' for k,items in x['refmap'].items() for t in items)
@@ -88,8 +94,35 @@ def details(plan,env):
      assert sha(base/path)==digest
      clips+=link((base/path).as_uri(),f'원본 표본 {j}')+'　'
  return ('<details><summary>엔진 선택 이유와 시험 항목</summary>'+''.join(out)+'</details><details><summary>한영 대본 · '+str(len(x['lines']))+'개 대사</summary><p>G는 실제 게임 장면, D는 자체 시연</p>'+narration+'</details><details><summary>참고작 대응과 게임 자료</summary>'+maps+clips+''.join('<p>'+esc(t)+'</p>' for t in x['notes'])+' '.join(link(url,'기술 자료') for url in x['docs'])+'</details>')
+def load_scan():
+ proof=read(P/'trials/023-204-source-scan.json')
+ f=W/proof['snapshot']
+ assert f.resolve().parent==W.resolve() and sha(f)==proof['sha256']
+ scan=read(f)
+ assert scan['phase']=='source-preparation-ended' and not scan['inspect']
+ assert proof['automaticOnly'] and proof['queue']==scan['queue']==sha(P/'queue.json')
+ assert scan['order']==list(range(23,205)) and len(scan['analyzed'])==proof['topics']==182
+ assert sum(len(v['signals']) for v in scan['analyzed'].values())==proof['references']==196
+ return scan['analyzed']
+def scan_html(n,scan,refs):
+ item=scan[str(n)]
+ assert list(item['signals'])==refs and item['survey']==sha(Q/f'{n:03}/reference-survey.json')
+ out='<details><summary>참고작에서 먼저 살펴볼 구간</summary>'
+ for code,m in item['signals'].items():
+  assert m['sha256']==sha(Q/'reference/changes-v1'/(code+'-signals.json'))
+  spans=' · '.join(f'{a:.2f}–{b:.2f}초' for a,b in m['highChangeWindows'][:3])
+  out+='<p>'+esc(f"{code}　{m['seconds']:.2f}초 · 화면 표본 {m['frames']}장")+'</p><p>'+esc(spans)+'</p>'
+ return out+'<small>화면 변화가 큰 표본 사이의 구간입니다. 실제 컷과 대사 흐름은 원본에서 확인합니다.</small></details>'
 def main():
- env,plans=collect()
+ env,plans=collect();scan=load_scan()
+ for n,p in plans.items():
+  # Display the game-framed draft only while it still descends from the active draft.
+  f=P/f'drafts/{n:03}-framing.json';e=P/f'trials/{n:03}-framing.json'
+  if p['draft']['status']!='draft' or not (f.is_file() and e.is_file()):continue
+  d=read(f)
+  if d.get('previousDraft')!=p['sha256'] or read(e).get('draftSha')!=sha(f):continue
+  assert d['status']=='draft'
+  plans[n]=dict(draft=d,sha256=sha(f),checks=check(n,d,env))
  old=read(prev/'delivery.json');q=read(P/'queue.json')
  assert q['previousDelivery']==sha(prev/'delivery.json') and len(old)==12 and q['new']==list(scope)
  trans=read(P/'reference-checkpoint.json')['items']
@@ -127,15 +160,20 @@ def main():
     body+='</details>'
     evidence=read(Q/k/'pass-1.json')
     reference=evidence.get('referenceMap',evidence.get('mapping'))
+    if not reference and isinstance(evidence.get('comparison'),list):
+     reference=evidence['comparison']
     if reference:
      body+='<details><summary>참고작과 본편 설명 순서 · 초 단위</summary>'
      for pair in reference:
-      ra,rb=pair['ref'];a,b=pair['cutFrames'];i,j=pair['cues']
+      ra,rb=pair['ref'];cuts=pair['cutFrames'];i,j=pair['cues'][0],pair['cues'][-1]
+      a,b=(cuts[0][0],cuts[-1][-1]) if isinstance(cuts[0],list) else cuts
+      assert 0<=a<b and i<=j
       body+='<p>'+esc(f'참고 {ra:.2f}–{rb:.2f} → 본편 {a/60:.2f}–{b/60:.2f} · 대사 {i}–{j}')+'</p>'
      body+='</details>'
-    if evidence.get('sourceWindows'):
+    windows=evidence.get('sourceWindows') or evidence.get('gameWindows')
+    if windows:
      body+='<details><summary>본편에 들어간 실제 게임 화면 · 첫 프레임과 마지막 프레임</summary>'
-     for cut in evidence['sourceWindows']:
+     for cut in windows:
       g=x['gameShots'][cut['window']]
       assert g['start']<=cut['startMs']/1000<=cut['lastMs']/1000<g['end']
       body+='<p>'+esc(f"본편 {cut['first']/60:.3f}–{cut['last']/60:.3f}초 · 원본 {cut['startMs']/1000:.3f}–{cut['lastMs']/1000:.3f}초")+'</p>'
@@ -145,6 +183,7 @@ def main():
   else:
    status='원본 전사 대기' if not count else '원본 전사 '+str(count)+'/'+str(len(r['refs']))
    if p:stage='planned';status='대본 초안 · 시연 설계' if x['status']=='draft' else '대본 확정'
+   if p and x['status']=='draft' and samples(p):status='시연 시험 촬영 · 대본 검토'
    if p and x['status']=='locked':
     from narrate import proofpath,verify
     voice=proofpath(n,p['sha256'])
@@ -175,6 +214,9 @@ def main():
      have=sum((A/k/(k+f"-{l['id']:03}-"+hashlib.sha256(l['ko'].encode()).hexdigest()[:18]+'.wav')).exists() for l in x['lines'])
      status=f"대본 확정 · 음성 파일 {have}/{len(x['lines'])}개 · 검증 전"
    meta=esc('참고작 자동 전사 '+str(count)+'/'+str(len(r['refs']))) if p else esc(r['demo'])
+   if str(n) in scan:
+    if not p:status='참고작 화면·음량·대사 시각 분석'
+    body+=scan_html(n,scan,r['refs'])
    if r['previous']:meta+=' · '+link(r['link'],'기존작과 차이 검토')
   issues=[key for key in r['refs'] if key in flags]
   if issues:
@@ -190,8 +232,10 @@ def main():
   cards.append(f'<article id="e{k}" data-stage="{stage}" data-engine="{esc(eng)}"><div class="top"><b>{k} · {esc(r["area"])}</b><span>{esc(status)}</span></div><h2>{esc(title)}</h2><div class="line">{esc(eng or ("초안 작성 후 엔진 비교" if n in scope else ""))}</div><p>{meta}</p>{body}<footer>{"　".join(sources)}</footer></article>')
  assert len(seen)==len(set(seen))==225 and len(cards)==208
  put(O/'references.csv','\ufeff'+table.getvalue())
- store(O/'status.json',dict(newReady=complete,previousLocal=12,scheduledPreserved=4,sourceRows=len(seen),transcripts=len(done),plans=len(plans),environment=env,rows=registry))
- htmlpage=(P/'index.html').read_text('utf8').replace('@@STATS@@',f'새 검수본 {len(complete)} / 192　 ·　시연 설계 {len(plans)}편　 ·　자동 전사 {len(done)} / 207개').replace('@@CARDS@@',''.join(cards))
+ remaining=[n for n in scope if n not in complete]
+ assert set(remaining)<=set(map(int,scan)) and len(remaining)+len(complete)==192
+ store(O/'status.json',dict(newReady=complete,remaining=remaining,previousLocal=12,scheduledPreserved=4,sourceRows=len(seen),transcripts=len(done),plans=len(plans),environment=env,rows=registry))
+ htmlpage=(P/'index.html').read_text('utf8').replace('@@STATS@@',f'연속 제작　 ·　새 검수본 {len(complete)} / 192　 ·　남은 {len(remaining)}편　 ·　참고작 전사 {len(done)} / 207개').replace('@@CARDS@@',''.join(cards))
  for page in ['work','review']:put(O/(page+'.html'),htmlpage.replace('@@MODE@@','video' if page=='review' else 'all'))
  print('Board',len(seen),'references',len(cards),'topics',len(plans),'drafted or locked',len(done),'ASR',len(complete),'new outputs')
 if __name__=='__main__':main()
