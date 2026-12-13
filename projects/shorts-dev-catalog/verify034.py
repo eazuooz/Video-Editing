@@ -1,8 +1,9 @@
 """Validate both masters, all frame and audio timestamps, every caption edge and the underlying shot."""
-from edit034 import *
+from master034 import *
 import av,struct
 def validate_encoded():
  check_inputs();doc=read(qa/'encoded.json')
+ assert doc['remux']==sha(P/'master034.py') and doc['codecTest']==sha(original)
  assert doc['plan']==h and doc['frames']==timeline['frames'] and doc['dest']==dest.as_posix()
  assert doc['source']==sha(P/'edit034.py') and doc['annotation']==sha(P/'grid034.py')
  assert all(sha(dest/f)==v for f,v in doc['files'].items())

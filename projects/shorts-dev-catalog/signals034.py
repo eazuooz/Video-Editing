@@ -40,7 +40,7 @@ def check_parts(i,items):
 
 def check_mix():
     import av
-    from edit034 import read,qa,media,sha,sf,dest,cues,Path,store
+    from master034 import read,qa,media,sha,sf,dest,cues,Path,store,timeline
     data=read(qa/'levels.json')
     assert data['aac']==sha(media/'master.m4a')
     assert data['bed']==sha(media/'music-gaps.wav') and data['voice']==sha(media/'voice.wav')

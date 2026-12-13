@@ -1,5 +1,5 @@
 """Blind recognition and level checks of the 034 AAC, including every join and pause."""
-from edit034 import *
+from master034 import *
 from speech_review import clean,model
 import wave
 

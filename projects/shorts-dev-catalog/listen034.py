@@ -1,5 +1,5 @@
 """Extract the decoded narration and music for review without changing the local movie."""
-from edit034 import *
+from master034 import *
 import wave
 
 if __name__=='__main__':

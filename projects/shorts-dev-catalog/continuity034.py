@@ -1,5 +1,5 @@
 """Compare narration, edit and decoded AAC on identical 400 ms windows, 100 ms apart."""
-from edit034 import *
+from master034 import *
 import statistics
 
 def measure_lines():

@@ -1,5 +1,5 @@
 """Compare every A28 interval with the completed local edit."""
-from edit034 import *
+from master034 import *
 import av
 notes=read(P/'trials/034-reference-listening.json')
 edges=[0,4.03,8.02,14,17.30,27.55,34.92,43.86,49.92,60.15,64.98,74.92,1913139/24000]
