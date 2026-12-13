@@ -58,7 +58,7 @@ def panel(i,tick,layers):
         text(451,271,'연결 구간',violet,37)
     else:
         beat=(tick%120)//30
-        if tick<0 and i!=16:beat=-1
+        if tick<0:beat=-1
         if crossed:beat=min(3,(tick-start)//30)
         for k in range(4):
             x=18+218*k
@@ -68,7 +68,7 @@ def panel(i,tick,layers):
                 if k!=beat:fill='#477a77' if fill==mint else '#96632d'
             bar((x,104,x+199,223),fill)
             text(x+99,161,str(k+1),navy if k==beat else white,55)
-        if tick<0:hint='한 마디' if i in (15,16) else '한 칸에 한 박'
+        if tick<0 or i==16:hint='한 마디' if i in (15,16) else '한 칸에 한 박'
         elif cut and crossed:hint='주행 두 박  +  다음 곡'
         elif crossed and phase=='주행':hint='도착 신호는 지금'
         elif not crossed:hint='주행 중'
@@ -89,5 +89,5 @@ def grid(c,t,engine):
     i=c['id'];tick=int(row['tick'])
     if int(row['passed']):
         caption(ImageDraw.Draw(im),451,46,'도착',gold,43)
-    im.paste(panel(i,tick,int(row['layers'])),(0,600))
+    im.paste(panel(i,min(t,119) if i==16 else tick,int(row['layers'])),(0,600))
     return im
