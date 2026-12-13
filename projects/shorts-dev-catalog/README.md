@@ -509,3 +509,9 @@ D:/Github/VideoEditing에서 아래 실행기를 사용한다. 각 실행 전 �
 - [다섯 실험](plans/032.json)에서 카메라 밖의 여덟 포기, 설정한 선 너머의 여덟 포기, 벽에 완전히 가린 열두 포기를 차례로 걸렀다. 잎의 삼각형을 11개와 3개로 바꾼 뒤 일곱 높이에서 두 곡선을 재니 확대할 때 최대 11.11픽셀의 차이가 축소할 때 1.37픽셀로 줄었다. 뿌리를 고정한 채 끝을 밀고, 같은 각도에서 판 한 장과 세 장을 비교했다.
 - [Unity 시험 촬영](trials/032.json) 첫 167장에서는 마지막 실험의 풀잎이 땅 뒤에 가렸다. 투영과 깊이 처리를 수정한 다음 167장을 다시 촬영했다. [개별 요청 20회와 인스턴싱 1회](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Rendering.CommandBuffer.DrawMeshInstanced.html)를 [바로 실행해](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Graphics.ExecuteCommandBuffer.html) 두 이미지가 같고 실제 20자리 모두 잎이 보이는지 대조했다. 성능은 별도로 측정하지 않았다.
 - [대본 확정](lock032.py) 때 측정 결과의 쌍을 저장 전부터 JSON 배열로 맞추고 기존 파일과 재검증했다. 실제 발화와 보강된 컷은 별도로 검수한다. 원본을 게시하거나 사용자 승인으로 기록하지 않는다.
+
+### 033 · 마인테스트에서 블록을 빼면 나타나는 면
+
+- [참고작 전 구간](trials/033-reference-listening.json)의 화면 64장과 소리 61.765초를 나눠 대조했다. [한영 대본 초안](drafts/033-preflight.json)은 41개 대사와 다섯 시연으로 구성했다. 각 시연에서 Unity와 Unreal을 비교하고 나무 상자 원본 경로를 확인했다.
+- [모서리를 비우는 계산](voxel033.py)을 실행했다. 두 칸씩 쌓은 정육면체는 모서리 세 면이 없어지면서 이웃 세 면이 드러나 겉면이 스물네 개로 유지된다. [측정값](trials/033-voxel.json)에는 두 묶음의 경계와 [듀얼 컨투어링 논문](https://www.cs.rice.edu/~jwarren/papers/dualcontour.pdf)의 원리를 응용한 원 단면의 접선 교점도 담았다.
+- [게임 후보](https://youtu.be/JeV5Vt0FBtQ)는 설명과 출처를 확인했다. 한 칸을 뺄 때 보이는 면과 실제 건축 동작을 확인한 뒤 사용할 구간을 정한다. [엔진 문서](https://docs.luanti.org/for-engine-devs/basic-data-structures/)의 맵 블록 단위와 시연에서 갱신하는 면을 구분한다. 실제 게임 구간과 목소리, 촬영, 영상 검수는 남아 있다.
