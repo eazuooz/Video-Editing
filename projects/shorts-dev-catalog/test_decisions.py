@@ -130,6 +130,25 @@ class Verify(unittest.TestCase):
    html=(O/(name+'.html')).read_text('utf8')
    self.assertIn('403.200–405.183',html)
    self.assertIn((O/'014/captioned.mp4').as_uri(),html)
+ def test_review_must_belong_to_this_cut(self):
+  from dashboard import check_review_evidence
+  receipt=read(P/'delivery/034.json')
+  viewer=P/'trials/034-viewer-check.json'
+  reports=[read(Q/'034'/f'pass-{i}.json') for i in (1,2,3)]
+  def validate(records,findings):
+   check_review_evidence(receipt,records,findings,sha(viewer))
+  validate(reports,read(viewer))
+  for index,field,value in [(0,'captionedSha','prior version'),(1,'status','pending'),(2,'checkId',reports[0]['checkId']),(1,'observations','from another edit')]:
+   with self.subTest(field=field):
+    records=deepcopy(reports)
+    records[index][field]=value
+    with self.assertRaises(AssertionError):validate(records,read(viewer))
+  for key in ('n','plan'):
+   findings=read(viewer);findings[key]=None
+   with self.assertRaises(AssertionError):validate(reports,findings)
+  findings=read(viewer);findings['checks']['criticalCaseCoverage']=' '
+  with self.assertRaises(AssertionError):validate(reports,findings)
+  with self.assertRaises(AssertionError):check_review_evidence(receipt,reports,read(viewer),'unrelated')
  def test_board(self):
   state=read(O/'status.json')
   with (O/'references.csv').open(encoding='utf-8-sig',newline='') as f:rows_csv=list(csv.reader(f))[1:]

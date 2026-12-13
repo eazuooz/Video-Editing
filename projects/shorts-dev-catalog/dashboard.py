@@ -9,6 +9,23 @@ def put(path,text):
  if path.exists() and path.read_bytes()==data:return
  path.parent.mkdir(exist_ok=True,parents=True)
  temp=path.with_suffix('.'+uuid.uuid4().hex+'.tmp');temp.write_bytes(data);os.replace(temp,path)
+def check_review_evidence(receipt, reports, viewer, viewer_sha):
+ # A valid file hash alone does not tie a review to the cut being delivered.
+ policy=read(R/'shared/publishing/video-production-control.json')['endToEndReviewPolicy']
+ assert receipt['viewerPolicy']==policy['id']
+ assert viewer['n']==receipt['n'] and viewer['plan']==receipt['planSha']
+ assert viewer_sha in reports[0]['sources']
+ stages=('viewer-question-and-answer','demonstration-counterexample','final-output-and-regression')
+ for name,report,row in zip(stages,reports,receipt['reviews'],strict=True):
+  assert report['checkId']==name and report['status']=='pass',name
+  assert report['captionedSha']==receipt['files']['captioned.mp4'],name
+  assert all(report[field]==row[field] for field in ('pass','captionedSha','sources','observations','actions','recheck')),name
+ # The first two records used an earlier layout. Their three completed reports still match above.
+ if receipt['n']>=25:
+  checks=viewer['checks']
+  for name in policy['checks']:
+   assert isinstance(checks.get(name),str) and checks[name].strip(),name
+
 def confirmed(n,p):
  k=f'{n:03}';receipt=P/'delivery'/f'{k}.json'
  if not receipt.is_file():return None
@@ -20,6 +37,10 @@ def confirmed(n,p):
  for row in v['reviews']:
   assert all(row[k] for k in ('sources','observations','actions','recheck'))
   assert sha(Q/k/('pass-'+str(row['pass'])+'.json'))==row['evidenceSha']
+ if n>=23:  # First episode using the end-to-end review policy.
+  viewer=P/'trials'/f'{k}-viewer-check.json'
+  reports=[read(Q/k/f'pass-{i}.json') for i in (1,2,3)]
+  check_review_evidence(v,reports,read(viewer),sha(viewer))
  assert {'captioned.mp4','clean.mp4','ko.srt','en.srt','cover.jpg','title.ko.txt','title.en.txt','description.ko.txt','description.en.txt'}<=v['files'].keys()
  assert all(Path(name).name==name and (base/name).stat().st_size and sha(base/name)==digest for name,digest in v['files'].items())
  return v
