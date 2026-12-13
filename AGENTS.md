@@ -5,6 +5,7 @@ Current policy: 2026-10-19, `preproduction-first-v1` with `local-final-review-be
 ## Start here; read only what the current stage needs
 
 - Read `shared/publishing/video-production-control.json` and `docs/VIDEO_WORKFLOW.md`, then the selected project's manifest and latest checkpoint. Check relevant input changes; do not replay historical logs or reread every project/script on every turn.
+- 롱폼·강의·쇼츠는 [제작 전 과정의 누락과 부작용 검수](docs/VIDEO_WORKFLOW.md#제작-전-과정의-누락과-부작용-검수)를 기존 검수에 포함한다. 시청자가 오해할 조건, 수정 전후의 효과, 전체 이야기와 편별 실제 납품을 확인한다. `video-end-to-end-review-v1`
 - Apply [teaching-visual-review-loop-v1](docs/VIDEO_WORKFLOW.md#설명-화면과-반복-검수) to long-form, lectures and Shorts. Assess the rendered explanation against the reference or storyboard, repair failing scenes and joins for up to three rounds, then report remaining gaps honestly.
 - Select reasoning effort at each video production stage without asking. Follow the task table in [VIDEO_WORKFLOW.md](docs/VIDEO_WORKFLOW.md#작업별-에포트-자동-선택) and the user's explicit override. Where effort is fixed, adapt analysis depth and keep all required quality checks.
 - `docs/VIDEO_WORKFLOW.md` is the single operational authority. The short specialist documents it links contain implementation details, not separate approval loops. Archived policy snapshots are historical evidence, not live instructions; do not load them routinely.
