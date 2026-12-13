@@ -1,0 +1,167 @@
+using System;
+using System.IO;
+using System.Globalization;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using static UnityEngine.Mathf;
+using V=UnityEngine.Vector3;
+
+// A teaching section through our own continuous density field. No game meshes or world data.
+public class CatalogSection024 {
+ const string root="D:/YamyamProduction/shorts-dev-catalog/v1/work/";
+ static readonly CultureInfo ci=CultureInfo.InvariantCulture;
+ static float[][] ground,face;
+ static Prop tree,rock;
+ static float[][] Grid(string path){
+  return Array.ConvertAll(File.ReadAllLines(path),row=>Array.ConvertAll(row.Split(','),x=>float.Parse(x,ci)));
+ }
+ static Color32 C(int c,float light=1){
+  return new Color32((byte)Min(255,(c>>16)*light),(byte)Min(255,((c>>8)&255)*light),(byte)Min(255,(c&255)*light),255);
+ }
+ static void Tri(V a,V b,V c,int color,float light=1){
+  GL.Color(C(color,light));GL.Vertex(a);GL.Vertex(b);GL.Vertex(c);
+ }
+ static void Quad(V a,V b,V c,V d,int color,float light=1){
+  Tri(a,b,c,color,light);Tri(c,d,a,color,light);
+ }
+ static float Shade(V a,V b,V c){
+  V normal=V.Cross(b-a,c-a).normalized;
+  if(normal.y<0)normal=-normal;
+  return .78f+.36f*V.Dot(normal,new V(-.58f,.75f,-.31f));
+ }
+ class Prop {
+  readonly List<V[]> groups=new List<V[]>();
+  readonly List<int[]> indices=new List<int[]>();
+  Bounds bound;
+  public int triangles;
+  public Prop(string file){
+   var obj=AssetDatabase.LoadAssetAtPath<GameObject>(file);
+   if(!obj)throw new Exception(file);
+   foreach(var f in obj.GetComponentsInChildren<MeshFilter>(true)){
+    var m=f.sharedMesh;
+    V[] v=m.vertices;
+    int[] tris=m.triangles;
+    for(int j=0;j<v.Length;j++){
+     v[j]=f.transform.TransformPoint(v[j]);
+     if(groups.Count==0&&j==0)bound=new Bounds(v[j],V.zero);
+     else bound.Encapsulate(v[j]);
+    }
+    groups.Add(v);indices.Add(tris);triangles+=tris.Length/3;
+   }
+   if(bound.size.y<.0001f||triangles<4)throw new Exception("Invalid mesh "+file);
+   V basePoint=new V(bound.center.x,bound.min.y,bound.center.z);
+   foreach(var v in groups)for(int j=0;j<v.Length;j++)v[j]=(v[j]-basePoint)/bound.size.y;
+  }
+  public void Draw(V position,float height,int color){
+   for(int i=0;i<groups.Count;i++){
+    var v=groups[i];var t=indices[i];
+    for(int j=0;j<t.Length;j+=3){
+     V a=v[t[j]],b=v[t[j+1]],c=v[t[j+2]];
+     int tone=this==tree && (a.y+b.y+c.y)<.96f?0x61372a:color;
+     Tri(position+a*height,position+b*height,position+c*height,tone,Shade(a,b,c));
+    }
+   }
+  }
+ }
+ public static V Top(int i,int j,float relief){
+  float[] r=ground[j*161+i];
+  return new V(r[0],4.3f+relief*(r[4]-4.3f),r[1]);
+ }
+ static void Terrain(float relief,bool expose){
+  for(int j=expose?32:0;j<64;j++)for(int i=0;i<160;i++){
+   V a=Top(i,j,relief),b=Top(i+1,j,relief),c=Top(i+1,j+1,relief),d=Top(i,j+1,relief);
+   int tint=a.y>7.2f?0xbacd6b:a.y>5.2f?0x8dc75b:0x5daa63;
+   Tri(a,b,c,tint,Shade(a,b,c));Tri(a,c,d,tint,Shade(a,c,d));
+  }
+  int[] ix={10,28,42,61,98,126,147};
+  int[] iz={42,52,39,49,44,54,42};
+  for(int i=0;i<ix.Length;i++)tree.Draw(Top(ix[i],iz[i],relief)-V.up*.06f,.88f+.27f*Sin(i*13),i%2==0?0x19815d:0x277756);
+  rock.Draw(Top(110,43,relief)-V.up*.17f,.40f,0xa2a8a6);
+  rock.Draw(Top(23,36,relief)-V.up*.09f,.31f,0x87808d);
+ }
+ static void Band(float x,float X,float bottom,float B,float top,float T,int color,float z=0){
+  Quad(new V(x,bottom,z),new V(X,B,z),new V(X,T,z),new V(x,top,z),color);
+ }
+ static void Section(float relief,bool cavity,bool wet,bool density){
+  for(int i=0;i<320;i++){
+   float[] a=face[i],b=face[i+1];float x=a[0],X=b[0],h=4.3f+relief*(a[1]-4.3f),H=4.3f+relief*(b[1]-4.3f);
+   Band(x,X,h-.23f,H-.23f,h,H,0x83bc51);
+   Band(x,X,h-.56f,H-.56f,h-.23f,H-.23f,0x7f482e);
+   int wall=density?0xd35649:0xa17257;
+   if(!cavity||a[2]<0||b[2]<0){
+    Band(x,X,0,0,h-.56f,H-.56f,wall);continue;
+   }
+   Band(x,X,0,0,a[3],b[3],wall);
+   Band(x,X,a[2],b[2],h-.56f,H-.56f,wall);
+   Band(x,X,a[3],b[3],a[2],b[2],density?0x3368c5:0x132846,.58f);
+   foreach(int j in new[]{2,3}){
+    float z=.58f;
+    Quad(new V(x,a[j],0),new V(X,b[j],0),new V(X,b[j],z),new V(x,a[j],z),j==2?0x583342:0x70403a);
+    float s=j==2?.055f:-.055f;
+    Band(x,X,a[j],b[j],a[j]+s,b[j]+s,0x63333b,-.002f);
+   }
+   if(wet&&a[4]>0&&b[4]>0){
+    Band(x,X,a[3],b[3],a[4],b[4],0x159bc5,-.004f);
+    if(a[4]<a[2]&&b[4]<b[2])Band(x,X,a[4]-.052f,b[4]-.052f,a[4],b[4],0x96ffff,-.006f);
+   }
+  }
+ }
+ static void Marker(float x,float y,float z,int color,float radius){
+  var c=new V(x,y,z);
+  for(int i=0;i<24;i++){
+   float f=PI*i/12,g=PI*(i+1)/12;
+   Tri(c,c+radius*new V(Cos(f),Sin(f),0),c+radius*new V(Cos(g),Sin(g),0),color);
+  }
+ }
+ static void Probe(int column,bool hollow){
+  var a=face[column];float x=a[0];
+  for(float y=.1f;y<a[1]+.8f;y+=.23f)Band(x-.02f,x+.02f,y,y,y+.13f,y+.13f,0xffeda4,-.13f);
+  for(int i=1;i<=(hollow?3:1);i++){
+   if(a[i]<0)throw new Exception("Unknown boundary");
+   Marker(x,a[i],-.14f,0x132846,.159f);
+   Marker(x,a[i],-.16f,0xffdb48,.101f);
+  }
+ }
+ static void Render(float[] row){
+  float pitch=row[0]*Deg2Rad;
+  bool expose=row[2]>0,hollow=row[3]>0;
+  V target=new V(0,row[7],0),direction=new V(0,-Sin(pitch),Cos(pitch));
+  GL.LoadProjectionMatrix(Matrix4x4.Ortho(-5.6f,5.6f,-5.6f,5.6f,.1f,45));
+  GL.modelview=Matrix4x4.Scale(new V(1,1,-1))*Matrix4x4.TRS(target-20*direction,Quaternion.LookRotation(direction),V.one).inverse;
+  GL.Begin(GL.TRIANGLES);
+  Terrain(row[1],expose);
+  if(expose)Section(row[1],hollow,row[4]>0,row[5]>0);
+  if(row[6]>=0)Probe((int)row[6],hollow);
+  GL.End();
+ }
+ public static void Run(){
+  string prefix=root+"section024-"+Environment.GetEnvironmentVariable("CATALOG024_JOB");
+  string[] cfg=File.ReadAllLines(prefix+".txt");
+  string folder=prefix+"/";
+  if(Directory.Exists(folder))throw new Exception("Output exists");
+  ground=Grid(root+cfg[0]+"/land.csv");face=Grid(root+cfg[0]+"/section.csv");
+  if(ground.Length!=10465||face.Length!=321)throw new Exception("Grid dimensions");
+  EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
+  tree=new Prop(cfg[1]);rock=new Prop(cfg[2]);
+  var mat=new Material(AssetDatabase.LoadAssetAtPath<Shader>("Assets/Editor/DevSpatial.shader"));
+  if(!mat.shader.isSupported||ShaderUtil.ShaderHasError(mat.shader))throw new Exception("Shader unavailable");
+  var old=RenderTexture.active;bool saved=GL.sRGBWrite;
+  var room=new RenderTexture(1080,1080,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+  room.Create();var image=new Texture2D(1080,1080,TextureFormat.RGB24,false,true);
+  Directory.CreateDirectory(folder);
+  int n=0;
+  foreach(var row in Grid(prefix+".csv")){
+   RenderTexture.active=room;GL.sRGBWrite=false;GL.Clear(true,true,C(0x9edaf4));
+   GL.PushMatrix();
+   if(!mat.SetPass(0))throw new Exception("Material unavailable");
+   Render(row);GL.PopMatrix();
+   image.ReadPixels(new Rect(0,0,1080,1080),0,0,false);
+   File.WriteAllBytes(folder+$"{n:D4}.png",image.EncodeToPNG());n++;
+  }
+  RenderTexture.active=old;GL.sRGBWrite=saved;room.Release();
+  foreach(var obj in new UnityEngine.Object[]{mat,image,room})UnityEngine.Object.DestroyImmediate(obj);
+  File.WriteAllText(folder+"done.txt",Application.unityVersion+" "+n+" "+tree.triangles+" "+rock.triangles);
+ }
+}
