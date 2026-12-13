@@ -203,7 +203,15 @@ def main():
          return read(file)
         engine=source_record('capture');panels=source_record('panels')
         assert engine['inputs']['timing']==panels['timing']==data['timing']['sha256']
-        assert source_record('timing')['frames']==data['frames']==len(engine['hashes'])+len(panels['frames'])
+        timing=source_record('timing')
+        displayed=len(engine['hashes'])
+        if 'nativeImages' in timing:
+         assert timing['nativeImages']==len(engine['hashes']) and timing['engineFrames']==engine['shown']
+         displayed=sum(len(c.get('views',[])) for c in timing['cues'])
+         assert displayed==timing['engineFrames']
+         used={i for c in timing['cues'] for view in c.get('views',[]) for i in view[2:]}
+         assert used==set(range(timing['nativeImages']))
+        assert timing['frames']==data['frames']==displayed+len(panels['frames'])
         assert data['reviewed']==list(range(1,len(voiceDoc['items'])+1))
         assert sha(P/'trials'/f'{k}-voice-gate.json')==data['voiceGate']
         assert all(Path(engine['folder'],s).is_file()for s in engine['hashes'])
