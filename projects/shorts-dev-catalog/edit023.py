@@ -88,12 +88,11 @@ def sound():
   store(out,dict(plan=h,items=details,voice=sha(raw),music=sha(M),effect=sha(fx),gainDb=gain,correction=corr,final=final,mix=sha(mix),frames=n,aac=sha(music)))
   print('Voice and music',n,final['input_i'],final['input_tp'])
 def written(line,lang):
- english={6:'From one gate to the next, both take just half a second.',10:'The wider view below also catches the posts right beside us.',12:'Back in the game, watch the wall beside us and the road in the distance.',26:'During each exposure, let’s capture the path of each stripe.'}
- return english.get(line['id'],line[lang]) if lang=='en' else line[lang]
+ return line[lang]
 def split():
  import re
  clean=lambda s:re.sub(r'[^가-힣a-zA-Z0-9]','',s)
- breaks={1:('화면','It stays'),2:('느낌이','Does'),4:('파란','count'),6:('둘 다','both take'),8:('시야각이에요','the field'),10:('바로','also catches'),11:('그래서','That can'),12:('옆의','watch'),15:('카메라만','and pull'),16:('앞으로','Did'),17:('카메라가','The camera'),19:('차가 제자리에','so the'),20:('다시','and then'),22:('길가가','and more'),24:('일 초에','Let’s'),26:('줄이 지나간','let’s'),28:('덜','so the'),29:('이렇게','See the'),30:('두 곳에서','from two'),32:('차가 화면을','and the car'),33:('차가 이동한','you can'),34:('길 가장자리로','then shift'),35:('가까운','the rush')}
+ breaks={1:('화면','It stays'),2:('느낌이','Does'),4:('파란','count'),8:('이걸','We call'),10:('바로','also catches'),11:('그래서','That can'),12:('옆의','watch'),15:('카메라만','and pull'),16:('앞으로','Did'),17:('카메라가','The camera'),19:('차가 제자리에','so the'),20:('다시','and then'),22:('길가가','and more'),24:('일 초에','Let’s'),28:('덜','so the'),29:('이렇게','See the'),30:('두 곳에서','from two'),32:('차가 화면을','and the car'),33:('그래서','That makes'),34:('길 가장자리로','then shift'),35:('길가가','the roadside')}
  out=[]
  for c,l in zip(cues,plan['lines'],strict=True):
   i=c['id'];assert l['id']==i;start=c['start'];end=start+c['count']
