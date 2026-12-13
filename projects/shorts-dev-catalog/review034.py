@@ -2,7 +2,11 @@
 from cue034 import *
 from grid034 import grid,Image,ImageDraw
 def inspect():
- path,t=make()
+ gate=read(P/'trials/034-voice-gate.json')
+ path=Q/'034'/gate['timingPath'];t=read(path)
+ assert sha(path)==gate['timing']
+ assert sha(P/'drafts/CatalogSound034-before-contact.cs.txt')==t['nativeSource']
+ assert sha(P/'cue034.py')==t['implementation'] and sha(W/t['score'])==t['scoreSha']
  base=Q/'034'
  candidates=[f for f in base.glob('capture-sound034-*.json') if read(f)['inputs']['timing']==sha(path)]
  report,=candidates

@@ -251,7 +251,7 @@ public class CatalogSound034 {
   float direct=s.tone==0?(i==22?A(t):1):A(t*12);
   float path=s.tone==0?(i==22?0:i==23?A(t):1):A(t*6);
   float energy=Exp(-(soft?10:3)*t);
-  Listener(open||i==22?1-t:energy);
+  Listener(t<0?0:i==22?(t>=.96f?1:0):open?1-t:energy);
   Beam(a,b,direct,mint);
   if(!open){
    int color=soft?0x947963:gold;
@@ -269,7 +269,7 @@ public class CatalogSound034 {
   Platform(0x344a62);
   bool blocked=tone==10;
   Footfall(s,0);
-  Listener(blocked? .25f:.84f);
+  Listener(s.t<0?0:blocked? .25f:.84f);
   if(blocked){
    for(int j=-1;j<=1;j++)models[3].At(P(0,0,1.65f*j),.43f,2.1f,1.6f,0xdd743c);
    Box(0,2.1f,0,.57f,.13f,4.98f,cream);

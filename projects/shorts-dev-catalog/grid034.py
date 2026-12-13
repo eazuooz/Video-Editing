@@ -3,6 +3,13 @@ from grid032 import caption,points,sample,Image,ImageDraw,white,gold,mint,navy
 from score034 import slots, names, example, examples
 import numpy as np
 
+from series import Q,read,sha,P
+fix=Q/'034/listener-fix.json'
+assert sha(fix)=='1db2d0da6c8e166f50ff10c16ca7d37caeb6330f8c0d992479f6d2e20171fba8'
+revised=read(fix)
+assert revised['config']['source']==sha(P/'CatalogSound034.cs.txt')
+assert revised['driver']==sha(P/'pickup034.py')
+
 pcm=examples()
 def bands(signal):
     hz=np.fft.rfftfreq(len(signal),1/48000)
@@ -33,7 +40,11 @@ def grid(c,t,engine):
     label,v,index=c['views'][t-len(c.get('sourcePts',[]))]
     assert label==('D3' if i==33 else c['shot']) and t==v
     name=f'{index:05}.png'
-    im=sample(engine['folder'],name,engine['hashes'][name])
+    if name in revised['patch']:
+        piece=revised['patch'][name]
+        im=sample(revised['folder'],piece['name'],piece['sha256'])
+    else:
+        im=sample(engine['folder'],name,engine['hashes'][name])
     panel=im.resize((902,902),Image.Resampling.LANCZOS)
     d=ImageDraw.Draw(panel)
     r=points(engine['folder'],engine['trace'])[index]
