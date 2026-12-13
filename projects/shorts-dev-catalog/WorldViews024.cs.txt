@@ -1,0 +1,128 @@
+ // D1 and D2 retain the same world centre, four shoreline passes and anchored boat.
+ static Prop boat,cactus;
+ static float[][] cells;
+ static float mid,small;
+ static V Land(int x,int z)=>new V((x-47.5f)*.16f,.23f,(z-47.5f)*.16f);
+ static void Tile(float x,float z,float w,float y,int tone){
+  V a=new V(x-w,y,z-w),b=new V(x+w,y,z-w),c=new V(x+w,y,z+w),d=new V(x-w,y,z+w);
+  V down=V.up*(y+.01f);
+  Quad(a,b,c,d,tone);
+  if(y>.02f){
+   Quad(a-down,b-down,b,a,tone,.61f);
+   Quad(b-down,c-down,c,b,tone,.68f);
+   Quad(d-down,a-down,a,d,tone,.82f);
+  }
+ }
+ static int Tint(int a,int b,float k){
+  k=Clamp01(k);
+  return (RoundToInt(Lerp(a>>16,b>>16,k))<<16)+(RoundToInt(Lerp(a>>8&255,b>>8&255,k))<<8)+RoundToInt(Lerp(a&255,b&255,k));
+ }
+ static void Circle(V p,float r,float w,int col){
+  for(int i=0;i<48;i++){
+   float a=i*PI/24,b=(i+1)*PI/24;
+   V u=new V(Cos(a),0,Sin(a)),v=new V(Cos(b),0,Sin(b));
+   Quad(p+u*r,p+v*r,p+v*(r+w),p+u*(r+w),col);
+  }
+ }
+ static void Shore(int phase,float change,float time){
+  // In stages 0..6 the colour and geometry of unchanged tiles are invariant.
+  Tile(0,0,18,-.02f,0x248abe);
+  for(int i=0;i<31;i++){
+   float x=5.1f*Sin(i*20.9f),z=6.1f*Cos(i*18.3f);
+   if(Abs(x)<4.5f&&Abs(z)<4.2f)continue;
+   x+=.17f*Sin(time*1.7f+i);
+   V p=new V(x,.016f,z),w=V.right*.39f,l=V.forward*.041f;
+   Quad(p,p+w,p+w+l,p+l,0x84daee);
+  }
+  foreach(var c in cells){
+   int layer=(int)c[0];if(layer!=Min(phase,6))continue;
+   float x=c[1],z=c[2],w=c[3],h=.23f;int color=0xffce58;
+   if(phase<2&&c[4]==0)continue;
+   if(phase<=3){
+    if(c[4]==0)continue;
+    w-=.017f;
+    if(phase==2 && c[5]<0)h=Lerp(.23f,-.03f,change);
+    if(phase==3 && c[5]>0)h=Lerp(-.03f,.23f,change);
+    if(h<=-.02f)continue;
+   }
+   if(phase>=7){
+    float warm=c[6],wet=c[7];
+    int dry=0xf7bd56,snow=0xe4f7ff,mild=0x8ed477;
+    int boundary=z<0?dry:snow;
+    int buffer=warm>.69f?dry:warm<.31f?snow:mild;
+    int warmBiome=Tint(dry,0x4baa68,SmoothStep(0,1,(wet-.28f)/.42f));
+    int zone=warm>.5f?Tint(mild,warmBiome,(warm-.5f)/.27f):Tint(mild,snow,(.5f-warm)/.24f);
+    color=phase==7?boundary:phase==8?Tint(boundary,buffer,change):phase==9?Tint(buffer,zone,change):zone;
+    if(phase>=11 && c[8]>0 && change>=c[8])color=c[8]<.4f?0xffea9a:0x28bde4;
+   }
+   Tile(x,z,w,h,color);
+  }
+  V anchor=new V(-4.25f,.01f,3.75f);
+  boat.Draw(anchor,.56f,0xff7146);
+  if(phase==2||phase==3){
+   float x=phase==2?-1.92f:3.2f;
+   V mark=new V(x,.27f,phase==2?.64f:-.64f);
+   Circle(mark,.77f,.108f,0x102446);Circle(mark+V.up*.006f,.78f,.064f,0xfff6ec);
+  }
+  if(phase>=10){
+   float k=phase==10?Max(.001f,change):1;
+   cactus.Draw(Land(38,36),1.62f*k,0x197a51);
+   cactus.Draw(Land(41,39),.60f*k,0x26995a);
+   tree.Draw(Land(58,36),1.49f*k,0x0d614c);
+   tree.Draw(Land(61,35),.84f*k,0x175542);
+   tree.Draw(Land(55,34),.92f*k,0x238061);
+   if(phase==10)foreach(int i in new[]{38,58}){
+    V v=Land(i,36)+V.up*.018f;
+    Circle(v,.72f,.106f,0x1d2537);Circle(v+V.up*.006f,.738f,.071f,0xfff6ec);
+   }
+  }
+ }
+ static void Relief(){
+  for(int j=32;j<64;j++)for(int i=0;i<160;i++){
+   V a=Top(i,j,1),b=Top(i+1,j,1),c=Top(i+1,j+1,1),d=Top(i,j+1,1);
+   Tri(a,b,c,0x8cd473,Shade(a,b,c));Tri(a,c,d,0x8cd473,Shade(a,c,d));
+   if(j!=32)continue;
+   float left=a.y,right=b.y;
+   Band(a.x,b.x,0,0,left-.14f,right-.14f,0x966445);
+   Band(a.x,b.x,left-.14f,right-.14f,left,right,0xc8ec71);
+   // The pale line is the original wide hill, enabling a stationary comparison.
+   float A=ground[j*161+i][2],B=ground[j*161+i+1][2];
+   if(mid>0 && i%3!=2)Band(a.x,b.x,A-.017f,B-.017f,A+.017f,B+.017f,0xffebae,-.08f);
+  }
+  rock.Draw(Top(37,41,1)-V.up*.14f,.45f,0x9ba2a0);
+ }
+ static void Spire(float x,float y,float height,float radius){
+  float[] scales={1,.72f,.45f,.28f,0};
+  for(int j=0;j<4;j++)for(int k=0;k<9;k++){
+   float a=k*PI*2/9,b=(k+1)*PI*2/9;
+   V u=new V(Cos(a),0,Sin(a))*radius,v=new V(Cos(b),0,Sin(b))*radius;
+   V l=new V(x,y+j*height*.25f,-.46f),h=l+V.up*height*.25f;
+   Quad(l+u*scales[j],l+v*scales[j],h+v*scales[j+1],h+u*scales[j+1],0xffc377,.8f-.29f*Cos(a));
+  }
+ }
+ static void World(float[] row){
+  // mode, pitch, centre Y, half extent, centre X, stage, progress, time, mid, small
+  int mode=(int)row[0];
+  if(mode==4||mode==5){
+   mid=small=1;
+   Render(new float[]{row[1],row[8],1,row[5],row[6],row[9],row[10],row[2]});return;
+  }
+  float pitch=row[1]*Deg2Rad,range=row[3];
+  V target=new V(row[4],row[2],row.Length>10?row[10]:0),direction=new V(0,-Sin(pitch),Cos(pitch));
+  GL.LoadProjectionMatrix(Matrix4x4.Ortho(-range,range,-range,range,.1f,45));
+  GL.modelview=Matrix4x4.Scale(new V(1,1,-1))*Matrix4x4.TRS(target-20*direction,Quaternion.LookRotation(direction),V.one).inverse;
+  GL.Begin(GL.TRIANGLES);
+  if(mode<=2)Shore((int)row[5],row[6],row[7]);
+  if(mode==3){
+   mid=row[8];small=row[9];Relief();
+  }
+  if(mode==6){
+   Section(1,true,false,false);
+   for(int i=0;i<3;i++){
+    int n=new[]{122,149,178}[i];
+    float y=face[n][3];
+    Spire(face[n][0],y-.09f,new[]{.65f,1.65f,1.01f}[i],.23f);
+   }
+  }
+  GL.End();
+ }
