@@ -38,7 +38,7 @@ def measure_lines():
    delta=round(item['activeDb']-prev,3)
    joins.append(dict(cue=i,sec=round(origin/sr,4),db=delta,flag=abs(delta)>=3))
   prev=item['activeDb']
- assert len(joins)==37
+ assert len(joins)==len(cues)-1==40
  result=dict(driver=sha(Path(__file__)),monitor=x,frameMs=400,hopMs=100,voice=rec['voice'],rawTimeBase=sr,
   mix=sha(qa/'mix-readback/audit.json'),readings=out,joins=joins,review=review,automatic=True,humanListening=False)
  f=qa/'continuity.json'

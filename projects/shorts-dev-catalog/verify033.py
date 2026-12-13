@@ -10,10 +10,10 @@ def validate_encoded():
 def test_movie(k,segments):
  from grid033 import points
  pose_rows=points(engine['folder'],engine['trace'])
- side={36:0,38:0,39:0}
+ side={35:0,36:0,38:0,39:0}
  file=dest/(k+'.mp4')
  anchors={n:s for s in segments for n in [s['start'],s['end']-1,(s['end']+s['start'])//2]}
- marked=0
+ marked=0;low=[]
  errs=[];mids=[];black=[];sampled=0;panes=[];changes=[];prev=None
  with av.open(str(file)) as f:
   assert len(f.streams.video)==len(f.streams.audio)==1
@@ -23,21 +23,40 @@ def test_movie(k,segments):
    assert abs(frame.time-n/60)<.00001 and frame.format.name=='yuv420p'
    pl=frame.planes[0];y=np.frombuffer(pl,np.uint8).reshape(-1,pl.line_size)[:1920,:1080]
    roi=y[396:1380:10,48:1032:10].astype(np.float32);panes.append(round(float(roi.std()),2))
+   # A close view of a single material can be flat. Check each flagged
+   # decoded frame against its precise annotated game crop, including edges.
+   if n%1500==0:print(k,n,len(low),flush=True)
+   if panes[-1]<=20:
+    assert n in gameIndex,(n,panes[-1])
+    c=cues[gameIndex[n]['id']-1]
+    expected=np.asarray(material(c,n)).astype(np.int16)
+    actual=frame.to_ndarray(format='rgb24')[396:1380,48:1032].astype(np.int16)
+    err=float(np.abs(expected-actual).mean())
+    a=expected[::5,::5].mean(2);a-=a.mean()
+    z=actual[::5,::5].mean(2);z-=z.mean()
+    detail=float((a*z).sum()/math.sqrt((a*a).sum()*(z*z).sum()))
+    assert err<10 and detail>.96 and actual.max()-actual.min()>120,(n,err,detail)
+    low.append([n,round(err,4),round(detail,6)])
    if prev is not None:changes.append(float(np.abs(roi-prev).mean()))
    prev=roi
    has=bool(np.count_nonzero(y[1480:1720:5,56:1024:5]>160)>85)
    if has!=(k=='captioned'):black.append(n)
    # Hold opposite viewpoints. The outside faces are counted even when no cyan face is visible.
-   for i in (36,38,39):
+   for i in (35,36,38,39):
     c=cues[i-1];t=n-c['start']
     if not 0<=t<c['count']:continue
     r=pose_rows[c['views'][t][2]]
+    if i==35 and t!=c['count']-1:continue
     if i==39 and float(r['t'])<.94:continue
     assert int(r['faces'])==24 and int(r['emphasized'])==3
     rgb=frame.to_ndarray(format='rgb24')[738:1135,341:740].astype(np.int16)
     red,green,blue=rgb.transpose(2,0,1)
     cyan=np.count_nonzero((green>red*1.75)&(blue>red*1.75)&(green>125)&(blue>125))
-    warm=np.count_nonzero((red>green*1.65)&(red>blue*1.4)&(red>110))
+    # Red #e85450 has near-equal green and blue. Orange #da8852 can
+    # exceed the red/green ratio at a compressed edge but has a 54-point gap.
+    red_hue=np.abs(green-blue)<20
+    warm=np.count_nonzero(red_hue&(red>green*1.65)&(red>blue*1.4)&(red>110))
+    if i==35:assert warm<1400 and cyan<1400,(n,warm,cyan)
     if i==36:assert warm>25000 and cyan<1400,(n,warm,cyan)
     if i==38:assert cyan>25000 and warm<1400,(n,warm,cyan)
     if i==39:assert cyan<1400,(n,cyan)
@@ -54,8 +73,8 @@ def test_movie(k,segments):
     if k=='captioned' and sub['id'] in range(1,42):
      Image.fromarray(decoded).resize((375,667),Image.Resampling.LANCZOS).save(qa/f'encoded-{n}.png')
   assert n+1==timeline['frames'] and len(anchors)==len(errs)
- assert marked==sum(side.values()) and side[36]==cues[35]["count"] and side[38]==cues[37]["count"] and side[39]>=10,side
- assert not black and min(panes)>20,(black[:8],min(panes))
+ assert side[35]==1 and marked==sum(side.values()) and side[36]==cues[35]["count"] and side[38]==cues[37]["count"] and side[39]>=10,side
+ assert not black and len(low)==sum(v<=20 for v in panes),(black[:8],min(panes))
  sheet=Image.new('RGB',(6*180,320*math.ceil(len(mids)/6)))
  for j,im in enumerate(mids):sheet.paste(im,(j%6*180,j//6*320))
  sheetfile=qa/(k+'-decoded.jpg');sheet.save(sheetfile,quality=96)
@@ -68,7 +87,7 @@ def test_movie(k,segments):
    y=packet.to_ndarray();m.update(y.tobytes());samples+=packet.samples
  assert 0<=samples-timeline['frames']*800<1024 and abs(duration-timeline['frames']/60)<.001
  res=dict(file=sha(file),sectionFramesChecked=marked,sideFrames=side,frames=n+1,fps=60,width=1080,height=1920,duration=duration,decodedSamples=samples,decodedAudio=m.hexdigest(),
-  sheet=sha(sheetfile),checks=errs,anchorMax=[max(r[j] for r in errs) for j in [1,2,3]],minimumSd=min(panes),meanChange=round(float(np.mean(changes)),3),captionMismatch=black)
+  sheet=sha(sheetfile),checks=errs,anchorMax=[max(r[j] for r in errs) for j in [1,2,3]],minimumSd=min(panes),lowContrastCompared=low,meanChange=round(float(np.mean(changes)),3),captionMismatch=black)
  store(qa/(k+'-audit.json'),res)
  print(k,n+1,res['anchorMax'],samples,duration,flush=True)
  assert all(a<limit for a,limit in zip(res['anchorMax'],[6,10,6]))
