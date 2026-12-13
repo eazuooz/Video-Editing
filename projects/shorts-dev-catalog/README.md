@@ -235,3 +235,9 @@ D:/Github/VideoEditing에서 아래 실행기를 사용한다. 각 실행 전 �
 
 - [대본과 엔진 비교](plans/024.json)는 [이전 버전의 해안선 생성](https://minecraft.wiki/w/Biome/Before_1.18)과 [Java 1.18의 지형·동굴 변경](https://feedback.minecraft.net/hc/en-us/articles/4415128577293-Minecraft-Java-Edition-1-18)을 구분했다. [개발자의 지형 설명](https://www.youtube.com/watch?v=CSa5O6knuwI)을 추가 자료로 연결했다. [자체 단면 실험](island024.py)에서는 지점 4,365개의 표면을 고정하고 산 내부만 바꿨다. 같은 높이 아래에 동굴이 있을 때 천장과 바닥을 서로 다른 값으로 확인할 수 있다. 해안이 조각나던 첫 계산도 고쳐서 육지와 바다의 연결을 각각 검사했다.
 - [Replay Library의 Zyphon 리플레이](https://www.youtube.com/watch?v=n-K89JlUang)를 [64표본](trials/024-game.json)으로 살피고 [네 구간](trials/024-framing.json)의 실제 프레임 시각 2,463개를 검사했다. 카메라가 회전하며 어두워지는 부분을 피하고 [대사](drafts/024-framing.json)는 물가 언덕과 숲, 돌출된 능선을 가리키도록 수정했다. 셰이더를 쓴 리플레이에서 보이지 않는 내부는 Unity에서 같은 위치에 세로선을 긋고 단면을 여는 방식으로 먼저 시험한다. 실제 촬영과 음성 확정은 남았다.
+
+### 022 팩토리오 검수본
+
+- [게임의 상자와 자체 실험의 수레](plans/022.json)를 번갈아 보여 준다. 원본의 아홉 구간을 [새 영상 장면과 대조](contrast022.py)했다. 돌 두 개가 쌓이기 전에 두 개를 말했다. 여섯 번째 돌의 전달도 정지 시점보다 늦었다. [13·14·29번만 Unity로 다시 촬영](align022.py)해 589장을 교체했다. [인코딩 결과](keyframes022.py)의 2,820번에 돌 두 개, 6,142번에 여섯 개와 세 칸이 보인다. 게임의 출력 상자 첫 칸은 7,125번·7,330번·7,455번에 실제로 1·2·3으로 바뀐다.
+- [편집](edit022.py)에서 발화 34개를 실제 단어 시작 21곳에서 나눠 양쪽 자막을 55구간으로 맞췄다. [두 판본의 자동 검사](verify022.py)에서 각각 7,473장, 124.55초와 디코딩한 소리의 일치를 확인했다. 믹스를 13구간으로 나누어 끝까지 들었다. 실제 게임 발췌는 1,661장, Unity 시연은 5,812장이다.
+- [세 차례 대조](package022.py) 후 [검수 기록과 파일 해시](delivery/022.json)를 [같은 PC 검수표](file:///D:/YamyamProduction/shorts-dev-catalog/v1/output/review.html#e022)에 연결했다. 연속 실시간 재생과 사용자 승인, 공개는 하지 않았다.
