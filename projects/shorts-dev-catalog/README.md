@@ -771,3 +771,17 @@ Chrome의 무음 자동 재생에서 개별 화면은 끝까지 프레임 누락
 셀레스트의 [점프 시작](https://github.com/NoelFB/Celeste/blob/master/Source/Player/Player.cs#L1542-L1555), [공중 가로 이동](https://github.com/NoelFB/Celeste/blob/master/Source/Player/Player.cs#L2675-L2684), [누르는 시간 처리](https://github.com/NoelFB/Celeste/blob/master/Source/Player/Player.cs#L2742-L2749)를 확인했다. 게임은 처음 잠시 버튼을 누를 때 위로 가는 속도를 유지한다. 시연에서는 일찍 놓았을 때 상승 속도를 줄여 같은 차이를 보여 준다.
 
 Unity에서 다섯 실험의 자세 163개를 촬영했다. 두 줄의 발밑 표시 326곳을 검사했다. 높이가 같은데 도달 거리가 다른 경우와, 같은 출발에서 아래쪽만 공중 감속으로 초록 칸에 도착하는 경우를 보여 준다. 한국어와 영어 35문장씩을 확정하고 승인 음성 녹음을 시작했다. 아직 검수표의 재생 목록에는 넣지 않았다.
+
+#### 040 · 주자가 멈추는 곳과 점프 거리를 장면별로 확인
+
+[음성 검수 기록](trials/040-voice-gate.json) · [실제 컷과 Unity 촬영 기록](trials/040-assembly-source.json)
+
+처음 35문장을 듣고 여덟 문장을 다시 녹음했다. 다시 들었을 때 21번 질문의 첫 낱말이 빠져서 문장을 고쳐 한 번 더 녹음했다. 확정한 35문장의 음성은 24 kHz에서 2,044,800표본이다. 실제 영상 네 구간은 원래 속도로 441프레임을 썼다. Unity의 두 주자는 627개 화면을 촬영하고 시험한 자세 163개가 같은지 대조했다. 시연은 빠르게 지나가는 순간을 정지하거나 느리게 보여 준다.
+
+첫 합성 표본에서 오른쪽 아래 고양이가 다가오는 발판과 겹쳤다. 왼쪽 아래로 옮겨 발판 옆면이 보이는지 다시 확인했다. 녹음과 촬영은 그대로 두었다.
+
+#### 041 · 모서리를 비켜 갈 수 있는 조건
+
+[참고작 15구간](trials/041-reference-listening.json) · [여섯 가지 검사](trials/041-corner-study.json) · [모형](corner041.py)
+
+[개발진의 설명](https://www.mattmakesgames.com/articles/celeste_and_forgiveness/index.html) 중 4, 5, 7, 8번과 대조했다. 작은 턱에 닿을 때와 머리가 천장의 모서리에 닿을 때를 분리했다. 옆이나 위로 피해 갈 공간이 없으면 보정해도 멈춘다. 한 칸과 세 단계는 자체 실험에서 정한 값이다. 게임 구간, 대본, 시연 엔진 확정은 후속 작업이다.
