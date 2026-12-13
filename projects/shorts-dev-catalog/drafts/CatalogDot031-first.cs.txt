@@ -1,0 +1,413 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using static UnityEngine.Mathf;
+using V=UnityEngine.Vector3;
+using O=UnityEngine.Object;
+
+// Geometry lab. A single pair of vectors carries through four different views.
+public class CatalogDot031 {
+ const int ink=0x172740,navy=0x314870,blue=0x3677dc,red=0xe85450,heelRed=0xc43753,
+           cream=0xffedca,gold=0xffbc41,white=0xfffafa,mint=0x49e0c0,teal=0x21798a;
+ static readonly V X=V.right,Y=V.up,Z=V.forward;
+ static V P(float x,float y,float z=0)=>new V(x,y,z);
+ static Color32 Tint(int rgb,float k=1)=>new Color32((byte)Clamp((rgb>>16)*k,0,255),
+   (byte)Clamp(((rgb>>8)&255)*k,0,255),(byte)Clamp((rgb&255)*k,0,255),255);
+ static void Tri(V a,V b,V c,int color,float value=1){
+  GL.Color(Tint(color,value));GL.Vertex(a);GL.Vertex(b);GL.Vertex(c);
+ }
+ static void Quad(V a,V b,V c,V d,int color,float value=1){
+  Tri(a,b,c,color,value);Tri(a,c,d,color,value);
+ }
+ static void Box(float x,float y,float z,float w,float h,float d,int c){
+  V p=P(x-w/2,y,z-d/2),a=X*w,b=Y*h,t=Z*d;
+  Quad(p,p+a,p+a+b,p+b,c);Quad(p+t,p+a+t,p+a+b+t,p+b+t,c,.72f);
+  Quad(p+b,p+a+b,p+a+b+t,p+b+t,c,1.16f);Quad(p,p+t,p+t+b,p+b,c,.86f);
+  Quad(p+a,p+a+t,p+a+b+t,p+a+b,c,.78f);Quad(p,p+a,p+a+t,p+t,c,.63f);
+ }
+ static void Tube(V a,V b,float r,float q,int c,int count=14){
+  V axis=(b-a).normalized;
+  if(axis.sqrMagnitude<.1f)return;
+  V u=V.Cross(Abs(axis.z)>.93f?Y:Z,axis).normalized,v=V.Cross(axis,u);
+  V prev=u;
+  for(int i=1;i<=count;i++){
+   float k=2*PI*i/count;V p=Cos(k)*u+Sin(k)*v;
+   float lit=.88f-.2f*p.x+.12f*p.y-.06f*p.z;
+   Quad(a+r*prev,a+r*p,b+q*p,b+q*prev,c,lit);
+   Tri(a,a+r*prev,a+r*p,c,.82f);Tri(b,b+q*prev,b+q*p,c,1.04f);prev=p;
+  }
+ }
+ static void Ball(V c,float r,int color){
+  for(int i=-3;i<3;i++){
+   float a=i*PI/6,b=(i+1)*PI/6;
+   Tube(c+Y*Sin(a)*r,c+Y*Sin(b)*r,Cos(a)*r,Cos(b)*r,color,12);
+  }
+ }
+ static void Shadow(float x,float z,float w,float d,int color,float y){
+  V ctr=P(x,y,z),a=X*w;
+  for(int j=1;j<=32;j++){
+   float k=j*PI/16;V b=X*Cos(k)*w+Z*Sin(k)*d;
+   Tri(ctr,ctr+a,ctr+b,color);a=b;
+  }
+ }
+
+ [Serializable] public class Shot {
+  public int id,view;
+  public float t,x,z,angle,radius,wall,weight,face,step;
+ }
+ static string Num(float x)=>x.ToString("F5",System.Globalization.CultureInfo.InvariantCulture);
+ static Walker actor;
+ static readonly Quaternion flat=Quaternion.identity;
+ const int shadow=0x293552;
+ static Material mat;
+ static RenderTexture main;
+ static RenderTexture Target(int size){
+  var r=new RenderTexture(size,size,24,RenderTextureFormat.ARGBHalf,RenderTextureReadWrite.Linear);
+  r.filterMode=FilterMode.Point;r.wrapMode=TextureWrapMode.Clamp;r.Create();return r;
+ }
+ static void Begin(RenderTexture dest,int bg=0x13253d){
+  RenderTexture.active=dest;GL.sRGBWrite=false;
+  Color c=Tint(bg);c.a=0;
+  GL.Clear(true,true,c);
+ }
+ static void Overhead(float pitch,float yaw,float width,V focus){
+  Quaternion q=Quaternion.Euler(pitch,yaw,0);
+  float h=width/2;
+  GL.LoadProjectionMatrix(Matrix4x4.Ortho(-h,h,-h,h,1,160));
+  GL.modelview=Matrix4x4.Scale(P(1,1,-1))*Matrix4x4.TRS(focus-60*(q*Z),q,V.one).inverse;
+ }
+ sealed class Walker{
+  GameObject host;
+  SkinnedMeshRenderer skin;
+  Mesh bake=new Mesh();
+  int[] indices;
+  AnimationClip[] anim;
+  Dictionary<int,V[]> poses=new Dictionary<int,V[]>();
+  public string info;
+  public float lowest;
+  public Walker(string[] files){
+   host=O.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(files[0]));
+   host.transform.SetPositionAndRotation(V.zero,flat);
+   skin=host.GetComponentsInChildren<SkinnedMeshRenderer>(true).Single();
+   skin.updateWhenOffscreen=true;
+   anim=files.Skip(1).Select(f=>AssetDatabase.LoadAllAssetsAtPath(f).OfType<AnimationClip>()
+     .First(c=>!c.name.StartsWith("__preview__"))).ToArray();
+   V[] a=Pose(0,0),b=Pose(0,14);
+   float delta=0;
+   for(int i=0;i<a.Length;i++)delta=Max(delta,V.Distance(a[i],b[i]));
+   if(delta<.02f)throw new Exception("Runner has no gait");
+   info=host.name+" "+a.Length+" "+Num(delta)+" "+string.Join(" ",anim.Select(k=>k.name));
+  }
+  V[] Pose(int action,int step){
+   int key=action*60+step;
+   if(poses.TryGetValue(key,out var cached))return cached;
+   var clip=anim[action];
+   clip.SampleAnimation(host,clip.length*step/60f);
+   skin.BakeMesh(bake);
+   var a=bake.vertices;
+   for(int i=0;i<a.Length;i++)a[i]=skin.transform.TransformPoint(a[i]);
+   var bounds=new Bounds(a[0],V.zero);
+   foreach(var v in a)bounds.Encapsulate(v);
+   var bottom=P(bounds.center.x,bounds.min.y,bounds.center.z);
+   for(int i=0;i<a.Length;i++)a[i]=(a[i]-bottom)/bounds.size.y;
+   indices=bake.triangles;
+   poses.Add(key,a);return a;
+  }
+  public void Show(V foot,V direction,float size,float phase,int mode){
+   V[] pose=Pose(mode,RoundToInt(phase*60)%60);
+   lowest=foot.y+pose.Min(v=>v.y)*size;
+   Quaternion rot=Quaternion.LookRotation(direction,Y)*Quaternion.Euler(0,-90,0);
+   V Point(int i)=>foot+rot*(pose[indices[i]]*size);
+   Shadow(foot.x,foot.z,size*.36f,size*.22f,shadow,foot.y+.023f);
+   for(int i=0;i<indices.Length;i+=3){
+    V a=Point(i),b=Point(i+1),c=Point(i+2);
+    float h=(a.y-foot.y)/size;
+    int color=h>.92f?ink:h>.77f?0xffdab0:h>.43f?0x11aaa9:h>.08f?0x213451:white;
+    V normal=V.Cross(b-a,c-a).normalized;
+    Tri(a,b,c,color,.82f+.25f*normal.y-.15f*normal.z);
+   }
+  }
+ }
+ static readonly V Origin=V.zero;
+ const int sky=0x478eff,yellow=0xffcc36,aqua=0x56eac3;
+ static V Dir(float a)=>X*Cos(a*Deg2Rad)+Z*Sin(a*Deg2Rad);
+ static void Arc(V p,float r,float start,float end,float w,int color){
+  int n=Max(2,CeilToInt(Abs(end-start)/4f));
+  V u=Dir(start);
+  for(int j=1;j<=n;j++){
+   V v=Dir(Lerp(start,end,j/(float)n));
+   Quad(p+(r-w)*u,p+(r+w)*u,p+(r+w)*v,p+(r-w)*v,color);
+   u=v;
+  }
+ }
+ static void Arrow(V a,V b,float w,int color){
+  V d=b-a;
+  if(d.magnitude<.002f)return;
+  float h=Min(w*4,d.magnitude*.4f);
+  V elbow=b-d.normalized*h;
+  Tube(a,elbow,w*.66f,w*.66f,color);
+  Tube(elbow,b,w*1.65f,0,color);
+ }
+ static void Dash(V a,V b,float w,int color){
+  int n=Max(1,CeilToInt(V.Distance(a,b)/(7*w)));
+  for(int j=0;j<n;j++)Tube(V.Lerp(a,b,(float)j/n),V.Lerp(a,b,(j+.52f)/n),w,w,color,8);
+ }
+ static void Grid(float gap,int count){
+  float size=gap*count*2;
+  Box(0,-.21f,0,size,.20f,size,0x1a2b49);
+  for(int k=-count;k<=count;k++){
+   Box(k*gap,-.01f,0,.008f*gap,.01f,size,0x344664);
+   Box(0,-.01f,k*gap,size,.01f,gap*.008f,0x344664);
+  }
+ }
+ // The yellow vector and its perpendicular share the same head.
+ static void Pair(V start,V tip,bool projection,float w){
+  Arrow(start,start+X,w*1.56f,sky);
+  if(projection){
+   V foot=start+X*tip.x;
+   Dash(start+tip,foot,w*.25f,cream);
+   if(Abs(tip.z)>w*3 && Abs(tip.x)>w*3){
+    V a=foot+Z*w*2.35f,b=a-X*Sign(tip.x)*w*2.35f;
+    Tube(a,b,w*.12f,w*.12f,cream);
+    Tube(b,b-Z*w*2.35f,w*.12f,w*.12f,cream);
+   }
+   Ball(foot,w*.91f,white);
+   V lower=start-Z*w*3.2f;
+   Tube(start,lower,w*.17f,w*.17f,mint);
+   Tube(foot,foot-Z*w*3.2f,w*.17f,w*.17f,mint);
+   Arrow(lower,lower+X*tip.x,w*.83f,tip.x<-.0001f?0xff7190:aqua);
+  }
+  Arrow(start+Y*w,start+tip+Y*w,w,yellow);
+  Ball(start,w*1.05f,cream);
+ }
+ static void Lesson(Shot s){
+  Grid(.25f,9);
+  V o=Y*.08f;
+  Arc(o,.999f,0,180,.005f,0x738ab2);
+  Tube(o-X*1.16f,o+X*1.16f,.009f,.009f,0x7286b3);
+  for(int j=-2;j<=2;j++)Tube(o+X*(j*.5f)-Z*.048f,o+X*(j*.5f)+Z*.048f,.01f,.01f,cream);
+  Arc(o,.31f,0,s.angle,.011f,0xee9056);
+  Pair(o,P(s.x,0,s.z),s.id>=6,.041f);
+ }
+ static void LampPost(float x,float z,float height){
+  Shadow(x,z,.42f,.25f,shadow,.008f);
+  Tube(P(x,0,z),P(x,height,z),.116f,.08f,navy);
+  Box(x,height-.05f,z,.26f,.25f,.26f,0xffd883);
+  Box(x,height+.2f,z,.38f,.07f,.38f,ink);
+ }
+ static void Spruce(float x,float z,float h,int color){
+  V b=P(x,0,z);
+  Shadow(x,z,h*.3f,h*.17f,0x246455,.007f);
+  Tube(b,b+Y*h*.57f,h*.083f,h*.055f,0x995b42);
+  for(int i=0;i<3;i++){
+   V p=b+Y*(h*(.2f+.18f*i));
+   Tube(p,p+Y*h*.46f,h*(.28f-.04f*i),0,i==1?0x31987c:color,9);
+  }
+ }
+ static void Robot(){
+  Shadow(0,0,.47f,.44f,shadow,.024f);
+  Tube(Origin,Y*.12f,.42f,.42f,ink);
+  Tube(Y*.12f,Y*.74f,.34f,.19f,sky);
+  Tube(Y*.32f,Y*.39f,.33f,.325f,white);
+  Tube(Y*.75f,Y*1.16f,.36f,.39f,cream);
+  Tube(Y*1.16f,Y*1.31f,.39f,.22f,sky);
+  Tube(Y*1.31f,Y*1.33f,.22f,0,white);
+  V o=Y+.27f*X;
+  Tube(o,o+.17f*X,.224f,.21f,ink);
+  Tube(o+.17f*X,o+.2f*X,.14f,.14f,mint);
+  Tube(P(0,.96f,-.33f),P(0,.96f,-.45f),.132f,.11f,blue);
+  Tube(P(-.17f,1.28f),P(-.17f,1.62f),.026f,.02f,white);
+  Ball(P(-.17f,1.62f),.074f,yellow);
+ }
+ static void Street(Shot s,V tip,string signal){
+  Grid(1,11);
+  for(int j=0;j<9;j++){
+   float x=-2+j*1.31f;
+   Box(x,-.026f,6,1.28f,.14f,.82f,navy);
+   if(j%3==0)LampPost(x,6,1.24f);
+   else Spruce(x,6,.84f+(j%2)*.6f,0x238567);
+  }
+  if(s.id>=15){
+   V c=Y*.014f;
+   for(int i=-60;i<60;i++){
+    V u=Dir(i),v=Dir(i+1);
+    Tri(c,c+u*6,c+v*6,0x20725d);
+   }
+   for(int j=1;j<6;j++)Arc(c+Y*.006f,j,-60,60,.013f,0x2e9073);
+   Arc(c+Y*.008f,6,-60,60,.034f,mint);
+   foreach(int sign in new[]{-1,1})Tube(c,c+Dir(60*sign)*6,.039f,.039f,aqua);
+  }
+  V pt=P(s.x,0,s.z),head=pt+Y,dir=pt.normalized;
+  int ring=signal=="visible"?aqua:0xff6a64;
+  Arc(pt+Y*.048f,.495f,0,360,.043f,s.id<15?cream:ring);
+  Robot();
+  actor.Show(pt,Dir(s.face),1.46f,s.step,0);
+  if(s.wall>.001f){
+   float h=2*s.wall;
+   for(int j=0;j<5;j++){
+    Box(1.91511f,j*.2f*h,1.6f,.23f,h*.19f,2f,0xd06449);
+    Box(1.91511f,j*.2f*h,1.6f+(j%2==0?.25f:-.28f),.24f,h*.19f,.022f,ink);
+   }
+   Box(1.91511f,h-.04f,1.6f,.29f,.04f,2.06f,cream);
+  }
+  V o=Y*1.06f;
+  if(s.id==10)Arrow(o,o+X,.093f,sky);
+  else{
+   if(pt.magnitude>tip.magnitude+.04f){
+    V end=signal=="wall"?P(1.91511f,1,1.607f):head;
+    Dash(Y+tip,end,.033f,signal=="wall"?0xff8a59:cream);
+    if(signal=="wall")Ball(end,.106f,0xff6254);
+   }
+   Pair(o,tip,s.id>=12,.064f);
+  }
+ }
+ static void Garden(Shot s){
+  Box(-2,-.22f,0,4,.21f,10,0x563e43);
+  for(int j=-10;j<11;j++)
+   Box(-2,-.02f,j*.44f,4,.02f,.43f,j%2==0?0xb37753:0xa5664e);
+  Box(2,-.2f,0,4,.2f,10,0x498768);
+  for(int i=0;i<5;i++)
+   Box(.29f+i*.59f,-.07f,0,.55f,.07f,1.45f,i%2==0?0xe2c499:0xc8b28a);
+  for(int i=0;i<4;i++){
+   Spruce(.55f+.75f*i,1.56f+.25f*(i%2),i%2==1?2.27f:1.62f,0x247a68);
+   Spruce(.81f+.69f*i,-1.94f,.75f+.11f*i,0x208566);
+  }
+  Box(-1.7f,0,2.75f,3.4f,2.9f,.1f,0x824a45);
+  for(int i=0;i<3;i++){
+   Box(-2.5f+.84f*i,.35f,2.65f,.77f,1.82f,.06f,0xffca82);
+   for(int j=0;j<7;j++)Box(-2.5f+.84f*i,.41f+.275f*j,2.58f,.77f,.042f,.025f,0x663831);
+   Box(-2.5f+.84f*i,.35f,2.57f,.033f,1.82f,.03f,0x713d32);
+  }
+  // A cutaway at the camera-side post keeps both feet visible at x=0.
+  Box(0,0,2,.22f,2.6f,1.93f,0x633742);
+  Box(0,0,1.06f,.26f,2.68f,.12f,0xad4031);
+  Box(0,2.52f,0,.28f,.13f,2.36f,0xad4031);
+  Box(0,2.644f,0,.39f,.07f,2.51f,0x342446);
+  Box(0,0,-1.06f,.26f,.18f,.12f,0xad4031);
+  Box(0,.002f,0,.058f,.01f,2,white);
+  Arrow(P(-.63f,.052f,-.86f),P(.63f,.052f,-.86f),.067f,sky);
+  actor.Show(P(s.x,0,0),Dir(s.face),1.56f,s.step,0);
+  V mark=P(s.x,.047f,-.44f);
+  Tube(mark+Z*.15f,mark-Z*.05f,.008f,.085f,yellow);
+  if(s.id>=26){
+   float v=s.id==27||s.id==28&&s.t>.5f?-1:1;
+   if(s.id!=28||Abs(s.t-.5f)>.045f)
+    Arrow(P(s.x,1.82f),P(s.x+.69f*v,1.82f),.055f,yellow);
+  }
+ }
+ static V Wood(float a,float b)=>P(Cos(a)*Cos(b),Sin(a),Cos(a)*Sin(b));
+ static void Grain(V p,V light){
+  float grain=Sin(44*p.y+8*p.x+5*Sin(4*p.z+3*p.y)+2*Sin(8*p.x+4*p.y));
+  float direct=Max(0,V.Dot(p,light));
+  // Fixed fill and wood colour. Only the diffuse direct term uses the clamped dot.
+  GL.Color(Tint(0xf3a65c,(.22f+.76f*direct)*(.93f+.07f*grain)));
+  GL.Vertex(p);
+ }
+ static void Globe(Shot s,float dot){
+  V light=Dir(s.angle),p=X;
+  if(s.id<=30)light=X;
+  int n=72;
+  for(int i=-n/2;i<n/2;i++){
+   float u=i*PI/n,v=(i+1)*PI/n;
+   V a=Wood(u,0),b=Wood(v,0);
+   for(int j=1;j<=2*n;j++){
+    float w=PI*j/n;
+    V c=Wood(u,w),d=Wood(v,w);
+    Grain(a,light);Grain(b,light);Grain(c,light);
+    Grain(c,light);Grain(b,light);Grain(d,light);
+    a=c;b=d;
+   }
+  }
+  Tube(p-Z*.77f,p+Z*.77f,.012f,.012f,0xa6b8d1);
+  if(s.id>=31){
+   V toward=p+light*1.72f;
+   Ball(toward,.116f,yellow);
+   for(int j=0;j<10;j++){
+    V d=Dir(36*j);
+    Tube(toward+d*.17f,toward+d*.235f,.016f,.011f,cream);
+   }
+   if(s.id>=32 && dot>.32f){
+    V side=P(-light.z,0,light.x);
+    for(int j=-2;j<=2;j++){
+     float offset=.09f*j;
+     V from=toward+side*offset-light*.29f;
+     V target=p+Z*(offset/dot);
+     Arrow(from-Y*.063f,target-Y*.063f,.019f,cream);
+    }
+    float w=.18f/dot;
+    Tube(p-Z*w,p+Z*w,.044f,.044f,mint);
+    foreach(int k in new[]{1,-1})Ball(p+Z*(w*k),.054f,white);
+   }
+  }
+  Arrow(p,p+X*.94f,.072f,sky);
+  if(s.id>=31){
+   Arrow(p+Y*.038f,p+light*.94f+Y*.038f,.043f,yellow);
+   Arc(p,.292f,0,s.angle,.015f,white);
+  }
+  Ball(p,.068f,cream);
+ }
+ static string Draw(Shot s){
+  V v=P(s.x,0,s.z),unit=v.normalized;
+  float dot=V.Dot(X,unit);
+  V tip=V.Lerp(v,unit,s.weight);
+  bool wall=s.wall*2>=1&&Abs(s.z*.5f-1.6f)<=1;
+  string signal=dot<.499999f?"angle":v.magnitude>6?"range":wall?"wall":"visible";
+  if(s.view==3)signal=s.id==27&&s.x>=0||s.id==26&&s.x>0?"garden":"hall";
+  Begin(main);
+  switch(s.view){
+   case 1: Overhead(90,0,2.86f,P(0,0,.37f));break;
+   case 2: Overhead(53,0,10.75f,P(2.47f,.52f,.42f));break;
+   case 3: Overhead(26,0,5.82f,P(0,.97f));break;
+   case 4: Overhead(62,-19,4.98f,P(.91f,0,.36f));break;
+   default:throw new ArgumentException("Unknown view");
+  }
+  if(!mat.SetPass(0))throw new Exception("Pass unavailable");
+  GL.Begin(GL.TRIANGLES);
+  actor.lowest=-1;
+  switch(s.view){
+   case 1: Lesson(s);break;
+   case 2: Street(s,tip,signal);break;
+   case 3: Garden(s);break;
+   case 4: Globe(s,dot);break;
+  }
+  GL.End();
+  return string.Join(",",Num(dot),Num(tip.x),Num(tip.z),signal,Num(actor.lowest),Num(Max(0,dot)),Num(dot>.32f?.36f/dot:0));
+ }
+ public static void Run(){
+  string key=Environment.GetEnvironmentVariable("CATALOG031_KEY"),mode=Environment.GetEnvironmentVariable("CATALOG031_STAGE");
+  if(!(mode=="pilot"||mode=="full")||!System.Text.RegularExpressions.Regex.IsMatch(key,"^[a-f0-9]{16}$"))throw new Exception("Unknown job");
+  string path="D:/YamyamProduction/shorts-dev-catalog/v1/work/dot031-"+key;
+  if(Directory.Exists(path))throw new IOException("Existing capture");
+  string[] inputs=File.ReadAllLines(path+".txt");
+  EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
+  actor=new Walker(inputs);
+  mat=new Material(AssetDatabase.LoadAssetAtPath<Shader>("Assets/Editor/Dot031.shader"));
+  if(!mat.shader.isSupported||ShaderUtil.ShaderHasError(mat.shader))throw new Exception("Shader unavailable");
+  var old=RenderTexture.active;bool saved=GL.sRGBWrite;
+  Directory.CreateDirectory(path);
+  File.WriteAllLines(path+"/geometry.txt",new[]{actor.info,"+X front, +Z left, +Y up","Door x=0, z between -1 and 1","Radius 6, threshold 0.5, strip 0.36"});
+  main=Target(1080);
+  var read=new Texture2D(1080,1080,TextureFormat.RGB24,false,true);
+  int n=0;
+
+  using(var log=new StreamWriter(path+"/trace.csv")){
+   log.WriteLine("frame,id,view,t,x,z,step,face,angle,wall,weight,dot,tipX,tipZ,signal,foot,direct,span");
+   foreach(string row in File.ReadLines(path+".jsonl")){
+    Shot s=JsonUtility.FromJson<Shot>(row);
+    GL.PushMatrix();string metrics=Draw(s);GL.PopMatrix();
+    if(RenderTexture.active!=main)throw new Exception("Wrong surface");
+    read.ReadPixels(new Rect(0,0,1080,1080),0,0,false);
+    File.WriteAllBytes(path+$"/{n:D5}.png",read.EncodeToPNG());
+    string[] coords={Num(s.t),Num(s.x),Num(s.z),Num(s.step),Num(s.face),Num(s.angle),Num(s.wall),Num(s.weight)};
+    log.WriteLine($"{n},{s.id},{s.view},"+string.Join(",",coords)+","+metrics);n++;
+   }
+  }
+  RenderTexture.active=old;GL.sRGBWrite=saved;
+  main.Release();O.DestroyImmediate(main);O.DestroyImmediate(read);O.DestroyImmediate(mat);
+  File.WriteAllText(path+"/done.txt",Application.unityVersion+" "+n);
+ }
+}
