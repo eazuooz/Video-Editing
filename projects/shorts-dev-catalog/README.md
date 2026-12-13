@@ -515,3 +515,14 @@ D:/Github/VideoEditing에서 아래 실행기를 사용한다. 각 실행 전 �
 - [참고작 전 구간](trials/033-reference-listening.json)의 화면 64장과 소리 61.765초를 나눠 대조했다. [한영 대본 초안](drafts/033-preflight.json)은 41개 대사와 다섯 시연으로 구성했다. 각 시연에서 Unity와 Unreal을 비교하고 나무 상자 원본 경로를 확인했다.
 - [모서리를 비우는 계산](voxel033.py)을 실행했다. 두 칸씩 쌓은 정육면체는 모서리 세 면이 없어지면서 이웃 세 면이 드러나 겉면이 스물네 개로 유지된다. [측정값](trials/033-voxel.json)에는 두 묶음의 경계와 [듀얼 컨투어링 논문](https://www.cs.rice.edu/~jwarren/papers/dualcontour.pdf)의 원리를 응용한 원 단면의 접선 교점도 담았다.
 - [게임 후보](https://youtu.be/JeV5Vt0FBtQ)는 설명과 출처를 확인했다. 한 칸을 뺄 때 보이는 면과 실제 건축 동작을 확인한 뒤 사용할 구간을 정한다. [엔진 문서](https://docs.luanti.org/for-engine-devs/basic-data-structures/)의 맵 블록 단위와 시연에서 갱신하는 면을 구분한다. 실제 게임 구간과 목소리, 촬영, 영상 검수는 남아 있다.
+
+### 032 · 첫 음성 검수와 본 촬영 준비
+
+- [첫 대본](drafts/032-voice-1.json)의 38줄을 승인한 목소리로 만들고 독립 전사했다. [원음 검수](trials/032-voice-one-review.json)에서는 문장 사이에 0.25초씩 둔 111.49초를 나누어 끝까지 들었다. 도입은 실제 화면보다 최소 14프레임 길었다. 28번의 각도, 37번의 보이는 풀처럼 뭉치는 말과 짧은 끝소리도 [8줄만 수정](trials/032-voice-edit-1.json)했다. [새 대본](plans/032.json)에서 나머지 30줄은 같은 음성으로 유지한다.
+- 19시 8분 무렵에는 수정분만 만드는 `narrate.py 032` 작업이 GPU 여유를 기다렸다. [관찰 기록](trials/032-voice-one-review.json)의 PID와 시작 시각, 실제 작업자와 점유 파일, 새 대본 해시의 음성 증명을 먼저 대조한다. 대기 중에는 새 작업자를 띄우지 않는다. 종료 후 새 38줄의 증명을 확인한다. [청취용 파일](monitor032.py)을 만들고 [변하지 않은 발화의 인식값](reuse_takes032.py)을 해시로 대조한 뒤 `speech_review.py 032`로 새 발화를 검수한다.
+- [발화 시각과 원본 시각](cue032.py), [표식](grid032.py), [본 촬영](film032.py), [실제 화면](rush032.py), [양식과 음향](edit032.py), [출력 검사](verify032.py), [14구간 대응](contrast032.py)을 준비했다. [회귀 검사 네 가지](test_grass032.py)를 통과했다. 시험 화면에서 뺄셈 기호와 공을 따라가는 표식, 판의 옆모습을 고쳤다. 수정분을 들은 뒤에만 본 촬영과 합성으로 넘어간다. 첫 음성 검수와 시험 화면은 최종 검수본에 포함하지 않았다.
+
+### 034 · 미러스 엣지에서 발소리로 복도를 알아볼 수 있을까?
+
+- [참고작](trials/034-reference-listening.json) 64장과 79.714초의 소리 전체를 나눠 확인했다. [한영 대사 33줄과 시연 네 가지](drafts/034-preflight.json)에 말없이 비교음을 듣는 구간 여덟 곳을 넣었다. [게임 후보](https://youtu.be/vSjirHAvNPQ) 등 네 건의 출처 중 두 건에 무음 FHD 형식이 있다. 실제 복도와 달리는 장면은 아직 확정하지 않았다.
+- [비교음 실험](acoustics034.py)에서 발을 구르는 소리, 접근과 이탈, 반사음, 벽으로 가린 소리를 만들고 각각 들었다. [음색과 높이 측정](trials/034-acoustics.json)에서 크기만 줄이면 고역과 저역의 비가 같았고, 필터를 더하니 약 13.34 dB 줄었다. 같은 440 Hz가 접근과 이탈 조건에서 479 Hz와 407 Hz로 들리는 실험이다. [Steam Audio 문서](https://valvesoftware.github.io/steam-audio/doc/unity/source.html)와 [도플러 효과 설명](https://openstax.org/books/university-physics-volume-1/pages/17-7-the-doppler-effect)을 대조했다. 수치는 직접 만든 소리에서 측정했다.
