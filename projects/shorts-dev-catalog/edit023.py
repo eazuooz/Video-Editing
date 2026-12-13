@@ -137,10 +137,10 @@ def text(d,x,y,s,n,color,limit=892,bold=True):
  d.text((round(x-(l+r)/2),round(y-(t+z)/2)),s,color,font=f)
  return n
 sections={'G1':'차를 볼 때와 길을 볼 때','D1':'두 차가 같은 속도로 달린다면?','G2':'가까운 벽과 먼 길을 비교하세요','D2':'차와 카메라 사이의 거리','D3':'카메라가 조금 늦게 출발한다면?','G3':'길가에 줄무늬가 있어요','D4':'줄무늬가 번지는 까닭','D5':'같은 순간을 두 곳에서 보면?','G4':'처음 질문으로 돌아갑니다'}
-badges={3:'파란 문을 먼저 지나는 차는?',4:'위아래 파란 문을 세어 보세요',5:'문 사이 거리 10 m',6:'두 차 모두 반 초에 한 번씩',7:'걸린 시간과 거리가 같아요',8:'시야각만 달라요',9:'멀리 있는 문을 보세요',10:'아래쪽 양옆 기둥을 보세요',11:'가까운 기둥이 먼저 사라져요',14:'속도를 그대로 두고 가속 느낌 내기',15:'카메라만 뒤로',16:'차의 크기가 달라졌어요',17:'옆에서 다시 보기  ·  카메라에 주목',18:'실제로 가속하면?',19:'위쪽의 차를 보세요',20:'이번에는 아래쪽을 보세요',21:'거리가 벌어지는 순간',22:'거리를 회복한 뒤 시야 넓히기',24:'같은 무늬로 만든 실험 도로',25:'줄무늬가 건너뛰는 순간',26:'움직인 동안의 경로',27:'옆 기둥과 줄무늬가 번져요',28:'장수는 같아요',29:'이전 위치에 차를 남기는 효과',30:'노란 선을 지날 때',31:'차와 함께 이동하는 시점',32:'차만 움직이는 시점',33:'두 화면이 동시에 선을 지나요'}
+badges={3:'파란 문을 먼저 지나는 차는?',4:'위아래 파란 문을 세어 보세요',5:'문 사이 거리 10 m',6:'두 차 모두 반 초에 한 번씩',7:'걸린 시간과 거리가 같아요',8:'시야각만 달라요',9:'멀리 있는 문을 보세요',10:'아래 오른쪽 기둥을 보세요',11:'가까운 기둥이 먼저 사라져요',14:'속도를 그대로 두고 가속 느낌 내기',15:'카메라만 뒤로',16:'차의 크기가 달라졌어요',17:'옆에서 다시 보기  ·  카메라에 주목',18:'실제로 가속하면?',19:'위쪽의 차를 보세요',20:'이번에는 아래쪽을 보세요',21:'거리가 벌어지는 순간',22:'거리를 회복한 뒤 시야 넓히기',24:'같은 무늬로 만든 실험 도로',25:'노란 원 안의 줄을 보세요',26:'움직인 동안의 경로',27:'옆 기둥과 줄무늬가 번져요',28:'두 화면 모두 초당 15장',29:'이전 위치에 차를 남기는 효과',30:'노란 선을 지날 때',31:'차와 함께 이동하는 시점',32:'차만 움직이는 시점',33:'두 화면이 동시에 선을 지나요'}
 def label(c,sub):
  im=Image.new('RGB',(1080,2160));d=ImageDraw.Draw(im)
- text(d,540,137,'트랙매니아에서 왜',77,white);text(d,540,238,'길가를 보면 더 빠를까?',77,gold)
+ text(d,540,137,'트랙매니아에서 왜',77,white);text(d,540,238,'길가를 보면 더 빨라 보일까?',77,gold)
  text(d,540,345,'모션 블러와 다른 잔상' if c['id']==29 else sections[c['shot']],41,mint)
  s=sub['ko'];z=49;words=s.split()
  if font(z,False).getlength(s)>794:
@@ -165,19 +165,83 @@ def badge(i):
  text(d,607,41,badges[i],36,gold,726)
  return pic
 gameIndex={r['frame']:r for r in game['frames']}
+# Centres of the rear display measured in the cropped G4 game frames.
+# The track changes direction quickly around 7316. Only the digits are covered.
+display_centres=[
+ (7212,558,778),(7220,555,779),(7228,552,780),(7236,545,781),
+ (7244,540,782),(7252,538,782),(7260,537,782),(7268,537,781),
+ (7276,542,781),(7284,544,781),(7292,539,779),(7300,529,778),
+ (7308,514,776),(7316,500,766),(7324,483,767),(7332,466,778),
+ (7340,459,781),(7348,455,783),(7356,454,784),(7364,455,785),
+ (7372,454,785),(7380,452,785),(7388,451,785),(7396,450,785),
+ (7404,449,785),(7412,450,784),(7420,450,783),(7428,451,783),
+ (7436,452,782),(7444,451,782),(7450,453,783)]
+def display_centre(n):
+ assert cues[-1]['start']==display_centres[0][0] and timeline['frames']==display_centres[-1][0]+1
+ for (start,x,y),(end,u,v) in zip(display_centres,display_centres[1:]):
+  if start<=n<=end:
+   a=(n-start)/(end-start)
+   return round(x+a*(u-x)),round(y+a*(v-y))
+ raise ValueError(n)
+def shield_display(img,n):
+ x,y=display_centre(n)
+ d=ImageDraw.Draw(img)
+ d.rounded_rectangle((x-52,y-27,x+52,y+27),radius=9,fill=navy,outline=mint,width=3)
+ text(d,x,y,'?',38,mint,80)
+def screen_point(x,y,z,tick,fov):
+ # Match the recorded square pursuit camera in CatalogLens023.Display.
+ dx=y-2.05
+ dz=z-(tick/3-6)
+ size=math.sqrt(1+.233**2)
+ depth=(dz-.233*dx)/size
+ if depth<.12:return None
+ focal=451/math.tan(math.radians(fov/2))
+ return 451+focal*x/depth,451-focal*(dx+.233*dz)/(size*depth)
+def focus_demo(pic,idx,tick):
+ if idx not in (9,10,11,25):return
+ d=ImageDraw.Draw(pic)
+ def ring(x,y,r,colour):
+  x,y=round(x),round(y)
+  for size,w,c in [(r+3,12,navy),(r,6,colour)]:
+   d.ellipse((x-size,y-size,x+size,y+size),outline=c,width=w)
+ if idx==25:
+  # Red road paint at a fixed world coordinate. Connect two observed exposures.
+  x,y=screen_point(3.12,.021,16.5,tick,75)
+  if tick>=4:
+   u,v=screen_point(3.12,.021,16.5,tick-4,75)
+   if x-u>=22:
+    d.line((u,v,x,y),navy,width=10)
+    d.line((u,v,x,y),mint,width=5)
+    d.ellipse((u-7,v-7,u+7,v+7),fill=mint,outline=navy,width=2)
+  ring(x,y,22,gold)
+  return
+ # Map the two original 1080x1080 views through the actual 548x422 comparison crops.
+ top=idx==9
+ for z in ([410] if top else [460,500,540,570]):
+  distance=z-tick/3+6
+  if not 4<distance<=(75 if top else 30):continue
+  x,y=screen_point(3.5,1.9,z,tick,38 if top else 75)
+  x=x*548/902
+  y=(y*1080/902-43)*422/832+(0 if top else 480)
+  if 30<x<518 and (30<y<392 if top else 510<y<872):
+   ring(x,y,24,mint if top else gold)
 def material(c,n):
  i=c['id'];j=n-c['start']
  if c['shot'][0]=='G':
   r=gameIndex[n];assert r['id']==i
   f=Path(game['base'])/r['file'];assert sha(f)==r['sha256']
   with Image.open(f) as im:b=im.convert('RGB')
+  if i==35:shield_display(b,n)
   if i in (1,34):
    alpha=min(1,j/12,(c['count']-j-1)/12);img=cat('puzzled' if i==1 else 'relief')
    b.paste(img,(795,98),img.getchannel('A').point(lambda p:round(max(0,alpha)*p)))
   return b
  b=Image.new('RGB',(984,984),navy)
  b.paste(badge(i),(0,0))
- b.paste(grid(c['views'][j],i,engine),(41,82))
+ view=c['views'][j]
+ pic=grid(view,i,engine)
+ focus_demo(pic,i,view[1])
+ b.paste(pic,(41,82))
  return b
 def compose(c,n,base):
  out=base.copy();out.paste(material(c,n),(48,396));return out
