@@ -848,3 +848,11 @@ Unity 시험 촬영 117장과 본 촬영의 같은 자세를 픽셀 단위로 �
 
 - 참고작 A38의 전체 음성과 64개 화면 표본을 13구간으로 정리했다. [NVIDIA의 수면 시뮬레이션 설명](https://developer.nvidia.com/gpugems/gpugems/part-i-natural-effects/chapter-1-effective-water-simulation-physical-models)에 따라 높이를 더하는 경우와 마루 쪽으로 표면의 점을 모으는 경우를 구분한다. [SIGGRAPH 2018 제작진 발표 1.1절](https://history.siggraph.org/wp-content/uploads/2022/09/2018-Talks-Ang_The-Technical-Art-of-Sea-of-Thieves.pdf)에 따르면 게임의 바다는 FFT를 썼다. 거스너파 예제를 해당 게임 내부 구현으로 소개하지 않는다.
 - [HitboTC의 Sea of Thieves 영상](https://www.youtube.com/watch?v=oj1rc8tbUxc)에서 제공자의 저작자 표시 이용 조건과 1920×1080 60fps 무음 스트림을 확인했다. 90개 탐색 표본을 보고 12구간 2,160프레임의 시각과 축소 영상 해시를 대조했다. 228개 표본에서 해도나 돛대로 전환하는 구간을 걸러 내고 ‘G1, bow, G4, wake’를 후보로 남겼다. 실제 편집 구간, 엔진, 대본과 공개 권리는 미확정이다.
+
+#### 044 · 트랙매니아는 네 명인데 왜 출발을 못 할까? · 제작 준비
+
+[참고작 A39의 화면과 음성](trials/044-reference-listening.json) · [실황 후보](trials/044-game-survey.json) · [대본과 시연 7개 초안](drafts/044-study.json) · [대기실 실험](trials/044-lobby-study.json)
+
+[트랙매니아 공식 2대2 설명](https://doc.trackmania.com/play/what-is-ranked-2v2/)과 [시간에 따라 조건을 넓히는 예시](https://learn.microsoft.com/en-us/xbox/playfab/multiplayer/matchmaking/how-matchmaking-works)를 구분했다. 같은 차량이 같은 시간에 도착하는 [가상 대기실](lobby044.py)에서 점수 차를 50으로 유지하면 25초에 출발한다. 10초에 100까지 넓히면 15초 먼저 출발한다. 세 명만 남는 반례와 점수 경계도 [시험](test_lobby044.py)했다.
+
+캠페인 주행 중 019·023·037과 겹치지 않는 다섯 구간을 골랐다. 실제 랭크전 대기 기록으로 쓰지 않는다. 연속 프레임과 편집 구간 확정, Unity 시험 촬영, 음성 및 본편 검수는 남아 있다.
