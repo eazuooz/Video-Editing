@@ -290,3 +290,9 @@ D:/Github/VideoEditing에서 아래 실행기를 사용한다. 각 실행 전 �
 - [Unity 시험 코드](world024.py)가 검증된 [단면 카메라](CatalogSection024.cs.txt)에 [해안선·기후·능선 장면](WorldViews024.cs.txt)을 더한다. 1차 시험의 배 윗부분이 잘리고 원 테두리가 겹쳐서 배 크기와 원의 깊이를 수정했다. [두 번째 시험 24장](trials/024.json)에서 주황색 배의 영역은 x=96~164, y=73~325다. 선인장과 숲은 22번 근접 구도에서 구별되며 해안과 강은 11번의 넓은 구도가 적합하다. 기존 단면 네 장은 수정 전과 픽셀 파일 해시가 같다.
 - [자료와 시연을 대조한 대본](plans/024.json)은 [원래 초안](drafts/024-preflight.json)과 [실제 화면에 맞춘 초안](drafts/024-framing.json)을 보존했다. [이전 자바 에디션의 해안과 기후](https://minecraft.wiki/w/Biome/Before_1.18)에서 출발해 [자바 1.18 변경 기록](https://feedback.minecraft.net/hc/en-us/articles/4415128577293-Minecraft-Java-Edition-1-18)의 지형과 식생, 동굴의 모양과 지역별 수위로 이어진다. 실제 영상은 산과 숲을 보여 준다. 산 밑의 빈 공간을 확인하는 예시는 자체 실험이다.
 - [확정 절차](lock024.py)는 A13의 9구간과 Replay Library · Zyphon의 FHD 원본 4구간에서 2,463개 프레임 시각, 대본과 에셋 해시를 확인한다. 34개 발화의 청취, 본촬영, 최종 편집과 게시 판단은 별개다.
+
+### 025 · 신발을 바꾸면 손도 어긋날까?
+
+- [A14 대조 기록](trials/025-reference-listening.json)에 64개 표본과 68.197초 전체 청취를 연결했다. 신발 교체에서 시작해 의자, 손잡이, 두 인물이 만나는 높이, 정강이 비율을 차례로 확인한다. [게임별 비교 자료](https://simonschreibt.de/gat/the-high-heel-problem/)에서 심즈 4의 신발에 따라 골반 높이와 정강이 비율이 어떻게 보이는지 살폈다. 원작 음원이나 화면은 삽입하지 않는다.
+- [접촉 모형](fitting025.py)으로 [4가지 높이와 앉는 각도 91개](trials/025-contact-model.json)를 검사했다. 예시로 발목을 8cm 높여야 할 때 기존 동작을 두면 신발이 바닥에 묻힌다. 온몸을 올리면 손과 의자가 8cm씩 어긋난다. 수직인 정강이를 줄이면 이 예시에서는 두 위치가 맞지만 다리 비율이 달라진다. 걷는 구간은 별도로 확인한다.
+- [Unity 손 목표점](https://docs.unity3d.com/6000.0/Documentation/Manual/InverseKinematics.html)과 [Unreal 두 뼈 제어](https://dev.epicgames.com/documentation/en-us/unreal-engine/animation-blueprint-two-bone-ik-in-unreal-engine)를 비교했다. 기존 인물과 걷기, 의자 파일이 있는 Unity를 먼저 시험한다. 현재는 수치 모형으로, 실제 게임 장면의 채택과 촬영은 남았다.
