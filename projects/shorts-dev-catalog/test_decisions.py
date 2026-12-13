@@ -57,6 +57,26 @@ class Verify(unittest.TestCase):
   from pose016 import test as check_pose
   self.assertEqual(measure(),read(P/'fixtures/016-fit.json'))
   self.assertEqual(check_pose(),read(P/'fixtures/016-poses.json'))
+ def verify_reference_shots(self,plan,sections):
+  # Each row must keep the exact reference text and name the actual shots for all mapped lines.
+  lines={c['id']:c['shot'] for c in plan['lines']}
+  self.assertEqual([(s['source'],s['note']) for s in sections],
+                   [(k,t) for k,entries in plan['refmap'].items() for t in entries])
+  used=set()
+  for row in sections:
+   self.assertTrue(row['cuts'])
+   for c in row['cuts']:
+    self.assertEqual(c['shot'],lines[c['id']])
+    used.add(c['id'])
+  self.assertEqual(used,set(lines))
+  return {c['shot'] for r in sections for c in r['cuts']}
+ def test_reference_shot_gaps(self):
+  plan={'lines':[{'id':1,'shot':'D1'},{'id':2,'shot':'G1'}],'refmap':{'A':['first','last']}}
+  sections=[dict(source='A',note=t,cuts=[dict(c)]) for t,c in zip(plan['refmap']['A'],plan['lines'])]
+  self.assertEqual(self.verify_reference_shots(plan,sections),{'D1','G1'})
+  for field,value in [('note','wrong'),('cuts',[]),('cuts',[{'id':1,'shot':'D2'}]),('cuts',[{'id':2,'shot':'G1'}])]:
+   broken=deepcopy(sections);broken[0][field]=value
+   with self.assertRaises(AssertionError):self.verify_reference_shots(plan,broken)
  def test_demo_sources(self):
   from timing019 import simulate
   self.assertEqual(simulate(),read(P/'fixtures/019-timing.json'))
@@ -67,8 +87,16 @@ class Verify(unittest.TestCase):
    x=v['draft']
    self.assertTrue(all(c['inputsFound'] for c in v['checks']))
    self.assertTrue(all(l['shot'].startswith('G') or l['id'] in next(s['cues'] for s in x['experiments'] if s['shot']==l['shot']) for l in x['lines']))
+   links=P/f'trials/{n:03}-reference-shots.json'
+   if links.is_file():
+    record=read(links)
+    self.assertEqual(record['plan'],v['sha256'])
+    self.assertEqual(record['reference'],sha(P/f'trials/{n:03}-reference-listening.json'))
+    mapped=self.verify_reference_shots(x,record['sections'])
+   else:
+    mapped=' '.join(t for m in x['refmap'].values() for t in m)
    for sh in x['experiments']:
-    self.assertIn(sh['shot'],' '.join(t for m in x['refmap'].values() for t in m))
+    self.assertIn(sh['shot'],mapped)
    if n<=19:
     ev=read(D/'game'/x['clip']/'evidence.json')
     self.assertEqual(ev['id'],x['clip'])
