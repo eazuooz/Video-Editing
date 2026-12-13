@@ -1,0 +1,45 @@
+using System;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEngine;
+using UnityEditor.SceneManagement;
+
+public class CatalogFitting025 {
+ public static void Run(){
+  string key=Environment.GetEnvironmentVariable("CATALOG025_KEY");
+  if(Environment.GetEnvironmentVariable("CATALOG025_STAGE")!="probe"||!System.Text.RegularExpressions.Regex.IsMatch(key,"^[a-f0-9]{16}$"))throw new Exception("Job missing");
+  string root="D:/YamyamProduction/shorts-dev-catalog/v1/work/fit025-"+key;
+  if(Directory.Exists(root))throw new IOException("Existing probe");
+  var paths=File.ReadAllLines(root+".txt");
+  EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
+  var host=UnityEngine.Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(paths[0]));
+  host.transform.SetPositionAndRotation(Vector3.zero,Quaternion.identity);
+  var skin=host.GetComponentsInChildren<SkinnedMeshRenderer>(true).Single();
+  var walk=AssetDatabase.LoadAllAssetsAtPath(paths[1]).OfType<AnimationClip>().First(x=>!x.name.StartsWith("__preview__"));
+  var chair=AssetDatabase.LoadAssetAtPath<GameObject>(paths[2]).GetComponentsInChildren<MeshFilter>(true).OrderByDescending(x=>x.sharedMesh.vertexCount).First();
+  var bake=new Mesh();
+  Directory.CreateDirectory(root);
+  using(var log=new StreamWriter(root+"/bones.csv")){
+   log.WriteLine("phase,bone,x,y,z");
+   for(int i=-1;i<8;i++){
+    if(i>=0)walk.SampleAnimation(host,walk.length*i/8);
+    foreach(Transform bone in host.GetComponentsInChildren<Transform>(true)){
+     Vector3 v=bone.position;
+     log.WriteLine(FormattableString.Invariant($"{i},{bone.name},{v.x},{v.y},{v.z}"));
+    }
+    skin.BakeMesh(bake);
+    var points=bake.vertices.Select(x=>skin.transform.TransformPoint(x)).ToArray();
+    var b=new Bounds(points[0],Vector3.zero);
+    foreach(var p in points)b.Encapsulate(p);
+    log.WriteLine(FormattableString.Invariant($"{i},low,{b.min.x},{b.min.y},{b.min.z}"));
+    log.WriteLine(FormattableString.Invariant($"{i},high,{b.max.x},{b.max.y},{b.max.z}"));
+    if(i==-1){
+     File.WriteAllLines(root+"/rest.csv",points.Select((p,k)=>FormattableString.Invariant($"{p.x},{p.y},{p.z},{skin.bones[skin.sharedMesh.boneWeights[k].boneIndex0].name}")));
+    }
+   }
+  }
+  File.WriteAllLines(root+"/chair.csv",chair.sharedMesh.vertices.Select(v=>chair.transform.TransformPoint(v)).Select(p=>FormattableString.Invariant($"{p.x},{p.y},{p.z}")));
+  File.WriteAllText(root+"/done.txt",Application.unityVersion+" "+walk.name+" "+walk.length+" "+skin.bones.Length+" "+bake.vertexCount+" "+chair.sharedMesh.vertexCount);
+ }
+}
