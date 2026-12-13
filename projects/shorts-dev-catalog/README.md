@@ -410,3 +410,8 @@ D:/Github/VideoEditing에서 아래 실행기를 사용한다. 각 실행 전 �
 
 - [A22와 B59의 설명 순서](trials/030-reference-listening.json)를 11개와 12개 구간으로 나눴다. 원음 전체를 분할 청취하고 128개 표본과 비교했다. [GDC 개발 발표 95쪽](https://media.gdcvault.com/gdc2018/presentations/Marchalot_Ronan_ClusteredRenderingAnd.pdf#page=95)에서 거울마다 조명 정보를 다시 분류하는 이유를 찾았다. [Epic의 평면 반사 설명](https://dev.epicgames.com/documentation/en-us/unreal-engine/planar-reflections-in-unreal-engine)과 [Unity의 반사 보정 설명](https://docs.unity3d.com/6000.0/Documentation/Manual/AdvancedRefProbe.html)을 참고해 방법별 한계를 분리했다.
 - [시야 실험](trials/030-mirror.json)에서 화면 밖으로 나가도 거울에 남는 점과 거울 테두리 바깥으로 벗어난 점을 구분했다. [44개 대사 초안](drafts/030-preflight.json)에 시연 여섯 개의 엔진 선택 이유를 남겼다. [독립 영상 후보](trials/030-input.json)는 FHD 30fps 제공 목록과 이용 표시까지 확인했다. 실제 장면과 권리 범위를 확인한 다음 대본과 촬영을 확정한다.
+
+### 029 · 실제 게임 장면 후보와 검수표 확인
+
+- [StarChildGamer의 프래그마타 데모](https://www.youtube.com/watch?v=r0vN-OXFdhs)에서 받은 무음 영상은 1920×1080이다. [표본 228개와 재생 시각](trials/029-game-survey.json)을 대조했다. 19~26초와 44~48초는 머리를 들 때 어깨 위로 긴 머리가 움직인다. 968~969.5초는 어두운 배경에서 윤곽이 보이지만 짧다. 1283~1287초는 가닥의 겹침, 1294.5~1300.5초는 어깨와 머리 전체를 비교할 후보다. 연속 화면과 정사각형 구도를 확인한 뒤 구간을 확정한다. 공개 이용 범위는 검토 중이다.
+- [작업표와 검수표](trials/029-draft-board.json)에서 029만 대본 초안으로 바뀌었다. 두 표의 링크 각 250개를 확인하고 028의 아홉 지점을 다시 탐색해 재생했다. 기존 12편과 신규 16편을 볼 수 있다. 029~204는 제작 중이다.
