@@ -385,3 +385,6 @@ D:/Github/VideoEditing에서 아래 실행기를 사용한다. 각 실행 전 �
 
 ### 029 · 프래그마타의 긴 머리
 `trials/029-reference-listening.json`은 A19의 전체 소리와 화면 표본, CEDEC 발표 소개와 보도를 대응한다. [발표 소개](https://cedil.cesa.or.jp/cedil_sessions/view/3289.html), [단발도 검토한 이유](https://game.watch.impress.co.jp/docs/news/2127407.html), [장면별 수정](https://gamemakers.jp/article/2026_09_30_146106/), [가닥 수와 굵기](https://www.famitsu.com/article/202607/82539?page=1)를 분리해 확인했다. `contact029.py`에서 끝점만 꺼내도 중간 선분이 어깨 안에 남았다. 그 측정에 맞게 `drafts/029-shoulder.json`으로 설명을 고쳤다. 실제 게임 장면과 Unity 촬영 전이다. 028 완료 후 이 초안을 plans/029.json으로 복사해 `trials/029-input.json`의 영상 후보와 대조한다.
+
+### 028 · 음성과 편집 시점
+승인 목소리로 읽은 35개 발화 중 끝소리와 발음을 다시 들으며 필요한 부분만 고쳤다. `trials/028-voice-gate.json`에 원본과 수정한 발화, 단어 경계와 청취 범위를 남겼다. 마지막 문단의 첫 질문은 “저기 길이 휘어 있죠?”다. `cue028.py`는 60fps 숲길 원본 1,058프레임과 실험 화면 4,621프레임을 연결하도록 지정한다. 시험 자세와 본 촬영의 일치, 자막과 실제 혼합본은 각각 따로 검사한다. 검수표에는 그 검사까지 끝난 뒤에 연결한다.
