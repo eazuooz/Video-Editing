@@ -26,7 +26,7 @@ titles={
  10:'두 바닥을 같은 높이에 고정',11:'꼭대기부터 주황 쪽만 바꿔요',12:'올라갈 때는 똑같아요',13:'누가 먼저 내려올까요?',
  14:'중력은 네 배  ·  낙하 시간은 절반',15:'먼저 닿으면 먼저 다시 뛸 수 있어요',
  18:'버튼을 언제 뗄까요?',19:'왼쪽은 바로 떼요',20:'오른쪽은 조금 더 눌러요',21:'처음 0.11초 동안 속도를 비교해요',
- 22:'오른쪽 발이 더 높이 올라가요',23:'처음 속도는 0.11초까지만 유지',
+ 22:'주황 캐릭터가 더 높이 올라가요',23:'처음 속도는 0.11초까지만 유지',
  25:'어디서 중력을 줄일까요?',26:'점프 버튼을 계속 누른 상태',27:'위로 가는 속력이 작아져요',28:'노란 구간만 중력이 절반',29:'꼭대기 앞뒤가 모두 노란색',
  30:'각자 꼭대기부터 시간을 재요',31:'오른쪽으로 1초에 1m씩',32:'발밑 점을 초록 칸에 맞춰요',33:'왼쪽이 먼저 바닥에 닿아요',
  34:'목표까지 10cm 부족해요',35:'오른쪽만 0.25초 더 움직여요',36:'같은 입력으로 착지가 바뀌어요',
@@ -67,10 +67,10 @@ def guide(d,s):
                 values=['최고  '+height(r['top']) for r in actors]
         else:
             names=('중력 그대로','정점 근처만 절반')
-            values=['오른쪽  '+height(r['dx']) for r in actors]
+            values=['이동 거리  '+height(r['dx']) for r in actors]
             for j,r in enumerate(actors):
                 label='도착' if r['landedInside'] else '미달' if r['atEnd'] else '이동'
-                if i==30:label='정점 도착' if s['u']==1 else '상승 중'
+                if i==30:label='꼭대기 도착' if s['u']==1 else '상승 중'
                 msg=label+('' if i==30 else '  '+seconds(r['dx']))
                 tag(d,225+451*j,195,msg,mint if r['landedInside'] else white,390,35)
                 # The foot's centre is the measuring point, not the edge of a shoe.
@@ -106,10 +106,10 @@ def guide(d,s):
         if i>=43:
             say(d,647,568,'8 × 0.25 = 2',orange,43,406)
         say(d,451,788,'발을 옮기기 전  ·  아직 높이는 0',white,36)
-        return (f"속도  +{a['v']:.1f}m/s",'4 − 2 = 2m/s' if i>=43 else '위쪽이 +')
+        return (f"속도  +{a['v']:.1f}m/s",'4 - 2 = 2m/s' if i>=43 else '위쪽이 +')
     if v in (7,9):
         if v==7:
-            msg='새 속도 × 지난 시간' if i==45 else '2m/s × 0.25초 = 0.5m' if i<=47 else '2 − 2 = 0m/s' if i==48 else '0 × 0.25 = 0m' if i==49 else '−2m/s × 0.25초 = −0.5m'
+            msg='새 속도 × 지난 시간' if i==45 else '2m/s × 0.25초 = 0.5m' if i<=47 else '2 - 2 = 0m/s' if i==48 else '0 × 0.25 = 0m' if i==49 else '-2m/s × 0.25초 = -0.5m'
         else:
             msg='① 속도 갱신   →   ② 위치 갱신' if i<=57 else '계산 중' if a['step']<2 else '두 번째 점에서 화면 표시'
         tag(d,451,136,msg,mint,864,40)

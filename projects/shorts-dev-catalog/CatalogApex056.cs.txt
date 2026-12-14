@@ -126,13 +126,15 @@ public class CatalogApex056 {
   }
   public void Show(V foot,V direction,float size,float phase,int mode,bool second){
    V[] pose=Pose(mode,RoundToInt(phase*60)%60);
+   // Classify in the standing pose so a crouch never changes the face or clothing.
+   V[] rest=Pose(0,0);
    Quaternion rot=Quaternion.LookRotation(direction,Y);
    V Point(int i)=>foot+rot*(pose[indices[i]]*size);
 
    for(int i=0;i<indices.Length;i+=3){
     V a=Point(i),b=Point(i+1),c=Point(i+2);
-    float h=(a.y-foot.y)/size;
-    int color=h>.92f?ink:h>.77f?0xffdab0:h>.43f?(second?0x29dce7:0xff7041):h>.08f?0x213451:white;
+    float h=(rest[indices[i]].y+rest[indices[i+1]].y+rest[indices[i+2]].y)/3f;
+    int color=h>.92f?0xa45b34:h>.77f?0xffdab0:h>.43f?(second?0x29dce7:0xff7041):h>.103f?0x869eda:white;
     V normal=V.Cross(b-a,c-a).normalized;
     Tri(a,b,c,color,.82f+.25f*normal.y-.15f*normal.z);
    }
