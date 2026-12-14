@@ -96,9 +96,9 @@ def pose(i, tick):
     if i == 15:
         pitch, yaw = 90. - 76. * u, -53. * u
     if i == 31:
-        yaw = -34. - 52. * u
+        yaw = -34. - 38. * u
     if i in (32, 35, 36, 37):
-        pitch, yaw = 4., -85.
+        pitch, yaw = 7., -72.
     if v == 7:
         pitch, yaw = 6., -72.
     s = dict(view=v, id=i, tick=tick, progress=u, pov=pov, pitch=pitch, yaw=yaw,
