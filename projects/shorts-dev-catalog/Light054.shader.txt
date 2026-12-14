@@ -1,0 +1,44 @@
+Shader "Yamyam/Catalog/Light054"
+{
+    Properties
+    {
+        [Enum(UnityEngine.Rendering.BlendMode)] _Source ("Source", Float) = 1
+        [Enum(UnityEngine.Rendering.BlendMode)] _Background ("Background", Float) = 0
+    }
+    SubShader
+    {
+        Pass
+        {
+            ZWrite Off
+            ZTest LEqual
+            Cull Off
+            Blend [_Source] [_Background]
+            ColorMask RGB
+
+            CGPROGRAM
+            #pragma vertex transform
+            #pragma fragment paint
+            #include "UnityCG.cginc"
+
+            struct Vertex
+            {
+                float4 position : POSITION;
+                float4 rgba : COLOR;
+            };
+            struct Pixel
+            {
+                float4 position : SV_POSITION;
+                float4 rgba : COLOR;
+            };
+            Pixel transform(Vertex v)
+            {
+                Pixel p;
+                p.position = UnityObjectToClipPos(v.position);
+                p.rgba = v.rgba;
+                return p;
+            }
+            float4 paint(Pixel p) : SV_Target { return p.rgba; }
+            ENDCG
+        }
+    }
+}
