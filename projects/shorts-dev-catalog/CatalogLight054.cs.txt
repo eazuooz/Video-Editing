@@ -1,0 +1,254 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using static UnityEngine.Mathf;
+using B=UnityEngine.Rendering.BlendMode;
+using V=UnityEngine.Vector3;
+using O=UnityEngine.Object;
+
+// 054. Isolated linear channel arithmetic and stylised paper lantern models.
+public class CatalogLight054 {
+ const int ink=0x172740,navy=0x314870,blue=0x3677dc,red=0xe85450,heelRed=0xc43753,
+           cream=0xffedca,gold=0xffbc41,white=0xfffafa,mint=0x49e0c0,teal=0x21798a;
+ static readonly V X=V.right,Y=V.up,Z=V.forward;
+ static V P(float x,float y,float z=0)=>new V(x,y,z);
+ static Color32 Tint(int rgb,float k=1)=>new Color32((byte)Clamp((rgb>>16)*k,0,255),
+   (byte)Clamp(((rgb>>8)&255)*k,0,255),(byte)Clamp((rgb&255)*k,0,255),255);
+ static void Tri(V a,V b,V c,int color,float value=1){
+  GL.Color(Tint(color,value));GL.Vertex(a);GL.Vertex(b);GL.Vertex(c);
+ }
+ static void Quad(V a,V b,V c,V d,int color,float value=1){
+  Tri(a,b,c,color,value);Tri(a,c,d,color,value);
+ }
+ static void Box(float x,float y,float z,float w,float h,float d,int c){
+  V p=P(x-w/2,y-h/2,z-d/2),a=X*w,b=Y*h,t=Z*d;
+  Quad(p,p+a,p+a+b,p+b,c);Quad(p+t,p+a+t,p+a+b+t,p+b+t,c,.72f);
+  Quad(p+b,p+a+b,p+a+b+t,p+b+t,c,1.16f);Quad(p,p+t,p+t+b,p+b,c,.86f);
+  Quad(p+a,p+a+t,p+a+b+t,p+a+b,c,.78f);Quad(p,p+a,p+a+t,p+t,c,.63f);
+ }
+ static V origin,right,up,look;
+ static float scale;
+ static List<string> trace;
+ static string Num(float x)=>x.ToString("F5",System.Globalization.CultureInfo.InvariantCulture);
+ static void Mark(V v){
+  trace.Add(Num(540+scale*V.Dot(v-origin,right)));
+  trace.Add(Num(540-scale*V.Dot(v-origin,up)));
+ }
+ static void Camera(float pitch,float yaw,float size,V focus){
+  Quaternion q=Quaternion.Euler(pitch,yaw,0);
+  right=q*X;up=q*Y;look=q*Z;origin=focus;scale=1080/size;
+  float h=size*.5f;
+  GL.LoadProjectionMatrix(Matrix4x4.Ortho(-h,h,-h,h,1,1800));
+  GL.modelview=Matrix4x4.Scale(P(1,1,-1))*Matrix4x4.TRS(focus-700*look,q,V.one).inverse;
+  GL.Begin(GL.TRIANGLES);
+ }
+ static Vector3[] vertices;
+ static int[] faces;
+ static string geometry;
+ static void Load(string path){
+  GameObject go=AssetDatabase.LoadAssetAtPath<GameObject>(path);
+  var mesh=go.GetComponentsInChildren<MeshFilter>(true).OrderByDescending(z=>z.sharedMesh.vertexCount).First().sharedMesh;
+  var a=mesh.bounds;
+  vertices=mesh.vertices;
+  faces=mesh.triangles;
+  if(vertices.Length<8||faces.Length<36||a.size.x*a.size.y*a.size.z<=0)throw new Exception("Expected lantern geometry");
+  for(int j=0;j<vertices.Length;j++){
+   V p=vertices[j]-a.center;
+   vertices[j]=P(p.x/a.size.x,p.y/a.size.y,p.z/a.size.z);
+  }
+  geometry=path+" "+vertices.Length+" "+faces.Length/3;
+ }
+ [Serializable] public class Panel {
+  public int mode;
+  public float back,front,alpha,rim;
+ }
+ [Serializable] public class Shot {
+  public int id,tick,view;
+  public float u;
+  public float[] amount;
+  public Panel[] panels;
+ }
+ const int sky=0x0e1c2c;
+ static Material paint;
+ static Material[] blend;
+ static readonly int[] hues={0xff575d,0x54ea93,0x5d9bff};
+ static readonly int[] filters={0x1be7ee,0xff45c6,0xffdc21};
+ static float Ease(float t,float a,float b)=>SmoothStep(0,1,InverseLerp(a,b,t));
+ static Color Gray(float v,float opacity=1)=>new Color(v,v,v,opacity);
+ static int Level(float v)=>RoundToInt(Clamp01(v)*255);
+ static int Triplet(float r,float g,float b)=>(Level(r)<<16)+(Level(g)<<8)+Level(b);
+ static void Lantern(float x,float y,float h,float yaw,int color,float power){
+  Box(x,(384+y)/2,18,6,384-y,6,0xb19c71);
+  Quaternion rotation=Quaternion.Euler(9,yaw,0);
+  V pos=P(x,y,-75);
+  V Point(int i)=>pos+rotation*V.Scale(P(h*.84f,h,h*.84f),vertices[faces[i]]);
+  for(int j=0;j<faces.Length;j+=3){
+   V a=Point(j),b=Point(j+1),c=Point(j+2);
+   V n=V.Cross(b-a,c-a).normalized;
+   float value=(.76f+.24f*n.y-.22f*n.x-.16f*n.z)*(.34f+.77f*power);
+   Tri(a,b,c,color,value);
+  }
+  Box(x,y+.51f*h,-73,h*.44f,9,18,0xffc66d);
+  Box(x,y-.49f*h,-74,h*.44f,9,18,0xce8843);
+ }
+ static void Frame(float x,float y,float w,float h,int fill){
+  Box(x,y-8,105,w+20,h+21,12,0x0b1527);
+  Box(x,y,90,w+10,h+10,10,0x759bb2);
+  Box(x,y,72,w,h,14,fill);
+ }
+ static void Begin(Material m){
+  if(!m.SetPass(0))throw new Exception("Missing shader pass");
+  GL.Begin(GL.TRIANGLES);
+ }
+ static void Disc(float x,float y,float radius,Color c){
+  GL.Color((Color32)c);
+  V p=P(x,y,0);
+  for(int i=0;i<120;i++){
+   float a=i*PI/60,b=(i+1)*PI/60;
+   GL.Vertex(p);GL.Vertex(p+radius*P(Cos(a),Sin(a)));GL.Vertex(p+radius*P(Cos(b),Sin(b)));
+  }
+ }
+ static void Trio(Shot s){
+  bool light=s.view==1;
+  Frame(0,-85,898,528,light?0x000000:0xffffff);
+  for(int k=0;k<3;k++){
+   float x=237*(k-1),v=s.amount[k];
+   Lantern(x,281,140,15+32*v,light?hues[k]:filters[k],v);
+  }
+  GL.End();
+  Begin(blend[light?0:1]);
+  for(int k=0;k<3;k++){
+   V rgb=s.amount[k]*(k==0?X:k==1?Y:Z);
+   if(!light)rgb=V.one-rgb;
+   Disc(k==2?0:(k==0?-120:120),k==2?-166:-4,166,new Color(rgb.x,rgb.y,rgb.z));
+  }
+  GL.End();
+  Mark(P(0,-62));Mark(P(-198,0));Mark(P(198,0));Mark(P(0,-230));
+ }
+ static void Components(Shot s){
+  bool zoom=s.view==2;
+  float f=zoom?0:s.panels[0].front;
+  float size=zoom&&s.id==6?Lerp(18,322,Ease(s.u,0,.88f)):322;
+  float show=zoom?(s.id==6?0:s.id==7?Ease(s.u,.08f,.86f):1):1;
+  Lantern(-240,253,147,18+35*(zoom?show:f/.4f),zoom?0x559cee:0xffc770,zoom?1:f/.4f);
+  Frame(-240,-61,size,size,zoom?0x336699:Triplet(.2f,.3f,.4f));
+  float[] amounts=zoom?new[]{.2f,.4f,.6f}:new[]{.2f+f,.3f+f*.75f,.4f+f*.5f};
+  Mark(P(-240,-61));
+  for(int j=0;j<3;j++){
+   int x=42+j*150;
+   float top=410*amounts[j]*Clamp01(3*show-j);
+   Box(x,4,56,101,418,19,0x11243b);
+   for(int k=0;k<=10;k++)Box(x,-201+41*k,41,93,3,4,0x52677e);
+   if(top>0)Box(x,-201+top*.5f,19,85,top,14,hues[j]);
+   Mark(P(x,-201+top));
+  }
+  GL.End();
+  if(!zoom){
+   Begin(blend[0]);Disc(-240,-61,127,new Color(f,f*.75f,f*.5f));GL.End();
+  }
+ }
+ static void Indicator(Shot s){
+  if(s.view==11){
+   float x=-356+712*s.panels[0].alpha;
+   Box(0,-278,32,722,21,15,0x527792);
+   for(int i=0;i<=10;i++)Box(-356+i*71.2f,-278,18,5,i%5==0?44:25,8,white);
+   Box(x,-278,-27,31,58,21,gold);
+  }
+  if(s.view==10){
+   // Magnify only the last tenth of the channel, on identical scales.
+   for(int j=0;j<2;j++){
+    float x=246*(2*j-1);
+    Box(x,-276,32,385,44,15,0x11243b);
+    float w=j==0?370:370*s.panels[1].front;
+    if(w>0)Box(x-185+w*.5f,-276,16,w,36,12,j==0?gold:mint);
+    for(int i=0;i<=10;i++)Box(x-185+i*37,-276,3,3,40,7,0x193143);
+   }
+  }
+ }
+ static void Walls(Shot s){
+  int count=s.panels.Length;
+  bool scaled=s.view==10||s.view==11;
+  float y=scaled?-45:-69,r=scaled?122:148;
+  bool shade=s.view==8||s.view==9;
+  float LampX(int k)=>count==1?0:246*(2*k-1);
+  float Center(int k)=>LampX(k)+(shade?55*(s.panels[k].front-.5f)*2:0);
+  for(int k=0;k<count;k++){
+   var p=s.panels[k];
+   float x=LampX(k);
+   Frame(x,y,count==1?820:440,scaled?337:421,Triplet(p.back,p.back,p.back));
+   Lantern(x,264,161,24+(shade?42*(1-p.front):18*p.alpha),shade?0xa5e3ff:0xffbd55,shade?p.front:1);
+  }
+  Indicator(s);
+  GL.End();
+  for(int k=0;k<count;k++){
+   Panel p=s.panels[k];float x=Center(k);
+   if(p.rim>0){
+    Begin(blend[3]);Disc(x,y,r+18,Gray(.09f,p.rim));GL.End();
+   }
+   Begin(blend[p.mode]);Disc(x,y,r,Gray(p.front,p.alpha));GL.End();
+   Mark(P(x,y));
+  }
+  if(count==1)Mark(P(0,264));
+  Mark(P(Center(0)-r-9,y));Mark(P(Center(count-1)+r+9,y));
+ }
+ static void Draw(Shot s){
+  trace.AddRange(new[]{s.id.ToString(),s.tick.ToString()});
+  if(!paint.SetPass(0))throw new Exception("Model shader");
+  Camera(0,0,1080,P(0,0));
+  Box(0,0,220,1080,1080,28,0x152d45);
+  Box(0,0,195,1020,771,24,0x22455f);
+  Box(0,374,150,996,15,12,0xae6948);
+  if(s.view==1||s.view==7)Trio(s);
+  else if(s.view==2||s.view==3)Components(s);
+  else Walls(s);
+ }
+ static Material Layer(Shader shader,UnityEngine.Rendering.BlendMode src,UnityEngine.Rendering.BlendMode dst){
+  Material m=new Material(shader);
+  m.SetInt("_Source",(int)src);
+  m.SetInt("_Background",(int)dst);
+  return m;
+ }
+ public static void Run(){
+  string key=Environment.GetEnvironmentVariable("CATALOG054_KEY"),mode=Environment.GetEnvironmentVariable("CATALOG054_STAGE");
+  if(!(mode=="pilot"||mode=="full")||!System.Text.RegularExpressions.Regex.IsMatch(key,"^[a-f0-9]{16}$"))throw new Exception("Unknown job");
+  string path="D:/YamyamProduction/shorts-dev-catalog/v1/work/light054-"+key;
+  if(Directory.Exists(path))throw new IOException("Existing capture");
+  string[] inputs=File.ReadAllLines(path+".txt");
+  EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
+  Load(inputs.Single());
+  paint=new Material(AssetDatabase.LoadAssetAtPath<Shader>("Assets/Editor/DevSpatial.shader"));
+  if(!paint.shader.isSupported||ShaderUtil.ShaderHasError(paint.shader))throw new Exception("Shader unavailable");
+  Shader layers=AssetDatabase.LoadAssetAtPath<Shader>("Assets/Editor/Light054.shader");
+  if(!layers.isSupported||ShaderUtil.ShaderHasError(layers))throw new Exception("Missing layer shader");
+  blend=new[]{Layer(layers,B.One,B.One),Layer(layers,B.DstColor,B.Zero),
+              Layer(layers,B.OneMinusDstColor,B.One),Layer(layers,B.SrcAlpha,B.OneMinusSrcAlpha)};
+  var old=RenderTexture.active;bool saved=GL.sRGBWrite;
+  Directory.CreateDirectory(path);
+  File.WriteAllLines(path+"/geometry.txt",new[]{geometry});
+  var room=new RenderTexture(1080,1080,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+  room.Create();
+  var read=new Texture2D(1080,1080,TextureFormat.RGB24,false,true);
+  int n=0;
+  using(var log=new StreamWriter(path+"/trace.csv")){
+   log.WriteLine("frame,view,id,tick,x0,y0,x1,y1,x2,y2,x3,y3");
+   foreach(string row in File.ReadLines(path+".jsonl")){
+    Shot s=JsonUtility.FromJson<Shot>(row);
+    trace=new List<string>{n.ToString(),s.view.ToString()};
+    RenderTexture.active=room;GL.sRGBWrite=false;GL.Clear(true,true,Tint(sky));
+    GL.PushMatrix();
+    Draw(s);GL.PopMatrix();
+    read.ReadPixels(new Rect(0,0,1080,1080),0,0,false);
+    File.WriteAllBytes(path+$"/{n:D5}.png",read.EncodeToPNG());
+    log.WriteLine(string.Join(",",trace));n++;
+   }
+  }
+  RenderTexture.active=old;GL.sRGBWrite=saved;room.Release();
+  foreach(var m in blend)O.DestroyImmediate(m);
+  foreach(O o in new O[]{paint,read,room})O.DestroyImmediate(o);
+  File.WriteAllText(path+"/done.txt",Application.unityVersion+" "+n);
+ }
+}
