@@ -80,7 +80,7 @@ def guide(d,s):
         return ('새 합  9' if i>47 or s['u']>=.46 else '2 + 6 + 1','적힌 값  8' if i>=48 else '끝칸과 대조')
     if i==40:return ('합은  10','끝자리  0')
     if i==38:return ('앞 세 숫자의 합','2 + 5 + 1')
-    if v==8:return ('5 + 2 + 1','합은 여전히  8' if i>=54 else '합은 얼마일까요?')
+    if v==8:return ('5 + 2 + 1','합은 여전히  8' if i>=54 else '순서만 바뀌었어요')
     return ('앞 세 숫자의 합','끝자리  8')
 
 def grid(c,v,engine):
