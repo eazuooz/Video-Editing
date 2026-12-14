@@ -45,7 +45,7 @@ def survey():
                 page.paste(im,(x,y))
                 pen.text((x+4,y+145),str(t))
             with img.open('xb') as fp:page.save(fp,format='JPEG',quality=95)
-            store(stamp,dict(source=sha(f),orer=sha(P/'survey059.py'),timeBase='1/15360',pts=pts,sampled=pts[::12],sheet=sha(img),selected=False))
+            store(stamp,dict(source=sha(f),driver=sha(P/'survey059.py'),timeBase='1/15360',pts=pts,sampled=pts[::12],sheet=sha(img),selected=False))
             print(stamp,len(pts),len(pick))
 if __name__=='__main__':
     with reserve('ore-059-source-review'):survey()

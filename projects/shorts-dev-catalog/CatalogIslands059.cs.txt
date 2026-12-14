@@ -1,0 +1,381 @@
+using System;
+using System.IO;
+using UnityEngine;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using static UnityEngine.Mathf;
+using V=UnityEngine.Vector3;
+using O=UnityEngine.Object;
+using UnityEngine.Rendering;
+// Show what the note preserves when the player goes back to the pier.
+public class CatalogIslands059 {
+ const string area="D:/YamyamProduction/shorts-dev-catalog/v1/work/";
+ const int ink=0x152241,dusk=0x334967,blue=0x3781ca,teal=0x51edd0,sea=0x1d8999,leaf=0x88cf66,pine=0x207762,cream=0xffeaba,white=0xfffaff,gold=0xffc74d,red=0xff604d,pink=0xfc72aa,wood=0xb96348,plum=0x6e4699,ice=0x8addec;
+ static V U=V.up,F=V.forward,R=V.right,zero=V.zero;
+
+ static float H(int k)=>Mathf.Repeat(Sin(k*38.732f)*13232.53f,1);
+ static Color32 C(int c,float light=1,byte a=255)=>new Color32((byte)Min(255,(c>>16)*light),(byte)Min(255,((c>>8)&255)*light),(byte)Min(255,(c&255)*light),a);
+ static void Q(V a,V b,V c,V d,int col,float li=1,byte alpha=255){
+  GL.Color(C(col,li,alpha));GL.Vertex(a);GL.Vertex(b);GL.Vertex(c);GL.Vertex(c);GL.Vertex(d);GL.Vertex(a);
+ }
+ static void Brick(V a,V x,V y,V z,int col,byte alpha=255){
+  V b=a+x,c=b+z,d=a+z;
+  Q(b,c,c+y,b+y,col,.67f,alpha);Q(d,a,a+y,d+y,col,.86f,alpha);
+  Q(a,b,b+y,a+y,col,.92f,alpha);Q(c,d,d+y,c+y,col,.71f,alpha);
+  Q(a,d,c,b,col,.54f,alpha);Q(a+y,b+y,c+y,d+y,col,1.08f,alpha);
+ }
+ static void Box(V a,float w,float ht,float d,int col,byte alpha=255){
+  Brick(a-new V(w,0,d)*.5f,R*w,U*ht,F*d,col,alpha);
+ }
+ static void Rod(V a,V b,float thick,int col){
+  V v=b-a;V r=V.Cross(v,Abs(v.normalized.y)>.97f?F:U).normalized*thick;
+  V z=V.Cross(r,v).normalized*thick;Brick(a-(r+z)/2,r,v,z,col);
+ }
+ static V Circ(float a)=>new V(Cos(a),0,Sin(a));
+ static void Cone(V at,float r1,float r2,float height,int color,int n=9,byte a=255){
+  V prev=R;
+  for(int j=1;j<=n;j++){
+   V b=Circ(PI*2*j/n);V end=at+U*height;
+   Q(at+prev*r1,at+b*r1,end+b*r2,end+prev*r2,color,.83f-.16f*b.x-.12f*b.z,a);
+   if(r2>0)Q(end,end+b*r2,end+prev*r2,end,color,1.1f,a);
+   prev=b;
+  }
+ }
+ static V P(float x,float y,float z)=>new V(x,y,z);
+ static readonly System.Globalization.CultureInfo ci=System.Globalization.CultureInfo.InvariantCulture;
+ // Preserve the vertices of both models while bringing their bounds to a common display scale.
+ class Specimen {
+  V[] vertices,moved;
+  int[] triangles;
+  float floorY;
+  public Specimen(string path){
+   GameObject model=AssetDatabase.LoadAssetAtPath<GameObject>(path);
+   if(!model)throw new Exception("No model for "+path);
+   var all=new System.Collections.Generic.List<V>();
+   var faces=new System.Collections.Generic.List<int>();
+   foreach(var mf in model.GetComponentsInChildren<MeshFilter>(true)){
+    Mesh mesh=mf.sharedMesh;
+    int first=all.Count;
+    foreach(V v in mesh.vertices)all.Add(mf.transform.TransformPoint(v));
+    foreach(int index in mesh.triangles)faces.Add(first+index);
+   }
+   if(all.Count==0||faces.Count<12)throw new Exception("Empty specimen");
+   Bounds bounds=new Bounds(all[0],zero);
+   foreach(var point in all)bounds.Encapsulate(point);
+   float size=Max(bounds.size.x,Max(bounds.size.z,bounds.size.y));
+   vertices=all.ToArray();
+   for(int j=0;j<vertices.Length;j++)vertices[j]=(vertices[j]-bounds.center)/size;
+   moved=new V[vertices.Length];triangles=faces.ToArray();
+   floorY=bounds.size.y*.5f/size;
+  }
+  public string Stats()=>String.Join(",",new object[]{vertices.Length,triangles.Length/3,floorY.ToString("F6",ci)});
+  public void Display(float x,float y,float size,float z,float angle,int col,bool fruit=false){
+   V center=At(x,y,z+size*floorY);
+   Quaternion spin=Quaternion.Euler(fruit?19:0,angle,fruit?-8:0);
+   for(int j=0;j<vertices.Length;j++)moved[j]=center+spin*(vertices[j]*size);
+   for(int j=0;j<triangles.Length;j+=3){
+    V p=moved[triangles[j]],q=moved[triangles[j+1]],r=moved[triangles[j+2]];
+    V normal=V.Cross(q-p,r-p).normalized;
+    float li=.77f+.43f*V.Dot(normal,P(-.36f,.81f,-.46f));
+    GL.Color(C(col,li));GL.Vertex(p);GL.Vertex(q);GL.Vertex(r);
+   }
+   if(fruit){
+    V stem=center+spin*U*(size*floorY*.72f);
+    Rod(stem,stem+P(1,19,1),5,wood);
+    Rod(stem+P(0,12,0),stem+P(15,17,11),10,leaf);
+   }
+  }
+ }
+ static Specimen apple,rock;
+
+ [Serializable] public class Shot {
+  public int view,id,tick,count,apples,ore,island,total,valid;
+  public int[] first,digits;
+  public float t,u;
+ }
+ const int cyan=0x51e3ff, shade=0x11283e, amber=0xffbc41;
+ const float rise=.866025404f;
+ static int pins;
+ static V At(float x,float y,float height=0){
+  return P(x-540,height,(540-y-height*.5f)/rise);
+ }
+ static void Plate(float x,float y,float width,float depth,float h,int c,float thickness=6){
+  Box(At(x,y,h)-U*thickness,width,thickness,depth/rise,c);
+ }
+ static string measurement;
+ static void Marker(float x,float y,int color){
+  if(++pins!=1)throw new Exception("Multiple pointers");
+  Cone(At(x,y,165),17,17,3,ink,24);
+  Cone(At(x,y,170),11,11,2,color,24);
+  measurement=String.Join(",",new object[]{x.ToString("F4",ci),y.ToString("F4",ci),color});
+ }
+ // Seven short raised bars form each digit. Positions are screen coordinates on the desk.
+ static string[] mask={"abcdef","bc","abged","abgcd","fgbc","afgcd","afgecd","abc","abcdefg","abcdfg"};
+ static void Number(int value,float x,float y,float factor,int color,float h){
+  string bars=mask[value];
+  for(int j=0;j<7;j++){
+   if(!bars.Contains("abcdefg"[j]))continue;
+   float w=factor*11,a=factor*25;
+   bool flat=j==0||j==3||j==6;
+   float dx=(j==1||j==2)?a:(flat?0:-a);
+   float dy=j==6?0:j==0?-2*a:j==3?2*a:(j==1||j==5)?-a:a;
+   Plate(x+dx,y+dy,flat?a*2:w,flat?w:a*2-5*factor,h,color,4);
+  }
+ }
+ static void Sheet(float x,float y,int count,int[] digits,int focus,float lift=0,bool pair=false){
+  int cells=digits.Length;
+  float baseZ=25+lift;
+  Plate(x,y+9,cells*173+65,178,baseZ-15,wood,16);
+  Plate(x,y,cells*173+58,178,baseZ,cream,9);
+  for(int j=0;j<cells;j++){
+   float left=x+(j-(cells-1)*.5f)*173;
+   bool active=j==focus||(pair&&j<2);
+   Plate(left,y,151,154,baseZ+7,active?amber:0x98694e);
+   Plate(left,y,138,140,baseZ+13,active?0xffe29b:0xfff5de);
+   if(j<count&&digits[j]>=0)Number(digits[j],left,y,1,j==3?0x057567:ink,baseZ+19);
+  }
+ }
+ static void PaperOrMachine(Shot s){
+  int id=s.id;
+  bool choice=s.view==1;
+  float t=s.u;
+  bool on=choice||id<14||id==14&&t<.3f;
+  Plate(540,366,462,302,20,0x466183,25);
+  Plate(540,352,422,233,31,ink);
+  Plate(540,352,398,210,38,on?0x23626d:0x101a32);
+  if(on){
+   for(int j=0;j<3;j++)Plate(582,312+37*j,134+18*j,12,47,cream);
+   rock.Display(435,345,120,44,42+13*s.t,ice);
+  }
+  for(int j=0;j<3;j++)Cone(At(398+37*j,489,35),12,12,6,on?leaf:dusk);
+  Plate(665,489,118,30,37,ink);
+  Plate(665+(on?36:-36),489,42,23,44,on?teal:red);
+  float x=choice&&id==7?286:794;
+  for(int k=0;k<2;k++){
+   float mid=k==0?286:794;
+   int col=(id==6||id==11||id==5||mid==x&&choice||!choice&&(id<14)==(k==0))?amber:0x59728e;
+   Rod(At(540,536),At(mid,607),8,col);
+   Plate(mid,765,412,298,18,col,20);
+   Plate(mid,765,393,277,26,ink);
+  }
+  if(choice){
+   // Returning to play and keeping a slip are deliberately different actions.
+   float phase=2*PI*(id==7?t:.74f);
+   for(int k=0;k<21;k++){
+    float a=k*(PI*1.62f)/21+.3f;
+    Rod(At(286+74*Cos(a),743+74*Sin(a),46),At(286+74*Cos(a+.26f),743+74*Sin(a+.26f),46),13,teal);
+   }
+   Rod(At(257,676,48),At(289,685,48),12,teal);
+   Rod(At(257,676,48),At(276,652,48),12,teal);
+   if(id==7)Marker(286+74*Cos(phase),743+74*Sin(phase),cyan);
+  }else{
+   Plate(286,743,291,172,33,0x478569);
+   for(int j=0;j<5;j++)Plate(336+j*20,746,9,118,40,white);
+   Cone(At(222,739,49),67,67,21,0xb9cbd8,20);
+   Plate(222,735,48,10,74,ink);
+   Plate(222,735,10,48,74,ink);
+   if(id==12||id==13)Marker(231,811,cyan);
+  }
+  float y=(id==3||id==8)?Lerp(632,733,t):733;
+  Plate(794,y,236,153,46,cream);
+  for(int k=0;k<3;k++){
+   if(id==3&&k>s.u*3)continue;
+   Plate(794,y-40+k*40,155-k*18,13,56,k==2?sea:wood);
+  }
+  if(id==6||id==11)Marker(540,548,cyan);
+  else if(id==5||id==4)Marker(538,467,cyan);
+  else if(id!=7&&id!=12&&id!=13)Marker(923,y+32,cyan);
+ }
+ static void Island(Shot s){
+  int id=s.id;
+  int grass=s.island==5?0xe6ac68:leaf;
+  // The mine and the jetty are always in different places within an island.
+  Plate(540,398,980,363,4,0x1e669c,16);
+  for(int j=0;j<21;j++){
+   float x=100+H(j+43)*852;
+   Plate(x,248+H(2*j+52)*288,47,7,10,0x58b8c1);
+  }
+  if(s.island==0)return;
+  Cone(At(554,377,20),185,153,35,0xd29b6e,14);
+  Cone(At(554,362,56),156,141,15,grass,14);
+  Cone(At(651,386,20),149,124,29,wood,11);
+  Cone(At(651,379,50),127,113,15,grass,11);
+  rock.Display(655,326,172,75,26,0x90a2b3);
+  rock.Display(723,380,97,70,50,0x758288);
+  for(int j=-1;j<=1;j+=2){
+   Plate(656+j*42,380,17,86,132,wood);
+   Plate(656+j*42,417,24,22,138,cream);
+  }
+  Plate(657,382,72,81,137,0x221f30);
+  Plate(656,337,112,16,147,wood);
+  for(int k=0;k<8;k++)Plate(288+28*k,424,26,79,63,k%2==0?0xb86443:0xe19759);
+  for(int k=0;k<6;k++)Cone(At(293+k/2*90,383+k%2*82,66),9,9,9,cream);
+  for(int i=0;i<6;i++)Cone(At(494+i*23,418-18*Sin(PI*i/6),78),10,10,4,cream,6);
+  int trees=s.island==2?3:1;
+  for(int k=0;k<trees;k++){
+   float a=437+k*51,b=k==1?295:326;
+   Cone(At(a,b,72),10,10,52,wood);
+   Cone(At(a,b-18,103),36,0,86,pine,9);
+   Cone(At(a,b-38,143),26,0,52,0x4dae6f,9);
+  }
+  Plate(183,321,111,146,20,dusk,20);
+  Number(s.island,183,320,.94f,gold,28);
+  if(id==28||id==26||id==27)return;
+  float px=s.view==3?588:354;
+  if(id==29)px=Lerp(230,354,s.u);
+  if(id==55)px=Lerp(235,354,s.u);
+  Cone(At(px,446,88),34,22,40,red,12);
+  Cone(At(px,402,119),23,22,26,cream,12);
+  Cone(At(px,385,147),31,25,13,gold,10);
+ }
+ static void Cargo(Shot s,float line){
+  int id=s.id;
+  for(int k=0;k<5;k++){
+   float x=159+101*k;
+   Plate(x,line,95,88,34,0x31435c);
+   if(k<s.apples)apple.Display(x,line,80,45,20+k*37,0xff514e,true);
+  }
+  for(int k=0;k<3;k++){
+   float x=714+105*k;
+   Plate(x,line,95,88,34,0x31435c);
+   if(k<s.ore)rock.Display(x,line,79,45,k*72,ice);
+  }
+  if(id==20&&s.ore<3||id==21&&s.apples<5||id==30&&s.apples<5||id==56&&s.apples<2||id==60&&s.apples<5){
+   bool mineral=id==20;
+   int count=mineral?s.ore:s.apples;
+   int end=mineral?3:id==56?2:5;
+   float u=Clamp01(s.u*end-count);
+   float source=mineral?648:id==21?495:356;
+   float x=Lerp(source,mineral?714+105*count:159+101*count,u);
+   float y=Lerp(mineral?376:437,line,u)-32*Sin(PI*u);
+   (mineral?rock:apple).Display(x,y,70,144,u*150,mineral?ice:red,!mineral);
+  }
+ }
+ static void Restore(Shot s){
+  int id=s.id;
+  float u=s.u;
+  Island(s);
+  Cargo(s,655);
+  float x=540;
+  if(id==58)x=Lerp(419,661,u);
+  if(id==59)x=Lerp(661,540,u);
+  if(id<=32)Sheet(x,866,s.count,new int[]{2,5},id==23||id==27?0:id==24||id==30?1:-1);
+  else Sheet(x,866,4,s.digits,-1,0,id==60||id==59||id==55);
+  if(id==62){
+   Plate(979,866,89,157,22,cream);
+   Plate(979,866,78,144,31,ink);
+   rock.Display(979,869,71,42,22,ice);
+  }
+  switch(id){
+   case 19:case 27:case 55:Marker(182,413,cyan);break;
+   case 20:case 31:case 61:Marker(818,723,cyan);break;
+   case 21:case 30:case 56:case 60:Marker(364,723,cyan);break;
+   case 23:case 24:{
+    float a=Clamp01(u/.62f);
+    Marker(Lerp(id==23?183:366,id==23?448:628,a),Lerp(id==23?414:726,763,a),cyan);
+    break;
+   }
+   case 28:Marker(655,384,cyan);break;
+   case 29:Marker(346,510,cyan);break;
+   case 32:Marker(805,853,cyan);break;
+   case 57:Marker(285,756,cyan);break;
+   case 62:Marker(970,752,cyan);break;
+   default:Marker(x,757,cyan);break;
+  }
+ }
+ static void Receipt(Shot s){
+  int i=s.id;
+  float u=s.u;
+  if(s.view==6){
+   Sheet(540,359,4,s.first,-1,0,i>=44);
+   Sheet(540,671,s.count,s.digits,i==41?2:i==42?3:-1,0,i>=44);
+   if(i>=44){
+    Number(2,281,876,.79f,cyan,41);
+    for(int j=0;j<s.apples;j++)apple.Display(402+j*92,871,76,45,45*j,red,true);
+   }
+   Marker(i>=44?368:i==41?627:800,557,cyan);return;
+  }
+  if(s.view==8&&i==52&&s.tick<78){
+   Sheet(540,400,4,new int[]{-1,-1,1,8},-1,0,true);
+   float height=Sin(PI*u)*135;
+   Number(2,280.5f+u*173,400-height,1,ink,94);
+   Number(5,453.5f-u*173,400+height,1,ink,94);
+   Marker(540,615,cyan);return;
+  }
+  int focus=i==35||i==36?2:i==38?Min(2,FloorToInt(u*3)):i>=39&&i<=40||i==48||i==54?3:i==46?1:-1;
+  Sheet(540,400,s.count,s.digits,focus,0,i==52||i==53);
+  if(i==46&&u<.96f){
+   float a=Abs(u-.5f)*2;
+   Plate(453.5f,400,138,140,50,0xffe29b);
+   Number(s.digits[1],453.5f,400,a,ink,63);
+  }
+  if(i==35||i==36||i==37||i==46||i==52){
+   if(i==35||i==36||i==46)Sheet(540,762,i==46?4:2,s.first,i==46?1:2);
+   Marker(i==52||i==37?540:focus==1?454:627,615,cyan);return;
+  }
+  for(int j=0;j<3;j++){
+   float x=186+j*178;
+   if(i!=38||u*3>=j)Number(s.digits[j],x,749,.78f,j==focus?gold:white,46);
+   if(j!=2){
+    Plate(x+89,749,34,8,45,white);Plate(x+89,749,8,34,45,white);
+   }
+  }
+  for(int j=-1;j<=1;j+=2)Plate(664,749+j*10,40,7,45,white);
+  if(i!=38||u>.93f){
+   if(s.total>9)Number(750,749,.82f,white,46);
+   Number(s.total%10,829,749,.87f,s.valid==0?red:teal,47);
+   if(i==40||i==39||i==48||i==49){
+    for(int j=0;j<5;j++)Plate(818,528+j*30,9,18,80,s.valid==0?red:teal);
+   }
+  }
+  Marker(i==38?186+178*focus:i==53?371:895,749+(i==38||i==53?78:0),cyan);
+ }
+ static void Draw(Shot s){
+  pins=0;
+  Quaternion rotation=Quaternion.Euler(60,0,0);
+  V eye=rotation*F*(-1400);
+  GL.LoadProjectionMatrix(Matrix4x4.Ortho(-540,540,-540,540,1,3000));
+  GL.modelview=Matrix4x4.Scale(P(1,1,-1))*Matrix4x4.TRS(eye,rotation,V.one).inverse;
+  GL.Begin(GL.TRIANGLES);
+  if(s.view<=2)PaperOrMachine(s);
+  else if(s.view<=4||s.id>=55)Restore(s);
+  else Receipt(s);
+  GL.End();
+  if(pins!=1)throw new Exception("Missing marker");
+ }
+ public static void Run(){
+  string key=Environment.GetEnvironmentVariable("CATALOG059_KEY"),mode=Environment.GetEnvironmentVariable("CATALOG059_STAGE");
+  if(!(mode=="pilot"||mode=="full")||!System.Text.RegularExpressions.Regex.IsMatch(key,"^[a-f0-9]{16}$"))throw new Exception("Unknown job");
+  string path="D:/YamyamProduction/shorts-dev-catalog/v1/work/paper059-"+key;
+  if(Directory.Exists(path))throw new IOException("Existing capture");
+  string[] inputs=File.ReadAllLines(path+".txt");
+  EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
+  apple=new Specimen(inputs[0]);rock=new Specimen(inputs[1]);
+  var mat=new Material(AssetDatabase.LoadAssetAtPath<Shader>("Assets/Editor/DevSpatial.shader"));
+  if(!mat.shader.isSupported||ShaderUtil.ShaderHasError(mat.shader))throw new Exception("Shader unavailable");
+  var old=RenderTexture.active;bool saved=GL.sRGBWrite;
+  Directory.CreateDirectory(path);
+  File.WriteAllLines(path+"/geometry.txt",new[]{apple.Stats(),rock.Stats()});
+  var room=new RenderTexture(1080,1080,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+  room.Create();
+  var read=new Texture2D(1080,1080,TextureFormat.RGB24,false,true);
+  int n=0;
+  using(var log=new StreamWriter(path+"/trace.csv")){
+   log.WriteLine("frame,view,id,tick,apples,ore,island,count,total,valid,x,y,tint");
+   foreach(string row in File.ReadLines(path+".jsonl")){
+    Shot s=JsonUtility.FromJson<Shot>(row);
+    string trace=String.Join(",",new object[]{n,s.view,s.id,s.tick,s.apples,s.ore,s.island,s.count,s.total,s.valid});
+    RenderTexture.active=room;GL.sRGBWrite=false;GL.Clear(true,true,C(shade));
+    GL.PushMatrix();
+    if(!mat.SetPass(0))throw new Exception("Shader pass");
+    Draw(s);GL.PopMatrix();
+    read.ReadPixels(new Rect(0,0,1080,1080),0,0,false);
+    File.WriteAllBytes(path+$"/{n:D5}.png",read.EncodeToPNG());
+    log.WriteLine(trace+","+measurement);n++;
+   }
+  }
+  RenderTexture.active=old;GL.sRGBWrite=saved;room.Release();
+  foreach(O o in new O[]{mat,read,room})O.DestroyImmediate(o);
+  File.WriteAllText(path+"/done.txt",Application.unityVersion+" "+n);
+ }
+}
