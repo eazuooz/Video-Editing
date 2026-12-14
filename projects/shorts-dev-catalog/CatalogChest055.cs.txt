@@ -1,0 +1,289 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using static UnityEngine.Mathf;
+using V=UnityEngine.Vector3;
+using O=UnityEngine.Object;
+
+// 055. A hinged chest, a ball and four easing curves on the same clock.
+public class CatalogChest055 {
+ const int ink=0x172740,navy=0x314870,blue=0x3677dc,red=0xe85450,heelRed=0xc43753,
+           cream=0xffedca,gold=0xffbc41,white=0xfffafa,mint=0x49e0c0,teal=0x21798a;
+ static readonly V X=V.right,Y=V.up,Z=V.forward;
+ static V P(float x,float y,float z=0)=>new V(x,y,z);
+ static Color32 Tint(int rgb,float k=1)=>new Color32((byte)Clamp((rgb>>16)*k,0,255),
+   (byte)Clamp(((rgb>>8)&255)*k,0,255),(byte)Clamp((rgb&255)*k,0,255),255);
+ static void Tri(V a,V b,V c,int color,float value=1){
+  GL.Color(Tint(color,value));GL.Vertex(a);GL.Vertex(b);GL.Vertex(c);
+ }
+ static void Quad(V a,V b,V c,V d,int color,float value=1){
+  Tri(a,b,c,color,value);Tri(a,c,d,color,value);
+ }
+ static void Box(float x,float y,float z,float w,float h,float d,int c){
+  V p=P(x-w/2,y-h/2,z-d/2),a=X*w,b=Y*h,t=Z*d;
+  Quad(p,p+a,p+a+b,p+b,c);Quad(p+t,p+a+t,p+a+b+t,p+b+t,c,.72f);
+  Quad(p+b,p+a+b,p+a+b+t,p+b+t,c,1.16f);Quad(p,p+t,p+t+b,p+b,c,.86f);
+  Quad(p+a,p+a+t,p+a+b+t,p+a+b,c,.78f);Quad(p,p+a,p+a+t,p+t,c,.63f);
+ }
+ static V origin,right,up,look;
+ static float scale;
+ static List<string> trace;
+ static string Num(float x)=>x.ToString("F5",System.Globalization.CultureInfo.InvariantCulture);
+ static void Mark(V v){
+  trace.Add(Num(540+scale*V.Dot(v-origin,right)));
+  trace.Add(Num(540-scale*V.Dot(v-origin,up)));
+ }
+ static void Camera(float pitch,float yaw,float size,V focus){
+  Quaternion q=Quaternion.Euler(pitch,yaw,0);
+  right=q*X;up=q*Y;look=q*Z;origin=focus;scale=1080/size;
+  float h=size*.5f;
+  GL.LoadProjectionMatrix(Matrix4x4.Ortho(-h,h,-h,h,1,1800));
+  GL.modelview=Matrix4x4.Scale(P(1,1,-1))*Matrix4x4.TRS(focus-700*look,q,V.one).inverse;
+  GL.Begin(GL.TRIANGLES);
+ }
+ [Serializable] public class Shot {
+  public int id,tick,view;
+  public float u,elapsed,handle;
+  public int[] modes;
+  public float[] open;
+ }
+ class Piece {
+  public V[] p;
+  public int[][] faces;
+  public Bounds bounds;
+  public Piece(MeshFilter source){
+   Mesh m=source.sharedMesh;
+   p=m.vertices.Select(v=>source.transform.TransformPoint(v)).ToArray();
+   faces=Enumerable.Range(0,m.subMeshCount).Select(k=>m.GetTriangles(k)).ToArray();
+   bounds=new Bounds(p[0],V.zero);
+   foreach(V v in p) bounds.Encapsulate(v);
+  }
+  public void Rebase(V anchor,float scale){
+   for(int k=0;k<p.Length;k++)p[k]=(p[k]-anchor)/scale;
+  }
+  public void Paint(V hinge,Quaternion rotation,float scale){
+   V[] world=Array.ConvertAll(p,v=>hinge+rotation*(scale*v));
+   int[] colors={0xb66442,0xc77b39,0xffc154,0x568799};
+   for(int n=0;n<faces.Length;n++){
+    int[] f=faces[n];
+    for(int j=0;j<f.Length;j+=3){
+     V a=world[f[j]],b=world[f[j+1]],c=world[f[j+2]];
+     V normal=V.Cross(b-a,c-a).normalized;
+     float light=.83f+.22f*normal.y-.20f*normal.x-.22f*normal.z;
+     Tri(a,b,c,colors[n%4],light);
+    }
+   }
+  }
+ }
+ static Piece body,lid;
+ static string geometry;
+ static void Load(string path){
+  var go=AssetDatabase.LoadAssetAtPath<GameObject>(path);
+  var models=go.GetComponentsInChildren<MeshFilter>(true);
+  bool Top(MeshFilter m)=>m.sharedMesh.name.ToLowerInvariant().Contains("lid");
+  lid=new Piece(models.Single(Top));
+  body=new Piece(models.Single(m=>!Top(m)));
+  Bounds b=body.bounds,t=lid.bounds;
+  float scale=b.size.x/.8188359f;
+  if(Abs(t.size.x/scale-.703868f)>.002f||Abs(t.size.z/scale-.525388f)>.002f||
+     Abs(b.size.y/scale-.35327f)>.002f)throw new Exception("Check chest axes");
+  geometry=path+" "+body.p.Length+" "+lid.p.Length+" "+b.size.ToString("F6")+" "+t.size.ToString("F6");
+  // Measured hinge at the back of the box. Use a common scale, retaining both original pivots.
+  body.Rebase(P(b.center.x,b.min.y+scale*.3453676f,b.min.z+scale*.0011717f),scale);
+  lid.Rebase(P(t.center.x,t.min.y+scale*.0301759f,t.min.z),scale);
+ }
+ const int sky=0x0e1c2c;
+ static Material paint;
+ const int pale=0x92afff, plum=0xc39aff, coral=0xff8176;
+ static int Hue(int key)=>new[]{0xffc650,0x53e7a5,0x65e5ff,0xff815f,plum,0x56efe4}[key];
+ static void Stroke(V a,V b,float width,int c,float depth=-320){
+  a.z=b.z=depth;
+  V n=P(a.y-b.y,b.x-a.x).normalized*(width/2);
+  Quad(a-n,a+n,b+n,b-n,c);
+ }
+ static void Spot(V pos,float r,int c,float z=-410){
+  pos.z=z;
+  for(int j=0;j<32;j++){
+   float a=PI*j/16,b=PI*(j+1)/16;
+   Tri(pos,pos+r*P(Cos(a),Sin(a)),pos+r*P(Cos(b),Sin(b)),c);
+  }
+ }
+ static void Dot(V p,int c,float r=14){
+  Spot(p,r+5,0x081728,-440);
+  Spot(p,r,c,-446);
+ }
+ static readonly Quaternion angle=Quaternion.AngleAxis(-12,X)*Quaternion.AngleAxis(132,Y);
+ static V Chest(float x,float y,float scale,float progress,int color,bool guides){
+  V center=P(x,y);
+  Quaternion Turn(float k)=>angle*Quaternion.AngleAxis(-90*k,X);
+  V Tip(float k)=>center+Turn(k)*P(0,0,.51f*scale);
+  Box(x+scale*.09f,y-.423f*scale,187,scale*1.1f,14,20,0x486981);
+  body.Paint(center,angle,scale);
+  lid.Paint(center,Turn(progress),scale);
+  if(guides){
+   V prev=Tip(0);
+   for(int w=1;w<=48;w++){
+    V p=Tip(w/48f);Stroke(prev,p,3,0x9ab5c5);prev=p;
+   }
+   for(int w=0;w<=4;w++)Spot(Tip(w*.25f),6,white,-385);
+  }
+  V end=Tip(progress);
+  Stroke(center,end,5,color,-391);
+  Spot(center,8,0xf3f9ff,-396);
+  Dot(end,color);
+  return end;
+ }
+
+ static float Sample(int m,float t,float h){
+  switch(m){
+   case 0:return t;
+   case 1:return SmoothStep(0,1,t);
+   case 2:return t*t*t*(10+t*(-15+6*t));
+   case 3:{
+    float r=11*t;
+    if(r<4)return r*r/16;
+    if(r<8)return .75f+(r-6)*(r-6)/16;
+    if(r<10)return .9375f+(r-9)*(r-9)/16;
+    return .984375f+(r-10.5f)*(r-10.5f)/16;
+   }
+   case 4:return t<=.5f?4*t*t*t:1-4*(1-t)*(1-t)*(1-t);
+   case 5:{
+    float a=0,b=1;
+    for(int k=0;k<25;k++){
+     float u=(a+b)/2;
+     float x=3*(1-u)*u*((1-u)*h+u*(1-h))+u*u*u;
+     if(x<t)a=u;else b=u;
+    }
+    return SmoothStep(0,1,(a+b)/2);
+   }
+   default:throw new ArgumentOutOfRangeException();
+  }
+ }
+ static V Chart(Shot s,float x,float y,float width,float height,int first,int count){
+  V At(float t,float q)=>P(x+t*width,y+height*q);
+  Box(x+width*.5f,y+height*.5f,65,width+50,height+48,14,0x102439);
+  for(int k=0;k<=4;k++){
+   Stroke(At(k*.25f,0),At(k*.25f,1),3,0x355169,-110);
+   Stroke(At(0,k*.25f),At(1,k*.25f),3,0x355169,-110);
+  }
+  Stroke(At(0,0),At(1,0),5,0x94a8bc,-120);
+  Stroke(At(0,0),At(0,1),5,0x94a8bc,-120);
+  Stroke(At(s.elapsed,0),At(s.elapsed,1),4,0x97b5ca,-130);
+  for(int j=first;j<first+count;j++){
+   int m=s.modes[j];
+   V last=At(0,0);
+   for(int k=1;k<=264;k++){
+    float a=k/264f;
+    V p=At(a,Sample(m,a,s.handle));
+    Stroke(last,p,m==5?5:9,Hue(m),-180-j);
+    last=p;
+   }
+   if(s.view==3||s.view==4||s.view==5){
+    for(int k=0;k<=4;k++)Spot(At(k*.25f,Sample(m,k*.25f,s.handle)),9,Hue(m),-240);
+   }
+  }
+  if(s.view==4&&s.id>=18){
+   Stroke(At(0,0),At(.215f,0),7,gold);
+   Stroke(At(.785f,1),At(1,1),7,gold);
+  }
+  if(s.view==8&&s.id>=44){
+   Stroke(At(.35f,.05f),At(.65f,.95f),6,white);
+  }
+  if(s.view==9){
+   V a=At(s.handle,0),b=At(1-s.handle,1);
+   Stroke(At(0,0),a,6,0x75dedf);Stroke(b,At(1,1),6,0x75dedf);
+   Dot(a,mint,9);Dot(b,mint,9);
+  }
+  for(int j=first;j<first+count;j++){
+   V q=At(s.elapsed,s.open[j]);Dot(q,Hue(s.modes[j]),j==first&&count>1?16:11);
+  }
+  return At(s.elapsed,s.open[first+count-1]);
+ }
+
+ static V Ball(Shot s,float x,float y,float width,float height){
+  Box(x+width/2,y-23,40,width+98,16,22,0x69a8b2);
+  V Center(float u)=>P(x+u*width,y+height*(1-Sample(3,u,0)));
+  for(int k=0;k<132;k++){
+   float v=k/132f;
+   Stroke(Center(v),Center((k+1)/132f),6,k<132*s.elapsed?gold:0x738dab);
+  }
+  V p=Center(s.elapsed);
+  Spot(p,23,0x092134,-413);Spot(p,18,coral,-423);
+  Spot(p+P(-6,6),5,0xffedcf,-425);
+  return p;
+ }
+
+ static void Draw(Shot s){
+  trace.AddRange(new[]{s.id.ToString(),s.tick.ToString(),Num(s.elapsed)});
+  for(int k=0;k<s.modes.Length;k++){
+   if(Abs(Sample(s.modes[k],s.elapsed,s.handle)-s.open[k])>.00001f)
+    throw new Exception("Mismatched graph and lid");
+  }
+  if(!paint.SetPass(0))throw new Exception("Model shader");
+  Camera(0,0,1080,P(0,0));
+  Box(0,0,275,1080,1080,22,0x13283d);
+  Box(0,0,251,1028,780,16,0x213e58);
+  if(s.id==8){
+   for(int k=0;k<4;k++){
+    float x=k%2==0?-248:248, y=k<2?190:-190;
+    Chest(x-135,y-18,218,s.open[k],Hue(s.modes[k]),false);
+    Mark(Chart(s,x+12,y-119,185,188,k,1));
+   }
+   GL.End();
+   return;
+  }
+  bool doubleView=s.modes.Length==2;
+  V a,b;
+  if(s.view==6){
+   a=Ball(s,-405,36,810,288);
+   b=P(-405,36);
+  }else if(s.view==7){
+   a=Chest(-270,144,340,s.open[0],Hue(3),true);
+   b=Ball(s,17,45,408,245);
+  }else{
+   a=Chest(doubleView?-264:-44,150,345,s.open[0],Hue(s.modes[0]),true);
+   b=doubleView?Chest(197,150,345,s.open[1],Hue(s.modes[1]),true):P(-44,150);
+  }
+  V cursor=Chart(s,-357,-300,740,245,0,s.modes.Length);
+  Mark(a);Mark(b);Mark(cursor);Mark(P(-357+740*s.elapsed,-300));
+  GL.End();
+ }
+ public static void Run(){
+  string key=Environment.GetEnvironmentVariable("CATALOG055_KEY"),mode=Environment.GetEnvironmentVariable("CATALOG055_STAGE");
+  if(!(mode=="pilot"||mode=="full")||!System.Text.RegularExpressions.Regex.IsMatch(key,"^[a-f0-9]{16}$"))throw new Exception("Unknown job");
+  string path="D:/YamyamProduction/shorts-dev-catalog/v1/work/chest055-"+key;
+  if(Directory.Exists(path))throw new IOException("Existing capture");
+  string[] inputs=File.ReadAllLines(path+".txt");
+  EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
+  Load(inputs.Single());
+  paint=new Material(AssetDatabase.LoadAssetAtPath<Shader>("Assets/Editor/DevSpatial.shader"));
+  if(!paint.shader.isSupported||ShaderUtil.ShaderHasError(paint.shader))throw new Exception("Shader unavailable");
+  var old=RenderTexture.active;bool saved=GL.sRGBWrite;
+  Directory.CreateDirectory(path);
+  File.WriteAllLines(path+"/geometry.txt",new[]{geometry});
+  var room=new RenderTexture(1080,1080,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+  room.Create();
+  var read=new Texture2D(1080,1080,TextureFormat.RGB24,false,true);
+  int n=0;
+  using(var log=new StreamWriter(path+"/trace.csv")){
+   log.WriteLine("frame,view,id,tick,elapsed,x0,y0,x1,y1,x2,y2,x3,y3");
+   foreach(string row in File.ReadLines(path+".jsonl")){
+    Shot s=JsonUtility.FromJson<Shot>(row);
+    trace=new List<string>{n.ToString(),s.view.ToString()};
+    RenderTexture.active=room;GL.sRGBWrite=false;GL.Clear(true,true,Tint(sky));
+    GL.PushMatrix();
+    Draw(s);GL.PopMatrix();
+    read.ReadPixels(new Rect(0,0,1080,1080),0,0,false);
+    File.WriteAllBytes(path+$"/{n:D5}.png",read.EncodeToPNG());
+    log.WriteLine(string.Join(",",trace));n++;
+   }
+  }
+  RenderTexture.active=old;GL.sRGBWrite=saved;room.Release();
+  O.DestroyImmediate(paint);O.DestroyImmediate(read);O.DestroyImmediate(room);
+  File.WriteAllText(path+"/done.txt",Application.unityVersion+" "+n);
+ }
+}
