@@ -9,6 +9,23 @@ def put(path,text):
  if path.exists() and path.read_bytes()==data:return
  path.parent.mkdir(exist_ok=True,parents=True)
  temp=path.with_suffix('.'+uuid.uuid4().hex+'.tmp');temp.write_bytes(data);os.replace(temp,path)
+def source_shot(shots,cut):
+ # A survey window may span two edits, or start inside another shot.
+ start,last=cut['startMs']/1000,cut['lastMs']/1000
+ matches=[]
+ for key,shot in shots.items():
+  if not 0<=shot['start']<=start<=last<shot['end']:continue
+  if 'cuts' not in shot:
+   if key==cut['window']:matches.append(shot)
+   continue
+  for part in shot['cuts']:
+   if part['window']!=cut['window']:continue
+   pts=part['pts']
+   if cut['firstPts'] in pts and cut['lastPts'] in pts and pts.index(cut['firstPts'])<=pts.index(cut['lastPts']):
+    matches.append(shot)
+ if len(matches)!=1:raise ValueError(f"Expected one source interval for {cut['window']} at {start}–{last}, got {len(matches)}")
+ return matches[0]
+
 def check_review_evidence(receipt, reports, viewer, viewer_sha):
  # A valid file hash alone does not tie a review to the cut being delivered.
  policy=read(R/'shared/publishing/video-production-control.json')['endToEndReviewPolicy']
@@ -202,13 +219,7 @@ def main():
     if windows:
      body+='<details><summary>본편에 들어간 실제 게임 화면 · 첫 프레임과 마지막 프레임</summary>'
      for cut in windows:
-      if cut['window'] in x['gameShots']:
-       g=x['gameShots'][cut['window']]
-      else:
-       # A single voice section can contain several separate game intervals.
-       (g,part),=[(g,t)for g in x['gameShots'].values() for t in g.get('cuts',[]) if t['window']==cut['window']]
-       assert cut['firstPts'] in part['pts'] and cut['lastPts'] in part['pts']
-      assert g['start']<=cut['startMs']/1000<=cut['lastMs']/1000<g['end']
+      source_shot(x['gameShots'],cut)
       body+='<p>'+esc(f"본편 {cut['first']/60:.3f}–{cut['last']/60:.3f}초 · 원본 {cut['startMs']/1000:.3f}–{cut['lastMs']/1000:.3f}초")+'</p>'
      body+='</details>'
   elif n>=205:
