@@ -1,0 +1,370 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using static UnityEngine.Mathf;
+using V=UnityEngine.Vector3;
+using O=UnityEngine.Object;
+
+// 057. Sample two terrain meshes and compare their waterline crossings.
+public class CatalogCoast057 {
+ const int ink=0x172740,navy=0x314870,blue=0x3677dc,red=0xe85450,heelRed=0xc43753,
+           cream=0xffedca,gold=0xffbc41,white=0xfffafa,mint=0x49e0c0,teal=0x21798a;
+ static readonly V X=V.right,Y=V.up,Z=V.forward;
+ static V P(float x,float y,float z=0)=>new V(x,y,z);
+ static Color32 Tint(int rgb,float k=1)=>new Color32((byte)Clamp((rgb>>16)*k,0,255),
+   (byte)Clamp(((rgb>>8)&255)*k,0,255),(byte)Clamp((rgb&255)*k,0,255),255);
+ static void Tri(V a,V b,V c,int color,float value=1){
+  GL.Color(Tint(color,value));GL.Vertex(a);GL.Vertex(b);GL.Vertex(c);
+ }
+ static void Quad(V a,V b,V c,V d,int color,float value=1){
+  Tri(a,b,c,color,value);Tri(a,c,d,color,value);
+ }
+ static void Box(float x,float y,float z,float w,float h,float d,int c){
+  V p=P(x-w/2,y,z-d/2),a=X*w,b=Y*h,t=Z*d;
+  Quad(p,p+a,p+a+b,p+b,c);Quad(p+t,p+a+t,p+a+b+t,p+b+t,c,.72f);
+  Quad(p+b,p+a+b,p+a+b+t,p+b+t,c,1.16f);Quad(p,p+t,p+t+b,p+b,c,.86f);
+  Quad(p+a,p+a+t,p+a+b+t,p+a+b,c,.78f);Quad(p,p+a,p+a+t,p+t,c,.63f);
+ }
+ static void Tube(V a,V b,float r,float q,int c,int count=14){
+  V axis=(b-a).normalized;
+  if(axis.sqrMagnitude<.1f)return;
+  V u=V.Cross(Abs(axis.z)>.93f?Y:Z,axis).normalized,v=V.Cross(axis,u);
+  V prev=u;
+  for(int i=1;i<=count;i++){
+   float k=2*PI*i/count;V p=Cos(k)*u+Sin(k)*v;
+   float lit=.88f-.2f*p.x+.12f*p.y-.06f*p.z;
+   Quad(a+r*prev,a+r*p,b+q*p,b+q*prev,c,lit);
+   Tri(a,a+r*prev,a+r*p,c,.82f);Tri(b,b+q*prev,b+q*p,c,1.04f);prev=p;
+  }
+ }
+ static void Ball(V c,float r,int color){
+  for(int i=-3;i<3;i++){
+   float a=i*PI/6,b=(i+1)*PI/6;
+   Tube(c+Y*Sin(a)*r,c+Y*Sin(b)*r,Cos(a)*r,Cos(b)*r,color,12);
+  }
+ }
+ static V origin,right,up,look;
+ static float scale;
+ static List<string> trace;
+ static string Num(float x)=>x.ToString("F5",System.Globalization.CultureInfo.InvariantCulture);
+ static void Mark(V v){
+  trace.Add(Num(540+scale*V.Dot(v-origin,right)));
+  trace.Add(Num(540-scale*V.Dot(v-origin,up)));
+ }
+ static void Camera(float pitch,float yaw,float size,V focus){
+  Quaternion q=Quaternion.Euler(pitch,yaw,0);
+  right=q*X;up=q*Y;look=q*Z;origin=focus;scale=1080/size;
+  float h=size*.5f;
+  GL.LoadProjectionMatrix(Matrix4x4.Ortho(-h,h,-h,h,1,1800));
+  GL.modelview=Matrix4x4.Scale(P(1,1,-1))*Matrix4x4.TRS(focus-700*look,q,V.one).inverse;
+  GL.Begin(GL.TRIANGLES);
+ }
+ [Serializable] public class Geometry {
+  public int side,row;
+  public float[] rough,hills,roughCuts,hillsCuts,angles;
+ }
+ [Serializable] public class Shot {
+  public int id,tick,view,countA,countB;
+  public float t,u,x,y,rise,tilt,sweep,cut,flood,scanA,scanB;
+ }
+ static Geometry land;
+ const int sky=0x10273c, cyan=0x51e3ff, leaf=0x88f1b8, peach=0xff9269, dim=0x466881, violet=0xc3b6ff;
+ static V[] blades;
+ static int[] faces;
+ static string LoadPlant(string path){
+  var model=AssetDatabase.LoadAssetAtPath<GameObject>(path);
+  var f=model.GetComponentsInChildren<MeshFilter>(true).OrderByDescending(v=>v.sharedMesh.vertexCount).First();
+  Mesh m=f.sharedMesh;
+  blades=m.vertices.Select(v=>f.transform.TransformPoint(v)).ToArray();
+  faces=m.triangles;
+  var bounds=new Bounds(blades[0],V.zero);
+  foreach(V v in blades)bounds.Encapsulate(v);
+  if(bounds.size.y<.00001f||faces.Length<6)throw new Exception("No scale plant");
+  V root=P(bounds.center.x,bounds.min.y,bounds.center.z);
+  for(int i=0;i<blades.Length;i++)blades[i]=(blades[i]-root)/bounds.size.y;
+  return m.name+" vertices "+blades.Length+" triangles "+faces.Length/3;
+ }
+ static void Tuft(V ground,float pitch,float size){
+  var rot=Quaternion.Euler(-pitch,0,0);
+  for(int i=0;i<faces.Length;i+=3){
+   V a=rot*blades[faces[i]],b=rot*blades[faces[i+1]],c=rot*blades[faces[i+2]];
+   float k=.90f+.25f*V.Cross(b-a,c-a).normalized.x;
+   Tri(ground+size*a,ground+size*b,ground+size*c,0xc3f66a,k);
+  }
+ }
+ static V At(float x,float y,float z=0)=>P(x,-y,z);
+ static void Line(V a,V b,float radius,int tint){
+  if((a-b).sqrMagnitude>.0005f)Tube(a,b,radius,radius,tint,8);
+ }
+ static void Arrow(V a,V b,int c,float weight=1){
+  V v=(b-a).normalized;
+  if(V.Distance(a,b)<4)return;
+  float size=Min(V.Distance(a,b)*.44f,25*weight);
+  Tube(a,b-.8f*size*v,5*weight,5*weight,c);
+  Tube(b-v*size,b,14*weight,.1f,c);
+ }
+ static void Beacon(V pt,int color,float r=14){
+  // The recorded point is the feature, never text added later.
+  var p=P(pt.x,pt.y,-530);
+  Ball(p,r+4,ink);Ball(p-9*Z,r,color);
+  Mark(pt);trace.Add(color.ToString());
+ }
+ static Color32 Hue(float h){
+  Color low=Tint(0x2055ad),mid=Tint(0x55cabb),high=Tint(0xffed9a);
+  return h<0?Color.Lerp(low,mid,1+h/.48f):Color.Lerp(mid,high,h/.50f);
+ }
+ static V[] surface=new V[73*73];
+ static Color32[] pigment=new Color32[73*73];
+ static void Vertex(int n,float shade){
+  var c=pigment[n];
+  GL.Color(Tint(c.r*65536+c.g*256+c.b,shade));
+  GL.Vertex(surface[n]);
+ }
+ static void Face(int a,int b,int c,float light){
+  float q=1;
+  if(light>0){
+   var normal=V.Cross(surface[b]-surface[a],surface[c]-surface[a]).normalized;
+   q=Lerp(1,Clamp(.71f+.19f*normal.y-.18f*normal.x-.20f*normal.z,.45f,1.13f),light);
+  }
+  Vertex(a,q);Vertex(b,q);Vertex(c,q);
+ }
+ static void Plane(int first,int last,float light){
+  for(int j=first;j<last;j++)for(int i=0;i<72;i++){
+   int k=j*73+i;
+   Face(k,k+1,k+73,light);
+   Face(k+73,k+1,k+74,light);
+  }
+ }
+ static V Terrain(float i,float j,float h,float width,float pitch,float height,float y){
+  float a=pitch*Deg2Rad,d=(36-j)*628/72,alt=h*height;
+  return At(540+(i-36)*width/72,y-d*Sin(a)-alt*Cos(a),d*Cos(a)-alt*Sin(a));
+ }
+ static void Map(Shot s){
+  bool raw=s.view==1;
+  var field=raw?land.rough:land.hills;
+  float width=628+246*s.tilt,pitch=90-76*s.tilt;
+  for(int j=0;j<73;j++)for(int i=0;i<73;i++){
+   int n=j*73+i;
+   surface[n]=Terrain(i,j,field[n],width,pitch,s.rise*323,542);
+   int c=RoundToInt(Clamp01(.52f+field[n]*.8f)*255);
+   pigment[n]=raw?new Color32((byte)c,(byte)c,(byte)c,255):Hue(field[n]);
+  }
+  if(raw){
+   Plane(0,72,s.tilt);
+   if(s.tilt>.02f)for(int i=0;i<72;i++){
+    V a=surface[72*73+i],b=surface[72*73+i+1];
+    Quad(a,b,P(b.x,-944,b.z),P(a.x,-944,a.z),i%2==0?0x264760:0x31526c);
+    Line(a-Z*5,b-Z*5,2.5f,cream);
+   }
+   int k=72*73+21;
+   if(s.id>=7){
+    V a=surface[k],b=surface[k+1];
+    Line(a-12*Z,b-12*Z,6,gold);
+    Ball(b-24*Z,14,peach);
+   }
+   Tuft(surface[72*73+63]-Z*8,pitch,51);
+   Beacon(surface[k],cyan);
+   return;
+  }
+  float edge=72*s.sweep;
+  if(s.id!=49){
+   for(int j=0;j<73;j++)for(int i=0;i<73;i++)if(i>edge) pigment[j*73+i]=Tint(0x213a52);
+  }
+  Plane(0,72,0);
+  for(int t=0;t<=72;t+=12){
+   Line(surface[t]-Z*4,surface[5256+t]-Z*4,1.8f,0x315f74);
+   Line(surface[t*73]-Z*4,surface[t*73+72]-Z*4,1.8f,0x315f74);
+  }
+  int x=s.id==50?RoundToInt(edge):s.id==49?RoundToInt(12+48*s.u):s.id==51?RoundToInt(10+48*s.u):58;
+  int y=s.id==49?28:s.id==51?RoundToInt(29+8*Sin(s.t*PI)):29;
+  if(s.id==50)Line(surface[x]-Z*6,surface[x+5256]-Z*6,4,cream);
+  Tuft(surface[72*73+63]-8*Z,90,51);
+  Beacon(surface[73*y+x],gold);
+ }
+ static void Cells(Shot s){
+  int id=s.id;
+  if(s.view==2){
+   V A(int x,int y)=>At(234+x*102,242+y*102,28);
+   int steps=id==11?6:id==12?RoundToInt(6*s.u):6;
+   if(id==11){
+    for(int j=0;j<6;j++)for(int i=0;i<6;i++){
+     V a=A(i,j);
+     int tint=(i==0||i==1)&&j==0?(i==0?0x186080:0x864439):((i+j)%2==0?0x1c4058:0x294f67);
+     Quad(a,a+100*X,a+100*X-100*Y,a-100*Y,tint);
+    }
+    Line(A(1,0)-Z*10,V.Lerp(A(1,0),A(1,1),s.u)-Z*10,6,leaf);
+   }
+   for(int k=0;k<steps;k++){
+    int i=k%6;
+    Line(A(i,0),A(i,6),3,dim);Line(A(0,i),A(6,i),3,dim);
+   }
+   if(steps>0){
+    Line(A(6,0),A(6,6),3,dim);Line(A(0,6),A(6,6),3,dim);
+   }
+   int shown=id<13?0:id==13?RoundToInt(49*s.u):49;
+   for(int j=0;j<7;j++)for(int i=0;i<7;i++){
+    int k=7*j+i;
+    V p=A(i,j)-Z*30;
+    if(k<shown){
+     float a=(id==13?0:id==14?s.u:1)*land.angles[k];
+     bool active=id<15||j<=1&&i<=(id==16?2:1);
+     Arrow(p,p+At(Cos(a)*60,Sin(a)*60),active?gold:dim,active?1.12f:.8f);
+    }
+    Ball(p-Z*6,7,white);
+   }
+   if(id>=15){
+    for(int x=0;x<=(id==16?1:0);x++){
+     int col=x==0?cyan:peach;
+     V p=A(x,0)-Z*13;
+     Quad(p,p+X*102,p+X*102-Y*102,p-Y*102,x==0?0x176084:0x974a32);
+     Line(p,p-Y*102,4,col);
+     Line(p,p+X*102,4,col);Line(p-Y*102,p+X*102-Y*102,4,col);
+     Line(p+X*102,p+X*102-Y*102,4,col);
+    }
+    Line(A(1,0)-Z*20,A(1,1)-Z*20,6,leaf);
+   }
+   Beacon(A(1,1),cyan,12);return;
+  }
+  bool pair=s.view==6;
+  float size=pair?394:424, start=pair?146:328, top=pair?342:327;
+  V Point(float x,float y,float z=0)=>At(start+size*x,top+size*y,z);
+  V mark=Point(s.x,s.y);
+  for(int j=0;j<=(pair?1:0);j++){
+   bool active=!pair||id==41||id==40||id>=44||(id==42?j==0:j==1);
+   int background=active?(j==0?0x1c4566:0x583e42):0x1b334a;
+   Quad(Point(j,0),Point(j+1,0),Point(j+1,1),Point(j,1),background);
+   for(int k=0;k<=4;k++){
+    float h=.25f*k;int c=k==0||k==4?dim:0x294e68;
+    Line(Point(j,h,-7),Point(j+1,h,-7),k==0||k==4?4:1,c);
+    Line(Point(j+h,0,-7),Point(j+h,1,-7),k==0||k==4?4:1,c);
+   }
+  }
+  if(pair)Line(Point(1,0,-17),Point(1,1,-17),7,leaf);
+  for(int j=0;j<2;j++)for(int i=0;i<=(pair?2:1);i++){
+   int k=2*j+i;
+   bool first=k==0, reverse=k==3;
+   float angle=land.angles[i+7*j];
+   V p=Point(i,j,-45),axis=At(Cos(angle),Sin(angle));
+   bool on=id<=19||id<=25&&first||id>=26&&id<=29&&reverse||id>=30;
+   if(pair)on=id>=45?i==1:id==42?i<2:id==43?i>0:true;
+   if(on&&id>=20){
+    float u=id==20||id==26?s.u:1;
+    V q=V.Lerp(p,P(mark.x,mark.y,p.z),u);
+    if((q-p).magnitude>2)Arrow(p+Z*16,q+Z*16,cyan,1.07f);
+   }
+   int col=on?gold:dim;
+   float length=first&&id==21?size:87;
+   Arrow(p,p+axis*length,col,1.38f);
+   Ball(p-Z*10,10,on?cream:dim);
+  }
+  if(id>=22&&id<=25||id>=28&&id<=29){
+   bool bottom=id>=28;
+   V a=Point(bottom?1:0,bottom?1:0,-72),b=Point(s.x,bottom?1:0,-72);
+   V q=Point(s.x,s.y,-72);
+   for(int j=0;j<8;j++)Line(V.Lerp(q,b,j/8f),V.Lerp(q,b,(j+.58f)/8),3,white);
+   var vertical=bottom?Y:-Y;
+   Line(b+vertical*26,b+vertical*26+(bottom?X:-X)*26,3,cream);
+   Line(b+(bottom?X:-X)*26,b+vertical*26+(bottom?X:-X)*26,3,cream);
+   V diff=(bottom?-Y:Y)*34;
+   Arrow(a+diff,V.Lerp(a+diff,b+diff,id==22||id==28?s.u:1),bottom?peach:leaf,1.15f);
+  }
+  Beacon(mark,cyan,18);
+ }
+ static void Section(Shot s,bool second){
+  var values=second?land.hills:land.rough;
+  var coast=second?land.hillsCuts:land.roughCuts;
+  int row=land.row, first=row*73;
+  float y=second?717:378;
+  float pitch=24*(1-s.cut),width=830;
+  float depth=5.4f*(1-s.cut);
+  V Slice(float x,float h,float z)=>At(125+x*width/72,y-h*161*s.rise+z*depth*Sin(24*Deg2Rad),-z*depth);
+  for(int j=0;j<=72;j++)for(int i=0;i<=72;i++){
+   int a=j*73+i;
+   surface[a]=Slice(i,values[a],j-row);
+   pigment[a]=Hue(values[a]);
+  }
+  if(s.cut<.997f){
+   Plane(0,72-RoundToInt(55*s.cut),1);
+   Tuft(surface[first+63]-Z*9,pitch,38);
+  }
+  for(int i=0;i<72;i++){
+   V a=surface[first+i],b=surface[first+i+1];
+   if(s.cut>.6f){
+    V d=At(a.x,y+119),c=At(b.x,y+119);
+    Quad(a,b,c,d,second?0x21665e:0x516580);
+   }
+   Line(a-Z*245,b-Z*245,4.8f,second?leaf:cream);
+  }
+  if(s.cut>.997f){
+   V a=At(112,y+113*(1-s.flood),-260);
+   Quad(a,a+856*X,At(968,y+120,-259),At(112,y+120,-259),0x235b97);
+   Line(a,a+856*X,3.6f,cyan);
+   for(int i=0;i<72;i++)Line(surface[first+i]-Z*280,surface[first+i+1]-Z*280,3.6f,second?leaf:cream);
+  }
+  float scan=second?s.scanB:s.scanA;
+  int count=second?s.countB:s.countA;
+  if(count>coast.Length)throw new Exception("Section count mismatch");
+  if(s.id>=(second?59:58)){
+   for(int j=0;j<count;j++){
+    V p=Slice(coast[j],0,0)-Z*300;
+    Line(p-16*Y,p+16*Y,3.1f,gold);
+   }
+   V now=Slice(72*scan,0,0)-Z*310;
+   if(scan<1)Line(now-107*Y,now+107*Y,3.5f,peach);
+  }
+  if(s.id==58&&!second||s.id==59&&second)Beacon(Slice(72*scan,0,0),peach);
+  if(s.id==60&&second)Beacon(Slice(coast[2],0,0),gold);
+  if(s.id<58&&!second)Beacon(s.id==57?At(125,y+113*(1-s.flood)):surface[first+12],gold);
+ }
+ static void Draw(Shot s){
+  trace.Add(s.id.ToString());trace.Add(s.tick.ToString());
+  Camera(0,0,1080,At(540,540));
+  if(s.view==1||s.view==7)Map(s);
+  else if(s.view==8){Section(s,false);Section(s,true);}
+  else Cells(s);
+  GL.End();
+  trace.Add(s.countA.ToString());trace.Add(s.countB.ToString());
+  if(trace.Count!=9)throw new Exception("Missing measurement");
+ }
+ public static void Run(){
+  string key=Environment.GetEnvironmentVariable("CATALOG057_KEY"),mode=Environment.GetEnvironmentVariable("CATALOG057_STAGE");
+  if(!(mode=="pilot"||mode=="full")||!System.Text.RegularExpressions.Regex.IsMatch(key,"^[a-f0-9]{16}$"))throw new Exception("Unknown job");
+  string path="D:/YamyamProduction/shorts-dev-catalog/v1/work/coast057-"+key;
+  if(Directory.Exists(path))throw new IOException("Existing capture");
+  string[] inputs=File.ReadAllLines(path+".txt");
+  EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
+  string asset=LoadPlant(inputs[0]);
+  land=JsonUtility.FromJson<Geometry>(inputs[1]);
+  if(land.row!=17||land.side!=73||land.roughCuts.Length!=37||land.hillsCuts.Length!=5)throw new Exception("Terrain data");
+  var mat=new Material(AssetDatabase.LoadAssetAtPath<Shader>("Assets/Editor/DevSpatial.shader"));
+  if(!mat.shader.isSupported||ShaderUtil.ShaderHasError(mat.shader))throw new Exception("Shader unavailable");
+  var old=RenderTexture.active;bool saved=GL.sRGBWrite;
+  Directory.CreateDirectory(path);
+  File.WriteAllLines(path+"/geometry.txt",new[]{asset});
+  var room=new RenderTexture(1080,1080,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+  room.Create();
+  var read=new Texture2D(1080,1080,TextureFormat.RGB24,false,true);
+  int n=0;
+  using(var log=new StreamWriter(path+"/trace.csv")){
+   log.WriteLine("frame,view,id,tick,x,y,tint,countA,countB");
+   foreach(string row in File.ReadLines(path+".jsonl")){
+    Shot s=JsonUtility.FromJson<Shot>(row);
+    trace=new List<string>{n.ToString(),s.view.ToString()};
+    RenderTexture.active=room;GL.sRGBWrite=false;GL.Clear(true,true,Tint(sky));
+    GL.PushMatrix();
+    if(!mat.SetPass(0))throw new Exception("Shader pass");
+    Draw(s);GL.PopMatrix();
+    read.ReadPixels(new Rect(0,0,1080,1080),0,0,false);
+    File.WriteAllBytes(path+$"/{n:D5}.png",read.EncodeToPNG());
+    log.WriteLine(string.Join(",",trace));n++;
+   }
+  }
+  RenderTexture.active=old;GL.sRGBWrite=saved;room.Release();
+  foreach(O o in new O[]{mat,read,room})O.DestroyImmediate(o);
+  File.WriteAllText(path+"/done.txt",Application.unityVersion+" "+n);
+ }
+}
