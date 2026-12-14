@@ -35,7 +35,7 @@ def labels(i,p):
     if i<=18:return ('확인  68칸',f'이동  {s}걸음' if i<=16 else '왼쪽도 확인했어요')
     if i==19:return ('걸어온 거리','남은 거리 예상')
     if i==20:return ('벽이 없다면?','남은 최소 거리')
-    if i in (21,23):return ('온 거리  1칸',f'앞으로  {s}칸')
+    if i in (21,23):return ('온 거리  1칸',f'남은 칸 세기  {s} / {8 if i==21 else 10}')
     if i==22:return ('오른쪽 후보','1 + 8 = 9')
     if i==24:return ('오른쪽  1 + 8 = 9','왼쪽  1 + 10 = 11')
     if i==25:return ('작은 합부터 확인',f'확인  {n}칸')
@@ -82,6 +82,7 @@ def grid(c,v,engine):
         n=state['checked']
         term='다익스트라' if i in (12,15,16,17,18,47) or i==27 and n==68 else '에이스타'
         if i==35:term='한 줄로만 이어진 통로'
+        if i==47:term='두 방식이 찾은 길'
         say(d,451,80,term,BLUE if term=='다익스트라' else mint,48)
     elif i in (36,37,38):
         say(d,451,80,'갈림길부터 남은 걸음 수' if i!=38 else '같은 속도로 출발',white,43)
