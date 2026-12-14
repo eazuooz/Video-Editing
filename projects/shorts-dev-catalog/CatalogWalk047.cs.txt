@@ -1,0 +1,253 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using static UnityEngine.Mathf;
+using V=UnityEngine.Vector3;
+using O=UnityEngine.Object;
+
+// 047. Walk the same map while changing only the search rule.
+public class CatalogWalk047 {
+ const int ink=0x172740,navy=0x314870,blue=0x3677dc,red=0xe85450,heelRed=0xc43753,
+           cream=0xffedca,gold=0xffbc41,white=0xfffafa,mint=0x49e0c0,teal=0x21798a;
+ static readonly V X=V.right,Y=V.up,Z=V.forward;
+ static V P(float x,float y,float z=0)=>new V(x,y,z);
+ static Color32 Tint(int rgb,float k=1)=>new Color32((byte)Clamp((rgb>>16)*k,0,255),
+   (byte)Clamp(((rgb>>8)&255)*k,0,255),(byte)Clamp((rgb&255)*k,0,255),255);
+ static void Tri(V a,V b,V c,int color,float value=1){
+  GL.Color(Tint(color,value));GL.Vertex(a);GL.Vertex(b);GL.Vertex(c);
+ }
+ static void Quad(V a,V b,V c,V d,int color,float value=1){
+  Tri(a,b,c,color,value);Tri(a,c,d,color,value);
+ }
+ static void Box(float x,float y,float z,float w,float h,float d,int c){
+  V p=P(x-w/2,y-h/2,z-d/2),a=X*w,b=Y*h,t=Z*d;
+  Quad(p,p+a,p+a+b,p+b,c);Quad(p+t,p+a+t,p+a+b+t,p+b+t,c,.72f);
+  Quad(p+b,p+a+b,p+a+b+t,p+b+t,c,1.16f);Quad(p,p+t,p+t+b,p+b,c,.86f);
+  Quad(p+a,p+a+t,p+a+b+t,p+a+b,c,.78f);Quad(p,p+a,p+a+t,p+t,c,.63f);
+ }
+ static V origin,right,up,look;
+ static float scale;
+ static List<string> trace;
+ static string Num(float x)=>x.ToString("F5",System.Globalization.CultureInfo.InvariantCulture);
+ static void Mark(V v){
+  trace.Add(Num(540+scale*V.Dot(v-origin,right)));
+  trace.Add(Num(540-scale*V.Dot(v-origin,up)));
+ }
+ static void Camera(float pitch,float yaw,float size,V focus){
+  Quaternion q=Quaternion.Euler(pitch,yaw,0);
+  right=q*X;up=q*Y;look=q*Z;origin=focus;scale=1080/size;
+  float h=size*.5f;
+  GL.LoadProjectionMatrix(Matrix4x4.Ortho(-h,h,-h,h,1,1800));
+  GL.modelview=Matrix4x4.Scale(P(1,1,-1))*Matrix4x4.TRS(focus-700*look,q,V.one).inverse;
+  GL.Begin(GL.TRIANGLES);
+ }
+ [Serializable] public class Link { public int a,b,color; public bool arrow; }
+ [Serializable] public class Walker { public float x,y,angle,phase; public int color; }
+ [Serializable] public class Shot {
+  public int id,view,tick,yaw,target,graph,steps;
+  public int[] colors,walls;
+  public float wall;
+  public Link[] segments;
+  public Walker[] actors;
+ }
+ const int sky=0x101d32;
+ static string geometry;
+ static GameObject host;
+ static SkinnedMeshRenderer skin;
+ static AnimationClip walk;
+ static Transform hipL,hipR;
+ static int[] faces,colors;
+ static Mesh mesh;
+ static float factor;
+ static void Load(string[] paths) {
+  host=O.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(paths[0]));
+  host.transform.SetPositionAndRotation(V.zero,Quaternion.identity);
+  skin=host.GetComponentsInChildren<SkinnedMeshRenderer>(true).Single();
+  skin.updateWhenOffscreen=true;
+  walk=AssetDatabase.LoadAllAssetsAtPath(paths[1]).OfType<AnimationClip>().First(a=>a.name=="Walk_A");
+  var joints=host.GetComponentsInChildren<Transform>(true);
+  hipL=joints.Single(j=>j.name=="UpperLeg.L");hipR=joints.Single(j=>j.name=="UpperLeg.R");
+  var atlas=new Texture2D(4,4,TextureFormat.RGBA32,false,true);
+  if(!atlas.LoadImage(File.ReadAllBytes(paths[2])))throw new Exception("Atlas");
+  mesh=new Mesh();
+  skin.BakeMesh(mesh);
+  var verts=mesh.vertices.Select(v=>skin.transform.TransformPoint(v)).ToArray();
+  factor=126/(verts.Max(v=>v.y)-verts.Min(v=>v.y));
+  faces=mesh.triangles;
+  colors=mesh.uv.Select(uv=>{
+   Color32 c=atlas.GetPixelBilinear(uv.x,uv.y);
+   return (c.r<<16)+(c.g<<8)+c.b;
+  }).ToArray();
+  // The resource hash identifies this rig. Character 1 has its own topology.
+  if(verts.Length!=colors.Length||verts.Length!=skin.sharedMesh.vertexCount||
+     faces.Length==0||faces.Length%3!=0||faces.Any(i=>i<0||i>=verts.Length)||
+     !(factor>0&&factor<1000)||Abs(walk.length-1.033333f)>.001f)
+   throw new Exception($"Invalid model: {verts.Length} vertices, {colors.Length} UVs, {walk.length}s");
+  geometry=paths[0]+" "+verts.Length+" vertices "+walk.name+" "+Num(walk.length)+" "+Num(factor);
+  O.DestroyImmediate(atlas);
+ }
+ static V Ground(float x,float y)=>P(80*(x-5.5f),0,80*(3.5f-y));
+ static V Center(int k)=>Ground(k%12,k/12);
+ static void Disk(V p,float r,int color) {
+  for(int i=0;i<20;i++){
+   float a=i*PI/10,b=(i+1)*PI/10;
+   Tri(p,p+r*(Cos(a)*X+Sin(a)*Z),p+r*(Cos(b)*X+Sin(b)*Z),color);
+  }
+ }
+ static V[] Bake(Walker a) {
+  walk.SampleAnimation(host,a.phase*walk.length);
+  host.transform.SetPositionAndRotation(V.zero,Quaternion.identity);
+  skin.BakeMesh(mesh);
+  var v=mesh.vertices;
+  V hip=(hipL.position+hipR.position)*.5f;
+  float minY=float.MaxValue;
+  for(int i=0;i<v.Length;i++) {
+   v[i]=skin.transform.TransformPoint(v[i]);minY=Min(minY,v[i].y);
+  }
+  V foot=P(hip.x,minY,hip.z);
+  var q=Quaternion.Euler(0,a.angle,0);
+  var dest=Ground(a.x,a.y)+Y*3.5f;
+  for(int i=0;i<v.Length;i++)v[i]=dest+q*((v[i]-foot)*factor);
+  return v;
+ }
+ static void Person(Walker a,V[] v) {
+  V p=Ground(a.x,a.y);
+  Disk(p+Y*3,32,0x101a30);Disk(p+Y*3.2f,29,a.color);Disk(p+Y*3.4f,21,ink);
+  for(int i=0;i<faces.Length;i+=3) {
+   int k=faces[i];V d=v[k],e=v[faces[i+1]],f=v[faces[i+2]];
+   V n=V.Cross(e-d,f-d).normalized;
+   int col=colors[k];
+   if((col>>16)>182&&((col>>8)&255)>78&&(col&255)<64)col=a.color;
+   Tri(d,e,f,col,.97f+.19f*n.y-.15f*n.z-.12f*n.x);
+  }
+  // Screen-facing location pennant, clear of the walk cycle.
+  var top=p+up*96;
+  Tri(top,top+up*20-right*16,top+up*20+right*16,ink);
+  Tri(top+up*5-look,top+up*17-right*10-look,top+up*17+right*10-look,a.color);
+ }
+ static void Edge(V p,V q,int color,bool arrow,float width=5) {
+  V axis=(q-p).normalized;
+  V n=V.Cross(axis,Y);
+  var end=arrow?q-21*axis:q;
+  Quad(p+n*width,p-n*width,end-n*width,end+n*width,color);
+  if(arrow)Tri(end+n*14,end-n*14,q,color);
+ }
+ static void Wall(int k,float amount,bool changed){
+  var p=Center(k);
+  float h=amount*(changed?50:13+2*(k%3));
+  if(h<1)return;
+  int c=changed?0xd55642:0x93634b;
+  Box(p.x,h*.5f,p.z,76,h,76,c);
+  Box(p.x,h,p.z,78,6,78,changed?0xd97052:0xb39573);
+  Box(p.x,h+4,p.z+16,69,4,32,changed?0xdf6948:0xc0a67f);
+  Box(p.x-16,h+4,p.z-18,37,4,29,changed?0xd84a33:0xb59a7b);
+  Box(p.x+20,h+4,p.z-18,29,4,29,changed?0xc04d33:0xb29872);
+ }
+ static void Gate() {
+  V g=Center(46);
+  foreach(int a in new[]{-1,1}) {
+   Box(g.x+32*a,39,g.z+27,10,78,10,0xb03925);
+   Box(g.x+32*a,8,g.z+27,14,16,14,ink);
+  }
+  Box(g.x,66,g.z+27,94,9,10,0xe14232);
+  Box(g.x,86,g.z+27,102,11,13,0xf1502f);
+  Box(g.x,94,g.z+27,114,6,18,0x243043);
+  Box(g.x,76,g.z+18,16,19,5,gold);
+  Disk(g+Y*1.2f,27,0xffe39e);
+ }
+ static void Draw(Shot s){
+  V[][] bodies=s.actors.Select(a=>Bake(a)).ToArray();
+  trace.AddRange(new[]{s.id.ToString(),s.tick.ToString(),s.yaw.ToString(),s.actors.Length.ToString()});
+  Camera(55,s.yaw,1080,P(0,-18,0));
+  Box(0,-43,0,980,58,658,0x87654a);
+  Box(0,-18,0,975,12,653,0x213341);
+  for(int k=0;k<96;k++){
+   V p=Center(k);
+   Box(p.x,-7,p.z,77,14,77,s.colors[k]);
+  }
+  foreach(int k in s.walls)if(k!=29||s.id==35)Wall(k,s.wall,false);
+  if(s.id>=30&&s.id<=36&&s.id!=35&&s.walls.Contains(29))Wall(29,1,true);
+  Gate();
+  if(s.graph>0) {
+   for(int j=0;j<s.graph;j++) {
+    V p=Center(37+j)+Y*3;
+    if(s.id==4&&s.wall>.1f&&j>=4)break;
+    Edge(p,p+X*80,s.id==4?red:gold,false);
+    Disk(p+X*80,9,cream);
+   }
+  }
+  foreach(var seg in s.segments){
+   var a=Center(seg.a)+Y*2;var b=Center(seg.b)+Y*2;
+   if(s.id<=7){
+    Edge(a,b,seg.color,false,2.7f);
+    Disk(a+Y*.4f,9,white);Disk(b+Y*.4f,9,white);
+   } else if(s.id>=43&&s.id!=47) {
+    var dir=(b-a).normalized;
+    Edge(a-dir*19,a+dir*24,seg.color,true);
+   } else Edge(a,b,seg.color,seg.arrow,6);
+  }
+  if(s.id==30 || s.id==31 || (s.id==36 && s.walls.Contains(29))){
+   V c=Center(29)+Y*(s.walls.Contains(29)?61:3);
+   Edge(c-X*18-Z*18,c+X*18+Z*18,cream,false);
+   if(s.walls.Contains(29))Edge(c+X*18-Z*18,c-X*18+Z*18,cream,false);
+  }
+  for(int j=0;j<s.actors.Length;j++)Person(s.actors[j],bodies[j]);
+  // Indicate the current square with four small gold corners.
+  V pin=Center(s.target);
+  if(s.walls.Contains(s.target))pin+=Y*61;
+  pin+=Y*4;
+  foreach(int x in new[]{-1,1})foreach(int z in new[]{-1,1}) {
+   V c=pin+X*(34*x)+Z*(34*z);
+   Edge(c,c-X*17*x,gold,false,3);
+   Edge(c,c-Z*17*z,gold,false,3);
+  }
+  GL.End();
+  Mark(pin);
+  trace.Add(s.target.ToString());trace.Add(s.steps.ToString());
+  for(int j=0;j<3;j++) {
+   if(j>=bodies.Length){trace.AddRange(new[]{"-1","-1","-1","-1","-1"});continue;}
+   var a=s.actors[j];var v=bodies[j];Mark(Ground(a.x,a.y));
+   trace.Add(Num(v.Min(w=>w.y)));trace.Add(Num(v.Max(w=>w.y)));
+   trace.Add(Num(v[119].y));
+  }
+ }
+ public static void Run(){
+  string key=Environment.GetEnvironmentVariable("CATALOG047_KEY"),mode=Environment.GetEnvironmentVariable("CATALOG047_STAGE");
+  if(!(mode=="pilot"||mode=="full")||!System.Text.RegularExpressions.Regex.IsMatch(key,"^[a-f0-9]{16}$"))throw new Exception("Unknown job");
+  string path="D:/YamyamProduction/shorts-dev-catalog/v1/work/walk047-"+key;
+  if(Directory.Exists(path))throw new IOException("Existing capture");
+  string[] inputs=File.ReadAllLines(path+".txt");
+  EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
+  Load(inputs);
+  var mat=new Material(AssetDatabase.LoadAssetAtPath<Shader>("Assets/Editor/DevSpatial.shader"));
+  if(!mat.shader.isSupported||ShaderUtil.ShaderHasError(mat.shader))throw new Exception("Shader unavailable");
+  var old=RenderTexture.active;bool saved=GL.sRGBWrite;
+  Directory.CreateDirectory(path);
+  File.WriteAllLines(path+"/geometry.txt",new[]{geometry});
+  var room=new RenderTexture(1080,1080,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+  room.Create();
+  var read=new Texture2D(1080,1080,TextureFormat.RGB24,false,true);
+  int n=0;
+  using(var log=new StreamWriter(path+"/trace.csv")){
+   log.WriteLine("frame,view,id,tick,yaw,count,x,y,target,steps,px0,py0,foot0,height0,joint0,px1,py1,foot1,height1,joint1,px2,py2,foot2,height2,joint2");
+   foreach(string row in File.ReadLines(path+".jsonl")){
+    Shot s=JsonUtility.FromJson<Shot>(row);
+    trace=new List<string>{n.ToString(),s.view.ToString()};
+    RenderTexture.active=room;GL.sRGBWrite=false;GL.Clear(true,true,Tint(sky));
+    GL.PushMatrix();
+    if(!mat.SetPass(0))throw new Exception("Shader pass");
+    Draw(s);GL.PopMatrix();
+    read.ReadPixels(new Rect(0,0,1080,1080),0,0,false);
+    File.WriteAllBytes(path+$"/{n:D5}.png",read.EncodeToPNG());
+    log.WriteLine(string.Join(",",trace));n++;
+   }
+  }
+  RenderTexture.active=old;GL.sRGBWrite=saved;room.Release();
+  foreach(O o in new O[]{mat,read,room,mesh,host})O.DestroyImmediate(o);
+  File.WriteAllText(path+"/done.txt",Application.unityVersion+" "+n);
+ }
+}
