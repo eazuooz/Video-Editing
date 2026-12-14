@@ -1,0 +1,382 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using static UnityEngine.Mathf;
+using V=UnityEngine.Vector3;
+using O=UnityEngine.Object;
+
+// Measured 60 Hz comparisons. The race is an independent pedagogical model.
+public class CatalogRace052 {
+ const int ink=0x172740,navy=0x314870,blue=0x3677dc,red=0xe85450,heelRed=0xc43753,
+           cream=0xffedca,gold=0xffbc41,white=0xfffafa,mint=0x49e0c0,teal=0x21798a;
+ static readonly V X=V.right,Y=V.up,Z=V.forward;
+ static V P(float x,float y,float z=0)=>new V(x,y,z);
+ static Color32 Tint(int rgb,float k=1)=>new Color32((byte)Clamp((rgb>>16)*k,0,255),
+   (byte)Clamp(((rgb>>8)&255)*k,0,255),(byte)Clamp((rgb&255)*k,0,255),255);
+ static void Tri(V a,V b,V c,int color,float value=1){
+  GL.Color(Tint(color,value));GL.Vertex(a);GL.Vertex(b);GL.Vertex(c);
+ }
+ static void Quad(V a,V b,V c,V d,int color,float value=1){
+  Tri(a,b,c,color,value);Tri(a,c,d,color,value);
+ }
+ static void Box(float x,float y,float z,float w,float h,float d,int c){
+  V p=P(x-w/2,y-h/2,z-d/2),a=X*w,b=Y*h,t=Z*d;
+  Quad(p,p+a,p+a+b,p+b,c);Quad(p+t,p+a+t,p+a+b+t,p+b+t,c,.72f);
+  Quad(p+b,p+a+b,p+a+b+t,p+b+t,c,1.16f);Quad(p,p+t,p+t+b,p+b,c,.86f);
+  Quad(p+a,p+a+t,p+a+b+t,p+a+b,c,.78f);Quad(p,p+a,p+a+t,p+t,c,.63f);
+ }
+ static V origin,right,up,look;
+ static float scale;
+ static List<string> trace;
+ static string Num(float x)=>x.ToString("F5",System.Globalization.CultureInfo.InvariantCulture);
+ static void Mark(V v){
+  float k=scale;
+  trace.Add(Num(540+k*V.Dot(v-origin,right)));
+  trace.Add(Num(540-k*V.Dot(v-origin,up)));
+ }
+ static void Camera(float pitch,float yaw,float size,V focus){
+  Quaternion q=Quaternion.Euler(pitch,yaw,0);
+  right=q*X;up=q*Y;look=q*Z;origin=focus;scale=1080/size;
+  float h=size*.5f;
+  GL.LoadProjectionMatrix(Matrix4x4.Ortho(-h,h,-h,h,1,1800));
+  GL.modelview=Matrix4x4.Scale(P(1,1,-1))*Matrix4x4.TRS(focus-700*look,q,V.one).inverse;
+  GL.Begin(GL.TRIANGLES);
+ }
+
+ [Serializable] public class Walker {
+  public float x,y,height,angle,phase,blend,air;
+  public int color;
+ }
+ [Serializable] public class Shot {
+  public int id,view,tick,clock,left,right,baseline,reduction,count,commands,jumped,cleared,blocked;
+  public float u,px,py,other,progress,size,phase,zoom,second,start;
+  public bool ready,running,boost,item,highlight;
+ }
+ static string geometry;
+ static GameObject host;
+ static SkinnedMeshRenderer skin;
+ static AnimationClip walk,idle,jump;
+ static Transform[] rig;
+ static Transform hipL,hipR;
+ static int[] faces,colors;
+ static Mesh mesh;
+ static float factor;
+ static void Load(string[] paths) {
+  host=O.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(paths[0]));
+  host.transform.SetPositionAndRotation(V.zero,Quaternion.identity);
+  skin=host.GetComponentsInChildren<SkinnedMeshRenderer>(true).Single();
+  skin.updateWhenOffscreen=true;
+  walk=AssetDatabase.LoadAllAssetsAtPath(paths[1]).OfType<AnimationClip>().First(a=>a.name=="Runing_A");
+  idle=AssetDatabase.LoadAllAssetsAtPath(paths[3]).OfType<AnimationClip>().First(a=>a.name=="Idle_A");
+  jump=AssetDatabase.LoadAllAssetsAtPath(paths[4]).OfType<AnimationClip>().Single(a=>a.name=="Jump_B_Full");
+  var joints=host.GetComponentsInChildren<Transform>(true);
+  rig=joints;
+  hipL=joints.Single(j=>j.name=="UpperLeg.L");hipR=joints.Single(j=>j.name=="UpperLeg.R");
+  var atlas=new Texture2D(4,4,TextureFormat.RGBA32,false,true);
+  if(!atlas.LoadImage(File.ReadAllBytes(paths[2])))throw new Exception("Atlas");
+  mesh=new Mesh();
+  skin.BakeMesh(mesh);
+  var verts=mesh.vertices.Select(v=>skin.transform.TransformPoint(v)).ToArray();
+  factor=1.59f/(verts.Max(v=>v.y)-verts.Min(v=>v.y));
+  faces=mesh.triangles;
+  colors=mesh.uv.Select(uv=>{
+   Color32 c=atlas.GetPixelBilinear(uv.x,uv.y);
+   return (c.r<<16)+(c.g<<8)+c.b;
+  }).ToArray();
+  // The resource hash identifies this rig. Character 1 has its own topology.
+  if(verts.Length!=colors.Length||verts.Length!=skin.sharedMesh.vertexCount||
+     faces.Length==0||faces.Length%3!=0||faces.Any(i=>i<0||i>=verts.Length)||
+     !(factor>0&&factor<1000)||walk.length<=0||idle.length<=0||jump.length<=0)
+   throw new Exception($"Invalid model: {verts.Length} vertices, {colors.Length} UVs, {walk.length}s");
+  geometry=paths[0]+" "+verts.Length+" vertices "+idle.name+" "+walk.name+" "+Num(walk.length)+" "+jump.name+" "+Num(jump.length)+" "+Num(factor);
+  O.DestroyImmediate(atlas);
+ }
+ static V Ground(float x,float z)=>P(x,0,z);
+ static void Disk(V p,float r,int color) {
+  for(int i=0;i<20;i++){
+   float a=i*PI/10,b=(i+1)*PI/10;
+   Tri(p,p+r*(Cos(a)*X+Sin(a)*Z),p+r*(Cos(b)*X+Sin(b)*Z),color);
+  }
+ }
+ static V[] Bake(Walker a) {
+  idle.SampleAnimation(host,0);
+  float blend=Clamp01(a.blend);
+  if(blend>0){
+   var rest=rig.Select(t=>t.localRotation).ToArray();
+   var pos=rig.Select(t=>t.localPosition).ToArray();
+   walk.SampleAnimation(host,Repeat(.25f+a.phase,1)*walk.length);
+   for(int i=0;i<rig.Length;i++){
+    rig[i].localRotation=Quaternion.Slerp(rest[i],rig[i].localRotation,blend);
+    rig[i].localPosition=V.Lerp(pos[i],rig[i].localPosition,blend);
+   }
+  }
+  if(a.air>=0)jump.SampleAnimation(host,Mathf.Lerp(.14f,.86f,a.air)*jump.length);
+  host.transform.SetPositionAndRotation(V.zero,Quaternion.identity);
+  skin.BakeMesh(mesh);
+  var v=mesh.vertices;
+  V hip=(hipL.position+hipR.position)*.5f;
+  float minY=float.MaxValue;
+  for(int i=0;i<v.Length;i++) {
+   v[i]=skin.transform.TransformPoint(v[i]);minY=Min(minY,v[i].y);
+  }
+  V foot=P(hip.x,minY,hip.z);
+  var q=Quaternion.Euler(0,a.angle-90f,0);
+  var dest=Ground(a.x,a.y)+Y*(.01f+a.height);
+  for(int i=0;i<v.Length;i++)v[i]=dest+q*((v[i]-foot)*factor);
+  return v;
+ }
+ static void Person(Walker a,V[] v) {
+  V p=Ground(a.x,a.y);
+  Disk(p+Y*.007f,.325f,ink);
+  for(int i=0;i<faces.Length;i+=3) {
+   int k=faces[i];V d=v[k],e=v[faces[i+1]],f=v[faces[i+2]];
+   V n=V.Cross(e-d,f-d).normalized;
+   int col=colors[k];
+   if((col>>16)>182&&((col>>8)&255)>78&&(col&255)<64)col=a.color;
+   Tri(d,e,f,col,.97f+.19f*n.y-.15f*n.z-.12f*n.x);
+  }
+ }
+ static void Rod(V a,V b,float r,int color){
+  V axis=(b-a).normalized;
+  if(axis.sqrMagnitude<.1f)return;
+  V u=V.Cross(axis,Abs(axis.z)<.8f?Z:X).normalized;
+  V w=V.Cross(axis,u);
+  V last=u*r;
+  for(int k=1;k<=12;k++){
+   V cur=(u*Cos(k*PI/6)+w*Sin(k*PI/6))*r;
+   Quad(a+last,b+last,b+cur,a+cur,color,.89f+.19f*Sin(k*PI/6));
+   Tri(a,a+last,a+cur,color);
+   Tri(b,b+last,b+cur,color);
+   last=cur;
+  }
+ }
+ static void Joint(V p,float r,int color){
+  V At(float a,float b)=>p+r*(Sin(b)*Y+Cos(b)*(Cos(a)*X+Sin(a)*Z));
+  for(int j=0;j<10;j++){
+   float a=PI*(j/10f-.5f),b=a+PI/10;
+   for(int k=0;k<16;k++){
+    float c=PI*k/8,d=c+PI/8;
+    Quad(At(c,a),At(d,a),At(d,b),At(c,b),color,.89f+.22f*Sin(a)-.1f*Sin(c));
+   }
+  }
+ }
+ static void Arc(V p,float r,V x,V y,int color,float width=.006f,float a=0,float z=360){
+  V Pt(float angle)=>p+r*(x*Cos(angle*Deg2Rad)+y*Sin(angle*Deg2Rad));
+  int count=CeilToInt(Abs(z-a)/6);
+  for(int j=0;j<count;j++)Rod(Pt(Lerp(a,z,j/(float)count)),Pt(Lerp(a,z,(j+1f)/count)),width,color);
+ }
+ const int sky=0x102139,wood=0xb45b32,oak=0x82442e,stone=0x475878,coral=0xff5758;
+ static void Tile(V p, float w, float h, float d, int paint) => Box(p.x,p.y,p.z,w,h,d,paint);
+ static void Check(V p,float r,bool ok) {
+  V a=X*r,b=Y*r;
+  if(ok) {
+   Rod(p-a,p-.41f*b,.075f*r,mint);
+   Rod(p-.41f*b,p+a+.88f*b,.075f*r,mint);
+  }else{
+   Rod(p-a-b,p+a+b,.11f*r,coral);
+   Rod(p-a+b,p+a-b,.11f*r,coral);
+  }
+ }
+ static V Heart(V p,float scale,int color) {
+  Joint(p+Y*scale*.28f+X*scale*.32f,scale*.42f,color);
+  Joint(p+Y*scale*.28f-X*scale*.32f,scale*.42f,color);
+  Rod(p-X*scale*.33f+Y*scale*.26f,p-Y*scale*.35f,scale*.36f,color);
+  Rod(p+X*scale*.33f+Y*scale*.26f,p-Y*scale*.35f,scale*.36f,color);
+  return p;
+ }
+ static V TileCentre(float cx,int i)=>P(cx+(i%10-4.5f)*.39f,.12f,(i/10-4.5f)*.39f);
+ static V Panel(float cx,int count,int safe,int edge){
+  Tile(P(cx,-.11f),4.08f,.20f,4.10f,edge);
+  Tile(P(cx,.004f),4,.03f,4,ink);
+  for(int i=0;i<100;i++) {
+   int col=i>=count?navy:i>=safe?mint:red;
+   float top=i>=count?.042f:.24f;
+   Tile(TileCentre(cx,i)-Y*(.12f-top/2),.35f,top,.35f,col);
+  }
+  for(int j=0;j<=10;j++){
+   float p=.39f*(j-5);
+   float l=j%5==0?.24f:.105f;
+   Tile(P(cx+p,.035f,-2.09f),.036f,.045f,l,white);
+   Tile(P(cx-2.09f,.03f,p),l,.05f,.04f,white);
+  }
+  return TileCentre(cx,Max(0,count-1))+Y*.13f;
+ }
+ static void Health(Shot s){
+  // Two rows of ten survive on the right in D2. D3 adds two tiles, both visible in the close-up.
+  float cx=2.36f;
+  V focus=P(0,0,-1.36f*s.zoom);
+  Camera(66,0,s.view==1?7.05f:9.96f-.6f*s.zoom,focus);
+  Mark(focus);
+  Tile(P(0,-.45f),11,.36f,8,0x223958);
+  if(s.view==1) {
+   V stop=Panel(0,s.left,s.left,0x859ac0);
+   Mark(stop);Mark(stop);Mark(Heart(P(0,.38f,2.65f),.48f,s.left>0?coral:navy));
+   return;
+  }
+  int safe=s.left;
+  V l=Panel(-cx,s.left,s.left,0x8092b1), r=Panel(cx,s.right,safe,s.view==1?0x8092b1:gold);
+  Mark(l);Mark(r);
+  V a=P(-cx,.32f,2.65f),b=P(cx,.32f,2.65f);
+  Heart(a,.44f,s.left>0?red:navy);Heart(b,.44f,s.right>0?coral:navy);
+  if(s.view>1){
+   Arc(b,.58f,X,Z,gold,.054f,-15,305);
+   if(s.right>s.left){
+    int delta=s.right-s.left;
+    float z=-2.65f;
+    for(int t=0;t<delta;t++)
+     Tile(P(cx+(t-9.5f)*.19f,.1f,z),.15f,.16f,.40f,mint);
+   }
+  }
+  Mark(s.right>s.left?TileCentre(cx,s.left):l);
+ }
+ static void Floor(float mid,bool two) {
+  int m=RoundToInt(mid);
+  Tile(P(m,-.32f,0),24,.42f,11,0x236c66);
+  Tile(P(m,-.09f),24,.17f,two?6.4f:3.4f,0x405374);
+  for(int j=m-12;j<m+12;j++){
+   if(two)Tile(P(j+.35f,.006f),.52f,.02f,.04f,cream);
+   float edge=two?3.18f:1.7f;
+   foreach(float side in new[]{-edge,edge}){
+    Tile(P(j,.004f,side),1,.02f,.11f,j%2==0?white:coral);
+    Tile(P(j,.008f,side+.35f*Sign(side)),.04f,.018f,j%5==0?.55f:.22f,white);
+   }
+   if(j%2==0){
+    float z=two?5:4.8f;
+    Tile(P(j,.20f,z),1.88f,.48f,1.44f,0x345983);
+    Tile(P(j,.47f,z-.46f),1.71f,.085f,.39f,j%4==0?0xef965e:0x91b3cd);
+    Tile(P(j,.73f,z+.31f),1.71f,.46f,.48f,0x31486a);
+    Tile(P(j,.99f,z+.31f),1.71f,.055f,.52f,j%4==0?0xeea551:0x7dbecf);
+   }
+  }
+ }
+ static V Athlete(float x,float lane,int color,float y=0,float jumpPhase=-1,bool run=false){
+  var a=new Walker{x=x,y=lane,height=y,angle=90,color=color,air=jumpPhase,phase=x/2.4f,blend=run?1:0};
+  V foot=P(x,.012f+y,lane);
+  Disk(P(x,.01f,lane),.49f,ink);
+  Arc(P(x,.016f,lane),.49f,X,Z,color,.054f);
+  Person(a,Bake(a));
+  V head=foot+Y*1.96f;
+  Tri(head+.24f*Y-.24f*X,head+.24f*Y+.24f*X,head-.11f*Y,color);
+  return foot;
+ }
+ static void Distance(float x,float last,float y,float z,int paint) {
+  V a=P(x,y,z),b=P(last,y,z);
+  Rod(a,b,.041f,paint);
+  for(float p=Min(x,last);p<Max(x,last)-.05f;p+=1)
+   Rod(P(p,y-.10f,z),P(p,y+.1f,z),.023f,paint);
+  foreach(V end in new[]{a,b})
+   Rod(end-.22f*Y,end+.22f*Y,.047f,paint);
+ }
+ static void Duel(Shot s){
+  float mid=(s.px+s.other)*.5f;
+  V focus=P(mid,.62f,0);
+  Camera(39,0,s.size,focus);Mark(focus);
+  Floor(mid,true);
+  foreach(float start in new[]{0f,6f}){
+   Tile(P(start,.008f,start==0?-1.54f:1.54f),.095f,.012f,3f,start==0?gold:0x4aa8ff);
+  }
+  var a=Athlete(s.px,-1.54f,gold,0,-1,s.running);
+  var b=Athlete(s.other,1.54f,0x429dff,0,-1,s.running);
+  Mark(a);Mark(b);
+  int color=s.progress<0?coral:s.highlight?gold:white;
+  Distance(s.px,s.other,3.42f,1.54f,color);
+  Mark(P(mid,3.42f,1.54f));
+  if(s.item) {
+   V p=a+X*.83f+Y*.83f;
+   Joint(p,.34f,gold);Arc(p,.5f,X,Y,cream,.04f);
+   Rod(p,a+Y, .039f,gold);
+  }
+  if(s.boost){
+   for(int i=0;i<3;i++){
+    V p=a-X*(.59f+.27f*i)+.65f*Y;
+    Rod(p,p-X*.18f+Y*.24f,.059f,gold);Rod(p,p-X*.18f-Y*.24f,.059f,gold);
+   }
+  }
+ }
+ static void Hurdle(float x,bool hit) {
+  int c=hit?coral:0xf48453;
+  for(int i=0;i<2;i++){
+   float z=i==0?-1.03f:1.03f;
+   Tile(P(x,.05f,z),.60f,.1f,.16f,ink);
+   Tile(P(x,.34f,z),.115f,.67f,.125f,c);
+  }
+  for(int i=-4;i<=4;i++)
+   Tile(P(x,.60f,.245f*i),.19f,.20f,.245f,i%2==0?c:cream);
+ }
+ static void Track(Shot s){
+  V focus=P(4.83f,.61f,0);
+  // The wide second jump lands at 11.4 m. Keep both feet on screen at landing.
+  if(s.id==42) focus.x+=Clamp01((s.px-8)/3)*1.64f;
+  Camera(23,0,s.size,focus);
+  Mark(focus);Floor(focus.x,false);
+  Tile(P(s.start,.012f),.105f,.02f,3.4f,mint);
+  if(s.start>0)Tile(P(0,.014f),.058f,.02f,3.4f,0x8d98a6);
+  if(s.count>0)Hurdle(4,false);
+  if(s.count==2){
+   Hurdle(s.second,s.blocked==2);
+   Distance(4,s.second,.1f,-2.71f,white);
+  }
+  V root=Athlete(s.px,0,gold,s.py,s.phase,s.running);
+  Mark(root);Mark(P(4,.70f));Mark(P(s.second,.7f));
+  if(s.blocked!=0)Check(root+Y*2.93f,.32f,false);
+  if(s.cleared>0)Check(P(4,1.24f,1.48f),.30f,true);
+  if(s.cleared==2)Check(P(9,1.24f,1.48f),.30f,true);
+  if(s.id>=38&&s.jumped>0){
+   V dial=P(s.px,0,-2.06f);
+   int last=s.jumped==2?123:s.start>0?18:48;
+   float u=Clamp01((s.clock-last)/60f);
+   Rod(dial-X*.69f,dial+X*.69f,.082f,navy);
+   if(u>0)Rod(dial-X*.69f-Y*.01f-Z*.10f,dial+X*(1.38f*u-.69f)-Y*.01f-Z*.10f,.08f,s.ready?mint:gold);
+   if(s.commands>s.jumped)Check(dial-Y*.70f,.25f,false);
+  }
+ }
+ static void Draw(Shot s){
+  trace.AddRange(new []{s.id.ToString(),s.tick.ToString(),s.clock.ToString(),Num(s.px),Num(s.py),
+     Num(s.other),Num(s.progress),s.left.ToString(),s.right.ToString(),s.jumped.ToString(),
+     s.blocked.ToString(),s.cleared.ToString(),s.ready?"1":"0",s.boost?"1":"0"});
+  if(s.view<=3)Health(s);
+  else if(s.view>=5&&s.view<=7)Duel(s);
+  else Track(s);
+  GL.End();
+ }
+
+ public static void Run(){
+  string key=Environment.GetEnvironmentVariable("CATALOG052_KEY"),mode=Environment.GetEnvironmentVariable("CATALOG052_STAGE");
+  if(!(mode=="pilot"||mode=="full")||!System.Text.RegularExpressions.Regex.IsMatch(key,"^[a-f0-9]{16}$"))throw new Exception("Unknown job");
+  string path="D:/YamyamProduction/shorts-dev-catalog/v1/work/race052-"+key;
+  if(Directory.Exists(path))throw new IOException("Existing capture");
+  string[] inputs=File.ReadAllLines(path+".txt");
+  EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
+  Load(inputs);
+  var mat=new Material(AssetDatabase.LoadAssetAtPath<Shader>("Assets/Editor/DevSpatial.shader"));
+  if(!mat.shader.isSupported||ShaderUtil.ShaderHasError(mat.shader))throw new Exception("Shader unavailable");
+  var old=RenderTexture.active;bool saved=GL.sRGBWrite;
+  Directory.CreateDirectory(path);
+  File.WriteAllLines(path+"/geometry.txt",new[]{geometry});
+  var room=new RenderTexture(1080,1080,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+  room.Create();
+  var read=new Texture2D(1080,1080,TextureFormat.RGB24,false,true);
+  int n=0;
+  using(var log=new StreamWriter(path+"/trace.csv")){
+   log.WriteLine("frame,view,id,tick,clock,px,py,other,progress,left,right,jumped,blocked,cleared,ready,boost,x0,y0,x1,y1,x2,y2,x3,y3");
+   foreach(string row in File.ReadLines(path+".jsonl")){
+    Shot s=JsonUtility.FromJson<Shot>(row);
+    trace=new List<string>{n.ToString(),s.view.ToString()};
+    RenderTexture.active=room;GL.sRGBWrite=false;GL.Clear(true,true,Tint(sky));
+    GL.PushMatrix();
+    if(!mat.SetPass(0))throw new Exception("Shader pass");
+    Draw(s);GL.PopMatrix();
+    read.ReadPixels(new Rect(0,0,1080,1080),0,0,false);
+    File.WriteAllBytes(path+$"/{n:D5}.png",read.EncodeToPNG());
+    log.WriteLine(string.Join(",",trace));n++;
+   }
+  }
+  RenderTexture.active=old;GL.sRGBWrite=saved;room.Release();
+  foreach(O o in new O[]{mat,read,room,mesh,host})O.DestroyImmediate(o);
+  File.WriteAllText(path+"/done.txt",Application.unityVersion+" "+n);
+ }
+}
