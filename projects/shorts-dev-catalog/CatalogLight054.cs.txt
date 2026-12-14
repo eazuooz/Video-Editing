@@ -112,6 +112,18 @@ public class CatalogLight054 {
    GL.Vertex(p);GL.Vertex(p+radius*P(Cos(a),Sin(a)));GL.Vertex(p+radius*P(Cos(b),Sin(b)));
   }
  }
+ // Leave the wall under the light untouched when the outline appears.
+ static void Ring(float x,float y,float radius,Color c){
+  GL.Color((Color32)c);
+  V p=P(x,y,0);
+  for(int i=0;i<120;i++){
+   float a=i*PI/60,b=(i+1)*PI/60;
+   V u=P(Cos(a),Sin(a)),v=P(Cos(b),Sin(b));
+   V l=p+radius*u,r=p+radius*v,outerL=l+18*u,outerR=r+18*v;
+   GL.Vertex(l);GL.Vertex(outerL);GL.Vertex(r);
+   GL.Vertex(r);GL.Vertex(outerL);GL.Vertex(outerR);
+  }
+ }
  static void Trio(Shot s){
   bool light=s.view==1;
   Frame(0,-85,898,528,light?0x000000:0xffffff);
@@ -187,7 +199,7 @@ public class CatalogLight054 {
   for(int k=0;k<count;k++){
    Panel p=s.panels[k];float x=Center(k);
    if(p.rim>0){
-    Begin(blend[3]);Disc(x,y,r+18,Gray(.09f,p.rim));GL.End();
+    Begin(blend[3]);Ring(x,y,r,Gray(.09f,p.rim));GL.End();
    }
    Begin(blend[p.mode]);Disc(x,y,r,Gray(p.front,p.alpha));GL.End();
    Mark(P(x,y));
