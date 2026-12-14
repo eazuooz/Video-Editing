@@ -60,7 +60,7 @@ async function test(){
   assert.equal(data.src,pathToFileURL(media).href);
   assert.deepEqual(data.dimensions,[1080,1920]);
   assert(Math.abs(data.duration-8307/60)<.05 && data.rate===1 && data.audioBytes>0);
-  assert(data.ended && Math.abs(data.elapsed-data.duration)<3 && data.callbacks>0 && data.seen[1]>155.9467 &&
+  assert(data.ended && Math.abs(data.elapsed-data.duration)<3 && data.callbacks>0 && data.seen[1]>8307/60-.17 &&
     !data.events.some(([kind])=>['seeking','ratechange'].includes(kind)));
   const log={mode,version:browser.version(),sha,source:digest(file),method:digest(__filename),
     outputMuted:true,humanPlayback:false,...data};
