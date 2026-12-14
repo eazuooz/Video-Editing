@@ -52,6 +52,20 @@ def inspect():
             assert all(a>=y or z<=x for x,y in data["exclude033"])
             start, stop=round(a*1000),round(z*1000)
             count = round((z-a)*60)
+            # A frame can start at 16 or 17 ms on this source clock.
+            f.seek(start,stream=stream)
+            original=[]
+            for packet in f.demux(stream):
+                if packet.pts is None:
+                    continue
+                if packet.pts>stop+300:
+                    break
+                if start<=packet.pts<stop:
+                    original.append(packet.pts)
+            original.sort()
+            assert len(original)==count and original[0]==start
+            assert all(b-a in (16,17) for a,b in zip(original,original[1:]))
+            assert all(abs((v-start)*60-j*1000)<=40 for j,v in enumerate(original))
             full = Image.new("RGB",(12*160,90*((count+11)//12)))
             close = Image.new("RGB",(3*400,4*240))
             samples=[round((count-1)*i/11) for i in range(12)]
@@ -64,7 +78,7 @@ def inspect():
                     break
                 k=len(pts)
                 assert not frame.is_corrupt and k<count
-                assert abs(frame.pts-start-k*1000/60) < .51
+                assert frame.pts==original[k]
                 image=frame.to_image()
                 pts.append(frame.pts)
                 hashes.append(hashlib.sha256(image.tobytes()).hexdigest())
