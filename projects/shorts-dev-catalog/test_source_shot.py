@@ -28,3 +28,15 @@ class SourceWindowTests(unittest.TestCase):
   self.assertIs(source_shot({'G1':shot},dict(window='G1',startMs=1000,lastMs=1920)),shot)
   with self.assertRaises(ValueError):
    source_shot({'G1':shot},dict(window='G2',startMs=1000,lastMs=1920))
+
+ def test_rounded_ms_at_exact_start(self):
+  shot=dict(start=26412386/60000,end=26748722/60000,
+            cuts=[dict(window='G4',pts=[26412386,26747721])])
+  clip=dict(window='G4',scale='1/60000',firstPts=26412386,lastPts=26747721,
+            startMs=440206.43333,lastMs=445795.35)
+  self.assertIs(source_shot({'G4':shot},clip),shot)
+  for bad in [dict(startMs=440206.43332),dict(lastMs=445795.34),dict(scale='1/30000')]:
+   with self.subTest(bad=bad),self.assertRaises(ValueError):
+    source_shot({'G4':shot},dict(clip,**bad))
+  with self.assertRaises(ValueError):
+   source_shot({'G4':dict(shot,end=clip['lastPts']/60000)},clip)

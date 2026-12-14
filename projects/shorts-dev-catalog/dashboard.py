@@ -1,6 +1,7 @@
 """Read-only inputs. Regenerate local work and review pages without modifying review notes."""
 from decisions import *
 import html,csv,io
+from fractions import Fraction
 def esc(s):return html.escape(str(s),quote=True)
 def link(url,label):
  return '<a href="'+esc(url)+'" target="_blank" rel="noopener">'+esc(label)+'</a>'
@@ -12,6 +13,13 @@ def put(path,text):
 def source_shot(shots,cut):
  # A survey window may span two edits, or start inside another shot.
  start,last=cut['startMs']/1000,cut['lastMs']/1000
+ # The report displays milliseconds rounded to five decimals. Compare
+ # against the cut's source clock before testing the half-open interval.
+ if 'scale' in cut:
+  scale=Fraction(cut['scale'])
+  start,last=float(cut['firstPts']*scale),float(cut['lastPts']*scale)
+  if scale<=0 or abs(start*1000-cut['startMs'])>0.0000051 or abs(last*1000-cut['lastMs'])>0.0000051:
+   raise ValueError('Displayed time disagrees with source time')
  matches=[]
  for key,shot in shots.items():
   if not 0<=shot['start']<=start<=last<shot['end']:continue
