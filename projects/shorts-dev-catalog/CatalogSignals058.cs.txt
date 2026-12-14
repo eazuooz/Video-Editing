@@ -197,7 +197,7 @@ public class CatalogSignals058 {
    }
   }
   float p=s.travel;
-  for(int i=0;i<5&&i<p;i++){
+  for(int i=0;s.id!=11&&i<5&&i<p;i++){
    V a=Tile(path[i],i)+U*6,b=Tile(path[i+1],i+1)+U*6;
    Rod(a,Vector3.Lerp(a,b,Clamp01(p-i)),small?9:12,color);
    Cone(a,small?9:12,small?9:12,3,color,16);
@@ -293,7 +293,7 @@ public class CatalogSignals058 {
    if(s.view==4)Rules(s,280);
    Drive(s,540,137,s.pathA,cyan,true);
    int shown=s.id<=5?0:s.id==6?1:s.id==7?2:s.id==8?CeilToInt(s.travel):5;
-   Strip(s.first,540,869,152,FloorToInt(s.travel),s.index,shown);
+   if(s.id!=11)Strip(s.first,540,869,152,FloorToInt(s.travel),s.index,shown);
   } else if(s.view<=7)ReadLights(s);
   else Signboard(s);
   GL.End();
