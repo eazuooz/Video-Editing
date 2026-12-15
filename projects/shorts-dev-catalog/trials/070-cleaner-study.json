@@ -1,0 +1,290 @@
+{
+  "n": 70,
+  "assets": {
+    "unity/VideoEditing/Assets/ThirdParty/YamyamAssetLibrary/001-cartoon-city-massive-pack/CityMassivePack/3d Models/Basketball/Basketball.fbx": "27d5baf82dd44ddadf386d39e5149106d2a7b36f612f518501387462f35014a1",
+    "unity/VideoEditing/Assets/ThirdParty/YamyamAssetLibrary/001-cartoon-city-massive-pack/CityMassivePack/3d Models/Basketball/Basketball_Court_1.fbx": "89e32ea71718d92943974c1bb192b60100c77a9b74d0a2b6ea8f00e9ef10b517",
+    "unity/VideoEditing/Assets/ThirdParty/YamyamAssetLibrary/001-cartoon-city-massive-pack/CityMassivePack/3d Models/Basketball/Basketball_Stand_A.fbx": "7d8654279a37582a9dd3819f53b55305a0ee4cfe4f22fd42b7d4cbc4f17a37ef"
+  },
+  "meta": {
+    "unity/VideoEditing/Assets/ThirdParty/YamyamAssetLibrary/001-cartoon-city-massive-pack/CityMassivePack/3d Models/Basketball/Basketball.fbx": "03825183cd8f3f01cfe488a0db4455c2124eea6f42ab2de5756cb1b1b57041fa",
+    "unity/VideoEditing/Assets/ThirdParty/YamyamAssetLibrary/001-cartoon-city-massive-pack/CityMassivePack/3d Models/Basketball/Basketball_Court_1.fbx": "49e5e02f0eae1b0e6c098548042e1e5a9ae421cfd88400ebc7d085c50c1d64ec",
+    "unity/VideoEditing/Assets/ThirdParty/YamyamAssetLibrary/001-cartoon-city-massive-pack/CityMassivePack/3d Models/Basketball/Basketball_Stand_A.fbx": "4ea879f50055407a6984cffe5235c862aa1813edb8bf4e6feff6554dc5c271d3"
+  },
+  "experiments": [
+    {
+      "shot": "D1",
+      "cues": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "question": "왜 모든 공을 서로 비교할까요?",
+      "change": "공 4개의 여섯 선과 공 256개의 배치를 전환한다.",
+      "result": "모든 조합을 나열할 때 검사 횟수가 32,640회임을 보인다.",
+      "why": "Unity에서 공의 순서를 고정하고 비교선을 같은 프레임에 표시한다. Unreal의 인스턴스도 가능하지만 네 공의 인덱스 연결이 우선이다.",
+      "needs": "공 네 개의 중심과 여섯 선, 분포도",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "001/Basketball.fbx"
+    },
+    {
+      "shot": "D2",
+      "cues": [
+        12,
+        13,
+        14,
+        15,
+        16
+      ],
+      "question": "무엇부터 계산하나요?",
+      "change": "청소 로봇을 옮긴 뒤 가까운 공과 닿는 공을 다른 색으로 표시한다.",
+      "result": "이동, 후보, 접촉, 위치 보정 순서를 보여 준다.",
+      "why": "Unity 수동 단계는 로봇이 멈춘 시각과 판정을 나란히 둘 수 있다. Unreal은 시퀀서의 위치 키에 후보 계산을 별도로 대응해야 한다.",
+      "needs": "공의 위치가 바뀌기 전후와 로봇 테두리",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "001/Basketball.fbx"
+    },
+    {
+      "shot": "D3",
+      "cues": [
+        17,
+        18,
+        19,
+        20,
+        21
+      ],
+      "question": "가까운 공을 어떻게 찾나요?",
+      "change": "한 칸을 밝히고 그 안의 중심점과 공 번호를 연결한다.",
+      "result": "공이 걸친 모든 칸과 중심이 있는 한 칸을 구분한다.",
+      "why": "Unity에서 좌표 계산과 표식이 같은 투영을 쓴다. Unreal의 표면 데칼도 적합하지만 번호판의 시차 검사가 필요하다.",
+      "needs": "바닥 칸과 중심점, 번호",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "001/Basketball.fbx"
+    },
+    {
+      "shot": "D4",
+      "cues": [
+        22,
+        23,
+        24,
+        25
+      ],
+      "question": "모서리 너머라면요?",
+      "change": "서로 다른 두 칸의 공을 대각선으로 가까이 놓는다.",
+      "result": "같은 칸만 찾을 때의 누락을 재현한다.",
+      "why": "Unity는 직교 시점에서 부호가 다른 칸을 비교하기 좋다. Unreal의 원근 시점은 모서리의 거리가 줄어 보일 수 있다.",
+      "needs": "바닥 십자선과 두 원",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "001/Basketball.fbx"
+    },
+    {
+      "shot": "D5",
+      "cues": [
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34
+      ],
+      "question": "옆 여덟 칸이면 충분할까요?",
+      "change": "지름이 같은 공을 놓고, 한 공의 크기만 키운다.",
+      "result": "반지름의 합이 칸 폭을 넘는 경우 검색 폭도 늘려야 한다.",
+      "why": "Unity에서 반지름과 탐색 폭을 동시에 바꿀 수 있다. Unreal의 스케일 키도 가능하지만 칸 수와 같은 시점인지 대조해야 한다.",
+      "needs": "한 칸 너머의 큰 공과 늘어난 검색 범위",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "001/Basketball.fbx"
+    },
+    {
+      "shot": "D6",
+      "cues": [
+        35,
+        36,
+        37,
+        38,
+        39
+      ],
+      "question": "많은 빈칸도 기록해야 할까요?",
+      "change": "공을 옮기면 해당 행과 열의 목록이 바뀐다.",
+      "result": "좌표 쌍을 열쇠로 사전에서 공 번호를 찾는다.",
+      "why": "Unity는 사전 항목을 같은 시간자로 내보낸다. Unreal에서도 맵이 가능하지만 표시용 좌표와 조회 키가 일치해야 한다.",
+      "needs": "이동 전후 두 목록과 빈칸",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "001/Basketball.fbx"
+    },
+    {
+      "shot": "D7",
+      "cues": [
+        40,
+        41,
+        42,
+        43,
+        44,
+        45
+      ],
+      "question": "후보가 다 닿을까요?",
+      "change": "동일한 두 공의 중심 사이를 넓혔다 좁힌다.",
+      "result": "떨어짐, 맞닿음, 겹침의 세 상태를 비교한다.",
+      "why": "Unity 직교 촬영은 수평 거리와 반지름을 같은 배율로 그린다. Unreal도 가능하지만 미세 경계의 수치 비교가 목적이다.",
+      "needs": "두 반지름과 중심 거리",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "001/Basketball.fbx"
+    },
+    {
+      "shot": "D8",
+      "cues": [
+        48,
+        49,
+        50,
+        51,
+        52
+      ],
+      "question": "방향에 따라 무엇이 바뀔까요?",
+      "change": "같은 곳에서 원형 조명과 부채꼴 조명을 켠다.",
+      "result": "뒤쪽 점은 원에만 들어가고 정면 점은 둘 다 들어간다.",
+      "why": "Unity에서 중심 포함 여부와 색을 같은 계산에서 정한다. Unreal 조명 원뿔의 감쇠와 기하 경계 혼동을 피한다.",
+      "needs": "앞뒤 점과 각도 경계",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "001/Basketball.fbx"
+    },
+    {
+      "shot": "D9",
+      "cues": [
+        53,
+        54,
+        55,
+        56
+      ],
+      "question": "어디까지가 줄 안일까요?",
+      "change": "선분 끝 너머의 점에서 가장 가까운 점으로 선을 잇는다.",
+      "result": "무한 직선으로 계산할 때 잘못 켜진 점을 바로잡는다.",
+      "why": "Unity에서 선분 투영과 끝점 제한을 위치로 내보낸다. Unreal 스플라인도 가능하나 곡률 없는 두 끝점의 대조다.",
+      "needs": "끝점 바깥과 옆면의 불빛",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "001/Basketball.fbx"
+    },
+    {
+      "shot": "D10",
+      "cues": [
+        59,
+        60,
+        61,
+        62
+      ],
+      "question": "밀려난 뒤에는 어디까지 갈까요?",
+      "change": "같은 길이의 시간 세 구간마다 이동 흔적을 남긴다.",
+      "result": "매초 속도가 절반이면 구간별 이동 거리도 절반이다.",
+      "why": "Unity의 고정 시간 계산으로 감속을 검산한다. Unreal 물리 감쇠의 기본값을 실험 지수식과 혼동하지 않는다.",
+      "needs": "1초, 2초, 3초의 같은 눈금과 자취",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "001/Basketball.fbx"
+    },
+    {
+      "shot": "D11",
+      "cues": [
+        63,
+        64,
+        65,
+        66
+      ],
+      "question": "누가 자리를 비켜야 할까요?",
+      "change": "같은 두 공을 10cm 겹치게 놓고 양쪽으로 옮긴다.",
+      "result": "양쪽을 5cm씩 보정하면 가운데가 그대로다.",
+      "why": "Unity에서 두 이동량과 중점을 추적한다. Unreal 물리 반발 효과는 끈 채 같은 조건으로 그릴 수 있으나 이 실험은 한 쌍만 다룬다.",
+      "needs": "두 화살표와 이동하지 않는 중점",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "001/Basketball.fbx"
+    },
+    {
+      "shot": "D12",
+      "cues": [
+        69,
+        70,
+        71,
+        72,
+        73
+      ],
+      "question": "실제로 빨라졌나요?",
+      "change": "같은 256개를 원래 위치로 되돌리고 두 검사 방식을 대조한다.",
+      "result": "접촉한 쌍이 동일한지 확인한 뒤 후보 수와 측정 시간을 따로 읽는다.",
+      "why": "Unity가 두 배치의 위치를 한 번에 재현한다. Unreal을 쓰더라도 시간은 외부 실험과 장면 렌더를 분리해야 한다.",
+      "needs": "검사 횟수와 접촉 수, 시험 환경과 중앙값",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "001/Basketball.fbx"
+    },
+    {
+      "shot": "D13",
+      "cues": [
+        74,
+        75,
+        76
+      ],
+      "question": "한곳에 몰리면요?",
+      "change": "같은 공들을 좁은 면적에 모으고 두 방법의 결과를 다시 비교한다.",
+      "result": "후보가 모든 조합으로 돌아오고 칸 구성 비용도 남는다.",
+      "why": "Unity에서 256개의 투영 반지름과 중심을 공유해 보여 준다. Unreal 인스턴싱도 가능하나 속도보다 누락 없는 후보 표시가 핵심이다.",
+      "needs": "공이 겹치는 밀집 예시임을 밝히고 숫자판은 밖에 둔다.",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "001/Basketball.fbx"
+    },
+    {
+      "shot": "D14",
+      "cues": [
+        77,
+        78,
+        79,
+        80
+      ],
+      "question": "어떤 물리가 필요할까요?",
+      "change": "바닥의 원과 실제 공을 옆에서 번갈아 본다.",
+      "result": "거리 검사가 높이 변화나 쌓임을 자동으로 풀어 주지 않음을 보여 준다.",
+      "why": "Unity에서 바닥 투영은 같고 높이만 달라지는 두 공을 비교한다. Unreal 강체 시연도 가능하나 거리 규칙의 한계에 집중한다.",
+      "needs": "위에서는 겹치고 옆에서는 떨어진 두 공",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "001/Basketball.fbx"
+    }
+  ],
+  "mechanism": "8ef3a02ee1a1fedc3cf323f3f72e5c44c727a131d1634f581cd74d82d7fa9cb5",
+  "engines": {
+    "Unity": {
+      "version": "6000.6.0f1",
+      "project": "unity/VideoEditing",
+      "editor": "C:/Program Files/Unity/Hub/Editor/6000.6.0f1/Editor/Unity.exe",
+      "installed": true
+    },
+    "Unreal": {
+      "version": "5.8",
+      "project": "unreal/VideoEditing/VideoEditing.uproject",
+      "editor": "C:/Program Files/Epic Games/UE_5.8/Engine/Binaries/Win64/UnrealEditor-Cmd.exe",
+      "installed": true
+    }
+  },
+  "model": "f7456e70617c36a411a7f0b8b13b065ddea33560b05a8c9a0ded9212ee219042",
+  "tests": "f5871f2b50f0ff3fc535908a497de91d95ae3a49ea0cb89a825698a176e6881b",
+  "benchmarkSource": "dadb026fb46482fbe898a021fde365830c335f0010e0b0a21ced0651c3b24269",
+  "observations": [
+    "농구장과 골대를 두고 농구공의 크기와 중심을 같은 방식으로 표시한다. 원판 모양의 청소 로봇은 별도 형상으로 만들고 진행 방향을 밝은 색으로 구분한다.",
+    "게임은 실황에서 관찰한 간격과 밀집의 예시로만 쓴다. 프로그램에서 같은 시드로 만든 고정 배치와 수치를 시연에 넘긴다."
+  ],
+  "candidateOnly": true,
+  "unityCapture": false,
+  "humanApproved": false
+}
