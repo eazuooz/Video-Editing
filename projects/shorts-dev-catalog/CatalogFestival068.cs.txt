@@ -1,0 +1,295 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using static UnityEngine.Mathf;
+using V=UnityEngine.Vector3;
+using O=UnityEngine.Object;
+
+// 068. Keep the physical balloon names separate from their roster slots and ranks.
+public class CatalogFestival068 {
+ static readonly V X=V.right,Y=V.up,Z=V.forward;
+ static V P(float x,float y,float z=0)=>new V(x,y,z);
+ static Color32 Tint(int rgb,float k=1)=>new Color32((byte)Clamp((rgb>>16)*k,0,255),
+   (byte)Clamp(((rgb>>8)&255)*k,0,255),(byte)Clamp((rgb&255)*k,0,255),255);
+ static void Tri(V a,V b,V c,int color,float value=1){
+  GL.Color(Tint(color,value));GL.Vertex(a);GL.Vertex(b);GL.Vertex(c);
+ }
+ static void Quad(V a,V b,V c,V d,int color,float value=1){
+  Tri(a,b,c,color,value);Tri(a,c,d,color,value);
+ }
+ static void Box(float x,float y,float z,float w,float h,float d,int c){
+  V p=P(x-w/2,y,z-d/2),a=X*w,b=Y*h,t=Z*d;
+  Quad(p,p+a,p+a+b,p+b,c);Quad(p+t,p+a+t,p+a+b+t,p+b+t,c,.72f);
+  Quad(p+b,p+a+b,p+a+b+t,p+b+t,c,1.16f);Quad(p,p+t,p+t+b,p+b,c,.86f);
+  Quad(p+a,p+a+t,p+a+b+t,p+a+b,c,.78f);Quad(p,p+a,p+a+t,p+t,c,.63f);
+ }
+ static void Tube(V a,V b,float r,float q,int c,int count=14){
+  V axis=(b-a).normalized;
+  if(axis.sqrMagnitude<.1f)return;
+  V u=V.Cross(Abs(axis.z)>.93f?Y:Z,axis).normalized,v=V.Cross(axis,u);
+  V prev=u;
+  for(int i=1;i<=count;i++){
+   float k=2*PI*i/count;V p=Cos(k)*u+Sin(k)*v;
+   float lit=.88f-.2f*p.x+.12f*p.y-.06f*p.z;
+   Quad(a+r*prev,a+r*p,b+q*p,b+q*prev,c,lit);
+   Tri(a,a+r*prev,a+r*p,c,.82f);Tri(b,b+q*prev,b+q*p,c,1.04f);prev=p;
+  }
+ }
+ static void Ball(V c,float r,int color){
+  for(int i=-3;i<3;i++){
+   float a=i*PI/6,b=(i+1)*PI/6;
+   Tube(c+Y*Sin(a)*r,c+Y*Sin(b)*r,Cos(a)*r,Cos(b)*r,color,12);
+  }
+ }
+ static V origin,right,up,look;
+ static float scale;
+ static List<string> trace;
+ static string Num(float x)=>x.ToString("F5",System.Globalization.CultureInfo.InvariantCulture);
+ static void Mark(V v){
+  trace.Add(Num(540+scale*V.Dot(v-origin,right)));
+  trace.Add(Num(centreY-scale*V.Dot(v-origin,up)));
+ }
+    sealed class Model
+    {
+        readonly List<V> triangles = new List<V>();
+        readonly Bounds box;
+        public int Faces => triangles.Count / 3;
+
+        public Model(string file)
+        {
+            var obj = AssetDatabase.LoadAssetAtPath<GameObject>(file);
+            if (!obj) throw new IOException(file);
+            foreach (var filter in obj.GetComponentsInChildren<MeshFilter>(true))
+            {
+                var vertices = filter.sharedMesh.vertices;
+                foreach (int index in filter.sharedMesh.triangles)
+                    triangles.Add(filter.transform.TransformPoint(vertices[index]));
+            }
+            if (Faces < 3) throw new InvalidDataException("No surface geometry.");
+            var b = new Bounds(triangles[0], V.zero);
+            foreach (var vertex in triangles) b.Encapsulate(vertex);
+            if (b.size.x <= 0 || b.size.z <= 0) throw new InvalidDataException("Empty model.");
+            box = b;
+        }
+
+        public void Draw(V basePoint, float width, float yaw, Color tint)
+        {
+            var center = new V(box.center.x,box.min.y,box.center.z);
+            var rotation = Quaternion.Euler(0,yaw,0);
+            float scale = width / Mathf.Max(box.size.x,box.size.z);
+            var key = new V(-.4f,1,-.5f).normalized;
+            for (int j = 0; j < triangles.Count; j+=3)
+            {
+                V a = rotation*(triangles[j]-center)*scale + basePoint;
+                V b = rotation*(triangles[j+1]-center)*scale + basePoint;
+                V c = rotation*(triangles[j+2]-center)*scale + basePoint;
+                V normal = V.Cross(b-a,c-a).normalized;
+                var face = tint * (.56f + .44f*Mathf.Max(0,V.Dot(normal,key)));
+                face.a=1;
+                GL.Color(face);
+                GL.Vertex(a); GL.Vertex(b); GL.Vertex(c);
+            }
+        }
+    }
+
+ static void Lens(float tilt,float yaw,int top,int height,float pixels){
+  Quaternion q=Quaternion.Euler(tilt,yaw,0);
+  right=q*X;up=q*Y;look=q*Z;scale=pixels;
+  origin=P(0,1.05f);centreY=top+height*.5f;
+  float x=540/scale,y=height*.5f/scale;
+  GL.Viewport(new Rect(0,1080-top-height,1080,height));
+  GL.LoadProjectionMatrix(Matrix4x4.Ortho(-x,x,-y,y,1,60));
+  GL.modelview=Matrix4x4.Scale(P(1,1,-1))*Matrix4x4.TRS(origin-look*22,q,V.one).inverse;
+  GL.Begin(GL.TRIANGLES);
+ }
+ static Model box,lantern,grass;
+ static string geometry;
+ static float centreY;
+ static void Load(string[] paths){
+  if(paths.Length!=3)throw new IOException("Expected a crate, a paper lamp, and grass");
+  box=new Model(paths[0]);lantern=new Model(paths[1]);grass=new Model(paths[2]);
+  geometry=string.Join(",",box.Faces,lantern.Faces,grass.Faces);
+ }
+ [Serializable] public class Shot {
+  public int id,tick,view,active,count,turns;
+  public string mode,coins;
+  public float progress,pitch,coin,phase;
+  public bool flip;
+  public int[] labels,slots,lit,rank;
+  public float[] coords,tiles;
+ }
+
+ static int Entry(int index,int width){
+  int a=index/width,b=index%width;
+  for(int round=0;round<4;round++){
+   int shift=(b*b+(round+1)*b+round*3+1)%width;
+   int last=b;b=(a+shift)%width;a=last;
+  }
+  return width*a+b;
+ }
+ static void Decor(){
+  Box(0,-.28f,0,19,.28f,19,0x18344c);
+  Box(0,-.12f,0,9.2f,.13f,9.2f,0x285270);
+  for(int k=0;k<4;k++){
+   for(int j=0;j<4;j++){
+    float x=(j-1.5f)*2.2f,z=(1.5f-k)*2.15f;
+    Box(x,.02f,z,2.06f,.14f,2.01f,(j+k)%2==0?0x31647a:0x40748a);
+    Tube(P(x,.162f,z),P(x,.175f,z),.28f,.28f,0x14203b,10);
+   }
+  }
+  for(int sign=-1;sign<2;sign+=2){
+   float x=sign*5.38f;
+   for(int i=-1;i<=1;i++){
+    float z=3.46f*i;
+    box.Draw(P(x,0,z),1.4f,sign*8,Tint(0xd97a49));
+    lantern.Draw(P(x,1.24f,z),1.04f,-sign*13,Tint(0xfbbd43));
+    grass.Draw(P(x-.22f,0,z-1.18f),1.05f,-sign*43,Tint(0x95d785));
+   }
+  }
+ }
+ static void Rack(Shot s){
+  Decor();
+  for(int k=0;k<16;k++){
+   float x=s.coords[k*4],y=s.coords[k*4+1],z=s.coords[k*4+2],size=s.coords[k*4+3];
+   V p=P(x,y,z);Mark(p);
+   if(size<=.005f)continue;
+   Tube(P(x,.18f,z),p,.024f,.021f,0xb5cebf,5);
+   bool chosen=s.lit[k]==1;
+   int tint=chosen?0xffdb40:(s.id>=25?0x4788b4:0xd15463);
+   if(s.labels[k]==17&&s.view==4)tint=0x60eebb;
+   Tube(p-Y*(.85f*size),p-Y*(.64f*size),.14f*size,.045f*size,0xffbec0,7);
+   Ball(p,.708f*size,tint);
+   Ball(p+size*P(-.29f,.54f,-.29f),.108f*size,chosen?0xffffff:0xffecdb);
+   if(chosen){
+    for(int j=0;j<4;j++){
+     float a=j*PI/2+PI/4;
+     V v=right*Cos(a)+up*Sin(a);
+     Tube(p+v*.79f*size,p+v*.94f*size,.036f,.021f,0xffed96,5);
+    }
+   }
+  }
+  if(s.view==1&&s.id==6 || s.view==14&&s.id==75){
+   V centre=P(5.1f,2.6f,-1.15f)+up*Sin(s.coin*PI)*1.6f;
+   V axis=Quaternion.AngleAxis(720*s.coin,right)*look;
+   Tube(centre-.064f*axis,centre+.064f*axis,.63f,.63f,0xffc13e,24);
+   Tube(centre-.079f*axis,centre+.079f*axis,.46f,.46f,0xf88b28,24);
+  }
+ }
+ static void Matrix(Shot s){
+  Box(0,-.24f,0,18,.23f,18,0x152e49);
+  Banks();
+  for(int r=0;r<4;r++)for(int c=0;c<4;c++){
+   Box((c-1.5f)*2.04f,0,(1.5f-r)*2.04f,1.96f,.19f,1.96f,0x37617a);
+  }
+  for(int k=0;k<16;k++){
+   float col=s.tiles[2*k+1]%4;
+   float row=s.tiles[2*k];
+   float x=(col-1.5f)*2.04f;
+   float z=(1.5f-row)*2.04f;
+   float startX=(k-7.5f)*.64f;
+   float startZ=0f;
+   float t=s.id==50?0:s.id==51?SmoothStep(0,1,s.progress):1;
+   x=Lerp(startX,x,t);z=Lerp(startZ,z,t);
+   float y=k==4 ? .53f : .22f;
+   if(s.id==54||s.id==63) y+=Sin(s.progress*PI)*((k%4)>(k/4) ? .6f : 0f);
+   float size=Lerp(.59f,1.55f,t);
+   bool chosen=s.id>=68&&Entry(k,4)<(s.id>68?8:FloorToInt(8*s.progress));
+   int body=chosen?0xf8da51:k==4?0xe98947:0x267598;
+   // Float the orange focus tile toward the lens during crossings.
+   // The orthographic projection keeps its row and column unchanged.
+   if(k==4 && (s.id==51||s.id==54||s.id==63||s.id==65||s.id==66)){
+    V delta=look*1.4f;
+    x-=delta.x; y-=delta.y; z-=delta.z;
+   }
+   Box(x,y,z,size,.22f,size,body);
+   if(k==4){
+    for(int sign=-1;sign<=1;sign+=2)
+     Box(x,y+.23f,z+sign*(size*.5f-.05f),size,.04f,.083f,0xffefba);
+   }
+   Mark(P(x,y+.24f,z));
+  }
+ }
+ static void Banks(){
+  for(int sign=-1;sign<=1;sign+=2){
+   for(int j=-1;j<=1;j++){
+    float x=sign*5.38f,z=j*2.95f;
+    lantern.Draw(P(x,0,z),.98f,sign*11,Tint(0xffaa57));
+   }
+  }
+ }
+ static void DisplayMany(Shot s){
+  Box(0,-.16f,0,18,.16f,18,0x152f4b);
+  Banks();
+  int count=0;
+  bool work=s.mode=="work";
+  for(int k=0;k<4096;k++){
+   int r=k/64,c=k%64;
+   bool active=work?k<s.turns:k<s.active;
+   bool on=active&&(work || (s.view==6?s.coins[k]=='1':((Entry(k,64)<2048)!=s.flip)));
+   if(on)count++;
+   float x=(c-31.5f)*.126f,z=(31.5f-r)*.126f;
+   float h=on ? .112f : .022f;
+   int color=on?(work?0xfc9865:0xffe451):active?0x477995:0x274866;
+   Quad(P(x-.056f,h,z-.056f),P(x-.056f,h,z+.056f),P(x+.056f,h,z+.056f),P(x+.056f,h,z-.056f),color);
+   if(on)Quad(P(x-.056f,h,z-.056f),P(x+.056f,h,z-.056f),P(x+.056f,0,z-.056f),P(x-.056f,0,z-.056f),color,.65f);
+   if(r%16==0&&c%16==0)Mark(P(x,h,z));
+  }
+  if(count!=(work?s.turns:s.count))throw new Exception("Tile count mismatch");
+ }
+ static string Render(Shot s){
+  if(s.labels.Length!=16||s.slots.Length!=16||s.lit.Length!=16||s.rank.Length!=16||
+     s.coords.Length!=64||s.tiles.Length!=32||s.active<0||s.active>4096)
+   throw new Exception("Malformed score");
+  for(int k=0;k<16;k++)if(Entry(k,4)!=s.rank[k])throw new Exception("Wrong rank");
+  trace=new List<string>{s.id.ToString(),s.tick.ToString(),s.view.ToString(),s.lit.Sum().ToString(),
+        s.active.ToString(),s.count.ToString(),s.turns.ToString()};
+  bool tight=s.mode=="rank"||s.mode=="fold";
+  bool crowd=s.mode=="many"||s.mode=="work";
+  Lens(crowd?84:tight?73:s.pitch,0,0,1080,crowd?79:tight?87:83);
+  if(crowd)DisplayMany(s);
+  else if(tight)Matrix(s);
+  else Rack(s);
+  GL.End();
+  return string.Join(",",trace);
+ }
+ public static void Run(){
+  string key=Environment.GetEnvironmentVariable("CATALOG068_KEY"),mode=Environment.GetEnvironmentVariable("CATALOG068_STAGE");
+  if(!(mode=="pilot"||mode=="full")||!System.Text.RegularExpressions.Regex.IsMatch(key,"^[a-f0-9]{16}$"))throw new Exception("Unknown job");
+  string path="D:/YamyamProduction/shorts-dev-catalog/v1/work/festival068-"+key;
+  if(Directory.Exists(path))throw new IOException("Existing capture");
+  string[] inputs=File.ReadAllLines(path+".txt");
+  EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
+  Load(inputs);
+  var mat=new Material(AssetDatabase.LoadAssetAtPath<Shader>("Assets/Editor/DevSpatial.shader"));
+  if(!mat.shader.isSupported||ShaderUtil.ShaderHasError(mat.shader))throw new Exception("Shader unavailable");
+  var old=RenderTexture.active;bool saved=GL.sRGBWrite;
+  Directory.CreateDirectory(path);
+  File.WriteAllLines(path+"/geometry.txt",new[]{geometry});
+  var room=new RenderTexture(1080,1080,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+  room.Create();
+  var read=new Texture2D(1080,1080,TextureFormat.RGB24,false,true);
+  int n=0;
+  using(var log=new StreamWriter(path+"/trace.csv")){
+   log.WriteLine("frame,id,tick,view,lit,active,count,turns,b0X,b0Y,b1X,b1Y,b2X,b2Y,b3X,b3Y,b4X,b4Y,b5X,b5Y,b6X,b6Y,b7X,b7Y,b8X,b8Y,b9X,b9Y,b10X,b10Y,b11X,b11Y,b12X,b12Y,b13X,b13Y,b14X,b14Y,b15X,b15Y");
+   foreach(string row in File.ReadLines(path+".jsonl")){
+    Shot s=JsonUtility.FromJson<Shot>(row);
+    RenderTexture.active=room;GL.sRGBWrite=false;GL.Clear(true,true,Tint(0x122235));
+    GL.PushMatrix();
+    if(!mat.SetPass(0))throw new Exception("Shader pass");
+    string stats=Render(s);
+    GL.PopMatrix();
+    read.ReadPixels(new Rect(0,0,1080,1080),0,0,false);
+    File.WriteAllBytes(path+$"/{n:D5}.png",read.EncodeToPNG());
+    log.WriteLine(n+","+stats);n++;
+   }
+  }
+  RenderTexture.active=old;GL.sRGBWrite=saved;room.Release();
+
+  foreach(O o in new O[]{mat,read,room})O.DestroyImmediate(o);
+  File.WriteAllText(path+"/done.txt",Application.unityVersion+" "+n);
+ }
+}

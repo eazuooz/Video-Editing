@@ -115,7 +115,7 @@ def pose(i,tick):
         phase=4*at(65,66)
         if i>=68:on={origin.index(slots[k]) for k,r in enumerate(RANKS) if r<int(8*at(68))}
     if v in (13,14):
-        flip=i==76 and t>=.5 or i==78 and t<.5
+        flip=at(76)>=.5
         on={origin.index(slots[k]) for k,r in enumerate(RANKS) if k<int(16*at(74)) and (r<8)!=flip}
     if v==15:flip=i==82 and t>=.5
     coords=[]
@@ -131,8 +131,14 @@ def pose(i,tick):
             size=grow if idx==17 else 1.
         x+=bend*.59*sin((k//4)*1.6+1.8)
         coords.extend([x,1.2+.07*sin(k*.91+elapsed*pi/60)+up*1.4,z,size])
-    tiles=[z for k in range(16) for z in permuted(k,phase)]
+    tiles=[]
+    for k in range(16):
+        display=phase
+        if v==10 and i>=56:
+            display=.5+.5*(at(56) if k%4==0 else at(59))
+        tiles.extend(permuted(k,display))
     return dict(id=i,tick=tick,view=v,mode=mode,progress=t,phase=phase,turns=turns,
+                coins=''.join(map(str,MANY)) if v==6 else '',
                 active=large,count=count,flip=flip,labels=origin,slots=slots,rank=RANKS,
                 lit=[int(k in on) for k in range(16)],coords=coords,tiles=tiles,
                 coin=smooth(at(6)) if v==1 else at(75) if v==14 else 0.,
