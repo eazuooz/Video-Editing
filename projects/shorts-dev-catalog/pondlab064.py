@@ -16,12 +16,14 @@ def frames():
         t=tick/60
         shots.append(dict(seconds=t,light=light,grid=steps,pitch=pitch,extent=extent,
                           pins=pins,wire=wire,lit=lit,lilyY=height(1.09,.68,t)))
-    for tick in (0,2,4,6,8,10,12,15,18,21,24,30,36,45,54,60,66,72):
-        add(tick,-1,224,56,2.15)
-    for tick in (0,4,8,12,16,20,24,28,32,36,40,44):
-        add(tick,1,24,39,1.14,1,1,.12)
-    for light in (1,.75,.5,.25,0,-.25,-.5,-.75,-1):
-        add(30,light,224,90,1.5)
+    # The wide sample made a vertex displacement hard to distinguish on a phone.
+    # Keep the view still and sample the advancing wave every two frames.
+    for tick in range(0,49,2):
+        add(tick,1,32,41,.456,1,.76,.24)
+        shots[-1]['centerX']=.25
+    # Rotate the light on a level arc, preserving the brightness of flat water.
+    for i in range(13):
+        add(30,math.cos(i*math.pi/12),224,90,.936)
     return shots
 
 

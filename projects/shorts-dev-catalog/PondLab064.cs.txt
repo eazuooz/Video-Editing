@@ -58,8 +58,22 @@ public static class PondLab064
     [Serializable]
     public class Step
     {
-        public float seconds, light, wire, pins, lit, pitch, extent, lilyY;
+        public float seconds, light, wire, pins, lit, pitch, extent, lilyY, centerX;
         public int grid;
+    }
+
+    static void Ring(V p, Quaternion q, float inside, float outside, Color color)
+    {
+        GL.Color(color);
+        V a=q*V.right;
+        for (int i=1;i<=40;i++)
+        {
+            float angle=i*Mathf.PI/20;
+            var b=q*new V(Mathf.Cos(angle),Mathf.Sin(angle),0);
+            GL.Vertex(p+a*inside); GL.Vertex(p+b*inside); GL.Vertex(p+a*outside);
+            GL.Vertex(p+b*inside); GL.Vertex(p+a*outside); GL.Vertex(p+b*outside);
+            a=b;
+        }
     }
 
     static Shader Load(string name)
@@ -92,7 +106,7 @@ public static class PondLab064
         try
         {
             using(var dense=new PondSurface064(shader,224,2f))
-            using(var model=new PondSurface064(shader,24,2f))
+            using(var model=new PondSurface064(shader,32,2f))
             using(var trace=new StreamWriter(path+"/trace.csv"))
             {
                 trace.WriteLine("frame,steps,seconds,light,pins,wire,lit,angle,view,lily,rockFaces,leafFaces,flowerFaces");
@@ -106,20 +120,37 @@ public static class PondLab064
                     try
                     {
                         var q=Quaternion.Euler(s.pitch,0,0);
-                        var eye=q*V.forward*(-6f);
+                        var eye=q*V.forward*(-6f) + V.right*s.centerX;
                         GL.LoadProjectionMatrix(Matrix4x4.Ortho(-s.extent,s.extent,-s.extent,s.extent,.1f,12f));
                         GL.modelview=Matrix4x4.Scale(new V(1,1,-1))*Matrix4x4.TRS(eye,q,V.one).inverse;
-                        var surface=s.grid==24 ? model : dense;
-                        surface.Draw(Matrix4x4.identity,s.seconds,new V(s.light,.6f,0),s.wire,s.pins,s.lit);
+                        var surface=s.grid==32 ? model : dense;
+                        surface.Draw(Matrix4x4.identity,s.seconds,new V(s.light,.6f,Mathf.Sqrt(Mathf.Max(0,1-s.light*s.light))),s.wire,s.pins,s.lit);
                         if (!paint.SetPass(0)) throw new InvalidOperationException("No asset pass.");
                         GL.Begin(GL.TRIANGLES);
                         try
                         {
-                            rock.Draw(new V(-1.61f,-.045f,1.5f),.74f,-28f,new Color(.61f,.69f,.75f));
-                            rock.Draw(new V(-1.22f,-.025f,1.73f),.4f,14f,new Color(.42f,.54f,.62f));
-                            leaf.Draw(new V(1.09f,s.lilyY+.012f,.68f),.54f,28f,new Color(.44f,.84f,.39f));
-                            leaf.Draw(new V(1.51f,.009f,.47f),.33f,125f,new Color(.32f,.79f,.47f));
-                            flower.Draw(new V(1.08f,s.lilyY+.032f,.69f),.3f,-35f,new Color(1,.63f,.74f));
+                            if(s.extent>1.9f)
+                            {
+                                rock.Draw(new V(-1.61f,-.045f,1.5f),.74f,-28f,new Color(.61f,.69f,.75f));
+                                rock.Draw(new V(-1.22f,-.025f,1.73f),.4f,14f,new Color(.42f,.54f,.62f));
+                                leaf.Draw(new V(1.09f,s.lilyY+.012f,.68f),.54f,28f,new Color(.44f,.84f,.39f));
+                                leaf.Draw(new V(1.51f,.009f,.47f),.33f,125f,new Color(.32f,.79f,.47f));
+                                flower.Draw(new V(1.08f,s.lilyY+.032f,.69f),.3f,-35f,new Color(1,.63f,.74f));
+                            }
+                            if(s.grid==32)
+                            {
+                                foreach(float x in new [] { .125f,.375f,.625f })
+                                {
+                                    float d = x - 1.2f*s.seconds;
+                                    float amplitude = .055f*Mathf.Clamp01(s.seconds*20)*Mathf.Exp(-18*d*d-1.35f*s.seconds);
+                                    float h = amplitude*Mathf.Sin(Mathf.PI*2*d/.31f);
+                                    V p = new V(x,h,0)-q*V.forward*.25f;
+                                    float unit = s.extent/540;
+                                    Ring(p,q,16*unit,30*unit,new Color(.06f,.12f,.22f));
+                                    Color ink = Mathf.Abs(d) < .066f ? new Color(1,.72f,.13f) : new Color(.85f,.99f,1);
+                                    Ring(p-q*V.forward*.005f,q,19*unit,26*unit,ink);
+                                }
+                            }
                         }
                         finally { GL.End(); }
                     }
