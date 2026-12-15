@@ -74,6 +74,7 @@ def guide(im,s):
  i=s['id'];v=s['view'];t=s['progress'];values=s['stats']
  def at(x,y,z=0):return project(s,(x,y,z))
  def mark(a,b,label,color):
+  d.line([a,b],ink,9)
   leader(d,a,b,color)
   tag(d,*a,label,color,35)
  if v==1:
@@ -106,7 +107,10 @@ def guide(im,s):
   if i>=45:
    tag(d,451,704,'길이  '+format(values[0],'.2f'),gold,37)
   return '두 방향','3 대 1로 섞기' if i>44 else '빛에 쓸 법선'
- if v==10:return '한 바퀴','닫힌 경계' if i==54 else '열린 단면'
+ if v==10:
+  if i>=53 or i==52 and t>.82:
+   mark((707,747),at(.44,-.84,.193),'보이는 바닥',cyan)
+  return '한 바퀴','닫힌 경계' if i==54 else '열린 단면'
  if v==11:
   if i>=58:mark((712,182),at(0,.05,.53),'안에 든 점',gold)
   return '꼭짓점 열 개','안쪽 점 확인'
@@ -119,12 +123,18 @@ def guide(im,s):
  if v==15:return '겉의 줄무늬','같은 무늬'if i==77 else '안쪽 빵 무늬'
  if v in (16,17):
   x,y,z=s['marks']
+  bx,by=at(x,y,z)
   if i in (82,84,86,88):
+   for radius,tint,weight in ((27,ink,6),(24,gold,4)):
+    d.ellipse((bx-radius,by-radius,bx+radius,by+radius),outline=tint,width=weight)
    if s['flags']:mark((684,693),at(x,y,z),'여기서 멈춤',orange)
    elif t>.88:mark((341,692),at(x,y,z),'통과',mint)
   if v==16:return ('예전 모양'if i<83 else '둘로 나눈 모양','조각 사이')
   return ('겉만 감싸기' if i<87 else '여덟 기둥','별의 홈')
- if v==18:return ('빈 곳 두 개','덮기 전')if i==91 else ('새로운 단면','양쪽 완성')
+ if v==18:
+  label='열린 가장자리' if i==91 else '새로 만든 면'
+  mark((750,706),at(.63,-.48,.34 if i==91 else .21),label,orange if i==91 else mint)
+  return ('빈 곳 두 개','덮기 전')if i==91 else ('새로운 단면','양쪽 완성')
  raise ValueError(i)
 
 def panel(folder,index,s):
