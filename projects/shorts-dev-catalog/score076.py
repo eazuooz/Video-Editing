@@ -29,7 +29,7 @@ def lens(i):
 def pose(i,tick):
     if i not in TICKS or not 0<=tick<=TICKS[i]:raise ValueError((i,tick))
     v=VIEWS[i]; t=tick/TICKS[i];u=ease(t)
-    ox,oz,pitch,yaw,scale,focus=lens(i)
+    ox,oz,pitch,camera_yaw,scale,focus=lens(i)
     things=[];lines=[];marks=[];stats=[];flags=0
     def point(p,y):return (p[0]-ox,y,p[1]-oz)
     def at(p,y=.15):marks.extend(point(p,y))
@@ -207,8 +207,9 @@ def pose(i,tick):
             stats=[steps,*p]
     elif v==11:
         shift=ease((i-49+u)/3)
-        a=(3.91,1.53+1.64*shift)
-        b=add(a,(.18,0.))
+        gap=.44+.54*(1.-u) if i==49 else .44
+        a=(4.-gap/2,1.53+1.64*shift)
+        b=add(a,(gap,0.))
         arrow((2.9,1.5),(2.9,3.6),1,.057)
         duck(a,0.,True,1.21)
         duck(b,0.,False,1.21,.17)
@@ -246,7 +247,7 @@ def pose(i,tick):
         stats=[len(neighbours),*a,*b,*c,*sum_v]
     else:
         raise AssertionError((i,v))
-    return dict(id=i,tick=tick,view=v,step=int(u*10),flags=flags,pitch=pitch,yaw=yaw,focus=focus,scale=scale,
+    return dict(id=i,tick=tick,view=v,step=int(u*10),flags=flags,pitch=pitch,yaw=camera_yaw,focus=focus,scale=scale,
                 progress=t,stats=stats,marks=marks,things=things,lines=lines,faces=[],offset=[ox,oz])
 
 def testposes():

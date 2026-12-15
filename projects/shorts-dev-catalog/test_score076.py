@@ -24,6 +24,7 @@ class TestPondScenes(unittest.TestCase):
                 self.assertIn((i,step),keys)
             for tick in range(count+1):
                 a=m.pose(i,tick)
+                self.assertEqual(a['yaw'],m.lens(i)[3], (i,tick))
                 self.assertTrue(a['marks'])
                 self.assertEqual(len(a['marks'])%3+len(a['things'])%9+len(a['lines'])%8,0)
                 json.dumps(a,allow_nan=False)
@@ -46,6 +47,8 @@ class TestPondScenes(unittest.TestCase):
     def test_cost_tie_and_steering(self):
         self.assertEqual(end(28)['stats'],[3,3,5,5])
         self.assertEqual(yellow(end(29)),(3.,8.))
+        self.assertEqual(m.pose(49,0)['stats'],[.98])
+        self.assertEqual(end(49)['stats'],[.44])
         self.assertEqual(end(49)['stats'],end(51)['stats'])
         self.assertEqual(end(55)['stats'][0],3)
         self.assertLess(yellow(end(58))[0],4.)
