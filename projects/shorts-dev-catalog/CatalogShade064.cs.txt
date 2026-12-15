@@ -1,0 +1,473 @@
+using System;
+using System.IO;
+using System.Collections.Generic;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using V = UnityEngine.Vector3;
+using Object = UnityEngine.Object;
+
+// Water is displaced on the GPU. The teaching devices use schematic instruction symbols.
+public static class CatalogShade064
+{
+    const string Prefix = "D:/YamyamProduction/shorts-dev-catalog/v1/work/shade064-";
+
+    sealed class Model
+    {
+        readonly List<V> triangles = new List<V>();
+        readonly Bounds box;
+        public int Faces => triangles.Count / 3;
+
+        public Model(string file)
+        {
+            var obj = AssetDatabase.LoadAssetAtPath<GameObject>(file);
+            if (!obj) throw new IOException(file);
+            foreach (var filter in obj.GetComponentsInChildren<MeshFilter>(true))
+            {
+                var vertices = filter.sharedMesh.vertices;
+                foreach (int index in filter.sharedMesh.triangles)
+                    triangles.Add(filter.transform.TransformPoint(vertices[index]));
+            }
+            if (Faces < 3) throw new InvalidDataException("No surface geometry.");
+            var b = new Bounds(triangles[0], V.zero);
+            foreach (var vertex in triangles) b.Encapsulate(vertex);
+            if (b.size.x <= 0 || b.size.z <= 0) throw new InvalidDataException("Empty model.");
+            box = b;
+        }
+
+        public void Project(V center,float width,float yaw,Color tint)
+        {
+            var r=Quaternion.Euler(64,yaw,0);
+            float scale=width/Mathf.Max(box.size.x,box.size.z);
+            var key=new V(-.4f,.55f,1).normalized;
+            for(int j=0;j<triangles.Count;j+=3)
+            {
+                V At(int k)=>center+r*(triangles[j+k]-box.center)*scale;
+                V a=At(0),b=At(1),c=At(2);
+                var normal=V.Cross(b-a,c-a).normalized;
+                var face=tint*(.59f+.41f*Mathf.Abs(V.Dot(normal,key)));
+                face.a=1;
+                Triangle(a,b,c,face);
+            }
+        }
+
+        public void Draw(V basePoint, float width, float yaw, Color tint)
+        {
+            var center = new V(box.center.x,box.min.y,box.center.z);
+            var rotation = Quaternion.Euler(0,yaw,0);
+            float scale = width / Mathf.Max(box.size.x,box.size.z);
+            var key = new V(-.4f,1,-.5f).normalized;
+            for (int j = 0; j < triangles.Count; j+=3)
+            {
+                V a = rotation*(triangles[j]-center)*scale + basePoint;
+                V b = rotation*(triangles[j+1]-center)*scale + basePoint;
+                V c = rotation*(triangles[j+2]-center)*scale + basePoint;
+                V normal = V.Cross(b-a,c-a).normalized;
+                var face = tint * (.56f + .44f*Mathf.Max(0,V.Dot(normal,key)));
+                face.a=1;
+                GL.Color(face);
+                GL.Vertex(a); GL.Vertex(b); GL.Vertex(c);
+            }
+        }
+    }
+
+    [Serializable]
+    public class Shot
+    {
+        public int id,tick,view,source,prior,cached;
+        public float t,u,dropA,dropB,waterA,waterB,seconds,light,wire,pins,lilyY;
+        public float laneA,laneB,baseMs,prepMs,drawMs,limitMs;
+    }
+
+    static Model rock, leaf, flower;
+    static Material paint;
+    static readonly Color ink=Hex(0x0d1f36), slate=Hex(0x28425c), silver=Hex(0xa4c8d8),
+        teal=Hex(0x46f1c0), blue=Hex(0x49c8ff), gold=Hex(0xffcf52), coral=Hex(0xff845c);
+
+    static Color Hex(int n) => new Color32((byte)(n>>16),(byte)(n>>8),(byte)n,255);
+
+    static void Triangle(V a,V b,V c,Color color)
+    {
+        GL.Color(color);
+        GL.Vertex(a); GL.Vertex(b); GL.Vertex(c);
+    }
+    static void Quad(V a,V b,V c,V d,Color col)
+    {
+        Triangle(a,b,c,col); Triangle(c,d,a,col);
+    }
+
+    // Coordinates used by the mechanical model and frame budget in the square picture.
+    static V Pt(float x,float y,float z) => new V(x,1080-y,z);
+    static void Rect(float x,float y,float w,float h,float z,Color c)
+    {
+        Quad(Pt(x,y,z),Pt(x+w,y,z),Pt(x+w,y+h,z),Pt(x,y+h,z),c);
+    }
+
+    static void Disk(float x,float y,float r,float z,Color color,int n=36,float phase=0)
+    {
+        var o=Pt(x,y,z);
+        V Vertex(int j) {
+            float a=phase+2*Mathf.PI*j/n;
+            return o+r*new V(Mathf.Cos(a),Mathf.Sin(a),0);
+        }
+        for(int j=0;j<n;j++) Triangle(o,Vertex(j),Vertex(j+1),color);
+    }
+
+    static void Signal(float x,float y,int type,float scale=1)
+    {
+        int edges=type==0 ? 6 : type==1 ? 3 : 4;
+        float phase=edges==3 ? Mathf.PI/2 : 0;
+        Color tint=type==0 ? Color.white : type==1 ? teal : gold;
+        Disk(x,y,45*scale,105,ink);
+        Disk(x,y,39*scale,106,tint,edges,phase);
+        Disk(x,y,17*scale,107,ink,edges,phase);
+    }
+
+    static void Rack(float x,float y,float width,float height,float z,Color color)
+    {
+        V a=Pt(x-width/2,y-height/2,z),b=a+V.right*width;
+        V c=b+V.down*height,d=a+V.down*height;
+        var side=new V(13,-17,-18);
+        Quad(a,b,c,d,color);
+        Quad(b,b+side,c+side,c,Color.Lerp(color,ink,.4f));
+        Quad(c,c+side,d+side,d,Color.Lerp(color,ink,.62f));
+    }
+
+    static void Fan(float x,float y,float angle,Color color)
+    {
+        Disk(x,y,54,51,ink); Disk(x,y,49,52,color); Disk(x,y,44,53,Hex(0x15293a));
+        var center=Pt(x,y,55);
+        for(int j=0;j<8;j++)
+        {
+            float a=angle+j*Mathf.PI*.25f;
+            var r=new V(Mathf.Cos(a),Mathf.Sin(a),0);
+            var t=new V(-r.y,r.x,0);
+            Quad(center+10*r,center+37*r-11*t,center+42*r+3*t,center+9*r+10*t,silver);
+        }
+        Disk(x,y,16,56,ink);Disk(x,y,10,57,color);
+    }
+
+    static void Machine(float y,int kind,float p,Color color)
+    {
+        float x=514;
+        if(kind==0) // A chip with edge contacts, compared with a graphics board.
+        {
+            for(int j=0;j<9;j++)
+            {
+                float b=j*19-76;
+                Rect(x+b-4,y-111,8,222,23,gold);
+                Rect(x-111,y+b-4,222,8,24,gold);
+            }
+            Rack(x,y,186,178,30,Hex(0x236f63));
+            Rack(x,y-4,140,118,48,silver);
+            Rect(x-54,y-43,108,81,49,slate);
+            for(int j=0;j<4;j++) Rect(x-40+j*23,y-32,14,60,52,color);
+        }
+        else if(kind==2)
+        {
+            Rack(x,y,225,140,35,Hex(0xb6c9dc));
+            Rect(x-100,y-50,200,100,39,ink);
+            Rect(x-78,y-16,156,10,42,slate);
+            Disk(x+65,y+26,8,44,color);
+            for(int j=0;j<7;j++) Rect(x-76+j*13,y+16,6,19,44,silver);
+        }
+        else
+        {
+            Rack(x,y,258,148,35,slate);
+            Rect(x-144,y-90,16,190,41,silver);
+            Rect(x-145,y-86,44,13,42,silver);
+            for(int j=0;j<16;j++) Rect(x-80+j*10,y+89,7,22,41,gold);
+            Rect(x-115,y-65,229,130,42,Hex(0x15314d));
+            Fan(x-56,y,5*p,color);Fan(x+56,y,5*p,color);
+        }
+    }
+
+    static void Workstation(Shot s,int side)
+    {
+        float y=side==0 ? 337 : 754;
+        float p=side==0 ? s.laneA : s.laneB;
+        bool cpu=s.view==5 && s.id<34;
+        bool prepared=s.view==7;
+        int type=cpu || side==0 ? 1 : 2;
+        var color=type==1 ? teal : gold;
+        Rect(55,y-169,970,341,4,Hex(0x172f49));
+        Rect(55,y-169,10,341,5,color);
+        Rect(138,y-6,757,12,9,Hex(0x456484));
+        for(int j=0;j<3;j++)
+        {
+            float x=300+211*j;
+            Triangle(Pt(x,y-16,12),Pt(x+21,y,12),Pt(x,y+16,12),silver);
+        }
+        Rack(152,y,128,164,25,Hex(0x50708b));
+        Rect(96,y-71,112,142,29,ink);
+        if(s.view==6 && s.id>=38 || prepared || cpu)
+        {
+            Signal(152,y,prepared || cpu ? type : 0);
+        }
+        else
+        {
+            for(int j=0;j<5;j++) Rect(111+(j%2)*17,y-54+j*25,75-j*7,11,39,j%2==0?blue:teal);
+        }
+        Machine(y,cpu ? 0 : prepared && side==0 ? 2 : 1,p,color);
+        // A common teaching symbol becomes either a triangle or a diamond.
+        if(p>0 && p<.5f) Signal(Mathf.Lerp(228,514,p*2),y,prepared || cpu ? type : 0);
+        if(p>=.5f) Signal(Mathf.Lerp(514,735,Mathf.Clamp01((p-.5f)*4)),y,type);
+        Rack(909,y,176,156,31,Hex(0x56768b));
+        Rect(830,y-68,158,136,34,ink);
+        if(p>.75f)
+        {
+            float r=Mathf.SmoothStep(0,1,4*(p-.75f));
+            Disk(910,y,62*r,42,Hex(0x1a819b));
+            if(s.view==2)
+            {
+                // Both cards receive the same illustration of a leaf beside ripples.
+                Rect(831,y-67,156,134,43,Hex(0x176780));
+                float k=Mathf.Clamp01((r-.2f)/.8f);
+                for(int j=1;j>=0;j--)
+                {
+                    float radius=k*(23+23*j);
+                    Disk(882,y+12,radius,48-2*j,Hex(0x72d6ea));
+                    Disk(882,y+12,Mathf.Max(0,radius-6),49-2*j,Hex(0x176780));
+                }
+                leaf.Project(Pt(945,y-24,85),82*r,29,Hex(0xa9fc4e));
+            }
+            else leaf.Project(Pt(910,y,60),139*r,29,new Color(.62f,.99f,.29f));
+            if(s.view==6 || prepared) flower.Project(Pt(913,y,110),96*r,-14,new Color(1,.73f,.82f));
+        }
+    }
+
+    static void Budget(Shot s)
+    {
+        // Two screen periods. Draw and preparation share a single time axis.
+        float unit=420/s.limitMs;
+        Rect(66,612,948,354,4,ink);
+        Rect(120,736,840,45,7,slate);
+        Rect(120,869,840,45,7,slate);
+        Rect(120,736,s.baseMs*unit,45,9,teal);
+        Rect(120,869,s.prepMs*unit,45,9,coral);
+        Rect(120+s.prepMs*unit,869,s.drawMs*unit,45,9,teal);
+        if(s.id>=53)
+        {
+            for(int j=0;j<3;j++)
+            {
+                float x=120+420*j;
+                Rect(x-4,666,8,264,15,j==1 ? gold : silver);
+                Disk(x,931,9,16,j==1 ? gold : silver);
+            }
+        }
+        if(s.view==8 && s.id>=59 && (s.prepMs+s.drawMs)>s.limitMs)
+            Disk(120+unit*(s.prepMs+s.drawMs),891,14,17,Color.white);
+        if(s.view>=9)
+        {
+            // Identical geometry is kept above the budget. Only the key match changes.
+            int request=s.view==10 && s.id>=71 ? 2 : 1;
+            bool useSaved=request==1;
+            Rect(83,useSaved?736:869,19,45,21,useSaved?teal:coral);
+            Rack(141,322,146,144,20,slate);
+            Signal(141,322,1);
+            Rack(934,322,146,144,20,slate);
+            Signal(934,322,request);
+            if(request!=1)
+            {
+                Rect(887,425,105,11,30,coral);
+                Disk(934,428,10,32,coral);
+            }
+            else
+            {
+                Rect(889,425,100,10,30,teal);
+                if(s.id==67)Signal(747-510*s.t,532,1);
+                if(s.id==68)Signal(235+512*s.t,532,1);
+            }
+        }
+    }
+    static void Drop(float y,float radius)
+    {
+        V Point(int row,int col)
+        {
+            float angle=Mathf.PI*row/12;
+            float spread=radius*Mathf.Sin(angle)*(1-.29f*Mathf.Cos(angle));
+            float a=2*Mathf.PI*col/22;
+            return new V(spread*Mathf.Cos(a),y+radius*(1.5f+1.48f*Mathf.Cos(angle)),spread*Mathf.Sin(a));
+        }
+        for(int j=0;j<12;j++)for(int k=0;k<22;k++)
+        {
+            var a=Point(j,k);var b=Point(j+1,k);var c=Point(j+1,k+1);var d=Point(j,k+1);
+            var n=(a-(V.up*(y+radius*1.48f))).normalized;
+            float f=Mathf.Clamp01(V.Dot(n,new V(-.35f,.75f,-.55f)));
+            Quad(a,b,c,d,Color.Lerp(blue,Color.white,f*f));
+        }
+    }
+
+    static void Pool(Shot s,PondSurface064 dense,PondSurface064 model,int side)
+    {
+        bool dual=s.view==1;
+        bool close=s.view==3 || s.view==4;
+        float cx=dual ? 279+side*522 : 540;
+        float cy=dual ? 565 : close ? 540 : 388;
+        float size=dual ? 482 : close ? 1080 : 650;
+        float extent=s.view==3 ? .456f : s.view==4 ? .936f : 2;
+        float scale=.5f*size/extent;
+        float pitch=s.view==3 ? 41 : s.view==4 ? 90 : 45;
+        float center=s.view==3 ? .25f : 0;
+        var rot=Quaternion.Euler(pitch,0,0);
+        var eye=rot*V.forward*(-9)+V.right*center;
+        GL.LoadProjectionMatrix(Matrix4x4.Ortho(-cx/scale,(1080-cx)/scale,(cy-1080)/scale,cy/scale,.1f,18));
+        GL.modelview=Matrix4x4.Scale(new V(1,1,-1))*Matrix4x4.TRS(eye,rot,V.one).inverse;
+        float sec=dual ? side==0 ? s.waterA : s.waterB : s.seconds;
+        float direction=close ? s.light : -.88f;
+        var lamp=new V(direction,.6f,Mathf.Sqrt(Mathf.Max(0,1-direction*direction)));
+        var surface=s.view==3 ? model : dense;
+        surface.Draw(Matrix4x4.identity,sec,lamp,s.wire,s.pins,s.view==3 ? .24f : 1);
+        if(!paint.SetPass(0))throw new InvalidOperationException("Missing prop material.");
+        GL.Begin(GL.TRIANGLES);
+        try
+        {
+            if(!close)
+            {
+                rock.Draw(new V(-1.6f,-.045f,1.43f),.78f,-28f,new Color(.61f,.69f,.75f));
+                rock.Draw(new V(-1.18f,-.025f,1.68f),.39f,14f,new Color(.42f,.54f,.62f));
+                float d=Mathf.Sqrt(1.09f*1.09f+.68f*.68f)-1.2f*sec;
+                float lift=.055f*Mathf.Clamp01(sec*20)*Mathf.Exp(-18*d*d-1.35f*sec)*Mathf.Sin(Mathf.PI*2*d/.31f);
+                leaf.Draw(new V(1.09f,lift+.012f,.68f),.65f,28f,new Color(.49f,.92f,.32f));
+                leaf.Draw(new V(1.51f,.009f,.39f),.33f,125f,new Color(.32f,.79f,.47f));
+                flower.Draw(new V(1.08f,lift+.032f,.69f),.4f,-35f,new Color(1,.63f,.74f));
+                bool first=dual ? side==0 : s.view==10 || s.view==8 && s.id>=57;
+                int visible=first ? s.prior : s.cached;
+                if(visible<60) Drop(first ? s.dropA : s.dropB,.142f);
+                else if(sec<.14f)
+                    Ring(new V(0,.038f,0),Quaternion.Euler(90,0,0),.035f+sec*1.2f,.086f+sec*1.2f,Color.white);
+            }
+            else if(s.view==3)
+            {
+                if(s.id==18) Drop(.38f*(1-s.t),.032f);
+                if(s.id>=18)foreach(float x in new[]{.125f,.375f,.625f})
+                {
+                    float d=x-1.2f*sec;
+                    float h=.055f*Mathf.Clamp01(sec*20)*Mathf.Exp(-18*d*d-1.35f*sec)*Mathf.Sin(Mathf.PI*2*d/.31f);
+                    V p=new V(x,h,0)-rot*V.forward*.25f;
+                    Ring(p,rot,16/scale,30/scale,ink);
+                    Color c=Mathf.Abs(d)<.066f ? Hex(0xffb821) : Hex(0xd9fcff);
+                    Ring(p-rot*V.forward*.005f,rot,19/scale,26/scale,c);
+                }
+            }
+        }
+        finally { GL.End(); }
+    }
+
+    static void Draw(Shot s,PondSurface064 dense,PondSurface064 model)
+    {
+        if(s.view==1 || s.view==3 || s.view==4 || s.view>=8) Pool(s,dense,model,0);
+        if(s.view==1) Pool(s,dense,model,1);
+        if(s.view==3 || s.view==4) return;
+        GL.LoadProjectionMatrix(Matrix4x4.Ortho(0,1080,0,1080,1,3000));
+        GL.modelview=Matrix4x4.Translate(new V(0,0,s.view==9 ? -740 : -1500));
+        if(!paint.SetPass(0))throw new InvalidOperationException("Missing annotation shader.");
+        GL.Begin(GL.TRIANGLES);
+        try
+        {
+            if(s.view==1)
+            {
+                // One output per presentation deadline, even if the image is still the previous one.
+                if(s.id>=4)for(int lane=0;lane<2;lane++)for(int j=0;j<3;j++)
+                {
+                    int frame=59+j;
+                    bool repeated=lane==0 && j==1;
+                    float x=135+lane*522+144*j;
+                    float y=842;
+                    bool current=frame==s.source;
+                    Rect(x-61,y-59,122,118,12,current ? Color.white : slate);
+                    Rect(x-54,y-52,108,104,13,ink);
+                    if(frame==59 || repeated)
+                    {
+                        Disk(x,y-8,21,21,blue);
+                        Rect(x-39,y+25,78,6,22,teal);
+                    }
+                    else
+                    {
+                        float r=21+(lane==1 && frame==61 ? 13 : 0);
+                        Disk(x,y,r,20,teal);
+                        Disk(x,y,r-7,21,ink);
+                    }
+                }
+            }
+            else if(s.view>=8) Budget(s);
+            else { Workstation(s,0); Workstation(s,1); }
+        }
+        finally { GL.End(); }
+    }
+    static void Ring(V p, Quaternion q, float inside, float outside, Color color)
+    {
+        GL.Color(color);
+        V a=q*V.right;
+        for (int i=1;i<=40;i++)
+        {
+            float angle=i*Mathf.PI/20;
+            var b=q*new V(Mathf.Cos(angle),Mathf.Sin(angle),0);
+            GL.Vertex(p+a*inside); GL.Vertex(p+b*inside); GL.Vertex(p+a*outside);
+            GL.Vertex(p+b*inside); GL.Vertex(p+a*outside); GL.Vertex(p+b*outside);
+            a=b;
+        }
+    }
+
+    static Shader Load(string name)
+    {
+        var shader=AssetDatabase.LoadAssetAtPath<Shader>("Assets/Editor/"+name+".shader");
+        if(!shader || !shader.isSupported || ShaderUtil.ShaderHasError(shader))
+            throw new InvalidOperationException("Cannot use "+name);
+        return shader;
+    }
+
+    public static void Run()
+    {
+        string key=Environment.GetEnvironmentVariable("CATALOG064_KEY");
+        if (!System.Text.RegularExpressions.Regex.IsMatch(key,"^[a-f0-9]{16}$"))
+            throw new ArgumentException("Invalid study identity.");
+        string path=Prefix+key;
+        if (Directory.Exists(path)) throw new IOException("Existing capture.");
+        string[] files=File.ReadAllLines(path+".txt");
+        EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
+        rock=new Model(files[0]); flower=new Model(files[1]); leaf=new Model(files[2]);
+        var shader=Load("CatalogPond064");
+        paint=new Material(Load("DevSpatial"));
+        var room=new RenderTexture(1080,1080,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+        if (!room.Create()) throw new IOException("Cannot allocate square target.");
+        var read=new Texture2D(1080,1080,TextureFormat.RGB24,false,true);
+        var prev=RenderTexture.active;
+        bool srgb=GL.sRGBWrite;
+        Directory.CreateDirectory(path);
+        File.WriteAllText(path+"/geometry.txt",rock.Faces+","+leaf.Faces+","+flower.Faces);
+        int i=0;
+        try
+        {
+            using(var dense=new PondSurface064(shader,224,2f))
+            using(var model=new PondSurface064(shader,32,2f))
+            using(var trace=new StreamWriter(path+"/trace.csv"))
+            {
+                trace.WriteLine("frame,view,id,tick,source,prior,cached,seconds,light,baseMs,prepMs,drawMs,laneA,laneB");
+                foreach(string line in File.ReadLines(path+".jsonl"))
+                {
+                    var s=JsonUtility.FromJson<Shot>(line);
+                    RenderTexture.active=room;
+                    GL.sRGBWrite=false;
+                    GL.Clear(true,true,ink);
+                    GL.PushMatrix();
+                    try { Draw(s,dense,model); }
+                    finally { GL.PopMatrix(); }
+                    read.ReadPixels(new Rect(0,0,1080,1080),0,0,false);
+                    File.WriteAllBytes(path+"/"+i.ToString("D5")+".png",read.EncodeToPNG());
+                    trace.WriteLine(FormattableString.Invariant($"{i},{s.view},{s.id},{s.tick},{s.source},{s.prior},{s.cached},{s.seconds},{s.light},{s.baseMs},{s.prepMs},{s.drawMs},{s.laneA},{s.laneB}"));
+                    i++;
+                }
+            }
+        }
+        finally
+        {
+            RenderTexture.active=prev;
+            GL.sRGBWrite=srgb;
+            room.Release();
+            Object.DestroyImmediate(room); Object.DestroyImmediate(read); Object.DestroyImmediate(paint);
+        }
+        if(ShaderUtil.ShaderHasError(shader)) throw new InvalidDataException("Pond shader failed after binding.");
+        File.WriteAllText(path+"/done.txt",Application.unityVersion+" "+i);
+    }
+}
