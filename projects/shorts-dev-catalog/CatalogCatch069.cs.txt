@@ -131,13 +131,17 @@ public class CatalogCatch069 {
   for(int k=0;k<joints.Length;k++)joints[k].SetLocalPositionAndRotation(positions[k],rotations[k]);
   miss=0;factor=1;
   var torso=Bone("hips");
+  var neck=Bone("neck");
+  // The eyes are above the neck in the rest pose. Preserve that elevation.
+  V bind=Coord(Pair("eye")-neck.position);
+  float eyeOffset=Atan2(bind.y,bind.x);
   Align(torso,Pair("upper_arm")-Pair("thigh"),Delta(s.lean,1));
   baseHip=Pair("thigh");
   origin=P(s.hip[0],s.hip[1]);
-  var neck=Bone("neck");
   V face=Pair("eye")-neck.position;
-  V point=P(Max(.35f,s.ball[0]),s.ball[1])-Point(neck.position);
-  Align(neck,face,Delta(point.x,Clamp(point.y,-.15f,.06f)));
+  V point=P(Max(.35f,s.ball[0]),s.ball[1])-Point(Pair("eye"));
+  float pitch=eyeOffset+Clamp(Atan2(point.y,Max(.2f,point.x)),-.38f,.16f);
+  Align(neck,face,Delta(Cos(pitch),Sin(pitch)));
   foreach(string side in sides){
    float sign=side=="R"?-1:1;
    var shoulder=J("upper_arm",side);
