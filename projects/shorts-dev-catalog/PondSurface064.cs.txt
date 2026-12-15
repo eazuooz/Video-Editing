@@ -1,0 +1,73 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+using Object = UnityEngine.Object;
+
+// A flat grid enters the shader. Only the vertex program moves the grid.
+// Corners are duplicated to carry one barycentric basis per triangle.
+internal sealed class PondSurface064 : IDisposable
+{
+    readonly Mesh grid;
+    readonly Material paint;
+
+    public PondSurface064(Shader shader, int steps, float extent)
+    {
+        if (!shader || !shader.isSupported) throw new ArgumentException("Unsupported pond shader.");
+        if (steps < 2 || steps > 256) throw new ArgumentOutOfRangeException(nameof(steps));
+        if (!(extent > 0f) || float.IsInfinity(extent)) throw new ArgumentOutOfRangeException(nameof(extent));
+        int count = steps * steps * 6;
+        var pos = new Vector3[count];
+        var bary = new List<Vector3>(count);
+        var index = new int[count];
+        int cursor = 0;
+        Vector3 Point(int x, int z) => new Vector3((2f*x/steps - 1)*extent, 0, (2f*z/steps - 1)*extent);
+        void Triangle(Vector3 a, Vector3 b, Vector3 c)
+        {
+            pos[cursor++] = a;
+            pos[cursor++] = b;
+            pos[cursor++] = c;
+            bary.Add(Vector3.right);
+            bary.Add(Vector3.up);
+            bary.Add(Vector3.forward);
+        }
+        for (int z = 0; z < steps; ++z)
+        for (int x = 0; x < steps; ++x)
+        {
+            Vector3 a = Point(x,z), b = Point(x,z+1);
+            Vector3 c = Point(x+1,z), d = Point(x+1,z+1);
+            Triangle(a,b,c);
+            Triangle(c,b,d);
+        }
+        for (int i = 0; i < count; ++i) index[i] = i;
+        grid = new Mesh { name = "Pond 064 " + steps,
+            indexFormat = count > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
+        grid.vertices = pos;
+        grid.SetUVs(0,bary);
+        grid.triangles = index;
+        // The envelope limits the maximum displacement to 55 mm on either side.
+        grid.bounds = new Bounds(Vector3.zero, new Vector3(2*extent,.12f,2*extent));
+        paint = new Material(shader);
+    }
+
+    public void Draw(Matrix4x4 model, float seconds, Vector3 localLight, float wire, float pins, float lit)
+    {
+        if (!paint || !grid) throw new ObjectDisposedException(nameof(PondSurface064));
+        if (!(localLight.sqrMagnitude > 1e-8f) || float.IsInfinity(localLight.sqrMagnitude))
+            throw new ArgumentException("Expected a finite nonzero direction.");
+        if (float.IsNaN(seconds) || float.IsInfinity(seconds)) throw new ArgumentOutOfRangeException(nameof(seconds));
+        paint.SetFloat("_Seconds", seconds);
+        paint.SetVector("_LightDir", localLight.normalized);
+        paint.SetFloat("_Wire", Mathf.Clamp01(wire));
+        paint.SetFloat("_Pins", Mathf.Clamp01(pins));
+        paint.SetFloat("_Lit", Mathf.Clamp01(lit));
+        if (!paint.SetPass(0)) throw new InvalidOperationException("Pond material did not bind.");
+        Graphics.DrawMeshNow(grid,model);
+    }
+
+    public void Dispose()
+    {
+        if (paint) Object.DestroyImmediate(paint);
+        if (grid) Object.DestroyImmediate(grid);
+    }
+}

@@ -1,0 +1,80 @@
+Shader "Yamyam/TeachingPond064"
+{
+    Properties
+    {
+        _Seconds ("Seconds after contact", Float) = 0
+        _LightDir ("Direction to key light", Vector) = (-1,0.6,0,0)
+        _Wire ("Show triangle edges", Range(0,1)) = 0
+        _Pins ("Mark the vertices", Range(0,1)) = 0
+        _Lit ("Light the surface", Range(0,1)) = 1
+    }
+    SubShader
+    {
+        Pass
+        {
+            Cull Off
+            ZWrite On
+            ZTest LEqual
+            CGPROGRAM
+            #pragma target 3.0
+            #pragma vertex MoveVertex
+            #pragma fragment PaintSurface
+            #include "UnityCG.cginc"
+
+            float _Seconds, _Wire, _Pins, _Lit;
+            float4 _LightDir;
+
+            struct Sample
+            {
+                float4 position : POSITION;
+                float3 bary : TEXCOORD0;
+            };
+
+            struct Projected
+            {
+                float4 clip : SV_POSITION;
+                float3 bary : TEXCOORD0;
+                float3 normal : TEXCOORD1;
+            };
+
+            // Coordinates are local metres. The camera and model matrix set the zoom.
+            Projected MoveVertex(Sample v)
+            {
+                float t = max(_Seconds, 0.0);
+                float radius = length(v.position.xz);
+                float d = radius - 1.2 * t;
+                float k = 6.28318530718 / 0.31;
+                float s, c;
+                sincos(k*d,s,c);
+                float envelope = 0.055 * saturate(t*20.0) * exp(-18.0*d*d-1.35*t);
+                float slope = envelope * (k*c - 36.0*d*s);
+                float2 gradient = (radius < 1e-6) ? float2(0,0) : slope*v.position.xz / max(radius,1e-6);
+                v.position.y += envelope*s;
+                Projected o;
+                o.clip = UnityObjectToClipPos(v.position);
+                o.bary = v.bary;
+                o.normal = normalize(float3(-gradient.x,1.0,-gradient.y));
+                return o;
+            }
+
+            float4 PaintSurface(Projected p) : SV_Target
+            {
+                // Only the normal and direction affect the water colour.
+                float diffuse = saturate(dot(normalize(p.normal),normalize(_LightDir.xyz)));
+                float3 deep = float3(0.025,0.17,0.32);
+                float3 glow = float3(0.43,0.94,0.94);
+                float3 color = lerp(deep,glow,lerp(0.34,diffuse,_Lit));
+                float3 distancePx = p.bary / max(fwidth(p.bary),1e-6);
+                float nearEdge = min(distancePx.x,min(distancePx.y,distancePx.z));
+                float3 nearPin = (1.0-p.bary) / max(fwidth(p.bary),1e-6);
+                float pinPx = min(nearPin.x,min(nearPin.y,nearPin.z));
+                float edge = (1.0-smoothstep(0.95,1.8,nearEdge))*_Wire;
+                float pin = (1.0-smoothstep(7.0,8.5,pinPx))*_Pins;
+                color = lerp(color,float3(0.67,0.92,1.0),edge);
+                color = lerp(color,float3(1.0,0.82,0.2),pin);
+                return float4(color,1);
+            }
+            ENDCG
+        }
+    }
+}
