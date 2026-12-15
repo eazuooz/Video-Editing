@@ -1,0 +1,453 @@
+using System;
+using System.IO;
+using UnityEngine;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using static UnityEngine.Mathf;
+using V=UnityEngine.Vector3;
+using O=UnityEngine.Object;
+using UnityEngine.Rendering;
+// A mail route, viewed first as a flat map, then one scanline at a time.
+public class CatalogRoute062 {
+ const string area="D:/YamyamProduction/shorts-dev-catalog/v1/work/";
+ const int ink=0x152241,dusk=0x334967,blue=0x3781ca,teal=0x51edd0,sea=0x1d8999,leaf=0x88cf66,pine=0x207762,cream=0xffeaba,white=0xfffaff,gold=0xffc74d,red=0xff604d,pink=0xfc72aa,wood=0xb96348,plum=0x6e4699,ice=0x8addec;
+ static V U=V.up,F=V.forward,R=V.right,zero=V.zero;
+
+ static float H(int k)=>Mathf.Repeat(Sin(k*38.732f)*13232.53f,1);
+ static Color32 C(int c,float light=1,byte a=255)=>new Color32((byte)Min(255,(c>>16)*light),(byte)Min(255,((c>>8)&255)*light),(byte)Min(255,(c&255)*light),a);
+ static void Q(V a,V b,V c,V d,int col,float li=1,byte alpha=255){
+  GL.Color(C(col,li,alpha));GL.Vertex(a);GL.Vertex(b);GL.Vertex(c);GL.Vertex(c);GL.Vertex(d);GL.Vertex(a);
+ }
+ static void Brick(V a,V x,V y,V z,int col,byte alpha=255){
+  V b=a+x,c=b+z,d=a+z;
+  Q(b,c,c+y,b+y,col,.67f,alpha);Q(d,a,a+y,d+y,col,.86f,alpha);
+  Q(a,b,b+y,a+y,col,.92f,alpha);Q(c,d,d+y,c+y,col,.71f,alpha);
+  Q(a,d,c,b,col,.54f,alpha);Q(a+y,b+y,c+y,d+y,col,1.08f,alpha);
+ }
+ static void Box(V a,float w,float ht,float d,int col,byte alpha=255){
+  Brick(a-new V(w,0,d)*.5f,R*w,U*ht,F*d,col,alpha);
+ }
+ static void Rod(V a,V b,float thick,int col){
+  V v=b-a;V r=V.Cross(v,Abs(v.normalized.y)>.97f?F:U).normalized*thick;
+  V z=V.Cross(r,v).normalized*thick;Brick(a-(r+z)/2,r,v,z,col);
+ }
+ static V Circ(float a)=>new V(Cos(a),0,Sin(a));
+ static void Cone(V at,float r1,float r2,float height,int color,int n=9,byte a=255){
+  V prev=R;
+  for(int j=1;j<=n;j++){
+   V b=Circ(PI*2*j/n);V end=at+U*height;
+   Q(at+prev*r1,at+b*r1,end+b*r2,end+prev*r2,color,.83f-.16f*b.x-.12f*b.z,a);
+   if(r2>0)Q(end,end+b*r2,end+prev*r2,end,color,1.1f,a);
+   prev=b;
+  }
+ }
+ static V P(float x,float y,float z)=>new V(x,y,z);
+ static readonly System.Globalization.CultureInfo ci=System.Globalization.CultureInfo.InvariantCulture;
+ class Part {
+  public V[] v;public V[] moved; public V center; public bool wheel;public int[] tri;public int[] pigment;
+ }
+ class Car {
+  public System.Collections.Generic.List<Part> parts=new System.Collections.Generic.List<Part>();
+  public float length,diameter,height,width;
+  public int wheelCount=0,vertices=0,faces=0;
+  public Car(string path,float size){
+   const string model="A";
+   var obj=AssetDatabase.LoadAssetAtPath<GameObject>(path);
+   if(!obj)throw new Exception("Car model unavailable "+model);
+   var meshes=obj.GetComponentsInChildren<MeshFilter>(true);
+   V ahead=zero,left=zero;
+   foreach(var mf in meshes){
+    V c=mf.transform.TransformPoint(mf.sharedMesh.bounds.center);
+    string n=mf.name;
+    if(!n.Contains("Wheel"))continue;
+    ahead+=(n.StartsWith("F")?1:-1)*c;
+    left+=(n.Substring(1,1)=="L"?1:-1)*c;
+    wheelCount++;
+   }
+   if(wheelCount!=4)throw new Exception("Wheel hierarchy "+model+" "+wheelCount+" "+String.Join(",",Array.ConvertAll(meshes,m=>m.name)));
+   V fwd=V.ProjectOnPlane(ahead,U).normalized;
+   V side=V.Cross(fwd,U);
+   if(fwd.sqrMagnitude<.98f||Abs(V.Dot(side,left.normalized))<.94f)throw new Exception("Car has unexpected axes");
+   Bounds ext=new Bounds();bool first=true;
+   foreach(var mf in meshes){
+    var m=mf.sharedMesh;
+    var section=new Part();parts.Add(section);
+    section.wheel=mf.name.Contains("Wheel");
+    V[] v=m.vertices;
+    section.v=v;section.moved=new V[v.Length];
+    Bounds bounds=new Bounds();
+    for(int j=0;j<v.Length;j++){
+     V w=mf.transform.TransformPoint(v[j]);
+     v[j]=P(V.Dot(w,fwd),w.y,V.Dot(w,side));
+     if(first){ext=new Bounds(v[j],zero);first=false;}else ext.Encapsulate(v[j]);
+     if(j==0)bounds=new Bounds(v[j],zero);else bounds.Encapsulate(v[j]);
+    }
+    section.center=bounds.center;
+    if(section.wheel)diameter=bounds.size.y;
+    vertices+=v.Length;
+    var materials=mf.GetComponent<MeshRenderer>().sharedMaterials;
+    var tri=new System.Collections.Generic.List<int>();var cols=new System.Collections.Generic.List<int>();
+    for(int j=0;j<m.subMeshCount;j++){
+     string name=materials[j]?materials[j].name:"";
+     int[] t=m.GetTriangles(j);
+     int col=section.wheel?0x202339:name.Contains("Windows")?0x325576:name.Contains("Car")?(model=="A"?0xe84634:0x16bbae):0xb1c5ca;
+     tri.AddRange(t);for(int k=0;k<t.Length/3;k++)cols.Add(col);
+    }
+    section.tri=tri.ToArray();section.pigment=cols.ToArray();faces+=cols.Count;
+   }
+   float scale=size/ext.size.x;
+   length=size;width=ext.size.z*scale;height=ext.size.y*scale;diameter*=scale;
+   if(width>size*.92f||diameter<size*.07f||height<size*.15f)throw new Exception("Bad car dimensions "+width+" "+height+" "+diameter);
+   V refpt=P(ext.max.x,ext.min.y,ext.center.z);
+   foreach(Part a in parts){
+    for(int j=0;j<a.v.Length;j++)a.v[j]=(a.v[j]-refpt)*scale;
+    a.center=(a.center-refpt)*scale;
+   }
+  }
+  public string Stats()=>String.Join(",",new object[]{vertices,faces,wheelCount,length,width,height,diameter});
+  // The supplied position is the foremost point of the car, projected down onto the road.
+  public void Draw(V nose,float heading,float odometer,float s=1){
+   var turn=Quaternion.AngleAxis(-heading*Rad2Deg,U);
+   var spin=Quaternion.AngleAxis(-odometer*2/diameter/s*Rad2Deg,F);
+   V axis=turn*R,lat=turn*F;
+   V start=nose+U*.009f-axis*(length*.965f*s)-lat*width*.48f*s;
+   Q(start,start+axis*length*.94f*s,start+axis*length*.94f*s+lat*width*.92f*s,start+lat*width*.92f*s,0x4a3435,.68f);
+   foreach(Part a in parts){
+    for(int j=0;j<a.v.Length;j++){
+     V v=a.v[j];
+     if(a.wheel)v=a.center+spin*(v-a.center);
+     a.moved[j]=nose+turn*(v*s);
+    }
+    for(int j=0;j<a.tri.Length;j+=3){
+     V p=a.moved[a.tri[j]],q=a.moved[a.tri[j+1]],r=a.moved[a.tri[j+2]];
+     V n=V.Cross(q-p,r-p).normalized;
+     float lit=.7f+.45f*V.Dot(n,P(-.36f,.81f,-.46f));
+     GL.Color(C(a.pigment[j/3],lit));GL.Vertex(p);GL.Vertex(q);GL.Vertex(r);
+    }
+    if(a.wheel) {
+     V c=nose+turn*(a.center*s);
+     float dir=Sign(a.center.z);
+     V hub=c+lat*dir*.145f*diameter*s;
+     V arrow=turn*(spin*U)*diameter*.206f*s;
+     Rod(hub-arrow,hub+arrow,s*.043f,cream);
+    }
+   }
+  }
+ }
+ static Car A;
+
+
+ [Serializable] public class Shot {
+  public int view,id,tick;
+  public float u,t,travel,heading,scale,sweep,near,far,ink,height,pitch;
+  public float[] corners,nearRow,farRow;
+ }
+ const int shade=0x11283e,asphalt=0x45617e,field=0x176d70,road=0xffcb4a;
+ static string measurement;
+ static V At(float x,float y,float h=0)=>P(x-540,h,540-y);
+ static void Flat(float x,float y,float width,float depth,int c,float h=0){
+  Box(At(x,y,h),width,1,depth,c);
+ }
+ static void Dot(V p,float r,int color){
+  Cone(p,r,r,3,color,20);
+ }
+ static void Span(V a,V b,float r,int c){
+  V n=V.Cross((b-a).normalized,U)*r;
+  Q(a+n,b+n,b-n,a-n,c);
+ }
+ static void Van(float y,float travel,float size=1){
+  V nose=At(540,y,10);
+  A.Draw(nose,PI*.5f,travel,size);
+  V mail=nose-F*A.length*.68f*size+U*A.height*.66f*size;
+  Box(mail,102*size,31*size,84*size,red);
+  mail+=U*33*size;
+  Box(mail,84*size,3,60*size,white);
+  V centre=mail-F*8*size+U*5;
+  foreach(int side in new[]{-1,1})Span(centre,mail+U*5+F*25*size+R*40*size*side,4*size,red);
+ }
+ static void Measure(float y,float width,int col){
+  Flat(540,y,width,10,col,6);
+  foreach(int side in new[]{-1,1})Flat(540+side*width/2,y,10,46,col,7);
+ }
+ static void Street(Shot s){
+  float unit=224*s.scale;
+  for(int j=-5;j<7;j++){
+   float y=540+(j+s.travel%1-.5f)*unit;
+   for(int i=-4;i<4;i++){
+    float x=540+(i+.5f)*unit;
+    bool lane=i==-1||i==0;
+    Flat(x,y,unit-3,unit-3,lane?asphalt:field);
+    if(!lane&&((i+j-FloorToInt(s.travel))&1)==0)Dot(At(x,y,3),unit*.16f,pine);
+   }
+   Flat(540,y,12,unit*.47f,cream,2);
+   foreach(int d in new[]{-1,1})Flat(540+d*(unit-9),y,12,unit,white,2);
+  }
+  for(int k=0;k<2;k++){
+   float stripe=243+(s.travel-4*k)*224;
+   for(int j=0;j<2;j++)for(int i=0;i<10;i++)
+    Flat(540+(i-4.5f)*unit*.2f,stripe+j*unit*.2f,unit*.2f,unit*.2f,(j+i)%2==0?ink:white,4);
+  }
+  if(s.view==2){
+   Measure(285,2*unit,teal);
+   if(s.id>=10)Measure(660,2*unit,gold);
+  }
+  if(s.id>=4){
+   float scale=s.id==4?s.t:1;
+   if(scale>.005f)Van(717,s.travel*224,scale);
+   foreach(int d in new[]{-1,1})Flat(540+d*117,810,46,9,gold,7);
+  }
+ }
+ static void Tile(V p,float side,int color){
+  Box(p,side,14,side,color);
+  V m=p+U*15;
+  Span(m-F*side*.3f,m+F*side*.24f,side*.066f,cream);
+  foreach(int d in new[]{-1,1})
+   Span(m+F*side*.3f,m+R*d*side*.23f,side*.061f,cream);
+ }
+ static void Tiles(Shot s){
+  for(int j=-2;j<=2;j++)for(int i=-2;i<=2;i++){
+   V at=At(540+148*i,575+148*j);
+   Box(at-U*8,144,7,144,dusk);
+   if(i==0&&j==0){
+    float rise=256*s.height;
+    Box(at+U,142,4,142,ink);
+    Tile(at+U*(6+rise),142,blue);
+   }
+   else if(i==0&&s.id>=18){
+    float fill=Clamp01((s.id==19?1:s.t)*2-Abs(j)+1);
+    if(fill>.005f)Tile(at,142*fill,blue);
+   }
+  }
+  if(s.height>.03f){
+   for(int d=-1;d<=1;d+=2){
+    V p=At(540+d*68,643,5); 
+    Box(p,9,256*s.height,9,gold);Dot(p,10,gold);
+   }
+  }
+ }
+ static V Grid(float x,float y,float h=0)=>At(136+194*x,943-194*y,h);
+ static void TransformTile(Shot s){
+  for(int i=0;i<=4;i++){
+   Span(Grid(0,i),Grid(4,i),i==0?5:2,i==0?white:dusk);
+   Span(Grid(i,0),Grid(i,4),i==0?5:2,i==0?white:dusk);
+  }
+  var a=new V[4];
+  float active=s.id==21?s.t:1;
+  if(s.id>=21){
+   Span(Grid(0,0,2),Grid(active,0,2),7,red);
+   Span(Grid(1,0,2),Grid(1,active,2),7,teal);
+  }
+  for(int i=0;i<4;i++){
+   a[i]=Grid(s.corners[2*i],s.corners[2*i+1],12);
+   if(s.id>=23&&s.id<=25){
+    V old=Grid(i==0||i==3?1:2,i<2?1:2,5);
+    Dot(old,13,white);Span(old,a[i]-U*3,5,cream);
+   }
+  }
+  Q(a[0],a[1],a[2],a[3],sea);
+  V centre=(a[0]+a[2])/2;
+  V dir=(a[3]-a[0]).normalized,side=(a[1]-a[0]).normalized;
+  Span(centre-dir*49+U,centre+dir*53+U,9,white);
+  for(int i=-1;i<=1;i+=2)Span(centre+dir*53+U,centre+dir*20+side*32*i+U,8,white);
+  for(int i=0;i<4;i++){
+   int col=s.id>=31&&i%2==1?gold:white;
+   Span(a[i]+U*3,a[(i+1)%4]+U*3,i%2==0?4:7,col);
+   Dot(a[i]+U*4,i==0?22:13,i==0?gold:cream);
+  }
+  if(s.id==28||s.id==29)Dot(centre+U*3,11,red);
+ }
+ static void Background(Shot s){
+  float angle=s.heading*Deg2Rad;
+  V dir=F*Cos(angle)-R*Sin(angle),side=R*Cos(angle)+F*Sin(angle);
+  V pin=At(540,720);
+  float pitch=165*s.scale;
+  for(int j=-5;j<6;j++)for(int i=-5;i<5;i++){
+   V org=pin+(j*dir+i*side)*pitch;
+   V a=side*(pitch-3),b=dir*(pitch-3);
+   Q(org,org+a,org+a+b,org+b,(i==0||i==-1)?asphalt:field);
+   if(i==0||i==-1){
+    V k=org+(i==0?a:zero)+U*2;
+    Span(k,k+b,8,cream);
+   }
+   if(i==0)Span(org+U*3,org+b*.5f+U*3,6,white);
+  }
+  Van(710,0);
+  if(s.id==39||s.id==40){
+   foreach(int d in new[]{-1,1})Span(pin+U*6+side*d*pitch-dir*195,pin+U*6+side*d*pitch+dir*486,10,gold);
+  }
+ }
+ static void Raster(Shot s){
+  Flat(540,564,900,726,asphalt);Flat(540,564,842,668,ink,3);
+  for(int j=0;j<6;j++){
+   float y=290+j*108,t=Clamp01(s.sweep-j);
+   Flat(540,y,760,5,dusk,6);
+   if(t>0)Flat(160+380*t,y,760*t,16,j%2==0?teal:ice,8);
+   if(Floor(s.sweep)==j||j==5&&s.sweep==6)Dot(At(160+760*t,y,11),23,gold);
+  }
+ }
+ // The measured lines sample a 2-unit road from a 4- or 12-unit strip.
+ static float[] Strip(float y, float a){
+  float d=1.5f/(y-.25f), c=Cos(a),sn=Sin(a);
+  return new[]{d*(sn-c),d*(c+sn),d*(sn+c),d*(c-sn)};
+ }
+ static V Map(float x,float z,float h=0)=>At(540+x*59,607-z*59,h);
+ static void ReadLine(float[] pts,int color,float amount){
+  if(amount<=0)return;
+  V a=Map(pts[0],pts[1],9),b=Map(pts[2],pts[3],9);
+  Span(a,V.Lerp(a,b,amount),7,color);
+  Dot(a,11,color); Dot(V.Lerp(a,b,amount),11,color);
+ }
+ static void Band(int count,float t,float y,int edge){
+  float size=Lerp(59,864f/count,t);
+  for(int i=0;i<count;i++){
+   int k=i-count/2;
+   float x=540+(k+.5f)*size;
+   Flat(x,y,size-4,69,k==0||k==-1?road:field,9);
+  }
+  Flat(540,y+40,size*count,6,edge,12);
+ }
+ static void SampleMap(Shot s){
+  float a=s.heading*Deg2Rad;
+  for(int j=1;j<=7;j++)for(int i=-6;i<=5;i++){
+   V p=Map(i+.5f,j);
+   Box(p,56,2,56,i==0||i==-1?road:field);
+   if(i==0)Box(p-R*29.5f+U*4,6,2,29,cream);
+  }
+  ReadLine(Strip(1,a),gold,s.id==47?s.t:1);
+  ReadLine(Strip(.5f,a),teal,s.id<53?0:s.id==53?s.t:1);
+  if(s.view==7||s.view==8){
+   if(s.id>=48)Band(4,s.near,841,gold);
+   if(s.id>=54)Band(12,s.far,666,teal);
+   Van(517,0,.48f);
+  }else{
+   // Draw the road from each scanline's intersections with the two fixed edges.
+   float from=1-s.ink*.5f;
+   for(int i=0;i<=142;i++){
+    float y=1-i/284f;
+    if(y<from&&i!=142)continue;
+    float py=885f-2*i;
+    float[] v=Strip(y,a);
+    float left=108+864*(-1-v[0])/(v[2]-v[0]),right=108+864*(1-v[0])/(v[2]-v[0]);
+    if(i%18==0&&i!=0&&y>=from)ReadLine(v,ice,1);
+    Flat(540,py,864,2.2f,field,2);
+    Flat((left+right)/2,py,right-left,2.2f,road,5);
+    float mid=(left+right)/2;
+    if((i/15)%2==0)Flat(mid,py,(right-left)*.042f,2.2f,cream,7);
+   }
+   Flat(540,597,864,7,teal,8);
+   Flat(540,890,864,7,gold,8);
+   Van(868,0,.5f);
+  }
+ }
+ static void Skyline(float y,float offset,float elevation){
+  for(int i=-8;i<=8;i++){
+   float x=540+i*87+offset;
+   float tall=80+Floor(H(i+47)*6)*25;
+   int c=i%2==0?blue:plum;
+   Box(At(x,y-tall*.5f,elevation),84,4,tall,c);
+   for(int j=0;j<3;j++)for(int k=0;k<Floor((tall-8)/34);k++)
+    Box(At(x+(j-1)*24,y-22-34*k,elevation+6),13,2,14,cream);
+  }
+ }
+ static void City(Shot s){
+  if(s.id<71){
+   Flat(540,555,896,738,field);
+   Flat(540,555,284,738,asphalt,2);
+   for(int j=0;j<6;j++)Flat(540,284+j*112,13,54,white,4);
+   float angle=(1-s.height)*PI*.5f;
+   V vertical=U*Cos(angle)+F*Sin(angle);
+   for(int j=-1;j<=1;j+=2){
+    V at=At(540+j*290,804,9);
+    V x=R*100,up=vertical*356;
+    V front=U*Sin(angle)-F*Cos(angle);
+    Brick(at-x-front*66,R*200,up,front*66,blue);
+    Span(at-x+front*3,at+x+front*3,9,gold);
+    Dot(at-x+front*4,12,road);Dot(at+x+front*4,12,road);
+    for(int k=0;k<4;k++)for(int l=0;l<3;l++){
+     V point=at+(l-1)*R*57+vertical*(64+k*78)+(U*Sin(angle)-F*Cos(angle))*4;
+     Q(point-R*14,point+R*14,point+R*14+vertical*40,point-R*14+vertical*40,cream);
+    }
+   }
+   Van(581,0);
+  }else if(s.id<=72){
+   Skyline(383,-4*s.heading,2);
+   for(int j=0;j<252;j++){
+    float y=385+j*2,half=72+j*.82f,mid=540-(251-j)*s.heading*.051f;
+    Flat(540,y,1000,2.5f,field);
+    Flat(mid,y,half*2,2.5f,asphalt,4);
+    foreach(int d in new[]{-1,1})Flat(mid+d*half,y,8,2.5f,cream,6);
+   }
+   Van(675,0);
+  }else{
+   for(int j=0;j<6;j++)for(int i=0;i<7;i++){
+    float x=108+144*i,y=303+j*114;
+    float h=35+H(846+i+j*7)*70;
+    Box(At(x,y),108,h,81,i%2==0?blue:plum);
+    for(int k=0;k<3;k++)Box(At(x+(k-1)*25,y+42,h*.45f),15,18,3,cream);
+   }
+   float height=116+254*s.height;
+   foreach(int i in new[]{-1,1}){
+    V p=At(540+i*303,794,height);
+    Box(p,454,28,222,asphalt);
+    foreach(int j in new[]{-1,1})Box(p+U*30+F*j*101,454,8,9,gold);
+    for(int j=-2;j<=2;j++)Box(p+U*30+R*j*86,44,4,11,white);
+   }
+   A.Draw(At(393,794,height+32),0,0,.78f);
+  }
+ }
+ static void Draw(Shot s){
+  float yaw=(s.id==68||s.id==69||s.id==70)?27*s.height:0;
+  Quaternion rotation=Quaternion.Euler(s.pitch,yaw,0);
+  V eye=rotation*F*(-1400);
+  GL.LoadProjectionMatrix(Matrix4x4.Ortho(-540,540,-540,540,1,3000));
+  GL.modelview=Matrix4x4.Scale(P(1,1,-1))*Matrix4x4.TRS(eye,rotation,V.one).inverse;
+  GL.Begin(GL.TRIANGLES);
+  if(s.view<3)Street(s);
+  else if(s.view==3)Tiles(s);
+  else if(s.view<=5)TransformTile(s);
+  else if(s.id>=41&&s.id<=43)Raster(s);
+  else if(s.id<=46)Background(s);
+  else if(s.view<10)SampleMap(s);
+  else City(s);
+  GL.End();
+  var samples=new System.Collections.Generic.List<string>();
+  foreach(float y in new[]{1,.5f})
+   foreach(float val in Strip(y,s.heading*Deg2Rad))samples.Add(val.ToString("F6",ci));
+  measurement=String.Join(",",samples);
+ }
+ public static void Run(){
+  string key=Environment.GetEnvironmentVariable("CATALOG062_KEY"),mode=Environment.GetEnvironmentVariable("CATALOG062_STAGE");
+  if(!(mode=="pilot"||mode=="full")||!System.Text.RegularExpressions.Regex.IsMatch(key,"^[a-f0-9]{16}$"))throw new Exception("Unknown job");
+  string path="D:/YamyamProduction/shorts-dev-catalog/v1/work/route062-"+key;
+  if(Directory.Exists(path))throw new IOException("Existing capture");
+  string[] inputs=File.ReadAllLines(path+".txt");
+  EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
+  A=new Car(inputs[0],183f);
+  var mat=new Material(AssetDatabase.LoadAssetAtPath<Shader>("Assets/Editor/DevSpatial.shader"));
+  if(!mat.shader.isSupported||ShaderUtil.ShaderHasError(mat.shader))throw new Exception("Shader unavailable");
+  var old=RenderTexture.active;bool saved=GL.sRGBWrite;
+  Directory.CreateDirectory(path);
+  File.WriteAllLines(path+"/geometry.txt",new[]{A.Stats()});
+  var room=new RenderTexture(1080,1080,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+  room.Create();
+  var read=new Texture2D(1080,1080,TextureFormat.RGB24,false,true);
+  int n=0;
+  using(var log=new StreamWriter(path+"/trace.csv")){
+   log.WriteLine("frame,view,id,tick,travel,angle,nx,nz,mx,mz,fx,fz,gx,gz");
+   foreach(string row in File.ReadLines(path+".jsonl")){
+    Shot s=JsonUtility.FromJson<Shot>(row);
+    string trace=String.Join(",",new object[]{n,s.view,s.id,s.tick,s.travel.ToString("F5",ci),s.heading.ToString("F5",ci)});
+    RenderTexture.active=room;GL.sRGBWrite=false;GL.Clear(true,true,C(shade));
+    GL.PushMatrix();
+    if(!mat.SetPass(0))throw new Exception("Shader pass");
+    Draw(s);GL.PopMatrix();
+    read.ReadPixels(new Rect(0,0,1080,1080),0,0,false);
+    File.WriteAllBytes(path+$"/{n:D5}.png",read.EncodeToPNG());
+    log.WriteLine(trace+","+measurement);n++;
+   }
+  }
+  RenderTexture.active=old;GL.sRGBWrite=saved;room.Release();
+  foreach(O o in new O[]{mat,read,room})O.DestroyImmediate(o);
+  File.WriteAllText(path+"/done.txt",Application.unityVersion+" "+n);
+ }
+}
