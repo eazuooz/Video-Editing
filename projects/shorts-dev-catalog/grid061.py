@@ -40,13 +40,17 @@ def notes(s):
  if i<13:return '한 층 전체','구역  9' if i==11 else '방을 놓을 자리'
  if i<16:return '방  7개','크기' if i==13 else '위치' if i==14 else '통로'
  if i<=22:
-  if i<=17:return '노란색  출발','흰색  계단'
+  if i==16:return '한 층 전체','다음 층은 어디로?'
+  if i==17:return '노란색  출발','흰색  계단'
   if i==18:return '@  출발','%  계단'
   if i<=20:return 'A  적','!  물건' if i==20 else 'B  적'
   return '한 층의 일부','방 하나'
  if i<=27:return '방 하나','지점 사이 벽' if i==27 else '출발 전'
  if i in (36,37):return '방문한 곳  6','새 이웃  0'
- if i in (43,44,45,48,49):return f"현재  {len(s['trail'])}번째",'통로  5개 유지'
+ if i in (43,44,45,48,49):
+  depth=len(s['trail'])
+  name=f"{depth}에서 {depth-1}로 이동" if s['progress']>0 else f"현재  {depth}번째"
+  return name,'통로  5개 유지'
  if i in (50,51):return '왼쪽 길 유지',f'통로  {holes}개'
  if i in (54,55):return '지나온 기록','열린 통로'
  if i==56:return '안내선 제거','열린 벽 유지'
@@ -61,8 +65,8 @@ def point(row,j):
 
 
 def badge(d,x,y,text,color):
- d.ellipse((x-22,y-22,x+22,y+22),fill=ink,outline=color,width=3)
- say(d,x,y,text,color,30,42)
+ d.ellipse((x-27,y-27,x+27,y+27),fill=ink,outline=color,width=3)
+ say(d,x,y,text,color,38,50)
 
 
 def guides(d,row,s):
@@ -79,7 +83,7 @@ def guides(d,row,s):
  if s['showTrail'] and i>=28:
   for no,j in enumerate(s['seen'],1):
    x,y=point(row,j)
-   badge(d,x-34,y+25,str(no),gold if j==s['trail'][-1] else white)
+   badge(d,x-39,y+28,str(no),gold if j==s['trail'][-1] else white)
  if i in (5,6,40,41):
   for j in (2,5,8):
    x,y=point(row,j)

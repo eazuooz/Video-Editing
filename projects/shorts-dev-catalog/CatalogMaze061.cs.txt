@@ -210,7 +210,8 @@ public class CatalogMaze061 {
    if(size>0)Brick(center-Y*.08f,size*w,.15f,size*h,i==4?0x407f91:0x4979a8);
    if(i==4&&s.id>=21)Square(p+Y*.09f,2.98f,2.98f,gold,.04f);
   }
-  for(int j=0;j<6;j++) {
+  // On entering the room, remove the floor-wide links before drawing its own maze.
+  for(int j=0;j<6&&s.id!=22;j++) {
    float part=Clamp01((phase-5)*6-j);
    if(part<=0)continue;
    V a=RoomPos(tree[2*j])+Y*.046f,b=RoomPos(tree[2*j+1])+Y*.046f;
@@ -257,7 +258,9 @@ public class CatalogMaze061 {
    }
    bool wall=!point&&!open;
    bool count=index==57&&open&&hall<s.hallCount;
-   int floor=count?gold:open?0x288f94:0x264a63;
+   // With the visit markers removed, keep all nine walkable cells the same colour as the open passages.
+   bool connected=open||(point&&index>=56&&index<=59);
+   int floor=count?gold:connected?0x288f94:0x264a63;
    Brick(Cell(x,y,-.07f),.983f,.14f,.983f,floor);
    if(count)Square(Cell(x,y,.03f),.8f,.8f,white,.025f);
    if((wall||open)&&height>.001f){
