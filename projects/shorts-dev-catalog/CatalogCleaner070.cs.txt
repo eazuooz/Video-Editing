@@ -237,8 +237,12 @@ public class CatalogCleaner070 {
    V foot=p+( .016f-p.y)*Y;
    bool crowd=b.Length>6*16;
    if(!crowd){
-    Circle(foot+X*.034f-Z*.032f,r*1.02f,0x122F45);
-    if(kind>0)Ring(foot+.002f*Y,r*1.18f,paint,.024f);
+    // In distance views a decorative halo suggests contact before it happens.
+    bool exact=s.view==2||s.view==4||s.view==5||s.view==7||s.view==11||s.view==14;
+    if(!exact){
+     Circle(foot+X*.034f-Z*.032f,r*1.02f,0x122F45);
+     if(kind>0)Ring(foot+.002f*Y,r*1.18f,paint,.024f);
+    }
    }
    basketball.Draw(p-r*Y,r*2,0,Tint(paint));
    if(!crowd){

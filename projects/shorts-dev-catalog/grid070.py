@@ -64,9 +64,9 @@ instructions={
 59:'로봇이 공에 닿아요',60:'밀린 방향으로 굴러가요',61:'1초마다 속도가 절반이 돼요',62:'같은 1초 동안 간 거리를 보세요',
 63:'두 공이 10 cm 겹쳤어요',64:'양쪽을 똑같이 움직인다면?',65:'나눠서 왼쪽 5 cm, 오른쪽 5 cm',66:'다시 닿는 자리까지만',
 69:'제 실험에서 시간을 재 봤어요',70:'어느 쪽이든 같은 242쌍을 찾아요',71:'비교할 후보부터 줄였어요',
-72:'실제로 잰 거리는 몇 쌍일까요?',73:'흩어져 있으면 빨라졌어요',
+72:'거리를 잰 건 몇 쌍일까요?',73:'흩어져 있으면 빨라졌어요',
 74:'같은 수의 공을 한곳에 모으면?',75:'다시 모든 쌍이 후보가 돼요',76:'칸을 나누는 시간까지 들어요',
-77:'위에서 볼 때 공은 몇 개일까요?',78:'옆에서 한 번 더 보세요',79:'윗공이 떨어졌다가 튀어 올라요',80:'높이와 속도도 알아야 해요'}
+77:'위에서는 두 공이 겹쳐 보여요',78:'옆에서 한 번 더 보세요',79:'위쪽 공이 떨어졌다가 튀어요',80:'높이와 속도도 알아야 해요'}
 assert set(instructions)==set(VIEWS)
 benchfile=Path('D:/YamyamProduction/shorts-dev-catalog/v1/review/070/benchmark-dadb026fb46482fb.json')
 assert hashlib.sha256(benchfile.read_bytes()).hexdigest()=='87c7d2cf452cdf1e1c390d1c473c5936621fcd9af7a9b3fc3e9796b4de849476'
@@ -92,7 +92,7 @@ def bottom(s):
  if v==3:
   return ('하늘색 공 1번' if i>=19 else '공 4개',cyan),(location(objects(s)[0]) if i>=19 else '중심을 보세요',white)
  if v==4:
-  return ('두 중심 사이',white),(f'{g*100:.1f} cm  '+('겹침' if g<.5 else '틈'),green if g<.5 else gold)
+  return ('두 중심 사이',white),(f'{g*100:.1f} cm  '+('겹침' if g<.5 else '틈' if g>.5 else '닿음'),green if g<.5 else gold)
  if v==5:
   a,b=objects(s)[:2]
   return ('중심 간격 64 cm',white),(f'반지름 합 {(a[3]+b[3])*100:.0f} cm',green if a[3]+b[3]>=g else gold)
@@ -142,6 +142,10 @@ def guides(d,row,s):
  a=objects(s)
  palette=[white,cyan,purple,green,coral]
  message=None
+ if v in (2,4,5,7,11,14):
+  for (x,y),ball in zip(pts,a,strict=True):
+   r=ball[3]*scale
+   d.ellipse((x-r,y-r,x+r,y+r),outline=palette[ball[4]],width=4)
  if v==1:
   if i in (3,4):
    x=451+scale*s['robot'][0]
@@ -220,6 +224,17 @@ def guides(d,row,s):
     for dy in (-14,14):stroke(d,(x+sign*62,y),(x+sign*47,y+dy),white,5)
   if i>=65:message='10 cm ÷ 2 = 5 cm'
  elif v in (12,13):
+  if i>=75 or i==74 and t==1:
+   # Draw the measured projected centres. Several overlap in this inset too.
+   cx,cy=451,462*902/1080-.25*scale*math.cos(math.radians(s['pitch']))
+   d.rectangle((428,cy-23,474,cy+23),outline=cyan,width=4)
+   for sign in (-1,1):stroke(d,(474,cy+sign*23),(519,cy+sign*159),cyan,3)
+   d.rounded_rectangle((519,cy-169,857,cy+169),12,fill=ink,outline=cyan,width=4)
+   tag(d,688,cy-214,'중심점 15배 확대',cyan,33,335)
+   for x,y in pts:
+    px,py=688+15*(x-cx),cy+15*(y-cy)
+    assert 527<px<849 and cy-159<py<cy+159
+    d.ellipse((px-5,py-5,px+5,py+5),fill=gold,outline=ink,width=1)
   if i in (73,76):
    message='직접 측정 · 32회 중앙값 · 칸 만들기 포함'
   elif i>=74 and t>0:message='멀리 떨어진 쌍이 사라져요'
@@ -241,7 +256,10 @@ def panel(folder,index,s):
  d=ImageDraw.Draw(im)
  guides(d,row,s)
  d.rounded_rectangle((35,4,867,79),radius=18,fill=ink)
- say(d,451,41,instructions[s['id']],white,40,806)
+ title=instructions[s['id']]
+ if s['id']==23 and s['distance']>=.50:
+  title='모서리로 두 공을 옮기면?' if s['distance']>.50 else '두 공이 닿았어요'
+ say(d,451,41,title,white,40,806)
  for j,(word,col) in enumerate(bottom(s)):
   x=232+438*j
   d.rounded_rectangle((x-209,828,x+209,897),radius=21,fill='#192f49',outline='#335775',width=3)
