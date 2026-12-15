@@ -3,7 +3,7 @@ from narrate import *
 from grid068 import grid
 import math,functools,itertools,numpy as np,soundfile as sf
 from PIL import Image,ImageDraw,ImageFont
-rec=read(P/'trials/068-assembly-source.json');b=Q/'068';h=rec['plan']
+rec=read(P/'trials/068-assembly-source-v2.json');b=Q/'068';h=rec['plan']
 plan=read(planpath(68))
 def evidence(v):
  f=b/v.get('path',v.get('file'));assert sha(f)==v['sha256'];return read(f)
@@ -13,7 +13,7 @@ blind=b/('blind-'+rec['voice'][:20])
 cues=timeline['cues']
 M=R/'shared/assets/music/youtube-audio-library/Nimbus-Eveningland.mp3'
 assert sha(M)==read(prev/'levels-01.json')['music']
-key=hashlib.sha256((sha(Path(__file__))+sha(P/'grid068.py')+sha(P/'trials/068-assembly-source.json')).encode()).hexdigest()[:16]
+key=hashlib.sha256((sha(Path(__file__))+sha(P/'grid068.py')+sha(P/'trials/068-assembly-source-v2.json')).encode()).hexdigest()[:16]
 dest=W/('edition068-'+key);media=A/'068'/key;qa=b/('edition-'+key)
 mint='#79e3ce';white='#f5f5f5';navy='#101d32';gold='#edce83'
 def check_inputs():
@@ -135,11 +135,12 @@ sections={'G1': '동전을 던지면 정확히 반이 될까?', 'D1': '풍선 16
 experiments=[('축제장', '목표는 8개'), ('참가 명단', '이름과 자리'), ('빈칸 채우기', '맨 끝 이름'), ('명단 확정', '15개에서 16개로'), ('각자 던지기', '이번에 켜진 수'), ('많이 던지기', '목표는 2,048개'), ('명단 섞기', '뒤에서 앞으로'), ('작업량', '화면 한 장의 시간'), ('순위표', '행과 열은 0부터'), ('첫 번째 변환', '맞바꾸고 밀기'), ('되짚기', '겹치지 않는 이유'), ('네 번 반복', '주황색 칸을 따라가요'), ('따로 계산하기', '위치와 순위'), ('동전 하나', '앞 절반과 뒤 절반'), ('큰 축제장', '정확히 2,048개')]
 from score068 import VIEWS
 badges={i:f'{v:02}   {experiments[v-1][0]}   ·   {experiments[v-1][1]}' for i,v in VIEWS.items()}
+badges[31]='05   각자 던지기   ·   다음 한 번'
 def label(c,sub):
  im=Image.new('RGB',(1080,2160));d=ImageDraw.Draw(im)
  text(d,540,137,'블룬스 TD 6의 풍선을',61,white)
  text(d,540,238,'딱 절반만 고르려면?',68,gold)
- text(d,540,345,sections[c['shot']],41,mint)
+ text(d,540,345,'앞면 다음엔 뒷면일까요?' if c['id']==31 else sections[c['shot']],41,mint)
  s=sub['ko'];z=49
  breaks={9: '축제장에서도', 18: '칸에는', 20: '둘로', 33: '개가', 37: '뒤섞고', 39: '하나를', 42: '풍선을', 50: '칸에', 53: '칸은', 57: '넘으면', 59: '줄도', 64: '방식을', 73: '명단에서', 76: '절반,', 80: '칸에'}
  if c['id'] in breaks and font(z,False).getlength(s)>655:

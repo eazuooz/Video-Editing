@@ -10,7 +10,13 @@ mapped={'B09':[group(1,6),group(7,12),group(11,13),group(13,16),group(17,22),
 aim={'B09':[5,12,13,15,18,25,28,33,37,43,45,47,53,56,67,76,82]}
 ranges={k:list(zip(a[:-1],a[1:],mapped[k],aim[k],strict=True)) for k,a in notes['edges'].items()}
 def map_cuts():
- assert plan['refmap']==read(P/'drafts/068-pilot.json')['refmap']
+ draft=P/'drafts/068-pilot.json'
+ assert sha(draft)==plan['priorPlanSha']==rec['sourceChecks']['initial']
+ expected=read(draft)['refmap']
+ # The final copy explicitly labels two balloon IDs that sounded like counts.
+ expected['B09'][2]=expected['B09'][2].replace('여섯 번만 사라지게','6번 풍선만 사라지게')
+ expected['B09'][4]=expected['B09'][4].replace('열일곱 번을 새로','17번을 새로')
+ assert plan['refmap']==expected
  for k,items in plan['refmap'].items():
   for ref,scene,ids in zip(notes['timing'][k],items,mapped[k],strict=True):
    views,description=scene.split(' · ',1)
