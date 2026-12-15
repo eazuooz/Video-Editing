@@ -1,0 +1,856 @@
+{
+  "n": 70,
+  "title": "브로타토처럼 화면이 꽉 차면 누가 닿았는지 어떻게 알까?",
+  "game": "브로타토",
+  "clip": "WLAmw0sgN6k",
+  "policy": "script-demo-engine-choice-v1",
+  "status": "draft",
+  "lines": [
+    {
+      "id": 1,
+      "shot": "G1",
+      "ko": "브로타토 화면이 꽉 찼죠?",
+      "en": "Brotato fills the screen."
+    },
+    {
+      "id": 2,
+      "shot": "G1",
+      "ko": "서로 닿은 건 어느 쪽일까요?",
+      "en": "Which ones are touching?"
+    },
+    {
+      "id": 3,
+      "shot": "D1",
+      "ko": "바닥에 공을 잔뜩 풀고,",
+      "en": "Scatter some balls on the floor"
+    },
+    {
+      "id": 4,
+      "shot": "D1",
+      "ko": "청소 로봇을 보내 볼게요.",
+      "en": "and send in a robot cleaner."
+    },
+    {
+      "id": 5,
+      "shot": "D1",
+      "ko": "양 끝에 있는 두 공도,",
+      "en": "Even for these two far apart,"
+    },
+    {
+      "id": 6,
+      "shot": "D1",
+      "ko": "매번 거리를 재야 할까요?",
+      "en": "do we have to check the distance every time?"
+    },
+    {
+      "id": 7,
+      "shot": "D1",
+      "ko": "공이 네 개면 여섯 쌍이에요.",
+      "en": "Four balls make six pairs."
+    },
+    {
+      "id": 8,
+      "shot": "D1",
+      "ko": "그런데 이백쉰여섯 개면,",
+      "en": "With 256 balls,"
+    },
+    {
+      "id": 9,
+      "shot": "D1",
+      "ko": "삼만 쌍을 훌쩍 넘죠.",
+      "en": "there are over 30,000 pairs."
+    },
+    {
+      "id": 10,
+      "shot": "G2",
+      "ko": "빈 곳도 꽤 넓어요.",
+      "en": "There’s a lot of empty space."
+    },
+    {
+      "id": 11,
+      "shot": "G2",
+      "ko": "가까운 것부터 보면 어떨까요?",
+      "en": "Could we start with neighbors?"
+    },
+    {
+      "id": 12,
+      "shot": "D2",
+      "ko": "로봇을 한 칸 옮긴 다음,",
+      "en": "Move the robot forward one step."
+    },
+    {
+      "id": 13,
+      "shot": "D2",
+      "ko": "근처에 있는 공을 골라요.",
+      "en": "Pick the balls nearby."
+    },
+    {
+      "id": 14,
+      "shot": "D2",
+      "ko": "그중 정말 닿은 공만 찾고,",
+      "en": "Check which actually touch it."
+    },
+    {
+      "id": 15,
+      "shot": "D2",
+      "ko": "겹친 만큼 밀어내요.",
+      "en": "Push them clear of the overlap."
+    },
+    {
+      "id": 16,
+      "shot": "D2",
+      "ko": "새 위치에서 다시 시작하죠.",
+      "en": "Repeat from their new positions."
+    },
+    {
+      "id": 17,
+      "shot": "D3",
+      "ko": "그런데 근처를 어떻게 찾죠?",
+      "en": "How do we find those neighbors?"
+    },
+    {
+      "id": 18,
+      "shot": "D3",
+      "ko": "바닥에 줄을 그어 볼게요.",
+      "en": "Mark a grid on the floor."
+    },
+    {
+      "id": 19,
+      "shot": "D3",
+      "ko": "공의 중심이 들어간 칸에,",
+      "en": "Take the cell holding each center"
+    },
+    {
+      "id": 20,
+      "shot": "D3",
+      "ko": "그 공 번호를 적습니다.",
+      "en": "and list the ball’s number there."
+    },
+    {
+      "id": 21,
+      "shot": "D3",
+      "ko": "같은 칸끼리만 보면 될까요?",
+      "en": "Can we check just that cell?"
+    },
+    {
+      "id": 22,
+      "shot": "D4",
+      "ko": "모서리를 확대해 볼게요.",
+      "en": "Zoom in on this corner."
+    },
+    {
+      "id": 23,
+      "shot": "D4",
+      "ko": "두 공은 서로 겹쳤는데,",
+      "en": "These balls overlap,"
+    },
+    {
+      "id": 24,
+      "shot": "D4",
+      "ko": "이름표는 다른 칸에 있죠.",
+      "en": "but their numbers are in different cells."
+    },
+    {
+      "id": 25,
+      "shot": "D4",
+      "ko": "대각선까지 봐야 합니다.",
+      "en": "Include diagonal neighbors too."
+    },
+    {
+      "id": 26,
+      "shot": "G3",
+      "ko": "여기선 간격도 달라지고,",
+      "en": "Here the spacing changes."
+    },
+    {
+      "id": 27,
+      "shot": "G3",
+      "ko": "몸집도 제각각이죠.",
+      "en": "So does the size."
+    },
+    {
+      "id": 28,
+      "shot": "D5",
+      "ko": "공이 모두 같은 크기라면,",
+      "en": "When all balls are the same size,"
+    },
+    {
+      "id": 29,
+      "shot": "D5",
+      "ko": "한 칸 폭을 지름으로 잡고,",
+      "en": "make each cell one diameter wide."
+    },
+    {
+      "id": 30,
+      "shot": "D5",
+      "ko": "주변 여덟 칸까지 보면 돼요.",
+      "en": "Check its eight neighbors as well."
+    },
+    {
+      "id": 31,
+      "shot": "D5",
+      "ko": "그보다 멀면 서로 닿지 않아요.",
+      "en": "Anything farther out is beyond reach."
+    },
+    {
+      "id": 32,
+      "shot": "D5",
+      "ko": "그런데 큰 공이 들어오면요?",
+      "en": "What if a bigger ball comes in?"
+    },
+    {
+      "id": 33,
+      "shot": "D5",
+      "ko": "사이에 빈칸이 있어도 닿죠.",
+      "en": "It can touch across a gap of one cell."
+    },
+    {
+      "id": 34,
+      "shot": "D5",
+      "ko": "이때는 더 멀리 찾아야 해요.",
+      "en": "Widen the search."
+    },
+    {
+      "id": 35,
+      "shot": "D6",
+      "ko": "빈칸까지 다 적을 필요는 없어요.",
+      "en": "We needn’t label every empty cell."
+    },
+    {
+      "id": 36,
+      "shot": "D6",
+      "ko": "공이 있는 칸만 적어 둬요.",
+      "en": "Keep a list only for occupied cells."
+    },
+    {
+      "id": 37,
+      "shot": "D6",
+      "ko": "몇 줄 몇 칸인지 넣으면,",
+      "en": "Look up the row and column"
+    },
+    {
+      "id": 38,
+      "shot": "D6",
+      "ko": "그 안의 번호들이 바로 나와요.",
+      "en": "to retrieve the ball numbers."
+    },
+    {
+      "id": 39,
+      "shot": "D6",
+      "ko": "이런 방법을 공간 해싱이라고 해요.",
+      "en": "That’s one form of spatial hashing."
+    },
+    {
+      "id": 40,
+      "shot": "D7",
+      "ko": "옆 칸에 있다고 다 닿진 않죠.",
+      "en": "Two neighbors can still be apart."
+    },
+    {
+      "id": 41,
+      "shot": "D7",
+      "ko": "중심에서 끝까지가 반지름이에요.",
+      "en": "A radius runs from center to edge."
+    },
+    {
+      "id": 42,
+      "shot": "D7",
+      "ko": "두 반지름을 이어 볼게요.",
+      "en": "Add both radii."
+    },
+    {
+      "id": 43,
+      "shot": "D7",
+      "ko": "중심 사이가 이보다 멀면 빈틈,",
+      "en": "Centers farther apart leave a gap."
+    },
+    {
+      "id": 44,
+      "shot": "D7",
+      "ko": "같으면 딱 닿고,",
+      "en": "At equality the balls just touch."
+    },
+    {
+      "id": 45,
+      "shot": "D7",
+      "ko": "더 가까우면 겹칩니다.",
+      "en": "Any closer and they overlap."
+    },
+    {
+      "id": 46,
+      "shot": "G4",
+      "ko": "여럿이 같이 번쩍이다가,",
+      "en": "Several flash at once."
+    },
+    {
+      "id": 47,
+      "shot": "G4",
+      "ko": "한쪽만 반짝이기도 하죠.",
+      "en": "Then just one side lights up."
+    },
+    {
+      "id": 48,
+      "shot": "D8",
+      "ko": "이번엔 바닥에 불을 켜 볼게요.",
+      "en": "Now light up the floor."
+    },
+    {
+      "id": 49,
+      "shot": "D8",
+      "ko": "공의 중심이 원 안에 있으면,",
+      "en": "If a center is inside the circle,"
+    },
+    {
+      "id": 50,
+      "shot": "D8",
+      "ko": "방향에 상관없이 골라요.",
+      "en": "pick it in any direction."
+    },
+    {
+      "id": 51,
+      "shot": "D8",
+      "ko": "앞쪽 부채꼴로 비추면,",
+      "en": "Switch to a fan facing forward."
+    },
+    {
+      "id": 52,
+      "shot": "D8",
+      "ko": "바로 뒤는 가까워도 빠져요.",
+      "en": "Even a close ball behind us is out."
+    },
+    {
+      "id": 53,
+      "shot": "D9",
+      "ko": "긴 줄을 따라 켤 땐 어떨까요?",
+      "en": "What about a strip along a line?"
+    },
+    {
+      "id": 54,
+      "shot": "D9",
+      "ko": "줄에서 가장 가까운 점을 찾아요.",
+      "en": "Find the nearest point on the strip’s axis."
+    },
+    {
+      "id": 55,
+      "shot": "D9",
+      "ko": "끝을 지나면 이 끝점부터 재요.",
+      "en": "Beyond an end, measure from that end."
+    },
+    {
+      "id": 56,
+      "shot": "D9",
+      "ko": "안 그러면 저 멀리도 켜지죠.",
+      "en": "Otherwise even distant balls can light up."
+    },
+    {
+      "id": 57,
+      "shot": "G5",
+      "ko": "이쪽은 모여 있는데,",
+      "en": "They’re packed together here."
+    },
+    {
+      "id": 58,
+      "shot": "G5",
+      "ko": "저쪽엔 빈 곳이 보이죠?",
+      "en": "See the gaps on the other side?"
+    },
+    {
+      "id": 59,
+      "shot": "D10",
+      "ko": "로봇이 공을 툭 밀면,",
+      "en": "Give a ball a small nudge."
+    },
+    {
+      "id": 60,
+      "shot": "D10",
+      "ko": "밀린 쪽으로 속도가 붙어요.",
+      "en": "It gains speed in that direction."
+    },
+    {
+      "id": 61,
+      "shot": "D10",
+      "ko": "일 초마다 절반으로 줄이면,",
+      "en": "Halve that speed every second."
+    },
+    {
+      "id": 62,
+      "shot": "D10",
+      "ko": "같은 시간에 가는 길도 짧아지죠.",
+      "en": "It travels less in each new second."
+    },
+    {
+      "id": 63,
+      "shot": "D11",
+      "ko": "똑같은 공 두 개가 겹치면,",
+      "en": "When two identical balls overlap,"
+    },
+    {
+      "id": 64,
+      "shot": "D11",
+      "ko": "한쪽만 멀리 보내지 않고,",
+      "en": "we can share the correction."
+    },
+    {
+      "id": 65,
+      "shot": "D11",
+      "ko": "겹친 길이를 반씩 나눠요.",
+      "en": "Take half the overlap each."
+    },
+    {
+      "id": 66,
+      "shot": "D11",
+      "ko": "둘 다 조금씩 움직이면 되죠.",
+      "en": "Move both by that amount."
+    },
+    {
+      "id": 67,
+      "shot": "G6",
+      "ko": "이렇게 많아지면,",
+      "en": "With a crowd like this,"
+    },
+    {
+      "id": 68,
+      "shot": "G6",
+      "ko": "칸으로 나눈 보람이 있을까요?",
+      "en": "does the grid still help?"
+    },
+    {
+      "id": 69,
+      "shot": "D12",
+      "ko": "제가 만든 실험에서 재 봤어요.",
+      "en": "I timed both methods in my own test."
+    },
+    {
+      "id": 70,
+      "shot": "D12",
+      "ko": "찾은 건 똑같이 이백마흔두 쌍.",
+      "en": "Both found the same 242 contacts."
+    },
+    {
+      "id": 71,
+      "shot": "D12",
+      "ko": "칸으로 나누면 비교한 건,",
+      "en": "With the grid I only had to test"
+    },
+    {
+      "id": 72,
+      "shot": "D12",
+      "ko": "육백일흔여섯 쌍뿐이에요.",
+      "en": "676 pairs."
+    },
+    {
+      "id": 73,
+      "shot": "D12",
+      "ko": "걸린 시간도 짧아졌어요.",
+      "en": "My test took less time too."
+    },
+    {
+      "id": 74,
+      "shot": "D13",
+      "ko": "공을 한곳에 모아 볼까요?",
+      "en": "What if we pack them all together?"
+    },
+    {
+      "id": 75,
+      "shot": "D13",
+      "ko": "다시 모든 쌍을 봐야 하죠.",
+      "en": "Every pair is a candidate again."
+    },
+    {
+      "id": 76,
+      "shot": "D13",
+      "ko": "칸을 만드느라 더 걸렸어요.",
+      "en": "Building the grid took extra time here."
+    },
+    {
+      "id": 77,
+      "shot": "D14",
+      "ko": "그러니까 먼저 물어볼 건 이거예요.",
+      "en": "So ask one question first."
+    },
+    {
+      "id": 78,
+      "shot": "D14",
+      "ko": "서로 닿는지만 알면 될까요?",
+      "en": "Do you only need to know what touches?"
+    },
+    {
+      "id": 79,
+      "shot": "D14",
+      "ko": "튀어 오르고 쌓이기도 한다면,",
+      "en": "If they need to bounce and stack,"
+    },
+    {
+      "id": 80,
+      "shot": "D14",
+      "ko": "거리만 재서는 부족합니다.",
+      "en": "distance checks alone won’t do."
+    }
+  ],
+  "experiments": [
+    {
+      "shot": "D1",
+      "cues": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "question": "왜 모든 공을 서로 비교할까요?",
+      "change": "공 4개의 여섯 선과 공 256개의 배치를 전환한다.",
+      "result": "모든 조합을 나열할 때 검사 횟수가 32,640회임을 보인다.",
+      "why": "Unity에서 공의 순서를 고정하고 비교선을 같은 프레임에 표시한다. Unreal의 인스턴스도 가능하지만 네 공의 인덱스 연결이 우선이다.",
+      "needs": "공 네 개의 중심과 여섯 선, 분포도",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "001/Basketball.fbx"
+    },
+    {
+      "shot": "D2",
+      "cues": [
+        12,
+        13,
+        14,
+        15,
+        16
+      ],
+      "question": "무엇부터 계산하나요?",
+      "change": "청소 로봇을 옮긴 뒤 가까운 공과 닿는 공을 다른 색으로 표시한다.",
+      "result": "이동, 후보, 접촉, 위치 보정 순서를 보여 준다.",
+      "why": "Unity 수동 단계는 로봇이 멈춘 시각과 판정을 나란히 둘 수 있다. Unreal은 시퀀서의 위치 키에 후보 계산을 별도로 대응해야 한다.",
+      "needs": "공의 위치가 바뀌기 전후와 로봇 테두리",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "001/Basketball.fbx"
+    },
+    {
+      "shot": "D3",
+      "cues": [
+        17,
+        18,
+        19,
+        20,
+        21
+      ],
+      "question": "가까운 공을 어떻게 찾나요?",
+      "change": "한 칸을 밝히고 그 안의 중심점과 공 번호를 연결한다.",
+      "result": "공이 걸친 모든 칸과 중심이 있는 한 칸을 구분한다.",
+      "why": "Unity에서 좌표 계산과 표식이 같은 투영을 쓴다. Unreal의 표면 데칼도 적합하지만 번호판의 시차 검사가 필요하다.",
+      "needs": "바닥 칸과 중심점, 번호",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "001/Basketball.fbx"
+    },
+    {
+      "shot": "D4",
+      "cues": [
+        22,
+        23,
+        24,
+        25
+      ],
+      "question": "모서리 너머라면요?",
+      "change": "서로 다른 두 칸의 공을 대각선으로 가까이 놓는다.",
+      "result": "같은 칸만 찾을 때의 누락을 재현한다.",
+      "why": "Unity는 직교 시점에서 부호가 다른 칸을 비교하기 좋다. Unreal의 원근 시점은 모서리의 거리가 줄어 보일 수 있다.",
+      "needs": "바닥 십자선과 두 원",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "001/Basketball.fbx"
+    },
+    {
+      "shot": "D5",
+      "cues": [
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34
+      ],
+      "question": "옆 여덟 칸이면 충분할까요?",
+      "change": "지름이 같은 공을 놓고, 한 공의 크기만 키운다.",
+      "result": "반지름의 합이 칸 폭을 넘는 경우 검색 폭도 늘려야 한다.",
+      "why": "Unity에서 반지름과 탐색 폭을 동시에 바꿀 수 있다. Unreal의 스케일 키도 가능하지만 칸 수와 같은 시점인지 대조해야 한다.",
+      "needs": "한 칸 너머의 큰 공과 늘어난 검색 범위",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "001/Basketball.fbx"
+    },
+    {
+      "shot": "D6",
+      "cues": [
+        35,
+        36,
+        37,
+        38,
+        39
+      ],
+      "question": "많은 빈칸도 기록해야 할까요?",
+      "change": "공을 옮기면 해당 행과 열의 목록이 바뀐다.",
+      "result": "좌표 쌍을 열쇠로 사전에서 공 번호를 찾는다.",
+      "why": "Unity는 사전 항목을 같은 시간자로 내보낸다. Unreal에서도 맵이 가능하지만 표시용 좌표와 조회 키가 일치해야 한다.",
+      "needs": "이동 전후 두 목록과 빈칸",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "001/Basketball.fbx"
+    },
+    {
+      "shot": "D7",
+      "cues": [
+        40,
+        41,
+        42,
+        43,
+        44,
+        45
+      ],
+      "question": "후보가 다 닿을까요?",
+      "change": "동일한 두 공의 중심 사이를 넓혔다 좁힌다.",
+      "result": "떨어짐, 맞닿음, 겹침의 세 상태를 비교한다.",
+      "why": "Unity 직교 촬영은 수평 거리와 반지름을 같은 배율로 그린다. Unreal도 가능하지만 미세 경계의 수치 비교가 목적이다.",
+      "needs": "두 반지름과 중심 거리",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "001/Basketball.fbx"
+    },
+    {
+      "shot": "D8",
+      "cues": [
+        48,
+        49,
+        50,
+        51,
+        52
+      ],
+      "question": "방향에 따라 무엇이 바뀔까요?",
+      "change": "같은 곳에서 원형 조명과 부채꼴 조명을 켠다.",
+      "result": "뒤쪽 점은 원에만 들어가고 정면 점은 둘 다 들어간다.",
+      "why": "Unity에서 중심 포함 여부와 색을 같은 계산에서 정한다. Unreal 조명 원뿔의 감쇠와 기하 경계 혼동을 피한다.",
+      "needs": "앞뒤 점과 각도 경계",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "001/Basketball.fbx"
+    },
+    {
+      "shot": "D9",
+      "cues": [
+        53,
+        54,
+        55,
+        56
+      ],
+      "question": "어디까지가 줄 안일까요?",
+      "change": "선분 끝 너머의 점에서 가장 가까운 점으로 선을 잇는다.",
+      "result": "무한 직선으로 계산할 때 잘못 켜진 점을 바로잡는다.",
+      "why": "Unity에서 선분 투영과 끝점 제한을 위치로 내보낸다. Unreal 스플라인도 가능하나 곡률 없는 두 끝점의 대조다.",
+      "needs": "끝점 바깥과 옆면의 불빛",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "001/Basketball.fbx"
+    },
+    {
+      "shot": "D10",
+      "cues": [
+        59,
+        60,
+        61,
+        62
+      ],
+      "question": "밀려난 뒤에는 어디까지 갈까요?",
+      "change": "같은 길이의 시간 세 구간마다 이동 흔적을 남긴다.",
+      "result": "매초 속도가 절반이면 구간별 이동 거리도 절반이다.",
+      "why": "Unity의 고정 시간 계산으로 감속을 검산한다. Unreal 물리 감쇠의 기본값을 실험 지수식과 혼동하지 않는다.",
+      "needs": "1초, 2초, 3초의 같은 눈금과 자취",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "001/Basketball.fbx"
+    },
+    {
+      "shot": "D11",
+      "cues": [
+        63,
+        64,
+        65,
+        66
+      ],
+      "question": "누가 자리를 비켜야 할까요?",
+      "change": "같은 두 공을 10cm 겹치게 놓고 양쪽으로 옮긴다.",
+      "result": "양쪽을 5cm씩 보정하면 가운데가 그대로다.",
+      "why": "Unity에서 두 이동량과 중점을 추적한다. Unreal 물리 반발 효과는 끈 채 같은 조건으로 그릴 수 있으나 이 실험은 한 쌍만 다룬다.",
+      "needs": "두 화살표와 이동하지 않는 중점",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "001/Basketball.fbx"
+    },
+    {
+      "shot": "D12",
+      "cues": [
+        69,
+        70,
+        71,
+        72,
+        73
+      ],
+      "question": "실제로 빨라졌나요?",
+      "change": "같은 256개를 원래 위치로 되돌리고 두 검사 방식을 대조한다.",
+      "result": "접촉한 쌍이 동일한지 확인한 뒤 후보 수와 측정 시간을 따로 읽는다.",
+      "why": "Unity가 두 배치의 위치를 한 번에 재현한다. Unreal을 쓰더라도 시간은 외부 실험과 장면 렌더를 분리해야 한다.",
+      "needs": "검사 횟수와 접촉 수, 시험 환경과 중앙값",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "001/Basketball.fbx"
+    },
+    {
+      "shot": "D13",
+      "cues": [
+        74,
+        75,
+        76
+      ],
+      "question": "한곳에 몰리면요?",
+      "change": "같은 공들을 좁은 면적에 모으고 두 방법의 결과를 다시 비교한다.",
+      "result": "후보가 모든 조합으로 돌아오고 칸 구성 비용도 남는다.",
+      "why": "Unity에서 256개의 투영 반지름과 중심을 공유해 보여 준다. Unreal 인스턴싱도 가능하나 속도보다 누락 없는 후보 표시가 핵심이다.",
+      "needs": "공이 겹치는 밀집 예시임을 밝히고 숫자판은 밖에 둔다.",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "001/Basketball.fbx"
+    },
+    {
+      "shot": "D14",
+      "cues": [
+        77,
+        78,
+        79,
+        80
+      ],
+      "question": "어떤 물리가 필요할까요?",
+      "change": "바닥의 원과 실제 공을 옆에서 번갈아 본다.",
+      "result": "거리 검사가 높이 변화나 쌓임을 자동으로 풀어 주지 않음을 보여 준다.",
+      "why": "Unity에서 바닥 투영은 같고 높이만 달라지는 두 공을 비교한다. Unreal 강체 시연도 가능하나 거리 규칙의 한계에 집중한다.",
+      "needs": "위에서는 겹치고 옆에서는 떨어진 두 공",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "001/Basketball.fbx"
+    }
+  ],
+  "refmap": {
+    "B11": [
+      "G1 + D1 · 0~3.44초 군중이 화면을 채우는데 각 개체에 충돌체를 쓰지 않는다는 의문을 던진다. → 실황의 밀집에서 출발해 접촉한 쌍만 찾을 때 모든 조합을 재야 할지 묻는다. 게임 내부의 충돌체 사용 여부는 추정하지 않는다.",
+      "G2 + D2 · 3.44~8.38초 한 대상과 한꺼번에 여러 개가 반응하는 화면을 번갈아 보이며 거리로 고른다고 설명한다. → 간격을 먼저 보고 청소 로봇 근처에 남은 공과 실제 닿은 공을 나눠 본다.",
+      "D2 · 8.38~13.36초 움직이는 개체에서 서로 부딪칠 수 있는 후보 쌍을 물리 단계마다 찾는다. → 바뀐 위치에서 이웃 검사 후보를 고른다.",
+      "D2 + D7 · 13.36~14.84초 후보가 실제로 닿는지를 검사한다. → 후보 중 실제로 닿은 공을 찾고 두 중심 사이 거리로 확인한다.",
+      "D2 + D11 · 14.84~18.46초 서로 밀고 있는 개체의 접촉을 해소하는 단계가 이어진다. → 로봇이 움직인 경우와 같은 공 둘을 따로 놓고 위치 보정량을 비교한다.",
+      "D2 + D6 · 18.46~21.86초 옮긴 위치를 각 개체에 반영한다. → 이동한 뒤 바뀐 칸 주소를 다시 기록한다.",
+      "D3 + D4 + G3 + D5 · 21.86~26.66초 바닥을 나눠 기준 칸과 이웃 칸만 강조한다. → 대각선으로 걸치는 반례를 먼저 본 뒤 칸 너비와 큰 공의 조건을 보충한다.",
+      "D6 · 26.66~31.88초 칸을 주소처럼 찾아 가까운 것들을 좁히는 공간 해시를 소개한다. → 행과 열로 해당 칸에 들어간 공 번호를 찾는다. 빈칸을 모두 기록하지 않아도 된다.",
+      "D7 · 31.88~37.96초 확대된 원 두 개에서 중심 간 거리와 두 반지름의 합을 비교한다. → 중심 거리와 두 반지름을 나란히 놓고 벌어짐, 접촉, 겹침을 비교한다.",
+      "G4 + D8 · 37.96~40.3초 원으로 고르는 거리 조건을 넓은 범위에 적용한다. → 여러 개체가 함께 반응하는 예시 뒤에 로봇 주위의 밝은 원을 켠다.",
+      "D8 · 40.3~41.72초 앞쪽 부채꼴을 고를 때 방향을 구별한다. → 앞쪽 90도로 좁히면 거리가 짧아도 뒤쪽 공이 빠진다.",
+      "D9 · 41.72~44.48초 길고 좁은 영역에서 선까지 거리를 따진다. → 가까운 점을 선분 안으로 제한한다. 끝을 무시할 때 생기는 오차를 대조한다.",
+      "G5 + D10 · 44.48~49초 밀려나는 속도를 더하고 시간에 따라 줄이는 모습을 숫자로 보인다. → 실황의 간격 변화를 본 다음 감속 실험에서 같은 시간마다 이동하는 길이를 표시한다.",
+      "D11 · 49~52.04초 겹친 이웃 둘을 양쪽으로 절반씩 밀어낸다. → 10cm 겹친 두 공을 반씩 밀어 가운데를 보존한다.",
+      "G6 + D12 + D13 · 52.04~54.98초 같은 장면을 양쪽에 놓고 프레임 시간을 비교한다. → 자체 측정에서 같은 위치를 사용해 결과 집합과 검사 횟수, 실행 시간의 중앙값을 분리한다. 몰린 곳의 반례도 확인한다.",
+      "D14 · 54.98~60.166667초 튕기거나 쌓이는 반응이 필요한지에 따라 선택이 달라진다고 정리한다. → 평면에서 중심이 같은 두 공을 옆에서 본다. 높이와 반발, 쌓임은 추가 처리가 필요하다."
+    ]
+  },
+  "docs": [
+    "https://docs.unity3d.com/6000.0/Documentation/Manual/physics-optimization-cpu-broad-phase.html",
+    "https://developer.nvidia.com/gpugems/gpugems3/part-v-physics-simulation/chapter-32-broad-phase-collision-detection-cuda",
+    "https://matthias-research.github.io/pages/publications/tetraederCollision.pdf"
+  ],
+  "notes": [
+    "NoCopyrightGameplayVideos · Brotato: Gameplay - No Copyright Gameplay Video #9\nhttps://www.youtube.com/watch?v=WLAmw0sgN6k\nCreative Commons Attribution license (reuse allowed)\nhttps://www.youtube.com/channel/UCpPmYzw3-FWUotmOfhOyvZg\nhttps://youtu.be/WLAmw0sgN6k",
+    "원본의 전체 시야와 같은 순간을 확대해 비교했다. 게임 소리를 빼고 별도 해설, 자막과 시연을 더했다.",
+    "실황은 대상 크기와 간격의 예시다. 브로타토의 구현과 성능을 추정하지 않는다. 같은 지름의 공은 지름을 칸 너비로 쓴다. 크기가 다르면 가장 큰 반지름과 기준 공의 반지름을 더해 탐색 폭을 정한다.",
+    "시간은 자체 파이썬 실험 32회 중앙값이다. 두 방법이 같은 접촉 쌍을 찾는지 확인했다. 칸을 만드는 시간은 포함하며 화면 표시와 물리 반응은 제외한다."
+  ],
+  "candidateFile": "trials/070-game-study.json",
+  "study": "2056abe23654908284620008530cf4c3d7cd13d1dd474f59972cb7187369ab68",
+  "gameCandidates": {
+    "G1": {
+      "rangeSeconds": [
+        933.0,
+        937.6333333333333
+      ],
+      "survey": [
+        "G1"
+      ],
+      "frames": 278,
+      "observation": "상단에서 굽은 줄로 내려오는 무리가 흩어지고 다시 화면 안쪽에 모인다. 확대창에서 어깨를 맞댄 무리가 보인다."
+    },
+    "G2": {
+      "rangeSeconds": [
+        38.0,
+        43.06666666666667
+      ],
+      "survey": [
+        "G2"
+      ],
+      "frames": 304,
+      "observation": "웨이브가 끝나기 전으로 옮겼다. 가운데 바로 옆을 지나는 대상과 오른쪽에서 떨어져 있는 작은 대상 사이에 빈 바닥이 넓다."
+    },
+    "G3": {
+      "rangeSeconds": [
+        410.9,
+        415.51666666666665
+      ],
+      "survey": [
+        "G3"
+      ],
+      "frames": 277,
+      "observation": "작은 개체 옆으로 더 큰 보라색 개체가 보인다. 크기와 간격이 다른 사례다."
+    },
+    "G4": {
+      "rangeSeconds": [
+        335.65,
+        340.75
+      ],
+      "survey": [
+        "G4"
+      ],
+      "frames": 306,
+      "observation": "왼쪽 위에 모인 흰색의 반응이 짧게 보이고 오른쪽에 여러 개체가 붙었다가 각자 자리를 바꾼다."
+    },
+    "G5": {
+      "rangeSeconds": [
+        774.3666666666667,
+        779.1833333333333
+      ],
+      "survey": [
+        "G5"
+      ],
+      "frames": 289,
+      "observation": "하단과 중앙에 수치가 몰린다. 반응 뒤 빈 곳과 오른쪽 무리가 보이며 다른 쪽의 간격도 달라진다."
+    },
+    "G6": {
+      "rangeSeconds": [
+        957.4166666666666,
+        962.55
+      ],
+      "survey": [
+        "G6"
+      ],
+      "frames": 308,
+      "observation": "아래쪽에서 큰 개체와 작은 개체가 모인다. 서로 겹치는 작은 대상 위로 수치가 모였다가 사라진다."
+    }
+  },
+  "assetSelection": {
+    "active": [
+      "unity/VideoEditing/Assets/ThirdParty/YamyamAssetLibrary/001-cartoon-city-massive-pack/CityMassivePack/3d Models/Basketball/Basketball.fbx",
+      "unity/VideoEditing/Assets/ThirdParty/YamyamAssetLibrary/001-cartoon-city-massive-pack/CityMassivePack/3d Models/Basketball/Basketball_Court_1.fbx",
+      "unity/VideoEditing/Assets/ThirdParty/YamyamAssetLibrary/001-cartoon-city-massive-pack/CityMassivePack/3d Models/Basketball/Basketball_Stand_A.fbx"
+    ],
+    "inputs": [
+      "unity/VideoEditing/Assets/ThirdParty/YamyamAssetLibrary/001-cartoon-city-massive-pack/CityMassivePack/3d Models/Basketball/Basketball.fbx",
+      "unity/VideoEditing/Assets/ThirdParty/YamyamAssetLibrary/001-cartoon-city-massive-pack/CityMassivePack/3d Models/Basketball/Basketball_Court_1.fbx",
+      "unity/VideoEditing/Assets/ThirdParty/YamyamAssetLibrary/001-cartoon-city-massive-pack/CityMassivePack/3d Models/Basketball/Basketball_Stand_A.fbx"
+    ],
+    "choiceEvidence": "trials/070-cleaner-study.json"
+  }
+}
