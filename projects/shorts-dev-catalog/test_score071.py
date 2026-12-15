@@ -46,6 +46,15 @@ class WarehouseTest(unittest.TestCase):
   self.assertEqual(len(end(47)['lines']),14)
   self.assertTrue(set(HIT)<=set(MAY)<=set(ALL))
 
+ def test_paper_has_clear_sightline(self):
+  self.assertEqual(end(37)['pitch'],90)
+  self.assertEqual(end(37)['flags'],1)
+  for i in range(38,44):
+   for tick in range(TICKS[i]+1):
+    t=pose(i,tick)
+    self.assertEqual((t['pitch'],t['flags']),(90,0))
+    self.assertGreater((t['amount']-slip(.5).depth)*t['scale']*902/1080,11)
+
  def test_packing(self):
   for i in VIEWS:
    for t in range(TICKS[i]+1):

@@ -93,7 +93,7 @@ def pose(i,tick):
         step=len(kept)
         for p in ROOM:outer(p)
     elif v in (7,8):
-        pitch,scale=82.,293.+37*f(36)
+        pitch,scale=82.+8*f(37),293.+37*f(36)
         left,right=strip()
         for p,s in [(left,A),(right,B)]:put(p,s);outer(p)
         flags=int(i<=37)

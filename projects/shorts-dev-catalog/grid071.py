@@ -44,7 +44,7 @@ titles={
  19:'짐을 돌려도 선은 바닥과 나란히',20:'노란 테두리를 보세요',21:'바닥 줄눈과 방향이 같아요',22:'가장 튀어나온 곳을 따라가요',23:'축 정렬 경계 상자',
  26:'두 짐 사이에 틈이 있을까요?',27:'왼쪽 짐의 오른쪽 끝',28:'오른쪽 짐의 왼쪽 끝',29:'줄 사이가 비었어요',30:'한 방향만 떨어져도 탈락',
  31:'떨어진 쌍을 지워 볼게요',32:'선이 남은 쌍만 다시 살펴봐요',33:'겉만 보고 후보부터 줄여요',34:'브로드 페이즈',
- 35:'남은 쌍은 모두 닿았을까요?',36:'비스듬한 두 짐을 꺼내 봐요',37:'노란 테두리는 겹칩니다',38:'종이가 틈을 통과해요',
+ 35:'남은 쌍은 모두 닿았을까요?',36:'비스듬한 두 짐을 꺼내 봐요',37:'노란 테두리는 겹칩니다',38:'얇은 판이 틈을 통과해요',
  39:'틈을 가로지르는 방향',40:'모서리와 직각으로 자를 놓아요',41:'두 짐이 차지하는 길이를 표시해요',42:'자에 남은 빈 구간이 보여요?',43:'그래서 이 둘은 닿지 않아요',
  44:'이번엔 똑바로 놓인 두 상자',45:'좌우와 앞뒤가 모두 겹쳐요',46:'옆으로 보니 높이도 겹쳐요',47:'초록색 선은 두 개만 남아요',
  50:'두 공 사이를 재 볼게요',51:'파란 공의 반지름',52:'작은 공의 반지름도 더해요',53:'두 중심을 가까이 옮기면?',54:'한 점에서 만나요',
@@ -83,6 +83,12 @@ def guide(im,s):
  def at(x,y,z):return project(s,x,y,z)
  n=s['step'];flags=s['flags'];amt=s['amount']
  if v==1:
+  if s['pitch']>58:
+   # A dashed outline distinguishes the floor crate even when the forklift obscures it.
+   p=[at(x,.55,z)for x,z in ((-.60,.3),(.6,.3),(.6,-.3),(-.60,-.3))]
+   for a,b in zip(p,p[1:]+p[:1],strict=True):
+    def pos(u):return tuple(x+u*(y-x)for x,y in zip(a,b))
+    for j in range(9):line(d,pos(j/9),pos((j+.55)/9),cyan,4)
   if s['pitch']<=32:
    a=at(.65,.55,0);b=at(.65,1.24,0)
    for p in (a,b):line(d,p,(712,p[1]),gold,4)
@@ -90,6 +96,10 @@ def guide(im,s):
    tag(d,792,(a[1]+b[1])/2,'69 cm',gold,32,146)
   return ('바닥에 놓인 짐','지게차가 든 짐') if i<5 else ('바닥 위치는 겹쳐요','높이는 달라요')
  if v==2 or v==6 or i==47:
+  if v==6 and n<=12:
+   for k in range(0,len(s['lines']),7):
+    x,y,z,u,w,r,_=s['lines'][k:k+7]
+    line(d,at(x,y,z),at(u,w,r),gold,8)
   for j in range(12):
    x,y,z,_,h=s['boxes'][j*9:j*9+5]
    p=at(x,y+h+.02,z)
@@ -133,9 +143,12 @@ def guide(im,s):
   if i==38:
    # Track the top of the moving sheet.
    x,y=at(s['boxes'][18],s['boxes'][19]+s['boxes'][22],s['boxes'][20])
-   pin(d,(x,y),white,9)
+   p1=at(s['boxes'][18]-.17677,.505,s['boxes'][20]-.17677)
+   p2=at(s['boxes'][18]+.17677,.505,s['boxes'][20]+.17677)
+   d.line([p1,p2],fill=white,width=4)
+   pin(d,(x,y),white,8)
    line(d,(x+10,y+10),(x+63,y+63),white,4)
-   tag(d,x+84,y+84,'쪽지',white,29,108)
+   tag(d,x+84,y+84,'얇은 판',white,31,145)
   return ('바깥 범위는 겹쳐요','짐도 겹칠까요?') if i<38 else ('틈 약 5.8 cm','두께 1.4 cm')
  if v==8:
   # A ruler along the normal of the two facing sides, in the plane of their lids.
@@ -167,8 +180,14 @@ def guide(im,s):
    tag(d,451,747,'틈을 6배로 확대 · 약 5.8 cm',gold,36,728)
   return ('10번 짐 · 60 cm','11번 짐 · 60 cm') if i>=41 else ('긴 면에 직각으로','너비를 재 봐요')
  if v==9:
+  # Project the shared part of both boxes. This covers the coincident faces.
+  a,b=s['spans'][6],s['spans'][1]
+  near=at(a,0,-.3);far=at(b,.55,.3)
+  zone=(near[0],far[1],far[0],near[1])
+  d.rectangle(zone,fill='#715630',outline=gold,width=4)
+  for y in range(round(far[1])+10,round(near[1])-13,23):
+   d.line([(near[0]+4,y+10),(far[0]-4,y)],fill=gold,width=4)
   if i>=45:
-   a,b=s['spans'][6],s['spans'][1]
    for k in (a,b):
     x,y=at(k,.55,-.3)
     line(d,(x,y),(x,631),gold,4)
@@ -185,7 +204,11 @@ def guide(im,s):
   if i>=53:
    bracket(d,p[0],q[0],598,white)
    for pt in (p,q):line(d,(pt[0],pt[1]+13),(pt[0],588),white,3)
-   tag(d,451,672,f'중심 사이 {100*(b-a):.1f} cm',white,37,544)
+   cm=100*(b-a)
+   value=f'{cm:.1f} cm'
+   if abs(amt)>1e-7 and round(cm,1)==50:
+    value='50 cm보다 조금 '+('멀어요' if amt<0 else '가까워요')
+   tag(d,451,672,'중심 사이 '+value,white,37,635)
   if s['marks']:
    assert abs(s['marks'][9]-amt)<1e-6 and s['marks'][6:9]==[1.,0.,0.]
    line(d,right,left,gold,17)
