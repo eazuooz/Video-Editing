@@ -1,0 +1,422 @@
+{
+  "n": 73,
+  "reference": "cf91d9e423dc80251b20854b0cc699a64f70c52ecba17c61ece2f1742086ba80",
+  "draft": "543b6999bd31e349d8a9c26ec431b450fe11dc9885f9736ced3f35576b8146bf",
+  "sourceStudy": "56bd68e758a50d146a8a2e71890fe483bbeda0c80480ab5d180400482749533c",
+  "contact": "accd69ea2f7b738779428b26d2c40555cf7ad1a522581c38f9fb4a927b06f4c3",
+  "focus": "4b53c0fa2ec7bb9c3487b1a839477bf3b4aa5b7da2264255b88629a2efae3470",
+  "assets": {
+    "unity/VideoEditing/Assets/ThirdParty/YamyamAssetLibrary/003-medieval-village-town-interior-exterior-mega-pack/EmaceArt/Slavic World/Meshes/EA03_Prop_Footbridge_01a.fbx": "799efdeb974c1d71d0a32e48e17b0e8e498c56db78bc553af9eabafbc1f16271",
+    "unity/VideoEditing/Assets/ThirdParty/YamyamAssetLibrary/004-viking-world-stylized-environment/Viking World/3d Models/Buildings/Windmill_1_1.fbx": "53964ac2757e0effc0a2feb30bb2811d8cf9b3ab83315f5d6468e8ff04e7ab88",
+    "unity/VideoEditing/Assets/ThirdParty/YamyamAssetLibrary/004-viking-world-stylized-environment/Viking World/3d Models/PalisadeFences/Plank_1.fbx": "46a7447a084507eaca242d08b407966b810d25254159b59d5e4683f3ca27e84a",
+    "unity/VideoEditing/Assets/ThirdParty/YamyamAssetLibrary/003-medieval-village-town-interior-exterior-mega-pack/EmaceArt/Slavic World/Meshes/EA03_Prop_RopeStick_01a.fbx": "94737f2429b309fc797fcb96a53c89528be7626107081b37a1facc238cc84f85"
+  },
+  "tests": {
+    "model": 8,
+    "views": 9
+  },
+  "experiments": [
+    {
+      "shot": "D1",
+      "question": "장식이 어디서 나뉠까?",
+      "change": "바람에 움직이는 천에 가로선을 그은 뒤 두 꼬리를 따로 보낸다.",
+      "result": "선을 하나 그어도 세 덩어리다.",
+      "needs": "발판과 장식의 고정 위치",
+      "why": "Unity에서 실제 다리 대신 기존 발판과 장식을 같은 좌표로 배치한다. Unreal로 옮기면 이 프로젝트의 발판 메시와 손잡이 위치를 다시 맞춰야 한다.",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "003/EA03_Prop_Footbridge_01a.fbx",
+      "cues": [
+        3,
+        4,
+        5,
+        6
+      ]
+    },
+    {
+      "shot": "D2",
+      "question": "멈춘 천과 멈춘 화면은 어떻게 다를까?",
+      "change": "천의 자세만 고정하고 풍차와 진행 표시를 돌린다.",
+      "result": "0.2초 동안 60 fps에서 12칸이 흐른다.",
+      "needs": "화면 시계와 장식 시계",
+      "why": "Unity에서 두 시계를 하나의 촬영 기록으로 남긴다. Unreal의 시퀀서로도 두 시계를 나눌 수 있다. 여기서는 촬영 기록과 눈금을 일치시키는 편이 단순하다.",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "004/Windmill_1_1.fbx",
+      "cues": [
+        7,
+        8,
+        9,
+        10
+      ]
+    },
+    {
+      "shot": "D3",
+      "question": "한 장에 쓸 수 있는 시간은?",
+      "change": "1초 눈금 위에서 한 칸을 꺼내 확대한다.",
+      "result": "1,000을 60으로 나눈 약 16.67 ms다.",
+      "needs": "한 칸과 60칸",
+      "why": "Unity에서 같은 투영 좌표에서 눈금 한 칸만 확대한다. Unreal에서도 같은 도표를 구현할 수 있지만 기존 좌표 검사를 재사용하기 어렵다.",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "004/Plank_1.fbx",
+      "cues": [
+        13,
+        14,
+        15
+      ]
+    },
+    {
+      "shot": "D4",
+      "question": "일을 한 번에 하면 어떻게 될까?",
+      "change": "기본 10 ms 막대에 18 ms를 더한다.",
+      "result": "28 ms가 되어 다음 장의 시간까지 밀린다.",
+      "needs": "시간선과 초과할 때의 위치",
+      "why": "Unity에서 프레임 번호와 막대 폭을 계산 결과에 직접 연결한다. Unreal에서도 같은 도표를 구현할 수 있지만 기존 좌표 검사를 재사용하기 어렵다.",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "004/Plank_1.fbx",
+      "cues": [
+        16,
+        17,
+        18,
+        19,
+        20
+      ]
+    },
+    {
+      "shot": "D5",
+      "question": "18 ms를 왜 쪼개 볼까?",
+      "change": "추가 작업 막대를 4, 6, 3, 5로 펼친다.",
+      "result": "네 조각의 합이 18이다.",
+      "needs": "추가 막대의 네 색과 합",
+      "why": "Unity에서 서로 다른 일을 내레이션 한 구간마다 하나씩 펼친다. Unreal에서도 같은 도표를 구현할 수 있지만 기존 좌표 검사를 재사용하기 어렵다.",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "004/Plank_1.fbx",
+      "cues": [
+        21,
+        22,
+        23,
+        24
+      ]
+    },
+    {
+      "shot": "D6",
+      "question": "현재 모양이 왜 중요할까?",
+      "change": "원래 자세를 옅게 남기고 아래가 휜 자세를 나란히 띄운다.",
+      "result": "옛 모양으로 조각을 만들면 테두리가 어긋난다.",
+      "needs": "고정점과 자유점의 차이",
+      "why": "Unity에서 뼈대의 영향을 받은 꼭짓점과 원래 위치를 대조한다. Unreal의 절차적 메시에도 같은 데이터를 넣을 수 있다. 현재 Unity용 꼭짓점 추적을 재사용하는 편이 검증에 유리하다.",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "003/EA03_Prop_RopeStick_01a.fbx",
+      "cues": [
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33
+      ]
+    },
+    {
+      "shot": "D7",
+      "question": "그린 선이 공간에서는 어디일까?",
+      "change": "직교 카메라의 화면 선분을 깊이 방향으로 보내고 옆에서 본다.",
+      "result": "천이 통과하는 판의 방향이 보인다.",
+      "needs": "정면과 측면 시점",
+      "why": "Unity에서 선과 판을 같은 물체 좌표로 그린다. Unreal의 절차적 메시에도 같은 데이터를 넣을 수 있다. 현재 Unity용 꼭짓점 추적을 재사용하는 편이 검증에 유리하다.",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "003/EA03_Prop_RopeStick_01a.fbx",
+      "cues": [
+        34,
+        35,
+        36,
+        37,
+        38
+      ]
+    },
+    {
+      "shot": "D8",
+      "question": "삼각형 사이의 틈을 어떻게 막을까?",
+      "change": "두 삼각형이 공유하는 변과 평면의 교점을 한 번 만든다.",
+      "result": "이웃이 같은 점을 써서 경계가 맞는다.",
+      "needs": "변의 두 번호와 교점 번호",
+      "why": "Unity에서 같은 변의 키를 저장하고 교점의 투영 위치를 재사용한다. Unreal의 절차적 메시에도 같은 데이터를 넣을 수 있다. 현재 Unity용 꼭짓점 추적을 재사용하는 편이 검증에 유리하다.",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "003/EA03_Prop_RopeStick_01a.fbx",
+      "cues": [
+        39,
+        40,
+        41,
+        42,
+        43
+      ]
+    },
+    {
+      "shot": "D9",
+      "question": "위와 아래로 나누면 끝날까?",
+      "change": "아랫자락 둘을 한 덩어리로 지정하고 왼쪽만 옮겨 본다.",
+      "result": "오른쪽도 함께 이동하는 문제가 보인다.",
+      "needs": "왼쪽과 오른쪽 기준선",
+      "why": "Unity에서 변형 전후 같은 꼭짓점 번호를 추적한다. Unreal의 절차적 메시에도 같은 데이터를 넣을 수 있다. 현재 Unity용 꼭짓점 추적을 재사용하는 편이 검증에 유리하다.",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "003/EA03_Prop_RopeStick_01a.fbx",
+      "cues": [
+        46,
+        47,
+        48
+      ]
+    },
+    {
+      "shot": "D10",
+      "question": "붙은 조각을 구분하는 방법은?",
+      "change": "같은 변으로 이어진 면을 차례로 묶는다.",
+      "result": "위쪽 36개, 아래쪽 18개씩 세 그룹이다.",
+      "needs": "연결 기준과 분리된 꼬리",
+      "why": "Unity에서 실제 연결 그룹의 대표값에 따라 색을 다르게 한다. Unreal의 절차적 메시에도 같은 데이터를 넣을 수 있다. 현재 Unity용 꼭짓점 추적을 재사용하는 편이 검증에 유리하다.",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "003/EA03_Prop_RopeStick_01a.fbx",
+      "cues": [
+        49,
+        50,
+        51,
+        52,
+        53
+      ]
+    },
+    {
+      "shot": "D11",
+      "question": "조각이 따로 움직이려면?",
+      "change": "묶음마다 점과 삼각형에 쓸 번호를 다시 만든다.",
+      "result": "왼쪽을 움직여도 오른쪽은 남는다.",
+      "needs": "번호와 새 그물의 이동",
+      "why": "Unity에서 서로 독립인 메시로 바꿔 같은 이동을 다시 재생한다. Unreal의 절차적 메시에도 같은 데이터를 넣을 수 있다. 현재 Unity용 꼭짓점 추적을 재사용하는 편이 검증에 유리하다.",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "003/EA03_Prop_RopeStick_01a.fbx",
+      "cues": [
+        54,
+        55,
+        56,
+        57
+      ]
+    },
+    {
+      "shot": "D12",
+      "question": "무엇을 먼저 할 수 있을까?",
+      "change": "자세를 고정한 첫 칸과 선이 완성되는 다섯째 칸을 분리한다.",
+      "result": "1, 5, 6, 7번 칸에서 순서대로 네 작업을 한다.",
+      "needs": "작업 시작과 가림 해제 시각",
+      "why": "Unity에서 진행 막대와 장식에 같은 순서 데이터를 준다. Unreal에서도 같은 도표를 구현할 수 있지만 기존 좌표 검사를 재사용하기 어렵다.",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "004/Plank_1.fbx",
+      "cues": [
+        60,
+        61,
+        62,
+        63,
+        64,
+        65,
+        66
+      ]
+    },
+    {
+      "shot": "D13",
+      "question": "나눠도 늦을 수 있을까?",
+      "change": "다른 일을 10에서 11 ms로 늘린다.",
+      "result": "최댓값 16이 17이 되어 16.67을 넘는다.",
+      "needs": "반례의 1 ms 표시",
+      "why": "Unity에서 막대의 끝이 한도선을 지나게 만든다. Unreal에서도 같은 도표를 구현할 수 있지만 기존 좌표 검사를 재사용하기 어렵다.",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "004/Plank_1.fbx",
+      "cues": [
+        67,
+        68,
+        69,
+        70,
+        71
+      ]
+    },
+    {
+      "shot": "D14",
+      "question": "계속 휘는 조각과 단단한 조각은?",
+      "change": "같은 자세에서 두 조각을 놓고 한쪽만 계속 흔든다.",
+      "result": "단단한 쪽은 만든 모양을 계속 옮겨 쓸 수 있다.",
+      "needs": "회전과 모양 변화 구별",
+      "why": "Unity에서 시간에 따른 꼭짓점 사이의 거리 차이를 기록한다. Unreal의 절차적 메시에도 같은 데이터를 넣을 수 있다. 현재 Unity용 꼭짓점 추적을 재사용하는 편이 검증에 유리하다.",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "003/EA03_Prop_RopeStick_01a.fbx",
+      "cues": [
+        74,
+        75,
+        76,
+        77,
+        78,
+        79,
+        80
+      ]
+    },
+    {
+      "shot": "D15",
+      "question": "볼록한 껍질은 언제 불리할까?",
+      "change": "갈라진 아랫단의 빈 곳을 가로질러 껍질을 그린다.",
+      "result": "더 싼지 판단하려면 처음 만드는 시간과 이후 시간을 따로 재야 한다.",
+      "needs": "빈 곳을 지나는 경계",
+      "why": "Unity에서 원래 천과 껍질을 정면에서 비교해 생략된 틈을 표시한다. Unreal의 절차적 메시에도 같은 데이터를 넣을 수 있다. 현재 Unity용 꼭짓점 추적을 재사용하는 편이 검증에 유리하다.",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "003/EA03_Prop_RopeStick_01a.fbx",
+      "cues": [
+        81,
+        82,
+        83,
+        84
+      ]
+    },
+    {
+      "shot": "D16",
+      "question": "처음 질문에 대한 답은?",
+      "change": "처음의 정지 장면을 다시 보여 주고 진행 막대를 같이 움직인다.",
+      "result": "장식이 멎은 사이 그림은 바뀌고 조각은 정해진 때에 보인다.",
+      "needs": "첫 장면과 같은 시점",
+      "why": "Unity에서 첫 장면과 끝 장면에서 같은 촬영 좌표를 쓴다. Unreal로 옮기면 이 프로젝트의 발판 메시와 손잡이 위치를 다시 맞춰야 한다.",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "003/EA03_Prop_Footbridge_01a.fbx",
+      "cues": [
+        85,
+        86,
+        87,
+        88
+      ]
+    }
+  ],
+  "metrics": {
+    "mesh": {
+      "vertices": 45,
+      "triangles": 56,
+      "intersections": 10,
+      "current": {
+        "groups": 3,
+        "triangles": [
+          36,
+          18,
+          18
+        ]
+      },
+      "unbrokenTail": 2
+    },
+    "budgetMs": 16.666666666666668,
+    "heldFrames": 12,
+    "exampleMs": 10,
+    "stages": [
+      "pose",
+      "intersection",
+      "connectivity",
+      "output"
+    ],
+    "extra": [
+      4,
+      6,
+      3,
+      5
+    ],
+    "single": {
+      "cpu": [
+        10,
+        10,
+        10,
+        10,
+        28,
+        10,
+        10,
+        10,
+        10,
+        10,
+        10,
+        10
+      ],
+      "peak": 28,
+      "late": [
+        4
+      ],
+      "work": 18,
+      "total": 138,
+      "slots": [
+        5,
+        5,
+        5,
+        5
+      ]
+    },
+    "spread": {
+      "cpu": [
+        14,
+        10,
+        10,
+        10,
+        16,
+        13,
+        15,
+        10,
+        10,
+        10,
+        10,
+        10
+      ],
+      "peak": 16,
+      "late": [],
+      "work": 18,
+      "total": 138,
+      "slots": [
+        1,
+        5,
+        6,
+        7
+      ]
+    },
+    "perFrame": {
+      "cpu": [
+        15,
+        11,
+        11,
+        11,
+        17,
+        14,
+        16,
+        11,
+        11,
+        11,
+        11,
+        11
+      ],
+      "peak": 17,
+      "late": [
+        4
+      ],
+      "work": 18,
+      "total": 150,
+      "slots": [
+        1,
+        5,
+        6,
+        7
+      ]
+    },
+    "illustrative": true,
+    "measured": false
+  },
+  "case": "장식 천은 각 점에 가중치 1인 단일 이동 관절을 둔다. 화면의 선을 평행하게 연장하고, 실제 현재 위치에서 교점을 찾는다. 직교 투영과 메시를 이용한 자체 시연이다. 달리 명시하지 않은 시간값은 모두 예시다.",
+  "preflight": true,
+  "pilot": false
+}
