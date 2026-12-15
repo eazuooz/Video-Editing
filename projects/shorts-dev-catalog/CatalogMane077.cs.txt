@@ -1,0 +1,186 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using static UnityEngine.Mathf;
+using V=UnityEngine.Vector3;
+using O=UnityEngine.Object;
+
+// 077. Binding the roots and animating the tips of a horse mane.
+public class CatalogMane077 {
+ static readonly V X=V.right,Y=V.up,Z=V.forward;
+ static V P(float x,float y,float z=0)=>new V(x,y,z);
+ static Color32 Tint(int rgb,float k=1)=>new Color32((byte)Clamp((rgb>>16)*k,0,255),
+   (byte)Clamp(((rgb>>8)&255)*k,0,255),(byte)Clamp((rgb&255)*k,0,255),255);
+ static void Tri(V a,V b,V c,int color,float value=1){
+  GL.Color(Tint(color,value));GL.Vertex(a);GL.Vertex(b);GL.Vertex(c);
+ }
+ static void Quad(V a,V b,V c,V d,int color,float value=1){
+  Tri(a,b,c,color,value);Tri(a,c,d,color,value);
+ }
+ static void Tube(V a,V b,float r,float q,int c,int count=14){
+  V axis=(b-a).normalized;
+  if(axis.sqrMagnitude<.1f)return;
+  V u=V.Cross(Abs(axis.z)>.93f?Y:Z,axis).normalized,v=V.Cross(axis,u);
+  V prev=u;
+  for(int i=1;i<=count;i++){
+   float k=2*PI*i/count;V p=Cos(k)*u+Sin(k)*v;
+   float lit=.88f-.2f*p.x+.12f*p.y-.06f*p.z;
+   Quad(a+r*prev,a+r*p,b+q*p,b+q*prev,c,lit);
+   Tri(a,a+r*prev,a+r*p,c,.82f);Tri(b,b+q*prev,b+q*p,c,1.04f);prev=p;
+  }
+ }
+ static V origin,right,up,look;
+ static float scale;
+ static List<string> trace;
+ static string Num(float x)=>x.ToString("F5",System.Globalization.CultureInfo.InvariantCulture);
+ static void Mark(V v){
+  trace.Add(Num(540+scale*V.Dot(v-origin,right)));
+  trace.Add(Num(centreY-scale*V.Dot(v-origin,up)));
+ }
+ static void Lens(Shot s){
+  float tilt=s.pitch,yaw=s.yaw,pixels=s.scale;
+  int top=0,height=1080;
+  Quaternion q=Quaternion.Euler(tilt,yaw,0);
+  right=q*X;up=q*Y;look=q*Z;scale=pixels;
+  origin=P(0,s.focus,0)+up*((462f-540f)/pixels);centreY=540;
+  float x=540/scale,y=height*.5f/scale;
+  GL.Viewport(new Rect(0,1080-top-height,1080,height));
+  GL.LoadProjectionMatrix(Matrix4x4.Ortho(-x,x,-y,y,1,60));
+  GL.modelview=Matrix4x4.Scale(P(1,1,-1))*Matrix4x4.TRS(origin-look*22,q,V.one).inverse;
+  GL.Begin(GL.TRIANGLES);
+ }
+ // Pin the original polygon order even when Unity welds or splits UV seams.
+ // The first row names the imported project horse. The second carries the
+ // bind vertices from that exact FBX and the original material slots.
+ [Serializable]
+ public class Body {
+  public float[] xyz;
+  public int[] indices,slots;
+ }
+ static Body model;
+ static string geometry;
+ static float centreY;
+ static void Load(string[] inputs) {
+  if(inputs.Length!=2 || Path.GetFileName(inputs[0])!="Horse.fbx")throw new IOException("Expected the project horse");
+  var imported=AssetDatabase.LoadAllAssetsAtPath(inputs[0]).OfType<Mesh>().Where(m=>m.vertexCount>0).ToList();
+  if(imported.Count==0)throw new IOException("Horse mesh missing");
+  model=JsonUtility.FromJson<Body>(inputs[1]);
+  if(model.xyz.Length!=3379*3 || model.indices.Length!=6565*3 || model.slots.Length!=6565)throw new IOException("Wrong bind mesh");
+  int triangles=imported.Sum(m=>Enumerable.Range(0,m.subMeshCount).Sum(t=>(int)m.GetIndexCount(t)/3));
+  if(triangles<6400 || triangles>6600)throw new IOException("Unexpected imported topology "+triangles);
+  geometry="Horse.fbx,"+triangles+","+model.xyz.Length/3+","+model.slots.Length;
+ }
+ [Serializable] public class Shot {
+  public int id,tick,view,step,flags;
+  public float progress,pitch,yaw,scale,focus,turn,centreX,centreZ;
+  public float[] dots,lines,marks,faces;
+ }
+ static V Turn(V p,float yaw) {
+  float w=Clamp01((p.x-.39f)/.62f)*Clamp01((p.y-1.20f)/.21f);
+  float a=yaw*w*w*(3-2*w),x=p.x-.39f;
+  return P(.39f+Cos(a)*x-Sin(a)*p.z,p.y,Sin(a)*x+Cos(a)*p.z);
+ }
+ static void Horse(Shot s,V centre) {
+  V[] v=new V[3379];
+  for(int i=0;i<v.Length;i++) {
+   int j=i*3;
+   v[i]=Turn(P(model.xyz[j],model.xyz[j+1],model.xyz[j+2]),s.turn)-centre;
+  }
+  V light=P(-.26f,.89f,-.52f).normalized;
+  for(int j=0;j<model.slots.Length;j++){
+   V a=v[model.indices[j*3]],b=v[model.indices[j*3+1]],c=v[model.indices[j*3+2]];
+   V centreFace=(a+b+c)/3+centre;
+   V normal=V.Cross(b-a,c-a).normalized;
+   int slot=model.slots[j];
+   int tone=slot==0?0xCF8764:(slot==1?0x5A3A43:0x443043);
+   if(slot==0 && centreFace.x<-.91f && centreFace.y<1.32f)tone=0x512F37;
+   if(centreFace.y<.08f)tone=0x312938;
+   if(slot==0 && centreFace.x>1.08f && centreFace.y>1.50f && centreFace.y<1.73f)tone=0xCB8463;
+   if((s.flags&2)!=0)tone=slot==0?0x507089:0x35455D;
+   float bright=.72f+.34f*Max(0,V.Dot(light,normal))+.08f*Abs(normal.z);
+   Tri(a,b,c,tone,bright);
+  }
+ }
+ static V SpherePoint(float azimuth,float elevation){
+  float c=Cos(elevation);
+  return P(c*Cos(azimuth),Sin(elevation),c*Sin(azimuth));
+ }
+ static void Sphere(V p,float radius,int color){
+  var lamp=P(-.36f,.82f,-.74f).normalized;
+  const int bands=6;
+  for(int a=0;a<bands*2;a++){
+   float left=PI*a/bands,right=left+PI/bands;
+   for(int b=0;b<bands;b++){
+    float low=PI*b/bands-PI*.5f,high=low+PI/bands;
+    V normal=SpherePoint((left+right)*.5f,(low+high)*.5f);
+    float shade=.54f+.60f*Max(0,V.Dot(normal,lamp));
+    Quad(p+radius*SpherePoint(left,low),p+radius*SpherePoint(right,low),
+         p+radius*SpherePoint(right,high),p+radius*SpherePoint(left,high),color,shade);
+   }
+  }
+ }
+ static string Render(Shot s){
+  if(s.dots.Length%5!=0||s.lines.Length%8!=0||s.marks.Length%3!=0||s.faces.Length%10!=0)
+   throw new InvalidDataException("Incomplete scene");
+  if(s.view<1||s.view>21||s.scale<100||s.pitch>90||s.marks.Length==0)throw new InvalidDataException("Framing");
+  trace=new List<string>{s.id.ToString(),s.tick.ToString(),s.view.ToString(),(s.marks.Length/3).ToString(),s.flags.ToString(),s.step.ToString()};
+  Lens(s);
+  V offset=P(s.centreX,0,s.centreZ);
+  if((s.flags&1)!=0)Horse(s,offset);
+  for(int j=0;j<s.faces.Length;j+=10) {
+   float[] a=s.faces;
+   Tri(P(a[j],a[j+1],a[j+2]),P(a[j+3],a[j+4],a[j+5]),P(a[j+6],a[j+7],a[j+8]),(int)a[j+9]);
+  }
+  for(int j=0;j<s.lines.Length;j+=8) {
+   float[] a=s.lines;
+   Tube(P(a[j],a[j+1],a[j+2]),P(a[j+3],a[j+4],a[j+5]),a[j+7],a[j+7],(int)a[j+6],7);
+  }
+  for(int j=0;j<s.dots.Length;j+=5) {
+   float[] a=s.dots;
+   Sphere(P(a[j],a[j+1],a[j+2]),a[j+3],(int)a[j+4]);
+  }
+  for(int j=0;j<s.marks.Length;j+=3)Mark(P(s.marks[j],s.marks[j+1],s.marks[j+2]));
+  GL.End();
+  return string.Join(",",trace);
+ }
+ public static void Run(){
+  string key=Environment.GetEnvironmentVariable("CATALOG077_KEY"),mode=Environment.GetEnvironmentVariable("CATALOG077_STAGE");
+  if(!(mode=="pilot"||mode=="full")||!System.Text.RegularExpressions.Regex.IsMatch(key,"^[a-f0-9]{16}$"))throw new Exception("Unknown job");
+  string path="D:/YamyamProduction/shorts-dev-catalog/v1/work/mane077-"+key;
+  if(Directory.Exists(path))throw new IOException("Existing capture");
+  string[] inputs=File.ReadAllLines(path+".txt");
+  EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
+  Load(inputs);
+  var mat=new Material(AssetDatabase.LoadAssetAtPath<Shader>("Assets/Editor/DevSpatial.shader"));
+  if(!mat.shader.isSupported||ShaderUtil.ShaderHasError(mat.shader))throw new Exception("Shader unavailable");
+  var old=RenderTexture.active;bool saved=GL.sRGBWrite;
+  Directory.CreateDirectory(path);
+  File.WriteAllLines(path+"/geometry.txt",new[]{geometry});
+  var room=new RenderTexture(1080,1080,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+  room.Create();
+  var read=new Texture2D(1080,1080,TextureFormat.RGB24,false,true);
+  int n=0;
+  using(var log=new StreamWriter(path+"/trace.csv")){
+   log.WriteLine("frame,id,tick,view,count,flags,step,centres");
+   foreach(string row in File.ReadLines(path+".jsonl")){
+    Shot s=JsonUtility.FromJson<Shot>(row);
+    RenderTexture.active=room;GL.sRGBWrite=false;GL.Clear(true,true,Tint(0x173449));
+    GL.PushMatrix();
+    if(!mat.SetPass(0))throw new Exception("Shader pass");
+    string stats=Render(s);
+    GL.PopMatrix();
+    read.ReadPixels(new Rect(0,0,1080,1080),0,0,false);
+    File.WriteAllBytes(path+$"/{n:D5}.png",read.EncodeToPNG());
+    log.WriteLine(n+","+stats);n++;
+   }
+  }
+  RenderTexture.active=old;GL.sRGBWrite=saved;room.Release();
+
+  foreach(O o in new O[]{mat,read,room})O.DestroyImmediate(o);
+  File.WriteAllText(path+"/done.txt",Application.unityVersion+" "+n);
+ }
+}

@@ -11,7 +11,7 @@ def test_movie(k,segments):
  from grid076 import trace
  from score076 import TICKS
  from score076 import pose
- last_idx=-1;tested=0;measured=0;dots=0
+ opening=[];last_idx=-1;tested=0;measured=0;dots=0
  pose_rows=trace(engine['folder'])
  side={c['id']:0 for c in cues if c['shot'].startswith('D')}
  entries={};gate={};worst=(0.,-1)
@@ -75,6 +75,20 @@ def test_movie(k,segments):
     dots+=len(centres)
     x,y=centres[0].tolist()
     box=np.s_[80:823:4,0:902:4]
+    # The first two ticks of the path drawing have no line and then
+    # only its first dot. Correlation is undefined on the initial fill.
+    # Verify the whole trace mask exactly, and include both legends in
+    # the structural test. No other empty view is accepted.
+    if i==72 and j<4:
+     assert n==7850+j and tick==j//2
+     first=ref[80:823]
+     actual=rgb[80:823]
+     mask=first.mean(2)>112
+     assert int(mask.sum())==60*tick and np.array_equal(mask,actual.mean(2)>112)
+     delta=np.abs(first-actual)
+     assert delta.mean()<.5 and delta.max()<=(8 if tick==0 else 45)
+     opening.append([n,tick,int(mask.sum()),round(float(delta.mean()),5),int(delta.max())])
+     box=np.s_[::4,::4]
     ref_part=ref[box];zone=rgb[box]
     err=float(np.abs(zone-ref_part).mean())
     a=ref_part.mean(2);a-=a.mean()
@@ -101,7 +115,12 @@ def test_movie(k,segments):
    if n==(sub['end']+sub['start'])//2:
     mids.append(Image.fromarray(decoded).resize((180,320),Image.Resampling.LANCZOS))
     if k=='captioned' and sub['id'] in range(1,93):
-     Image.fromarray(decoded).resize((375,667),Image.Resampling.LANCZOS).save(qa/f'encoded-{n}.png')
+     small=Image.fromarray(decoded).resize((375,667),Image.Resampling.LANCZOS)
+     name=qa/f'encoded-{n}.png'
+     if name.exists():
+      with Image.open(name) as prior:assert prior.size==small.size and prior.tobytes()==small.tobytes()
+     else:small.save(name)
+  assert [r[0] for r in opening]==[7850,7851,7852,7853]
   assert n+1==timeline['frames'] and len(anchors)==len(errs)
  assert all(v==cues[i-1]['count'] for i,v in side.items()) and marked==sum(side.values())
  from score076 import TICKS
@@ -138,7 +157,7 @@ def test_movie(k,segments):
    y=packet.to_ndarray();m.update(y.tobytes());samples+=packet.samples
  assert 0<=samples-timeline['frames']*800<1024 and abs(duration-timeline['frames']/60)<.001
  res=dict(worstPatch=worst,file=sha(file),motionFrames=measured,colorSamples=dots,projectedPixels=entries,projectedSamples=tested,landmarks=gate,sectionFramesChecked=marked,sideFrames=side,frames=n+1,fps=60,width=1080,height=1920,duration=duration,decodedSamples=samples,decodedAudio=m.hexdigest(),
-  sheet=sha(sheetfile),checks=errs,anchorMax=[max(r[j] for r in errs) for j in [1,2,3]],minimumSd=min(panes),lowContrastCompared=low,meanChange=round(float(np.mean(changes)),3),captionMismatch=black)
+  sheet=sha(sheetfile),checks=errs,anchorMax=[max(r[j] for r in errs) for j in [1,2,3]],minimumSd=min(panes),pathDrawing=opening,lowContrastCompared=low,meanChange=round(float(np.mean(changes)),3),captionMismatch=black)
  store(qa/(k+'-audit.json'),res)
  print(k,n+1,res['anchorMax'],samples,duration,flush=True)
  assert all(a<limit for a,limit in zip(res['anchorMax'],[6,10,6]))
