@@ -1,0 +1,18 @@
+Shader "Yamyam/Depth078" {
+  SubShader { Pass {
+    Cull Off ZWrite On ZTest LEqual Blend Off
+    CGPROGRAM
+    #pragma vertex depthVert
+    #pragma fragment depthFrag
+    #include "UnityCG.cginc"
+    struct ForwardSample { float4 clip : SV_POSITION; float forward : TEXCOORD0; };
+    ForwardSample depthVert(float4 p : POSITION) {
+      ForwardSample o;
+      o.clip = UnityObjectToClipPos(p);
+      o.forward = -UnityObjectToViewPos(p.xyz).z;
+      return o;
+    }
+    float depthFrag(ForwardSample p) : SV_Target { return p.forward; }
+    ENDCG
+  } }
+}

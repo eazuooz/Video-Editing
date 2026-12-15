@@ -1671,3 +1671,8 @@ Unity 시험 촬영 117장과 본 촬영의 같은 자세를 픽셀 단위로 �
 - [검수표 077](file:///D:/YamyamProduction/shorts-dev-catalog/v1/output/review.html#e077) · [개별 플레이어](file:///D:/YamyamProduction/shorts-dev-catalog/v1/output/077/player.html) · [대응 장면](trials/077-reference-shots.json) · [검수 기록](trials/077-viewer-check.json) · [재생 결과](trials/077-board.json)
 - 161.2833초, 1080×1920, 초당 60장. 자막본과 클린본 각각 9,677프레임과 오디오 일치, 267개 자막 시점, 30,456개 표식 좌표를 검사했다. 전체 믹스는 나눠서 듣고 인식 차이와 수정 대목을 다시 들었다.
 - 음소거 1배속 자동 재생에서 개별 플레이어는 2프레임, 검수표는 0프레임의 표시 누락을 기록했다. 검수표 39곳에서 이동 후 재생을 확인했다. 작업표와 검수표에서 077만 바뀌고 225개 출처 중 B18만 바뀌었다. 568개 테스트가 통과했다. 누적 신규 검수본은 65/192편이다. 사람의 시청·승인과 공개는 별도다.
+
+#### 078 프로젝트 좀보이드의 시야와 별도 실험
+
+- [대본 초안](drafts/078-pilot.json) · [장면별 엔진 선택](drafts/078-shot-study.json) · [입력 검증](trials/078-input-v2.json). 실제 게임의 관찰과 쥐, 치즈, 상자로 구성한 깊이 실험을 구별한다.
+- 유니티 첫 시험 촬영 99장의 높이 일곱 가지에서 GPU 깊이와 별도 계산을 비교했다. 치즈와 바닥의 판정 14개가 모두 맞았다. 기록은 D:/YamyamProduction/shorts-dev-catalog/v1/review/078/sight078-30b1e838b18913de-record.json (SHA256 b3e8a3ff41baefc9ba8eabd90118b1f3f73998e3091f57a078b3392520a96565)에 있다. 옆으로 비껴간 바닥 표본과 빛이 닿는 바닥의 시점을 개선한 뒤 다시 검사한다.
