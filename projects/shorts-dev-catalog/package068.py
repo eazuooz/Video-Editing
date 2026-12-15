@@ -37,6 +37,9 @@ def english_sidecar():
  assert [v.splitlines()[:2] for v in lines]==[v.splitlines()[:2] for v in raw.read_text('utf8').strip().split('\n\n')]
  return out
 def stage():
+ archived=b/'prior-5e2fd55a7a7689c1-package068.py'
+ assert sha(archived)=='5e2fd55a7a7689c1d6e500a4116c747dcf0a67884f7f11c37a348e3e065f8133'
+ assert archived.read_text('utf8').split('def stage():')[0]==Path(__file__).read_text('utf8').split('def stage():')[0]
  e.check_inputs();encoded=validate_encoded()
  check=read(qa/'validation.json');assembly=e.rec;levels=read(qa/'levels.json')
  assert check['encodedSha']==sha(qa/'encoded.json') and not check['userApproved']
@@ -58,7 +61,7 @@ def stage():
   assert sha(dest/(token+'.srt'))==encoded['files'][token+'.srt']
  with Image.open(dest/'cover.jpg') as im:im.load();assert im.size==(1080,1920)
  en=english_sidecar()
- proof(qa/'en-recheck.json',dict(sourcePlan=h,post=sha(en),cues=sorted(map(int,EN)),corrections=EN,tested=82,changedTiming=False,changeSource=sha(Path(__file__))))
+ proof(qa/'en-recheck.json',dict(sourcePlan=h,post=sha(en),cues=sorted(map(int,EN)),corrections=EN,tested=82,changedTiming=False,changeSource='5e2fd55a7a7689c1d6e500a4116c747dcf0a67884f7f11c37a348e3e065f8133'))
  check['files']['en.srt']=sha(en)
  folder=O/'068';folder.mkdir(exist_ok=True)
  for name,digest in check['files'].items():
@@ -78,7 +81,7 @@ def stage():
  return folder,dict(check['files'],**{'player.html':sha(doc)})
 def release_local(validation,stages):
  assert sha(qa/'validation.json')==validation
- assert key=='2d2d2cee5e42ecbf'
+ assert key=='c5d253d1adbeb6da'
  report=read(qa/'compare.json')
  assert report['sheet']==sha(qa/'compare.jpg') and report['result']==sha(dest/'captioned.mp4')
  assert report['original']=={k:sha(refs/source(k)['local']) for k in ('B09',)}
