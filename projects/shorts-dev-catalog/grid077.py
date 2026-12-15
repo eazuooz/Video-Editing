@@ -64,21 +64,39 @@ def guide(im,s):
   tag(d,x,754,word,tint,34)
  def count(label):
   tag(d,451,755,label,gold,38,785)
+ def circle(c,r,col):
+  x,y=c
+  d.ellipse((x-r,y-r,x+r,y+r),outline=ink,width=7)
+  d.ellipse((x-r+1,y-r+1,x+r-1,y+r-1),outline=col,width=4)
  if v in (1,21):
   if i in (3,87):return '갈기 모형','100가닥'
   if i in (6,89):return '민트 · 기준 10','나머지 90'
+  circle(mark(0),23,mint)
+  circle(mark(1),25,gold)
+  if i==5:
+   from score077 import pose,TICKS
+   stopped=project(s,pose(4,TICKS[4])['marks'][3:6])
+   x,y=stopped
+   d.line([(x,y+27),(x,y+69)],white,4)
+   tag(d,x,y+95,'멈출 때의 끝',white,31)
   return '민트 · 뿌리','노랑 · 끝'
  if v==2:
-  if i<=8:point(628,0,'뿌리',mint)
+  if i<=8:point(175 if i==8 else 657,0,'뿌리',mint)
   return ('100가닥 중','노란 한 가닥') if i==7 else ('한 가닥','선으로 표현')
  if v==3:
+  if i==11:
+   from score077 import pose,TICKS
+   full=pose(i,TICKS[i])
+   for j in range(int(values[0]),7):
+    x,y=project(s,full['marks'][3*j:3*j+3])
+    d.ellipse((x-13,y-13,x+13,y+13),outline='#67899e',width=3)
   if i==11:count(f"{int(values[0])} / 7")
-  if i>=13:point(230,3,'옮긴 점',orange)
+  if i>=13:point(699,3,'옮긴 점',orange)
   return ('점 7개','사이 6구간') if i!=11 else ('점부터 찍어요','목표 7개')
  if v==4:
   if i==19:
-   point(694,0,'떠 버린 뿌리',orange)
-   point(202,1,'목덜미',cyan)
+   point(228,0,'떠 버린 뿌리',orange)
+   point(703,1,'목덜미',cyan)
   return '빨강 · 뿌리','파랑 · 붙을 자리'
  if v==5:
   if i==22:point(692,0,'뿌리',orange)
@@ -87,6 +105,9 @@ def guide(im,s):
   if i>23:count('빨강 29%   +   민트 52%   +   노랑 19%')
   return '색 점 · 꼭짓점','흰 점 · 뿌리'
  if v==7:
+  if i in (28,29):
+   for j in range(int(values[1])):
+    circle(project(s,s['dots'][5*j:5*j+3]),10,mint)
   if i in (28,29):count(f"선택한 면에 {int(values[1])}개")
   if i==30:count(f"{int(values[1])} / 100")
   return '삼각형 28개','민트 · 뿌리'
@@ -94,10 +115,18 @@ def guide(im,s):
  if v==9:
   if i<=38:return '노랑 · 몸통','파랑 · 다리' if i==38 else '털의 방향'
   return '목덜미 위에서','양쪽으로'
- if v==10:return '노랑 · 한 다발','끝만 모으기' if i>=43 else '모으기 전'
+ if v==10:
+  tips=[]
+  for j in (22,26):
+   a=8*(6*j+5)+3
+   tips.append(project(s,s['lines'][a:a+3]))
+  for p in tips:circle(p,12,gold)
+  d.line(tips,gold,3)
+  count(f'표시한 두 끝의 간격   {100*values[1]/.0416724:.0f}%')
+  return '노랑 · 한 다발','끝만 모으기' if i>=43 else '모으기 전'
  if v in (11,12):
   if 46<=i<=49:point(654,2,'이 자리의 색',gold)
-  if i==50:return '노랑 53가닥','파랑 47가닥'
+  if i==50:return '노랑 53가닥','갈색 47가닥'
   return ('무늬 입히기','뿌리의 위치') if i<=47 else ('한 점의 색','한 올에 적용')
  if v==13:return '전체 고정','노란 끝을 보세요'
  if v==14:
@@ -123,6 +152,12 @@ def guide(im,s):
  if v==19:
   if i==78:return '헤어웍스','자체 갈기 모형'
   if i==79:return '다른 게임 사례','자체 모형'
+  for j in range(56):
+   x,y=project(s,(-.8+(j%8)*.23+.0175,.57-(j//8)*.19,0))
+   d.rounded_rectangle((x-38,y-31,x+38,y+31),7,outline='#4f7888',width=2)
+  if i!=82:
+   tag(d,451,373,'한 칸에 털 1만 가닥',gold,46,681)
+   tag(d,451,479,'8칸 × 7줄',white,40,500)
   count(f"{int(values[0])}묶음 × 1만 가닥")
   return '한 묶음이 1만','참고작 실험'
  if v==20:
