@@ -1,0 +1,275 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using static UnityEngine.Mathf;
+using V=UnityEngine.Vector3;
+using O=UnityEngine.Object;
+
+// 071. A box that fits a load is not always a good solid wall.
+public class CatalogWarehouse071 {
+ static readonly V X=V.right,Y=V.up,Z=V.forward;
+ static V P(float x,float y,float z=0)=>new V(x,y,z);
+ static Color32 Tint(int rgb,float k=1)=>new Color32((byte)Clamp((rgb>>16)*k,0,255),
+   (byte)Clamp(((rgb>>8)&255)*k,0,255),(byte)Clamp((rgb&255)*k,0,255),255);
+ static void Tri(V a,V b,V c,int color,float value=1){
+  GL.Color(Tint(color,value));GL.Vertex(a);GL.Vertex(b);GL.Vertex(c);
+ }
+ static void Quad(V a,V b,V c,V d,int color,float value=1){
+  Tri(a,b,c,color,value);Tri(a,c,d,color,value);
+ }
+ static void Box(float x,float y,float z,float w,float h,float d,int c){
+  V p=P(x-w/2,y,z-d/2),a=X*w,b=Y*h,t=Z*d;
+  Quad(p,p+a,p+a+b,p+b,c);Quad(p+t,p+a+t,p+a+b+t,p+b+t,c,.72f);
+  Quad(p+b,p+a+b,p+a+b+t,p+b+t,c,1.16f);Quad(p,p+t,p+t+b,p+b,c,.86f);
+  Quad(p+a,p+a+t,p+a+b+t,p+a+b,c,.78f);Quad(p,p+a,p+a+t,p+t,c,.63f);
+ }
+ static void Tube(V a,V b,float r,float q,int c,int count=14){
+  V axis=(b-a).normalized;
+  if(axis.sqrMagnitude<.1f)return;
+  V u=V.Cross(Abs(axis.z)>.93f?Y:Z,axis).normalized,v=V.Cross(axis,u);
+  V prev=u;
+  for(int i=1;i<=count;i++){
+   float k=2*PI*i/count;V p=Cos(k)*u+Sin(k)*v;
+   float lit=.88f-.2f*p.x+.12f*p.y-.06f*p.z;
+   Quad(a+r*prev,a+r*p,b+q*p,b+q*prev,c,lit);
+   Tri(a,a+r*prev,a+r*p,c,.82f);Tri(b,b+q*prev,b+q*p,c,1.04f);prev=p;
+  }
+ }
+ static V origin,right,up,look;
+ static float scale;
+ static List<string> trace;
+ static string Num(float x)=>x.ToString("F5",System.Globalization.CultureInfo.InvariantCulture);
+ static void Mark(V v){
+  trace.Add(Num(540+scale*V.Dot(v-origin,right)));
+  trace.Add(Num(centreY-scale*V.Dot(v-origin,up)));
+ }
+    sealed class Model
+    {
+        readonly List<V> triangles = new List<V>();
+        readonly Bounds box;
+        public int Faces => triangles.Count / 3;
+
+        public Model(string file)
+        {
+            var obj = AssetDatabase.LoadAssetAtPath<GameObject>(file);
+            if (!obj) throw new IOException(file);
+            foreach (var filter in obj.GetComponentsInChildren<MeshFilter>(true))
+            {
+                var vertices = filter.sharedMesh.vertices;
+                foreach (int index in filter.sharedMesh.triangles)
+                    triangles.Add(filter.transform.TransformPoint(vertices[index]));
+            }
+            if (Faces < 3) throw new InvalidDataException("No surface geometry.");
+            var b = new Bounds(triangles[0], V.zero);
+            foreach (var vertex in triangles) b.Encapsulate(vertex);
+            if (b.size.x <= 0 || b.size.z <= 0) throw new InvalidDataException("Empty model.");
+            box = b;
+        }
+
+        public void Fit(V basePoint, V size, float angle, Color tint)
+        {
+            var center = new V(box.center.x,box.min.y,box.center.z);
+            var rotation = Quaternion.Euler(0,-angle,0);
+            var fit = P(size.x/box.size.x,size.y/box.size.y,size.z/box.size.z);
+            var key = new V(-.4f,1,-.5f).normalized;
+            for (int j = 0; j < triangles.Count; j+=3)
+            {
+                V a = rotation*V.Scale(triangles[j]-center,fit) + basePoint;
+                V b = rotation*V.Scale(triangles[j+1]-center,fit) + basePoint;
+                V c = rotation*V.Scale(triangles[j+2]-center,fit) + basePoint;
+                V normal = V.Cross(b-a,c-a).normalized;
+                var face = tint * (.56f + .44f*Mathf.Max(0,V.Dot(normal,key)));
+                face.a=1;
+                GL.Color(face);
+                GL.Vertex(a); GL.Vertex(b); GL.Vertex(c);
+            }
+        }
+    }
+
+ static void Lens(Shot s){
+  float tilt=s.pitch,yaw=0,pixels=s.scale;
+  int top=0,height=1080;
+  Quaternion q=Quaternion.Euler(tilt,yaw,0);
+  right=q*X;up=q*Y;look=q*Z;scale=pixels;
+  origin=P(0,s.focus,0)+up*((462f-540f)/pixels);centreY=540;
+  float x=540/scale,y=height*.5f/scale;
+  GL.Viewport(new Rect(0,1080-top-height,1080,height));
+  GL.LoadProjectionMatrix(Matrix4x4.Ortho(-x,x,-y,y,1,60));
+  GL.modelview=Matrix4x4.Scale(P(1,1,-1))*Matrix4x4.TRS(origin-look*22,q,V.one).inverse;
+  GL.Begin(GL.TRIANGLES);
+ }
+ static Model crate,lift,pallet,load,basketball;
+ static string geometry;
+ static float centreY;
+ static readonly int[] colors={0xEBB16A,0x58E5FF,0xFFB159,0xFFF888,0x77FAAF,0xFF845F,0xFFFAE2,0xB7ABEF};
+ static void Load(string[] paths){
+  if(paths.Length!=5)throw new IOException("Crate, forklift, pallet, load, basketball");
+  crate=new Model(paths[0]);lift=new Model(paths[1]);pallet=new Model(paths[2]);
+  load=new Model(paths[3]);basketball=new Model(paths[4]);
+  geometry=string.Join(",",crate.Faces,lift.Faces,pallet.Faces,load.Faces,basketball.Faces);
+ }
+ [Serializable] public class Shot {
+  public int id,tick,view,flags,step;
+  public float progress,pitch,scale,focus,amount,direction;
+  public float[] boxes,balls,lines,marks,spans;
+ }
+ static void WarehouseFloor(Shot s){
+  Quad(P(-12,0,-13),P(-12,0,10),P(12,0,10),P(12,0,-13),0x1F3B50);
+  for(int j=-10;j<=10;j++){
+   float t=j*.5f;
+   Box(t,.001f,0,.009f,.002f,12,0x2D5366);
+   Box(0,.001f,t,12,.002f,.009f,0x2D5366);
+  }
+  if(s.view==1){
+   lift.Fit(P(-1.16f,0,0),P(1.0f,1.69f,.85f),90,Tint(0xFFBD5C));
+   pallet.Fit(P(.12f,1.14f,0),P(1.25f,.10f,.66f),0,Tint(0xC79057));
+   for(int side=-1;side<=1;side+=2)
+    Box(-.34f,1.10f,side*.18f,1.35f,.04f,.06f,0xA1B3B7);
+  }
+  for(int j=-7;j<=7;j++){
+   Box(j*.66f,0,4.38f,.62f,.85f,.59f,j%2==0?0x41637A:0x4B6A7B);
+   Box(j*.66f,.852f,4.38f,.07f,.004f,.59f,0x88A4A6);
+  }
+ }
+ static void Outline(V p,V size,float yaw,int c,float width){
+  Quaternion rot=Quaternion.Euler(0,-yaw,0);
+  V u=rot*X*size.x, w=rot*Z*size.z;
+  V a=p-(u+w)*.5f,b=a+u,d=a+w,e=b+w;
+  V h=Y*size.y;
+  foreach(V o in new[]{V.zero,h}){
+   Tube(a+o,b+o,width,width,c,6);Tube(b+o,e+o,width,width,c,6);
+   Tube(e+o,d+o,width,width,c,6);Tube(d+o,a+o,width,width,c,6);
+  }
+  foreach(V pt in new[]{a,b,d,e})Tube(pt,pt+h,width,width,c,6);
+ }
+ static void Capsule(V p,float r,float height,int tint){
+  // Profile around the vertical axis with a cylindrical middle.
+  V a=p;float radius=0;
+  for(int j=1;j<=21;j++){
+   float t=(j<=10?j:j-1)*PI/20;
+   float y=(j<=10?r:height-r)-r*Cos(t);
+   float size=Sin(t)*r;
+   Tube(a,p+Y*y,radius,size,tint,32);
+   a=p+Y*y;radius=size;
+  }
+ }
+ static void Seam(V p,float radius,float angle,V a,V b){
+  Quaternion q=Quaternion.AngleAxis(angle*Rad2Deg,Z);
+  for(int i=0;i<32;i++){
+   float t=i*PI/16,u=(i+1)*PI/16;
+   V v=q*(Cos(t)*a+Sin(t)*b),w=q*(Cos(u)*a+Sin(u)*b);
+   V side=q*V.Cross(a,b)*.024f;
+   Quad(p+radius*(v-side),p+radius*(v+side),p+radius*(w+side),p+radius*(w-side),0x37253B);
+  }
+ }
+ static void DrawParcel(float[] boxes,int index){
+  V a=P(boxes[index],boxes[index+1],boxes[index+2]);
+  V size=P(boxes[index+3],boxes[index+4],boxes[index+5]);
+  float angle=boxes[index+6];
+  int paint=colors[(int)boxes[index+7]],form=(int)boxes[index+8];
+  if(form==3)Capsule(a,size.x*.5f,size.y,paint);
+  else if(form==2){
+   Quaternion rot=Quaternion.Euler(0,-angle,0);
+   V x=rot*X*size.x*.5f,z=rot*Z*size.z*.5f,h=Y*size.y;
+   Quad(a-x-z,a+x-z,a+x+h-z,a-x+h-z,paint);
+   Quad(a-x+z,a+x+z,a+x+h+z,a-x+h+z,paint);
+   Quad(a-x+h-z,a+x+h-z,a+x+h+z,a-x+h+z,paint);
+   Tube(a-x+h,a+x+h,.007f,.007f,paint);
+  }else{
+   Model obj=form==0?crate:load;
+   obj.Fit(a,size,angle,Tint(paint));
+   Outline(a,size,angle,paint,.0065f);
+  }
+  Mark(a+size.y*.5f*Y);
+ }
+ static void DrawSpan(Shot s,int k){
+  float[] v=s.spans;
+  float x=v[k],r=v[k+1],y=v[k+2],top=v[k+3],z=v[k+4],end=v[k+5];
+  int paint=s.view==13?0xFF7E68:0xFFF69C;
+  float w=2.4f/scale;
+  if(s.view==3&&s.flags<3){
+   if(s.flags>0)foreach(float t in new[]{x,r}) Tube(P(t,top,z-.3f),P(t,top,end+.3f),w,w,paint);
+   if(s.flags>1)foreach(float t in new[]{z,end}) Tube(P(x-.3f,top,t),P(r+.3f,top,t),w,w,paint);
+   return;
+  }
+  if(s.view==5){
+   if(s.flags>k/6){
+    float t=k==0?r:x;
+    Tube(P(t,top,z-.23f),P(t,top,end+.23f),w,w,paint);
+   }
+   return;
+  }
+  Outline(P((x+r)*.5f,y,(z+end)*.5f),P(r-x,top-y,end-z),0,paint,w);
+ }
+ static string Render(Shot s){
+  if(s.boxes.Length%9!=0||s.balls.Length%5!=0||s.lines.Length%7!=0||s.spans.Length%6!=0)
+   throw new InvalidDataException("Incomplete geometry");
+  if(s.view<1||s.view>14||s.scale<140||s.pitch>90)throw new InvalidDataException("Lens");
+  int count=s.boxes.Length/9+s.balls.Length/5;
+  trace=new List<string>{s.id.ToString(),s.tick.ToString(),s.view.ToString(),count.ToString(),s.flags.ToString(),s.step.ToString()};
+  Lens(s);
+  WarehouseFloor(s);
+  for(int k=0;k<s.boxes.Length;k+=9)DrawParcel(s.boxes,k);
+  for(int k=0;k<s.spans.Length;k+=6)DrawSpan(s,k);
+  for(int k=0;k<s.lines.Length;k+=7){
+   float[] v=s.lines;
+   int paint=colors[(int)v[k+6]];
+   V a=P(v[k],v[k+1],v[k+2]),b=P(v[k+3],v[k+4],v[k+5]);
+   float w=(v.Length>112?1.4f:3.8f)/scale;
+   Tube(a,b,w,w,paint);
+  }
+  for(int k=0;k<s.balls.Length;k+=5){
+   float[] b=s.balls;
+   V p=P(b[k],b[k+1],b[k+2]);
+   float r=b[k+3];
+   int paint=colors[(int)b[k+4]];
+   basketball.Fit(p-r*Y,V.one*(2*r),0,Tint(paint));
+   Seam(p,r*1.002f,0,X,Y);
+   Seam(p,r*1.002f,0,Z,Y);
+   Seam(p,r*1.002f,0,Z,X);
+   Mark(p);
+  }
+  GL.End();
+  return string.Join(",",trace);
+ }
+ public static void Run(){
+  string key=Environment.GetEnvironmentVariable("CATALOG071_KEY"),mode=Environment.GetEnvironmentVariable("CATALOG071_STAGE");
+  if(!(mode=="pilot"||mode=="full")||!System.Text.RegularExpressions.Regex.IsMatch(key,"^[a-f0-9]{16}$"))throw new Exception("Unknown job");
+  string path="D:/YamyamProduction/shorts-dev-catalog/v1/work/parcels071-"+key;
+  if(Directory.Exists(path))throw new IOException("Existing capture");
+  string[] inputs=File.ReadAllLines(path+".txt");
+  EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
+  Load(inputs);
+  var mat=new Material(AssetDatabase.LoadAssetAtPath<Shader>("Assets/Editor/DevSpatial.shader"));
+  if(!mat.shader.isSupported||ShaderUtil.ShaderHasError(mat.shader))throw new Exception("Shader unavailable");
+  var old=RenderTexture.active;bool saved=GL.sRGBWrite;
+  Directory.CreateDirectory(path);
+  File.WriteAllLines(path+"/geometry.txt",new[]{geometry});
+  var room=new RenderTexture(1080,1080,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+  room.Create();
+  var read=new Texture2D(1080,1080,TextureFormat.RGB24,false,true);
+  int n=0;
+  using(var log=new StreamWriter(path+"/trace.csv")){
+   log.WriteLine("frame,id,tick,view,count,flags,step,centres");
+   foreach(string row in File.ReadLines(path+".jsonl")){
+    Shot s=JsonUtility.FromJson<Shot>(row);
+    RenderTexture.active=room;GL.sRGBWrite=false;GL.Clear(true,true,Tint(0x122235));
+    GL.PushMatrix();
+    if(!mat.SetPass(0))throw new Exception("Shader pass");
+    string stats=Render(s);
+    GL.PopMatrix();
+    read.ReadPixels(new Rect(0,0,1080,1080),0,0,false);
+    File.WriteAllBytes(path+$"/{n:D5}.png",read.EncodeToPNG());
+    log.WriteLine(n+","+stats);n++;
+   }
+  }
+  RenderTexture.active=old;GL.sRGBWrite=saved;room.Release();
+
+  foreach(O o in new O[]{mat,read,room})O.DestroyImmediate(o);
+  File.WriteAllText(path+"/done.txt",Application.unityVersion+" "+n);
+ }
+}
