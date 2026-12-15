@@ -1,0 +1,1391 @@
+{
+  "n": 75,
+  "ref": "228d670c8a8899e4b67d5f0102da7b046dc4a75134f5a4b90f62419bae2e8e1c",
+  "method": "7196ef3637796492f259535a8189b95a05ab880ec056528d88ee32f79a225fa3",
+  "tests": "5235f9623ddb03edbc570da652b1d76c71ee944e7b7e746d3bd7d1d4076a6168",
+  "passed": 8,
+  "configurations": 256,
+  "actionSets": 2,
+  "actions": [
+    {
+      "name": "drop",
+      "cost": 1,
+      "needs": [
+        "inside",
+        "loaded"
+      ],
+      "adds": [
+        "delivered"
+      ],
+      "removes": [
+        "loaded"
+      ]
+    },
+    {
+      "name": "enter_front",
+      "cost": 2,
+      "needs": [
+        "front_open",
+        "outside"
+      ],
+      "adds": [
+        "inside"
+      ],
+      "removes": [
+        "outside"
+      ]
+    },
+    {
+      "name": "enter_side",
+      "cost": 5,
+      "needs": [
+        "outside",
+        "shutter_up",
+        "side_fits"
+      ],
+      "adds": [
+        "inside"
+      ],
+      "removes": [
+        "outside"
+      ]
+    },
+    {
+      "name": "rear",
+      "cost": 8,
+      "needs": [
+        "outside",
+        "rear_ok"
+      ],
+      "adds": [
+        "inside"
+      ],
+      "removes": [
+        "outside"
+      ]
+    },
+    {
+      "name": "open_front",
+      "cost": 2,
+      "needs": [
+        "front_ok",
+        "outside"
+      ],
+      "adds": [
+        "front_open"
+      ],
+      "removes": []
+    },
+    {
+      "name": "press",
+      "cost": 1,
+      "needs": [
+        "outside",
+        "switch_ok"
+      ],
+      "adds": [
+        "shutter_up"
+      ],
+      "removes": []
+    },
+    {
+      "name": "lower",
+      "cost": 1,
+      "needs": [
+        "lift_ok",
+        "loaded",
+        "outside",
+        "shutter_up"
+      ],
+      "adds": [
+        "lowered",
+        "side_fits"
+      ],
+      "removes": []
+    }
+  ],
+  "lesson": [
+    {
+      "beat": 1,
+      "why": "정문에서 발길을 돌린 로봇이 왜 굳이 뒤로 갈까?",
+      "motion": "짐을 등에 올린 로봇이 정문과 낮은 문을 지나 먼 뒤쪽 문으로 돌아 들어간다.",
+      "referenceMeaning": "0~2.64초 좁은 길 옆에서 예상하지 못한 진입을 먼저 보여 준다."
+    },
+    {
+      "beat": 2,
+      "why": "정문이 안 열리면 뒷문으로 가라는 명령은 없다.",
+      "motion": "처음으로 되감고 위에서 세 입구와 도착할 받침대를 한눈에 잡는다.",
+      "referenceMeaning": "2.64~7.22초 위에서 본 화면으로 돌아와 해당 상황에 대한 전용 명령이 없었다고 설명한다."
+    },
+    {
+      "beat": 3,
+      "why": "목표는 안에 상자 하나를 내려놓는 일이다.",
+      "motion": "빈 받침대 위에 상자 윤곽을 띄운다. 다음엔 로봇이 할 수 있는 동작을 하나씩 보여 준다.",
+      "referenceMeaning": "7.22~10.62초 시점을 옮겨 목표와 가능한 행동이 별개라고 말한다."
+    },
+    {
+      "beat": 4,
+      "why": "아무 데서나 짐을 내리면 배달에 실패한다.",
+      "motion": "밖에서 내려놓기는 비활성, 안에서 짐을 내리면 받침대가 채워진다.",
+      "referenceMeaning": "10.62~15.06초 행동을 나란히 놓고 필요한 조건과 달라질 결과를 각각 강조한다."
+    },
+    {
+      "beat": 5,
+      "why": "필요한 조건을 거꾸로 찾아보자.",
+      "motion": "노란 화살표를 완성에서 내려놓기로, 다시 실내에 있는 로봇으로 이어 간다.",
+      "referenceMeaning": "15.06~17.72초 보던 장면 위로 목표에서부터 거꾸로 필요한 일을 이어 간다."
+    },
+    {
+      "beat": 6,
+      "why": "안에 들어가는 데에는 세 가지 방법이 있다.",
+      "motion": "정문과 옆문, 뒷길의 같은 목적지를 표시한다.",
+      "referenceMeaning": "17.72~20.34초 목적을 이루기 전에는 대상 가까이 있어야 한다."
+    },
+    {
+      "beat": 7,
+      "why": "정문을 통과하려면 먼저 열려 있어야 한다.",
+      "motion": "배달에서 시작한 선을 반대로 다시 그으며 열기, 들어가기, 내려놓기를 재생한다.",
+      "referenceMeaning": "20.34~25.04초 통로를 거치려면 입구가 열려야 하므로 그 준비 행동이 먼저 붙는다."
+    },
+    {
+      "beat": 8,
+      "why": "배달까지 남은 수고를 어떻게 비교할까?",
+      "motion": "목표에서 시작한 탐색 순서와 비용을 표시한다. 이 예시는 역방향 A*를 쓴다.",
+      "referenceMeaning": "25.04~26.38초 화면에 탐색 알고리즘 이름 A*가 나타난다."
+    },
+    {
+      "beat": 9,
+      "why": "첫 행동만 싸도 나중에 더 큰 비용이 들 수 있다.",
+      "motion": "버튼 1과 문 열기 2를 보여 준 뒤 1+5+1과 2+2+1, 8+1을 나란히 쌓는다.",
+      "referenceMeaning": "26.38~31.42초 각 후보의 비용이 누적되며 싼 순서가 나온다."
+    },
+    {
+      "beat": 10,
+      "why": "목표와 가능한 행동을 주고 순서를 고르게 한다.",
+      "motion": "목표 지향 행동 계획이라는 명칭을 소개하고 길 위 점선과 실제 동작 묶음을 구분한다.",
+      "referenceMeaning": "31.42~36.74초 목표 지향 행동 계획의 약칭을 밝혔다."
+    },
+    {
+      "beat": 11,
+      "why": "실패하기 전에는 정문이 가장 싸다.",
+      "motion": "주어진 비용대로 5가 7과 9보다 작은지 확인한 뒤 실제 정문을 열어 본다.",
+      "referenceMeaning": "36.74~41.32초 비용 차이 때문에 처음에는 쉬운 쪽을 택한다."
+    },
+    {
+      "beat": 12,
+      "why": "손잡이를 돌려 보고서야 잠금 상태를 안다.",
+      "motion": "손잡이는 움직여도 문이 그대로면 열린 문이라는 예상 결과가 생기지 않는다.",
+      "referenceMeaning": "41.32~44.68초 현장이 예상과 달라 첫 시도가 실패한다."
+    },
+    {
+      "beat": 13,
+      "why": "이제 열기 동작을 쓸 수 없다.",
+      "motion": "정문 가능 표시를 지우고 로봇을 갈림길에 되돌려 다음 계획으로 넘어간다.",
+      "referenceMeaning": "44.68~49.32초 새로 알게 된 사실을 반영하고 실행할 수 없는 행동을 뺀다."
+    },
+    {
+      "beat": 14,
+      "why": "남은 두 후보 중 옆문으로 가면 비용 7이다.",
+      "motion": "버튼을 누른다. 셔터가 올라가다가 걸리고 로봇과 짐의 높이를 표시한다.",
+      "referenceMeaning": "49.32~51.3초 다음 후보가 선택된다."
+    },
+    {
+      "beat": 15,
+      "why": "입구 높이가 120이면 160인 짐은 안 들어간다.",
+      "motion": "옆문도 쓸 수 없어서 뒷길로 돌아간다. 로봇이 들어가 짐을 내려놓으면 첫 장면이 풀린다.",
+      "referenceMeaning": "51.3~56.38초 그 방법도 실패하여 처음에는 비싸던 선택지만 남는다."
+    },
+    {
+      "beat": 16,
+      "why": "두 번의 실패 뒤 바뀐 것은 알고 있는 조건이다.",
+      "motion": "이미 들인 3은 따로 둔다. 다음 계획 비용 9와 이번 전체 비용 12를 나눈다.",
+      "referenceMeaning": "56.38~60.76초 특정 실패에 대한 후속 동작을 직접 지정한 적이 없음을 확인한다."
+    },
+    {
+      "beat": 17,
+      "why": "같은 상황에서 받침대를 내릴 수 있다면?",
+      "motion": "동작 한 개를 추가한다. 열린 셔터 앞에서 160을 100으로 낮추니 120을 통과한다. 남은 비용 7, 합계 10이다. 99까지 열리면 그 방법도 안 된다.",
+      "referenceMeaning": "60.76~65.3초 새 행동을 정의해 선택지를 넓힌다."
+    }
+  ],
+  "cases": {
+    "clear": [
+      {
+        "state": [
+          "front_ok",
+          "lift_ok",
+          "loaded",
+          "outside",
+          "rear_ok",
+          "side_fits",
+          "switch_ok"
+        ],
+        "forecast": 5,
+        "steps": [
+          "open_front",
+          "enter_front",
+          "drop"
+        ],
+        "trace": [
+          [
+            [
+              "delivered"
+            ],
+            0,
+            1,
+            []
+          ],
+          [
+            [
+              "inside"
+            ],
+            1,
+            2,
+            [
+              "drop"
+            ]
+          ],
+          [
+            [
+              "front_open"
+            ],
+            3,
+            2,
+            [
+              "enter_front",
+              "drop"
+            ]
+          ],
+          [
+            [],
+            5,
+            0,
+            [
+              "open_front",
+              "enter_front",
+              "drop"
+            ]
+          ]
+        ],
+        "actions": [
+          {
+            "name": "open_front",
+            "event": "ok",
+            "state": [
+              "front_ok",
+              "front_open",
+              "lift_ok",
+              "loaded",
+              "outside",
+              "rear_ok",
+              "side_fits",
+              "switch_ok"
+            ],
+            "spent": 2
+          },
+          {
+            "name": "enter_front",
+            "event": "ok",
+            "state": [
+              "front_ok",
+              "front_open",
+              "inside",
+              "lift_ok",
+              "loaded",
+              "rear_ok",
+              "side_fits",
+              "switch_ok"
+            ],
+            "spent": 4
+          },
+          {
+            "name": "drop",
+            "event": "ok",
+            "state": [
+              "delivered",
+              "front_ok",
+              "front_open",
+              "inside",
+              "lift_ok",
+              "rear_ok",
+              "side_fits",
+              "switch_ok"
+            ],
+            "spent": 5
+          }
+        ],
+        "spent": 0
+      }
+    ],
+    "frontOnlyLocked": [
+      {
+        "state": [
+          "front_ok",
+          "lift_ok",
+          "loaded",
+          "outside",
+          "rear_ok",
+          "side_fits",
+          "switch_ok"
+        ],
+        "forecast": 5,
+        "steps": [
+          "open_front",
+          "enter_front",
+          "drop"
+        ],
+        "trace": [
+          [
+            [
+              "delivered"
+            ],
+            0,
+            1,
+            []
+          ],
+          [
+            [
+              "inside"
+            ],
+            1,
+            2,
+            [
+              "drop"
+            ]
+          ],
+          [
+            [
+              "front_open"
+            ],
+            3,
+            2,
+            [
+              "enter_front",
+              "drop"
+            ]
+          ],
+          [
+            [],
+            5,
+            0,
+            [
+              "open_front",
+              "enter_front",
+              "drop"
+            ]
+          ]
+        ],
+        "actions": [
+          {
+            "name": "open_front",
+            "event": "locked",
+            "state": [
+              "lift_ok",
+              "loaded",
+              "outside",
+              "rear_ok",
+              "side_fits",
+              "switch_ok"
+            ],
+            "spent": 2
+          }
+        ],
+        "spent": 0
+      },
+      {
+        "state": [
+          "lift_ok",
+          "loaded",
+          "outside",
+          "rear_ok",
+          "side_fits",
+          "switch_ok"
+        ],
+        "forecast": 7,
+        "steps": [
+          "press",
+          "enter_side",
+          "drop"
+        ],
+        "trace": [
+          [
+            [
+              "delivered"
+            ],
+            0,
+            1,
+            []
+          ],
+          [
+            [
+              "inside"
+            ],
+            1,
+            2,
+            [
+              "drop"
+            ]
+          ],
+          [
+            [
+              "front_open"
+            ],
+            3,
+            2,
+            [
+              "enter_front",
+              "drop"
+            ]
+          ],
+          [
+            [
+              "shutter_up"
+            ],
+            6,
+            1,
+            [
+              "enter_side",
+              "drop"
+            ]
+          ],
+          [
+            [],
+            7,
+            0,
+            [
+              "press",
+              "enter_side",
+              "drop"
+            ]
+          ]
+        ],
+        "actions": [
+          {
+            "name": "press",
+            "event": "ok",
+            "state": [
+              "lift_ok",
+              "loaded",
+              "outside",
+              "rear_ok",
+              "shutter_up",
+              "side_fits",
+              "switch_ok"
+            ],
+            "spent": 3
+          },
+          {
+            "name": "enter_side",
+            "event": "ok",
+            "state": [
+              "inside",
+              "lift_ok",
+              "loaded",
+              "rear_ok",
+              "shutter_up",
+              "side_fits",
+              "switch_ok"
+            ],
+            "spent": 8
+          },
+          {
+            "name": "drop",
+            "event": "ok",
+            "state": [
+              "delivered",
+              "inside",
+              "lift_ok",
+              "rear_ok",
+              "shutter_up",
+              "side_fits",
+              "switch_ok"
+            ],
+            "spent": 9
+          }
+        ],
+        "spent": 2
+      }
+    ],
+    "detour": [
+      {
+        "state": [
+          "front_ok",
+          "lift_ok",
+          "loaded",
+          "outside",
+          "rear_ok",
+          "side_fits",
+          "switch_ok"
+        ],
+        "forecast": 5,
+        "steps": [
+          "open_front",
+          "enter_front",
+          "drop"
+        ],
+        "trace": [
+          [
+            [
+              "delivered"
+            ],
+            0,
+            1,
+            []
+          ],
+          [
+            [
+              "inside"
+            ],
+            1,
+            2,
+            [
+              "drop"
+            ]
+          ],
+          [
+            [
+              "front_open"
+            ],
+            3,
+            2,
+            [
+              "enter_front",
+              "drop"
+            ]
+          ],
+          [
+            [],
+            5,
+            0,
+            [
+              "open_front",
+              "enter_front",
+              "drop"
+            ]
+          ]
+        ],
+        "actions": [
+          {
+            "name": "open_front",
+            "event": "locked",
+            "state": [
+              "lift_ok",
+              "loaded",
+              "outside",
+              "rear_ok",
+              "side_fits",
+              "switch_ok"
+            ],
+            "spent": 2
+          }
+        ],
+        "spent": 0
+      },
+      {
+        "state": [
+          "lift_ok",
+          "loaded",
+          "outside",
+          "rear_ok",
+          "side_fits",
+          "switch_ok"
+        ],
+        "forecast": 7,
+        "steps": [
+          "press",
+          "enter_side",
+          "drop"
+        ],
+        "trace": [
+          [
+            [
+              "delivered"
+            ],
+            0,
+            1,
+            []
+          ],
+          [
+            [
+              "inside"
+            ],
+            1,
+            2,
+            [
+              "drop"
+            ]
+          ],
+          [
+            [
+              "front_open"
+            ],
+            3,
+            2,
+            [
+              "enter_front",
+              "drop"
+            ]
+          ],
+          [
+            [
+              "shutter_up"
+            ],
+            6,
+            1,
+            [
+              "enter_side",
+              "drop"
+            ]
+          ],
+          [
+            [],
+            7,
+            0,
+            [
+              "press",
+              "enter_side",
+              "drop"
+            ]
+          ]
+        ],
+        "actions": [
+          {
+            "name": "press",
+            "event": "low_opening",
+            "state": [
+              "lift_ok",
+              "loaded",
+              "outside",
+              "rear_ok",
+              "shutter_up",
+              "switch_ok"
+            ],
+            "spent": 3
+          }
+        ],
+        "spent": 2
+      },
+      {
+        "state": [
+          "lift_ok",
+          "loaded",
+          "outside",
+          "rear_ok",
+          "shutter_up",
+          "switch_ok"
+        ],
+        "forecast": 9,
+        "steps": [
+          "rear",
+          "drop"
+        ],
+        "trace": [
+          [
+            [
+              "delivered"
+            ],
+            0,
+            1,
+            []
+          ],
+          [
+            [
+              "inside"
+            ],
+            1,
+            2,
+            [
+              "drop"
+            ]
+          ],
+          [
+            [
+              "front_open"
+            ],
+            3,
+            2,
+            [
+              "enter_front",
+              "drop"
+            ]
+          ],
+          [
+            [],
+            9,
+            0,
+            [
+              "rear",
+              "drop"
+            ]
+          ]
+        ],
+        "actions": [
+          {
+            "name": "rear",
+            "event": "ok",
+            "state": [
+              "inside",
+              "lift_ok",
+              "loaded",
+              "rear_ok",
+              "shutter_up",
+              "switch_ok"
+            ],
+            "spent": 11
+          },
+          {
+            "name": "drop",
+            "event": "ok",
+            "state": [
+              "delivered",
+              "inside",
+              "lift_ok",
+              "rear_ok",
+              "shutter_up",
+              "switch_ok"
+            ],
+            "spent": 12
+          }
+        ],
+        "spent": 3
+      }
+    ],
+    "lower": [
+      {
+        "state": [
+          "front_ok",
+          "lift_ok",
+          "loaded",
+          "outside",
+          "rear_ok",
+          "side_fits",
+          "switch_ok"
+        ],
+        "forecast": 5,
+        "steps": [
+          "open_front",
+          "enter_front",
+          "drop"
+        ],
+        "trace": [
+          [
+            [
+              "delivered"
+            ],
+            0,
+            1,
+            []
+          ],
+          [
+            [
+              "inside"
+            ],
+            1,
+            2,
+            [
+              "drop"
+            ]
+          ],
+          [
+            [
+              "front_open"
+            ],
+            3,
+            2,
+            [
+              "enter_front",
+              "drop"
+            ]
+          ],
+          [
+            [],
+            5,
+            0,
+            [
+              "open_front",
+              "enter_front",
+              "drop"
+            ]
+          ]
+        ],
+        "actions": [
+          {
+            "name": "open_front",
+            "event": "locked",
+            "state": [
+              "lift_ok",
+              "loaded",
+              "outside",
+              "rear_ok",
+              "side_fits",
+              "switch_ok"
+            ],
+            "spent": 2
+          }
+        ],
+        "spent": 0
+      },
+      {
+        "state": [
+          "lift_ok",
+          "loaded",
+          "outside",
+          "rear_ok",
+          "side_fits",
+          "switch_ok"
+        ],
+        "forecast": 7,
+        "steps": [
+          "press",
+          "enter_side",
+          "drop"
+        ],
+        "trace": [
+          [
+            [
+              "delivered"
+            ],
+            0,
+            1,
+            []
+          ],
+          [
+            [
+              "inside"
+            ],
+            1,
+            2,
+            [
+              "drop"
+            ]
+          ],
+          [
+            [
+              "front_open"
+            ],
+            3,
+            2,
+            [
+              "enter_front",
+              "drop"
+            ]
+          ],
+          [
+            [
+              "shutter_up"
+            ],
+            6,
+            1,
+            [
+              "enter_side",
+              "drop"
+            ]
+          ],
+          [
+            [],
+            7,
+            0,
+            [
+              "press",
+              "enter_side",
+              "drop"
+            ]
+          ]
+        ],
+        "actions": [
+          {
+            "name": "press",
+            "event": "low_opening",
+            "state": [
+              "lift_ok",
+              "loaded",
+              "outside",
+              "rear_ok",
+              "shutter_up",
+              "switch_ok"
+            ],
+            "spent": 3
+          }
+        ],
+        "spent": 2
+      },
+      {
+        "state": [
+          "lift_ok",
+          "loaded",
+          "outside",
+          "rear_ok",
+          "shutter_up",
+          "switch_ok"
+        ],
+        "forecast": 7,
+        "steps": [
+          "lower",
+          "enter_side",
+          "drop"
+        ],
+        "trace": [
+          [
+            [
+              "delivered"
+            ],
+            0,
+            1,
+            []
+          ],
+          [
+            [
+              "inside"
+            ],
+            1,
+            2,
+            [
+              "drop"
+            ]
+          ],
+          [
+            [
+              "front_open"
+            ],
+            3,
+            2,
+            [
+              "enter_front",
+              "drop"
+            ]
+          ],
+          [
+            [
+              "side_fits"
+            ],
+            6,
+            1,
+            [
+              "enter_side",
+              "drop"
+            ]
+          ],
+          [
+            [],
+            7,
+            0,
+            [
+              "lower",
+              "enter_side",
+              "drop"
+            ]
+          ]
+        ],
+        "actions": [
+          {
+            "name": "lower",
+            "event": "ok",
+            "state": [
+              "lift_ok",
+              "loaded",
+              "lowered",
+              "outside",
+              "rear_ok",
+              "shutter_up",
+              "side_fits",
+              "switch_ok"
+            ],
+            "spent": 4
+          },
+          {
+            "name": "enter_side",
+            "event": "ok",
+            "state": [
+              "inside",
+              "lift_ok",
+              "loaded",
+              "lowered",
+              "rear_ok",
+              "shutter_up",
+              "side_fits",
+              "switch_ok"
+            ],
+            "spent": 9
+          },
+          {
+            "name": "drop",
+            "event": "ok",
+            "state": [
+              "delivered",
+              "inside",
+              "lift_ok",
+              "lowered",
+              "rear_ok",
+              "shutter_up",
+              "side_fits",
+              "switch_ok"
+            ],
+            "spent": 10
+          }
+        ],
+        "spent": 3
+      }
+    ],
+    "belowLimit": [
+      {
+        "state": [
+          "front_ok",
+          "lift_ok",
+          "loaded",
+          "outside",
+          "rear_ok",
+          "side_fits",
+          "switch_ok"
+        ],
+        "forecast": 5,
+        "steps": [
+          "open_front",
+          "enter_front",
+          "drop"
+        ],
+        "trace": [
+          [
+            [
+              "delivered"
+            ],
+            0,
+            1,
+            []
+          ],
+          [
+            [
+              "inside"
+            ],
+            1,
+            2,
+            [
+              "drop"
+            ]
+          ],
+          [
+            [
+              "front_open"
+            ],
+            3,
+            2,
+            [
+              "enter_front",
+              "drop"
+            ]
+          ],
+          [
+            [],
+            5,
+            0,
+            [
+              "open_front",
+              "enter_front",
+              "drop"
+            ]
+          ]
+        ],
+        "actions": [
+          {
+            "name": "open_front",
+            "event": "locked",
+            "state": [
+              "lift_ok",
+              "loaded",
+              "outside",
+              "rear_ok",
+              "side_fits",
+              "switch_ok"
+            ],
+            "spent": 2
+          }
+        ],
+        "spent": 0
+      },
+      {
+        "state": [
+          "lift_ok",
+          "loaded",
+          "outside",
+          "rear_ok",
+          "side_fits",
+          "switch_ok"
+        ],
+        "forecast": 7,
+        "steps": [
+          "press",
+          "enter_side",
+          "drop"
+        ],
+        "trace": [
+          [
+            [
+              "delivered"
+            ],
+            0,
+            1,
+            []
+          ],
+          [
+            [
+              "inside"
+            ],
+            1,
+            2,
+            [
+              "drop"
+            ]
+          ],
+          [
+            [
+              "front_open"
+            ],
+            3,
+            2,
+            [
+              "enter_front",
+              "drop"
+            ]
+          ],
+          [
+            [
+              "shutter_up"
+            ],
+            6,
+            1,
+            [
+              "enter_side",
+              "drop"
+            ]
+          ],
+          [
+            [],
+            7,
+            0,
+            [
+              "press",
+              "enter_side",
+              "drop"
+            ]
+          ]
+        ],
+        "actions": [
+          {
+            "name": "press",
+            "event": "low_opening",
+            "state": [
+              "lift_ok",
+              "loaded",
+              "outside",
+              "rear_ok",
+              "shutter_up",
+              "switch_ok"
+            ],
+            "spent": 3
+          }
+        ],
+        "spent": 2
+      },
+      {
+        "state": [
+          "lift_ok",
+          "loaded",
+          "outside",
+          "rear_ok",
+          "shutter_up",
+          "switch_ok"
+        ],
+        "forecast": 7,
+        "steps": [
+          "lower",
+          "enter_side",
+          "drop"
+        ],
+        "trace": [
+          [
+            [
+              "delivered"
+            ],
+            0,
+            1,
+            []
+          ],
+          [
+            [
+              "inside"
+            ],
+            1,
+            2,
+            [
+              "drop"
+            ]
+          ],
+          [
+            [
+              "front_open"
+            ],
+            3,
+            2,
+            [
+              "enter_front",
+              "drop"
+            ]
+          ],
+          [
+            [
+              "side_fits"
+            ],
+            6,
+            1,
+            [
+              "enter_side",
+              "drop"
+            ]
+          ],
+          [
+            [],
+            7,
+            0,
+            [
+              "lower",
+              "enter_side",
+              "drop"
+            ]
+          ]
+        ],
+        "actions": [
+          {
+            "name": "lower",
+            "event": "too_tall",
+            "state": [
+              "loaded",
+              "lowered",
+              "outside",
+              "rear_ok",
+              "shutter_up",
+              "switch_ok"
+            ],
+            "spent": 4
+          }
+        ],
+        "spent": 3
+      },
+      {
+        "state": [
+          "loaded",
+          "lowered",
+          "outside",
+          "rear_ok",
+          "shutter_up",
+          "switch_ok"
+        ],
+        "forecast": 9,
+        "steps": [
+          "rear",
+          "drop"
+        ],
+        "trace": [
+          [
+            [
+              "delivered"
+            ],
+            0,
+            1,
+            []
+          ],
+          [
+            [
+              "inside"
+            ],
+            1,
+            2,
+            [
+              "drop"
+            ]
+          ],
+          [
+            [
+              "front_open"
+            ],
+            3,
+            2,
+            [
+              "enter_front",
+              "drop"
+            ]
+          ],
+          [
+            [
+              "side_fits"
+            ],
+            6,
+            1,
+            [
+              "enter_side",
+              "drop"
+            ]
+          ],
+          [
+            [
+              "side_fits"
+            ],
+            7,
+            1,
+            [
+              "press",
+              "enter_side",
+              "drop"
+            ]
+          ],
+          [
+            [],
+            9,
+            0,
+            [
+              "rear",
+              "drop"
+            ]
+          ]
+        ],
+        "actions": [
+          {
+            "name": "rear",
+            "event": "ok",
+            "state": [
+              "inside",
+              "loaded",
+              "lowered",
+              "rear_ok",
+              "shutter_up",
+              "switch_ok"
+            ],
+            "spent": 12
+          },
+          {
+            "name": "drop",
+            "event": "ok",
+            "state": [
+              "delivered",
+              "inside",
+              "lowered",
+              "rear_ok",
+              "shutter_up",
+              "switch_ok"
+            ],
+            "spent": 13
+          }
+        ],
+        "spent": 4
+      }
+    ]
+  },
+  "units": "높이는 센티미터로 둔 예시다. 비용은 비교용 점수로 두며 이동 거리나 초가 아니다.",
+  "estimate": "아직 부족한 조건마다 그 조건을 만들 수 있는 가장 싼 동작을 찾은 다음 그중 가장 큰 값을 쓴다. 여러 조건을 한 번에 만족시킬 수도 있으므로 전부 더하지 않는다.",
+  "limit": "역방향 계획과 실행기만 실험했다. 참고작 속 게임이나 실황 후보의 AI를 분석한 결과로 쓰지 않는다. 실황은 사람이 짐을 옮기는 과정과 비교하며 실제 행동을 따로 확인해 대본을 결정한다.",
+  "engines": {
+    "Unity": "세 입구를 고정한 채 바퀴, 손잡이, 셔터와 들어 올리는 받침대의 높이를 비교한다. 같은 시점에서 바뀐 조건 하나만 추적할 수 있다.",
+    "Unreal": "실시간 경로 탐색과 창고를 돌아가는 시점에는 유리하다. 이 예시의 핵심은 동작 선택과 조건 변화라 짧은 구간에 경로 탐색 세부 묘사가 필요하지 않다."
+  },
+  "audioRecorded": false,
+  "nativeCaptured": false,
+  "videoComplete": false
+}
