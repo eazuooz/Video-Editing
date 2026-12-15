@@ -1,0 +1,144 @@
+using System;
+using System.IO;
+using System.Collections.Generic;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using V = UnityEngine.Vector3;
+using Object = UnityEngine.Object;
+
+// Native material/camera study. The assets serve as stationary and floating references.
+public static class PondLab064
+{
+    const string Prefix = "D:/YamyamProduction/shorts-dev-catalog/v1/work/pondlab064-";
+
+    sealed class Model
+    {
+        readonly List<V> triangles = new List<V>();
+        readonly Bounds box;
+        public int Faces => triangles.Count / 3;
+
+        public Model(string file)
+        {
+            var obj = AssetDatabase.LoadAssetAtPath<GameObject>(file);
+            if (!obj) throw new IOException(file);
+            foreach (var filter in obj.GetComponentsInChildren<MeshFilter>(true))
+            {
+                var vertices = filter.sharedMesh.vertices;
+                foreach (int index in filter.sharedMesh.triangles)
+                    triangles.Add(filter.transform.TransformPoint(vertices[index]));
+            }
+            if (Faces < 3) throw new InvalidDataException("No surface geometry.");
+            var b = new Bounds(triangles[0], V.zero);
+            foreach (var vertex in triangles) b.Encapsulate(vertex);
+            if (b.size.x <= 0 || b.size.z <= 0) throw new InvalidDataException("Empty model.");
+            box = b;
+        }
+
+        public void Draw(V basePoint, float width, float yaw, Color tint)
+        {
+            var center = new V(box.center.x,box.min.y,box.center.z);
+            var rotation = Quaternion.Euler(0,yaw,0);
+            float scale = width / Mathf.Max(box.size.x,box.size.z);
+            var key = new V(-.4f,1,-.5f).normalized;
+            for (int j = 0; j < triangles.Count; j+=3)
+            {
+                V a = rotation*(triangles[j]-center)*scale + basePoint;
+                V b = rotation*(triangles[j+1]-center)*scale + basePoint;
+                V c = rotation*(triangles[j+2]-center)*scale + basePoint;
+                V normal = V.Cross(b-a,c-a).normalized;
+                var face = tint * (.56f + .44f*Mathf.Max(0,V.Dot(normal,key)));
+                face.a=1;
+                GL.Color(face);
+                GL.Vertex(a); GL.Vertex(b); GL.Vertex(c);
+            }
+        }
+    }
+
+    [Serializable]
+    public class Step
+    {
+        public float seconds, light, wire, pins, lit, pitch, extent, lilyY;
+        public int grid;
+    }
+
+    static Shader Load(string name)
+    {
+        var shader=AssetDatabase.LoadAssetAtPath<Shader>("Assets/Editor/"+name+".shader");
+        if(!shader || !shader.isSupported || ShaderUtil.ShaderHasError(shader))
+            throw new InvalidOperationException("Cannot use "+name);
+        return shader;
+    }
+
+    public static void Run()
+    {
+        string key=Environment.GetEnvironmentVariable("POND_LAB_064_KEY");
+        if (!System.Text.RegularExpressions.Regex.IsMatch(key,"^[a-f0-9]{16}$"))
+            throw new ArgumentException("Invalid study identity.");
+        string path=Prefix+key;
+        if (Directory.Exists(path)) throw new IOException("Existing capture.");
+        string[] files=File.ReadAllLines(path+".txt");
+        EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
+        Model rock=new Model(files[0]), flower=new Model(files[1]), leaf=new Model(files[2]);
+        var shader=Load("CatalogPond064");
+        var paint=new Material(Load("DevSpatial"));
+        var room=new RenderTexture(1080,1080,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+        if (!room.Create()) throw new IOException("Cannot allocate square target.");
+        var read=new Texture2D(1080,1080,TextureFormat.RGB24,false,true);
+        var prev=RenderTexture.active;
+        bool srgb=GL.sRGBWrite;
+        Directory.CreateDirectory(path);
+        int i=0;
+        try
+        {
+            using(var dense=new PondSurface064(shader,224,2f))
+            using(var model=new PondSurface064(shader,24,2f))
+            using(var trace=new StreamWriter(path+"/trace.csv"))
+            {
+                trace.WriteLine("frame,steps,seconds,light,pins,wire,lit,angle,view,lily,rockFaces,leafFaces,flowerFaces");
+                foreach (string line in File.ReadLines(path+".jsonl"))
+                {
+                    var s = JsonUtility.FromJson<Step>(line);
+                    RenderTexture.active=room;
+                    GL.sRGBWrite=false;
+                    GL.Clear(true,true,new Color(.048f,.093f,.154f));
+                    GL.PushMatrix();
+                    try
+                    {
+                        var q=Quaternion.Euler(s.pitch,0,0);
+                        var eye=q*V.forward*(-6f);
+                        GL.LoadProjectionMatrix(Matrix4x4.Ortho(-s.extent,s.extent,-s.extent,s.extent,.1f,12f));
+                        GL.modelview=Matrix4x4.Scale(new V(1,1,-1))*Matrix4x4.TRS(eye,q,V.one).inverse;
+                        var surface=s.grid==24 ? model : dense;
+                        surface.Draw(Matrix4x4.identity,s.seconds,new V(s.light,.6f,0),s.wire,s.pins,s.lit);
+                        if (!paint.SetPass(0)) throw new InvalidOperationException("No asset pass.");
+                        GL.Begin(GL.TRIANGLES);
+                        try
+                        {
+                            rock.Draw(new V(-1.61f,-.045f,1.5f),.74f,-28f,new Color(.61f,.69f,.75f));
+                            rock.Draw(new V(-1.22f,-.025f,1.73f),.4f,14f,new Color(.42f,.54f,.62f));
+                            leaf.Draw(new V(1.09f,s.lilyY+.012f,.68f),.54f,28f,new Color(.44f,.84f,.39f));
+                            leaf.Draw(new V(1.51f,.009f,.47f),.33f,125f,new Color(.32f,.79f,.47f));
+                            flower.Draw(new V(1.08f,s.lilyY+.032f,.69f),.3f,-35f,new Color(1,.63f,.74f));
+                        }
+                        finally { GL.End(); }
+                    }
+                    finally { GL.PopMatrix(); }
+                    read.ReadPixels(new Rect(0,0,1080,1080),0,0,false);
+                    File.WriteAllBytes(path+"/"+i.ToString("D5")+".png",read.EncodeToPNG());
+                    trace.WriteLine(FormattableString.Invariant($"{i},{s.grid},{s.seconds},{s.light},{s.pins},{s.wire},{s.lit},{s.pitch},{s.extent},{s.lilyY},{rock.Faces},{leaf.Faces},{flower.Faces}"));
+                    i++;
+                }
+            }
+        }
+        finally
+        {
+            RenderTexture.active=prev;
+            GL.sRGBWrite=srgb;
+            room.Release();
+            Object.DestroyImmediate(room); Object.DestroyImmediate(read); Object.DestroyImmediate(paint);
+        }
+        if(ShaderUtil.ShaderHasError(shader)) throw new InvalidDataException("Pond shader failed after binding.");
+        File.WriteAllText(path+"/done.txt",Application.unityVersion+" "+i);
+    }
+}
