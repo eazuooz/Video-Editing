@@ -26,7 +26,6 @@ def camera(i,u):
     if i in (80,81,82):return LOW
     if i==83:return LOW
     if i==84:return LOW+1.5*u
-    if i==84:return LAMP
     return LOW
 
 def pose(i,t):
@@ -50,7 +49,10 @@ def pose(i,t):
         marks=[origin,(0.,eye,4. if v==4 else 6.)]
     if v==6 and i==23:pitch,yaw,scale=90*(1-u),-90.,68.+31*u
     if i in (24,25,26):pitch,yaw,scale=0.,-90.,99.
-    if i in (35,36,37,38):scale=84.
+    if i in (35,36,37,38):
+        pitch,yaw,scale=27.,-66.,84.
+    if 69<=i<=76 or i>=83:
+        pitch,yaw,focus,scale,centre=14.,-78.,1.35,96.,323.
     if v==7 and not split:pitch,yaw=35-31*u,-60-30*u
     if v==11:
         pitch=53.-30*u if i==45 else 23.
@@ -59,7 +61,7 @@ def pose(i,t):
         marks=[TARGET,(0.,1.2,3.)]
     if v==12 and not split:pitch,yaw=12.-10*u,-79.-10*u
     if i>=26 and v not in (11,19):marks.append(hit)
-    if i in (35,36,37,38):marks.append((0.,1.,3.)if i==35 else (3.6,0.,8.))
+    if i in (35,36,37,38):marks.append((0.,1.,3.)if i==35 else (-3.2,0.,8.))
     if 66<=i<=76 or i in (83,84):marks.append(FLOOR)
     if v==19:pitch,yaw=30+16*u,-74.
     bits=[not lamp,32<=i<=38 or 48<=i<=51,13<=i<=24,15<=i<=18,
