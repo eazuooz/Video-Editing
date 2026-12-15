@@ -45,7 +45,7 @@ sequences=[
 ['조각을 만드는 데 걸린 시간','네 가지 일로 나눠요','모양을 뜨고 경계를 찾아요','이어진 곳끼리 묶고 다시 그려요'],
 ['바람이 불기 전','오른쪽 천의 끝을 보세요','노란 뼈대가 움직이면','그물의 점이 따라갑니다','뼈대로 모양을 바꾸는 스키닝','옛 모양을 쓰면 끝이 어긋나요','지금 보이는 모양을 떠요'],
 ['카메라를 옆으로 돌리면','화면에 그은 선','선을 뒤쪽으로 밀어 넣어요','판이 천을 지나갑니다','시선이 나란한 카메라예요'],
-['확대하면 보이는 삼각형','변 위에 두 점을 찍어요','두 점을 이어 경계를 그려요','빨간 점은 양쪽이 같이 써요','두 자락의 경계가 이어졌어요'],
+['확대하면 보이는 삼각형','변 위에 두 점을 찍어요','두 점을 이어 경계를 그려요','빨간 점은 양쪽이 같이 써요','양쪽 경계에 틈이 없어요'],
 ['이미 둘로 갈라진 끝','두 끝을 한 묶음으로 다루면?','같이 끌려와요'],
 ['한 변을 같이 쓰나요?','연결된 곳끼리 한 묶음','찾아서 합치는 방법','유니온 파인드','위 하나와 아래 둘'],
 ['조각 안에서 점 번호를 다시 매겨요','새 번호로 삼각형을 이어요','삼각형으로 짠 그물이 메시예요','이제 하나씩 움직일 수 있어요'],
@@ -78,10 +78,10 @@ def guide(im,s):
   return '천은 정지','풍차는 회전'
  if view==3:
   tag(d,451,173,'1초 = 1,000밀리초',white,40,674)
-  if i>=14:tag(d,470,267,'1,000 ÷ 60 ≈ 16.7' if i==15 else '1,000 ÷ 60',gold,48,617)
+  if i>=14:tag(d,470,267,'1,000 ÷ 60 = 약 16.7' if i==15 else '1,000 ÷ 60',gold,48,617)
   return '전체 60장','노란색 한 장'
  if view==5:
-  if i==21:
+  if i==21 or (i==22 and t<.83):
    tag(d,451,724,'조각 작업 합계 18밀리초',gold,37,760)
   else:
    for j,word in enumerate(['모양','경계','묶기','그리기']):
@@ -103,7 +103,20 @@ def guide(im,s):
   say(d,451,766,'가로는 그림 순서  ·  세로는 시간',white,34,800)
   return '예시  ·  밀리초','한도 약 16.7'
  if view==6:
-  if i==32:tag(d,460,765,'표시한 길이만큼 어긋나요',orange,33,640)
+  if i==32:
+   from score073 import skin,PHASE,shifted
+   verts,_,rest,_=skin(PHASE,1)
+   def end(coords,i):return project(s,shifted(coords[i],(1.12,0,1.12*.76)))
+   for j in (42,48):
+    d.line([end(verts,j),end(rest,j)],gold,6)
+   left,right=end(verts,48),end(rest,48)
+   x0,y0=end(rest,6);x1,y1=right
+   for y in range(y0,y1-6,22):
+    d.line([(x0,y),(x1,y+10)],white,5)
+   leader(d,(605,710),left,orange)
+   leader(d,(807,710),right,white)
+   tag(d,604,742,'지금 끝',orange,37)
+   tag(d,804,742,'이전 끝',white,37)
   return '바람 불기 전','지금 보이는 모양'
  if view==7:return ('옆에서 본 천','화면 앞쪽의 선') if i<36 else ('노란 선','깊이 방향으로 확장')
  if view==8:
@@ -112,7 +125,7 @@ def guide(im,s):
    leader(d,(184,216),(a[0],a[1]-16),orange)
    tag(d,183,184,'공유하는 점' if i==42 else '변 위의 점',white,36,302)
   return '삼각형 확대',('변을 공유' if i<43 else '경계점 열 개')
- if view==9:return '두 자락','같이 움직이는 오류'
+ if view==9:return '두 자락','한 묶음으로 이동' if i>=47 else '경계 한 줄'
  if view==10:return '변을 공유하면 연결','세 묶음' if i>49 else '왼쪽부터 찾기'
  if view==11:
   if i in (54,55,56):
@@ -138,7 +151,7 @@ def guide(im,s):
 def panel(folder,index,s):
  row,=trace(folder)[index]
  assert int(row['id'])==s['id'] and int(row['tick'])==s['tick']
- assert int(row['view'])==s['view'] and int(row['count'])==len(s['things'])//9
+ assert int(row['view'])==s['view'] and int(row['count'])==len(s['things'])//9+(3 if s['faces'] else 0)
  im=plate(folder,index).copy()
  d=ImageDraw.Draw(im)
  words=guide(im,s)

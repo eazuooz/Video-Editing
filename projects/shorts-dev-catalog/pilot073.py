@@ -122,26 +122,33 @@ def capture(kind, rows, src=file+'.txt'):
 
 
 import math
+def witnesses(m):
+    props=m['things']
+    for j in range(0,len(props),9):
+        x,y,z,_,h=props[j:j+5]
+        if m['view']==6:x=z*math.tan(math.radians(-38))
+        yield x,y+h/2,z
+    faces=m['faces'];n=len(faces)//10
+    if n:
+        for j in (1,2,3):
+            pos=(j*n//4)*10
+            yield tuple(sum(faces[pos+d:pos+9:3])/3 for d in range(3))
+
 def projections(m):
     tilt=math.radians(m['pitch'])
     yaw=math.radians(m['yaw'])
-    data=m['things']
-    for j in range(0,len(data),9):
-        x,y,z,_,h=data[j:j+5]
+    for x,y,z in witnesses(m):
         col=x*math.cos(yaw)-z*math.sin(yaw)
-        row=(y+h/2-m['focus'])*math.cos(tilt)+(z*math.cos(yaw)+x*math.sin(yaw))*math.sin(tilt)
+        row=(y-m['focus'])*math.cos(tilt)+(z*math.cos(yaw)+x*math.sin(yaw))*math.sin(tilt)
         yield 540+col*m['scale'],462-row*m['scale']
-
 
 def validate_points(samples,rows):
     count=0
     error=0.
     for i,(rec,m) in enumerate(zip(samples,rows,strict=True)):
         head=[int(rec[n])for n in ('frame','id','tick','view','count','flags','step')]
-        assert head==[i,m['id'],m['tick'],m['view'],len(m['things'])//9,m['flags'],m['step']]
-        if not m['things']:
-            assert m['view']==8 and m['faces'] and rec['centres'] is None and None not in rec
-            continue
+        assert head==[i,m['id'],m['tick'],m['view'],len(list(witnesses(m))),m['flags'],m['step']]
+        assert head[4]>0
         values=list(map(float,[rec['centres'],*rec[None]]))
         assert len(values)==head[4]*2
         for j,((x,y),px,py) in enumerate(zip(projections(m),values[::2],values[1::2],strict=True)):

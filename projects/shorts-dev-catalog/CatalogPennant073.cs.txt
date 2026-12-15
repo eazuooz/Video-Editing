@@ -116,10 +116,32 @@ public class CatalogPennant073 {
   public float progress,pitch,yaw,scale,focus;
   public float[] things,lines,stats,marks,faces;
  }
- static void Prop(float[] a,int k){
+ static void Prop(float[] a,int k,int view){
   V pos=P(a[k],a[k+1],a[k+2]);
   float w=a[k+3],h=a[k+4],d=a[k+5],angle=a[k+6];
   int tint=colors[(int)a[k+7]],form=(int)a[k+8];
+  if(form==0){
+   // A near rail and two abutments keep the bridge legible in a head-on shot.
+   for(int end=-1;end<=1;end+=2){
+    Box(end*2.68f,-3.18f,.18f,.26f,.91f,.68f,0x957154);
+    Box(end*2.68f,-2.31f,-.02f,.13f,.47f,.13f,0xEFBD7F);
+   }
+   Box(0,-2.43f,0,6.62f,.19f,.83f,0xB17544);
+   for(int j=-10;j<=10;j++)Box(j*.31f,-2.25f,.03f,.285f,.07f,.94f,0xEEC388);
+   Box(0,-1.92f,.76f,5.47f,.066f,.11f,0xD99065);
+  }
+  if(form==3){
+   if(view==6)pos.x=pos.z*Tan(-38f*Deg2Rad);
+   // Brace the rope and separate the two independent views.
+   bool separator=view==6||view==14||view==15;
+   if(separator){
+    Box(pos.x,pos.y,pos.z,.052f,h,.09f,0x8BA5B9);
+    w*=.55f;
+   } else {
+    Tube(P(pos.x,-2.32f,pos.z),P(pos.x,1.73f,pos.z),.067f,.053f,0xDF955D);
+    Box(pos.x,-2.26f,pos.z,.30f,.17f,.36f,0xFFDC97);
+   }
+  }
   if(form<4){
    models[form].Fit(pos,P(w,h,d),angle,Tint(tint));
   } else {
@@ -130,7 +152,7 @@ public class CatalogPennant073 {
  static string Render(Shot s){
   if(s.things.Length%9!=0||s.lines.Length%8!=0||s.faces.Length%10!=0)throw new InvalidDataException("Incomplete score");
   if(s.view<1||s.view>16||s.scale<140||s.pitch>90)throw new InvalidDataException("Lens");
-  int count=s.things.Length/9;
+  int count=s.things.Length/9+(s.faces.Length>0?3:0);
   trace=new List<string>{s.id.ToString(),s.tick.ToString(),s.view.ToString(),count.ToString(),s.flags.ToString(),s.step.ToString()};
   Lens(s);
   Quad(P(-14,-3.19f,-13),P(-14,-3.19f,13),P(14,-3.19f,13),P(14,-3.19f,-13),0x1B3444);
@@ -147,7 +169,16 @@ public class CatalogPennant073 {
    float[] v=s.lines;
    Tube(P(v[k],v[k+1],v[k+2]),P(v[k+3],v[k+4],v[k+5]),v[k+7],v[k+7],colors[(int)v[k+6]]);
   }
-  for(int k=0;k<s.things.Length;k+=9)Prop(s.things,k);
+  for(int k=0;k<s.things.Length;k+=9)Prop(s.things,k,s.view);
+  if(f.Length>0){
+   int n=f.Length/10;
+   for(int j=1;j<=3;j++){
+    int id=j*n/4*10;
+    V point=V.zero;
+    for(int k=id;k<id+9;k+=3)point+=P(f[k],f[k+1],f[k+2]);
+    Mark(point/3f);
+   }
+  }
   GL.End();
   return string.Join(",",trace);
  }

@@ -15,9 +15,6 @@ def review(stem):
  assert kind in ('probe','pilot')
  rows=native.pilot_rows() if kind=='pilot' else native.probe_rows()
  cfg=native.inputs(kind,rows,native.file+'.txt')[0]
- if stem=='pennant073-f0e80eee3d703ba0':
-  assert kind=='probe' and sha(folder/'trace.csv')=='fc722d94b331679ae24955d2bed6f84f59ea07555df4908f46ee3083173656fc'
-  cfg['driver']='48e9899bf76cde67eef543f0e27588493199c23bab2ee92f45935108117b8b57'
  assert cfg==report['config']
  assert native.validate(folder,report['config'],rows)==report
  driver=sha(P/'grid073.py')
