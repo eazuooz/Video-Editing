@@ -61,16 +61,16 @@ def test_movie(k,segments):
     assert math.isclose(float(r['fov']),state['fov'],abs_tol=.0002)
     measured+=1
     marks={}
-    for label in ('bun','wall','other'):
-     if float(r[label+'X'])<0:continue
-     x,y=xy(r,label)
+    for part_name in ('bun','wall','other'):
+     if float(r[part_name+'X'])<0:continue
+     x,y=xy(r,part_name)
      assert 0<=x<902 and 0<=y<902
      a,b=int(np.clip(x,37,864)),int(np.clip(y,37,864))
      region=np.s_[b-37:b+38,a-37:a+38]
      patch=ref[region]
      err=float(np.abs(rgb[region]-patch).mean())
-     assert err<17,(i,n,label,tick,err)
-     marks[label]=[x,y,round(err,4)]
+     assert err<17,(i,n,part_name,tick,err)
+     marks[part_name]=[x,y,round(err,4)]
      dots+=1
     assert 'bun' in marks
     assert ('wall' in marks)==(state['camera'] in ('side','eye'))

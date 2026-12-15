@@ -186,6 +186,15 @@ def material(c,n):
   r=gameIndex[n];assert r['id']==i
   f=Path(game['base'])/r['file'];assert sha(f)==r['sha256']
   with Image.open(f) as im:b=im.convert('RGB')
+  if 87<=n<=104:
+   # Rooftop silhouette in the full source panel. Trace the torso as it
+   # crosses the strip of sunlight, without changing the game's clock.
+   cx=[581,577,573,566,559,546,531,514,494,474,451,428,406,383,
+       363,339,312,278][n-87]
+   pen=ImageDraw.Draw(b)
+   bounds=(cx-78,207,cx+78,453)
+   pen.ellipse(bounds,outline=navy,width=12)
+   pen.ellipse((cx-75,210,cx+75,450),outline=mint,width=6)
   if i in (1,61):
    alpha=min(1,j/12,(c['count']-j-1)/12)
    img=cat('puzzled' if i==1 else 'relief').resize((116,116),Image.Resampling.LANCZOS)
