@@ -41,7 +41,7 @@ def run():
  folder,cfg=native.capture('full',rows)
  assert cfg['score']==job['scoreSha']
  for k in ['source','shader','assets','engine','model','route','motion','driver','settings']:
-  assert cfg[k]==trialDoc['config'][k]
+  assert cfg[k]==trialDoc['inputs'][k]
  result=native.validate(folder,cfg,rows)
  hashes={f'{i:05}.png':v for i,v in enumerate(result['frames'])}
  assert sha(folder/'geometry.txt')==trialDoc['geometry']
