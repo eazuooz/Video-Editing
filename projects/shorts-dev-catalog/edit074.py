@@ -11,6 +11,45 @@ timeline=evidence(rec['timing']);engine=evidence(rec['capture']);game=evidence(r
 assert timeline['plan']==game['plan']==engine['inputs']['plan']==sha(planpath(74))==h
 blind=b/('blind-'+rec['voice'][:20])
 cues=timeline['cues']
+# Keep capture provenance. The new audio has the same first and last word onsets
+# at 60 Hz. Extend only the last stationary pose of each adjoining shot.
+def revised_timing():
+ from cue074 import pose
+ f=P/'trials/074-line26.json'
+ assert sha(f)=='47103be497da3606bfc21432451746bee4804dc7d210c6a7a9e7952b982ef8f3'
+ patch=read(f);take=patch['selection']
+ assert patch['baseline']==rec['timing']['sha256'] and patch['priorGate']==rec['voiceGate']
+ alt=b/'alternate26-0d4f7a6b22d4.json'
+ test=b/('blind-'+patch['newTakes'][:20])/'audit.json'
+ assert sha(alt)==patch['newTakes'] and sha(test)==patch['newChecks']
+ assert read(test)['options'][1]==take and all(sha(test.parent/k)==v for k,v in read(test)['files'].items())
+ assert sha(A/'074'/take['file'])==take['sha256']
+ score=[json.loads(row)for row in (W/timeline['score']).read_text('utf8').splitlines()]
+ t=0
+ for c in cues:
+  i=c['id']
+  c['start']=t
+  if i==26:
+   c.update({k:take[k]for k in ('file','sha256','samples')})
+   assert c['edges']=={k:round(take['words'][j]['timestamp'][0]*60)for k,j in [('start',0),('end',-1)]}
+  if i in (25,26):
+   c['count']+=patch['clocks']['extra'][str(i)]
+   c['silence']=400*c['count']-c['samples']
+   for j in range(len(c['views']),c['count']):
+    c['views'].append([c['shot'],j,c['views'][-1][2]])
+   for _,j,idx in c['views']:
+    assert pose(i,j,c['count'],c['edges'])==score[idx]
+  assert c['silence']>=0
+  t+=c['count']
+ assert t==patch['clocks']['after']==10782
+ assert sum(c['samples']for c in cues)==patch['newSpeechSamples']
+ for row in game['frames']:
+  if row['id']>26:row['frame']+=13
+ assert [r['frame']for r in game['frames']]==[c['start']+j for c in cues for j in range(len(c.get('sourcePts',[])))]
+ engine['shown']=timeline['engineFrames']=patch['clocks']['unity']
+ timeline.update(frames=t,line26=sha(f))
+ return patch
+line26=revised_timing()
 M=R/'shared/assets/music/youtube-audio-library/Nimbus-Eveningland.mp3'
 assert sha(M)==read(prev/'levels-01.json')['music']
 key=hashlib.sha256((sha(Path(__file__))+sha(P/'grid074.py')+sha(P/'trials/074-assembly-source-v1.json')).encode()).hexdigest()[:16]
