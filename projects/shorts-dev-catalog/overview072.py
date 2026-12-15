@@ -9,13 +9,13 @@ def cadence(path):
     with av.open(str(path)) as c:
         st,=c.streams
         assert st.type=='video' and (st.width,st.height)==(1920,1080)
-        assert st.average_rate==st.base_rate==Fraction(30) and st.time_base.numerator==1
+        assert st.average_rate==st.base_rate==Fraction(29937,1000) and st.time_base.numerator==1
         pts=sorted(p.pts for p in c.demux(st) if p.pts is not None)
         scale=st.time_base.denominator
         assert pts and pts[0]==0 and len(pts)==len(set(pts))
-        assert 190*30<=len(pts)<=195*30
-        assert all(abs(t*30-i*scale)<30 for i,t in enumerate(pts))
-        return dict(rate='30/1',frames=len(pts),scale=scale,last=pts[-1])
+        assert len(pts)==5772 and scale==29937
+        assert all(t==i*1000 for i,t in enumerate(pts))
+        return dict(rate='29937/1000',frames=len(pts),scale=scale,last=pts[-1])
 
 
 def scan(n):
@@ -58,7 +58,7 @@ def scan(n):
             pen=ImageDraw.Draw(img)
             for j,t in enumerate(group):
                 frame=next(f for f in frames if f.pts>=int(scale*t))
-                assert 0<=frame.pts-int(scale*t)<scale/30
+                assert 0<=frame.pts-int(scale*t)<1000
                 x,y=(j%6)*228,(j//6)*149
                 img.paste(frame.to_image().resize((228,128),Image.Resampling.LANCZOS),(x,y))
                 pen.text((x+4,y+129),str(t))

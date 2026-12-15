@@ -29,23 +29,24 @@ def run(n):
             output = target/'game-fhd.mp4'
             part = target/'game.mp4.part'
             assert sha(part) == "ba4cb9e72dd85abb8aedc0c3d67803bf0114b588e3313e9263aa0821f00cccd5"
-            assert not output.exists()
+            import av
+            assert output.is_file() and sha(output)=='971fd285d843a98d36922357b165a9c5bda8ea94479fae78edb3fa62188a0846'
             fmt, = [t for t in lead['formats'] if t['format_id']=='137']
-            with setup(format='137',http_chunk_size=1048576,outtmpl=str(output)) as y:
-                y.params['retries']=4
-                info = y.extract_info(spec['url'], download=False)
-                assert info['id']==key and info['duration']==lead['duration'] and info['acodec']=='none'
-                assert (info['width'],info['height'],info['fps'])==(1920,1080,30)
-                assert info['license']==lead['license'] and info['uploader']==lead['author']
-                assert info['filesize']==fmt['filesize']==50026918
-                y.process_info(info)
+            assert fmt['filesize']==50026918
+            # The listing rounds fps. Check every frame against the actual stream timebase.
+            with av.open(str(output)) as container:
+                video,=container.streams
+                assert video.type=='video' and str(video.time_base)=='1/29937'
+                assert video.width==1920 and video.height==1080
+                video.thread_count=2
+                assert [f.pts for f in container.decode(video)]==list(range(0,5772000,1000))
             assert output.stat().st_size==fmt['filesize']
             probe=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_entries',
                        'format=duration:stream=codec_type,width,height,avg_frame_rate','-of','json',str(output)]))
             s,=probe['streams']
-            assert s['codec_type']=='video' and s['avg_frame_rate']=='30/1'
+            assert s['codec_type']=='video' and s['avg_frame_rate']=='29937/1000'
             record={name:spec[name] for name in ['url','id','title','author','license']}
-            record.update(probe=probe,name=output.name,sha256=sha(output),format=137,publicUseConfirmed=False)
+            record.update(probe=probe,name=output.name,sha256=sha(output),format=137,decoded=5772,ptsStep=1000,scale=29937,publicUseConfirmed=False)
             store(receipt,record)
     evidence = read(receipt)
     assert not evidence['publicUseConfirmed']
