@@ -1,0 +1,126 @@
+{
+  "n": 87,
+  "reference": "104e12206bd5e3bef8e69a80aa7e537801c53de356aded1a533bf672e5c3ee97",
+  "inputs": {
+    "corner087.py": "7e3d6c9d4be430a6866c2ffb10984f661d61b686d575477a8080ff0a8c5151ed",
+    "test_corner087.py": "ee4e295dca6effe628cc2f95cdc351cbd2875ecf0435fe00d802aa0ed1088bef",
+    "trials/087-scout.json": "8deea336f8c60e407303895d8fe09fe3cafac0101f64beb4b3f1d058a154a67a"
+  },
+  "setup": [
+    "60Hz 공통 시계, 전송 손실과 시계 오차 없음. 눈높이가 같은 두 기준점 사이 선분이 벽의 끝을 지날 때를 잰다. 어깨가 보이는 시점은 따로 확인한다.",
+    "달리는 아이의 화면은 입력을 즉시 반영하고, 기다리는 아이는 위치가 고정돼 있다. 서버에 도착하기까지 두 칸, 관찰자에게 전달되는 데 세 칸, 화면에 한 칸 늦게 그리는 경우다. 서버 처리 대기는 별도로 넣지 않았다.",
+    "6프레임은 이 조건에서 0.1초다. 관찰자 핑이 같아도 가는 데 걸린 시간과 오는 데 걸린 시간이 다르면 처음 보이는 시각은 달라질 수 있다.",
+    "관찰자 화면 16에서 버튼을 누르면 세 칸 뒤 서버에 닿는다. 달리는 쪽의 10번, 서버의 12번, 보는 쪽의 16번은 같은 사진이다. 도착한 시각 19에서 7칸 되돌아보면 보이고, 5칸까지만 허용하면 이미 가려져 있다.",
+    "화면은 되돌리지 않는다. 서버의 사진 기록만 대조한다. 제한을 두면 늦게 도착한 사진을 채점할 때 어떤 일이 생기는지 보여 준다. 다른 서비스의 실제 제한값으로 해석하지 않는다."
+  ],
+  "measures": {
+    "rate": 60,
+    "baseline": {
+      "a": [
+        0,
+        12
+      ],
+      "host": [
+        2,
+        14
+      ],
+      "b": [
+        6,
+        18
+      ]
+    },
+    "full": {
+      "button": 16,
+      "arrival": 19,
+      "image": 10,
+      "record": 12,
+      "age": 7,
+      "limit": 7,
+      "read": 12,
+      "shown": true,
+      "now": false,
+      "accepted": true
+    },
+    "capped": {
+      "button": 16,
+      "arrival": 19,
+      "image": 10,
+      "record": 12,
+      "age": 7,
+      "limit": 5,
+      "read": 14,
+      "shown": true,
+      "now": false,
+      "accepted": false
+    },
+    "symmetricExamples": [
+      {
+        "leg": 1,
+        "watchRtt": 2,
+        "frames": 4,
+        "ms": 66.67,
+        "bounds": {
+          "a": [
+            0,
+            12
+          ],
+          "host": [
+            2,
+            14
+          ],
+          "b": [
+            4,
+            16
+          ]
+        },
+        "history": 3
+      },
+      {
+        "leg": 3,
+        "watchRtt": 6,
+        "frames": 6,
+        "ms": 100.0,
+        "bounds": {
+          "a": [
+            0,
+            12
+          ],
+          "host": [
+            2,
+            14
+          ],
+          "b": [
+            6,
+            18
+          ]
+        },
+        "history": 7
+      },
+      {
+        "leg": 6,
+        "watchRtt": 12,
+        "frames": 9,
+        "ms": 150.0,
+        "bounds": {
+          "a": [
+            0,
+            12
+          ],
+          "host": [
+            2,
+            14
+          ],
+          "b": [
+            9,
+            21
+          ]
+        },
+        "history": 13
+      }
+    ]
+  },
+  "tests": 6,
+  "engineTrials": false,
+  "locked": false,
+  "realGameMeasurement": false
+}
