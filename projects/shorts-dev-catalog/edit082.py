@@ -3,7 +3,7 @@ from narrate import *
 from display082 import grid
 import math,functools,itertools,numpy as np,soundfile as sf
 from PIL import Image,ImageDraw,ImageFont
-rec=read(P/'trials/082-assembly-source-v1.json');b=Q/'082';h=rec['plan']
+rec=read(P/'trials/082-assembly-source-v2.json');b=Q/'082';h=rec['plan']
 plan=read(planpath(82))
 def evidence(v):
  f=b/v.get('path',v.get('file'));assert sha(f)==v['sha256'];return read(f)
@@ -13,7 +13,7 @@ blind=b/('blind-'+rec['voice'][:20])
 cues=timeline['cues']
 M=R/'shared/assets/music/youtube-audio-library/Nimbus-Eveningland.mp3'
 assert sha(M)==read(prev/'levels-01.json')['music']
-key=hashlib.sha256((sha(Path(__file__))+sha(P/'display082.py')+sha(P/'trials/082-assembly-source-v1.json')).encode()).hexdigest()[:16]
+key=hashlib.sha256((sha(Path(__file__))+sha(P/'display082.py')+sha(P/'trials/082-assembly-source-v2.json')).encode()).hexdigest()[:16]
 dest=W/('edition082-'+key);media=A/'082'/key;qa=b/('edition-'+key)
 mint='#79e3ce';white='#f5f5f5';navy='#101d32';gold='#edce83'
 
@@ -61,6 +61,8 @@ def sound():
    active=blocks[db>max(-48,db.max()-25)]
    wanted=-21.5-float(10*np.log10(np.mean(active*active)+1e-10))
    gain=min(10,max(-10,wanted),-1-20*math.log10(abs(x).max()))
+   # Leave the peak-limited middle line alone. Soften its two neighbours at constant gain.
+   gain-={16:1.25,18:1.60}.get(c['id'],0.)
    a=(c['start']+c['lead'])*400;voice[a:a+len(x)]=x*10**(gain/20)
    details.append(dict(id=c['id'],source=sha(f),gain=round(gain,3),samples=len(x)))
   sf.write(raw,voice,24000,subtype='FLOAT')
@@ -185,33 +187,56 @@ def pilot(segs):
   sheet.paste(im.resize((225,400),Image.Resampling.LANCZOS),(i%6*225,i//6*400))
  sheet.save(qa/'proof.jpg',quality=96)
  print('Preview',qa,sha(qa/'proof.jpg'))
-def encode(segs):
- assert sha(media/'master.m4a')==read(qa/'levels.json')['aac']
- assert (qa/'proof.jpg').exists() and not any(dest.glob('*.mp4'))
- filters=('[0:v]scale=in_range=pc:out_range=tv:out_color_matrix=bt709,format=yuv420p,setsar=1,split=2[all][sub];'
- '[all]crop=1080:1920:0:0,split=2[clean][base];[sub]crop=1080:240:0:1920[box];[base][box]overlay=x=0:y=1480[captioned]')
- opts=['ffmpeg','-nostdin','-hide_banner','-loglevel','error','-xerror','-n','-filter_complex_threads','4','-f','rawvideo','-pix_fmt','rgb24','-s','1080x2160','-framerate','60','-i','pipe:0','-i',str(media/'master.m4a'),'-filter_complex',filters]
- for k in ['clean','captioned']:
-  opts+=['-map','['+k+']','-map','1:a:0','-c:v','libx264','-threads','5','-crf','16','-preset','veryfast','-g','120','-bf','0','-pix_fmt','yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-c:a','copy','-video_track_timescale','60000','-movflags','+faststart',str(dest/(k+'.mp4'))]
- g=guard();ticket=g.SingleWorker(W/'encode082-worker.json');ticket.acquire()
- try:
-  with reserve('encode-082'):
-   with subprocess.Popen(opts,stdin=subprocess.PIPE,creationflags=subprocess.CREATE_NO_WINDOW) as proc:
-    try:
-     ticket.update(child=g.identity(proc.pid))
-     for sub in segs:
-      c=cues[sub['id']-1];base=label(c,sub)
-      print('Encoding',sub['id'],sub['start'],sub['end'],flush=True)
-      for n in range(sub['start'],sub['end']):
-       proc.stdin.write(compose(c,n,base).tobytes())
-    finally:proc.stdin.close()
-    assert proc.wait()==0
-   store(qa/'encoded.json',dict(plan=h,source=sha(Path(__file__)),annotation=sha(P/'display082.py'),simulation=sha(P/'herd082.py'),dest=dest.as_posix(),frames=timeline['frames'],files={f.name:sha(f) for f in dest.iterdir() if f.is_file()},approved=False))
- finally:ticket.close()
+def packets(path,stream):
+ import av
+ total=0
+ digest=hashlib.sha256()
+ with av.open(str(path)) as src:
+  track=src.streams.video[0] if stream=='video' else src.streams.audio[0]
+  for p in src.demux(track):
+   if p.pts is None:continue
+   stamp=(p.pts*track.time_base,p.dts*track.time_base,p.duration*track.time_base,p.size)
+   digest.update(str(stamp).encode())
+   digest.update(bytes(p))
+   total+=1
+ return dict(count=total,digest=digest.hexdigest())
+
+
+def remux():
+ first=rec['firstMix']
+ original=W/('edition082-'+first['key'])
+ audit=b/('edition-'+first['key'])
+ assert all(sha(audit/f)==s for f,s in first['evidence'].items())
+ assert all(sha(original/name)==pin for name,pin in read(audit/'validation.json')['files'].items())
+ before=read(audit/'levels.json')
+ corrected=read(qa/'levels.json')
+ assert sha(media/'master.m4a')==corrected['aac']!=before['aac']
+ assert corrected['frames']==before['frames'] and corrected['music']==before['music']
+ assert [a['id'] for a,z in zip(before['items'],corrected['items'],strict=True) if a!=z]==[16,18]
+ assert all(sha(dest/k)==sha(original/k)for k in ('ko.srt','en.srt'))
+ assert sha(qa/'subtitles.json')==sha(audit/'subtitles.json')
+ assert not any(dest.glob('*.mp4'))
+ with reserve('remux-082'):
+  if not (qa/'proof.jpg').exists():shutil.copyfile(audit/'proof.jpg',qa/'proof.jpg')
+  assert sha(qa/'proof.jpg')==first['evidence']['proof.jpg']
+  checks={}
+  for variant in ['clean.mp4','captioned.mp4']:
+   path=dest/variant
+   ff('-i',original/variant,'-i',media/'master.m4a','-map','0:v:0','-map','1:a:0','-c','copy',
+      '-video_track_timescale','60000','-movflags','+faststart',path)
+   video=packets(path,'video')
+   assert video==packets(original/variant,'video') and video['count']==timeline['frames']
+   audio=packets(path,'audio')
+   assert audio==packets(media/'master.m4a','audio')
+   checks[variant]=dict(video=video,audio=audio,previous=sha(original/variant),result=sha(path))
+  store(qa/'encoded.json',dict(plan=h,source=sha(Path(__file__)),annotation=sha(P/'display082.py'),simulation=sha(P/'herd082.py'),dest=dest.as_posix(),frames=timeline['frames'],files={f.name:sha(f) for f in dest.iterdir() if f.is_file()},approved=False,packets=checks))
+  print('Both video tracks and clocks identical',sha(qa/'encoded.json'))
+
+
 if __name__=='__main__':
  check_inputs();segs=captions()
  if sys.argv[1:]==['preview']:
   with reserve('preview-082'):pilot(segs)
  elif sys.argv[1:]==['mix']:sound()
- elif sys.argv[1:]==['encode']:encode(segs)
- else:raise ValueError('preview | mix | encode')
+ elif sys.argv[1:]==['remux']:remux()
+ else:raise ValueError('preview | mix | remux')

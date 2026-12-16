@@ -13,9 +13,9 @@ const board=mode==='board';
 const file=join(root,'output',board?'review.html':'082/player.html');
 const media=join(root,'output/082/captioned.mp4');
 const digest=p=>crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
-const result=join(root,'review/082/edition-8d5ec7192d03b621',mode+'-'+digest(file).slice(0,16)+'-playback.json');
+const result=join(root,'review/082/edition-52e93dd90fb8e417',mode+'-'+digest(file).slice(0,16)+'-playback.json');
 const sha=digest(media);
-assert.equal(sha,'7997f314125c0de2b2dcafaf170f2a9b41de6364f3e59a10bc4b3d792f901552');
+assert.equal(sha,'ced25bb3a066172a6bb9658f573bcb2bc763af2a71d5e06a3120a934ff371376');
 const positions=[0, 65, 154, 180, 414, 643, 669, 812, 901, 1083, 1109, 1225, 1251, 1429, 1520, 1637, 1663, 1974, 2099, 2348, 2374, 2526, 2552, 2830, 2986, 3168, 3194, 3346, 3372, 3527, 3553, 3615, 3748, 3829, 3980, 4006, 4057, 4132, 4158, 4297, 4323, 4470, 4588, 4674, 4776, 4938, 5102, 5128, 5264, 5290, 5413, 5500, 5526, 5654, 5680, 5756, 5853, 5974, 6050, 6134, 6222, 6248, 6339, 6365, 6433, 6623, 6703, 6749];
 async function test(){
  const tmp=join(root,'temp');

@@ -13,9 +13,9 @@ const {chromium}=require(join(root,'work/qa-browser/node_modules/playwright-core
 const file=join(root,'output','review.html');
 const media=join(root,'output/082/captioned.mp4');
 const digest=p=>crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
-const result=join(root,'review/082/edition-8d5ec7192d03b621',mode+'-'+digest(file).slice(0,16)+'-playback.json');
+const result=join(root,'review/082/edition-52e93dd90fb8e417',mode+'-'+digest(file).slice(0,16)+'-playback.json');
 const sha=digest(media);
-assert.equal(sha,'7997f314125c0de2b2dcafaf170f2a9b41de6364f3e59a10bc4b3d792f901552');
+assert.equal(sha,'ced25bb3a066172a6bb9658f573bcb2bc763af2a71d5e06a3120a934ff371376');
 async function test(){
  const tmp=join(root,'temp');
  const browser=await chromium.launch({channel:'chrome',headless:true,timeout:30000,

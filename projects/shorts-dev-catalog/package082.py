@@ -73,7 +73,7 @@ def stage():
  return folder,dict(check['files'],**{'player.html':sha(doc)})
 def release_local(validation,stages):
  assert sha(qa/'validation.json')==validation
- assert key=='8d5ec7192d03b621'
+ assert key=='52e93dd90fb8e417'
  report=read(qa/'compare.json')
  assert report['sheet']==sha(qa/'compare.jpg') and report['result']==sha(dest/'captioned.mp4')
  assert report['original']=={k:sha(refs/source(k)['local']) for k in ('B24',)}
@@ -111,8 +111,12 @@ def release_local(validation,stages):
 
 def check_master():
  check_inputs()
+ assert sha(qa/'encoded.json')=='4d008d692754bbdce09e97307dd3f3d9fc543100ee206f6ee16c39ddc1af8360'
+ for variant,record in read(qa/'encoded.json')['packets'].items():
+  assert record['video']['count']==6809 and record['result']==sha(dest/variant)
+  assert record['previous']==sha(W/('edition082-'+rec['firstMix']['key'])/variant)
  assert h=='a08422485d24be109666d0378ae7795ac724ec5316e4936f7e2f021b4d16c31b'
- assert sha(P/'trials/082-assembly-source-v1.json')=='c5abc5d385bc25f0dc6e67300797b1618794c3771271513b614a69b49d17567b'
+ assert sha(P/'trials/082-assembly-source-v2.json')=='96c6e90676c74f4db7361fd80c12ef1b62fe8132729452da54d71ee607e6ac8a'
  assert sha(P/'trials/082-reference-listening.json')=='25fec24dfcf8e06c3a4a529759dee929c0bc0dfd2db5414d8b4612101ccd74f6'
  assert sha(b/rec['grid']['path'])==rec['grid']['sha256']
  assert len(read(b/rec['grid']['path'])['samples'])==668
@@ -132,7 +136,7 @@ def check_master():
   assert survey['source']==sha(refs/source(code)['local']) and survey['transcript']==sha(Q/'reference/asr'/(code+'.json'))
   assert len(notes['timing'][code])==len(plan['refmap'][code])==total
  assert sha(b/read(P/'trials/082.json')['proof'])==read(P/'trials/082.json')['sha256']
- assert e.key=='8d5ec7192d03b621'
+ assert e.key=='52e93dd90fb8e417'
  assert read(qa/'encoded.json')['simulation']==sha(P/'herd082.py')==rec['simulation']
  assert read(qa/'encoded.json')['annotation']==sha(P/'display082.py')==rec['gridSource']
  assert sha(qa/'proof.jpg')=='aaf0abd75fcd0f74d33ca35782541b0badf489077afdc9dfbd3c1aeabd7a3ecf'
