@@ -142,8 +142,8 @@ public class CatalogGems083 {
    Prop(2,P(-4.18f+(j%3)*.2f,.823f+.048f*(j/3),-.19f+.09f*j),P(.29f,.043f,.33f),
     Quaternion.Euler(0,19*j,4),0xffd544);
   }
-  float h=1-s.bounce;
-  Prop(3,P(4,.5f*h),P(.984f+s.bounce,h,.988f+s.bounce),Quaternion.Euler(0,-14,0));
+  float height=1-s.bounce;
+  Prop(3,P(4,.5f*height),P(.984f+s.bounce,height,.988f+s.bounce),Quaternion.Euler(0,-14,0));
  }
  static string Render(Shot s){
   if(s.view<1||s.view>23||s.marks.Length==0||s.controls.Length!=12)throw new InvalidDataException("Missing stage");
@@ -165,6 +165,8 @@ public class CatalogGems083 {
   }
   for(int j=0;j<s.dots.Length;j+=5){
    V p=Read(s.dots,j);
+   // A gem on the construction point should replace the marker, not hide behind it.
+   if(s.gems.Length>=5 && s.gems[4]>.18f && V.Distance(p,Read(s.gems,0))<.3f)continue;
    float r=s.dots[j+4];
    int hue=(int)s.dots[j+3];
    V n=look*(.12f+hue*.025f);

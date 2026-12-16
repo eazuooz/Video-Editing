@@ -10,8 +10,8 @@ ENDS = {b for a,b in SCENES}
 FAST = {4,5,11,13,18,21,23,31,37,39,42,43,45,46,48,51,52,54,55,59,60,61,62,63,64,65,68,69,70,71}
 TICKS = {i:52 if i in FAST else 42 if i in (2,3,6,7,8,10,12,17,25,26,27,33,44,50,56,67) else 28 for i in VIEWS}
 FLIGHTS = tuple(throw(i) for i in (17,8,4))
-PATHS = ((START,(-3.,5.5,0.),(3.,5.5,0.),END),ARCH,
-         (START,(-3.,2.4,0.),(3.,2.4,0.),END))
+PATHS = ((START,(-4.,6.35,0.),(4.,6.35,0.),END),ARCH,
+         (START,(-4.,2.4,0.),(4.,2.4,0.),END))
 
 def flat(values):
     return [round(v,6) for p in values for v in p]
@@ -83,8 +83,8 @@ def pose(i,t):
         ratio=0 if i==4 else .49*u if i==5 else .49+.51*u
         for j in range(3):
             p=position(ratio)
-            spread=(1-e) if i==4 else 0.
-            gem((p[0]+(j-1)*spread*.83,p[1]+.69*spread,p[2]),5+j)
+            spread=(1-min(1.,max(0.,(u-.55)/.45))) if i==4 else 0.
+            gem((p[0]+(j-1)*spread*.83,p[1]+.84*spread,p[2]),5+j)
         curve(ARCH,ratio,5)
     elif v==3:
         controls=DIRECT
@@ -109,7 +109,7 @@ def pose(i,t):
             for k in range(5 if v==16 else 21):
                 q=k/(4 if v==16 else 20)
                 if q<=ratio:dot(position(q,controls),2 if v==16 else 1,.118 if v==16 else .08)
-            if v==16:gem(gold[0],4,.46)
+            if v==16 and ratio<1.:gem(gold[0],5,.46)
         else:
             nodes(parents,1,.146)
             if v==5 or i==16:
@@ -149,7 +149,7 @@ def pose(i,t):
                             dot(p,4,.186)
                             if v==13:curve(controls,1,4,.023)
                             if v in (14,15):curve(controls,ratio,4,.049)
-                            if i>=39 and v!=17:gem(p,4,.58*(.08+.92*e) if i==39 else .58)
+                            if i>=39 and v!=17:gem(p,5,.68*(.16+.84*e) if i==39 else .68)
     elif v in (19,20):
         ratio=.5
         for j,pts in enumerate(PATHS):
@@ -173,7 +173,7 @@ def pose(i,t):
         for j,pts in enumerate(FLIGHTS):
             if i<71:flight(pts,ratio,5+j)
             else:
-                q=min(1,u*2.3)
+                q=min(1,u*1.58)
                 if q<1:gem((4,1.-.35*q,0),5+j,.56*(1-q))
                 bounce=max(0.,sin(pi*(u-.27)/.73))*.13
     if not marks:marks=[END]

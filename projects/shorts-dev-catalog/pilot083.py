@@ -20,8 +20,8 @@ def pilot_rows():
 def inputs(kind,rows,src):
     assert kind in ('probe','pilot','full') and src==file+'.txt'
     draft=P/'drafts/083-pilot.json'
-    meta=P/'trials/083-input-v1.json'
-    assert sha(meta)=='5b3d3586fb40616cc46c1986353cf3cfaedf9703d96a2f2a592c8091613c862d'
+    meta=P/'trials/083-input-v3.json'
+    assert sha(meta)=='9e3b1e3a51c0849c57032534079a88ae048cca74042d5104957ad9fad445c57f'
     a=read(meta)
     assert sha(draft)==a['plan']
     assert all(sha(P/name)==pin for name,pin in a['inputPins'].items())
