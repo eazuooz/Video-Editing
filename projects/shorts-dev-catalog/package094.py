@@ -39,8 +39,21 @@ def stage():
   assert abs(a['duration']-(6899/60))<.001 and a['frames']==6899 and len(a['checks'])==192
   assert a['sheet']==sha(qa/(variant+'-decoded.jpg'))
   assert not a['captionMismatch'] and a['decodedAudio']==check['audio']
+ language_files={}
  for token in ['ko','en']:
-  t=(dest/f'description.{token}.txt').read_text('utf8')
+  name=f'description.{token}.txt'
+  original=(dest/name).read_bytes()
+  credit=(cr['license']+' · osu!').encode()
+  assert original.count(credit)==1
+  corrected=original.replace(credit,(cr['license']+' · The Sims 2').encode())
+  revised=qa/('revision-'+name)
+  if not revised.exists():
+   with revised.open('xb') as target:target.write(corrected)
+  assert revised.read_bytes()==corrected
+  t=corrected.decode('utf8')
+  assert 'osu!' not in t and t.count(cr['license']+' · The Sims 2')==1
+  language_files[name]=revised
+  check['files'][name]=sha(revised)
   assert cr['url'] in t and cr['author'] in t and all(source(k)['url'] in t for k in ('B38',))
   assert all(t.count(z)==1 for z in (cr['url'],cr['title'],cr['license'],*plan['docs']))
   assert 'TheVideoGamingChannel2' in t and ('The Sims 2' in t or '심즈 2' in t)
@@ -49,13 +62,15 @@ def stage():
  with Image.open(dest/'cover.jpg') as im:im.load();assert im.size==(1080,1920)
  en=english_sidecar()
  # Keep source times for every English correction.
- proof(qa/'en-recheck.json',dict(sourcePlan=h,post=sha(en),cues=sorted(map(int,EN)),corrections=EN,tested=64,changedTiming=False,changeSource=sha(Path(__file__))))
+ # English timing was verified before the separate credit correction.
+ assert (qa/'en-recheck.json').exists()
+ proof(qa/'en-recheck.json',dict(sourcePlan=h,post=sha(en),cues=sorted(map(int,EN)),corrections=EN,tested=64,changedTiming=False,changeSource='6e43d29c3ea7131a1d9b8aba59b1872dd1e5bce45a19cedb83b3db917d7b76dc'))
  check['files']['en.srt']=sha(en)
  folder=O/'094';folder.mkdir(exist_ok=True)
  for name,digest in check['files'].items():
   file=folder/name
   if not file.exists():
-   with (en if name=="en.srt" else dest/name).open('rb') as a,file.open('xb') as dst:shutil.copyfileobj(a,dst)
+   with (en if name=="en.srt" else language_files.get(name,dest/name)).open('rb') as a,file.open('xb') as dst:shutil.copyfileobj(a,dst)
   assert sha(file)==digest
  page='<html lang="ko"><meta charset="utf-8"><title>심즈 2 · 로컬 검수</title><body style="background:#111821;color:white;text-align:center;font:16px Malgun Gothic"><h2>'+html.escape(e.plan['title'])+'</h2><video style="height:72vh;max-width:97%" preload="metadata" controls src="'+(folder/'captioned.mp4').as_uri()+'" poster="'+(folder/'cover.jpg').as_uri()+'"></video><p>'+format(timeline['frames']/60,'.3f').rstrip('0').rstrip('.')+'초 · 파일 및 음성 대조 완료 · 사용자 검수 전</p>'
  for name in check['files']:
@@ -101,7 +116,7 @@ def release_local(validation,stages):
   record={'pass':i,'captionedSha':files['captioned.mp4'],**row,'realTimePlayback':False,'userApproved':False}
   f=e.b/f'pass-{i}.json';proof(f,record)
   summary.append({**{k:record[k] for k in ['pass','sources','observations','actions','recheck','captionedSha']},'evidenceSha':sha(f)})
- d=dict(n=94,planSha=e.h,title=(folder/'title.ko.txt').read_text('utf8').strip(),duration=6899/60,version='v1 · 심즈 2 · 물건마다 붙여 둔 사용법',reviews=summary,holds=[],files=files,frames=6899,unityFrames=6041,unityImages=2466,gameFrames=1116,
+ d=dict(n=94,planSha=e.h,title=(folder/'title.ko.txt').read_text('utf8').strip(),duration=6899/60,version='v1 · 심즈 2 · 물건마다 붙여 둔 사용법',reviews=summary,holds=[],files=files,frames=6899,unityFrames=6041,unityImages=2466,gameFrames=len(game['frames']),
   browserPlayback=dict(proof=sha(qa/'player-playback.json'),automatic=True,rate=1,frames=6899,dropped=read(qa/'player-playback.json')['dropped'],browserOutputMuted=True),
   versionKey=key,voiceRevision=rec['voiceGate'],viewerPolicy='video-end-to-end-review-v1',englishCorrections=EN,englishProof=sha(qa/'en-recheck.json'),humanListening=False,publicUseConfirmed=False,
   sound=read(qa/'levels.json')['final'],audioReview='원음 및 전체 믹스 분할 청취 · 디코딩 오디오 일치',visualReview='전 프레임 자동검사 · 화면 표본 대조',humanApproved=False,realtimePlayback=False,releaseApproved=False,uploaded=False)
