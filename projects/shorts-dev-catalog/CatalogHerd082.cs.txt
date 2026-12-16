@@ -165,8 +165,8 @@ public class CatalogHerd082 {
    V pole=P(0,0,5.6f);
    Band(pole+.02f*Y,.43f,.10f,Gold);
    Tube(pole,pole+Y*1.4f,.046f,.046f,0x583d32);
-   V a=pole+Y*1.4f,b=a+X*.90f-Y*.25f+Z*.19f;
-   Tri(a,a-.55f*Y,b,0xff553a);
+   V a=pole+Y*1.4f,b=a+X*.98f-Y*.25f+Z*.12f;
+   Tri(a,a-.88f*Y-Z*.37f,b,0xff553a);
   }
  }
  static void Map(Shot s) {
@@ -187,6 +187,12 @@ public class CatalogHerd082 {
     Ribbon(P(x-.22f+.22f*(k/5),.014f,z+.23f),P(x-.22f+.22f*(k/5),.014f,z+1.18f),0xe5ffa8,.024f);
    }
   }
+  if(v==7 && s.id>=20){
+   // Move the marker along the existing route without drawing 15 new paths.
+   float q=(s.id-20+s.progress)/3;
+   V point=P(0,.093f,Lerp(s.z,5.6f,q));
+   Band(point,.24f,.24f,Ink);Band(point+.007f*Y,.18f,.18f,Mint);
+  }
   if(v>=7&&v<=9){
    float z=s.id==18?Lerp(s.z,5.6f,s.progress):5.6f;
    Ribbon(P(0,.06f,s.z),P(0,.06f,z),Gold,.084f);
@@ -195,7 +201,7 @@ public class CatalogHerd082 {
    for(int n=0;n<26;n++){
     if(s.id==40&&n>s.progress*26)break;
     float z=-5.6f+11.2f*n/26;
-    Ribbon(P(3.24f,.05f,z),P(3.24f,.05f,z+.31f),Abs(z+.16f)<1.7f?0xff5537:Gold,.078f);
+    Ribbon(P(3.24f,.05f,z),P(3.24f,.05f,z+.31f),Abs(z+.16f)<1.7f?0xff603b:Gold,.136f);
    }
    Band(P(3.24f,.055f,5.6f),.38f,.13f,Mint);
   }
@@ -205,7 +211,14 @@ public class CatalogHerd082 {
     Ribbon(a,b,Gold,.034f);
    }
   }
-  if(v==4||v==10||v==12||v==13||v==23||v==24){
+  if(v==10||v==11){
+   float last=v==10?3.24f:0;
+   for(float x=0;x<=last;x+=3.24f){
+    for(float z=-5.6f;z<s.z-.11f;z+=.19f) Stripe(P(x,.014f,z),P(x,.014f,z+.107f),.024f,Ink);
+    Band(P(x,.015f,-5.6f),.078f,.077f,Ink);
+   }
+  }
+  if(v==4||v==10||v==12||v==13||v==24){
    for(int j=0;j<2;j++){
     V a=P(j*1.62f,.044f,s.z),b=a+1.62f*X;
     Ribbon(a,b,Gold,.027f);
@@ -266,8 +279,14 @@ public class CatalogHerd082 {
    highFoot=Max(highFoot,rise[j]);
   }
   walking++;
-  V back=rot*Z*.32f;
-  Stripe(pos-.07f*X-back+.009f*Y,pos-.04f*X+back+.009f*Y,.18f,Abs(pos.z)<1.7f?0x805131:0x396e44);
+  // Contact shadow widens under the body, then tapers at each end.
+  V back=rot*Z*.29f;
+  V shadow=pos-.032f*X+.006f*Y,across=rot*X*.19f;
+  for(int k=0;k<16;k++){
+   float a=k*PI/8,b=a+PI/8;
+   Tri(shadow,shadow+Cos(a)*back+Sin(a)*across,shadow+Cos(b)*back+Sin(b)*across,
+       Abs(pos.z)<1.7f?0x805131:0x396e44);
+  }
   for(int i=0;i<model.indices.Length;i+=3){
    V a=verts[model.indices[i]],b=verts[model.indices[i+1]],c=verts[model.indices[i+2]];
    V normal=V.Cross(b-a,c-a).normalized;

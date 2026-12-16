@@ -34,10 +34,16 @@ def camera(v,phase,z):
         return (0,0,65,0,61)
     if v==9:
         return (0,-2.5+phase*5,68,0,112)
-    if v in (4,10,12,13):
-        return (1.62,z,61,-6 if v==4 else 0,176)
+    if v==4:
+        return (0,z,62,0,126)
+    if v==10:
+        return (1.62,-4.84,67,0,207)
+    if v==11:
+        return (0,-5.04,65,0,121)
+    if v in (12,13):
+        return (1.62,z,61,0,176)
     if v==15:
-        return (1.85,z+.47,51,8,161)
+        return (at(NARROW,0,2,z).x,z+.10,13+6*phase,73,502)
     if v==23:
         return (2.1,z+.36,49,15,197)
     if v==3:
@@ -45,9 +51,11 @@ def camera(v,phase,z):
     if v==1:
         return (0,z+.68,48+12*phase,12-12*phase,113)
     if v==2:
-        return (0,z+.65,57,-6,115)
+        return (0,z+.28,35,-11,115)
     if v==24:
         return (0,z,63-20*phase,0,120)
+    if v==17:
+        return (0,z,56,0,138)
     if v in (16,21,22):
         return (0,z+.24,62,0,117)
     return (0,z,75,0,118)
@@ -78,7 +86,8 @@ def pose(i,t):
     if v in (5,6,7,8,14):marks=[(0,.2,z),(0,.06,END),(3.24,.06,0)]
     elif v==9:marks=[(0,.04,cz),(-half,.04,cz),(half,.04,cz)]
     elif v in (4,10,12,13):marks=[(0,.03,z),(hero.slot,.03,z)]
-    elif v in (15,23):marks=[(hero.x,.48,z),(hero.slot,.04,z)]
+    elif v==15:marks=[(hero.x,.51,z),(hero.x,.015,z)]
+    elif v==23:marks=[(hero.x,.48,z),(hero.slot,.04,z)]
     else:marks=[(s.x,.32,s.z) for s in poses]
     return dict(id=i,tick=t,view=v,step=round(u*11200),progress=p,phase=phase,
         cx=cx,cz=cz,scale=scale,pitch=pitch,yaw=yaw,half=half,z=z,body=LENGTH,stride=STRIDE,

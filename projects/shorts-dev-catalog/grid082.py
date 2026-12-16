@@ -84,15 +84,16 @@ def guide(im,s):
   if v==8:return '삼각형은 바닥','빈 곳은 물'
   return '출발 지점','깃발까지' if v==5 else '가운데 길 하나' if v==7 else '무리의 중심'
  if v==9:return '서로 맞닿은 면','끊기지 않는 길'
- if v==11:return '초록은 원래 자리','열 간격 유지'
+ if v==11:return '초록은 원래 자리','간격 유지'
  if v in (12,13):
   track(3.24,.10,z,orange if s['wet']>=8 else mint)
   return '가운데는 다리','오른쪽은 물' if v==13 else '오른쪽은?'
  if v==14:
+  tag(d,476,449,'물',orange,40,122)
   return '끝점은 풀밭','주황은 물 위'
  if v in (15,23):
   x=s['flock'][9*7]
-  track(x,.58,z,gold)
+  if v==23:track(x,.58,z,gold)
   return ('양이 가는 길','물 위는 피하기') if v==15 else ('노랑은 실제 양','고리는 원래 자리')
  if v==16:
   return '위쪽이 앞줄','아래쪽이 뒷줄'
@@ -104,7 +105,7 @@ def guide(im,s):
    if bent:n+=1
    px,py=project(s,(x,.5,z0))
    col=gold if bent else mint
-   d.ellipse((px-11,py-14,px+11,py+8),fill=col,outline=ink,width=3)
+   d.ellipse((px-13,py-41,px+13,py-15),fill=col,outline=ink,width=3)
   total=5 if v==17 else 15
   label(f'{total}마리 중 {n}마리 우회',gold if n else mint)
   return '초록 점은 직진','노란 점은 우회'
