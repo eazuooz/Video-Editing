@@ -7,6 +7,31 @@ def validate_encoded():
  assert doc['source']==sha(P/'edit083.py') and doc['annotation']==sha(P/'grid083.py') and doc['simulation']==sha(P/'gems083.py')==rec['simulation']
  assert all(sha(dest/f)==v for f,v in doc['files'].items())
  return doc
+def chroma_reference(rgb):
+ # The annotated square begins at x=89, y=478. Align chroma cells with
+ # the full master, including the single column before the square.
+ assert rgb.shape==(902,902,3)
+ padded=np.pad(rgb.astype(np.uint8),((0,0),(1,1),(0,0)),mode='edge')
+ frame=av.VideoFrame.from_ndarray(padded,format='rgb24')
+ native=frame.reformat(format='yuv420p',dst_colorspace='ITU709')
+ return native.reformat(format='rgb24',src_colorspace='ITU709').to_ndarray()[:,1:903].astype(np.int16)
+
+
+def patch_errors(rgb,ref,native,centres):
+ # Always retain direct RGB error, test brightness against the original,
+ # and compare colour on the required 4:2:0 sampling grid at the same point.
+ patches=[]
+ for x,y in centres:
+  roi=np.s_[y-12:y+13,x-12:x+13]
+  err=rgb[roi]-ref[roi]
+  assert err.shape==(25,25,3)
+  raw=float(np.abs(err).mean())
+  luma=float(np.abs(err@np.array([.2126,.7152,.0722])).mean())
+  colour=float(np.abs(rgb[roi]-native[roi]).mean())
+  patches.append((raw,luma,colour))
+ return patches
+
+
 def test_movie(k,segments):
  from grid083 import trace
  from score083 import TICKS
@@ -14,7 +39,7 @@ def test_movie(k,segments):
  last_idx=-1;tested=0;measured=0;dots=0
  pose_rows=trace(engine['folder'])
  side={c['id']:0 for c in cues if c['shot'].startswith('D')}
- entries={};gate={};worst=(0.,-1)
+ entries={};gate={};worst=(0.,-1);worstRaw=(0.,-1);worstLuma=(0.,-1);exceptions=[]
  tests={c['start']+j:(c['id'],j,index) for c in cues if c['id'] in side for j,(_,_,index) in enumerate(c['views'])}
 
  file=dest/(k+'.mp4')
@@ -56,6 +81,7 @@ def test_movie(k,segments):
     rgb=frame.reformat(format='rgb24',src_colorspace='ITU709').to_ndarray()[478:1380,89:991].astype(np.int16)
     if idx!=last_idx:
      ref=np.array(grid(cues[i-1],j,engine),dtype=np.int16)
+     native=chroma_reference(ref)
      last_idx=idx
     assert len(parts)==1 and int(r['view'])==state['view'] and int(r['id'])==i
     from pilot083 import projections,witnesses
@@ -69,8 +95,13 @@ def test_movie(k,segments):
     centres=np.rint(coords*(902/1080)).astype(int)
     assert centres[:,0].min()>7 and centres[:,0].max()<894
     assert centres[:,1].min()>75 and centres[:,1].max()<817
-    local=[float(np.abs(rgb[y-12:y+13,x-12:x+13]-ref[y-12:y+13,x-12:x+13]).mean()) for x,y in centres]
-    assert len(local)==len(centres) and max(local)<17,(i,n,tick,max(local))
+    patches=patch_errors(rgb,ref,native,centres)
+    raw,luma,local=zip(*patches,strict=True)
+    assert len(local)==len(centres) and max(local)<13 and max(luma)<10,(i,n,tick,max(local),max(luma))
+    worstRaw=max(worstRaw,(max(raw),n))
+    worstLuma=max(worstLuma,(max(luma),n))
+    if max(raw)>=17:
+     exceptions.append([i,n,tick,centres[raw.index(max(raw))].tolist(),max(raw),max(luma),max(local)])
     worst=max(worst,(max(local),n))
     dots+=len(centres)
     x,y=centres[0].tolist()
@@ -138,7 +169,7 @@ def test_movie(k,segments):
    assert abs(packet.time-samples/48000)<1/48000
    y=packet.to_ndarray();m.update(y.tobytes());samples+=packet.samples
  assert 0<=samples-timeline['frames']*800<1024 and abs(duration-timeline['frames']/60)<.001
- res=dict(worstPatch=worst,file=sha(file),motionFrames=measured,colorSamples=dots,projectedPixels=entries,projectedSamples=tested,landmarks=gate,sectionFramesChecked=marked,sideFrames=side,frames=n+1,fps=60,width=1080,height=1920,duration=duration,decodedSamples=samples,decodedAudio=m.hexdigest(),
+ res=dict(directRgb=worstRaw,directLuma=worstLuma,rawFlags=exceptions,verifier=sha(Path(__file__)),worstPatch=worst,file=sha(file),motionFrames=measured,colorSamples=dots,projectedPixels=entries,projectedSamples=tested,landmarks=gate,sectionFramesChecked=marked,sideFrames=side,frames=n+1,fps=60,width=1080,height=1920,duration=duration,decodedSamples=samples,decodedAudio=m.hexdigest(),
   sheet=sha(sheetfile),checks=errs,anchorMax=[max(r[j] for r in errs) for j in [1,2,3]],minimumSd=min(panes),lowContrastCompared=low,meanChange=round(float(np.mean(changes)),3),captionMismatch=black)
  store(qa/(k+'-audit.json'),res)
  print(k,n+1,res['anchorMax'],samples,duration,flush=True)
