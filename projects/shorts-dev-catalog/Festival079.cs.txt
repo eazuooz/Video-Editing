@@ -1,0 +1,96 @@
+// Compare the same horizontal sway of 2,475 paper flecks. Unity bundled Mono, one thread.
+// No rendering, allocations, setup time or forced cache flushing inside measured intervals.
+using System;
+using System.Diagnostics;
+using System.Globalization;
+using System.Runtime.CompilerServices;
+class Festival079 {
+    const int Count = 2475;
+    const int Steps = 1024, Substeps = 256, Mask = Steps * Substeps - 1;
+    const double Turn = 2.0 * Math.PI / (Mask + 1);
+    const int Repeats = 64, Rounds = 31;
+    static float[] chart = new float[Count * Steps];
+    static float[] result = new float[Count];
+    static int[] phases = new int[Count], offsets = new int[Count];
+    static uint seed = 79;
+
+    static uint Next() {
+        seed = unchecked(seed * 1664525 + 1013904223);
+        return seed;
+    }
+
+    static void Prepare(bool spread) {
+        seed = 79;
+        for (int n = 0; n < Count; ++n) {
+            phases[n] = (int)(Next() >> 14);
+            offsets[n] = spread ? n * Steps : 0;
+        }
+        for (int n = Count - 1; n > 0; --n) {
+            int r = (int)(Next() % (n+1));
+            int t = offsets[n]; offsets[n] = offsets[r]; offsets[r] = t;
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    static void ReadChart(int shift) {
+        for (int n = 0; n < Count; ++n) {
+            int phase = (phases[n] + shift) & Mask;
+            result[n] = chart[offsets[n] + (phase >> 8)];
+        }
+    }
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    static void Calculate(int shift) {
+        for (int n = 0; n < Count; ++n) {
+            int phase = (phases[n] + shift) & Mask;
+            result[n] = (float)Math.Sin(phase * Turn);
+        }
+    }
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    static void Approximate(int shift) {
+        for (int n = 0; n < Count; ++n) {
+            int phase = (phases[n] + shift) & Mask;
+            float x = phase * (2.0f / (Mask + 1)) - 1.0f;
+            result[n] = -4.0f * x * (1.0f - Math.Abs(x));
+        }
+    }
+    static void Accuracy(int k, Action<int> update) {
+        double peak = 0, mean = 0, checksum = 0;
+        for (int f = 0; f < Repeats; f++) {
+            update(f * 3181);
+            for (int n = 0; n < Count; n++) {
+                double ideal = Math.Sin(((phases[n] + f * 3181) & Mask) * Turn);
+                double error = Math.Abs(ideal - result[n]);
+                peak = Math.Max(peak,error); mean += error; checksum += result[n];
+            }
+        }
+        Console.WriteLine("error,{0},{1:R},{2:R},{3:R}", k, peak, mean/(Count*Repeats), checksum);
+    }
+
+    static void Main() {
+        CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+        for (int i=0; i<Steps; i++) chart[i] = (float)Math.Sin(i * Substeps * Turn);
+        for (int i=1; i<Count; i++) Array.Copy(chart,0,chart,Steps*i,Steps);
+        Action<int>[] work = {ReadChart, Calculate, Approximate};
+        Console.WriteLine("setup,{0},{1},{2},{3},{4}",Count,Steps,Repeats,Rounds,Stopwatch.Frequency);
+        for (int pass=0; pass<2; pass++) {
+            Prepare(pass==1);
+            for (int k=0;k<3;k++) Accuracy(k,work[k]);
+        }
+        for (int r=-3;r<Rounds;r++) {
+            // Reverse which layout runs first. Rotate the order of all three calculations.
+            for (int h=0;h<2;h++) {
+                int layout = (h + r + 4) % 2;
+                Prepare(layout==1);
+                for (int j=0;j<3;j++) {
+                    int k=(r+j+3)%3;
+                    Action<int> workItem=work[k];
+                    workItem(0);
+                    long a=Stopwatch.GetTimestamp();
+                    for (int f=0;f<Repeats;f++) workItem(f*3181);
+                    long b=Stopwatch.GetTimestamp();
+                    if (r>=0) Console.WriteLine("sample,{0},{1},{2},{3},{4:R}",layout,r,k,b-a,result[r]);
+                }
+            }
+        }
+    }
+}
