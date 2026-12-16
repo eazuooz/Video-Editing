@@ -23,6 +23,22 @@ def locate(engine,asset):
   root=R/unreal;paths=[root.parent/'Content'/asset]
  return [f.relative_to(R).as_posix() for f in paths if f.is_file()]
 def planpath(n):return P/'plans'/f'{n:03}.json'
+def video_seconds(probe):
+ if 'format' in probe:
+  return float(probe['format']['duration'])
+ # A silent, complete excerpt may carry only the elementary stream clock.
+ from fractions import Fraction
+ video,=probe['streams']
+ if video['codec_type']!='video' or video['start_pts']!=0:
+  raise ValueError('Expected a single silent video starting at zero')
+ ticks=video['duration_ts']
+ frames=int(video['nb_frames'])
+ rate=Fraction(video['avg_frame_rate'])
+ unit=Fraction(video['time_base'])
+ if type(ticks)!=int or min(rate,unit,frames,ticks)<=0 or ticks*unit*rate!=frames:
+  raise ValueError('Inconsistent excerpt length')
+ return float(ticks*unit)
+
 def check(n,x,env,lock=False):
  assert n in scope and x['n']==n and x['policy']==policy and x['game'] in x['title']
  assert set(x['refmap'])==set(scope[n]['refs']) and all(x['refmap'].values())
@@ -60,7 +76,7 @@ def check(n,x,env,lock=False):
    assert e['id']==g['clip'] and sha(r/e['name'])==g['sha256']==e['sha256']
    stream=e['probe']['streams'][0]
    assert stream['width']>=1920 and stream['height']>=1080
-   assert 0<=g['start']<g['end']<=float(e['probe']['format']['duration']) and g['observation'].strip() and g['localScopeChecked'] is True
+   assert 0<=g['start']<g['end']<=video_seconds(e['probe']) and g['observation'].strip() and g['localScopeChecked'] is True
  return result
 def collect():
  assert read(R/'shared/publishing/video-production-control.json')['scriptDemoEngineChoice']['id']==policy
