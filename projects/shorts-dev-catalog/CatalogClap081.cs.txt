@@ -1,0 +1,299 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using static UnityEngine.Mathf;
+using V=UnityEngine.Vector3;
+using O=UnityEngine.Object;
+
+// 081. Contact on a fixed clock, two-link arms and a project radio.
+public class CatalogClap081 {
+ static readonly V X=V.right,Y=V.up,Z=V.forward;
+ static V P(float x,float y,float z=0)=>new V(x,y,z);
+ static Color32 Tint(int rgb,float k=1)=>new Color32((byte)Clamp((rgb>>16)*k,0,255),
+   (byte)Clamp(((rgb>>8)&255)*k,0,255),(byte)Clamp((rgb&255)*k,0,255),255);
+ static void Tri(V a,V b,V c,int color,float value=1){
+  GL.Color(Tint(color,value));GL.Vertex(a);GL.Vertex(b);GL.Vertex(c);
+ }
+ static void Quad(V a,V b,V c,V d,int color,float value=1){
+  Tri(a,b,c,color,value);Tri(a,c,d,color,value);
+ }
+ static void Tube(V a,V b,float r,float q,int c,int count=14){
+  V axis=(b-a).normalized;
+  if(axis.sqrMagnitude<.1f)return;
+  V u=V.Cross(Abs(axis.z)>.93f?Y:Z,axis).normalized,v=V.Cross(axis,u);
+  V prev=u;
+  for(int i=1;i<=count;i++){
+   float k=2*PI*i/count;V p=Cos(k)*u+Sin(k)*v;
+   float lit=.88f-.2f*p.x+.12f*p.y-.06f*p.z;
+   Quad(a+r*prev,a+r*p,b+q*p,b+q*prev,c,lit);
+   Tri(a,a+r*prev,a+r*p,c,.82f);Tri(b,b+q*prev,b+q*p,c,1.04f);prev=p;
+  }
+ }
+ static V origin,right,up,look;
+ static float scale;
+ static List<string> trace;
+ static string Num(float x)=>x.ToString("F5",System.Globalization.CultureInfo.InvariantCulture);
+ static void Mark(V v){
+  trace.Add(Num(540+scale*V.Dot(v-origin,right)));
+  trace.Add(Num(centreY-scale*V.Dot(v-origin,up)));
+ }
+ static void Lens(Shot s){
+  float tilt=s.pitch,yaw=s.yaw,pixels=s.scale;
+  int top=0,height=1080;
+  Quaternion q=Quaternion.Euler(tilt,yaw,0);
+  right=q*X;up=q*Y;look=q*Z;scale=pixels;
+  origin=P(0,s.focus,0)+up*((462f-540f)/pixels);centreY=540;
+  float x=540/scale,y=height*.5f/scale;
+  GL.Viewport(new Rect(0,1080-top-height,1080,height));
+  GL.LoadProjectionMatrix(Matrix4x4.Ortho(-x,x,-y,y,1,60));
+  GL.modelview=Matrix4x4.Scale(P(1,1,-1))*Matrix4x4.TRS(origin-look*22,q,V.one).inverse;
+  GL.Begin(GL.TRIANGLES);
+ }
+ // Pin the original polygon order even when Unity welds or splits UV seams.
+ // The first row names the imported project radio. The second carries the
+ // bind vertices from that exact FBX and the original material slots.
+ [Serializable]
+ public class Body {
+  public float[] xyz;
+  public int[] indices,slots;
+ }
+ static Body model;
+ static string geometry;
+ static float centreY;
+ static void Load(string[] inputs) {
+  if(inputs.Length!=2 || Path.GetFileName(inputs[0])!="EAThe80_Prop_Radio_01a.fbx")throw new IOException("Expected the project radio");
+  var imported=AssetDatabase.LoadAllAssetsAtPath(inputs[0]).OfType<Mesh>().Where(m=>m.vertexCount>0).ToList();
+  if(imported.Count==0)throw new IOException("Radio mesh missing");
+  model=JsonUtility.FromJson<Body>(inputs[1]);
+  if(model.xyz.Length!=920*3 || model.indices.Length!=1584*3 || model.slots.Length!=1584)throw new IOException("Wrong bind mesh");
+  int triangles=imported.Sum(m=>Enumerable.Range(0,m.subMeshCount).Sum(t=>(int)m.GetIndexCount(t)/3));
+  if(triangles!=1584)throw new IOException("Unexpected imported topology "+triangles);
+  geometry="EAThe80_Prop_Radio_01a.fbx,"+triangles+","+model.xyz.Length/3+","+model.slots.Length;
+ }
+ [Serializable] public class Shot {
+  public int id,tick,view,step,flags,quantity,tracked;
+  public float progress,pitch,yaw,scale,focus,clock;
+  public float[] dots,lines,marks,boxes,stats;
+ }
+ static void Box(V p,float w,float h,float d,int color){
+  V x=w*.5f*X,y=h*.5f*Y,z=d*.5f*Z;
+  Quad(p-x-y-z,p+x-y-z,p+x+y-z,p-x+y-z,color);
+  Quad(p-x-y+z,p+x-y+z,p+x+y+z,p-x+y+z,color,.7f);
+  Quad(p-x-y-z,p-x-y+z,p-x+y+z,p-x+y-z,color,.85f);
+  Quad(p+x-y-z,p+x-y+z,p+x+y+z,p+x+y-z,color,.64f);
+  Quad(p-x+y-z,p+x+y-z,p+x+y+z,p-x+y+z,color,1.12f);
+  Quad(p-x-y-z,p+x-y-z,p+x-y+z,p-x-y+z,color,.64f);
+ }
+ static V Bind(int n,V centre,float w){
+  float[] pts=model.xyz;
+  // The speaker faces +Z in the bind file and the camera faces +Z as well.
+  return centre + w*P(.5f-pts[n*3],(pts[n*3+1]-.5f)*.54166667f,(.5f-pts[n*3+2])*.25f);
+ }
+ const int Blue=0x56defa,Yellow=0xffc536,White=0xe9faff,Coal=0x101f34,Glow=0x5fffc2;
+ static void Radio(V centre,float w,float pulse){
+  for(int i=0;i<model.indices.Length;i+=3){
+   V a=Bind(model.indices[i],centre,w),b=Bind(model.indices[i+1],centre,w),c=Bind(model.indices[i+2],centre,w);
+   V normal=V.Cross(b-a,c-a).normalized,mid=((a+b+c)/3-centre)/w;
+   int mat=mid.y>.21f?0x46bad1:mid.y>.043f?0x325c88:0xb0d8de;
+   if(Abs(mid.x)<.119f && mid.y<-.005f)mat=0x375679;
+   Tri(a,b,c,mat,.4f+.59f*Abs(V.Dot(normal,P(-.38f,.73f,-.702f))));
+  }
+  for(int k=-1;k<=1;k+=2){
+   V s=centre+w*P(k*.2955f,-.112f,-.124f);
+   Tube(s,s-Z*.015f*w,w*.115f,w*.112f,Coal,30);
+   V end=s-Z*(.027f+.032f*pulse)*w;
+   Tube(s-Z*.016f*w,end,w*.092f,w*.078f,pulse>.02f?Glow:0x438fac,30);
+   Tube(end,end-Z*.004f*w,w*.046f,w*.046f,Coal,28);
+   if(pulse>.04f)Tube(end-Z*.005f*w,end-Z*.012f*w,w*.024f,w*.024f,White);
+  }
+  V slot=centre+w*P(0,.124f,-.131f);
+  Box(slot,.715f*w,.063f*w,.012f*w,Coal);
+  for(int j=-8;j<=8;j++){
+   Box(slot+P(.037f*j,0,-.008f)*w,.021f*w,(j%3==0?.036f:.018f)*w,.006f*w,j<=pulse*16-8?Yellow:0x50778e);
+  }
+ }
+ static void Platform(float x,int colour,bool down){
+  V p=P(x,-.046f);
+  Tube(p,p+.068f*Y,1.19f,1.18f,0x09243a,36);
+  Tube(p+.068f*Y,p+.126f*Y,1.18f,1.17f,down?colour:0x3a5c72,36);
+  Tube(p+.126f*Y,p+.18f*Y,1.17f,1.11f,0x224566,36);
+ }
+ static void Puppet(float x,float press,float target,float now,int colour){
+  float u=Clamp01((now-press)/(target-press)),bob=.054f*Cos(PI*now/15);
+  bool landed=now>=target;
+  float reach=.89f*(1-Pow(u,1.65f));
+  Platform(x,colour,now>=press);
+  V hip=P(x,.84f+bob,.085f),chest=P(x,1.25f+bob);
+  Tube(hip,chest,.26f,.36f,Coal,24);
+  Tube(hip+.062f*Y,chest+.19f*Y,.315f,.39f,colour,24);
+  Tube(chest+.17f*Y,chest+.39f*Y,.14f,.116f,Coal,18);
+  V head=chest+P(0,.81f,.025f-.052f*u);
+  Box(head,1.05f,.7f,.65f,colour);
+  Box(head+P(0,-.012f,-.32f),.97f,.579f,.125f,Coal);
+  V antenna=head+.31f*Y,end=antenna+P(-.068f*Sin(now*.19f),.26f,.04f);
+  Tube(antenna,end,.038f,.034f,0xabbdc8);
+  Sphere(end,.091f,landed?Glow:colour);
+  for(int k=-1;k<=1;k+=2){
+   V foot=P(x+k*.26f,.259f,-.046f);
+   V knee=P(x+k*.265f,.568f+bob*.48f,-.16f-.12f*u);
+   Tube(hip+k*.17f*X,knee,.103f,.098f,White);
+   Tube(knee,foot,.108f,.147f,Coal);
+   Sphere(knee,.126f,colour);
+   Box(foot,.354f,.232f,.58f,colour);
+   Box(foot+P(0,0,-.302f),.29f,.074f,.025f,White);
+   V eye=head+P(.223f*k,.031f,-.396f);
+   if(landed){
+    Tube(eye-.097f*X,eye+.056f*Y,.027f,.027f,Glow);
+    Tube(eye+.056f*Y,eye+.097f*X,.027f,.027f,Glow);
+   }else{
+    float height=Abs(now-54)<2?.035f:.191f;
+    Box(eye-.052f*k*u*X,.094f,height,.03f,White);
+   }
+   Tube(head+k*.51f*X,head+k*.607f*X,.193f,.18f,Coal,20);
+   Tube(head+k*.61f*X,head+k*.64f*X,.13f,.13f,colour,20);
+   V start=chest+P(.434f*k,.042f);
+   V palm=P(x+k*reach,1.29f+bob+.15f*Sin(PI*u),-.76f-.1f*u);
+   V wrist=palm+P(.085f*k,-.09f,.127f);
+   V delta=wrist-start;
+   float length=delta.magnitude;
+   const float bone=.558f;
+   if(length>2*bone)throw new InvalidDataException("Unreachable wrist");
+   V bend=V.ProjectOnPlane(P(.62f*k,-1,.12f),delta).normalized;
+   V elbow=(start+wrist)*.5f+bend*Sqrt(bone*bone-length*length*.25f);
+   if(Abs((start-elbow).magnitude-bone)>.0001f||Abs((elbow-wrist).magnitude-bone)>.0001f)throw new Exception("Arm length changed");
+   Tube(start,elbow,.103f,.101f,White);
+   Sphere(start,.151f,colour);
+   Sphere(elbow,.137f,Coal);
+   Tube(elbow,wrist,.103f,.119f,colour);
+   Tube(V.Lerp(elbow,wrist,.74f),wrist,.13f,.14f,Coal);
+   // The inner faces, not the glove centres, make contact at u = 1.
+   V hand=palm+X*(k*.089f);
+   Box(hand,.178f,.336f,.325f,White);
+   for(int n=-1;n<=1;n++)Box(hand+P(0,.209f,.102f*n),.157f,.153f,.085f,colour);
+   Sphere(hand+P(.061f*k,.034f,-.18f),.089f,colour);
+   Mark(palm);
+  }
+  if(landed){
+   V m=P(x,1.29f+bob,-1.17f);
+   for(int i=0;i<8;i++){
+    float a=PI*(i+.5f)/4;
+    V d=X*Cos(a)+Y*Sin(a);
+    Tube(m+.354f*d,m+.512f*d,.029f,.012f,Yellow);
+   }
+  }
+ }
+ static void DrawCue(Shot s){
+  float[] a=s.stats;
+  float pulse=a[8];
+  if(s.flags==0){
+   Radio(P(0,2.13f,1.32f),.99f,pulse);
+   Puppet(-1.5f,a[0],a[2],a[4],s.view==20?Yellow:Blue);
+   Puppet(1.5f,a[1],a[3],a[5],Yellow);
+  }else if(s.flags==2){
+   if(s.view==2)Radio(P(-1.22f,1),2.42f,pulse);
+   else Radio(P(0,1.592f),3.32f,pulse);
+  }else{
+   if(s.flags==3)Radio(P(0,2.45f,.36f),.93f,pulse);
+   if(s.flags==3){
+    for(int j=-8;j<=8;j++){
+     Box(P(j*.36f,.035f,.27f),.29f,.084f,.26f,pulse>.2f?Glow:0x5782a0);
+    }
+    Tube(P(0,.28f,.25f),P(0,1.71f,.25f),.026f,.026f,White);
+   }
+  }
+ }
+ static void CheckSamples(string path){
+  const int beat=24000;
+  using(var log=new StreamWriter(path+"/check.csv")){
+   log.WriteLine("pressed,target,skipped,speed");
+   for(int n=48000;n<=72000;n++){
+    int goal=beat*(n/beat+1);
+    bool skip=goal-n<beat/2;
+    if(skip)goal+=beat;
+    log.WriteLine(n+","+goal+","+(skip?1:0)+","+Num(beat/(float)(goal-n)));
+   }
+  }
+ }
+ static V SpherePoint(float azimuth,float elevation){
+  float c=Cos(elevation);
+  return P(c*Cos(azimuth),Sin(elevation),c*Sin(azimuth));
+ }
+ static void Sphere(V p,float radius,int color){
+  var lamp=P(-.36f,.82f,-.74f).normalized;
+  const int bands=6;
+  for(int a=0;a<bands*2;a++){
+   float left=PI*a/bands,right=left+PI/bands;
+   for(int b=0;b<bands;b++){
+    float low=PI*b/bands-PI*.5f,high=low+PI/bands;
+    V normal=SpherePoint((left+right)*.5f,(low+high)*.5f);
+    float shade=.54f+.60f*Max(0,V.Dot(normal,lamp));
+    Quad(p+radius*SpherePoint(left,low),p+radius*SpherePoint(right,low),
+         p+radius*SpherePoint(right,high),p+radius*SpherePoint(left,high),color,shade);
+   }
+  }
+ }
+ static string Render(Shot s){
+  if(s.dots.Length%5!=0||s.lines.Length%8!=0||s.marks.Length%3!=0||s.boxes.Length%7!=0||s.stats.Length!=11||s.quantity!=30)
+   throw new InvalidDataException("Incomplete scene");
+  if(s.view<1||s.view>28||s.scale<100||s.pitch>90||s.marks.Length==0)throw new InvalidDataException("Framing");
+  trace=new List<string>{s.id.ToString(),s.tick.ToString(),s.view.ToString(),(s.marks.Length/3).ToString(),s.flags.ToString(),s.step.ToString()};
+  Lens(s);
+  DrawCue(s);
+  for(int j=0;j<s.boxes.Length;j+=7) {
+   float[] a=s.boxes;
+   Box(P(a[j],a[j+1],a[j+2]),a[j+3],a[j+4],a[j+5],(int)a[j+6]);
+  }
+  for(int j=0;j<s.lines.Length;j+=8) {
+   float[] a=s.lines;
+   Tube(P(a[j],a[j+1],a[j+2]),P(a[j+3],a[j+4],a[j+5]),a[j+7],a[j+7],(int)a[j+6],7);
+  }
+  for(int j=0;j<s.dots.Length;j+=5) {
+   float[] a=s.dots;
+   Sphere(P(a[j],a[j+1],a[j+2]),a[j+3],(int)a[j+4]);
+  }
+  for(int j=s.tracked*3;j<s.marks.Length;j+=3)Mark(P(s.marks[j],s.marks[j+1],s.marks[j+2]));
+  GL.End();
+  return string.Join(",",trace);
+ }
+ public static void Run(){
+  string key=Environment.GetEnvironmentVariable("CATALOG081_KEY"),mode=Environment.GetEnvironmentVariable("CATALOG081_STAGE");
+  if(!(mode=="pilot"||mode=="full")||!System.Text.RegularExpressions.Regex.IsMatch(key,"^[a-f0-9]{16}$"))throw new Exception("Unknown job");
+  string path="D:/YamyamProduction/shorts-dev-catalog/v1/work/clap081-"+key;
+  if(Directory.Exists(path))throw new IOException("Existing capture");
+  string[] inputs=File.ReadAllLines(path+".txt");
+  EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
+  Load(inputs);
+  var mat=new Material(AssetDatabase.LoadAssetAtPath<Shader>("Assets/Editor/DevSpatial.shader"));
+  if(!mat.shader.isSupported||ShaderUtil.ShaderHasError(mat.shader))throw new Exception("Shader unavailable");
+  var old=RenderTexture.active;bool saved=GL.sRGBWrite;
+  Directory.CreateDirectory(path);
+  CheckSamples(path);
+  File.WriteAllLines(path+"/geometry.txt",new[]{geometry});
+  var room=new RenderTexture(1080,1080,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+  room.Create();
+  var read=new Texture2D(1080,1080,TextureFormat.RGB24,false,true);
+  int n=0;
+  using(var log=new StreamWriter(path+"/trace.csv")){
+   log.WriteLine("frame,id,tick,view,count,flags,step,centres");
+   foreach(string row in File.ReadLines(path+".jsonl")){
+    Shot s=JsonUtility.FromJson<Shot>(row);
+    RenderTexture.active=room;GL.sRGBWrite=false;GL.Clear(true,true,Tint(0x173449));
+    GL.PushMatrix();
+    if(!mat.SetPass(0))throw new Exception("Shader pass");
+    string stats=Render(s);
+    GL.PopMatrix();
+    read.ReadPixels(new Rect(0,0,1080,1080),0,0,false);
+    File.WriteAllBytes(path+$"/{n:D5}.png",read.EncodeToPNG());
+    log.WriteLine(n+","+stats);n++;
+   }
+  }
+  RenderTexture.active=old;GL.sRGBWrite=saved;room.Release();
+
+  foreach(O o in new O[]{mat,read,room})O.DestroyImmediate(o);
+  File.WriteAllText(path+"/done.txt",Application.unityVersion+" "+n);
+ }
+}
