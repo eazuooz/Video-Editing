@@ -1,0 +1,227 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using static UnityEngine.Mathf;
+using V=UnityEngine.Vector3;
+using O=UnityEngine.Object;
+
+// 085. Show the tree-centre spacing experiment.
+public class CatalogGrove085 {
+ static readonly V X=V.right,Y=V.up,Z=V.forward;
+ static V P(float x,float y,float z=0)=>new V(x,y,z);
+ static Color32 Tint(int rgb,float k=1)=>new Color32((byte)Clamp((rgb>>16)*k,0,255),
+   (byte)Clamp(((rgb>>8)&255)*k,0,255),(byte)Clamp((rgb&255)*k,0,255),255);
+ static void Tri(V a,V b,V c,int color,float value=1){
+  GL.Color(Tint(color,value));GL.Vertex(a);GL.Vertex(b);GL.Vertex(c);
+ }
+ static void Quad(V a,V b,V c,V d,int color,float value=1){
+  Tri(a,b,c,color,value);Tri(a,c,d,color,value);
+ }
+ static void Tube(V a,V b,float r,float q,int c,int count=14){
+  V axis=(b-a).normalized;
+  if(axis.sqrMagnitude<.1f)return;
+  V u=V.Cross(Abs(axis.z)>.93f?Y:Z,axis).normalized,v=V.Cross(axis,u);
+  V prev=u;
+  for(int i=1;i<=count;i++){
+   float k=2*PI*i/count;V p=Cos(k)*u+Sin(k)*v;
+   float lit=.88f-.2f*p.x+.12f*p.y-.06f*p.z;
+   Quad(a+r*prev,a+r*p,b+q*p,b+q*prev,c,lit);
+   Tri(a,a+r*prev,a+r*p,c,.82f);Tri(b,b+q*prev,b+q*p,c,1.04f);prev=p;
+  }
+ }
+ static V origin,right,up,look;
+ static float scale;
+ static List<string> trace;
+ static string Num(float x)=>x.ToString("F5",System.Globalization.CultureInfo.InvariantCulture);
+ static void Mark(V v){
+  trace.Add(Num(540+scale*V.Dot(v-origin,right)));
+  trace.Add(Num(centreY-scale*V.Dot(v-origin,up)));
+ }
+ static void Lens(Shot s){
+  float tilt=s.pitch,yaw=s.yaw,pixels=s.scale;
+  int top=0,height=1080;
+  Quaternion q=Quaternion.Euler(tilt,yaw,0);
+  right=q*X;up=q*Y;look=q*Z;scale=pixels;
+  origin=P(s.cx,s.cy,s.cz)+up*((535f-540f)/pixels);centreY=540;
+  float x=540/scale,y=height*.5f/scale;
+  GL.Viewport(new Rect(0,1080-top-height,1080,height));
+  GL.LoadProjectionMatrix(Matrix4x4.Ortho(-x,x,-y,y,1,80));
+  GL.modelview=Matrix4x4.Scale(P(1,1,-1))*Matrix4x4.TRS(origin-look*32,q,V.one).inverse;
+  GL.Begin(GL.TRIANGLES);
+ }
+ [Serializable] public class Body {
+  public float[] xyz;
+  public int[] indices,slots;
+ }
+ [Serializable] public class PathLine {
+  public float[] xyz;
+  public int hue;
+  public float r;
+ }
+ [Serializable] public class Shot {
+  public int id,tick,view,step,active,checks;
+  public float progress,pitch,yaw,scale,cx,cy,cz,nearest;
+  public float[] marks,trees,dots,rings,ground;
+  public PathLine[] lines;
+ }
+ static float centreY;
+ static readonly Body[] bodies=new Body[4];
+ static readonly int[] palette={0x58ebfa,0xffc340,0xff6353,0x9dff82,0xfff6dc,0x7fb9d2,0x508778,0xb17143};
+ static string[] geometry=new string[4];
+ static V Read(float[] v,int j)=>P(v[j],v[j+1],v[j+2]);
+ static void Load(string[] inputs){
+  if(inputs.Length!=8)throw new IOException("Four project props needed");
+  int[] faces={246,370,181,544};
+  string[] names={"EA04_Trees_Bowl_01a.fbx","EA04_Trees_Shawl_01a.fbx","EA04_Trees_Stoolids_01a.fbx","EA04_Trees_Cuboids_01a.fbx"};
+  for(int j=0;j<4;j++){
+   if(Path.GetFileName(inputs[2*j])!=names[j])throw new InvalidDataException("Wrong source");
+   var src=AssetDatabase.LoadAllAssetsAtPath(inputs[2*j]).OfType<Mesh>().Where(m=>m.vertexCount>0).ToList();
+   var counts=src.Select(m=>Enumerable.Range(0,m.subMeshCount).Sum(k=>(int)m.GetIndexCount(k)/3)).ToArray();
+   var b=JsonUtility.FromJson<Body>(inputs[2*j+1]);
+   if(src.Count==0||b.slots.Length!=faces[j]||b.indices.Length!=3*faces[j])throw new InvalidDataException("Wrong mesh");
+   bodies[j]=b;
+   geometry[j]=names[j]+","+string.Join("+",counts)+","+b.xyz.Length/3+","+b.slots.Length;
+  }
+ }
+ static readonly int[] leaf={0x71c96b,0x25a97e,0xe7bf50,0x4cc8a2};
+ static void Disk(V centre,float radius,int rgb,int count=32){
+  V prev=centre+radius*X;
+  for(int k=1;k<=count;k++){
+   float a=2*PI*k/count;
+   V next=centre+radius*(Cos(a)*X+Sin(a)*Z);
+   Tri(centre,prev,next,rgb);
+   prev=next;
+  }
+ }
+ static void Band(V centre,float outer,float inner,int col,float fraction=1){
+  int count=Max(8,CeilToInt(72*fraction));
+  V prev=X;
+  for(int i=1;i<=count;i++){
+   float a=2*PI*fraction*i/count;
+   V v=Cos(a)*X+Sin(a)*Z;
+   Quad(centre+prev*inner,centre+prev*outer,centre+v*outer,centre+v*inner,col);
+   prev=v;
+  }
+ }
+ static void Field(float x,float z,float size,float inner){
+  V c=P(x,0,z);
+  float r=size/2;
+  if(inner>0){
+   Disk(c-Y*.075f,r*1.4f,0x1d5770,96);
+   Band(c-Y*.05f,r+.38f,r+.21f,0x45a4ad);
+   Disk(c-Y*.03f,r+.10f,0xe3b679,72);
+   Band(c-Y*.02f,r,inner,0x896338);
+   Disk(c-Y*.01f,inner,0x356950,72);
+   Disk(c,inner*.80f,0x41785b,72);
+   for(int i=0;i<20;i++){
+    float a=i*PI*.1f;
+    V v=Cos(a)*X+Sin(a)*Z;
+    Tube(c+v*inner,c+v*r,.025f,.025f,0xc39760,6);
+    Tree(c+v*(6f+.55f*Sin(i*4)),1.4f+.6f*(i%3),i%4,i*78,-1);
+   }
+   return;
+  }
+  V start=c-r*X-r*Z;
+  for(int i=0;i<9;i++)for(int j=0;j<9;j++){
+   V p=start+X*i+Z*j;
+   Quad(p,p+Z,p+Z+X,p+X,((i+j)&1)==1?0x35675e:0x396b60);
+  }
+  V prev=start;
+  foreach(V axis in new[]{X,Z,-X,-Z}){
+   V next=prev+axis*size;
+   Quad(prev,next,next-Y*.4f,prev-Y*.4f,0x1e3f42);
+   Tube(prev,next,.044f,.044f,0x9bcc9b,6);
+   prev=next;
+  }
+ }
+ static void Tree(V at,float height,int index,float angle,int color){
+  Body b=bodies[index];
+  Quaternion rot=Quaternion.Euler(0,angle,0);
+  V[] p=new V[b.xyz.Length/3];
+  for(int j=0;j<p.Length;j++)p[j]=at+rot*Read(b.xyz,3*j)*height;
+  Disk(at+Y*.008f+X*height*.093f,.235f*height,0x254a44,15);
+  for(int j=0;j<b.slots.Length;j++){
+   int a=j*3;
+   V i=p[b.indices[a]],k=p[b.indices[a+1]],l=p[b.indices[a+2]];
+   V n=V.Cross(k-i,l-i).normalized;
+   if(V.Dot(n,look)>0)n=-n;
+   float light=Clamp(.74f+.33f*n.y-.31f*n.x-.12f*n.z,.46f,1.22f);
+   int col=b.slots[j]==0?0xd08b4c:(color<0?leaf[index]:palette[color]);
+   Tri(i,k,l,col,light);
+  }
+ }
+ static string Render(Shot s){
+  if(s.view<1||s.view>33||s.marks.Length==0||s.trees.Length%6!=0||s.rings.Length%7!=0||
+     s.dots.Length%5!=0||s.ground.Length%4!=0)throw new InvalidDataException("Invalid placement record");
+  trace=new List<string>{s.id.ToString(),s.tick.ToString(),s.view.ToString(),(s.marks.Length/3).ToString(),s.step.ToString(),
+   s.active.ToString(),(s.trees.Length/6).ToString(),(s.dots.Length/5).ToString(),Num(s.nearest)};
+  Lens(s);
+  for(int j=0;j<s.ground.Length;j+=4)Field(s.ground[j],s.ground[j+1],s.ground[j+2],s.ground[j+3]);
+  for(int j=0;j<s.trees.Length;j+=6){
+   float[] b=s.trees;
+   Tree(P(b[j],0,b[j+1]),b[j+2],(int)b[j+3],b[j+4],(int)b[j+5]);
+  }
+  for(int j=0;j<s.rings.Length;j+=7){
+   float[] r=s.rings;
+   Band(P(r[j],r[j+2],r[j+1]),r[j+3]+r[j+6],r[j+3]-r[j+6],palette[(int)r[j+4]],r[j+5]);
+  }
+  foreach(var line in s.lines)
+   for(int j=3;j<line.xyz.Length;j+=3)
+    Tube(Read(line.xyz,j-3),Read(line.xyz,j),line.r,line.r,palette[line.hue],8);
+  for(int j=0;j<s.dots.Length;j+=5){
+   V v=Read(s.dots,j);
+   float r=s.dots[j+4];
+   int c=palette[(int)s.dots[j+3]];
+   Disk(v-Y*.008f,r,0x102d3e);
+   Disk(v,r*(r<.49f?.78f:.94f),c);
+   if(r>=.49f){
+    bool show=(s.view==31||s.view==32)&&v.y>.1f;
+    Disk(v+Y*.02f,r*(show?.144f:.28f),0x163952);
+    if(show)Disk(v+Y*(.238f-v.y),.043f,v.y<.12f?0xfff6dc:0xffc340);
+   }
+  }
+  for(int j=0;j<s.marks.Length;j+=3)Mark(Read(s.marks,j));
+  GL.End();
+  return string.Join(",",trace);
+ }
+ public static void Run(){
+  string key=Environment.GetEnvironmentVariable("CATALOG085_KEY"),mode=Environment.GetEnvironmentVariable("CATALOG085_STAGE");
+  if(!(mode=="pilot"||mode=="full")||!System.Text.RegularExpressions.Regex.IsMatch(key,"^[a-f0-9]{16}$"))throw new Exception("Unknown job");
+  string path="D:/YamyamProduction/shorts-dev-catalog/v1/work/grove085-"+key;
+  if(Directory.Exists(path))throw new IOException("Existing capture");
+  string[] inputs=File.ReadAllLines(path+".txt");
+  EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
+  Load(inputs);
+  var mat=new Material(AssetDatabase.LoadAssetAtPath<Shader>("Assets/Editor/DevSpatial.shader"));
+  if(!mat.shader.isSupported||ShaderUtil.ShaderHasError(mat.shader))throw new Exception("Shader unavailable");
+  var old=RenderTexture.active;bool saved=GL.sRGBWrite;
+  Directory.CreateDirectory(path);
+  File.WriteAllLines(path+"/geometry.txt",geometry);
+  var room=new RenderTexture(1080,1080,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+  room.Create();
+  var read=new Texture2D(1080,1080,TextureFormat.RGB24,false,true);
+  int n=0;
+  using(var log=new StreamWriter(path+"/trace.csv")){
+   log.WriteLine("frame,id,tick,view,count,step,active,trees,dots,nearest,centres");
+   foreach(string row in File.ReadLines(path+".jsonl")){
+    Shot s=JsonUtility.FromJson<Shot>(row);
+    RenderTexture.active=room;GL.sRGBWrite=false;GL.Clear(true,true,Tint(0x173449));
+    GL.PushMatrix();
+    if(!mat.SetPass(0))throw new Exception("Shader pass");
+    string stats=Render(s);
+    GL.PopMatrix();
+    read.ReadPixels(new Rect(0,0,1080,1080),0,0,false);
+    File.WriteAllBytes(path+$"/{n:D5}.png",read.EncodeToPNG());
+    log.WriteLine(n+","+stats);n++;
+   }
+  }
+  RenderTexture.active=old;GL.sRGBWrite=saved;room.Release();
+
+  foreach(O o in new O[]{mat,read,room})O.DestroyImmediate(o);
+  File.WriteAllText(path+"/done.txt",Application.unityVersion+" "+n);
+ }
+}
