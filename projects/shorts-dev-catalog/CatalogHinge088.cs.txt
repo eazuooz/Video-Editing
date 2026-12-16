@@ -1,0 +1,360 @@
+using System;
+using System.IO;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using static UnityEngine.Mathf;
+using V=UnityEngine.Vector3;
+using Q=UnityEngine.Quaternion;
+using O=UnityEngine.Object;
+
+// 088. Keep one hinge and one coordinate system in both cameras.
+public class CatalogHinge088 {
+ [Serializable] public class Motion {
+  public float[] feet,palm,wrist,grip;
+  public float angle,x,z,hip,weight,leftZ;
+  public int side;
+ }
+ [Serializable] public class Shot {
+  public int id,view,tick,step;
+  public float[] above,below;
+  public string main,close;
+  public Motion actor,second;
+  public bool paired;
+ }
+ [Serializable] public class Leaf {
+  public float[] vertices;
+  public int[] colors,faces;
+ }
+ static Leaf leaf;
+ static V[] board;
+ static int sign=1;
+ class Part {
+  public SkinnedMeshRenderer skin;
+  public Mesh bake=new Mesh();
+  public int[] faces,colors;
+  public V[] vertices;
+ }
+ static GameObject host;
+ static Part[] parts;
+ static Transform[] joints;
+ static V[] positions;
+ static Q[] rotations;
+ static readonly string[] sides={"R","L"};
+ static readonly Dictionary<string,Transform> byName=new Dictionary<string,Transform>();
+ static V ahead,away,baseHip,origin;
+ static float miss;
+ static readonly V X=V.right,Y=V.up,Z=V.forward;
+ static string geometry;
+ static Transform Bone(string name)=>byName[name];
+ static Transform J(string key,string side)=>Bone(key+"."+side);
+ static V Pair(string key)=>(J(key,"R").position+J(key,"L").position)*.5f;
+ static string Number(float x)=>x.ToString("F6",System.Globalization.CultureInfo.InvariantCulture);
+ static V Coord(V v)=>new V(-sign*V.Dot(v,away),v.y,sign*V.Dot(v,ahead));
+ static V World(V p)=>-sign*away*p.x+Y*p.y+sign*ahead*p.z;
+ static V Point(V v)=>origin+Coord(v-baseHip);
+ static V Delta(float a,float b,float c=0)=>World(new V(a,b,c));
+ static void Load(string[] args){
+  host=O.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(args[0]));
+  host.transform.SetPositionAndRotation(V.zero,Q.identity);
+  foreach(var a in host.GetComponentsInChildren<Animator>(true))a.enabled=false;
+  joints=host.GetComponentsInChildren<Transform>(true);
+  foreach(Transform bone in joints){
+   string name=bone.name.Split('|',':').Last();
+   if(!byName.ContainsKey(name))byName.Add(name,bone);
+  }
+  var skins=host.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+  var names=args.Skip(2).ToArray();
+  if(names.Length!=10||skins.Length!=24)throw new Exception("Unexpected asset revision");
+  var atlas=new Texture2D(4,4,TextureFormat.RGBA32,false,true);
+  if(!atlas.LoadImage(File.ReadAllBytes(args[1])))throw new Exception("Palette missing");
+  parts=names.Select(name=>{
+   var skin=skins.Single(s=>s.name==name||s.sharedMesh.name==name);
+   var mesh=skin.sharedMesh;
+   var colors=mesh.uv.Select(uv=>{
+    Color32 c=atlas.GetPixelBilinear(uv.x,uv.y);
+    return (c.r<<16)+(c.g<<8)+c.b;
+   }).ToArray();
+   if(colors.Length!=mesh.vertexCount||mesh.boneWeights.Length!=mesh.vertexCount)
+    throw new Exception("Missing UV or weights: "+name);
+   return new Part{skin=skin,faces=mesh.triangles,colors=colors};
+  }).ToArray();
+  O.DestroyImmediate(atlas);
+  positions=joints.Select(t=>t.localPosition).ToArray();
+  rotations=joints.Select(t=>t.localRotation).ToArray();
+  away=V.ProjectOnPlane(J("upper_arm","L").position-J("upper_arm","R").position,Y).normalized;
+  ahead=V.Cross(away,Y).normalized;
+  if(V.Dot(ahead,Pair("toe")-Pair("foot"))<0)ahead=-ahead;
+  if(V.Dot(Pair("toe")-Pair("foot"),ahead)<.10f)throw new Exception("Uncertain bind orientation");
+  geometry=string.Join("\n",parts.Select(p=>p.skin.name+" "+p.colors.Length+" "+p.faces.Length))+"\n";
+  foreach(string side in sides){
+   foreach(string key in new[]{"thigh","shin","foot","upper_arm","forearm","hand","toe","f_middle.01"}){
+    V v=Coord(J(key,side).position);
+    geometry+=key+"."+side+" "+Number(v.x)+" "+Number(v.y)+" "+Number(v.z)+"\n";
+   }
+  }
+ }
+ static void Align(Transform root,V before,V after){
+  root.rotation=Q.FromToRotation(before,after)*root.rotation;
+ }
+ static void Chain(Transform a,Transform b,Transform c,V wanted,V hint){
+  V root=Point(a.position);
+  float first=(a.position-b.position).magnitude,second=(b.position-c.position).magnitude;
+  V direction=(wanted-root).normalized;
+  float distance=Clamp((wanted-root).magnitude,Abs(first-second)+.000001f,first+second);
+  float along=(first*first-second*second+distance*distance)/(2*distance);
+  float depth=Sqrt(Max(0,first*first-along*along));
+  V bend=V.ProjectOnPlane(hint,direction).normalized;
+  V upper=along*direction+depth*bend;
+  Align(a,b.position-a.position,World(upper));
+  Align(b,c.position-b.position,World(direction*distance-upper));
+  miss=Max(miss,(Point(c.position)-wanted).magnitude);
+ }
+ static void Fingers(string side,V toward,float weight){
+  var hand=J("hand",side);
+  V palm=(J("f_middle.01",side).position-hand.position).normalized;
+  V thumb=V.ProjectOnPlane(J("thumb.02",side).position-hand.position,palm).normalized;
+  V direction=World(toward).normalized;
+  V targetThumb=V.ProjectOnPlane(ahead+Y,direction).normalized;
+  if(targetThumb.sqrMagnitude<.1f)targetThumb=away;
+  hand.rotation=Q.LookRotation(direction,targetThumb)*Q.Inverse(Q.LookRotation(palm,thumb))*hand.rotation;
+  float[] curl={-.48f,-1.45f,-2.35f};
+  foreach(string f in new[]{"f_index","f_middle","f_ring","f_pinky"}){
+   V last=direction;
+   for(int k=0;k<3;k++){
+    var joint=J(f+".0"+(k+1),side);
+    V next=k<2?J(f+".0"+(k+2),side).position-joint.position:last;
+    float a=curl[k]*Lerp(.17f,1,weight);
+    V dest=Cos(a)*direction+Sin(a)*targetThumb;
+    Align(joint,next,dest);
+    last=dest;
+   }
+  }
+ }
+ static V At(float[] p)=>P(p[0],p[1],p[2]);
+ static V ToSide(V v)=>P(.76f+(v.x-.76f)*sign,v.y,v.z*sign);
+ static V Joint(string name,string side="R")=>Point(J(name,side).position);
+ static V Palm()=>Joint("hand")+.09f*(Joint("f_middle.01")-Joint("hand")).normalized;
+ static void Bake(Motion p){
+  for(int k=0;k<joints.Length;k++)joints[k].SetLocalPositionAndRotation(positions[k],rotations[k]);
+  miss=0;sign=p.side;
+  baseHip=Pair("thigh");
+  origin=P(p.x,p.hip,p.z*sign);
+  int j=0;
+  foreach(string side in sides){
+   bool near=j==0;
+   V wrist=near?ToSide(At(p.wrist)):ToSide(P(p.x-.215f,p.hip+.104f,p.leftZ));
+   V outwards=(near?1:-1)*sign*X;
+   Chain(J("upper_arm",side),J("forearm",side),J("hand",side),wrist,.29f*outwards-.86f*sign*Z-Y);
+   Fingers(side,near?ToSide(At(p.palm))-wrist:-Y+.35f*sign*Z,near?p.weight:0);
+   var ankle=J("foot",side);
+   V goal=P(Joint("thigh",side).x,p.feet[j+1],p.feet[j]*sign);
+   Chain(J("thigh",side),J("shin",side),ankle,goal,sign*Z+.085f*outwards);
+   Align(ankle,J("toe",side).position-ankle.position,World(sign*Z*.125f-Y*.044f+outwards*.013f));
+   j+=2;
+  }
+  foreach(var part in parts){
+   part.skin.BakeMesh(part.bake);
+   var vs=part.bake.vertices;
+   for(int k=0;k<vs.Length;k++)vs[k]=Point(part.skin.transform.TransformPoint(vs[k]));
+   part.vertices=vs;
+  }
+ }
+ static V P(float x,float y,float z=0)=>new V(x,y,z);
+ static Color32 Tint(int rgb,float k=1)=>new Color32((byte)Clamp((rgb>>16)*k,0,255),
+   (byte)Clamp(((rgb>>8)&255)*k,0,255),(byte)Clamp((rgb&255)*k,0,255),255);
+ static void Tri(V a,V b,V c,int color,float value=1){
+  GL.Color(Tint(color,value));GL.Vertex(a);GL.Vertex(b);GL.Vertex(c);
+ }
+ static void Quad(V a,V b,V c,V d,int color,float value=1){
+  Tri(a,b,c,color,value);Tri(a,c,d,color,value);
+ }
+ static void Box(float x,float y,float z,float w,float h,float d,int c){
+  V p=P(x-w/2,y-h/2,z-d/2),a=X*w,b=Y*h,t=Z*d;
+  Quad(p,p+a,p+a+b,p+b,c);Quad(p+t,p+a+t,p+a+b+t,p+b+t,c,.72f);
+  Quad(p+b,p+a+b,p+a+b+t,p+b+t,c,1.16f);Quad(p,p+t,p+t+b,p+b,c,.86f);
+  Quad(p+a,p+a+t,p+a+b+t,p+a+b,c,.78f);Quad(p,p+a,p+a+t,p+t,c,.63f);
+ }
+ static V focusPoint,right,up,look;
+ static float scale;
+ static List<string> trace;
+ static string Num(float x)=>x.ToString("F5",System.Globalization.CultureInfo.InvariantCulture);
+ static void Mark(V v){
+  trace.Add(Num(540+scale*V.Dot(v-focusPoint,right)));
+  trace.Add(Num(270+540*panel-scale*V.Dot(v-focusPoint,up)));
+ }
+ static int panel;
+ static void Camera(float[] data,int index){
+  panel=index;
+  Quaternion q=Quaternion.Euler(data[0],data[1],0);
+  right=q*X;up=q*Y;look=q*Z;
+  focusPoint=P(data[3],data[4],data[5]);
+  scale=1080/data[2];
+  float h=data[2]*.5f;
+  GL.Viewport(new Rect(0,(1-index)*540,1080,540));
+  GL.LoadProjectionMatrix(Matrix4x4.Ortho(-h,h,-h/2,h/2,1,1800));
+  GL.modelview=Matrix4x4.Scale(P(1,1,-1))*Matrix4x4.TRS(focusPoint-700*look,q,V.one).inverse;
+  GL.Begin(GL.TRIANGLES);
+ }
+ const int sky=0x101d32;
+ static void Rod(V a,V b,float r,int color){
+  V axis=(b-a).normalized;
+  if(axis.sqrMagnitude<.1f)return;
+  V u=V.Cross(axis,Abs(axis.z)<.8f?Z:X).normalized;
+  V w=V.Cross(axis,u);
+  V last=u*r;
+  for(int k=1;k<=12;k++){
+   V cur=(u*Cos(k*PI/6)+w*Sin(k*PI/6))*r;
+   Quad(a+last,b+last,b+cur,a+cur,color,.89f+.19f*Sin(k*PI/6));
+   Tri(a,a+last,a+cur,color);
+   Tri(b,b+last,b+cur,color);
+   last=cur;
+  }
+ }
+ static void Person(){
+  V lamp=new V(-.4f,.84f,-.36f).normalized;
+  foreach(var part in parts){
+   var v=part.vertices;var f=part.faces;
+   for(int k=0;k<f.Length;k+=3){
+    int a=f[k],b=f[k+1],c=f[k+2];
+    var normal=V.Cross(v[b]-v[a],v[c]-v[a]).normalized;
+    if(V.Dot(normal,look)>0)normal=-normal;
+    float light=.74f+.38f*Max(0,V.Dot(normal,lamp))+.1f*(1-Abs(V.Dot(normal,look)));
+    Tri(v[a],v[b],v[c],part.colors[a],light);
+   }
+  }
+ }
+ static void Disc(V v,float a,float b,int color){
+  V last=v+a*X;
+  for(int k=1;k<=40;k++){
+   V cur=v+Cos(k*PI/20)*a*X+Sin(k*PI/20)*b*Z;
+   Tri(v,last,cur,color);
+   last=cur;
+  }
+ }
+ static void Hall(Shot s,Motion p,bool map){
+  for(int x=-3;x<=6;x++)for(int z=-8;z<8;z++){
+   int tint=(x+z)%2==0?0x355770:0x385d76;
+   if(z>=0)tint=(x+z)%2==0?0x357067:0x386c63;
+   Box(.6f*x+.3f,-.037f,.6f*z+.3f,.596f,.074f,.596f,tint);
+  }
+  for(int j=-4;j<=4;j++){
+   Box(.38f,.001f,.54f*j+.27f,.016f,.002f,.43f,0x779ca6);
+   Box(1.14f,.001f,.54f*j+.27f,.016f,.002f,.43f,0x779ca6);
+  }
+  Box(-.16f,1.045f,0,.265f,2.09f,.22f,0x7991A5);
+  Box(-.83f,.61f,0,1.07f,1.22f,.18f,0x496078);
+  Box(1.61f,.045f,0,.78f,.09f,.18f,0xadbcc5);
+  if(!map){
+   V ground=P(p.x,.004f,p.z*sign);
+   Disc(ground,.29f,.39f,0x243f52);
+   foreach(var side in sides){
+    V a=Joint("foot",side);
+    Disc(P(a.x,.006f,a.z+.048f*sign),.079f,.159f,0x122d40);
+   }
+  }else{
+   V centre=P(p.x,2.2f,p.z*sign);
+   Disc(centre,.22f,.22f,0x0f2c45);
+   Disc(centre+.01f*Y,.199f,.199f,0x48eed0);
+   V nose=centre+.02f*Y;
+   Tri(nose-X*.077f,nose+X*.077f,nose+sign*Z*.144f,0x102544);
+   if(s.view==35){
+    Disc(P(.76f,2.19f,.35f),.22f,.22f,0xffbd5c);
+    Disc(P(.76f,2.2f,.35f),.147f,.147f,0x885035);
+   }
+  }
+  if(s.view==2 || (s.view>=13&&s.view<=18)){
+   for(int k=0;k<2;k++){
+    float z=k==0?-.27f:-.61f,x=p.x+(k==0?.099f:-.099f);
+    Disc(P(x,.008f,z+.05f),.088f,.166f,0xfcec72);
+   }
+  }
+ }
+ static void Door(float a){
+  float c=Cos(a),s=Sin(a);
+  for(int j=0;j<board.Length;j++){
+   float x=leaf.vertices[3*j],z=leaf.vertices[3*j+2];
+   board[j]=P(c*x-s*z,leaf.vertices[3*j+1],s*x+c*z);
+  }
+  V sun=P(.5f,.82f,-.36f);
+  int off=0;
+  foreach(int rgb in leaf.colors){
+   int count=leaf.faces[off++];
+   V u=board[leaf.faces[off]],v=board[leaf.faces[off+1]];
+   for(int j=2;j<count;j++){
+    V w=board[leaf.faces[off+j]],normal=V.Cross(v-u,w-u).normalized;
+    if(V.Dot(normal,look)>0)normal=-normal;
+    float light=.78f+.32f*V.Dot(normal,sun)+.08f*Abs(V.Dot(normal,look));
+    Tri(u,v,w,rgb,light);
+    v=w;
+   }
+   off+=count;
+  }
+  Rod(P(0,0),P(0,2.066f),.032f,0x1e333e);
+  foreach(float y in new[]{.13f,1.85f,2.025f})Rod(P(0,y),P(0,y+.083f),.047f,0xffdd67);
+ }
+ static void View(Shot s,Motion p,int index){
+  if(index==0||s.paired)Bake(p);
+  bool map=(index==0?s.main:s.close)=="map";
+  Camera(index==0?s.above:s.below,index);
+  Hall(s,p,map);
+  Door(p.angle);
+  if(!map)Person();
+  GL.End();
+  trace.Add(index.ToString());
+  trace.Add(Number(miss));
+  foreach(V v in new[]{Joint("upper_arm"),Joint("forearm"),Joint("hand"),Palm(),
+     At(p.grip),Joint("foot"),Joint("foot","L"),Joint("shin"),origin,
+     P(0,2.11f),P(Cos(p.angle)*1.2f,2.04f,Sin(p.angle)*1.2f),P(p.x,0,sign*p.z)}){
+   Mark(v);
+   trace.Add(Number(v.x));trace.Add(Number(v.y));trace.Add(Number(v.z));
+  }
+ }
+ public static void Run(){
+  string key=Environment.GetEnvironmentVariable("CATALOG088_KEY"),mode=Environment.GetEnvironmentVariable("CATALOG088_STAGE");
+  if(!(mode=="pilot"||mode=="full")||!System.Text.RegularExpressions.Regex.IsMatch(key,"^[a-f0-9]{16}$"))throw new Exception("Unknown job");
+  string path="D:/YamyamProduction/shorts-dev-catalog/v1/work/hinge088-"+key;
+  if(Directory.Exists(path))throw new IOException("Existing capture");
+  string[] inputs=File.ReadAllLines(path+".txt");
+  EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
+  Load(inputs.Take(12).ToArray());
+  leaf=JsonUtility.FromJson<Leaf>(inputs[12]);
+  if(leaf.vertices.Length!=588||leaf.faces.Length!=941||leaf.colors.Length!=200)throw new Exception("Unexpected door");
+  board=new V[196];
+  geometry+="leaf 196 200\n";
+  var mat=new Material(AssetDatabase.LoadAssetAtPath<Shader>("Assets/Editor/DevSpatial.shader"));
+  if(!mat.shader.isSupported||ShaderUtil.ShaderHasError(mat.shader))throw new Exception("Shader unavailable");
+  var old=RenderTexture.active;bool saved=GL.sRGBWrite;
+  Directory.CreateDirectory(path);
+  File.WriteAllLines(path+"/geometry.txt",new[]{geometry});
+  var room=new RenderTexture(1080,1080,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+  room.Create();
+  var read=new Texture2D(1080,1080,TextureFormat.RGB24,false,true);
+  int n=0;
+  using(var log=new StreamWriter(path+"/trace.csv")){
+   log.WriteLine("frame,view,id,tick,step,panel,miss,shoulderX,shoulderY,shoulderWx,shoulderWy,shoulderWz,elbowX,elbowY,elbowWx,elbowWy,elbowWz,wristX,wristY,wristWx,wristWy,wristWz,palmX,palmY,palmWx,palmWy,palmWz,gripX,gripY,gripWx,gripWy,gripWz,ankleX,ankleY,ankleWx,ankleWy,ankleWz,leftX,leftY,leftWx,leftWy,leftWz,kneeX,kneeY,kneeWx,kneeWy,kneeWz,hipX,hipY,hipWx,hipWy,hipWz,hingeX,hingeY,hingeWx,hingeWy,hingeWz,edgeX,edgeY,edgeWx,edgeWy,edgeWz,centreX,centreY,centreWx,centreWy,centreWz");
+   foreach(string row in File.ReadLines(path+".jsonl")){
+    Shot s=JsonUtility.FromJson<Shot>(row);
+    RenderTexture.active=room;GL.sRGBWrite=false;GL.Clear(true,true,Tint(sky));
+    GL.PushMatrix();
+    if(!mat.SetPass(0))throw new Exception("Shader pass");
+    for(int index=0;index<2;index++){
+     trace=new List<string>{n.ToString(),s.view.ToString(),s.id.ToString(),s.tick.ToString(),s.step.ToString()};
+     View(s,index==0?s.actor:s.second,index);
+     log.WriteLine(string.Join(",",trace));
+    }
+    GL.Viewport(new Rect(0,0,1080,1080));
+    GL.PopMatrix();
+    read.ReadPixels(new Rect(0,0,1080,1080),0,0,false);
+    File.WriteAllBytes(path+$"/{n:D5}.png",read.EncodeToPNG());
+    n++;
+   }
+  }
+  RenderTexture.active=old;GL.sRGBWrite=saved;room.Release();
+  foreach(var part in parts)O.DestroyImmediate(part.bake);
+  foreach(O o in new O[]{mat,read,room,host})O.DestroyImmediate(o);
+  File.WriteAllText(path+"/done.txt",Application.unityVersion+" "+n);
+ }
+}
