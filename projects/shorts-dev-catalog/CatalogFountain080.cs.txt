@@ -1,0 +1,244 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using static UnityEngine.Mathf;
+using V=UnityEngine.Vector3;
+using O=UnityEngine.Object;
+
+// 080. A synchronised pool show driven by a shared sample clock.
+public class CatalogFountain080 {
+ static readonly V X=V.right,Y=V.up,Z=V.forward;
+ static V P(float x,float y,float z=0)=>new V(x,y,z);
+ static Color32 Tint(int rgb,float k=1)=>new Color32((byte)Clamp((rgb>>16)*k,0,255),
+   (byte)Clamp(((rgb>>8)&255)*k,0,255),(byte)Clamp((rgb&255)*k,0,255),255);
+ static void Tri(V a,V b,V c,int color,float value=1){
+  GL.Color(Tint(color,value));GL.Vertex(a);GL.Vertex(b);GL.Vertex(c);
+ }
+ static void Quad(V a,V b,V c,V d,int color,float value=1){
+  Tri(a,b,c,color,value);Tri(a,c,d,color,value);
+ }
+ static void Tube(V a,V b,float r,float q,int c,int count=14){
+  V axis=(b-a).normalized;
+  if(axis.sqrMagnitude<.1f)return;
+  V u=V.Cross(Abs(axis.z)>.93f?Y:Z,axis).normalized,v=V.Cross(axis,u);
+  V prev=u;
+  for(int i=1;i<=count;i++){
+   float k=2*PI*i/count;V p=Cos(k)*u+Sin(k)*v;
+   float lit=.88f-.2f*p.x+.12f*p.y-.06f*p.z;
+   Quad(a+r*prev,a+r*p,b+q*p,b+q*prev,c,lit);
+   Tri(a,a+r*prev,a+r*p,c,.82f);Tri(b,b+q*prev,b+q*p,c,1.04f);prev=p;
+  }
+ }
+ static V origin,right,up,look;
+ static float scale;
+ static List<string> trace;
+ static string Num(float x)=>x.ToString("F5",System.Globalization.CultureInfo.InvariantCulture);
+ static void Mark(V v){
+  trace.Add(Num(540+scale*V.Dot(v-origin,right)));
+  trace.Add(Num(centreY-scale*V.Dot(v-origin,up)));
+ }
+ static void Lens(Shot s){
+  float tilt=s.pitch,yaw=s.yaw,pixels=s.scale;
+  int top=0,height=1080;
+  Quaternion q=Quaternion.Euler(tilt,yaw,0);
+  right=q*X;up=q*Y;look=q*Z;scale=pixels;
+  origin=P(0,s.focus,0)+up*((462f-540f)/pixels);centreY=540;
+  float x=540/scale,y=height*.5f/scale;
+  GL.Viewport(new Rect(0,1080-top-height,1080,height));
+  GL.LoadProjectionMatrix(Matrix4x4.Ortho(-x,x,-y,y,1,60));
+  GL.modelview=Matrix4x4.Scale(P(1,1,-1))*Matrix4x4.TRS(origin-look*22,q,V.one).inverse;
+  GL.Begin(GL.TRIANGLES);
+ }
+ // Pin the original polygon order even when Unity welds or splits UV seams.
+ // The first row names the imported project fountain. The second carries the
+ // bind vertices from that exact FBX and the original material slots.
+ [Serializable]
+ public class Body {
+  public float[] xyz;
+  public int[] indices,slots;
+ }
+ static Body model;
+ static string geometry;
+ static float centreY;
+ static void Load(string[] inputs) {
+  if(inputs.Length!=2 || Path.GetFileName(inputs[0])!="Fountain_1_1.fbx")throw new IOException("Expected the project fountain");
+  var imported=AssetDatabase.LoadAllAssetsAtPath(inputs[0]).OfType<Mesh>().Where(m=>m.vertexCount>0).ToList();
+  if(imported.Count==0)throw new IOException("Fountain mesh missing");
+  model=JsonUtility.FromJson<Body>(inputs[1]);
+  if(model.xyz.Length!=1270*3 || model.indices.Length!=2524*3 || model.slots.Length!=2524)throw new IOException("Wrong bind mesh");
+  int triangles=imported.Sum(m=>Enumerable.Range(0,m.subMeshCount).Sum(t=>(int)m.GetIndexCount(t)/3));
+  if(triangles!=2524)throw new IOException("Unexpected imported topology "+triangles);
+  geometry="Fountain_1_1.fbx,"+triangles+","+model.xyz.Length/3+","+model.slots.Length;
+ }
+ [Serializable] public class Shot {
+  public int id,tick,view,step,flags,quantity,tracked;
+  public float progress,pitch,yaw,scale,focus,clock;
+  public float[] dots,lines,marks,boxes,stats;
+ }
+ static V Bind(int n){
+  float[] xyz=model.xyz;
+  return P((xyz[n*3]-.5f)*3.810953f,(xyz[n*3+1]-1)*1.509628f,(xyz[n*3+2]-.5f)*3.958635f);
+ }
+ static readonly int[] finishes={0xacc8dc,0x427597,0x23b6da};
+ static void Basin(){
+  for(int i=0;i<model.indices.Length;i+=3){
+   V a=Bind(model.indices[i]),b=Bind(model.indices[i+1]),c=Bind(model.indices[i+2]);
+   V normal=V.Cross(b-a,c-a).normalized;
+   Tri(a,b,c,finishes[model.slots[i/3]],.48f+.52f*Abs(V.Dot(normal,P(-.4f,.66f,-.62f))));
+  }
+ }
+ static void Box(V p,float w,float h,float d,int color){
+  V x=w*.5f*X,y=h*.5f*Y,z=d*.5f*Z;
+  Quad(p-x-y-z,p+x-y-z,p+x+y-z,p-x+y-z,color);
+  Quad(p-x-y+z,p+x-y+z,p+x+y+z,p-x+y+z,color,.7f);
+  Quad(p-x-y-z,p-x-y+z,p-x+y+z,p-x+y-z,color,.85f);
+  Quad(p+x-y-z,p+x-y+z,p+x+y+z,p+x+y-z,color,.64f);
+  Quad(p-x+y-z,p+x+y-z,p+x+y+z,p-x+y+z,color,1.12f);
+  Quad(p-x-y-z,p+x-y-z,p+x-y+z,p-x-y+z,color,.64f);
+ }
+ static AnimationCurve show;
+ static V[] coarse,fine;
+ static V[] Sample(int intervals){
+  var samples=new V[intervals+1];
+  for(int j=0;j<=intervals;j++)samples[j]=Y*show.Evaluate(4f*j/intervals);
+  return samples;
+ }
+ static void Setup(){
+  show=new AnimationCurve(new Keyframe(0,0,0,0),new Keyframe(1,1,2,2),
+        new Keyframe(2,3,0,0),new Keyframe(3,1,-2,-2),new Keyframe(4,0,0,0));
+  coarse=Sample(4);
+  fine=Sample(16);
+ }
+ static V Read(V[] samples,float t,out float held,out int left,out float part){
+  float pos=t*(samples.Length-1)*.25f;
+  left=Min(FloorToInt(pos),samples.Length-2);
+  part=pos-left;
+  held=samples[FloorToInt(pos)].y;
+  return V.Lerp(samples[left],samples[left+1],part);
+ }
+ static void CheckSamples(string path){
+  using(var log=new StreamWriter(path+"/check.csv")){
+   log.WriteLine("intervals,frame,curve,held,linear,left,fraction");
+   foreach(var table in new[]{coarse,fine})for(int j=0;j<=240;j++){
+    float t=j/60f;
+    V water=Read(table,t,out float held,out int left,out float part);
+    log.WriteLine(string.Join(",",table.Length-1,j,Num(show.Evaluate(t)),Num(held),Num(water.y),left,Num(part)));
+   }
+  }
+ }
+ static V Radius(float angle)=>P(Cos(angle),0,Sin(angle));
+ static void Hoop(V p,float radius,float width,int color){
+  for(int j=0;j<40;j++)Tube(p+radius*Radius(j*PI/20),p+radius*Radius((j+1)*PI/20),width,width,color,7);
+ }
+ static void DrawCue(Shot s){
+  V water=Read(s.quantity==4?coarse:fine,s.clock,out float held,out int left,out float part);
+  if(left!=s.step || Abs(held-s.stats[2])>.00002f || Abs(water.y-s.stats[3])>.00002f ||
+     Abs(part-s.stats[5])>.00002f || Abs(show.Evaluate(s.clock)-s.stats[1])>.00002f)
+   throw new InvalidDataException("Curve mismatch "+s.id+" "+s.tick);
+  if((s.flags&1)==0)return;
+  Basin();
+  Mark(water);
+  Tube(P(0,-.07f),water,.145f,.070f,0x19bce8);
+  Tube(P(-.046f,0,-.121f),water+P(-.024f,0,-.067f),.04f,.021f,0xccffff);
+  for(int j=0;j<34;j++){
+   float y=Repeat(j*.347f+s.clock*.85f,1);
+   if(water.y<.2f||y*water.y<.08f)continue;
+   V p=y*water+Radius(j*2.39f+s.clock)*(.153f+.13f*y*y);
+   Tube(p,p+Y*.043f,.024f,.012f,j%3==1?0xa3f9ff:0x39cfff,6);
+  }
+  Sphere(water,.127f,0x48e4ff);
+  if((s.flags&8)==0){
+   V light=(s.flags&2)!=0?Y*held:water;
+   Mark(light+.43f*X);
+   Hoop(light,.43f,.047f,0xffce31);
+   for(int j=0;j<10;j++)Sphere(light+.43f*Radius(2*j*PI/10),.059f,0xfff3aa);
+  }
+  bool lit=(s.flags&4)!=0;
+  if(lit && s.clock!=4)throw new InvalidDataException("Early lights");
+  V centre=P(0,-1.02f);
+  if(lit)Hoop(centre,1.9f,.048f,0xffbe34);
+  for(int j=0;j<24;j++)Sphere(centre+1.9f*Radius(j*PI/12),lit?.102f:.069f,lit?0xffef79:0x466080);
+ }
+ static V SpherePoint(float azimuth,float elevation){
+  float c=Cos(elevation);
+  return P(c*Cos(azimuth),Sin(elevation),c*Sin(azimuth));
+ }
+ static void Sphere(V p,float radius,int color){
+  var lamp=P(-.36f,.82f,-.74f).normalized;
+  const int bands=6;
+  for(int a=0;a<bands*2;a++){
+   float left=PI*a/bands,right=left+PI/bands;
+   for(int b=0;b<bands;b++){
+    float low=PI*b/bands-PI*.5f,high=low+PI/bands;
+    V normal=SpherePoint((left+right)*.5f,(low+high)*.5f);
+    float shade=.54f+.60f*Max(0,V.Dot(normal,lamp));
+    Quad(p+radius*SpherePoint(left,low),p+radius*SpherePoint(right,low),
+         p+radius*SpherePoint(right,high),p+radius*SpherePoint(left,high),color,shade);
+   }
+  }
+ }
+ static string Render(Shot s){
+  if(s.dots.Length%5!=0||s.lines.Length%8!=0||s.marks.Length%3!=0||s.boxes.Length%7!=0||s.stats.Length<6||(s.quantity!=4&&s.quantity!=16))
+   throw new InvalidDataException("Incomplete scene");
+  if(s.view<1||s.view>25||s.scale<100||s.pitch>90||s.marks.Length==0)throw new InvalidDataException("Framing");
+  trace=new List<string>{s.id.ToString(),s.tick.ToString(),s.view.ToString(),(s.marks.Length/3).ToString(),s.flags.ToString(),s.step.ToString()};
+  Lens(s);
+  DrawCue(s);
+  for(int j=0;j<s.boxes.Length;j+=7) {
+   float[] a=s.boxes;
+   Box(P(a[j],a[j+1],a[j+2]),a[j+3],a[j+4],a[j+5],(int)a[j+6]);
+  }
+  for(int j=0;j<s.lines.Length;j+=8) {
+   float[] a=s.lines;
+   Tube(P(a[j],a[j+1],a[j+2]),P(a[j+3],a[j+4],a[j+5]),a[j+7],a[j+7],(int)a[j+6],7);
+  }
+  for(int j=0;j<s.dots.Length;j+=5) {
+   float[] a=s.dots;
+   Sphere(P(a[j],a[j+1],a[j+2]),a[j+3],(int)a[j+4]);
+  }
+  for(int j=s.tracked*3;j<s.marks.Length;j+=3)Mark(P(s.marks[j],s.marks[j+1],s.marks[j+2]));
+  GL.End();
+  return string.Join(",",trace);
+ }
+ public static void Run(){
+  string key=Environment.GetEnvironmentVariable("CATALOG080_KEY"),mode=Environment.GetEnvironmentVariable("CATALOG080_STAGE");
+  if(!(mode=="pilot"||mode=="full")||!System.Text.RegularExpressions.Regex.IsMatch(key,"^[a-f0-9]{16}$"))throw new Exception("Unknown job");
+  string path="D:/YamyamProduction/shorts-dev-catalog/v1/work/fountain080-"+key;
+  if(Directory.Exists(path))throw new IOException("Existing capture");
+  string[] inputs=File.ReadAllLines(path+".txt");
+  EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
+  Load(inputs);Setup();
+  var mat=new Material(AssetDatabase.LoadAssetAtPath<Shader>("Assets/Editor/DevSpatial.shader"));
+  if(!mat.shader.isSupported||ShaderUtil.ShaderHasError(mat.shader))throw new Exception("Shader unavailable");
+  var old=RenderTexture.active;bool saved=GL.sRGBWrite;
+  Directory.CreateDirectory(path);
+  CheckSamples(path);
+  File.WriteAllLines(path+"/geometry.txt",new[]{geometry});
+  var room=new RenderTexture(1080,1080,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+  room.Create();
+  var read=new Texture2D(1080,1080,TextureFormat.RGB24,false,true);
+  int n=0;
+  using(var log=new StreamWriter(path+"/trace.csv")){
+   log.WriteLine("frame,id,tick,view,count,flags,step,centres");
+   foreach(string row in File.ReadLines(path+".jsonl")){
+    Shot s=JsonUtility.FromJson<Shot>(row);
+    RenderTexture.active=room;GL.sRGBWrite=false;GL.Clear(true,true,Tint(0x173449));
+    GL.PushMatrix();
+    if(!mat.SetPass(0))throw new Exception("Shader pass");
+    string stats=Render(s);
+    GL.PopMatrix();
+    read.ReadPixels(new Rect(0,0,1080,1080),0,0,false);
+    File.WriteAllBytes(path+$"/{n:D5}.png",read.EncodeToPNG());
+    log.WriteLine(n+","+stats);n++;
+   }
+  }
+  RenderTexture.active=old;GL.sRGBWrite=saved;room.Release();
+
+  foreach(O o in new O[]{mat,read,room})O.DestroyImmediate(o);
+  File.WriteAllText(path+"/done.txt",Application.unityVersion+" "+n);
+ }
+}
