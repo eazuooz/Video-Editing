@@ -1,0 +1,32 @@
+"""Check a documented silent source for the group arrival study. Local only."""
+from cc_sources import G,P,Q,inspect,sha,read,fetch,reserve
+
+
+def acquire():
+    pin=P/'trials/097-lead.json'
+    assert sha(pin)=='495dc6822fe572ea19b9d929923dc6163b5c76fe57d5194bd2132bb823706b1d'
+    spec=read(pin)
+    key=spec['id']
+    lead=Q/'leads/097'/f'{key}.json'
+    assert sha(lead)==spec['metadata'] and sha(P/'trials/097-reference-listening.json')==spec['reference']
+    assert all(sha(G/name)==v for name,v in spec['query'].items())
+    r=inspect('097',key)
+    assert r['license']=='Creative Commons Attribution license (reuse allowed)'
+    assert r['formats'] and r['duration']==171 and '0 A. D.' in r['title']
+    assert not any(key in p.read_text('utf8') for p in (P/'plans').glob('*.json'))
+    dest=G/key
+    rec=dest/'evidence.json'
+    if not rec.exists():
+        with reserve('acquire-097'):
+            assert not list(dest.glob('*')) and sha(lead)==spec['metadata']
+            fetch('097',key)
+    ev=read(rec)
+    assert all(r[k]==spec[k]==ev[k] for k in ('id','url','title','author','license'))
+    assert sha(dest/ev['name'])==ev['sha256'] and not ev['publicUseConfirmed']
+    stream,=ev['probe']['streams']
+    assert (stream['width'],stream['height'],stream['codec_type'])==(1920,1080,'video')
+    print('Local silent source',sha(rec),stream['avg_frame_rate'])
+
+
+if __name__=='__main__':
+    acquire()
