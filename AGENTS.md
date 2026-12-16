@@ -4,6 +4,8 @@ Current policy: 2026-10-19, `preproduction-first-v1` with `local-final-review-be
 
 ## Start here; read only what the current stage needs
 
+- 업로드마다 [쇼핑 제품 태그](docs/YOUTUBE_PUBLISHING.md#쇼핑-제품-태그)를 직접 선정·저장하고 재확인한다.
+
 - Read `shared/publishing/video-production-control.json` and `docs/VIDEO_WORKFLOW.md`, then the selected project's manifest and latest checkpoint. Check relevant input changes; do not replay historical logs or reread every project/script on every turn.
 - 롱폼·강의·쇼츠는 [제작 전 과정의 누락과 부작용 검수](docs/VIDEO_WORKFLOW.md#제작-전-과정의-누락과-부작용-검수)를 기존 검수에 포함한다. 시청자가 오해할 조건, 수정 전후의 효과, 전체 이야기와 편별 실제 납품을 확인한다. `video-end-to-end-review-v1`
 - Apply [teaching-visual-review-loop-v1](docs/VIDEO_WORKFLOW.md#설명-화면과-반복-검수) to long-form, lectures and Shorts. Assess the rendered explanation against the reference or storyboard, repair failing scenes and joins for up to three rounds, then report remaining gaps honestly.
