@@ -376,10 +376,23 @@ def live(key,n,scene,u,pic):
                 note='플레이어 위치 − 구 위치' if f>=113 else ''
         if key=='7.3' and k:
             cx=960+324*(k-2);marker(im,(cx-148,33,cx+148,114))
+            if n==20:
+                label,note=[('Hit','구와 충돌'),('Begin Overlap','겹치는 동안 원뿔 숨기기'),
+                            ('End Overlap','겹침이 끝나면 원뿔 다시 표시')][k-1]
         if key=='7.4':
             ok=n in (1,46)
-            marker(im,(1642,27,1892,124) if ok else (33,27,280,124))
-            if k==(4 if ok else 1):marker(im,(630,460,1290,630),GREEN)
+            # The failed round freezes both counters. Follow the viewer's
+            # eye from TIME to ITEM when the spoken instruction changes.
+            score=ok or u*(_row['frames']-1)>=_row['cues'][3 if n==2 else 2][0]
+            marker(im,(1642,27,1892,124) if score else (33,27,280,124))
+            ended=k==(4 if ok else 1)
+            if ended:marker(im,(630,460,1290,630),GREEN)
+            if ok:
+                label=f'모은 원뿔 {k}개'
+                note='목표 달성' if ended else '게임 진행 중'
+            elif ended:
+                label='게임 종료'
+                note='아이템 개수 유지' if score else '시간 멈춤'
     return footer(im,key,n,label,note,'UE 5.8  실습 재현')
 
 # A shared pointer follows real fields and pins. Labels live below the editor.
