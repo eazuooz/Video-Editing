@@ -16,6 +16,14 @@ class ReplayCandidates(unittest.TestCase):
         cls.items = cls.record['candidates']
         cls.index = s.read(s.D/'review/024/survey-n-K89JlUang-aa2c6a0b2b50.json')
 
+    def candidate_windows(self):
+        draft = s.read(s.P/'drafts/110-pilot.json')
+        return {name:dict(s.window(item,self.prior,self.index),
+                          holds=self.record['notes'][name]['holds'],
+                          notes=self.record['notes'][name]['use'],
+                          observe=draft['gameCandidates'][name]['observe'])
+                for item in self.items for name in [item['shot']]}
+
     def test_read_only_mode_and_reserved_status(self):
         original = Path.open
         def check(path, mode='r', *args, **kwargs):
@@ -24,8 +32,15 @@ class ReplayCandidates(unittest.TestCase):
             return original(path, mode, *args, **kwargs)
         with patch.object(Path, 'open', check), patch.object(s, 'reserve') as reserve, \
                 patch.object(s.survey.Image, 'open') as image, patch('builtins.print'):
-            cuts = s.prepare()
-            s.run()
+            if (s.P/'plans/110.json').exists():
+                # After locking, even read-only selection must reject the obsolete candidates.
+                for entry in (s.prepare,s.run):
+                    with self.assertRaisesRegex(ValueError,'locked 110 edit supersedes'):
+                        entry()
+                cuts = self.candidate_windows()
+            else:
+                cuts = s.prepare()
+                s.run()
             reserve.assert_not_called()
             image.assert_not_called()
         self.assertEqual(list(cuts), ['G1', 'G2'])
@@ -88,7 +103,7 @@ class ReplayCandidates(unittest.TestCase):
             self.assertRaises(ValueError, s.check_packets, bad)
 
     def test_reuse_rejects_an_altered_receipt_or_sheet(self):
-        cuts = s.prepare()
+        cuts = self.candidate_windows()
         shots = {}
         for name, cut in cuts.items():
             pts = cut['expectedPts']
