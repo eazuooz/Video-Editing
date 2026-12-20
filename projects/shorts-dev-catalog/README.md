@@ -2100,3 +2100,12 @@ Unity 시험 촬영 117장과 본 촬영의 같은 자세를 픽셀 단위로 �
 - 103번은 [확정 대본](plans/103.json)과 [촬영·원본 대조](trials/103.json)가 일치한다. 다음 차례는 승인 목소리 생성과 단어·음량·청취 검수다. 106·112번의 표시, 110·111번의 시점과 가림은 [보정 순서](trials/correction-inputs-v1.json)를 따른다. 촬영 이미지 수로 완료를 판단하지 않는다.
 - [122번](drafts/122-pilot.json)은 열차 진행과 다음 구역 준비, [123번](drafts/123-pilot.json)은 길찾기와 실제로 회전할 여유, [124번](drafts/124-pilot.json)은 닿아 보이는 자세와 판정 영역, [125번](drafts/125-pilot.json)은 발을 들 때 남은 지지점을 비교한다. [시연 준비](trials/lab-studies-v1.json)와 [게임 후보](trials/124-126-candidates-v1.json)를 구분한다.
 - [126번](drafts/126-pilot.json)은 4,096대의 축제장 운반 로봇을 사용한다. [시험 촬영](pilot126.py)은 조건별 시간과 위치를 대조한다. [127번](drafts/127-pilot.json)은 [0 A.D. 영상](trials/127-lead.json)의 부대 이동과 배의 움직임에서 질문을 제시한다. [항구 실험](depot127.py)은 1,000척이 주변을 찾을 때 검사 횟수와 이웃 명단을 대조한다. 한 칸에 몰리는 경우와 다음 판단 차례가 오기 전 장애물이 생기는 경우도 보여 준다. 이 게임의 내부 알고리즘이나 속도를 추정하지 않는다.
+
+### 98편 장기 제작 · 음성 검토와 항구 및 보행 시연
+
+[제작 기록 6](trials/remaining98-study-v6.json)에 전용 작업 세션과 이번 입력 파일을 기록했다. [작업표](file:///D:/YamyamProduction/shorts-dev-catalog/v1/output/work.html#e100)에서 준비 상태를 확인한다. [PC 검수표](file:///D:/YamyamProduction/shorts-dev-catalog/v1/output/review.html#e099)에는 세 차례 대조와 파일 검증을 마친 새 영상만 반영한다. 클로드가 제작한 101·102·104·105·107·108·109번은 그대로 둔다.
+
+- 100번은 접지부와 수치 보정 후 [새 구도](trials/100-recut-v2.json)를 다시 확인한다. [두 영상 인코딩](paired100.py)은 수정판 미리보기 검수 기록이 필요하다.
+- 103번의 [원음 검수](trials/103-original-listening.json)는 55개와 간격을 둔 112.14초를 포함한다. [재녹음](pickup103.py)은 청취본과 원음이 일치한 뒤 10개만 교체한다. 45개는 같은 파일을 유지한다. 교체본은 다시 들어 보고 화면의 실제 길이와 대조한다.
+- 127번 [항구 시연](pilot127.py)은 1,000척 각각의 이웃 명단을 대조한다. [화면 검사](checks127.py)로 부두 상자와 신호등이 안내 띠에 가려지는지 확인한다. [촬영 순서](harbour_queue.py)와 실황 후보 확인을 구분한다.
+- 128번 [플래닛 주 2 대본](drafts/128-pilot.json)은 [참고작 대조](trials/128-source-listen-v1.json)와 [관람객 이동 구간](inspect_aisle.py)을 사용한다. [보행 실험](aisle128.py)은 한 쌍이 서로 비키는 방향부터 살펴본 뒤, 48명 중 가로 두 줄만 0.1초 늦추는 경우를 비교한다. [상호 충돌 회피 연구](https://gamma-web.iacs.umd.edu/ORCA/)에서 각자가 회피할 몫을 나누는 원리를 참고했다. 측정치는 자체 보행 모형에 한정한다.
