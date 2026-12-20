@@ -3,12 +3,13 @@ from pathlib import Path
 from math import cos, sin, pi
 import json
 
-from PIL import Image
+from functools import lru_cache
+from PIL import Image, ImageDraw
 from early import Frame, M, G, Y, R, GRID, BG, WHITE, clamp
 
 PLAN=json.loads(Path(__file__).with_name("edit-blueprint.json").read_text("utf-8"))
 MIN=PLAN["minActionFrames"]
-REFERENCE_SECONDS={f"{n:02}":d for n,d in enumerate((16,21,19,22,20,21,20,19,21,21,20,23,10),1)}
+REFERENCE_SECONDS={f"{n:02}":d for n,d in enumerate((32,21,19,22,20,21,20,19,21,21,20,23,10),1)}
 CUE_FRAMES={}
 BLUE="#94d4ff"
 CREDIT="슬라임 랜처 2   ·   Marie Moonflower"
@@ -56,8 +57,83 @@ def counter(f,grab,t,x,y,w):
     pic(f,grab("bounce",t),x,y,w,round(w*203/360),(656,862,1016,1065))
 
 
+@lru_cache(24)
+def dirt(size,seed):
+    """A tiling layer that can be peeled back in synch with the blade."""
+    tile=Image.new("RGB",(size,size),"#77513b")
+    d=ImageDraw.Draw(tile)
+    for idx in range(62):
+        # Irregular but stationary brush marks, even during a slow wipe.
+        x=(17+idx*37+idx**2*7+seed*47)%size
+        y=(23+idx*61+idx**2*5+seed*31)%size
+        r=max(2,size*(11 if idx<15 else 3)//100)
+        c=("#956a4b","#a17b53","#885c3d","#684837")[idx%4]
+        d.ellipse((x-r,y-r,x+r,y+r),fill=c)
+        if idx<15:
+            d.line((x-r,y,x+r,y-r//2),fill=c,width=r)
+    return tile
+
+
+def blade(f,x,y,w):
+    handle = min(65, max(37, w*.24))
+    f.line(x+w*.5,y-3,x+w*.62,y-handle,BG,24)
+    f.line(x+w*.5,y-3,x+w*.62,y-handle,Y,14)
+    f.d.rounded_rectangle((x,y-10,x+w,y+6),radius=5,fill=BG)
+    f.line(x+6,y-5,x+w-6,y-5,Y,11)
+
+
+def wipe_view(f,grab,t,x,y,w,passes,width=1,limit=12):
+    """Each complete vertical pass cleans one or two adjacent squares."""
+    h=3*w//4
+    s=w//4
+    done=int(passes)*width
+    # Lift the blade during the return stroke. Keep the cleared area unchanged.
+    phase=passes-int(passes)
+    touch=1 if done+width>=limit else .74
+    movement=clamp(phase/touch)
+    band=round(s*movement*movement*(3-2*movement))
+    f.d.rectangle((x-9,y-9,x+w+9,y+h+9),fill=M)
+    pic(f,grab("garden",t),x,y,w,h,(240,0,1680,1080))
+    for j in range(12):
+        px=x+(j%4)*s
+        py=y+(j//4)*s
+        # Traverse the middle row from right to left, so the tool never
+        # has to fly across the whole window when moving between rows.
+        rank=11-j if j//4==1 else j
+        if rank>=done:
+            offset=band if rank<done+width else 0
+            if offset<s:
+                tile=dirt(s,j%4)
+                f.im.paste(tile.crop((0,offset,s,s)),(px,py+offset))
+        f.d.rectangle((px,py,px+s,py+s),outline=BG,width=max(3,w//125))
+    if 0<passes<limit/width:
+        dx=4-width-done%4 if done//4==1 else done%4
+        dy=(done//4)*s+band
+        if phase>touch and (done+width)%4:
+            lift=progress(phase,touch,1)
+            lift=lift*lift*(3-2*lift)
+            dx+=width*lift*(-1 if done//4==1 else 1)
+            dy-=s*lift
+        blade(f,round(x+dx*s),round(y+dy),s*width)
+    f.line(x-19,y+h+13,x+w+19,y+h+13,M,13)
+    return int(passes)+int(band==s)
+
+
 def one(i,grab):
-    k=step("01",i,.29,.48,.77)
+    cut=min(cue("01",4,.47),round(REFERENCE_SECONDS["01"]*60)-270)
+    if i<cut:
+        f=Frame("게임 속 청소는 왜 멈추기 어려울까?","가상 청소  ·  언리얼 정원")
+        end=min(cue("01",3,.31),cut-60)
+        strokes=11*progress(i,20,end)
+        cleaned=wipe_view(f,grab,min(7.83,.1+i/60),160,189,800,strokes,limit=11)
+        if strokes>=11:
+            f.d.rectangle((760,589,960,789),outline=Y,width=9)
+        f.text(1390,279,"닦은 칸",47,M)
+        f.text(1390,450,f"{cleaned} / 12",94,Y)
+        f.text(1390,640,"한 칸만 더?" if strokes>=11 else "밀대가 지나간 자리",55,G)
+        return f
+    k=sum(i>=cue("01",n,t) for n,t in ((5,.6),(6,.74),(7,.87)))
+    i-=cut
     t=min(8.34,3.9+i/60)
     if i>=267:
         t=4.70 if k<2 else 7.21
@@ -141,13 +217,15 @@ def tasks(i):
     return f
 
 
-def last(i):
+def last(i,grab):
     f=Frame("저 한 칸만 마저 닦고 싶다","가상 유리 닦기")
     k=step("04",i,.25,.42,.62,.8)
-    clean=11 if k<2 else 12
-    glass(f,240,221,704,clean)
-    if clean==11:
-        f.dot(855,659,Y,100,True)
+    start=cue("04",2,.25)
+    finish=cue("04",3,.42)
+    clean=11+progress(i,start,finish)
+    wipe_view(f,grab,min(7.83,.1+max(0,i-start)/60),240,221,704,clean)
+    if i<=start:
+        f.d.rectangle((768,573,944,749),outline=Y,width=9)
     f.text(1401,297,("남은 얼룩","남은 얼룩","창문 너머","다른 작업이라면","익숙한 일")[k],52,M)
     f.text(1401,488,("한 칸","바로 여기","환한 풍경","나만의 방","내 기억")[k],75,Y)
     f.text(1401,657,("저절로 떠오른 완성 모습","닦고 싶은 자리가 보입니다.","닦아 본 경험이 떠오릅니다.","벽에 어떤 색을 칠할까요?","빈자리를 상상으로 채웁니다.")[k],38,WHITE)
@@ -192,48 +270,61 @@ def baking(i):
 
 
 def lab(i,grab):
-    t=1.52+i/60 if i<555 else min(21.90,17.73+(i-555)/60)
-    f=play("일해서 번 돈을 어디에 쓸까?",grab,"pink",t)
-    f.text(1515,268,"목장" if i<555 else "제작기",57,Y)
-    f.arrow(1515,353,1515,464,G,10)
-    f.text(1515,567,"연구 공간" if i<555 else "장비 개선",56,G)
-    f.note("목장 아래로 내려갑니다." if i<555 else "이동 구간 발췌   ·   다음 작업을 어떻게 바꿀까?")
-    return f
-
-
-def costs(i,grab):
-    f=Frame("돈만 모으면 될까요?",CREDIT)
-    k=step("07",i,.26,.49,.63,.8)
-    if i<243:
-        t=23.53+i/60
-        pic(f,grab("pink",t),88,175,1104,621)
-        f.text(1514,332,"자원 채집 장비",48,Y)
-        f.text(1514,537,"제작 전",55,G)
+    f=play("일해서 번 돈을 어디에 쓸까?",grab,"pink",min(10.75,1.52+i/60))
+    if i<max(554,cue("06",3,.52)):
+        f.text(1515,268,"목장",57,Y)
+        f.arrow(1515,353,1515,464,G,10)
+        f.text(1515,567,"연구 공간",56,G)
+        f.note("목장 아래로 내려갑니다.")
     else:
-        src=grab("pink",25.95)
-        f.text(572,227,"제작 화면 확대",41,M)
-        pic(f,src,161,285,518,151,(1540,58,1901,163))
-        pic(f,src,159,480,914,260,(804,484,1457,670))
-        f.text(1436,261,"비용과 보유액",44,M)
-        f.text(1436,379,"450 − 250 = 200",61,Y)
-        if k>=2:
-            f.text(1436,520,"재료   ·   Cotton Plort",40,M)
-            f.text(1436,636,"0 / 10",68,G)
-    f.text(960,846,"녹화 시점의 가격과 조건   ·   "+NOTICE,34,M)
+        f.text(1515,205,"청소 게임이라면?",47,M)
+        f.text(1515,303,"첫 일당",53,Y)
+        f.arrow(1515,370,1515,430,G,9)
+        blade(f,1320,516,390)
+        f.text(1515,604,"넓은 밀대",48,G)
+        f.note("번 돈으로 다음 일의 수고를 줄입니다.")
     return f
 
 
-def wipes(i):
+def materials(f,x,y):
+    for j in range(10):
+        px=x+93*(j%5)
+        py=y+94*(j//5)
+        f.d.polygon([(px,py-36),(px+34,py),(px,py+36),(px-34,py)],fill=GRID)
+        f.d.polygon([(px,py-24),(px+22,py),(px,py+24),(px-22,py)],fill=BG)
+
+
+def costs(i):
+    f=Frame("돈만 모으면 될까요?","슬라임 랜처 2   ·   녹화 수치로 계산")
+    k=step("07",i,.26,.49,.63,.8)
+    f.text(591,243,"자원 채집 장비",51,M)
+    f.text(591,360,"가격  450",66,WHITE)
+    f.d.rectangle((141,461,1041,557),fill=GRID)
+    if k>=1:
+        f.d.rectangle((141,461,641,557),fill=G)
+        f.text(391,507,"보유  250",49,BG)
+        f.text(840,507,"부족  200",49,Y)
+        f.text(591,669,"450 − 250 = 200",57,Y)
+    if k>=2:
+        f.text(1478,243,"재료   ·   Cotton Plort",43,M)
+        materials(f,1292,410)
+        if k>=3:
+            f.text(1478,663,"0 / 10",68,G)
+    f.note("목장에서 필요한 재료를 더 찾습니다." if k>=4 else "제작 전 장비 화면을 읽어 옮긴 수치입니다.")
+    return f
+
+
+def wipes(i,grab):
     f=Frame("첫 일당으로 밀대를 바꿨다면?","가상 실험   ·   유리 12칸")
     a=cue("08",2,.2)
     b=cue("08",3,.44)
     c=cue("08",4,.6)
     d=cue("08",5,.82)
-    counts=(int(12*progress(i,a,b)),int(6*progress(i,c,d)))
+    counts=(12*progress(i,a,b),6*progress(i,c,d))
     for j,x in enumerate((282,1126)):
-        f.text(x+256,225,("한 칸짜리","두 칸짜리")[j],50,Y if not j else G)
-        glass(f,x,296,512,counts[j]*(1+j))
-        f.text(x+256,762,str(counts[j])+"번",56,WHITE)
+        f.text(x+256,210,("한 칸짜리","두 칸짜리")[j],50,Y if not j else G)
+        cleaned=wipe_view(f,grab,2.13,x,300,512,counts[j],1+j)
+        f.text(x+256,752,f"{cleaned}번",56,WHITE)
     f.note("한 번에 닦는 폭을 두 배로   ·   12번에서 6번으로" if i>=d else "같은 크기의 창을 닦습니다.")
     return f
 
@@ -281,20 +372,30 @@ def another(i,grab):
     t=min(21.52,16.98+i/60)
     pic(f,grab("bounce",t),85,269,848,477)
     f.text(509,206,"완료   ·   슬라임 데려오기",45,Y)
-    if k:
-        pic(f,grab("pink",26.20),986,269,848,477,(792,121,1860,722))
+    if k>=3:
+        f.text(1410,206,"청소 예시   ·   넓은 밀대",45,G)
+        wipe_view(f,grab,2.13,1138,269,544,6,2)
+        blade(f,1274,765,272)
+    elif k:
         f.text(1410,206,"다음   ·   자원 채집 장비",45,G)
+        f.text(1410,358,"200 더 모으기",55,Y)
+        if k>=2:
+            materials(f,1224,474)
+            f.text(1410,689,"재료 10개 찾기",46,G)
     else:
         f.text(1410,510,"이제 뭘 해 볼까요?",52,M)
-    f.text(960,835,"서로 다른 시점 발췌   ·   "+NOTICE,35,M)
+    f.text(960,835,"목장 실황과 자체 도식   ·   "+NOTICE,35,M)
     return f
 
 
-def stop(i):
+def stop(i,grab):
     f=Frame("그만둘 자리도 설계합니다.","가상의 작업 마감 화면")
     k=step("12",i,.21,.48,.69,.87)
-    glass(f,222,233,664,11 if k<2 else 12)
-    f.text(1360,299,("벌써 이 시간?","오늘 할 일","열두 칸 완료","다음은?","한 건 해냈습니다")[k],60,Y)
+    start=cue("12",3,.48)
+    end=min(start+120,cue("12",4,.69))
+    wiped=progress(i,start,end)
+    wipe_view(f,grab,min(7.83,.1+max(0,i-start)/60),222,233,664,11+wiped)
+    f.text(1360,299,("벌써 이 시간?","오늘 할 일","마지막 한 칸" if wiped<1 else "열두 칸 완료","다음은?","한 건 해냈습니다")[k],60,Y)
     if k>=3:
         for j,t in enumerate(("다음 주문","퇴근하기")):
             y=500+164*j
@@ -305,7 +406,7 @@ def stop(i):
         f.line(1360,551,1360,469,Y,9)
         f.line(1360,551,1427,583,WHITE,10)
     else:
-        f.text(1360,522,"11 / 12" if k==1 else "12 / 12",89,G)
+        f.text(1360,522,"11 / 12" if wiped<1 else "12 / 12",89,G)
     f.note("다음 일을 고르기 전에 오늘의 결과를 먼저 봅니다.")
     return f
 
@@ -325,7 +426,7 @@ def render(scene,u,grab):
     n=round(REFERENCE_SECONDS[scene]*60)
     assert n>=MIN[scene]
     i=round(u*n)
-    filmed={"01":one,"02":corral,"06":lab,"07":costs,"10":chest,"11":another}
+    filmed={"01":one,"02":corral,"04":last,"06":lab,"08":wipes,"10":chest,"11":another,"12":stop}
     if scene in filmed:
         return filmed[scene](i,grab).im
-    return {"03":tasks,"04":last,"05":baking,"08":wipes,"09":automate,"12":stop,"13":recap}[scene](i).im
+    return {"03":tasks,"05":baking,"07":costs,"09":automate,"13":recap}[scene](i).im

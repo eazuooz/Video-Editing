@@ -1,4 +1,4 @@
-"""GE24. Two actual jump attempts on the same route, compared on a 60 Hz clock."""
+"""GE24. Unity jump telemetry compared against a hypothetical last-room target."""
 from PIL import Image
 
 from early import Frame, G, GRID, M, R, WHITE, Y
@@ -9,8 +9,31 @@ CUE_FRAMES = {}
 BOSS = "엘든 링  ·  Teal Nation Ent."
 MARIO = "슈퍼 마리오 오디세이  ·  Fox - No Copyright Gameplay"
 DEMO = "얌얌코딩  ·  Unity"
-# Crops are of the right-hand trial in the unaltered Unity capture.
-JUMP = (1042, 305, 1642, 676)
+# DS03/09. Ground-to-actor heights from positions[0/1].y, frames 90..160.
+# The exit threshold is a design example. No door was in the recording.
+GOAL = 1.2
+CROPS = ((236, 288, 580, 778), (1150, 288, 1494, 778))
+PEAK = (106, 125)
+HEIGHTS = (
+    (0, 0), (0.1167, 0.1167), (0.23, 0.23), (0.34, 0.34),
+    (0.55, 0.55), (0.65, 0.65), (0.6817, 0.7467), (0.6817, 0.7467),
+    (0.71, 0.84), (0.735, 0.93), (0.7567, 1.0167), (0.775, 1.1),
+    (0.8017, 1.2567), (0.81, 1.33), (0.81, 1.33), (0.815, 1.4),
+    (0.8167, 1.4667), (0.815, 1.53), (0.81, 1.59), (0.79, 1.7),
+    (0.775, 1.75), (0.775, 1.75), (0.7567, 1.7967), (0.735, 1.84),
+    (0.71, 1.88), (0.6817, 1.9167), (0.65, 1.9483), (0.5767, 2.0017),
+    (0.5767, 2.0017), (0.535, 2.0233), (0.49, 2.0417), (0.4417, 2.0567),
+    (0.39, 2.0683), (0.335, 2.0767), (0.2767, 2.0817), (0.215, 2.0833),
+    (0.15, 2.0817), (0.0817, 2.0767), (0, 2.0567), (0, 2.0417),
+    (0, 2.0233), (0, 2.0017), (0, 1.9767), (0, 1.9483),
+    (0, 1.9167), (0, 1.8817), (0, 1.8817), (0, 1.8433),
+    (0, 1.8017), (0, 1.7567), (0, 1.7083), (0, 1.6567),
+    (0, 1.6017), (0, 1.4817), (0, 1.4167), (0, 1.3483),
+    (0, 1.2767), (0, 1.2017), (0, 1.1233), (0, 1.0417),
+    (0, 1.0417), (0, 0.9567), (0, 0.8683), (0, 0.7767),
+    (0, 0.6817), (0, 0.5833), (0, 0.4817), (0, 0.3767),
+    (0, 0.1567), (0, 0.0417), (0, 0),
+)
 LIVE = {
     "01": ("margit", 10.3, 7, "한 대만 더 맞혔으면…"),
     "08": ("odyssey", 905, 9, "상자를 열면 오른쪽 위에"),
@@ -77,11 +100,11 @@ def health(i, grab):
         f.text(1458, 609, "늘었을까?", 43, WHITE, "l")
         return f
     if i >= at("02", 6, .49):
-        f = Frame("체력을 더 올리면 이 턱도 넘을까?", DEMO + "  ·  첫 시도")
-        f.pic(90, 178, 1000, 618, grab("jump", 4.55), JUMP)
-        f.text(1170, 343, "버틸 기회는 늘어도", 53, G, "l")
-        f.text(1170, 458, "발판까지의 거리는", 53, WHITE, "l")
-        f.text(1170, 544, "그대로입니다.", 53, WHITE, "l")
+        f = Frame("체력을 올리면 더 높이 뛸 수 있을까?", DEMO + "  ·  점프 실측")
+        meter(f, grab, 0, 106, 167, 523, "짧게 누르기", target=False)
+        f.text(1060, 327, "물약을 쓸 기회는 늘어도", 48, G, "l")
+        f.text(1060, 469, "점프의 최고 높이는", 53, WHITE, "l")
+        f.text(1060, 562, "그대로입니다.", 53, WHITE, "l")
         return f
     f = Frame("물약을 마실 기회가 생기는 순간", "역할 수행 게임  ·  가상의 전투")
     f.text(120, 235, "적의 공격 한 번", 46, WHITE, "l")
@@ -100,100 +123,105 @@ def health(i, grab):
     return f
 
 
+def meter(f, grab, side, n, x, y, caption, target=True):
+    # Use the actual recorded height rather than the animated shoe position.
+    value = HEIGHTS[min(70, max(0, n-90))][side]
+    c = G if side else R
+    f.pic(x, y-246, 344, 490, grab("jump", n/60), CROPS[side])
+    f.text(x+172, y-279, caption, 44, c)
+    axis, bottom = x+436, y+246
+    f.line(axis, bottom-479, axis, bottom, GRID, 68)
+    if value > 0:
+        f.line(axis, bottom-round(value*221), axis, bottom, c, 68)
+    if target:
+        top = bottom-round(GOAL*221)
+        f.line(axis-70, top, axis+248, top, Y, 6)
+        f.text(axis+156, top-42, "목표 1.20", 39, Y)
+    f.text(axis+156, bottom-92, "높이", 34, M)
+    f.text(axis+156, bottom-32, f"{value+1e-8:.2f}", 54, c)
+
+
+def jump_time(i, last=128):
+    # Three complete trials at normal speed. Then isolate takeoff up to the chosen observation frame.
+    if i < 360:
+        return 60+i%120, f"1배속  {i//120+1}/3"
+    if i < 360 + (last-89)*3:
+        return 90+(i-360)//3, "1/3배속"
+    return None, "정지"
+
+
 def miss(i, grab):
-    if i < 450:
-        n = 150 + i % 150
-        speed = f"1배속  ·  {i // 150 + 1} / 3"
-    elif i < 585:
-        n = 231 + (i - 450) // 3
-        speed = "1/3배속"
-    else:
-        n = 282
-        speed = "벽 앞에서 정지"
-    f = Frame("왜 턱을 못 넘었을까?", DEMO + "  ·  같은 시도  ·  " + speed)
-    f.pic(90, 174, 1116, 690, grab("jump", n / 60), JUMP)
-    f.line(702, 693, 887, 693, G, 9)
-    f.text(1262, 291, "민트색 선은 턱 높이", 44, G, "l")
-    if i < 450:
-        f.text(1262, 446, "발끝은 언제", 55, WHITE, "l")
-        f.text(1262, 536, "낮아질까요?", 55, WHITE, "l")
-    else:
-        f.pic(1280, 351, 468, 289, grab("jump", 216 / 60), JUMP)
-        f.text(1514, 682, "조금 전에는 턱보다 높았다", 36, M)
-        if n >= 267:
-            f.dot(659, 801, R, 52, True)
-            f.text(1514, 788, "벽 앞에선 턱 아래", 46, R)
+    n, speed = jump_time(i)
+    f = Frame("마지막 방의 노란 선", DEMO+"  ·  "+speed)
+    meter(f, grab, 0, n if n is not None else 106, 170, 525, "짧게 누르기")
+    f.text(1365, 257, "가상의 규칙", 42, M)
+    f.text(1365, 363, "높이 1.20을 넘으면", 54, Y)
+    f.text(1365, 449, "문이 열린다", 54, WHITE)
+    if n is None:
+        f.line(1020, 540, 1710, 540, GRID, 4)
+        f.text(1365, 634, "최고 높이  0.82", 48, R)
+        f.text(1365, 718, "0.38이 모자라요", 47, WHITE)
     return f
 
 
 def retry(i, grab):
-    # One aligned pass, a shared hold at the collision, then only the successful jump continues.
-    resume = max(245, min(at("04", 6, .65), round(REFERENCE_SECONDS["04"] * 60) - 210))
-    progress = min(i, 117)
-    finish = min(635, 330 + progress + max(0, i - resume))
-    f = Frame("같은 지점에서 출발한 두 번의 점프", DEMO + "  ·  같은 장애물")
-    for n, frame in enumerate((150 + progress, finish)):
-        y = 168 + n * 361
-        f.pic(370, y, 550, 340, grab("jump", frame / 60), JUMP)
-        c = G if n else R
-        f.text(213, y + 156, "재도전" if n else "첫 시도", 43, c)
-        f.line(672, y + 255, 762, y + 255, G, 5)
-        # Horizontal positions sampled at the first airborne frame of each attempt.
-        x = 634 if n else 551
-        f.arrow(x, y + 337, x, y + 293, c, 9)
-    f.text(1040, 260, "화살표는 뛰기 시작한 곳", 42, M, "l")
-    if i >= 117:
-        f.text(1040, 383, "먼저 뛰면 내려오는 중", 52, R, "l")
-        f.line(1040, 514, 1770, 514, GRID, 5)
-        f.text(1040, 640, "늦게 뛰면 올라가는 중" if finish == 447 else
-               "이번엔 턱을 넘었다" if finish < 600 else "목표 도착", 52, G, "l")
-        if finish >= 600:
-            f.text(1040, 760, "힌트는 뛰어오를 위치만", 45, WHITE, "l")
+    n, speed = jump_time(i, last=107)
+    hints = n is None and i >= at("04", 6, .71)
+    same = n if n is not None else 107
+    tag = speed if n is not None else ("각자 최고점" if hints else "같은 순간")
+    f = Frame("점프 버튼을 누르는 길이", DEMO+"  ·  "+tag)
+    for side, label in enumerate(("짧게  ·  0.1초", "길게  ·  0.4초")):
+        meter(f, grab, side, PEAK[side] if hints else same, 117+929*side, 510, label)
+    if hints:
+        f.note("힌트   “점프 버튼을 조금 더 길게 눌러 보세요.”")
+    elif n is None:
+        f.text(514, 819, "하강 시작", 48, R)
+        f.text(1410, 819, "선을 넘고 상승 중", 48, G)
+    else:
+        f.note("두 점프가 동시에 출발합니다.")
     return f
 
 
 def wording(i, grab):
     show = i >= at("05", 5, .53)
     f = Frame("실패한 사람에게 어떤 말을 건넬까?", "가상의 안내 문구  ·  " + DEMO)
-    f.pic(92, 207, 910, 563, grab("jump", 424 / 60 if show else 4.55), JUMP)
+    meter(f, grab, 0, 106, 151, 519, "같은 마지막 방")
     if show:
-        f.arrow(524, 756, 524, 692, G, 12)
-        f.text(1090, 295, "직접 일시 정지했을 때", 42, G, "l")
-        f.text(1090, 460, "점프할 위치 보기", 57, WHITE, "l")
-        f.line(1090, 545, 1740, 545, GRID, 4)
-        f.text(1090, 640, "그대로 계속하기", 57, WHITE, "l")
+        f.text(1040, 295, "직접 일시 정지했을 때", 42, G, "l")
+        f.text(1040, 460, "점프 힌트 보기", 57, WHITE, "l")
+        f.line(1040, 545, 1740, 545, GRID, 4)
+        f.text(1040, 640, "그대로 계속하기", 57, WHITE, "l")
     else:
-        f.text(1090, 320, "실패할 때마다 자동으로", 42, R, "l")
-        f.text(1090, 466, "“또 실패했습니다.”", 56, WHITE, "l")
-        f.text(1090, 561, "“난이도를 낮출까요?”", 56, WHITE, "l")
+        f.text(1040, 320, "실패할 때마다 자동으로", 42, R, "l")
+        f.text(1040, 466, "“또 실패했습니다.”", 56, WHITE, "l")
+        f.text(1040, 561, "“난이도를 낮출까요?”", 56, WHITE, "l")
     return f
 
 
 def skip(i, grab):
-    f = Frame("막힌 방 하나를 지나갈 수 있다면", "가상의 경로  ·  " + DEMO)
-    for n, (t, s, c) in enumerate(((4.55, "지금 막힌 방", Y), (10.05, "직접 넘어 본 순간", G))):
-        x = 91 + 971 * n
-        f.text(x, 216, s, 44, c, "l")
-        f.pic(x, 277, 765, 473, grab("jump", t), JUMP)
-    f.arrow(886, 468, 1025, 468, G)
-    f.text(955, 401, "도전", 37, G)
+    f = Frame("마지막 방을 건너뛴다면", "가상의 경로  ·  " + DEMO)
+    for side, label in enumerate(("지금 막힌 방", "직접 해냈을 때")):
+        meter(f, grab, side, PEAK[side], 112+954*side, 487, label)
+    f.arrow(863, 475, 1016, 475, G)
+    f.text(939, 405, "도전", 37, G)
     if i >= at("06", 2, .15):
-        f.arrow(470, 769, 470, 837, Y)
-        f.line(470, 843, 650, 843, Y, 6)
-        f.text(690, 839, "이 방만 건너뛰고 다음 이야기로", 41, Y, "l")
+        f.arrow(287, 754, 287, 811, Y)
+        f.line(287, 817, 473, 817, Y, 6)
+        f.text(511, 814, "이 방만 건너뛰고 결말 보기", 45, Y, "l")
     if i >= at("06", 5, .61):
-        f.arrow(1300, 839, 1396, 839, G, 7)
-        f.text(1425, 839, "나중에 다시 도전", 42, G, "l")
+        f.arrow(1087, 814, 1275, 814, G, 7)
+        f.text(1327, 814, "나중에 다시 도전", 45, G, "l")
     return f
 
 
 def save(i, grab):
     f = Frame("난이도를 바꾸면 어디서 시작할까?", "두 가지 설계  ·  가상의 모험")
-    for n, (t, c, title) in enumerate(((4.55, R, "새 게임에서만 변경"), (10.1, G, "현재 저장에서 변경"))):
+    f.pic(167, 218, 344, 490, grab("jump", 106/60), CROPS[0])
+    f.text(339, 768, "같은 마지막 방", 45, Y)
+    for n, (c, title) in enumerate(((R, "새 게임에서만 변경"), (G, "현재 저장에서 변경"))):
         if n and i < at("07", 5, .55):
             break
         y = 195 + n * 330
-        f.pic(91, y, 460, 284, grab("jump", t), JUMP)
         f.text(655, y + 35, title, 44, c, "l")
         strip(f, 655, y + 115, 57, G)
         f.text(1790, y + 35, "지나온 20시간", 38, M, "r")
@@ -272,10 +300,8 @@ def spirits(i, grab):
 
 def recap(i, grab):
     f = Frame("스무 시간을 지키는 선택", DEMO + "  ·  오늘의 정리")
-    for n, (stamp, text) in enumerate(((4.55, "막힌 자리에서 도움 받기"), (10.1, "원할 때 다시 끄기"))):
-        x = 91 + 918 * n
-        f.text(x + 410, 208, text, 48, Y if not n else G)
-        f.pic(x, 260, 820, 507, grab("jump", stamp), JUMP)
+    for side, label in enumerate(("막힌 자리에서 도움 받기", "원할 때 다시 끄기")):
+        meter(f, grab, side, PEAK[side], 117+929*side, 510, label)
     if i >= at("12", 3, .46):
         f.text(960, 837, "지금까지 걸어온 길은 그대로", 48, WHITE)
     return f

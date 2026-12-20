@@ -18,7 +18,7 @@
       [
         "00:30–00:58",
         "02–04",
-        "성장으로 받는 한 번의 기회, 액션의 타이밍과 경영 시뮬레이션의 판단을 구분한다. 같은 장애물에서 첫 시도와 성공하는 시도의 도움 지점을 찾는다."
+        "체력 성장으로 얻는 기회, 액션에서 손의 조작과 경영 시뮬레이션에서의 판단을 구분한다. 마지막 방에서 버튼을 누르는 길이에 따른 점프 높이를 보여 주고 힌트에 담을 내용을 고른다."
       ],
       [
         "00:58–01:20",
@@ -51,7 +51,7 @@
       "https://www.nintendo.com/kr/amiibo/game/15",
       "https://m.inven.co.kr/webzine/wznews.php?idx=268945&p=6&site=eldenring"
     ],
-    "gameMix": "보스 공방과 도움을 받는 선택은 엘든 링. 아이템과 모드 전환은 슈퍼 마리오 오디세이. 짧은 점프에서 실패와 성공의 차이, 다음에 알려 줄 위치는 Unity 자체 실측. 도움 문구·방 건너뛰기·시작 지점은 설계 제안이다."
+    "gameMix": "보스 공방과 도움을 받는 선택은 엘든 링, 아이템과 모드 전환은 슈퍼 마리오 오디세이. 버튼 유지에 따른 점프 높이는 Unity 자체 실측이다. 높이 조건과 문, 도움 문구·방 건너뛰기·시작 지점은 설계 제안이다."
   },
   "games": {
     "margit": {
@@ -88,38 +88,73 @@
       "policy": "https://www.nintendo.co.jp/networkservice_guideline/en/"
     },
     "jump": {
-      "title": "연습 중 발판 앞 재도전",
+      "title": "점프 버튼을 짧게 누를 때와 길게 누를 때",
       "credit": "얌얌코딩 Unity 자체 촬영",
-      "evidence": "D:/YamyamProduction/design-specifics-18-teaching-v2/unity-captures/native-render-ds03-18-20261211/DS12/06/render-success.json",
-      "timing": "D:/YamyamProduction/design-specifics-18-teaching-v2/unity-captures/native-render-ds03-18-20261211/DS12/06/render-telemetry.jsonl",
+      "evidence": "D:/YamyamProduction/design-specifics-18-teaching-v2/unity-captures/native-render-ds03-18-20261211/DS03/09/render-success.json",
+      "timing": "D:/YamyamProduction/design-specifics-18-teaching-v2/unity-captures/native-render-ds03-18-20261211/DS03/09/render-telemetry.jsonl",
       "evidenceSha256": {
-        "render-success.json": "f764fca234d8c383ee29ca5aacd416cbad3a399896cb83d97fb657b395e9cb1f",
-        "render-telemetry.jsonl": "3681b448ba8c365d94fa16505648051e61bab346b6acba8115275bafeaead8a8"
+        "render-success.json": "8cb43c578de7ee7569d472d2e41d09e8cf305c378219578a83c359b145d2576b",
+        "render-telemetry.jsonl": "7c3b2d49e39bd0cf69c66328b562b9cf8c25c6e6ddd00e32ffd4338a8cf8b3ee"
       },
-      "sceneSha256": "b828446941103008ece9f5d3eda6d2f718c44d510757a082a2f9617ac969011b",
-      "source": "unity/VideoEditing/Assets/VideoScenes/design-specifics-teaching-v2/Ds0712Stage.cs",
-      "assetReview": "production/batches/design-specifics-18-20261111/teaching-v2/DS12/unity-scene-plan.json",
-      "evidenceNotes": "DS12/06 실제 양쪽 동작 중 오른쪽 첫 시도와 재시도만 각각 발췌. C# JumpSim에서 같은 높이·속도·중력에 점프 시점만 바뀐다. 기록 파일 1,680줄의 오른쪽 상태와 실제 영상을 확인했다. 메뉴 선택, 다음 방, 발 위치 표식은 편집으로 추가한 설명이다.",
-      "rightTrackZeroBased": [
+      "sceneSha256": "b6b22f710fbffac448c83b83a363f15bfd35293008d54aea1a9278d457cf7809",
+      "source": "unity/VideoEditing/Assets/VideoScenes/design-specifics-teaching-v2/Ds0106Stage.cs",
+      "assetReview": "production/batches/design-specifics-18-20261111/teaching-v2/DS03/unity-scene-plan.json",
+      "evidenceNotes": "DS03/09 실제 녹화에서 좌우를 각각 가로세로 같은 비율로 잘랐다. JumpAt의 짧게/길게 누르는 설정은 위로 올라가는 속도를 제한하는 시점 0.1초/0.4초에 해당한다. 조작자의 손가락을 측정한 수치가 아니다. 높이는 바닥 기준 인물 위치다. 양쪽 위치를 0부터 센 90~160번 프레임의 positions[0/1].y로 확인했다. 화면의 막대는 이 수치를 반영하고 노란 1.20선과 문, 난이도 메뉴는 해설을 위해 만든 가정이다.",
+      "asset": "Cartoon City Massive Pack · rg-poly.itch.io · Character_2_2_1 및 Idle_A, Jump_A_Start, Jump_A_InAir, Jump_A_Landing 애니메이션. 실제 사용 경로는 render-success.json을 따른다.",
+      "eventColumns": [
+        "frame0",
+        "shortY",
+        "longY",
+        "event"
+      ],
+      "events": [
         [
-          166,
-          "첫 점프"
+          91,
+          0.1167,
+          0.1167,
+          "첫 상승 관찰"
         ],
         [
-          267,
-          "턱 앞에서 막힘"
+          96,
+          0.6817,
+          0.7467,
+          "높이 차이 관찰"
         ],
         [
-          301,
-          "재시도 준비"
+          102,
+          0.8017,
+          1.2567,
+          "오른쪽이 처음 1.20을 넘음"
         ],
         [
-          424,
-          "두 번째 점프"
+          106,
+          0.8167,
+          1.4667,
+          "왼쪽 최고점"
         ],
         [
-          600,
-          "목표 도착"
+          107,
+          0.815,
+          1.53,
+          "왼쪽 하강, 오른쪽 상승"
+        ],
+        [
+          125,
+          0.215,
+          2.0833,
+          "오른쪽 최고점"
+        ],
+        [
+          128,
+          0,
+          2.0567,
+          "왼쪽 착지"
+        ],
+        [
+          160,
+          0,
+          0,
+          "오른쪽 착지"
         ]
       ]
     }
@@ -169,11 +204,11 @@
       "fps": "60/1",
       "kind": "native-unity-game-capture",
       "audio": "silent-native-capture",
-      "file": "D:/YamyamProduction/design-specifics-18-teaching-v2/unity-captures/native-render-ds03-18-20261211/DS12/06/unity.mp4",
+      "file": "D:/YamyamProduction/design-specifics-18-teaching-v2/unity-captures/native-render-ds03-18-20261211/DS03/09/unity.mp4",
       "game": "jump",
-      "sha256": "941af0b1f66c69ad4c87d70fb2d97a9673a734861e4164239ab431cfc3a23721",
-      "seconds": 28,
-      "observed": "오른쪽의 166·216·267·330·424·447번을 확대 대조하고 10.05초 착지 후 도착을 확인했다. 150과 330을 첫 프레임으로 맞추고 양쪽 모두 같은 시점 117프레임 이후 상태를 비교한다."
+      "sha256": "069acf37174ec15068d709cf621c19119a9df9a4b3f874088a1c0c7b06c4dd40",
+      "seconds": 18,
+      "observed": "양쪽 91번 상승. 106번 왼쪽 최고점 0.82와 125번 오른쪽 최고점 2.08. 같은 107번 화면에서 왼쪽이 하강을 시작할 때 오른쪽은 이미 1.53까지 오른다. 원 녹화에서 인물과 바닥을 발췌하고, 높이는 매 프레임의 기록에서 읽었다."
     }
   }
 }

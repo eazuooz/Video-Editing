@@ -263,17 +263,54 @@ def width_demo(i):
     return f
 
 
-def ledge(i,grab):
-    f=Frame("빠르게 앞서면 멈추기도 쉬울까?","Unity   ·   남은 속력 비교")
-    # 0-based native frames. The first excerpt is continuous until both stop.
-    arrival=min(537,108+i)
-    if i>=430 and i<cue("11",4,.60):
-        arrival=250 if i>=cue("11",3,.42) else 210
-    pic(f,grab("ds0807",arrival/60),196,246,1528,548,(196,280,1724,828))
-    for j,x in enumerate((518,1330)):
-        f.text(x,196,("더 빠르게","더 천천히")[j],47,(G,Y)[j])
-    note=("같은 출발점" if arrival<121 else "왼쪽이 먼저 끝에 닿습니다." if arrival<225 else "왼쪽만 발판을 벗어났습니다." if arrival<287 else "왼쪽은 아래에 착지했습니다." if arrival<513 else "오른쪽은 위쪽 발판에 멈췄습니다.")
-    f.text(960,839,("정지 비교" if i>=430 else "기본 속도")+"   ·   "+note,40,WHITE)
+def crossing(i,grab):
+    # Native DS11/05 timestamps. The interval ends immediately before the exit frame.
+    start=min(cue("11",2,.13)-15,max(0,end("11")-630))
+    elapsed=i-max(0,start)
+    replay=elapsed>=444
+    synced=i-max(max(0,start)+444, cue("11",5,.51))
+    together=replay and 0<=synced<240
+    challenge=i>=cue("11",4,.36)
+    title="노란 선 사이에서 버튼을 누른다면?" if challenge else "걷기와 대시, 어느 쪽이 유리할까요?"
+    tag="각자 구간 중앙에서 정지" if replay else "기본 속도" if elapsed>=0 else "출발 전"
+    if together:
+        tag="첫 선부터 나란히  ·  기본 속도"
+    f=Frame(title,"Unity  ·  "+tag)
+    frame=126+max(0,elapsed)
+    live=None if replay else grab("ds1105",frame/60)
+    for j,(label,entry,exit_frame,middle,col) in enumerate((
+        ("걷기",344,548,446,G),("대시",177,206,191,BLUE))):
+        x=86+900*j
+        x0=180+835*j
+        stamp=entry+synced if together else middle if replay else frame
+        src=grab("ds1105",stamp/60) if replay else live
+        pic(f,src,x,241,848,462,(x0,273,x0+790,703))
+        f.text(x+424,198,label,49,col)
+
+        # Map local X through the orthographic camera into the crop, then onto the floor.
+        origin=(-4.25,4.25)[j]
+        for local in (-1.60,-1.10):
+            px=x+round((960+(origin+local)*1080/11-x0)*848/790)
+            f.line(px,606,px,692,BG,13)
+            f.line(px,609,px,688,Y,7)
+
+        samples=max(0,min(stamp+1,exit_frame)-entry)
+        if replay and not together:
+            samples=exit_frame-entry
+        f.line(x+32,731,x+816,731,GRID,9)
+        if samples:
+            f.line(x+32,731,x+32+round(samples*784/204),731,col,10)
+        if samples==0:
+            f.text(x+424,782,"진입 전",39,M)
+        else:
+            f.text(x+424,782,f"{samples}프레임    {samples/60:.2f}초",44,col)
+    if together:
+        note="두 사람이 첫 선에 들어온 순간을 맞췄습니다."
+    elif replay:
+        note="같은 구간, 버튼을 누를 시간은 얼마나 남을까요?" if i<cue("11",7,.76) else "목표 앞에서는 언제부터 걸어가시겠어요?"
+    else:
+        note="노란 선 사이를 지나는 시간   ·   초당 60프레임"
+    f.text(960,855,note,37,WHITE)
     return f
 
 
@@ -310,7 +347,7 @@ def render(scene,u,grab):
     assert n>=MIN[scene]
     i=round(u*n)
     filmed={"01":practice,"02":wait_for_it,"05":salmon,"06":taste,"07":phases,
-            "11":ledge,"12":hecate,"13":recap}
+            "11":crossing,"12":hecate,"13":recap}
     if scene in filmed:
         return filmed[scene](i,grab).im
     return {"03":flatten,"04":mirror,"08":knockback,"09":recovery,"10":width_demo}[scene](i).im

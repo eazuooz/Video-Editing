@@ -45,6 +45,27 @@ def typing(f, x, y, words, elapsed, duration, size=52, color=WHITE):
         f.line(cursor, y-28, cursor, y+28, G, 5)
 
 
+# Local PTS and key centres measured on a 380 × 214 preview, until pickup.
+KEY_CENTRES = (
+    (23.35, 216, 151), (23.5, 225, 154), (23.75, 221, 158), (23.90, 214, 159),
+    (24.00, 205, 156), (24.04, 201, 150), (24.10, 196, 153), (24.25, 193, 156), (24.35, 205, 157),
+    (24.50, 221, 160), (24.60, 233, 166), (24.75, 245, 175), (24.85, 252, 181),
+    (25.00, 251, 172), (25.15, 243, 167), (25.30, 236, 167), (25.45, 230, 174),
+    (25.60, 214, 182),
+)
+
+
+def mark_key(f, pts):
+    for (a, x, y), (b, u, v) in zip(KEY_CENTRES, KEY_CENTRES[1:]):
+        if a <= pts < b:
+            mix = (pts-a) / (b-a)
+            cx = 320 + round((x + mix * (u-x)) * 1280 / 380)
+            cy = 159 + round((y + mix * (v-y)) * 720 / 214)
+            f.dot(cx, cy, BG, 68, True)
+            f.dot(cx, cy, Y, 63, True)
+            return
+
+
 def game(scene, t, grab):
     """Reserve an independent caption strip and keep the whole original picture."""
     key, a, b = GAME[scene]
@@ -53,6 +74,8 @@ def game(scene, t, grab):
     f = Frame("Untitled Goose Game", "Spazbo4  /  LongplayArchive")
     # Keep the 16:9 image large, including the key near the bottom of the frame.
     f.pic(320, 159, 1280, 720, grab(key, a+t), (0, 0, 1920, 1080))
+    if scene == "01":
+        mark_key(f, a+t)
     return f
 
 
