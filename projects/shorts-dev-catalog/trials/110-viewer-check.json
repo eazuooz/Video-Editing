@@ -1,0 +1,487 @@
+{
+  "n": 110,
+  "edition": "a0fc5c045851d3551b41",
+  "plan": "86e2b86c1dd58e17f5bf385a49b27a97627a981fdef6d3e58216980607f26194",
+  "viewerQuestion": "창에서 나무통까지 가던 빛이 어떻게 우리 눈에도 보일까요? 또 판자를 그대로 뒀는데 그늘만 없어질 수 있을까요?",
+  "answer": "먼지가 햇빛 일부를 눈으로 흩뜨린다. 시선을 따라 지나온 각 위치에서 그 빛이 얼마나 도착하는지 더하면 빛줄기가 보인다. 간격이 큰 두 점 사이에 가느다란 그늘이 쏙 들어가면, 양쪽의 밝은 값만 섞여 그늘이 사라진 것처럼 보인다.",
+  "holds": [],
+  "humanApproved": false,
+  "humanListening": false,
+  "uploaded": false,
+  "checks": {
+    "clarity": "나무통에 닿은 빛과 창에서 오는 길을 구분한다. 방을 그대로 두고 먼지만 띄우자 생긴 빛줄기에 첫 질문의 답이 있다.",
+    "criticalCaseCoverage": "앞 세 점은 막히고 네 번째부터 햇빛이 통한다. 판자를 대면 가운데 줄의 여섯 점도 막힌다. 판자를 뺐을 때와 촘촘하지 못해 판자 그늘을 놓쳤을 때를 따로 보여 준다.",
+    "requestedDelivery": "마인크래프트 두 구간, 유니티 다락, 내레이션과 배경음악, 자막본과 클린본, 한영 자막, 게임 표지, 제목과 설명을 같은 판으로 확인했다.",
+    "minimumEffectiveChange": "시연이 이미 답을 말하기 전에 무엇을 보면 되는지 알 수 있게 여섯 상단 문구를 고쳤다. 나머지 그림과 소리, 두 언어의 자막은 재대조했다.",
+    "viewerExperience": "해와 물 위 반사가 구별된다. 시선을 돌릴 때 양쪽 고리 안을 비교하면 왼쪽만 어두워진다. 자막이 아래 확대창과 실험 수치를 가리지 않는다.",
+    "wholeStoryAndAlternatives": "실제 게임에서 산 옆의 해는 화면에 남는다. 만약 사라진다면이라는 질문은 시점을 같이 돌리는 자체 실험에서 답한다. 게임 내부 구현을 단정하지 않는다.",
+    "defectTriageAndRegression": "화소와 계측점, 노란 막대와 계산할 칸 수를 구분했다. 여덟 배가 되는 것은 세로 줄 수와 계산할 칸 수다. 자막을 뺀 판도 음성 시각과 게임 구간이 같다."
+  },
+  "score": {
+    "comprehension": 23,
+    "visualEvidence": 18,
+    "direction": 14,
+    "continuity": 14,
+    "demonstration": 10,
+    "accuracy": 9,
+    "audioCaptions": 5
+  },
+  "tests": [
+    {
+      "expect": "물 위 반사와 다른 빛을 가리킨다.",
+      "seen": "게임 화면과 표지의 화살표는 수면 위 절벽 사이의 가로 줄을 가리킨다."
+    },
+    {
+      "expect": "먼지가 보태는 빛을 확인한다.",
+      "seen": "통 옆면은 처음에도 밝다. 먼지 뒤에 공중이 밝아지고 작은 점에서 카메라로 화살표가 향한다."
+    },
+    {
+      "expect": "빛을 받는 점과 눈에 오는 빛을 구분한다.",
+      "seen": "벽까지 열두 점 중 앞 세 곳은 막히고 여섯 곳이 노란색이다. 아래 막대는 한 번에 세 개만 보이다가 여섯 개까지 찬다."
+    },
+    {
+      "expect": "가림의 결과만 달라진다.",
+      "seen": "판자가 창 가운데를 가린다. 가운데 줄은 모두 꺼지고 윗줄과 아랫줄의 노란 점은 남는다."
+    },
+    {
+      "expect": "같이 카메라를 돌리면 차이가 난다.",
+      "seen": "화면에 남은 흰 곳을 쓰는 왼쪽만 어두워지고 공간에서 계산한 오른쪽은 밝다. 확대창에서도 확인했다."
+    },
+    {
+      "expect": "계산을 나누는 까닭이 보인다.",
+      "seen": "백만 화소에 열두 번씩 천이백만 번이다. 깊이별로 더한 값을 이웃 두 화소가 함께 쓴다."
+    },
+    {
+      "expect": "그늘을 놓친 경우와 판자를 뺀 경우를 비교한다.",
+      "seen": "세로 여덟 줄에서 그늘을 놓친 뒤 예순네 줄의 파란 점과 어두운 띠가 돌아온다. 판자를 뺄 때는 줄 수를 바꾸지 않는다."
+    }
+  ],
+  "passes": [
+    {
+      "observations": "원작은 산란에서 시선 위의 샘플, 비용과 한계로 이어진다. 마인크래프트 촬영분에서 해는 화면을 벗어나지 않는다.",
+      "actions": "참고작 여덟 설명 구간과 우리 대사 59개를 대응시켰다. 화면 밖을 가정하는 질문 다음에는 다락을 직접 돌려 차이를 보여 준다.",
+      "recheck": "전체 참고 음성, 64장 표본과 대응 시각, 원속도 게임 영상 564프레임과 산란을 보여 주는 유니티 장면을 대조했다."
+    },
+    {
+      "observations": "노란 막대가 중간에 세 개만 보인다. 성긴 격자에서 그늘이 사라지면 판자를 뺐다고 생각할 수 있다.",
+      "actions": "계산 순서를 짚도록 여섯 상단 문구를 고쳤다. 판자를 둔 실험과 진짜 뺀 실험을 나눠 비교했다.",
+      "recheck": "거리, 점과 막대의 변화, 양쪽 고리, 여덟 줄과 예순네 줄을 다시 보고 해와 창틈, 밝은 값만을 발화와 자막으로 대조했다."
+    },
+    {
+      "observations": "실제 게임과 시연이 바뀌어도 화면에 표시한 부분과 자막이 같은 시점에 보여야 한다.",
+      "actions": "자막본과 클린본을 끝까지 디코딩하고, 표지와 59개 작은 화면 표본, 한영 자막, 마지막 문장까지 음악이 섞인 소리를 대조했다.",
+      "recheck": "출력 파일과 링크를 확인한 뒤, 브라우저 자동 재생으로 8,712프레임이 배속 변경이나 누락 없이 끝까지 가는지 확인했다. 청취는 별도로 진행했다."
+    }
+  ],
+  "evidence": {
+    "cueReview": "d5641e7ffc74df207857ff426d77f4d1e2d4b4c75cafdac0223bed269fa073da",
+    "inspection": "최종 자막본 375×667 표본 59장을 모아 축소해서 보고 표지 중앙의 주황색 띠, 수정된 상단 여섯 문구, 가림과 밝기 비교, 한영 자막과 소리를 확인했다. 두 파일의 모든 프레임과 오디오 일치는 자동 검사했다.",
+    "listening": "최종 AAC에서 추출한 24kHz 모노 145.2초 전부를 13개 구간으로 듣고 18개 겹친 구간과 4개 집중 구간에서 발음과 문장 경계를 다시 들었다. 벽까지 첫소리가 작지만 들리고 열두 칸, 여섯 곳, 천이백만 번이 구별된다. 문장을 자르거나 갑자기 음량이 바뀐 곳은 듣지 못했다. 자동 재생은 소리를 끄고 별도로 확인했다.",
+    "captioned": "df69066eb513aaae742feb487670a2d2bb5ce5893b1b44ef7cddbbcb4c4ee98a",
+    "inputs": {
+      "begin-encode.json": "211243c34afccf9e1d3549e5cf491400d59d34e0e9422f780c87456daa8cc01f",
+      "decode-checked.json": "7378fad328b964397c9156f14dd4bd09a8822d92a8a219165bc0588b61422a8d",
+      "decoded.json": "fc455f57d5ae3dd9e3079d72a6f8791636d7375913551b194145d578104c60c4",
+      "encoded.json": "47550cb7de031a5ee17856c02adfc3f66ac98d816e248442ca464229fe756809",
+      "end-encode.json": "235dcb18005f1d748a298469eac320e52769165ea03f8bb602b104083cf933ec",
+      "english.json": "5d7c65824793bbcc71f3e58dc8de08e5fdcb642c22eb91fda03930a5aed4995c",
+      "inputs.json": "de5dd7da03862ec9eec164a4914b3089279294d4e2dc4eee5dab4dc72ffc3998",
+      "inspection.json": "ed3a5c1f8da813325937d48e18a7a73a9fdac6cd52e782e90e86afac29e44979",
+      "levels.json": "68f0e03121b63d61ce7c8ff609c674fd8f2c3343b1d89fdbf3e91aae02d609ff",
+      "listen-24k.wav": "f20ab25835f9dd812336a98baa68378606e7b179e5986a08c047b774fc7572b6",
+      "listening-source.json": "f17faf24b68f3b43267977396d2a2411f9088f167dbd0491f6edc0ca46776610",
+      "mix-readback/audit.json": "bd89b5025af466b7f31caf732e29d61fa2d8e783d050ce0e056c1f5a07234e03",
+      "player-playback.json": "0a46ef548cff0f0c34c2750382019d6dbd586b0724031688a3d5c341c591732a",
+      "preview-check.json": "52b0c68f4165c8de399c6e1e2c63b2fba4baa5509a2ec73340430372de3764c4",
+      "stage-for-playback.json": "e74c221ba2174d17ead17320a5846130ca933fecb541eca941f7f73ae643600a",
+      "subtitles.json": "bd43659a0bba16d7afa84e2dc26b9c3deecc7a157d1e21f203d948b5ebb3667a"
+    },
+    "slices": [
+      {
+        "start": 0,
+        "samples": 288000,
+        "pcm": "dafdf9b61fbc8618dca619cbb2da9d01ff51873f3e11cceec3b3b6af00b92b18"
+      },
+      {
+        "start": 12,
+        "samples": 288000,
+        "pcm": "7590482213cf433fbf69cacc25260006f383f3811c6f13858215550be9ad7f72"
+      },
+      {
+        "start": 24,
+        "samples": 288000,
+        "pcm": "f60dfff20245cb8567d35b160140935dabde67fc2e916bbe2d761ef999ff4dfa"
+      },
+      {
+        "start": 36,
+        "samples": 288000,
+        "pcm": "d03880ec1e6d600730e34df29764a82f1c694fda250eb781f49801335d90b843"
+      },
+      {
+        "start": 48,
+        "samples": 288000,
+        "pcm": "20892d99a91ff3db7110352cc7b75d3bdac6fde5046839a6f5f1dcc9011d7672"
+      },
+      {
+        "start": 60,
+        "samples": 288000,
+        "pcm": "6efed81f1d767e34d87506a299fcb45f7d86fe58be13ddce9c0bd61ea39cd6b5"
+      },
+      {
+        "start": 72,
+        "samples": 288000,
+        "pcm": "929c63a49943e3c0ed12f4011ddff7140bc6439520957239cbb99d8d891bd5bd"
+      },
+      {
+        "start": 84,
+        "samples": 288000,
+        "pcm": "e5fab6c29d5129c3cdbaa5f454c9c6de9ac3466ef8c9fdefa3d3d3ad55682690"
+      },
+      {
+        "start": 96,
+        "samples": 288000,
+        "pcm": "804a9e76b120fcf8552ccd953ed63d17caabe29a483e4aeb5de7df68ac2fe3bd"
+      },
+      {
+        "start": 108,
+        "samples": 288000,
+        "pcm": "d9885b6c386f54c68b12783eddf5823481e1767f6914e7a907a95a896324bfae"
+      },
+      {
+        "start": 120,
+        "samples": 288000,
+        "pcm": "e859b00dccebe865301f465c6b12f98edde9abd3ed70d4cf15f64e3f85f7eb43"
+      },
+      {
+        "start": 132,
+        "samples": 288000,
+        "pcm": "3f93ffa36688663ceb85a7e84148015226c449cb9014aa80d2f685bc1e9f5755"
+      },
+      {
+        "start": 144,
+        "samples": 28800,
+        "pcm": "ad2e64a8d4e808fbff8314c2f13515b2f867d1235055a4e657e78f4748b9c612"
+      }
+    ],
+    "extraWindows": [
+      {
+        "start": 0,
+        "samples": 288000,
+        "pcm": "dafdf9b61fbc8618dca619cbb2da9d01ff51873f3e11cceec3b3b6af00b92b18"
+      },
+      {
+        "start": 8,
+        "samples": 288000,
+        "pcm": "89aabe1267181fa8c54ac425aaf43299dd3fc015793c105092a9706570febd36"
+      },
+      {
+        "start": 16,
+        "samples": 288000,
+        "pcm": "12cc514a3e34c55d597d3cc1e722761c6f84f945004e167f96803a937e9e005c"
+      },
+      {
+        "start": 24,
+        "samples": 288000,
+        "pcm": "f60dfff20245cb8567d35b160140935dabde67fc2e916bbe2d761ef999ff4dfa"
+      },
+      {
+        "start": 32,
+        "samples": 288000,
+        "pcm": "d7c6f8f932e592fd1e74942922dd3aa608c48422426ede73ac38bae773489853"
+      },
+      {
+        "start": 40,
+        "samples": 288000,
+        "pcm": "cbb313c1e035fd40c8d7205830647ba26d8db0095a09b7eeef5fbfb010dcd001"
+      },
+      {
+        "start": 48,
+        "samples": 288000,
+        "pcm": "20892d99a91ff3db7110352cc7b75d3bdac6fde5046839a6f5f1dcc9011d7672"
+      },
+      {
+        "start": 56,
+        "samples": 288000,
+        "pcm": "93613dea27f34471fa44b585385992dfc78ba2fb7a86940e4efbe6c0b11903d1"
+      },
+      {
+        "start": 64,
+        "samples": 288000,
+        "pcm": "28740eb866682af5e0f9607786551c7681366b7d0e1eef34bb9317e8a30ba4ec"
+      },
+      {
+        "start": 72,
+        "samples": 288000,
+        "pcm": "929c63a49943e3c0ed12f4011ddff7140bc6439520957239cbb99d8d891bd5bd"
+      },
+      {
+        "start": 80,
+        "samples": 288000,
+        "pcm": "28ef9d58773e3c2679b540d5a067dea46696dc28cda9735667e4057dcdf79cbb"
+      },
+      {
+        "start": 88,
+        "samples": 288000,
+        "pcm": "c31613b0a1597f9d07179f014c169fcef18001771e17a1224a25ce280baa5830"
+      },
+      {
+        "start": 96,
+        "samples": 288000,
+        "pcm": "804a9e76b120fcf8552ccd953ed63d17caabe29a483e4aeb5de7df68ac2fe3bd"
+      },
+      {
+        "start": 104,
+        "samples": 288000,
+        "pcm": "852cf8dc2bc033889762aee0fac5a1fc897a68ec50971f258405dd760d954b42"
+      },
+      {
+        "start": 112,
+        "samples": 288000,
+        "pcm": "6e2008f3accf56230bdb73addecac3c4c98ff18e910f0c70f649e9b5d74b1053"
+      },
+      {
+        "start": 120,
+        "samples": 288000,
+        "pcm": "e859b00dccebe865301f465c6b12f98edde9abd3ed70d4cf15f64e3f85f7eb43"
+      },
+      {
+        "start": 128,
+        "samples": 288000,
+        "pcm": "90a502ac5d6e49b9a6d3b93f7dd03ad98cd48e1f7a569bd2a9cba97f6b3c8599"
+      },
+      {
+        "start": 136,
+        "samples": 220800,
+        "pcm": "3a9937c2ad92ecfc34c7da143dd78be2408a86e3becb02ea5a8d06e58f7140f2"
+      },
+      {
+        "start": 22,
+        "samples": 288000,
+        "pcm": "b84e0e2a438ed6831029cd8637792ba4d7b0a4f0ad3afda395f806f33e800b30"
+      },
+      {
+        "start": 43,
+        "samples": 192000,
+        "pcm": "77c1496ceebdac786318f76844a029ac42d6d8a5edb248a0e581932dbfbe2863"
+      },
+      {
+        "start": 73,
+        "samples": 288000,
+        "pcm": "b6fcb0847ca7d985992feda864be567d5fa1709c9f37d3e01ac3db0007334d9e"
+      },
+      {
+        "start": 121,
+        "samples": 288000,
+        "pcm": "1682b49fd7a978f84b472b35a06068e1e78ac66b364b97b323b9796adb1d7a22"
+      }
+    ],
+    "shots375": {
+      "1": "d36edc7b4bb060e48b14cd9bff5c9c5b5484b0259af274173fad9d49118ed091",
+      "2": "e87bced5039002c0d54f8d8f369bf2d6d9039740160338a7dc50040eb13a0b3d",
+      "3": "e03fad09bd0aaa149cf7325e06f6a206846eb425407d64ced4c2a959a23c8845",
+      "4": "e8392f3c5b9840bfe1095b0c05d86d4362c86eca47767573b30dc05b3a1cb00b",
+      "5": "576ac400930a8b879ccb20e778521514cbd45601cb7678a8103a70774c29424d",
+      "6": "f6ab9b9b673a46383aeaa8b47c097fa1224ba2904e9023d1183520b5dcb6e94b",
+      "7": "9891ce71ff2f7bd9d482faecdb961e13b91a0f863abbf33008266416cd5ffda8",
+      "8": "da5b215b7a74822e93e4b2cab6730ef3a739108549e90dec777b710647ba8e0e",
+      "9": "965c64a31a8455e3266d3f320fe75db36c37e1cedc5c734d3878c30ae1245377",
+      "10": "e10befe54a8e121639cf7706607a46b1a7d920a9ee0ad63b12d7ddb769778d37",
+      "11": "25d9580d2bbb1f7c7474fb331cf6209fab4905497a00bcc380a587fdbcb46141",
+      "12": "2b5ad6ae36eb96f54aa6cbd1f2ff3885e3a54ae331f999db522ca89482c8da79",
+      "13": "95d6b2805cb344191c32e103efb9218e56dbd90f8a1e4418deaed38a0b009caf",
+      "14": "cddfd355270b3c2859be50b9acbbc5feb5049d1161e8b3be789d56954ee272d2",
+      "15": "13a2484322cb4f83a5befb1084b70cfb811b6811035f3cb3eceb51862770039e",
+      "16": "8be2a5aac3001d7c86fcaadb4f2d54a5ea35c1071dd80fae390f204ae806a5a5",
+      "17": "0851cf558be5a62c6f08ed8057247e56adbeff42938ae53d3e08ad508031fffb",
+      "18": "23747c424d00bed64bca289fcde60e3a2ccf32e917dbf82c173da7212b60f67e",
+      "19": "6e33527f3d2800da9dc800bd3eae79de0e894f5770113eee621959f09d6ba61b",
+      "20": "18f73482d5e6cf1e6c6766852ffa30faed2b48d8eda3fa3f471631b67e1fb4f4",
+      "21": "57726c569da0582b8ae47d15fc52ab2fba966e5a5f0e05b1cc3a52eab9544049",
+      "22": "a6373e27634bb4593e1b8abd679ecacb9417e80a9e058810dd8835b37a794e46",
+      "23": "3a9000e000c44acbefa828ccaed8e35a15ee2c3ef522a1648695d93f1236ac2f",
+      "24": "df33cee45624f760be619106d6282ee5bbd54224b9859feb7423779b54a5ed9d",
+      "25": "dca76bc4c8e779ac84b8f4cde822ec4610461756719e2eceee439eac70b7c8c6",
+      "26": "d77b6efafb083d41ff80cf82cdfbd78f26f73d94ffe06a2314a3343df91aee75",
+      "27": "707c7b853d59bd15fdcc6d8d493a4707fa800e8ca9fbbd0bda43f19c4ecc8594",
+      "28": "253d5ea33c322bbb1d6cb02b4a6c55baddaa258c72f693df2265e3b0b17f602d",
+      "29": "aa7420e3e3151394bc6d8e0e0a0b303964bc72568cf24bd0200e36b8a3167ff2",
+      "30": "13a313409beca491b702b433dc9fc1c81497f563b3541f3075e170a5f37ba9bc",
+      "31": "8c711c5980b5ee03b6c5a7df9cab4e87cd33ce1b58ad2a60b0a32442ea82ab42",
+      "32": "5404f8ba399c471bc0fd57fd25eac51ff6b89d70d7568f66f03084df64c69a07",
+      "33": "56d50b4d7e169f91be27809ddf1a6a2612c25db7f1eb55442dc0e1abbb9f55aa",
+      "34": "34f69756ad396d569a4a754dad4d979aec853736fbc1b2367fe8da651cfbd1a8",
+      "35": "93a6b0d518cb70f7db9c396ec72f39558e70f6049d75f3ce93b9d4f4ef88482b",
+      "36": "347507947b0630e4c44aac58d958e12ff19c3de2e9932b3b7a89d61321146a5a",
+      "37": "fa4109a9591d2acead0abca87da2fd27f0b2f563ed0a3abc1f6a973a61b4bd85",
+      "38": "9d3d741b063ac572d1943876d10babfe1408d16f3a454a413533b35ea8a992e8",
+      "39": "e74d1ec2242fa0838d46533f109ea35ca09093f5dded0f0798bec6e4a8d7a3fb",
+      "40": "1fb31a646c676d8d83f190d9368f68f8d374918908898adabe50f047faffa0bd",
+      "41": "e8219749204e41f3ca8287c5f1f8a03bc3a12383cdc509c545428e853f182ca7",
+      "42": "79a6bfe49f4e1e33b955c6b294cad6e3bdcea5aefcd8d18b0b6442ddce403f12",
+      "43": "4ef9cc901c6527f0c94c6f27123e7f6bbc68249ba97a89281e9bd21e14116a2c",
+      "44": "276426abae48aabb34cb9d32867e2291d1aff4ded17878c5977f4ec83b50cc07",
+      "45": "2757702200d500312c14c2a1d3592664065bbd0553b6cb3ba8cd24866163378c",
+      "46": "2fa160210abebf19f56bff50fada35a96c9feaf29550e29e7df294db18e6518d",
+      "47": "5aafde07ad84d47055414d49f97de5c0453405d1a5e664fd3c61f157bda2fdd1",
+      "48": "95ec2a84d62f872ebe02f0c887b9fa15c242a5d711551419ee2649cd08a2ec4d",
+      "49": "282e8b8917626de5f84743d397cfef4afb01cea4a8a78cea65254f03d175fa08",
+      "50": "40fe9b40ae1e363977c34fce67af3092d4f318195ef2e42d6028116bc63dc637",
+      "51": "007ca3121e6a06276c8d43a0535aa8e812b9c0899069ae818abaf9b3e42fd403",
+      "52": "8bbe405ac442c02fced5ba7fab722d847095a0f109d07caf71705a36a55bcf50",
+      "53": "174dc1f2f012be3b2cbc06b0b0efa25b6024cb718b385932c3cc704b589e9555",
+      "54": "257896a56ed89a85fd7c2f3e0168e3de0f7657b0efd4b48a0fae3214be510f1b",
+      "55": "723f3e220078238c56ad86019c4bb0ee365a379e9d50535f99723bf598d23b42",
+      "56": "1828b23dc34cb874c6536db3a52b402b849fa2f15b713a5f8ad8b66459ed7442",
+      "57": "44441e1f6078a27411b5919c8e6712d38cf2de288f501f40bc17b40e4f6d87f4",
+      "58": "fccd348868aac38f47faeccfc771bda5e4c754f9277e5ddfcad77ceed76a12f6",
+      "59": "a763c182deb472b83b8e2e38a01872b0a0162275d69cb918cda3aa153cd9728b"
+    },
+    "inspectedAt375": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59
+    ],
+    "readbackChecks": {
+      "1": true,
+      "2": true,
+      "3": true,
+      "4": true,
+      "6": true,
+      "7": true,
+      "8": true,
+      "10": true,
+      "11": true,
+      "12": true,
+      "13": true,
+      "14": true,
+      "15": true,
+      "16": true,
+      "18": true,
+      "19": true,
+      "20": true,
+      "21": true,
+      "22": true,
+      "23": true,
+      "24": true,
+      "26": true,
+      "28": true,
+      "29": true,
+      "30": true,
+      "31": true,
+      "32": true,
+      "33": true,
+      "34": true,
+      "37": true,
+      "38": true,
+      "40": true,
+      "41": true,
+      "42": true,
+      "43": true,
+      "44": true,
+      "45": true,
+      "46": true,
+      "47": true,
+      "48": true,
+      "49": true,
+      "50": true,
+      "51": true,
+      "52": true,
+      "53": true,
+      "54": true,
+      "55": true,
+      "56": true,
+      "57": true,
+      "58": true,
+      "59": true
+    },
+    "readbackDifferences": {
+      "7": " 아까는 안 보이던 빗줄기가 생겼죠?",
+      "11": " 화면에 작은 점 하나를 화소라고 해요.",
+      "12": " 방을 위해서 내려다볼까요?",
+      "14": " 벽까지 6m를 반 미터씩 12칸으로 나눠요",
+      "18": " 이렇게 햇빛이 닿는 곳만 노랗게 찍으면 6곳이에요.",
+      "19": " 창을 진한 햇빛은 먼지를 진하며 약해져요.",
+      "22": " 6곳에서 우리 눈까지 온 빛만 더해봐요.",
+      "26": " 가운데 6곳 모두 판자에 막혔죠",
+      "28": " 창을 둘로 나누니 빗줄기도 갈라졌죠.",
+      "32": " 폐가 화면 밖에 있다면요.",
+      "34": " 왼쪽은 화면에 보이는 창틋만 하얗게 칠해요",
+      "42": " 눈앞에 먼지에 계속 닿거든요.",
+      "43": " 그런데 화면에 화소가 100만 개라면요?",
+      "44": " 한 점에 12번씩만 따져도 1200만 번이에요",
+      "45": " 그래서 시야를 가로, 세로, 깊이로 나누어요.",
+      "49": " 판자는 그대로 두고 세로로 8줄만 써요",
+      "52": " 이번엔 세로만 64줄로 늘려 볼게요.",
+      "55": " 대신 계산할 칸은 8배가 됐어요."
+    },
+    "humanPlayback": false,
+    "interpretation": {
+      "7,28": "빛줄기와 빗줄기는 같은 소리다. 해설과 화면은 빛줄기다.",
+      "11": "화면의는 화면에 가깝게 들린다.",
+      "12": "천장을 벗어난 카메라가 방을 위에서 본다. 위에서로 들린다.",
+      "14": "첫머리 벽까지가 작게 시작한다. 22~34초를 재청취했다. 육 미터와 반 미터씩 열두 칸이 분명하다.",
+      "19": "창을 지난 햇빛은 먼지를 지나며 약해져요로 들린다.",
+      "32": "해가 화면 밖에 있다면요로 들린다. 폐가라는 인식은 보존했다.",
+      "34": "흰색으로 남긴 창틈만으로 들린다. 원음은 일치했다.",
+      "45": "나누어요와 나눠요의 차이.",
+      "51": "밝은 값만에서 감만으로 이어져 들린다. 원음 인식과 달리 믹스에서는 값만으로 인식된다.",
+      "52,55": "세로 예순네 줄, 계산할 칸은 여덟 배. 시간이 여덟 배라고 말하지 않는다."
+    }
+  }
+}
