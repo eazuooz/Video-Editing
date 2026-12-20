@@ -1,0 +1,262 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using static UnityEngine.Mathf;
+using static Yamyam203.Flip203;
+
+namespace Yamyam203 {
+public static class Scene203 {
+    [Serializable] public class State {
+        public int step,x,z,hp,door;
+        public bool latched;
+    }
+    [Serializable] public class Reading {
+        public State pixel,solid,shown;
+        public int weight60;
+        public bool split;
+        public float tilt;
+        public int[] walls;
+        public float[] sources,probes;
+    }
+
+    static int[] walls;
+    static readonly State[] main=new State[241],late=new State[241];
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+    const int Gold=0xf0a030,Mint=0x30d0e0,Green=0x40e474,Paper=0xfff4db,Ink=0x0c1c2e;
+    const int Red=0xfc4c40,Plate=0xe0d05c,Door=0xa050b8,PixelDoor=0xd05080;
+
+    static int Gap(int x,int z,int a,int b,int c,int d){
+        int dx=Max(0,Max(a-x,x-c)),dz=Max(0,Max(b-z,z-d));
+        return dx*dx+dz*dz;
+    }
+    static bool NearWall(int x,int z,int limit){
+        for(int j=0;j<walls.Length;j+=4)
+            if(Gap(x,z,walls[j],walls[j+1],walls[j+2],walls[j+3])<=limit)return true;
+        return false;
+    }
+    static State Step(State s){
+        int x=s.x,z=s.z;
+        int door=s.latched?Min(1800,s.door+120):0;
+        if(x<1800 && z==0)x+=30;
+        else if(z<1800)z+=30;
+        if(NearWall(x,z,240*240-1) || Gap(x,z,1200,door-900,1320,door+900)<240*240){
+            x=s.x;z=s.z;
+        }
+        return new State{step=s.step+1,x=x,z=z,door=door,
+            hp=s.hp-(z==0 && s.x<90 && x>=90?1:0),
+            latched=s.latched || z==0 && s.x<450 && x>=450};
+    }
+    static void Init(int[] boxes){
+        if(boxes.Length!=32)throw new InvalidDataException("Missing maze walls");
+        walls=boxes;
+        main[0]=new State{x=-1800,z=-1800,hp=3};
+        late[0]=new State{x=-1800,z=-1800,hp=3};
+        for(int t=1;t<=240;t++){
+            main[t]=Step(main[t-1]);
+            late[t]=t>=61 && t<=90?late[t-1]:Step(late[t-1]);
+        }
+    }
+    static V At(float x,float y,float d=310)=>new V(x-540,d,540-y);
+    static void Tile(float x,float y,float w,float h,int rgb,int tag,float d=310){
+        Patch(At(x,y,d),X*(w/2),Z*(h/2),rgb,tag);
+    }
+    static void Probe(List<float> ps,V p){ps.Add(540+p.x);ps.Add(540-p.z);}
+    static float cx,scale,wx,wz,sine,cosine;
+    static V P(float x,float h,float z){
+        float dy=(z-wz)*sine+h*cosine;
+        return At(cx+(x-wx)*scale,537-dy*scale,(h*sine-(z-wz)*cosine)*scale);
+    }
+    static void Setup(Reading r,int j,int view){
+        cx=r.split?280+j*520:540;
+        int w=r.split?226:435;
+        scale=r.split?.143f:.206f;
+        wx=Min(720,r.pixel.x+600);wz=r.pixel.z;
+        if(r.split && view!=17)wx=view==3?-900+40*Max(0,r.pixel.step-90):300;
+        cosine=j==0?0:.72f*r.tilt;
+        sine=Sqrt(1-cosine*cosine);
+        Clip((int)cx-w,252,(int)cx+w,803);
+    }
+    static void Ground(float x,float y,float z,float width,float depth,int colour,int tag){
+        Patch(P(x,y,z),X*(width*scale*.5f),(Z*sine-Y*cosine)*(depth*scale*.5f),colour,tag);
+    }
+    static void Block(float x,float z,float width,float depth,float bottom,float top,int colour,int tag){
+        float l=x-width/2,r=x+width/2,t=z+depth/2,b=z-depth/2;
+        Surface(P(l,top,b),P(r,top,b),P(r,top,t),P(l,top,t),colour,tag);
+        Surface(P(l,bottom,b),P(r,bottom,b),P(r,top,b),P(l,top,b),colour,tag==4?11:10,.61f);
+        Surface(P(l,bottom,t),P(r,bottom,t),P(r,top,t),P(l,top,t),colour,tag,.73f);
+        for(int j=0;j<2;j++){
+            float side=j==0?l:r;
+            Surface(P(side,top,b),P(side,top,t),P(side,bottom,t),P(side,bottom,b),colour,tag,.83f);
+        }
+    }
+    static void Cells(State s,bool grid){
+        // A ray through each 120 mm cell centre fills the whole cell.
+        for(int x=-2760;x<=2760;x+=120)for(int z=-2760;z<=2760;z+=120){
+            int dx=x-s.x,dz=z-s.z;
+            int rgb=0x2c2454,tag=1;
+            if(Gap(x,z,1200,s.door-900,1320,s.door+900)==0){
+                rgb=PixelDoor;tag=4;
+            }else if(NearWall(x,z,0)){
+                rgb=0x52407c;tag=2;
+            }else if(Max(Abs(dx),Abs(dz))<=210){
+                rgb=Gold;tag=6;
+            }else if(Abs(z)<=660 && Abs(x-90)<=90){
+                rgb=Red;tag=3;
+            }else if(Abs(z)<=660 && Abs(x-450)<=90){
+                rgb=s.latched?Green:Plate;tag=5;
+            }
+            Ground(x,0,z,120,120,rgb,tag);
+            if(tag==2 && !NearWall(x,z+120,0))
+                Ground(x,1,z+46,120,28,0x81709e,2);
+            if(tag==1 && ((x/120+z/120)&3)==0)
+                Ground(x,1,z,20,20,0x554e78,1);
+            if(tag==6 && (s.z==0 && s.x<1800?dx:dz)>=121)
+                Ground(x,1,z,54,54,Paper,7);
+            if(grid && tag==1){
+                Ground(x,2,z+57,120,6,0x9281ae,13);
+                Ground(x-57,2,z,6,120,0x9281ae,13);
+            }
+        }
+    }
+    static void Solid(State s){
+        Ground(0,-9,0,5640,5640,0x162b3c,1);
+        for(int x=-2700;x<=2700;x+=360)for(int z=-2700;z<=2700;z+=360)
+            Ground(x,0,z,354,354,0x304852,1);
+        for(int i=0;i<walls.Length;i+=4){
+            float w=walls[i+2]-walls[i],d=walls[i+3]-walls[i+1];
+            float x=walls[i]+w/2,z=walls[i+1]+d/2;
+            Ground(x+42,1,z-85,w+60,d+50,0x223440,8);
+            Block(x,z,w,d,0,720,0x567a96,2);
+            Ground(x,721,z+d/2-14,w,19,0x91b5c1,2);
+            Ground(x,722,z-d/2+14,w,18,0x375674,2);
+            for(float m=220;m<Max(w,d)-120;m+=480){
+                if(w>d)Ground(x-w/2+m,723,z,15,d,0x435c77,2);
+                else Ground(x,723,z-d/2+m,w,15,0x435c77,2);
+            }
+        }
+        Ground(90,2,0,180,1320,Red,3);
+        Ground(450,2,0,180,1320,s.latched?Green:Plate,5);
+        for(int z=-540;z<=540;z+=180){
+            Ground(90,3,z,94,25,0x9f2e3b,3);
+            Ground(450,3,z,94,25,s.latched?0x138c77:0xf99b40,5);
+        }
+        // Thin moving slab, with fasteners on its leading face.
+        int g=s.door;
+        Ground(1299,4,g-45,151,1800,0x192d3f,8);
+        Block(1260,g,120,1800,0,720,Door,4);
+        Ground(1210,721,g,15,1800,0xd997f9,4);
+        Ground(1312,721,g,12,1800,0x783992,4);
+        for(int z=-760;z<900;z+=320)
+            Ground(1260,722,g+z,98,27,0x673977,4);
+        Ground(1260,723,g-837,120,72,s.latched?Green:Paper,4);
+        Robot(s);
+    }
+    static void Robot(State s){
+        // True cylindrical shell and rotating wheel markers, independent of health.
+        int x=s.x,z=s.z;
+        V node(float a,float radius,float y)=>P(x+radius*Cos(a),y,z+radius*Sin(a));
+        for(int j=0;j<48;j++){
+            float a=2*PI*j/48,b=2*PI*(j+1)/48;
+            V u=node(a,240,280),v=node(b,240,280);
+            Fan(P(x+28,6,z-30),node(a,261,6)+X*5,node(b,261,6)+X*5,0x162635,8);
+            Surface(node(a,240,36),node(b,240,36),v,u,0x226588,9,.72f+.22f*Cos(a));
+            Fan(P(x,280,z),u,v,0x126c8c,7);
+            Surface(node(a,144,280),node(b,144,280),node(b,144,480),node(a,144,480),
+                    0x24afca,9,.8f+.18f*Cos(a));
+            Fan(P(x,480,z),node(a,144,480),node(b,144,480),Mint,6);
+            float turn=s.step*.12f;
+            if(j%12<5)
+                Surface(node(a+turn,162,282),node(b+turn,162,282),node(b+turn,213,282),
+                        node(a+turn,213,282),s.step>=123 && s.step<=129?Red:Paper,7);
+        }
+    }
+
+    static int Mix(int from,int to,int amount){
+        int colour=0;
+        for(int sh=0;sh<24;sh+=8)
+            colour|=((((from>>sh)&255)*(60-amount)+((to>>sh)&255)*amount+30)/60)<<sh;
+        return colour;
+    }
+    static void Meter(Reading r,int j,State s,List<float> probes){
+        int cx=r.split?280+j*520:540;
+        for(int k=0;k<3;k++){
+            int x=r.split?cx-119+k*42:415+k*55;
+            V point=At(x,203);
+            Tile(x,203,36,38,Ink,14,309);
+            Tile(x,203,29,29,k<s.hp?Green:0x455668,14+k);
+            Probe(probes,point);
+        }
+        int a=r.split?cx+44:645;
+        int span=r.split?124:180;
+        float u=s.door/1800f;
+        Tile(a+span*.5f,203,span+38,40,Ink,17,309);
+        Tile(a+span*.5f,203,span,7,0x526779,17);
+        if(s.door>0)Tile(a+span*u*.5f,203,span*u,7,Green,17,311);
+        V centre=At(a+span*u,203,312);
+        Circle(centre,0,15,s.latched?Green:0xdd7fc7,18,32);
+        Probe(probes,centre);
+    }
+    static void Readouts(Reading r,int view,int t,List<float> probes){
+        int count=r.split?2:1;
+        for(int j=0;j<count;j++){
+            int layer=r.split?j:r.weight60<30?0:1;
+            var s=r.split?(j==0?r.pixel:r.solid):r.shown;
+            Setup(r,layer,view);
+            Probe(probes,P(s.x,480,s.z));
+            if(t>=120 && t<=180)
+                Probe(probes,P(1260,720,s.door-677));
+            Clip();
+            Meter(r,j,s,probes);
+        }
+        if(!r.split && view>=13 && view<=16){
+            for(int j=0;j<3;j++){
+                int x=230+245*j;
+                int rgb=j==0?Gold:j==1?Mix(Gold,Mint,r.weight60):Mint;
+                V p=At(x,863);
+                Tile(x+56,863,194,74,Ink,20,305);
+                Circle(p,0,27,rgb,21+j,32);
+                Probe(probes,p);
+            }
+        }
+    }
+    public static Reading Draw(Pilot203.Sample sample){
+        if(sample.walls!=null && sample.walls.Length>0)Init(sample.walls);
+        if(walls==null)throw new InvalidDataException("Missing maze");
+        var p=sample.pose;
+        int i=p.id,k=p.tick,t=p.clock,v=p.view;
+        bool split=v==3 || v==4 || v==5 || v==7 || v==8 || v==17 ||
+                   (v==11 && (i!=35 || k<30)) || i==41;
+        int w=t<150?0:60;
+        if(v==2 || v==10 || (i==40 && k>=30))w=60;
+        else if(v==9 || v==11 || v==13)w=0;
+        else if(v==14)w=i==42?0:i==43?(k+1)/2:30;
+        else if(v==15 || v==16)w=Clamp(t-120,0,60);
+        var a=main[t];
+        var b=v>=3 && v<=6?late[t]:a;
+        var r=new Reading{pixel=a,solid=b,shown=w==60?b:a,weight60=w,split=split,
+                          tilt=v==2?1:i==32?k/60f:0,walls=walls};
+        var sources=new List<float>();
+        var probes=new List<float>();
+        View(0,0,1080);
+        for(int j=0;j<2;j++){
+            Tile(540,540,1080,1080,0x142538,0,-485);
+            Setup(r,j,v);
+            State s=j==0?a:b;
+            if(j==0)Cells(s,v==9);
+            else Solid(s);
+            Probe(sources,P(s.x,480,s.z));
+            Clip();SaveLayer(j);
+        }
+        Composite(r.split,w);
+        Readouts(r,v,t,probes);
+        Circle(At(85,864,349),0,47,Ink,30,40);
+        Package(At(85,864,405),-32,32);
+        Tile(48,177,12,12,0x5bd8f0,33,450);
+        Tile(1032,906,12,12,0xff8746,34,450);
+        r.sources=sources.ToArray();r.probes=probes.ToArray();
+        return r;
+    }
+}
+}

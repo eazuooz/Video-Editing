@@ -1,0 +1,77 @@
+Shader "Hidden/Yamyam/Flip203" {
+ SubShader {
+  Pass {
+   Cull Off ZWrite On ZTest LEqual Blend Off
+   CGPROGRAM
+   #include "UnityCG.cginc"
+   #pragma target 4.5
+   #pragma vertex Vertex203
+   #pragma fragment Pixel203
+   float4 _View203, _Pitch203;
+   struct Input203 { float4 position; float4 paint; float4 rect; };
+   StructuredBuffer<Input203> _Vertices203;
+   struct Output203 {
+     float4 position:SV_POSITION;
+     nointerpolation float4 paint:TEXCOORD0;
+     float2 xy:TEXCOORD1;
+     nointerpolation float4 rect:TEXCOORD2;
+   };
+   Output203 Vertex203(uint index:SV_VertexID) {
+      Input203 v=_Vertices203[index];
+      Output203 o;
+      o.paint=v.paint;o.rect=v.rect;
+      o.xy=v.position.xz*float2(1,-1)+540;
+      float2 p=(v.position.xz-_View203.xy)*2/_View203.z;
+      float d=.5+v.position.y*_Pitch203.w;
+      #if !defined(UNITY_REVERSED_Z)
+        d=1-d;
+      #endif
+      o.position=float4(p.x,p.y*_Pitch203.z,d,1);
+      return o;
+   }
+   float4 Pixel203(Output203 i):SV_Target {
+      int tag=(int)(i.paint.a+.5);
+      float3 rgb=i.paint.rgb;
+      float2 q=i.xy;
+      clip(float4(q-i.rect.xy,i.rect.zw-q));
+      if(tag==0) {
+         float x=abs(q.x-540)/540;
+         float y=saturate((q.y-145)/720);
+         rgb=lerp(float3(.035,.115,.172),float3(.152,.28,.293),y)*(1-.18*x);
+         if(q.y>850) {
+             float2 grid=frac(float2((q.x-540)*4.25/(q.y-515),(q.y-850)/48));
+             rgb=lerp(float3(.132,.231,.269),float3(.038,.114,.164),saturate((q.y-850)/120));
+             if(min(grid.x,grid.y)<.026)rgb*=.78;
+         }
+      }
+      return float4(saturate(rgb),i.paint.a/255);
+   }
+   ENDCG
+  }
+  Pass {
+   Cull Off ZWrite Off ZTest Always Blend Off
+   CGPROGRAM
+   #include "UnityCG.cginc"
+   #pragma target 4.5
+   #pragma vertex Merge203
+   #pragma fragment Select203
+   Texture2D<float4> _Cells203, _Mesh203;
+   float4 _Choice203;
+   float4 Merge203(uint id:SV_VertexID):SV_POSITION {
+      return float4(id==1?3:-1,id==2?3:-1,.5,1);
+   }
+   float4 Select203(float4 p:SV_POSITION):SV_Target {
+      // Load both layers on the physical pixel grid. Orientation matches
+      // the final render target, with no independent UV conversion or filter.
+      int3 at=int3((int2)p.xy,0);
+      float4 a=_Cells203.Load(at),b=_Mesh203.Load(at);
+      if(_Choice203.x>.5)return p.x<540?a:b;
+      float n=_Choice203.y;
+      float3 codes=(60-n)*floor(255*a.rgb+.5)+n*floor(255*b.rgb+.5);
+      return float4(floor((codes+30)/60)/255,n<30?a.a:b.a);
+   }
+   ENDCG
+  }
+ }
+ Fallback Off
+}

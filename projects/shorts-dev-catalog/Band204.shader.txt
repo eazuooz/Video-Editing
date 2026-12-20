@@ -1,0 +1,50 @@
+Shader "Hidden/Yamyam/Band204" {
+ SubShader {
+  CGINCLUDE
+  #include "UnityCG.cginc"
+  float4 _View204, _Pitch204;
+  struct Corner204 { float4 position; float4 paint; };
+  StructuredBuffer<Corner204> _Vertices204;
+  struct Surface204 {
+   float4 clipPos:SV_POSITION;
+   float4 paint:TEXCOORD0;
+   float3 world:TEXCOORD1;
+  };
+  Surface204 Geometry204(uint id:SV_VertexID){
+   Corner204 v=_Vertices204[id];
+   float3 p=v.position.xyz;
+   float2 delta=p.xz-_View204.xy;
+   float h=delta.y*_Pitch204.x+p.y*_Pitch204.y;
+   float depth=.5+(p.y*_Pitch204.x-delta.y*_Pitch204.y)*_Pitch204.w;
+   #if !defined(UNITY_REVERSED_Z)
+    depth=1-depth;
+   #endif
+   Surface204 o;
+   o.clipPos=float4((2/_View204.z)*float2(delta.x,_Pitch204.z*h),depth,1);
+   o.paint=v.paint;
+   o.world=p;
+   return o;
+  }
+  float4 Paint204(Surface204 s):SV_Target {
+   int tag=(int)round(s.paint.w);
+   float3 c=s.paint.rgb;
+   if(tag==1) {
+    float h=saturate(.5+s.world.z/1080.);
+    c+=float3(.095,.033,.085)*h;
+    float2 q=s.world.xz/float2(456.,492.);
+    c+=.065*saturate(1-dot(q,q));
+   }
+   return float4(saturate(c),tag/255.);
+  }
+  ENDCG
+  Pass {
+   Cull Off ZWrite On ZTest LEqual Blend Off
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex Geometry204
+   #pragma fragment Paint204
+   ENDCG
+  }
+ }
+ Fallback Off
+}

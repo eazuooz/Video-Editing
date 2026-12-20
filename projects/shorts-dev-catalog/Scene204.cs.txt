@@ -1,0 +1,224 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using static UnityEngine.Mathf;
+using static Yamyam204.Band204;
+
+namespace Yamyam204 {
+public static class Scene204 {
+    [Serializable] public class State {
+        public int plates,order,index,coatIndex=-1,cells,shin,chest,armX,armY,cuffX=-1,cuffY=-1,
+                   strike,contact,top,lower;
+    }
+    struct Strip {
+        public int layer,tag,x,y,len,color;
+    }
+    static readonly int[] WristX={21,22,21,22},WristY={19,14,10,16};
+    public static State Evaluate(Pilot204.Pose p){return Measure(p,new List<Strip>());}
+    static State Measure(Pilot204.Pose p,List<Strip> strips){
+        var s=new State();
+        var owners=new int[1024];
+        int[] data=p.art;
+        int i=0,seen=0;
+        while(i<data.Length){
+            int part=data[i++],pose=data[i++],option=data[i++],n=data[i++];
+            if(part<1 || part>4 || pose<0 || pose>3 || n<1 || n>1024 || option<0 ||
+               (seen & 1<<part)!=0)throw new InvalidDataException("Bad plate");
+            seen|=1<<part;
+            s.order=s.order*10+part;
+            if(part==2){
+                s.index=pose;
+                s.armX=WristX[pose];s.armY=WristY[pose];
+            }
+            if(part==3){
+                s.coatIndex=pose;
+                s.cuffX=WristX[pose];s.cuffY=WristY[pose];
+            }
+            int last=0;
+            for(int j=0;j<n;j++){
+                var t=new Strip{layer=s.plates,tag=3+part,x=data[i++],y=data[i++],
+                                len=data[i++],color=data[i++]};
+                int a=t.y*32+t.x;
+                if(t.x<0 || t.y<0 || t.len<1 || t.x+t.len>32 || t.y>31 ||
+                   t.color<=0 || t.color>0xffffff || a<last)throw new InvalidDataException("Bad strip");
+                for(int k=0;k<t.len;k++){
+                    if(owners[a+k]==0)s.cells++;
+                    owners[a+k]=part;
+                }
+                last=a+t.len;
+                strips.Add(t);
+            }
+            s.plates++;
+        }
+        if((seen!=30 && seen!=4) || s.index!=(p.clock/12)%4)
+            throw new InvalidDataException("Missing drummer or wrong body pose");
+        s.contact=s.index==0?1:0;s.strike=s.contact==1 && p.clock%12==0?1:0;
+        s.shin=owners[24*32+10];s.chest=owners[19*32+13];
+        if(p.view==15)s.top=5*10;
+        if(p.view==16){
+            s.top=p.id==48?200*p.tick/60:200;
+            s.lower=p.id==48?0:p.id==49?104*p.tick/60:104;
+        }
+        if(p.view==17){
+            s.top=p.id==51?0:p.id==52?20*p.tick/60:20;
+            s.lower=p.id==53?8*p.tick/60:0;
+        }
+        return s;
+    }
+
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+    static readonly int[] Hat={0xffbf37,0x78eeef,0xff8eba,0xbec2ff,0xacdf54};
+    static readonly int[] Coat={0x098f92,0xd54c5e,0x6855b6,0x397bc2,0x41834c,
+                                0xba6025,0xa14383,0x517b93,0x9d8525,0x4563a1};
+    const int Gold=0xffcf53,Cream=0xfff8de,Mint=0x57edce,Navy=0x12203a;
+    static V At(float px,float py,float depth){return new V(px-540,depth,540-py);}
+    static void Rect(float x,float y,float d,float w,float h,int c,int tag){
+        Patch(At(x,y,d),.5f*w*X,.5f*h*Z,c,tag);
+    }
+    static void Theater(int ox,int pitch){
+        Patch(At(540,540,-945),550*X,550*Z,0x111835,1);
+        foreach(int side in new[]{-1,1}){
+            for(int i=0;i<5;i++){
+                float x=540+side*(490-i*17);
+                Rect(x,530,-910,17,730,i%2==0?0x542e56:0x713251,2);
+            }
+            Rect(540+side*411,527,-900,7,725,0xcc8956,2);
+            Beam(At(540+side*438,190,-874),At(540+side*421,226,-874),24,0x945462,2);
+            Badge(At(540+side*419,222,-820),16,Gold,2);
+        }
+        for(int i=0;i<=18;i++)Badge(At(153+43*i,180,-810),6,0xffda89,2);
+        Rect(540,898,-790,986,38,0x6d3c43,2);
+        Rect(540,884,-787,986,6,Gold,2);
+        int level=540+pitch*15;
+        if(level<870){
+            Rect(ox,849,-784,586,78,0x824955,2);
+            Rect(ox,815,-783,586,10,Gold,2);
+        }else Rect(540,874,-780,964,8,0xffad5e,2);
+        Package(At(103,840,660),-12,3);
+    }
+    static void Beat(State s,float x){
+        for(int i=0;i<4;i++){
+            V p=At(x,423+78*i,-200);
+            bool on=i==s.index;
+            Badge(p,26,0x12203a,10);
+            if(on)Badge(p+Y,20,Gold,9);
+            else Ring(p+Y,15,5,0x97bbc9,10);
+        }
+    }
+    static void Drum(float ox,float pitch,bool contact){
+        V center=At(ox+12*pitch,540+5*pitch,-180);
+        float radius=3*pitch;
+        Beam(center-5*pitch*Z,center-10*pitch*Z,.25f*pitch,0x90afbe,8);
+        Beam(center-10*pitch*Z-2*pitch*X,center-10*pitch*Z+2*pitch*X,.25f*pitch,0xb0ced5,8);
+        Beam(center,center-7*pitch*Z,radius-.1f*pitch,0xb63248,8);
+        foreach(int k in new[]{0,6}){
+            Beam(center-k*pitch*Z,center-(k+1)*pitch*Z,radius,contact?0xffdb67:0xeb9665,8);
+        }
+        for(int j=0;j<5;j++){
+            float a=PI*(.15f+.175f*j);
+            V line=center+radius*(X*Cos(a)+Y*Sin(a));
+            Beam(line-pitch*Z,line-6*pitch*Z,.09f*pitch,0xffc878,8);
+        }
+        if(contact){
+            foreach(int k in new[]{-1,1}){
+                V mark=center+4*pitch*k*X+Y*140;
+                Beam(mark,mark+pitch*(.6f*Z+.7f*k*X),4,Gold,11);
+            }
+        }
+    }
+    static void Arrangement(Pilot204.Pose p,List<Strip> strips,float ox,float pitch){
+        // Four independent physical printing planes. The turn and the separating
+        // distance change together. Empty cells never write to the depth buffer.
+        float u=p.spread/100f,step=pitch-9*u;
+        float a=u*42*Deg2Rad,b=u*9*Deg2Rad;
+        V horizontal=new V(Cos(a),-Sin(a)*Cos(b),Sin(a)*Sin(b));
+        V vertical=new V(0,Sin(b),Cos(b));
+        V normal=new V(Sin(a),Cos(a)*Cos(b),-Cos(a)*Sin(b));
+        V Point(int d,float x,float y){
+            return At(ox,540,0)+(x-16)*step*horizontal+(16-y)*step*vertical+
+                   (d-1.5f)*(5+343*u)*normal;
+        }
+        foreach(var strip in strips){
+            var q=Point(strip.layer,strip.x+strip.len*.5f,strip.y+.5f);
+            Slab(q,horizontal*(step*strip.len*.5f),vertical*(step*.5f),normal*1.05f,
+                 strip.color,strip.tag);
+        }
+        if(p.view==4 || p.view==5){
+            for(int d=0;d<4;d++){
+                V foot=Point(d,13,31.68f);
+                Slab(foot,1.4f*step*horizontal,.2f*step*vertical,normal*1.1f,Gold,15);
+                Slab(foot,.18f*step*horizontal,.48f*step*vertical,normal*1.2f,Gold,15);
+            }
+        }
+    }
+    static void Focus(State s,int mark,float ox,float pitch){
+        V Cell(float x,float y){return At(ox+(x-15.5f)*pitch,540+(y-15.5f)*pitch,580);}
+        // Keep the centers open for owner sampling. A dark rim protects small
+        // marks against the light trim as well as the dark skirt.
+        void Halo(V q,int width=10){Ring(q-3*Y,19,width,Navy,19);}
+        if(mark==1){
+            Halo(Cell(s.armX,s.armY),s.armY==s.cuffY?14:10);
+            Ring(Cell(s.armX,s.armY),17,5,Cream,12);
+            if(s.armY!=s.cuffY){
+                Halo(Cell(s.cuffX,s.cuffY));
+                Ring(Cell(s.cuffX,s.cuffY),17,5,Gold,14);
+                V a=Cell(30,s.armY),b=Cell(30,s.cuffY);
+                Patch((a+b)*.5f,3*X,(b-a)*.5f,Gold,13);
+                for(int j=s.armY;j<=s.cuffY;j++)Patch(Cell(30,j),12*X,2*Z,Gold,13);
+            }else Ring(Cell(s.cuffX,s.cuffY)+Y,11,4,Gold,14);
+        }
+        if(mark==2 || mark==4){
+            Halo(Cell(10,24));Ring(Cell(10,24),17,6,Cream,12);
+        }
+        if(mark==3 || mark==4){
+            Halo(Cell(13,19));Ring(Cell(13,19),17,6,Cream,14);
+        }
+    }
+    static void Counter(Pilot204.Pose p,State s){
+        Rect(829,520,-60,402,596,0x263752,2);
+        if(p.view==15){
+            for(int i=0;i<50;i++){
+                int h=i%5,c=i/5;
+                V q=At(709+60*h,286+52*c,-50);
+                Patch(q,22*X,18*Z,Coat[c],16);
+                Patch(q+12*Z+Y,22*X,6*Z,Hat[h],16);
+                if(p.hat==h && p.coat==c)Ring(q+Y*8,26,6,Cream,18);
+            }
+            return;
+        }
+        bool small=p.view==17;
+        for(int panel=0;panel<2;panel++){
+            int count=panel==0?s.top:s.lower;
+            int full=small?(panel==0?20:8):(panel==0?200:104);
+            int columns=small?(panel==0?5:4):20;
+            int step=small?52:18;
+            float start=829-(columns-1)*step*.5f;
+            int y=panel==0?302:588;
+            for(int i=0;i<full;i++){
+                float px=start+i%columns*step,py=y+i/columns*step;
+                int color=panel==0?Gold:Mint;
+                if(!small && panel==1)color=i<4?Cream:i<24?0x94b6fa:Mint;
+                Rect(px,py,-40,step-4,step-4,i<count?color:Navy,i<count?16+panel:2);
+            }
+        }
+    }
+    public static State Draw(Pilot204.Pose p){
+        var strips=new List<Strip>();
+        State state=Measure(p,strips);
+        bool board=p.view>=15 && p.view<=17;
+        int ox=board?330:540,pitch=board?18:22;
+        View(0,0,1080);
+        Theater(ox,pitch);
+        if(board)Counter(p,state);
+        if(p.view!=4 && p.view!=5){
+            Beat(state,board?84:193);
+            Drum(ox,pitch,state.contact==1);
+        }
+        Arrangement(p,strips,ox,pitch);
+        Focus(state,p.mark,ox,pitch);
+        return state;
+    }
+}
+}
