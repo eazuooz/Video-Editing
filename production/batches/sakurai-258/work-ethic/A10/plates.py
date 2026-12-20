@@ -9,12 +9,12 @@ MIN_ACTION=json.loads(Path(__file__).with_name("edit-blueprint.json").read_text(
 REFERENCE_SECONDS={f"{i:02}":s for i,s in enumerate(
     (16,17,18,18,16,17,21,16,17,18,17,16,18,17,17,10),1)}
 CUE_FRAMES={}
-# (media, frame-in). Each recording runs once at its native 60 fps.
+# Native 60 fps takes. The official trailer uses its source timestamps below.
 TAKES={"01":("wonder",456), "05":("wonder",504), "08":("jump",0),
-       "11":("track",300), "15":("wonder",1920)}
-SOUND={"wonder":"wonderAudio","track":"track"}
+       "15":("wonder",1920)}
+SOUND={"wonder":"wonderAudio"}
 GAME="슈퍼 마리오브라더스 원더"
-TITLES={"wonder":GAME,"jump":"얌얌코딩  ·  Unity","track":"트랙매니아"}
+TITLES={"wonder":GAME,"jump":"얌얌코딩  ·  Unity","moon":"돌아온 마계촌"}
 PAPER="#eee5ca"
 INK="#263833"
 
@@ -223,29 +223,59 @@ def column(i,grab):
     return f
 
 
-def racing(scene,i,grab):
-    notes=scene=="12"
-    f=Frame("같은 코스에서 달라진 시선" if not notes else "다음 주의 첫 문장",
-            "트랙매니아  ·  가상 대화")
-    if not notes:
-        for j,t in enumerate((7.4,9.4)):
-            x=87+j*916
-            photo(f,grab("track",t),x,239,832,468)
-        f.dot(386,340,G,117,True)
-        f.arrow(1638,587,1536,489,INK,16)
-        f.arrow(1638,587,1536,489,Y,8)
-        f.text(503,763,"멀리 있는 고리",42,G)
-        f.text(1419,763,"도로 가장자리",42,Y)
-    else:
-        photo(f,grab("track",7.4),90,243,864,486)
-        f.dot(393,344,G,124,True)
-        f.text(520,789,"고리와 도로가 함께 보이는 지점",37,M)
-        notebook(f,1008,244,803,484,"다음에 써 보고 싶은 것")
-        if i>=cue("12",2,.2):
-            f.text(1094,414,"왜 길보다 고리가",47,INK,"l")
-            f.text(1094,498,"먼저 보였을까?",47,INK,"l")
-        if i>=cue("12",3,.45):
-            f.text(1094,649,"장면 한 장  ·  고리 앞 커브",36,INK,"l")
+def pointer(f,x0,y0,x1,y1,c):
+    f.arrow(x0,y0,x1,y1,BG,18)
+    f.arrow(x0,y0,x1,y1,c,9)
+
+
+def readers(i,grab):
+    # One reaction per person, both anchored to the very same image.
+    replay=max(255,min(cue("11",4,.50),length("11")-312-60))
+    if i<255 or replay<=i<replay+312:
+        first=i<255
+        stamp=58.8+i/60 if first else 60.95+(i-replay)*.30/60
+        f=Frame("","")
+        photo(f,grab("moon",stamp),0,0,1552,873)
+        f.text(1736,126,"돌아온 마계촌",42,G)
+        f.text(1736,206,"공식 소개 영상",33,M)
+        for j,s in enumerate(("무엇이 먼저","보였나요?") if first else ("오른쪽을","보세요")):
+            f.text(1736,393+75*j,s,45,Y)
+        f.text(1736,721,"1배속" if first else "0.3배속",41,M)
+        p=i/255 if first else (i-replay)/312
+        f.line(1615,794,1856,794,GRID,5)
+        f.line(1615,794,1615+241*p,794,Y,5)
+        return f
+    f=Frame("한 장면, 두 사람의 시선","돌아온 마계촌  ·  가상 대화")
+    still=grab("moon",61.5)
+    if i<replay:
+        photo(f,still,86,184,1200,675)
+        f.text(1566,365,"무엇이 먼저",46,M)
+        f.text(1566,446,"보였나요?",46,M)
+        if i>=cue("11",3,.35):
+            pointer(f,444,452,615,310,G)
+            f.text(1566,630,"저는 붉은 달이요",45,G)
+        return f
+    for j in range(2):
+        photo(f,still,87+916*j,239,832,468)
+    pointer(f,286,415,454,318,G)
+    f.text(503,779,"내 눈에 들어온 붉은 달",42,G)
+    pointer(f,1257,575,1441,470,Y)
+    f.text(1419,779,"친구가 본 날개의 움직임",42,Y)
+    return f
+
+
+def morning(i,grab):
+    f=Frame("다음 주의 첫 문장","돌아온 마계촌  ·  메모 예시")
+    photo(f,grab("moon",61.5),90,243,864,486)
+    f.text(520,789,"날개가 막 펼쳐질 때",38,M)
+    notebook(f,1008,244,803,484,"다음 날 아침")
+    if i>=cue("12",2,.2):
+        pointer(f,275,431,466,318,G)
+        pointer(f,328,600,548,482,Y)
+        f.text(1094,414,"왜 날개보다 달을",47,INK,"l")
+        f.text(1094,498,"먼저 봤을까?",47,INK,"l")
+    if i>=cue("12",3,.45):
+        f.text(1094,649,"사진 한 장  ·  날아오르기 직전",36,INK,"l")
     return f
 
 
@@ -324,8 +354,10 @@ def render(scene,u,grab):
         frame=hypothesis(i,grab)
     elif scene=="10":
         frame=column(i,grab)
-    elif scene in ("11","12"):
-        frame=racing(scene,i,grab)
+    elif scene=="11":
+        frame=readers(i,grab)
+    elif scene=="12":
+        frame=morning(i,grab)
     elif scene=="13":
         frame=formats(i,grab)
     elif scene=="14":

@@ -45,7 +45,9 @@
 | 다음 30분 | 눈앞에 일어난 일과 내 느낌을 구분해 쓴다. | 질문 한 줄과 짧은 답 |
 | 마지막 20분 | 게임을 다시 보고 순서와 단어를 확인한다. | 고친 원고와 다음 질문 한 줄 |
 
-같은 트랙매니아 화면을 놓고도 나는 앞쪽의 거대한 고리를 먼저 보고, 친구는 도로가 꺾이는 방향을 먼저 볼 수 있다. “나는 왜 길보다 고리가 먼저 보였을까?”를 적어 놓고 사진 한 장을 붙여 두면 다음 주의 첫 문장은 벌써 생겼다.
+《돌아온 마계촌》에서 붉은 달과 날개가 한 화면에 들어온다. 나는 밝은 달부터 봤는데 친구는 석탑에 앉은 적의 날개가 살짝 펴진 걸 보고 곧 날아오르겠다고 생각했다고 하자. 친구가 내 글을 읽고 보여 준 장면이라는 설정이다.
+
+다음 날 아침에 **“나는 왜 날개보다 달을 먼저 봤을까?”** 한 줄을 적는다. 그리고 날개가 막 펴지는 순간의 사진 한 장을 붙인다. 다음 주에 이 메모를 펼치면 장면을 다시 찾을 필요 없이 그날의 대화에서 바로 글을 시작할 수 있다.
 
 ## 연재가 끝난 뒤에도
 
@@ -55,5 +57,5 @@
 
 - [주간 패미통의 640회 종료 안내](https://www.famitsu.com/news/202111/04238274.html)와 [연재를 돌아본 이야기](https://www.youtube.com/watch?v=ff7HadWHTJo)에서 기간과 집필 습관을 확인했다.
 - [슈퍼 마리오브라더스 원더 플레이](https://www.youtube.com/watch?v=Q4Gp9aZKwEk&t=228s) · LongplayArchive, Nintendo
-- [트랙매니아 주행](https://www.youtube.com/watch?v=8N3QGJZ92y4&t=5s) · Royalty Free Gameplay, Ubisoft / Nadeo
+- Capcom France · [Ghosts 'n Goblins Resurrection - Announcement Trailer (FR)](https://www.youtube.com/watch?v=UNJtGzks5Ik&t=58s) · © CAPCOM · [저작자 표시 라이선스](https://www.youtube.com/t/creative_commons). 원음을 뺀 뒤 짧은 구간을 발췌해 감속·정지 화면과 화살표, 한국어 해설을 더했다.
 - 평지와 보석을 비교하는 점프 장면은 얌얌코딩에서 Unity로 제작했다. 코스와 글쓰기 예시는 이번 칼럼을 위해 재구성했다.

@@ -13,7 +13,7 @@ CUE_FRAMES = {}
 PLAY = {
     "02": ("sports", "sportsAudio", .9, 13.9),
     "03": ("celeste", "celeste", 52., 65.5),
-    "05": ("wonder", "wonderAudio", 11.2, 19.2),
+    "05": ("wonder", "wonderAudio", 18.35, 27.35),
     "08": ("celeste", "celeste", 61.75, 65.25),
 }
 CREDIT = {
@@ -24,7 +24,7 @@ CREDIT = {
 FIELD = (264, 380, 1656, 796)
 SWORD = (438, 200, 1470, 742)
 DASH = (798, 380, 1838, 1004)
-AIR = (295, 118, 1715, 970)
+AIR = (295, 0, 1715, 852)
 
 
 def cue(s, n, guess):
@@ -124,7 +124,7 @@ def wonder(t, grab):
     if f is not None:
         return f
     f = Frame("다음 차례를 건네는 순간", "가족이 함께 본다면")
-    for x, sec, text, color in [(100, 11.24, "익숙한 점프", M), (1000, 12.4, "낯선 코끼리", Y)]:
+    for x, sec, text, color in [(100, 21.9, "익숙한 점프", M), (1000, 26.85, "낯선 긴 코", Y)]:
         f.pic(x, 224, 820, 492, grab("wonder", sec), AIR)
         f.text(x+410, 789, text, 48, color)
     f.arrow(931, 469, 991, 469)
@@ -134,7 +134,7 @@ def wonder(t, grab):
 def reach(t, grab):
     f = Frame("얼마나 많은 사람이 이 게임을 골랐을까?", "슈퍼 마리오브라더스 원더")
     past = t >= cue("06", 4, .51)
-    f.pic(87, 220, 1010, 606, grab("wonder", 18.95 if past else 11.24), AIR)
+    f.pic(87, 220, 1010, 606, grab("wonder", 26.85 if past else 21.9), AIR)
     if not past:
         f.text(1184, 307, "전 세계 판매량", 46, G, "l")
         if t >= cue("06", 2, .19):
@@ -146,7 +146,7 @@ def reach(t, grab):
         f.line(1184, 396, 1800, 396, GRID, 4)
         f.text(1184, 507, "알려 주고 싶은 점프", 46, WHITE, "l")
         if t >= cue("06", 6, .81):
-            f.text(1184, 651, "만져 보고 싶은 코끼리", 46, Y, "l")
+            f.text(1184, 651, "궁금해지는 긴 코", 46, Y, "l")
     return f
 
 
@@ -164,7 +164,7 @@ def branch(f, x, y, x2, y2, color, amount):
 
 def tree(t, grab):
     f = Frame("같은 출발, 갈라지는 취향", "두 사람이 자란 과정  ·  예시")
-    f.pic(83, 319, 560, 336, grab("wonder", 18.95), AIR)
+    f.pic(83, 319, 560, 336, grab("wonder", 26.85), AIR)
     f.text(363, 734, "함께 성공한 첫 점프", 44, WHITE)
     if t >= cue("07", 3, .28):
         f.line(648, 485, 884, 485, M, 36)
@@ -261,7 +261,7 @@ def ask(t, grab):
     for x, key, sec, crop in [
         (86, "sports", 13.5, (399, 143, 1449, 773)),
         (690, "celeste", 64.55, DASH),
-        (1294, "wonder", 18.95, AIR),
+        (1294, "wonder", 26.85, AIR),
     ]:
         f.pic(x, 197, 540, 324, grab(key, sec), crop)
     f.text(960, 628, "어제는 누구랑 무슨 게임을 했어요?", 55, WHITE)
