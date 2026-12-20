@@ -1,6 +1,6 @@
 """WE04 plates. Progress = local output frame / action frame count at 60 fps.
-Only the named recordings carry game audio. A synthetic boxing diagram is
-deliberately separate from both the Unity sword poses and the commercial games.
+Only the named recordings carry game audio. Unreal supplies the original
+punches. The demonstration target and collision signals are editorial aids.
 """
 from math import cos, sin, tau
 from PIL import Image, ImageDraw
@@ -80,7 +80,7 @@ def actual(scene,k,i,a,b,x,grab):
     src=grab(k,t)
     if scene=="01":
         title="크기를 보세요"
-        step=0 if a==0 else 1 if t<21 else 2
+        step=0 if a==0 else 1 if t<20.5 else 2
         labels=["처음 크기","물음표","몸집 변화"]
     elif scene=="05":
         title="구를 순간은?"
@@ -111,8 +111,8 @@ def actual(scene,k,i,a,b,x,grab):
         f.dot(33,y,Y,11)
         if 15.48<t<17.4:
             f.arrow(239,635,239,545-176*ease((t-15.5)/1.6),Y,6)
-    if scene=="01" and 18.8<=t<20.72:
-        f.dot(1016,475,Y,150,True)
+    if scene=="01" and 18.55<=t<20.35:
+        f.dot(1016,421,Y,191,True)
     return f
 
 
@@ -127,18 +127,86 @@ def size_compare(grab,recap):
     return f
 
 
-def sword(f,grab,highlight):
-    # Four genuine static pose samples. Treat the blade as a blade.
-    src=grab("strike",.03)
-    for j,(x,y,label) in enumerate(((384,345,"준비"),(1308,345,"접촉"),
-                                    (384,677,"중간 반응"),(1308,677,"피격 자세"))):
-        left=86+j*444
-        patch=src.crop((x-164,y-128,x+164,y+112))
-        f.im.paste(patch.resize((420,307),Image.Resampling.LANCZOS),(left,242))
-        color=Y if j==highlight else M
-        f.line(left,564,left+420,564,color,6)
-        f.text(left+210,626,label,43,color)
-    f.note("사양  ·  동작과 판정이 언제 일어날지 정한 약속")
+# The left mannequin is the 1.0x native performance. The practice pad and
+# collision times belong to this lesson, not to the source animation.
+FIRST, SECOND, DELAY = 32, 58, 12
+PAD_X = 655
+
+
+def fighter(f, grab, x, y, tick, delayed=False, early=False):
+    # Delay the second windup with a hold at 49. Leave camera, limbs and
+    # the rest of the photographed motion unchanged.
+    n = tick - (min(DELAY, max(0, tick-49)) if delayed else 0)
+    assert 0 <= n < 84
+    f.im.paste(grab("combo", n/60).crop((177, 175, 907, 623)), (x,y))
+    second = SECOND + (DELAY if delayed and not early else 0)
+    age = tick - (second if tick>=second else FIRST)
+    active = 0 <= age < 16
+    wrong = early and tick>=second
+    color = "#c24531" if wrong else "#11725d"
+    line = x + PAD_X-177
+    recoil = round(98 * sin(tau*age/32)) if active else 0
+    for dy in range(14,410,22):
+        f.line(line, y+dy, line, y+dy+10, "#506065", 3)
+    a = line + recoil
+    f.d.rounded_rectangle((a,y+92,a+110,y+242),radius=22,fill=color if active else "#34587a")
+    f.d.rectangle((a+20,y+242,a+90,y+261),fill=DARK)
+    f.d.rounded_rectangle((a+4,y+258,a+106,y+447),radius=30,fill="#456787")
+    f.line(a+17,y+153,a+37,y+153,WHITE,7)
+    f.line(a+63,y+153,a+83,y+153,WHITE,7)
+    if active and recoil>36:
+        f.arrow(line+3,y+114,a-3,y+114,color,6)
+
+
+def punches(f,grab,left,right,tick,change_left,wrong_right):
+    for j,(title,late) in enumerate(((left,change_left),(right,True))):
+        x=133+j*924
+        f.text(x+365,222,title,46,G if not j else Y)
+        fighter(f,grab,x,282,tick,late,wrong_right and j==1)
+    return f
+
+
+def windup(i,grab):
+    # Three real-time passes of the same pair of punches before the comparison.
+    if i<252:
+        f=Frame("어느 손부터 나갈까요?", "언리얼 시연  ·  가상 표적")
+        tick=i%84
+        fighter(f,grab,154,265,tick)
+        f.text(1362,327,"기본 속도   "+str(i//84+1)+" / 3",55,G)
+        for j,(n,label) in enumerate(((FIRST,"첫 주먹"),(SECOND,"두 번째 주먹"))):
+            x=1180+j*365
+            color=Y if tick>=n else M
+            f.dot(x,497,color,14,tick<n)
+            f.text(x,580,label,43,color)
+        f.note("점선까지 손이 나오는 순간을 보세요.")
+        return f
+    f=Frame("두 번째 주먹을 조금 늦춘다면?", "언리얼 시연  ·  1/4배속 후 정지")
+    tick=min(65,24+(i-252)//4)
+    if i>=max(440,cue("02",4,.59)):
+        tick=min(78,65+(i-max(440,cue("02",4,.59)))//5)
+    punches(f,grab,"기존 동작","준비를 0.2초 더 길게",tick,False,False)
+    if i>=cue("02",5,.69):
+        f.note("사양  ·  게임이 어떻게 작동할지 정한 약속")
+    else:
+        f.note("오른쪽은 두 번째 주먹을 내기 전에 12프레임 더 기다립니다.")
+    return f
+
+
+def mismatch(i,grab):
+    # At 60fps, twelve frames buy only 0.2s. Run through the difference
+    # at a quarter speed and freeze before the new contact point.
+    freeze = max(156,cue("03",2,.24)+48)
+    release = max(freeze+60,cue("03",4,.54)+55)
+    tick = max(24,65-max(0,freeze-i)//4) if i<release else min(76,65+(i-release)//5)
+    f=Frame("두 번째 주먹과 피격 판정", "언리얼 시연  ·  가상 판정  ·  느리게 보기")
+    punches(f,grab,"동작과 판정을 함께 수정","동작만 수정",tick,True,True)
+    if tick<58:
+        f.note("양쪽 모두 두 번째 준비 자세를 0.2초 늘렸습니다.")
+    elif tick<70:
+        f.note("오른쪽 표적은 주먹이 닿기도 전에 밀립니다." if i>=cue("03",3,.37)
+               else "같은 순간에 멈춰서 두 표적을 보세요.")
+    else:
+        f.note("왼쪽은 주먹이 점선에 닿을 때 표적이 반응합니다.")
     return f
 
 
@@ -164,48 +232,6 @@ def punch_pair(f,x,y,fist,hurt,scale=1):
         for n in (-1,0,1):
             f.line(contact+12*scale,y+n*14*scale,contact-17*scale,y+n*36*scale,Y,6)
 
-
-def windup(scene,u,hit,grab):
-    if hit(4,.59):
-        return sword(Frame("완성한 동작에서 바꿀 곳","Unity  ·  검격 시연"),grab,
-                     min(3,max(0,int((u-.55)*9))))
-    f=Frame("주먹을 조금 더 오래 보여 주세요","가상 개발 사례")
-    delay=213*ease((u-.27)/.17)
-    for j in range(2):
-        y=332+j*280
-        f.text(98,y,("기존","요청")[j],47,(G,Y)[j],"l")
-        f.line(410,y,1720,y,GRID,7)
-        end=1075+(delay if j else 0)
-        f.line(410,y,end,y,(G,Y)[j],10)
-        f.text(707,y-69,"주먹을 당기는 중",40)
-        glove(f,410,y,.9)
-        f.dot(end,y,WHITE,15)
-        f.text(end,y+78,"접촉",37)
-    f.note("사양  ·  게임이 어떻게 작동할지 정한 약속")
-    return f
-
-
-def mismatch(u,hit):
-    f=Frame("주먹과 피격 판정이 어긋나면","가상 사례  ·  같은 시각 비교")
-    for j,label in enumerate(("당기기","더 기다리기","기존 판정 시점","새 접촉 시점")):
-        cx=473+388*j
-        color=Y if j==2 else M
-        f.text(cx,224,label,39,color)
-        if j==2 and hit(2,.24):
-            f.d.rectangle((cx-191,286,cx+184,785),outline=Y,width=4)
-        if j==min(3,int(4*u)):
-            f.line(cx-115,268,cx+115,268,G,6)
-        for h in (0,1):
-            y=385+279*h
-            old=h==1 and j==2 and hit(2,.24)
-            late = h==1 and j==3 and hit(2,.24)
-            punch_pair(f,cx-52,y,j>=3,(j>=3 and not late) or old,.85)
-            word="먼저 피격" if old else "뒤늦은 접촉" if late else "접촉" if j==3 else "대기"
-            f.text(cx,y+88,word,36,R if old else WHITE)
-    f.text(92,390,"함께 수정",40,G,"l")
-    f.text(92,665,"동작만 수정",36,R,"l")
-    f.note("판정을 옮기지 않으면 닿기 전에 상대가 반응합니다." if hit(3,.37) else "세 번째 칸에서 상대가 어떻게 반응하는지 보세요.")
-    return f
 
 def downstream(u,hit):
     f=Frame("처음 끝낸 일도 다시 돌아옵니다","가상 사례  ·  작업 순서")
@@ -326,7 +352,15 @@ def effects(u,hit):
     return f
 
 
-def double(u,hit):
+def double(i,u,hit,grab):
+    if i<cue("11",4,.55):
+        f=Frame("소리를 붙이다가 발견한 차이","언리얼 시연  ·  가상 판정 정지 화면")
+        for j,(tick,label) in enumerate(((32,"첫 주먹  ·  닿을 때 반응"),(65,"두 번째  ·  닿기 전에 반응"))):
+            x=133+924*j
+            f.text(x+365,222,label,44,(G,Y)[j])
+            fighter(f,grab,x,282,tick,True,True)
+        f.note("같은 공격을 맞는 쪽에서 한번 보세요.")
+        return f
     f=Frame("두 번째 주먹에서만 어긋납니다","가상 사례  ·  효과음 담당의 발견")
     for j,label in enumerate(("첫 번째 주먹","두 번째 주먹")):
         x=495+905*j
@@ -398,8 +432,8 @@ def render(scene,progress,grab):
             return actual(scene,k,i,a,b,x,grab).im
     u=clamp(progress)
     if scene in ("01","15"): return size_compare(grab,scene=="15").im
-    if scene=="02":return windup(scene,u,hit,grab).im
-    if scene=="03":return mismatch(u,hit).im
+    if scene=="02":return windup(i,grab).im
+    if scene=="03":return mismatch(i,grab).im
     if scene=="04":return downstream(u,hit).im
     if scene=="05":return roll(grab).im
     if scene=="06":return wait_graph(u,hit,grab).im
@@ -407,7 +441,7 @@ def render(scene,progress,grab):
     if scene=="08":return heights(grab).im
     if scene=="09":return dependency(u,hit,grab).im
     if scene=="10":return effects(u,hit).im
-    if scene=="11":return double(u,hit).im
+    if scene=="11":return double(i,u,hit,grab).im
     if scene=="12":return report(u,hit).im
     if scene=="13":return options(u,hit).im
     if scene=="14":return test_plan(u,hit).im

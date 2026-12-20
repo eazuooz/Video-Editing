@@ -43,4 +43,4 @@
 - [Cuphead 플레이](https://www.youtube.com/watch?v=ULZbwZUIDUM) · LongplayArchive, Studio MDHR
 - [Elden Ring 플레이](https://www.youtube.com/watch?v=sOA7HyK7Qcg) · FromSoftware, Bandai Namco
 - [Metroid Dread 플레이](https://www.youtube.com/watch?v=jArH7sNGnB4) · LongplayArchive, Nintendo
-- 얌얌코딩 Unity 검격 자세 자료와 별도의 가상 주먹 공격 시간선
+- 얌얌코딩이 언리얼 엔진에서 촬영한 Free Animations Pack의 AS_ComboHands. 연속 펀치의 두 번째 준비에 0.2초를 더하고, 표적이 밀리는 시점을 바꿔 차이를 보였다. 점선과 표적은 이 실험에서 정한 기준이다.

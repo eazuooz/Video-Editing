@@ -108,6 +108,22 @@ def _alignment(mix, voice, clock):
     return rows
 
 
+def music_pauses(module, clock, cuts):
+    """Join adjacent listening examples. Use the same absolute clock as captions."""
+    solo = set(getattr(module, 'SOLO_AUDIO_SCENES', ()))
+    if not solo.issubset({sid for sid, *_ in cuts}):
+        raise ValueError('A listening exercise is missing its sound')
+    spans = []
+    for scene in clock['scenes']:
+        if scene['id'] not in solo:
+            continue
+        a, b = scene['startFrame']/FPS, scene['endFrameExclusive']/FPS
+        if spans and spans[-1][1] == a:
+            a = spans.pop()[0]
+        spans.append((a,b))
+    return spans
+
+
 def make_mix(work: Path, module, clock: dict, sources: dict, narration: Path) -> Path:
     """Return an AAC mix. Inputs are a body-only mono WAV and absolute video frames."""
     work = Path(work).resolve()
@@ -140,11 +156,12 @@ def make_mix(work: Path, module, clock: dict, sources: dict, narration: Path) ->
     listing = work/'ambient-list.txt'
     listing.write_text("file 'game.wav'\n", encoding='utf-8')
     target = work/'mix.m4a'
-    mix_prepared_audio(voice, music, listing, clock['bodyFrames'], target)
+    pauses = music_pauses(module, clock, cuts)
+    mix_prepared_audio(voice, music, listing, clock['bodyFrames'], target, music_pauses=pauses)
     scores = _alignment(target, voice, clock)
     save(work/'mix.json', dict(sha256=sha(target), levels=levels, music=str(music),
                                frameCount=BRAND+clock['bodyFrames']+OUTRO, tracks=tracks,
-                               alignment=scores, humanListened=False))
+                               alignment=scores, musicPausesSeconds=pauses, humanListened=False))
     if not all(r['passed'] for r in scores):
         raise ValueError(f'Review the scene alignment in {work / "mix.json"}')
     return target
