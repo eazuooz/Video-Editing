@@ -1,0 +1,304 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using static UnityEngine.Mathf;
+using static Yamyam191.Green191;
+
+namespace Yamyam191 {
+public static class Scene191 {
+    [Serializable] public class Stage {
+        public int bottom,top,low,high,dose,drop;
+        public bool seated,wet,lit,pulse,lamp,hot;
+        public string plate,source;
+        public string[] events;
+        public float[] camera;
+    }
+    [Serializable] public class Reading {
+        public Stage[] stages;
+        public float[] probes;
+        public int bridge,flash;
+    }
+    // Replay only the input switches, not Python's predicted outcomes.
+    static Stage Advance(Pilot191.Input setup,int end){
+        var s=new Stage{plate=setup.wood?"wood":"metal",source=setup.source,wet=setup.wet};
+        int released=-1;
+        int fall(int n)=>(49*n*n+18)/36;
+        var flame=new bool[end+1];
+        var events=new List<string>();
+        for(int t=0;t<=end;t++){
+            events.Clear();
+            s.top=Max(0,196-fall(t));
+            s.bottom=s.top-100;
+            if(!s.seated && s.bottom==-100){s.seated=true;events.Add("contact");}
+            bool atIce=s.high==1225;
+            s.low=s.high=-1;
+            for(int k=1;k<=12 && k<=t;k++)if(flame[t-k]){
+                if(s.low<0)s.low=1225*(k-1)/12;
+                s.high=1225*k/12;
+            }
+            s.lamp=t>=36 && t<36+setup.lamp;
+            s.hot=s.lamp || s.high==1225;
+            if(s.lamp && t==36)events.Add("lamp");
+            if(!atIce && s.high==1225)events.Add("rise");
+            if(s.source=="ice" && s.hot)s.dose++;
+            if(s.source=="ice" && s.dose==30 || s.source=="water" && t==65){
+                events.Add(s.source=="ice"?"melt":"pour");
+                s.source="empty";released=t;
+            }
+            s.drop=released<0?-1:1225-fall(t-released);
+            if(released>=0 && s.drop<=s.top){
+                released=s.drop=-1;s.wet=true;
+                events.Add("land");
+                if(s.lit){s.lit=false;events.Add("quench");}
+            }
+            s.pulse=t==setup.pulse;
+            if(s.pulse){
+                if(s.seated && setup.wood && !s.wet){s.lit=true;events.Add("light");}
+                else events.Add("blocked");
+            }
+            flame[t]=s.lit;
+        }
+        s.events=events.ToArray();
+        return s;
+    }
+
+    const int Ink=0x132937,Gold=0xffcc58,Ice=0x85f4fc,Water=0x1e96ef;
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+    static V At(float x,float y,float d=300)=>new V(x-540,d,540-y);
+    static V Front(V p,float d)=>new V(p.x,d,p.z);
+    static void Probe(List<float> probes,V p){probes.Add(540+p.x);probes.Add(540-p.z);}
+    static void Tile(float x,float y,float w,float h,int rgb,int tag,float d=300){
+        Patch(At(x,y,d),X*(w/2),Z*(h/2),rgb,tag);
+    }
+    static float cx,cy,scale,ca,sa,cb,sb;
+    static V P(float x,float h,float z=0){
+        float depth=sa*x+ca*z;
+        return At(cx+scale*(ca*x-sa*z),cy-scale*(cb*h+sb*depth),scale*(sb*h-cb*depth));
+    }
+    static void Block(float x,float h,float z,float w,float height,float depth,int rgb,int tag){
+        V p=P(x,h,z),a=P(x+w/2,h,z)-p,b=P(x,h+height/2,z)-p,c=P(x,h,z+depth/2)-p;
+        foreach(int sign in new[]{-1,1}){
+            V q=p+a*sign;
+            Surface(q-b-c,q+b-c,q+b+c,q-b+c,rgb,tag,.72f);
+            q=p+b*sign;
+            Surface(q-a-c,q+a-c,q+a+c,q-a+c,rgb,tag,sign==1?1.13f:.59f);
+            q=p+c*sign;
+            Surface(q-a-b,q+a-b,q+a+b,q-a+b,rgb,tag,sign==1?.7f:1);
+        }
+    }
+    static void Frame(){
+        // Recessed posts and glazing stay behind the apparatus.
+        Block(0,560,270,1210,1530,14,0x244856,1);
+        for(int j=-1;j<=1;j++){
+            Block(390*j,555,250,13,1470,16,0x36636c,1);
+            Block(0,570+435*j,246,1220,13,20,0x47717a,1);
+        }
+        foreach(int sign in new[]{-1,1}){
+            Block(605*sign,576,200,49,1550,70,0x779597,1);
+            Line(P(630*sign,1330,190),P(0,1610,190),17,0x6c9f9e,1);
+            Block(540*sign,-214,0,112,102,415,0x415c69,1);
+            Block(191*sign,1213,0,154,46,302,0x518895,1);
+            Block(219*sign,1288,100,50,175,65,0x6fadc0,1);
+            Block(525*sign,30,148,85,222,117,0xab6444,1);
+            for(int j=-1;j<=1;j++){
+                V basePt=P(525*sign,150,148),end=P(525*sign+j*48,290-j*j*51,148);
+                Fan(basePt,end+14*X+31*Z,end-13*X+22*Z,j==0?0x93da77:0x57b776,1);
+            }
+        }
+        Block(0,-148,0,1250,96,447,0x657983,2);
+        Block(0,-113,0,1220,21,458,0xa6b6b9,2);
+        Block(0,1240,198,490,55,30,0x537886,1);
+    }
+    static void Frost(){
+        Block(0,1336,0,294,222,226,Ice,5);
+        Line(P(-122,1263,-117),P(9,1420,-117),7,0xddffff,5);
+        Line(P(30,1264,-117),P(106,1351,-117),4,0xe4ffff,5);
+        Line(P(-146,1447,-117),P(146,1447,-117),5,0xf5ffff,5);
+        Line(P(146,1447,-117),P(146,1225,-117),5,0xd2ffff,5);
+    }
+    // Silhouette and highlights sit in front of the flame, but keep the
+    // measured leading edge at the model's actual height.
+    static void Drop(int level){
+        float[] y={0,25,72,119,194,271};
+        float[] r={0,71,98,96,54,0};
+        V point(int i,int k){
+            float a=PI*k/8;
+            var v=P(r[i]*Cos(a),level+y[i],r[i]*Sin(a));
+            return v+Y*183;
+        }
+        for(int i=0;i<5;i++)for(int k=0;k<16;k++)
+            Surface(point(i,k),point(i,k+1),point(i+1,k+1),point(i+1,k),Water,6,.92f+.25f*Cos(k*.55f));
+        V p=Front(P(-33,level+126),308);
+        Circle(p,0,scale*21,0xdbffff,6,20);
+        Circle(Front(P(31,level+66),308),0,scale*11,0x7adfff,6,16);
+    }
+    static void Flame(float x,float offset,float width,float height,int colour,int tag,int tick,float layer){
+        float[] profile={.37f,.85f,1,.64f,.28f,0};
+        V v(int j,int k){
+            float a=k*PI/6,u=j/5f;
+            float bend=Sin(tick*.31f+j*.83f+x)*width*.36f*u;
+            return P(x+bend+profile[j]*width*Cos(a),offset+height*u,
+                     profile[j]*width*Sin(a)*.7f)+Y*layer;
+        }
+        for(int j=0;j<5;j++)for(int k=0;k<12;k++)
+            Surface(v(j,k),v(j,k+1),v(j+1,k+1),v(j+1,k),colour,tag,.86f+.14f*Cos(k*.8f));
+    }
+    static void Burn(int t){
+        Flame(-107,0,97,349+57*Sin(.4f*t),0xfa4e27,8,t,14);
+        Flame(120,0,107,320+43*Cos(.5f*t),0xfa4e27,8,t,14);
+        Flame(0,0,151,536+55*Sin(.36f*t),0xff8426,8,t,27);
+        Flame(-13,5,88,314+42*Cos(.42f*t),0xffd956,9,t,77);
+        Flame(2,7,44,147+41*Sin(.55f*t),0xfff2be,9,t,110);
+    }
+    static void Heat(Stage s,int t){
+        if(s.high<0)return;
+        V a=Front(P(366,s.low),217),b=Front(P(366,s.high),217);
+        Line(a,b,16,0xa8472c,10);
+        Line(a+Y,b+Y,7,0xffb23c,10);
+        if(s.lit && s.low==0)Line(a,Front(P(160,80),212),7,Gold,10);
+        for(int k=0;k<12;k++){
+            float h=(k+((t%8)+.5f)/8f)*1225/12;
+            if(h>=s.low && h<=s.high){
+                var tip=Front(P(366,h),221);
+                Line(tip,tip-14*X-13*Z,6,Gold,10);
+                Line(tip,tip+14*X-13*Z,6,Gold,10);
+            }
+        }
+        if(s.high==1225)Line(b-Y*6,Front(P(184,1225),211),7,Gold,10);
+    }
+    static void Meter(Stage s,bool dual,List<float> probes){
+        // Thirty discrete lights, a wider white index at each fifth tick.
+        float mx=cx-(dual?213:276);
+        Tile(mx,494,45,356,Ink,11,231);
+        for(int j=0;j<30;j++){
+            float y=655-j*11;
+            bool fill=j<s.dose;
+            Tile(mx,y,34,8,fill?Gold:0x507486,fill?12:11,233);
+            if((j+1)%5==0)Tile(mx-25,y,10,4,0xc0eef1,11,233);
+        }
+        Probe(probes,At(mx,655));
+        Probe(probes,At(mx,336));
+    }
+
+    static void Chamber(Pilot191.Pose pose,Pilot191.Input setup,int j,Stage s,List<float> probes){
+        bool dual=!String.IsNullOrEmpty(pose.right);
+        float yaw=pose.view==1?-12+24*((pose.id-3)*60+pose.tick)/180f:10;
+        cx=dual?282+516*j:540;cy=776;scale=dual?.31f:.35f;
+        s.camera=new float[]{cx,cy,scale,yaw,8};
+        ca=Cos(yaw*Deg2Rad);sa=Sin(yaw*Deg2Rad);
+        cb=Cos(8*Deg2Rad);sb=Sin(8*Deg2Rad);
+        Frame();
+        int t=pose.clock;
+        Block(0,s.top-50,0,934,100,330,setup.wood?0xce834d:0xbacdda,setup.wood?3:4);
+        foreach(int sign in new[]{-1,1}){
+            V p=Front(P(sign*395,s.top-48,-166),120);
+            Circle(p,0,scale*18,0x573e32,setup.wood?3:4,16);
+            if(!setup.wood)Circle(p+Y,0,scale*13,0xe2f1ed,4,16);
+        }
+        Probe(probes,P(-290,s.top-58,-165));
+        if(s.wet){
+            Block(0,s.top+5,0,930,10,331,0x4ed8ff,7);
+            Block(0,s.top-8,-173,930,30,13,0x45d4ff,7);
+            for(int k=-2;k<=2;k++)Circle(Front(P(123*k,s.top-20,-187),149),0,
+                                          8+4*Cos(k),0x36bdf4,7,18);
+            Probe(probes,P(313,s.top-8,-179));
+        }
+        if(s.source=="ice"){
+            Frost();
+            Probe(probes,P(0,1335,-113));
+        }
+        if(s.source=="water" || s.drop>=0){
+            int height=s.drop<0?1225:s.drop;
+            Drop(height);
+            Probe(probes,P(0,height+94));
+        }
+        if(setup.lamp>0){
+            Block(-357,1336,0,176,150,135,0x58606a,13);
+            for(int k=-1;k<=1;k++)Block(-357,1336+k*44,-71,143,22,12,
+                                         s.lamp?0xffbf40:0x7e897e,s.lamp?14:13);
+            if(s.lamp)for(int k=-1;k<=1;k++)
+                Line(Front(P(-260,1336+k*47),230),Front(P(-186,1336+k*52),230),6,Gold,14);
+        }
+        if(s.pulse){
+            V tip=Front(P(-245,s.top+27),256);
+            V start=tip+Z*67;
+            Line(tip,start,14,Gold,15);
+            Fan(tip-8*Z,tip-24*X+24*Z,tip+24*X+24*Z,0xffda67,15);
+            Circle(start,0,13,Gold,15,20);
+        }
+        if(s.lit)Burn(t);
+        Heat(s,t);
+        if(pose.view==3){
+            V p=Front(P(372,s.bottom,-221),250),q=Front(P(372,-100,-221),250);
+            Line(p,q,7,Gold,16);
+            Line(p-24*X,p+24*X,7,Gold,16);
+            Line(q-24*X,q+24*X,7,Gold,16);
+        }
+        if(pose.view==8 || pose.view==9 || pose.view==10 || pose.view==14)
+            Meter(s,dual,probes);
+        if(pose.view==11 && s.drop>=0){
+            V p=Front(P(0,s.drop),319);
+            Line(p+26*X,p+67*X,5,Ice,17);
+            Line(p-26*X,p-67*X,5,Ice,17);
+        }
+        if(s.seated && pose.view==3 || s.wet && pose.view==11){
+            V p=Front(P(0,s.wet?0:-100,-221),252);
+            Line(p-119*X,p+119*X,7,s.wet?Ice:Gold,16);
+        }
+    }
+    // A separate illustrative diagram. It does not feed any greenhouse state.
+    static void Analogy(Pilot191.Pose s,Reading r){
+        r.bridge=s.id==45?0:s.id==46?s.tick:60;
+        r.flash=s.id==47 && s.tick>=30?1:0;
+        int wire=r.bridge==60?Gold:0x8aa3b5;
+        foreach(int d in new[]{-1,1}){
+            Tile(282+136*d,580,18,280,wire,20);
+            Tile(282+112*d,446,65,20,wire,20);
+            Tile(282+92*d,720,105,20,wire,20);
+            Circle(At(282+84*d,446,302),0,20,wire,20,32);
+        }
+        Tile(282,718,93,57,0x557380,20);
+        Tile(282,718,64,29,wire,20,303);
+        float top=316+130*r.bridge/60f;
+        Tile(282,top,196,48,0xabbfce,21,310);
+        Tile(282,top-17,196,10,0xe8fbfc,21,311);
+        Circle(At(282,593),0,60,wire,20,36);
+        Circle(At(282,593,307),0,42,r.bridge==60?0xffefad:Ink,20,36);
+        for(int j=-2;j<=2;j++)
+            Circle(At(798+62*j,355+16*Abs(j),296-j),0,79-9*Abs(j),0x7094a5,22,40);
+        Tile(798,722,206,49,0xbacdda,21);
+        Tile(798,703,206,10,0xe8fbfc,21,301);
+        if(r.flash==1){
+            V a=At(823,407,311),b=At(747,560,311),c=At(834,539,311),d=At(778,683,311);
+            Line(a,b,36,Gold,23);Line(b,c,36,Gold,23);Line(c,d,36,Gold,23);
+            Circle(a,0,17,Gold,23,22);
+        }
+        Tile(540,545,4,591,0x528294,24);
+    }
+    public static Reading Draw(Pilot191.Sample d){
+        View(0,0,1080);
+        Tile(540,540,1080,1080,0x132842,0,-489);
+        var s=d.pose;
+        var r=new Reading{stages=new Stage[d.inputs.Length]};
+        var probes=new List<float>();
+        if(s.view==15)Analogy(s,r);
+        else {
+            for(int j=0;j<d.inputs.Length;j++){
+                var stage=Advance(d.inputs[j],s.clock);
+                r.stages[j]=stage;
+                Chamber(s,d.inputs[j],j,stage,probes);
+            }
+            if(d.inputs.Length==2)Tile(540,527,3,561,0x557b84,24,201);
+        }
+        r.probes=probes.ToArray();
+        float mark=d.inputs.Length==2?540:105;
+        Circle(At(mark,864,337),0,47,Ink,30,40);
+        Package(At(mark,864,400),-32,32);
+        Tile(48,177,12,12,0x5bd8f0,33,450);
+        Tile(1032,906,12,12,0xff8746,34,450);
+        return r;
+    }
+}
+}

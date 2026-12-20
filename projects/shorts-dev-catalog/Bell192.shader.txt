@@ -1,0 +1,63 @@
+Shader "Hidden/Yamyam/Bell192" {
+ SubShader {
+  CGINCLUDE
+  #include "UnityCG.cginc"
+  float4 _Eye192,_Axes192;
+  struct Corner192 { float4 position; float4 paint; };
+  StructuredBuffer<Corner192> _Vertices192;
+  struct Surface192 {
+   float4 clipPos:SV_POSITION;
+   float4 paint:TEXCOORD0;
+   float3 world:TEXCOORD1;
+  };
+  Surface192 Geometry192(uint id:SV_VertexID){
+   Corner192 v=_Vertices192[id];
+   float3 p=v.position.xyz;
+   float2 delta=p.xz-_Eye192.xy;
+   float f=dot(delta,_Eye192.zw);
+   float x=dot(delta,float2(_Eye192.w,-_Eye192.z));
+   float h=p.y-1015;
+   float2 ground=normalize(float2(540.,920.));
+   float up=f*ground.y+h*ground.x;
+   float depth=f*ground.x-h*ground.y;
+   float4 screen=float4(x*_Axes192.y/540.,up*_Axes192.y/540.,1.2,depth);
+   if(v.position.w>.5)screen=float4(p.x/540.,p.z/540.,.82+p.y*.001,1);
+   screen.y*=_Axes192.x;
+   #if !defined(UNITY_REVERSED_Z)
+    screen.z=screen.w-screen.z;
+   #endif
+   Surface192 o;o.clipPos=screen;o.paint=v.paint;o.world=p;
+   return o;
+  }
+  float4 Paint192(Surface192 s):SV_Target {
+   int tag=(int)round(s.paint.w);
+   float3 c=s.paint.rgb;
+   if(tag==1){
+    float2 p=s.world.xz;
+    float r=length(p);
+    float a=atan2(p.x,p.y)/6.2831853;
+    float brick=frac(r/70.);
+    float joint=frac(36*a+.5*(floor(r/70.)));
+    c+=.021*cos(floor(joint*3)+floor(r/70.));
+    c-=.075*max(step(.95,brick),step(.964,joint));
+    if(r>588)c=float3(.17,.24,.26);
+    if(r>633)c=float3(.075,.135,.171);
+    if(r>290 && r<300)c=lerp(c,float3(.52,.69,.67),.8);
+    if(r>530 && r<538)c=float3(.77,.55,.36);
+    if(abs(p.x)<3 && abs(p.y)>70 && r<540)c=float3(.46,.63,.64);
+    if(r>437 && r<497 && frac(a*16)<.056)c=float3(.87,.62,.29);
+   }
+   return float4(saturate(c),tag/255.);
+  }
+  ENDCG
+  Pass {
+   Cull Off ZWrite On ZTest LEqual Blend Off
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex Geometry192
+   #pragma fragment Paint192
+   ENDCG
+  }
+ }
+ Fallback Off
+}

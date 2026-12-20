@@ -1,0 +1,195 @@
+using System;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using static UnityEngine.Mathf;
+using static Yamyam193.Raft193;
+
+namespace Yamyam193 {
+public static class Scene193 {
+    [Serializable] public class Reading {
+        public float level,x,y,distance,panel,delta,sideX,sideY;
+        public float[] profile=new float[97];
+        public string order;
+        public bool visible,masked,blocked;
+    }
+
+    const int Water=0x5deaff,Plate=0xffbd42,Keep=0x75f3b5,Hide=0xff7656,Wall=0xc6abff;
+    const int White=0xfff4ce,Ink=0x092038;
+    static readonly V O=V.zero,X=V.right,Y=V.up,Z=V.forward;
+    static float m,c,baseY;
+    const float ScalePx=161;
+    public static float ScreenY(float h,float z)=>400-ScalePx*c*(h+z*m);
+    public static Vector2 GridPoint(int n,Reading r){
+        int i=n/24,j=n%24;
+        return new Vector2(540+.25f*ScalePx*(i-9.5f),ScreenY(r.profile[10+i*4],(j-11.5f)*.25f));
+    }
+
+    static Reading Evaluate(Pilot193.Pose p){
+        var r=new Reading();
+        m=p.slopeMilli/1000f;c=1/Sqrt(1+m*m);
+        for(int i=0;i<=96;i++){
+            // Exactly 64 mesh segments per 4 m wavelength. Reuse this
+            // profile for the centre section, the probes and every mask.
+            int phase=(((i-48)*120-64*p.clock)%7680+7680)%7680;
+            r.profile[i]=phase==1920 || phase==5760 ? 0 : (float)(.2*Math.Cos(phase*Math.PI/3840));
+        }
+        float z=p.zMilli/1000f,h=r.profile[48];
+        r.level=h;r.x=540;r.y=ScreenY(h,z);
+        r.sideX=505+120*z;r.sideY=806-120*h;
+        float ph=h+(z+.75f)*m,bh=h+(z-.75f)*m;
+        bool meets=ph>=-.5f&&ph<=1;
+        r.distance=10+(z-m*h)*c;
+        r.panel=meets ? 10+(-.75f-m*ph)*c : 0;
+        r.delta=meets ? (z+.75f)/c : 0;
+        r.order=!meets?"miss":r.delta<0?"front":r.delta>0?"behind":"equal";
+        r.blocked=z>=.75f&&bh>=-.5f&&bh<=1;
+        r.masked=!r.blocked&&meets&&(p.mode==1||p.mode==2&&r.delta>0);
+        r.visible=!r.blocked&&!r.masked;
+        return r;
+    }
+
+    public static Reading DrawSea(Pilot193.Pose p){
+        Reading r=Evaluate(p);
+        View(400,ScalePx,O,X,c*(Y+m*Z),246);
+        // A glass floor above sand and an opaque transom. The wide strip
+        // extends well past the frustum in every calibrated view.
+        Patch(-1.15f*Y+3*Z,4*X,12*Z,White,4);
+        Patch(-.5f*Y,2*X,.75f*Z,White,3);
+        Patch(.75f*Z+.25f*Y,2*X,.75f*Y,White,2);
+        for(int i=0;i<96;i++){
+            V a=new V((i-48)/16f,r.profile[i],0),b=new V((i-47)/16f,r.profile[i+1],0);
+            float light=.9f-.26f*(b.y-a.y)*16;
+            Surface(a-8*Z,b-8*Z,b+8*Z,a+8*Z,0xffffff,1,light);
+        }
+        Flush();
+        return r;
+    }
+
+    static void Hull(){
+        // Outboard flotation drums with end caps, brass hoops and tie-downs.
+        for(int side=-1;side<=1;side+=2){
+            V centre=new V(side*2.33f,.04f,0);
+            V prev=X;
+            for(int j=1;j<=32;j++){
+                V next=X*Cos(PI*j/16)+Y*Sin(PI*j/16);
+                float light=.61f+.34f*Max(0,V.Dot(prev,new V(-.45f,.89f,0)));
+                V a=centre+.295f*prev,b=centre+.295f*next;
+                Surface(a-Z,b-Z,b+Z,a+Z,0xe45832,6,light);
+                foreach(float z in new[]{-.8f,0f,.8f}){
+                    V f=centre+.31f*prev+z*Z,g=centre+.31f*next+z*Z;
+                    Surface(f-.066f*Z,g-.066f*Z,g+.066f*Z,f+.066f*Z,0xffdc86,6,light);
+                }
+                Fan(centre-Z,a-Z,b-Z,0xe9683f,6);
+                Fan(centre-1.01f*Z,centre-1.01f*Z+.21f*prev,centre-1.01f*Z+.21f*next,Ink,6);
+                prev=next;
+            }
+            Block(centre+.35f*Y,new V(.58f,.08f,1.73f),0xeabd73,5);
+            Block(new V(side*2.03f,.13f,0),new V(.09f,1.27f,1.58f),0xc8884c,5);
+            Block(new V(side*2.03f,.79f,0),new V(.12f,.08f,1.63f),White,5);
+            for(int k=-1;k<=1;k++) {
+                V a=new V(side*2.05f,.6f,k*.75f);
+                Block(a,new V(.12f,.74f,.12f),0x965537,5);
+                Block(a+.39f*Y,new V(.15f,.06f,.15f),0xffcf6e,5);
+            }
+        }
+        Block(new V(0,1,.75f),new V(4.18f,.065f,.11f),White,5);
+        for(int i=-1;i<=1;i+=2)
+            Block(new V(1.48f*i,.27f,.707f),new V(.095f,1.41f,.08f),0x714133,5);
+        const float width=.47f;
+        Cargo(new V(2.33f,.43f+.405f*width,.22f),X,Z,7,width);
+    }
+
+    // Drawing coordinates are top-left pixels. Use a second calibrated
+    // orthographic view only for explanatory strokes and the side diagram.
+    static V P(float x,float y,float depth=9)=>new V(x-540,baseY-y,-depth);
+    static void Quad(float x,float y,float w,float h,int rgb,int tag,float d){
+        Patch(P(x,y,d),.5f*w*X,.5f*h*Y,rgb,tag);
+    }
+    static void Line(float x,float y,float u,float v,float width,int rgb,int tag,float d){
+        V a=P(x,y,d),b=P(u,v,d);
+        V n=new V(a.y-b.y,b.x-a.x,0).normalized*width*.5f;
+        Surface(a-n,b-n,b+n,a+n,rgb,tag);
+    }
+    static void Ring(float x,float y,float outer,float inner,int rgb,int tag,float d,int count=36){
+        V p=P(x,y,d),a=X;
+        for(int j=1;j<=count;j++){
+            V b=Cos(2*PI*j/count)*X+Sin(2*PI*j/count)*Y;
+            if(inner>0)Surface(p+inner*a,p+outer*a,p+outer*b,p+inner*b,rgb,tag);
+            else Fan(p,p+outer*a,p+outer*b,rgb,tag);
+            a=b;
+        }
+    }
+
+    static void Marks(Pilot193.Pose p,Reading r,int[] samples){
+        baseY=400;View(baseY,1,O,X,Y,246);
+        if(p.outline){
+            float y0=ScreenY(1,-.75f),y1=ScreenY(-.5f,-.75f);
+            float start=540-2*ScalePx,end=start+4*ScalePx*(p.id==12?p.tick/60f:1);
+            Line(start,y0,end,y0,7,Plate,8,9);
+            Line(start,y1,end,y1,7,Plate,8,9);
+            Line(start,y0,start,y1,7,Plate,8,9);
+            Line(end,y0,end,y1,7,Plate,8,9);
+            if(p.hatch)for(int x=240;x<835;x+=46)
+                Line(x,y1,x+26,y0,4,Plate,8,9);
+        }
+        if(samples.Length>0){
+            for(int n=0;n<480;n++){
+                Vector2 a=GridPoint(n,r);
+                int i=n/24,j=n%24;
+                float x=(i-9.5f)*.25f,z=(j-11.5f)*.25f;
+                bool water=samples[n]==1;
+                bool inside=Abs(x)<2&&Abs(z)<.75f;
+                bool front=Abs(x)<2&&z<-.75f&&r.profile[10+i*4]+m*(z+.75f)>=-.5f;
+                // A masked interior point can reveal the back wall. Only the
+                // points originally behind that wall belong to the wall count.
+                bool wall=Abs(x)<2&&z>=.75f&&r.profile[10+i*4]+m*(z-.75f)<=1;
+                bool on=p.dots==1||p.dots==2&&inside||p.dots==3&&front||p.dots==4&&wall;
+                int color=p.dots==1?White:p.dots==2?Plate:p.dots==4?Wall:water?Keep:Hide;
+                Ring(a.x,a.y,on?6.6f:3.2f,0,Ink,10,9.5f,10);
+                Ring(a.x,a.y,on?4.8f:1.7f,0,on?color:0x9ebac4,10,9.6f,10);
+            }
+        }else{
+            Ring(r.x,r.y,32,18,Ink,9,9.5f);
+            Ring(r.x,r.y,29,21,r.visible?Keep:Hide,9,9.6f);
+        }
+    }
+
+    static void Diagram(Pilot193.Pose p,Reading r){
+        baseY=790;View(baseY,1,O,X,Y,136);
+        Quad(540,790,1024,270,0x0b2239,18,1);
+        for(int x=55;x<692;x+=60)Line(x,670,x,912,1.6f,0x173750,18,2);
+        for(int y=686;y<=910;y+=60)Line(44,y,702,y,1.6f,0x173750,18,2);
+        Quad(505,866,240,8,0x87cbb7,14,3);
+        Quad(595,866,15,8,White,14,4);
+        Quad(625,776,12,180,0xc88754,14,3);
+        Quad(625,686,24,9,White,14,4);
+        if(p.id>=12){
+            for(int y=686;y<865;y+=24)Line(415,y,415,y+16,8,Plate,13,4);
+        }
+        // This cyan line remains continuous even for omitted surface points.
+        Line(49,r.sideY,695,r.sideY,16,0x135177,11,5);
+        Line(49,r.sideY,695,r.sideY,6,Water,11,6);
+        if(p.ray){
+            float x0=Max(92,r.sideX-(r.sideY-708)/m);
+            float y0=r.sideY+(x0-r.sideX)*m,x1=Max(r.sideX,415)+37;
+            Line(x0,y0,x1,r.sideY+(x1-r.sideX)*m,6,White,15,7);
+            V f=(X-m*Y).normalized,g=(m*X+Y).normalized,a=P(x0,y0,7.2f);
+            Patch(a-24*f,16*f,15*g,White,17);
+            Fan(a,a+13*g+f*10,a-13*g+f*10,White,17);
+            Ring(x0-23*f.x,y0+23*f.y,8,0,Ink,17,7.3f);
+            if(r.order!="miss")
+                Ring(415,r.sideY+(415-r.sideX)*m,13,0,Plate,13,7.5f);
+        }
+        Ring(r.sideX,r.sideY,20,0,Ink,16,8);
+        Ring(r.sideX,r.sideY,16,0,Water,16,8.1f);
+        if(r.order=="equal"&&p.ray)Ring(r.sideX,r.sideY,22,17,Plate,16,8.3f);
+        Ring(r.sideX,r.sideY,9,0,r.blocked?Wall:r.visible?Keep:Hide,16,8.5f);
+    }
+
+    public static void Finish(Pilot193.Pose p,Reading r,int[] samples){
+        Hull();Flush();
+        Marks(p,r,samples);Flush();
+        Diagram(p,r);Flush();
+    }
+}
+}

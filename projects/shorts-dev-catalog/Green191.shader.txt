@@ -1,0 +1,58 @@
+Shader "Hidden/Yamyam/Green191" {
+ SubShader {
+  Pass {
+   Cull Off ZWrite On ZTest LEqual Blend Off
+   CGPROGRAM
+   #include "UnityCG.cginc"
+   #pragma target 4.5
+   #pragma vertex Vertex191
+   #pragma fragment Pixel191
+   float4 _View191, _Pitch191;
+   struct Input191 { float4 position; float4 paint; };
+   StructuredBuffer<Input191> _Vertices191;
+   struct Output191 {
+     float4 position:SV_POSITION;
+     nointerpolation float4 paint:TEXCOORD0;
+     float2 xy:TEXCOORD1;
+   };
+   Output191 Vertex191(uint index:SV_VertexID) {
+      Input191 v=_Vertices191[index];
+      Output191 o;
+      o.paint=v.paint;
+      o.xy=v.position.xz*float2(1,-1)+540;
+      float2 p=(v.position.xz-_View191.xy)*2/_View191.z;
+      float d=.5+v.position.y*_Pitch191.w;
+      #if !defined(UNITY_REVERSED_Z)
+        d=1-d;
+      #endif
+      o.position=float4(p.x,p.y*_Pitch191.z,d,1);
+      return o;
+   }
+   float4 Pixel191(Output191 i):SV_Target {
+      int tag=(int)(i.paint.a+.5);
+      float3 rgb=i.paint.rgb;
+      float2 q=i.xy;
+      if(tag==0) {
+         float x=abs(q.x-540)/540;
+         float y=saturate((q.y-145)/720);
+         rgb=lerp(float3(.035,.115,.172),float3(.152,.28,.293),y)*(1-.18*x);
+         if(q.y>850) {
+             float2 grid=frac(float2((q.x-540)*4.25/(q.y-515),(q.y-850)/48));
+             rgb=lerp(float3(.132,.231,.269),float3(.038,.114,.164),saturate((q.y-850)/120));
+             if(min(grid.x,grid.y)<.026)rgb*=.78;
+         }
+      } else if(tag==3) {
+         float fib=sin(q.y*.69+2.1*cos(q.x*.039)+.72*sin(q.x*.095));
+         rgb*=.95+.067*fib;
+      } else if(tag==4 || tag==5) {
+         rgb*=.91+.12*smoothstep(.38,.43,frac(.012*q.x+.006*q.y));
+      } else if(tag==8 || tag==9) {
+         rgb*=.94+.08*sin(.12*q.x-.06*q.y+14*_View191.w);
+      }
+      return float4(saturate(rgb),i.paint.a/255);
+   }
+   ENDCG
+  }
+ }
+ Fallback Off
+}

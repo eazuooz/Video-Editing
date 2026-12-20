@@ -1,0 +1,107 @@
+using System;
+using System.IO;
+using static UnityEngine.Mathf;
+using static Yamyam194.Bread194;
+using V=UnityEngine.Vector3;
+
+namespace Yamyam194 {
+public static class Scene194 {
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+    [Serializable]
+    public sealed class Reading {
+        public int[] front=new int[6],gaps={9,18,6,12,15};
+        public int lead,tail,totalWrites,movingSlot;
+    }
+
+    static Reading Move(Pilot194.Pose p){
+        int lead=p.caseName=="open"?150:15;
+        if(p.caseName!="open" && p.caseName!="closed")throw new InvalidDataException("Bakery case");
+        var r=new Reading{lead=lead,tail=180-lead};
+        r.front[0]=360-lead;
+        for(int j=1;j<6;j++)r.front[j]=r.front[j-1]-20-r.gaps[j-1];
+        // Upper belt moves each loaf, lower belt changes gap lengths.
+        int cursor=0;
+        for(int t=0;t<p.clock;t++){
+            int limit=360;
+            for(int j=0;j<6;j++){
+                r.front[j]=Min(r.front[j]+1,limit);
+                limit=r.front[j]-20;
+            }
+            if(r.lead>0)r.lead--;
+            else if(cursor<5){
+                r.gaps[cursor]--;
+                if(r.gaps[cursor]==0)cursor++;
+            } else continue;
+            r.tail++;r.totalWrites+=2;
+        }
+        r.movingSlot=cursor==5?-1:cursor;
+        int pos=360-r.lead;
+        for(int j=0;j<6;j++){
+            if(pos!=r.front[j])throw new InvalidDataException("Reconstructed front");
+            if(j<5)pos-=20+r.gaps[j];
+        }
+        if(pos-20!=r.tail)throw new InvalidDataException("Rear gap");
+        return r;
+    }
+
+    static float Row(int lane){return lane==0?.68f:-.68f;}
+    static V Point(float cm,int lane){return new V((cm-180)*.01f,.02f,Row(lane));}
+    public static V Probe(Reading r,int j){
+        return Point(r.front[j%6]-10,j/6)+Y*.105f;
+    }
+    static void Loaf(V p,int id,bool marked){
+        int tag=7+id;
+        int crust=marked?0xf9b949:0xd78a46;
+        Block(p+.045f*Y,new V(.19f,.085f,.267f),crust,tag);
+        // Half-cylinder crust in twelve strips and a scored top.
+        V mid=p+.083f*Y;
+        for(int k=0;k<12;k++){
+            float a=k*PI/12,b=(k+1)*PI/12;
+            V u=.095f*X*Cos(a)+.081f*Y*Sin(a);
+            V v=.095f*X*Cos(b)+.081f*Y*Sin(b);
+            V end=Z*.1335f;
+            int c=k<3?0xaf572d:(k<7?crust:0xffce76);
+            Patch(mid+(u+v)*.5f,(v-u)*.5f,end,c,tag);
+            Fan(mid-end,mid+v-end,mid+u-end,0xe09044,tag);
+            Fan(mid+end,mid+v+end,mid+u+end,crust,tag);
+        }
+        for(int j=-1;j<=1;j++)
+            Patch(mid+.083f*Y+.075f*j*Z,.032f*X+.012f*Z,.011f*Z,0xffe4a6,tag);
+    }
+    static void Gap(float from,float to,int ink,int tag){
+        if(to<=from)return;
+        V p=Point((from+to)*.5f,1)-Z*.39f;
+        Patch(p,X*((to-from)*.005f),Z*.038f,ink,tag);
+    }
+    public static Reading Draw(Pilot194.Pose p){
+        var r=Move(p);
+        Patch(-.55f*Y,2.8f*X,3.4f*Z,0x153147,1);
+        for(int j=0;j<2;j++){
+            V shaft=Z*Row(j);
+            Block(shaft-.06f*Y,new V(3.6f,.12f,.54f),0x32576d,3+j);
+            Package(new V(j==0?-1.62f:1.62f,-.07f,0),0,5+j);
+            if(p.caseName=="closed")
+                Block(shaft+1.82f*X+.073f*Y,new V(.04f,.2f,.55f),0xff7669,22+j);
+            for(int k=0;k<6;k++){
+                int pos=r.front[k],tag=k+6*j;
+                Loaf(Point(pos-10,j),tag,k<2);
+                if(j==0){
+                    V tip=Point(pos,0)+Z*.33f;
+                    bool read=p.view==14 && k<=2*(p.id%3)+p.tick/60;
+                    if(p.view==4 && p.clock==1){
+                        Patch(tip-X*.073f+Z*.15f,.07f*X,.015f*Z,0x75ffdc,25);
+                        Fan(tip+.027f*X+.15f*Z,tip-.03f*X+.2f*Z,tip-.03f*X+.1f*Z,0x75ffdc,25);
+                    }
+                    Patch(tip,.009f*X,.093f*Z,read?0x76f4d7:0xffdf8b,19);
+                }else if(k<5){
+                    bool now=(p.view==8 || p.view==13)?k==0:r.lead==0 && r.movingSlot==k;
+                    Gap(r.front[k+1],pos-20,now?0xffcf5c:0x80b3cb,20);
+                }
+            }
+        }
+        Gap(360-r.lead,360,0x63efd9,21);
+        Gap(0,r.tail,p.view==9?0x61869b:0x63efd9,24);
+        return r;
+    }
+}
+}

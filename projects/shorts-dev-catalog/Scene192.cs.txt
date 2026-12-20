@@ -1,0 +1,234 @@
+using System;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using static UnityEngine.Mathf;
+using static Yamyam192.Bell192;
+
+namespace Yamyam192 {
+public static class Scene192 {
+    [Serializable] public class State {
+        public int focus,input,marker,reach;
+        public float x,z,yaw,cam,eyeX,eyeZ,rangeA,rangeB;
+        public float badgeX,badgeY;
+    }
+    // Reconstruct position independently from integer physical ticks.
+    public static State Evaluate(Pilot192.Pose p){
+        int t=p.clock,n=p.run;
+        var s=new State{z=-300,focus=1};
+        double length=300;
+        if(n==0){
+            s.x=5*(Math.Min(t,10)+Math.Max(0,t-90));
+            if(t>=30 && t<90){
+                s.yaw=s.cam=(float)(Math.Atan2(-s.x,300)*180/Math.PI);
+                length=Math.Sqrt(s.x*s.x+90000);
+            } else {
+                s.focus=0;s.yaw=t==0?0:90;
+                if(t>0 && t<=10 || t>90)s.input=1;
+            }
+        } else if(n==1 || n==2){
+            int k=Math.Min(t,120-t);
+            if(t>0)s.input=t<=60?1:2;
+            if(n==1){
+                s.focus=0;s.x=5*k;
+                s.yaw=t==0?0:t<=60?90:-90;
+            } else {
+                double a=k/60.0;
+                s.x=(float)(300*Math.Sin(a));s.z=(float)(-300*Math.Cos(a));
+                s.yaw=s.cam=(float)(-a*180/Math.PI);
+            }
+        } else if(n==3){
+            int k=Math.Min(t,20)-Math.Min(40,Math.Max(t-40,0))+Math.Max(0,t-100);
+            if(t>0 && t<=20 || t>100)s.input=3;
+            else if(t>40 && t<=80)s.input=4;
+            s.z+=5*k;length=-s.z;
+        } else if(t>=30){
+            double u=n==4?1:Math.Min(1,(t-30)/30.0);
+            s.focus=2;s.cam=s.yaw=(float)(90*u);
+            s.x=5*Math.Min(40,Math.Max(0,t-60));
+            length=300+100*u-s.x;
+            if(t>60 && t<=100)s.input=3;
+        }
+        s.rangeA=(float)Math.Sqrt(s.x*s.x+s.z*s.z);
+        s.rangeB=(float)Math.Sqrt((400-s.x)*(400-s.x)+(s.z+300)*(s.z+300));
+        double rad=s.cam*Math.PI/180;
+        s.eyeX=s.x+(float)(Math.Sin(rad)*(.5*length-540));
+        s.eyeZ=s.z+(float)(Math.Cos(rad)*(.5*length-540));
+        if(s.focus!=0){
+            s.marker=p.mark==0?0:p.mark==1?11:s.focus==1?12:13;
+            if((s.focus==1?s.rangeA:s.rangeB)<=200)s.reach=1;
+        }
+        return s;
+    }
+
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+    static readonly V A=V.zero,B=new V(400,0,-300);
+    const int Ink=0x132139,White=0xfff7dd,Gold=0xffbd35,Teal=0x57f2df,Pink=0xff799a;
+
+    static void Garden(){
+        Patch(-.4f*Y,3000*X,3000*Z,0x395765,1);
+        Ring(.1f*Y,619,28,0x8c7758,1);
+        Ring(.2f*Y,603,6,0xffc366,1);
+        for(int i=0;i<24;i++){
+            float a=i*PI/12;
+            V radial=X*Sin(a)+Z*Cos(a);
+            V p=radial*622;
+            Badge(p+Y,27,1==i%4?0x68534c:0x2b4855,1);
+            Beam(p,p+Y*28,15,0x9a7b63,1);
+            Oval(p+Y*31,new V(14,9,14),0,i%4==0?0xffcc69:0x94afaa,1);
+        }
+    }
+    static void Gong(V p,int tag){
+        Badge(p+Y*.8f,35,0x142c3f,tag);
+        Beam(p+Y*3,p+Y*12,31,0x865c45,tag);
+        Beam(p+Y*12,p+Y*57,11,0xaf7455,tag);
+        Beam(p+Y*47,p+Y*55,31,0xffb456,tag);
+        // A turned bronze shell with a flared lip and a loop at its crown.
+        float[] radii={31,34,34,28,24,22,17,10,1};
+        float[] height={56,59,66,74,90,111,123,128,130};
+        for(int j=1;j<radii.Length;j++)for(int i=0;i<28;i++){
+            V Edge(int k,int band){
+                float a=k*PI/14;
+                return p+Y*height[band]+(X*Cos(a)+Z*Sin(a))*radii[band];
+            }
+            V a=Edge(i,j-1),b=Edge(i+1,j-1),c=Edge(i+1,j),d=Edge(i,j);
+            int paint=j<=2 || j==7?0xffcd6a:
+                i%14<=1?0xffeba9:i%14<=6?0xd38a42:i%14<=9?0xaa5a39:0xffb850;
+            Fan(a,b,c,paint,tag);Fan(a,c,d,paint,tag);
+        }
+        Beam(p+Y*80,p+Y*84,27,0xffdc77,tag);
+        Beam(p+Y*107,p+Y*111,23,0x824329,tag);
+        Oval(p+Y*133,new V(9,11,9),0,0xffdd77,tag);
+    }
+
+    static void Courier(Pilot192.Pose p,State s){
+        V pos=new V(s.x,0,s.z);
+        V forward=new V(Sin(s.yaw*Deg2Rad),0,Cos(s.yaw*Deg2Rad));
+        V right=new V(forward.z,0,-forward.x);
+        bool lateral=p.run==2;
+        V walk=lateral?right:forward;
+        if(s.input==4)walk=-forward;
+        if(lateral && s.input==2)walk=-right;
+        // The feet swing in separate lanes. Stance travels opposite the body,
+        // while the heel on the other side lifts. A reversal starts a new step.
+        int phase=p.clock;
+        if(p.run==0 && phase>90)phase-=90;
+        if(p.run==3 && phase>40)phase-=40;
+        float step=s.input==0?0:(phase%12)/6f;
+        float bob=s.input==0?0:Abs(Sin(PI*step))*2;
+        Badge(pos+Y*1.1f,24,0x152a34,7);
+        for(int k=-1;k<=1;k+=2){
+            float t=(step+(k<0?1:0))%2;
+            float stride=s.input==0?0:t<1?15-30*t:-15*Cos(PI*(t-1));
+            float lift=s.input==0 || t<1?0:11*Sin(PI*(t-1));
+            V foot=pos+(lateral?forward:right)*k*8+walk*stride+Y*(5+lift);
+            V hip=pos+right*k*8+Y*(46+bob),knee=(hip+foot)*.5f+forward*6;
+            Beam(hip,knee,5.2f,0x384966,8);
+            Beam(knee,foot,5.2f,0x7992a5,8);
+            Oval(foot,new V(7,5,7),0,White,8);
+            V shoulder=pos+Y*(79+bob)+right*k*15;
+            V hand=pos+Y*(52+bob)+right*k*18-forward*stride*.49f;
+            Beam(shoulder,hand,5,0xe04435,9);
+            Oval(hand,new V(5,7,5),0,0xffdfab,9);
+        }
+        V body=pos+Y*bob;
+        Beam(body+Y*43,body+Y*85,15,0xd94638,7);
+        Beam(body+Y*81,body+Y*92,17,0xff7051,7);
+        Package(body+Y*65-forward*16,s.yaw,3);
+        Oval(body+Y*109,new V(19,20,19),0,White,7);
+        Slab(body+Y*109+forward*16,right*11,Y*7,forward*3,Ink,7);
+        for(int i=-1;i<=1;i+=2)Oval(body+Y*109+forward*19+right*i*5,new V(2,3,2),0,Teal,7);
+        Beam(body+Y*124,body+Y*133,3,0xeb6146,7);
+        Oval(body+Y*134,new V(5,4,5),0,0xff6845,7);
+        V tip=pos+Y*2;
+        // In a chase view the ground just beyond the feet projects under the
+        // head. Put the bearing marker above the silhouette. It is not velocity.
+        bool chase=Abs(s.cam-s.yaw)<1;
+        float a=chase?109:32,b=chase?140:56,w=chase?19:13;
+        Fan(tip+forward*b,tip+forward*a-right*w,tip+forward*a+right*w,White,10);
+    }
+
+    static V Pixel(float x,float y,float level)=>new V(x-540,level,540-y);
+    static void Card(float x,float y,float w,float h,float level,int rgb,int id){
+        Patch(Pixel(x,y,level),X*(w/2),Z*(h/2),rgb,id);
+    }
+    static void Line(V a,V b,float width,int color,int tag){
+        V d=(b-a)*.5f;
+        if(d.sqrMagnitude>.00001f)Patch((a+b)*.5f,d,V.Cross(d.normalized,Y)*width*.5f,color,tag);
+    }
+    static void Triangle(V p,float radius,int color,int tag){
+        Fan(p+Z*radius,p-Z*radius*.5f+X*radius*.8660254f,p-Z*radius*.5f-X*radius*.8660254f,color,tag);
+    }
+    static void Arrow(V p,V forward,float length,float width,int tag){
+        V side=V.Cross(Y,forward);
+        Line(p,p+forward*(length*.7f),width*.5f,White,tag);
+        Fan(p+forward*length,p+forward*(length*.5f)+side*width,p+forward*(length*.5f)-side*width,White,tag);
+    }
+    static void Indicator(Pilot192.Pose p,State s){
+        if(s.marker==0)return;
+        V target=s.focus==1?A:B;
+        Vector2 q=Project(target+207*Y);
+        q.y-=16; // small display offset above the projected hook
+        s.badgeX=q.x;s.badgeY=q.y;
+        V c=Pixel(q.x,q.y,30);
+        int color=p.mark!=2?White:s.focus==1?Gold:Teal;
+        if(s.marker==13){
+            Triangle(c,36,Ink,14);
+            Triangle(c+Y,27,color,13);
+        } else {
+            Badge(c,26,Ink,14);
+            Ring(c+Y,21,10,color,s.marker);
+        }
+    }
+
+    static void Map(Pilot192.Pose p,State s){
+        bool high=p.run>=4;
+        float scale=high?.43f:.57f,gx=high?88:86,gy=high?203:626;
+        V Spot(float x,float z,float h)=>Pixel(gx+x*scale,gy-z*scale,h);
+        float cx=high?182:201,cy=high?266:730,w=high?276:314,h=high?200:336;
+        Card(cx,cy,w,h,1,0x769ca4,18);
+        Card(cx,cy,w-8,h-8,2,Ink,18);
+        for(int i=0;i<=4;i++){
+            Line(Spot(i*100,0,3),Spot(i*100,high?-300:-400,3),2,0x324560,18);
+            Line(Spot(0,-i*(high?75:100),3),Spot(400,-i*(high?75:100),3),2,0x324560,18);
+        }
+        // Re-evaluate all intermediate physical ticks, not just sampled poses.
+        V prev=Spot(0,-300,4);
+        for(int t=1;t<=p.clock;t++){
+            State sample=Evaluate(new Pilot192.Pose{run=p.run,clock=t});
+            V next=Spot(sample.x,sample.z,4);
+            Line(prev,next,9,Pink,19);
+            prev=next;
+        }
+        for(int j=0;j<2;j++){
+            V x=j==0?A:B,c=Spot(x.x,x.z,7);
+            Badge(c,12,0xced8e5,22+j);
+            if(s.marker!=0 && s.focus==j+1)
+                Ring(c+Y,21,6,p.mark!=2?White:j==0?Gold:Teal,24);
+        }
+        V at=Spot(s.x,s.z,10),front=new V(Sin(s.yaw*Deg2Rad),0,Cos(s.yaw*Deg2Rad));
+        Arrow(at,front,high?32:37,10,21);
+        Badge(at+Y,10,0xff7056,20);
+        Card(890,224,292,116,1,0x759da6,25);
+        Card(890,224,284,108,2,Ink,25);
+        V pad=Pixel(803,224,4);
+        Badge(pad,43,0x324a62,25);
+        if(s.input==0)Badge(pad+Y,13,White,30);
+        else {
+            V d=s.input==1?X:s.input==2?-X:s.input==3?Z:-Z;
+            Arrow(pad+Y-d*24,d,53,19,25+s.input);
+        }
+    }
+
+    public static State Draw(Pilot192.Pose p){
+        State s=Evaluate(p);
+        View(s.eyeX,s.eyeZ,s.cam);
+        Garden();
+        Gong(A,4);Gong(B,5);
+        Courier(p,s);
+        Overlay();
+        Indicator(p,s);
+        Map(p,s);
+        return s;
+    }
+}
+}

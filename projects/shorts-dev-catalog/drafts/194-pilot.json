@@ -1,0 +1,692 @@
+{
+  "n": 194,
+  "title": "새티스팩토리처럼 긴 벨트 위 물건 수만 개를 숫자 두 개로 옮기려면? #게임개발 #인디게임 #최적화 #팩토리오 #새티스팩토리",
+  "game": "새티스팩토리",
+  "clip": "NNTjO93e87o",
+  "lines": [
+    {
+      "id": 1,
+      "shot": "G1",
+      "ko": "새티스팩토리에서 물건이 줄줄이 흐를 때,",
+      "en": "Watching cargo flow in Satisfactory,"
+    },
+    {
+      "id": 2,
+      "shot": "G1",
+      "ko": "컴퓨터는 매번 뭘 바꿔야 할까요?",
+      "en": "what needs to change at each step?"
+    },
+    {
+      "id": 3,
+      "shot": "D1",
+      "ko": "여기 갓 구운 빵 여섯 개가 있어요.",
+      "en": "Here are six fresh loaves."
+    },
+    {
+      "id": 4,
+      "shot": "D1",
+      "ko": "한 줄로 오른쪽에 보내려면,",
+      "en": "To send them all to the right,"
+    },
+    {
+      "id": 5,
+      "shot": "D1",
+      "ko": "빵마다 위치를 새로 적어야 할까요?",
+      "en": "must we update every position?"
+    },
+    {
+      "id": 6,
+      "shot": "D2",
+      "ko": "비슷한 고민을 한 팩토리오 개발진이,",
+      "en": "Factorio's developers faced that question."
+    },
+    {
+      "id": 7,
+      "shot": "D2",
+      "ko": "계산을 줄인 방법을 공개했어요.",
+      "en": "They shared how they reduced updates."
+    },
+    {
+      "id": 8,
+      "shot": "D2",
+      "ko": "우리 빵 공장으로 따라가 보죠.",
+      "en": "Let's try it in our bakery."
+    },
+    {
+      "id": 9,
+      "shot": "D3",
+      "ko": "위쪽은 입구부터 빵 끝까지 잽니다.",
+      "en": "Up top we measure from the inlet"
+    },
+    {
+      "id": 10,
+      "shot": "D3",
+      "ko": "세로선 여섯 개가 보이죠?",
+      "en": "to the six marks at the fronts of the loaves."
+    },
+    {
+      "id": 11,
+      "shot": "D3",
+      "ko": "이게 지금 빵의 위치예요.",
+      "en": "Those marks tell us their positions."
+    },
+    {
+      "id": 12,
+      "shot": "D4",
+      "ko": "이제 딱 일 센티미터만 옮겨 볼게요.",
+      "en": "Advance by just one centimetre."
+    },
+    {
+      "id": 13,
+      "shot": "D4",
+      "ko": "여섯 숫자에 각각 일을 더하니까,",
+      "en": "Add one to all six positions."
+    },
+    {
+      "id": 14,
+      "shot": "D4",
+      "ko": "한 번에 덧셈이 여섯 번입니다.",
+      "en": "That's six additions for one step."
+    },
+    {
+      "id": 15,
+      "shot": "D5",
+      "ko": "이걸 일 초에 예순 번 하면요?",
+      "en": "Repeat that sixty times a second."
+    },
+    {
+      "id": 16,
+      "shot": "D5",
+      "ko": "빵은 겨우 여섯 개인데,",
+      "en": "For just six loaves,"
+    },
+    {
+      "id": 17,
+      "shot": "D5",
+      "ko": "덧셈은 삼백육십 번이죠.",
+      "en": "that makes 360 additions."
+    },
+    {
+      "id": 18,
+      "shot": "D6",
+      "ko": "한 줄에 이만 개가 있다면,",
+      "en": "For twenty thousand loaves in one line,"
+    },
+    {
+      "id": 19,
+      "shot": "D6",
+      "ko": "한 번 옮길 때마다 이만 번,",
+      "en": "that's twenty thousand per step"
+    },
+    {
+      "id": 20,
+      "shot": "D6",
+      "ko": "일 초면 백이십만 번이에요.",
+      "en": "or 1.2 million in a second."
+    },
+    {
+      "id": 21,
+      "shot": "D7",
+      "ko": "그런데 아래 줄을 보세요.",
+      "en": "Look at the lower row."
+    },
+    {
+      "id": 22,
+      "shot": "D7",
+      "ko": "빵이 다 같은 속도로 가니까,",
+      "en": "Each loaf moves at the same speed,"
+    },
+    {
+      "id": 23,
+      "shot": "D7",
+      "ko": "빵 사이의 틈은 그대로예요.",
+      "en": "so the gaps stay the same."
+    },
+    {
+      "id": 24,
+      "shot": "D8",
+      "ko": "첫 번째와 두 번째 빵 사이가,",
+      "en": "The first two loaves are"
+    },
+    {
+      "id": 25,
+      "shot": "D8",
+      "ko": "처음에 구 센티미터 떨어져 있죠?",
+      "en": "nine centimetres apart."
+    },
+    {
+      "id": 26,
+      "shot": "D8",
+      "ko": "앞으로 가도 여전히 구 센티미터예요.",
+      "en": "They stay nine centimetres apart."
+    },
+    {
+      "id": 27,
+      "shot": "D9",
+      "ko": "그래서 빈 곳의 길이를 적습니다.",
+      "en": "Let's record empty space."
+    },
+    {
+      "id": 28,
+      "shot": "D9",
+      "ko": "맨 앞 빵이 출구로 다가가면,",
+      "en": "When the first loaf approaches the exit,"
+    },
+    {
+      "id": 29,
+      "shot": "D9",
+      "ko": "앞쪽 빈칸은 짧아지고,",
+      "en": "the gap ahead shrinks."
+    },
+    {
+      "id": 30,
+      "shot": "D10",
+      "ko": "마지막 빵 뒤는 그만큼 늘죠.",
+      "en": "The gap behind grows by the same amount."
+    },
+    {
+      "id": 31,
+      "shot": "D10",
+      "ko": "앞에서 일 빼고 뒤에 일 더하면,",
+      "en": "Subtract one in front and add one behind."
+    },
+    {
+      "id": 32,
+      "shot": "D10",
+      "ko": "그 사이 숫자는 안 건드려요.",
+      "en": "Leave the gaps between them alone."
+    },
+    {
+      "id": 33,
+      "shot": "D11",
+      "ko": "막히지 않은 벨트를 한 줄로 이어 두면,",
+      "en": "For one uninterrupted line of belts,"
+    },
+    {
+      "id": 34,
+      "shot": "D11",
+      "ko": "매번 양끝 두 곳만 고쳐요.",
+      "en": "only the two ends need an update each step."
+    },
+    {
+      "id": 35,
+      "shot": "D11",
+      "ko": "일 초에 백이십 번입니다.",
+      "en": "That's 120 changes per second."
+    },
+    {
+      "id": 36,
+      "shot": "D12",
+      "ko": "그럼 빵을 어디에 그리죠?",
+      "en": "Where do we draw the bread?"
+    },
+    {
+      "id": 37,
+      "shot": "D12",
+      "ko": "지금 출구에서 구십 센티미터를 빼면,",
+      "en": "Go back ninety centimetres from the exit."
+    },
+    {
+      "id": 38,
+      "shot": "D12",
+      "ko": "맨 앞 빵 끝이 거기예요.",
+      "en": "That's the front of the first loaf."
+    },
+    {
+      "id": 39,
+      "shot": "D13",
+      "ko": "여기서 빵 길이 이십에,",
+      "en": "Now go back twenty for the loaf"
+    },
+    {
+      "id": 40,
+      "shot": "D13",
+      "ko": "빈틈 구까지 더해 물러나면,",
+      "en": "and another nine for the gap."
+    },
+    {
+      "id": 41,
+      "shot": "D13",
+      "ko": "다음 빵 끝을 찾을 수 있죠.",
+      "en": "There's the front of loaf two."
+    },
+    {
+      "id": 42,
+      "shot": "D14",
+      "ko": "이렇게 하나씩 거슬러 그립니다.",
+      "en": "Repeat to draw each loaf in turn."
+    },
+    {
+      "id": 43,
+      "shot": "D14",
+      "ko": "줄을 옮기는 계산은 줄였지만,",
+      "en": "We've saved work moving the line,"
+    },
+    {
+      "id": 44,
+      "shot": "D14",
+      "ko": "그릴 때는 여전히 위치를 구해요.",
+      "en": "but we still need positions to draw it."
+    },
+    {
+      "id": 45,
+      "shot": "D15",
+      "ko": "그런데 출구를 막으면 어떨까요?",
+      "en": "What if we shut the exit?"
+    },
+    {
+      "id": 46,
+      "shot": "D15",
+      "ko": "앞 빵은 멈춰도 뒤에서는 밀려오니,",
+      "en": "The first stops. The others keep coming."
+    },
+    {
+      "id": 47,
+      "shot": "D15",
+      "ko": "이번엔 빵 사이가 좁아집니다.",
+      "en": "Now the gaps shrink."
+    },
+    {
+      "id": 48,
+      "shot": "D16",
+      "ko": "앞부터 남아 있는 틈을 줄이고,",
+      "en": "Shrink the first remaining gap."
+    },
+    {
+      "id": 49,
+      "shot": "D16",
+      "ko": "그 틈이 다 닫히면,",
+      "en": "Once it closes,"
+    },
+    {
+      "id": 50,
+      "shot": "D16",
+      "ko": "다음 빈틈으로 넘어가요.",
+      "en": "move on to the next open one."
+    },
+    {
+      "id": 51,
+      "shot": "D17",
+      "ko": "중간에 빼거나 넣는 게 없다면,",
+      "en": "Without pickups or insertions,"
+    },
+    {
+      "id": 52,
+      "shot": "D17",
+      "ko": "붙은 빵은 계속 붙어 있겠죠?",
+      "en": "loaves that touch stay together."
+    },
+    {
+      "id": 53,
+      "shot": "D17",
+      "ko": "어디까지 봤는지 기억해 두면 돼요.",
+      "en": "Just remember where the search stopped."
+    },
+    {
+      "id": 54,
+      "shot": "D18",
+      "ko": "팩토리오 개발진은 당시 벨트 전체가,",
+      "en": "At the time the Factorio team estimated"
+    },
+    {
+      "id": 55,
+      "shot": "D18",
+      "ko": "다섯 배에서 열 배 빨라질 걸로 봤어요.",
+      "en": "a five to tenfold speedup for belts."
+    },
+    {
+      "id": 56,
+      "shot": "D18",
+      "ko": "게임 전체 속도 얘기는 아니에요.",
+      "en": "That's for belts alone."
+    },
+    {
+      "id": 57,
+      "shot": "G2",
+      "ko": "다시 공장을 볼 때는,",
+      "en": "Look back at the conveyor."
+    },
+    {
+      "id": 58,
+      "shot": "G2",
+      "ko": "물건 사이 빈틈을 따라가 보세요.",
+      "en": "Try watching the gaps between the items."
+    }
+  ],
+  "policy": "script-demo-engine-choice-v1",
+  "refmap": {
+    "B35": [
+      "0~7초 · 길게 늘어선 물건이 한꺼번에 흐르면 몇 번 고쳐 써야 하는지 묻는다.",
+      "7~17초 · 초당 60번, 2만 개의 위치를 각각 바꾸는 계산을 예시로 든다.",
+      "17~24초 · 막히지 않은 한 줄에서는 물건 사이 간격이 일정하다.",
+      "24~30초 · 양끝 빈 길이만 갱신하는 방식과 출구가 막힌 예외를 나눈다.",
+      "30~36초 · 그릴 때 간격을 누적해 좌표를 복원한다.",
+      "36~41초 · 같은 벨트 구간을 이어 한 줄의 갱신 비용을 줄인다.",
+      "41초~끝 · 개발 글의 전체 벨트 예상 개선 폭과 실제 실행 성능 측정을 분리한다."
+    ]
+  },
+  "status": "draft",
+  "experiments": [
+    {
+      "shot": "D1",
+      "cues": [
+        3,
+        4,
+        5
+      ],
+      "question": "빵 여섯 개를 옮기려면",
+      "change": "빵 여섯 개가 오른쪽으로 60cm 간다.",
+      "result": "길이와 빈틈은 그대로다.",
+      "needs": "한 줄의 위치",
+      "assets": "001/Box_1.fbx",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "why": "Unity에서 같은 빵을 두 줄의 벨트 위에 놓고 한 줄의 위치 항목을 대조한다. Unreal의 인스턴스 메시로도 구현할 수 있다. 여기서는 같은 카메라와 실제 상자 에셋을 유지하고 매 틱 원래 좌표와 간격에서 복원한 빵 위치 및 색 막대 길이를 대조한다."
+    },
+    {
+      "shot": "D2",
+      "cues": [
+        6,
+        7,
+        8
+      ],
+      "question": "똑같이 흐르는 두 줄",
+      "change": "같은 빵을 위아래 두 장부로 추적한다.",
+      "result": "빵 위치와 간격의 차이가 보인다.",
+      "needs": "위치와 간격",
+      "assets": "001/Box_1.fbx",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "why": "Unity에서 같은 빵을 두 줄의 벨트 위에 놓고 위치와 간격 항목을 대조한다. Unreal의 인스턴스 메시로도 구현할 수 있다. 여기서는 같은 카메라와 실제 상자 에셋을 유지하고 매 틱 원래 좌표와 간격에서 복원한 빵 위치 및 색 막대 길이를 대조한다."
+    },
+    {
+      "shot": "D3",
+      "cues": [
+        9,
+        10,
+        11
+      ],
+      "question": "위쪽은 위치를 기록",
+      "change": "빵 오른쪽 끝에 세로 눈금을 놓는다.",
+      "result": "모든 눈금이 함께 움직인다.",
+      "needs": "기준점",
+      "assets": "001/Box_1.fbx",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "why": "Unity에서 같은 빵을 두 줄의 벨트 위에 놓고 기준점 항목을 대조한다. Unreal의 인스턴스 메시로도 구현할 수 있다. 여기서는 같은 카메라와 실제 상자 에셋을 유지하고 매 틱 원래 좌표와 간격에서 복원한 빵 위치 및 색 막대 길이를 대조한다."
+    },
+    {
+      "shot": "D4",
+      "cues": [
+        12,
+        13,
+        14
+      ],
+      "question": "한 번에 1센티미터",
+      "change": "1틱만 움직여 모든 빵 끝을 표시한다.",
+      "result": "여섯 위치값이 각각 1씩 늘었다.",
+      "needs": "한 틱의 비용",
+      "assets": "001/Box_1.fbx",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "why": "Unity에서 같은 빵을 두 줄의 벨트 위에 놓고 한 틱의 비용 항목을 대조한다. Unreal의 인스턴스 메시로도 구현할 수 있다. 여기서는 같은 카메라와 실제 상자 에셋을 유지하고 매 틱 원래 좌표와 간격에서 복원한 빵 위치 및 색 막대 길이를 대조한다."
+    },
+    {
+      "shot": "D5",
+      "cues": [
+        15,
+        16,
+        17
+      ],
+      "question": "1초를 예순 번으로",
+      "change": "눈금 갱신 횟수를 센다.",
+      "result": "여섯 개를 60회씩 센다.",
+      "needs": "한 초의 합계",
+      "assets": "001/Box_1.fbx",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "why": "Unity에서 같은 빵을 두 줄의 벨트 위에 놓고 한 초의 합계 항목을 대조한다. Unreal의 인스턴스 메시로도 구현할 수 있다. 여기서는 같은 카메라와 실제 상자 에셋을 유지하고 매 틱 원래 좌표와 간격에서 복원한 빵 위치 및 색 막대 길이를 대조한다."
+    },
+    {
+      "shot": "D6",
+      "cues": [
+        18,
+        19,
+        20
+      ],
+      "question": "빵이 2만 개라면",
+      "change": "선두 여섯 개와 전체 계산량을 구분한다.",
+      "result": "한 틱과 60틱의 계산량이 달라진다.",
+      "needs": "긴 줄",
+      "assets": "001/Box_1.fbx",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "why": "Unity에서 같은 빵을 두 줄의 벨트 위에 놓고 긴 줄 항목을 대조한다. Unreal의 인스턴스 메시로도 구현할 수 있다. 여기서는 같은 카메라와 실제 상자 에셋을 유지하고 매 틱 원래 좌표와 간격에서 복원한 빵 위치 및 색 막대 길이를 대조한다."
+    },
+    {
+      "shot": "D7",
+      "cues": [
+        21,
+        22,
+        23
+      ],
+      "question": "바뀌지 않는 숫자는?",
+      "change": "아래줄 빵 사이에 짧은 막대를 그린다.",
+      "result": "간격 막대가 같은 길이로 이동한다.",
+      "needs": "같은 속도",
+      "assets": "001/Box_1.fbx",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "why": "Unity에서 같은 빵을 두 줄의 벨트 위에 놓고 같은 속도 항목을 대조한다. Unreal의 인스턴스 메시로도 구현할 수 있다. 여기서는 같은 카메라와 실제 상자 에셋을 유지하고 매 틱 원래 좌표와 간격에서 복원한 빵 위치 및 색 막대 길이를 대조한다."
+    },
+    {
+      "shot": "D8",
+      "cues": [
+        24,
+        25,
+        26
+      ],
+      "question": "길이를 재는 법",
+      "change": "첫째와 둘째 빵 사이만 노랗게 강조한다.",
+      "result": "9cm가 유지된다.",
+      "needs": "고정 간격",
+      "assets": "001/Box_1.fbx",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "why": "Unity에서 같은 빵을 두 줄의 벨트 위에 놓고 고정 간격 항목을 대조한다. Unreal의 인스턴스 메시로도 구현할 수 있다. 여기서는 같은 카메라와 실제 상자 에셋을 유지하고 매 틱 원래 좌표와 간격에서 복원한 빵 위치 및 색 막대 길이를 대조한다."
+    },
+    {
+      "shot": "D9",
+      "cues": [
+        27,
+        28,
+        29
+      ],
+      "question": "출구 앞의 빈칸",
+      "change": "맨 앞 빈 자리에 민트색 막대를 놓는다.",
+      "result": "막대가 150에서 90cm로 줄어든다.",
+      "needs": "출구 거리",
+      "assets": "001/Box_1.fbx",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "why": "Unity에서 같은 빵을 두 줄의 벨트 위에 놓고 출구 거리 항목을 대조한다. Unreal의 인스턴스 메시로도 구현할 수 있다. 여기서는 같은 카메라와 실제 상자 에셋을 유지하고 매 틱 원래 좌표와 간격에서 복원한 빵 위치 및 색 막대 길이를 대조한다."
+    },
+    {
+      "shot": "D10",
+      "cues": [
+        30,
+        31,
+        32
+      ],
+      "question": "입구 쪽은 더 길게",
+      "change": "맨 뒤 빈 자리를 추가로 강조한다.",
+      "result": "두 끝의 변화량 크기가 같다.",
+      "needs": "입구 거리",
+      "assets": "001/Box_1.fbx",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "why": "Unity에서 같은 빵을 두 줄의 벨트 위에 놓고 입구 거리 항목을 대조한다. Unreal의 인스턴스 메시로도 구현할 수 있다. 여기서는 같은 카메라와 실제 상자 에셋을 유지하고 매 틱 원래 좌표와 간격에서 복원한 빵 위치 및 색 막대 길이를 대조한다."
+    },
+    {
+      "shot": "D11",
+      "cues": [
+        33,
+        34,
+        35
+      ],
+      "question": "두 곳만 바꾸는 조건",
+      "change": "양끝만 갱신할 때 누적 횟수를 비교한다.",
+      "result": "한 줄에서 120회로 줄어든다.",
+      "needs": "연결된 한 줄",
+      "assets": "001/Box_1.fbx",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "why": "Unity에서 같은 빵을 두 줄의 벨트 위에 놓고 연결된 한 줄 항목을 대조한다. Unreal의 인스턴스 메시로도 구현할 수 있다. 여기서는 같은 카메라와 실제 상자 에셋을 유지하고 매 틱 원래 좌표와 간격에서 복원한 빵 위치 및 색 막대 길이를 대조한다."
+    },
+    {
+      "shot": "D12",
+      "cues": [
+        36,
+        37,
+        38
+      ],
+      "question": "그래서 지금 어디에?",
+      "change": "출구부터 첫째 끝까지 길이를 잰다.",
+      "result": "3.6m에서 90cm를 뺀 위치를 구한다.",
+      "needs": "좌표 복원",
+      "assets": "001/Box_1.fbx",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "why": "Unity에서 같은 빵을 두 줄의 벨트 위에 놓고 좌표 복원 항목을 대조한다. Unreal의 인스턴스 메시로도 구현할 수 있다. 여기서는 같은 카메라와 실제 상자 에셋을 유지하고 매 틱 원래 좌표와 간격에서 복원한 빵 위치 및 색 막대 길이를 대조한다."
+    },
+    {
+      "shot": "D13",
+      "cues": [
+        39,
+        40,
+        41
+      ],
+      "question": "두 번째 위치 찾기",
+      "change": "첫째 너비 20cm와 간격 9cm를 뺀다.",
+      "result": "270에서 241cm로 내려간다.",
+      "needs": "좌표 계산",
+      "assets": "001/Box_1.fbx",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "why": "Unity에서 같은 빵을 두 줄의 벨트 위에 놓고 좌표 계산 항목을 대조한다. Unreal의 인스턴스 메시로도 구현할 수 있다. 여기서는 같은 카메라와 실제 상자 에셋을 유지하고 매 틱 원래 좌표와 간격에서 복원한 빵 위치 및 색 막대 길이를 대조한다."
+    },
+    {
+      "shot": "D14",
+      "cues": [
+        42,
+        43,
+        44
+      ],
+      "question": "한 줄을 그리는 비용",
+      "change": "여섯 개를 오른쪽부터 차례로 표시한다.",
+      "result": "복원에는 각 간격을 읽어야 한다.",
+      "needs": "그리기 비용",
+      "assets": "001/Box_1.fbx",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "why": "Unity에서 같은 빵을 두 줄의 벨트 위에 놓고 그리기 비용 항목을 대조한다. Unreal의 인스턴스 메시로도 구현할 수 있다. 여기서는 같은 카메라와 실제 상자 에셋을 유지하고 매 틱 원래 좌표와 간격에서 복원한 빵 위치 및 색 막대 길이를 대조한다."
+    },
+    {
+      "shot": "D15",
+      "cues": [
+        45,
+        46,
+        47
+      ],
+      "question": "출구를 닫으면?",
+      "change": "선두가 벽에 닿은 뒤 뒤 빵이 따라온다.",
+      "result": "앞이 멈춰도 간격이 줄어든다.",
+      "needs": "출구 막힘",
+      "assets": "001/Box_1.fbx",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "why": "Unity에서 같은 빵을 두 줄의 벨트 위에 놓고 출구 막힘 항목을 대조한다. Unreal의 인스턴스 메시로도 구현할 수 있다. 여기서는 같은 카메라와 실제 상자 에셋을 유지하고 매 틱 원래 좌표와 간격에서 복원한 빵 위치 및 색 막대 길이를 대조한다."
+    },
+    {
+      "shot": "D16",
+      "cues": [
+        48,
+        49,
+        50
+      ],
+      "question": "다음 빈틈 찾기",
+      "change": "가장 먼저 남은 틈을 차례로 줄인다.",
+      "result": "0이 된 틈은 건너뛴다.",
+      "needs": "밀린 줄",
+      "assets": "001/Box_1.fbx",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "why": "Unity에서 같은 빵을 두 줄의 벨트 위에 놓고 밀린 줄 항목을 대조한다. Unreal의 인스턴스 메시로도 구현할 수 있다. 여기서는 같은 카메라와 실제 상자 에셋을 유지하고 매 틱 원래 좌표와 간격에서 복원한 빵 위치 및 색 막대 길이를 대조한다."
+    },
+    {
+      "shot": "D17",
+      "cues": [
+        51,
+        52,
+        53
+      ],
+      "question": "기억해 두면 되는 곳",
+      "change": "빈틈을 찾는 표시가 뒤쪽으로 옮겨 간다.",
+      "result": "중간에 끼워 넣지 않아야 닫힌 틈이 유지된다.",
+      "needs": "닫힌 틈",
+      "assets": "001/Box_1.fbx",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "why": "Unity에서 같은 빵을 두 줄의 벨트 위에 놓고 닫힌 틈 항목을 대조한다. Unreal의 인스턴스 메시로도 구현할 수 있다. 여기서는 같은 카메라와 실제 상자 에셋을 유지하고 매 틱 원래 좌표와 간격에서 복원한 빵 위치 및 색 막대 길이를 대조한다."
+    },
+    {
+      "shot": "D18",
+      "cues": [
+        54,
+        55,
+        56
+      ],
+      "question": "몇 배 빨라질까?",
+      "change": "같은 움직임과 다른 계산량을 함께 본다.",
+      "result": "연산 수와 전체 게임 속도를 구분한다.",
+      "needs": "효과와 한계",
+      "assets": "001/Box_1.fbx",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "why": "Unity에서 같은 빵을 두 줄의 벨트 위에 놓고 효과와 한계 항목을 대조한다. Unreal의 인스턴스 메시로도 구현할 수 있다. 여기서는 같은 카메라와 실제 상자 에셋을 유지하고 매 틱 원래 좌표와 간격에서 복원한 빵 위치 및 색 막대 길이를 대조한다."
+    }
+  ],
+  "docs": [
+    "https://www.factorio.com/blog/post/fff-176",
+    "https://www.satisfactorygame.com/"
+  ],
+  "candidateFile": "trials/194-reference-study.json",
+  "study": "78779e6414a0a91c5b5461addcf461c8c9d34c04f6b860e531226507332656dc",
+  "gameCandidates": {
+    "G1": {
+      "clip": "NNTjO93e87o",
+      "confirmed": false,
+      "observe": "벨트를 따라 식별 가능한 물체 여러 개가 함께 흐르는 장면과 굽은 지점 또는 대기 줄을 찾는다. 해설자 화면이나 설치 메뉴, 아이템이 가려진 구간은 제외한다."
+    },
+    "G2": {
+      "clip": "NNTjO93e87o",
+      "confirmed": false,
+      "observe": "처음과 떨어진 구간에서 흐르는 물건의 위치와 사이 빈틈을 확인한다."
+    }
+  },
+  "notes": [
+    "새티스팩토리 공장을 보여 주며 벨트 최적화를 묻고, 개발팀이 원리를 공개한 팩토리오의 사례를 따로 소개한다. 새티스팩토리 구현을 단정하지 않는다. 독자적인 빵 공장에서는 한 줄이 막힐 때의 예외와 위치를 복원하는 비용도 비교한다.",
+    "벨트를 따라 식별 가능한 물체 여러 개가 함께 흐르는 장면과 굽은 지점 또는 대기 줄을 찾는다. 해설자 화면이나 설치 메뉴, 아이템이 가려진 구간은 제외한다.",
+    "한 줄의 끝 두 곳만 바꾸는 조건은 속도가 일정하고 막힘이나 투입이나 배출이 없는 구간이다. 2만 개는 계산 예시이며 실제 엔진 성능 측정이 아니다."
+  ],
+  "assetSelection": {
+    "active": [
+      "unity/VideoEditing/Assets/ThirdParty/YamyamAssetLibrary/001-cartoon-city-massive-pack/CityMassivePack/3d Models/Street Props/Box_1.fbx"
+    ],
+    "inputs": [
+      "unity/VideoEditing/Assets/ThirdParty/YamyamAssetLibrary/001-cartoon-city-massive-pack/CityMassivePack/3d Models/Street Props/Box_1.fbx",
+      "unity/VideoEditing/Assets/ThirdParty/YamyamAssetLibrary/001-cartoon-city-massive-pack/CityMassivePack/3d Models/Street Props/Box_1.fbx.meta"
+    ],
+    "choiceEvidence": "같은 포장 상자를 입구와 출구 사이의 고정 기준점으로 남겨 빵이 움직이는 거리를 비교한다."
+  }
+}

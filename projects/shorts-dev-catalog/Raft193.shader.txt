@@ -1,0 +1,86 @@
+Shader "Hidden/Yamyam/Raft193" {
+ SubShader {
+  Pass {
+   Cull Off ZWrite On ZTest LEqual Blend Off
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex Project193
+   #pragma fragment Paint193
+   #include "UnityCG.cginc"
+   float4 _View193, _Film193, _Across193, _Up193, _Mask193;
+   struct Corner193 { float4 position; float4 paint; };
+   StructuredBuffer<Corner193> _Vertices193;
+   struct Surface193 {
+    float4 pos:SV_POSITION;
+    float4 paint:TEXCOORD0;
+    float2 screen:TEXCOORD1;
+    float3 world:TEXCOORD2;
+   };
+   Surface193 Project193(uint vertex:SV_VertexID){
+    Corner193 c=_Vertices193[vertex];
+    float3 p=c.position.xyz;
+    float u=dot(p,_Across193.xyz)+_Across193.w;
+    float v=dot(p,_Up193.xyz)+_Up193.w;
+    float d=.5-dot(p,cross(_Across193.xyz,_Up193.xyz))*.045;
+    #if !defined(UNITY_REVERSED_Z)
+      d=1-d;
+    #endif
+    Surface193 o;
+    o.world=p;
+    o.screen=float2(_View193.z+u*_View193.y,v*_View193.y);
+    o.pos=float4(o.screen.x/540-1,_View193.w*(540-_Film193.x+o.screen.y)/540,d,1);
+    o.paint=c.paint;
+    return o;
+   }
+   float3 Sand193(float2 p){
+    float bands=.5+.5*sin(15*p.y+1.7*sin(5*p.x-.8*p.y));
+    float flecks=saturate(.5*sin(35*p.y+14*p.x)+.5*sin(53*p.x-22*p.y));
+    return lerp(float3(.79,.49,.29),float3(.98,.79,.49),.34+.35*bands+.30*flecks);
+   }
+   float3 Ocean193(float3 p,float3 tint){
+    float crest=smoothstep(-.17,.23,p.y);
+    float glint=saturate(.53*sin(19*p.z-6*p.x)+.51*cos(37*p.z+14*p.x));
+    float3 body=lerp(float3(.024,.183,.39),float3(.04,.749,.78),crest);
+    body*=tint;
+    body+=float3(.41,.66,.69)*smoothstep(.72,.98,glint)*(.3+.6*crest);
+    body+=float3(.23,.3,.27)*smoothstep(.174,.21,p.y);
+    if(_Mask193.z>.5){
+     float2 g=abs(frac(p.xz*2+.5)-.5);
+     float net=1-smoothstep(.015,.068,min(g.x,g.y));
+     body=lerp(body,float3(.66,.97,.98),net*.82);
+    }
+    return body;
+   }
+   float4 Paint193(Surface193 i):SV_Target {
+    clip(_Film193.y-abs(i.screen.y));
+    clip(min(i.screen.x-28,1052-i.screen.x));
+    float3 p=i.world;
+    float3 rgb=i.paint.rgb;
+    int tag=(int)round(i.paint.w);
+    if(tag==1){
+     // Intersect this water fragment's own orthographic ray with the
+     // invisible front plane. Compare signed distance along the view axis.
+     float3 panel=float3(p.x,p.y+(p.z+.75)*_Mask193.x,-.75);
+     bool covers=abs(panel.x)<=2 && panel.y>=-.5 && panel.y<=1;
+     float delta=dot(p-panel,cross(_Across193.xyz,_Up193.xyz));
+     if(covers && _Mask193.y>.5 && (_Mask193.y<1.5 || delta>0))discard;
+     rgb=Ocean193(p,rgb);
+    } else if(tag==2) {
+     float2 boards=abs(frac(p.xy*float2(1.25,4)+.5)-.5);
+     float seam=1-smoothstep(.018,.05,min(boards.x,boards.y));
+     float grain=.03*sin(65*p.y+3*sin(5*p.x));
+     rgb=lerp(float3(.79,.45,.20)+grain+float3(.16,.15,.13)*saturate(p.y+.5),
+              float3(.32,.17,.11),.78*seam);
+    } else if(tag==3) {
+     // Transparent glass floor. Trace its continued ray to the sand below.
+     rgb=lerp(Sand193(p.xz+float2(0,.65/_Mask193.x)),float3(.25,.84,.76),.44);
+     float sheen=abs(frac((p.x-.45*p.z)*.8)-.5);
+     rgb+=.24*(1-smoothstep(.025,.051,sheen));
+    } else if(tag==4)rgb=Sand193(p.xz);
+    return float4(saturate(rgb),i.paint.w/255.0);
+   }
+   ENDCG
+  }
+ }
+ Fallback Off
+}
