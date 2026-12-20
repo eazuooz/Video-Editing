@@ -1,0 +1,154 @@
+{
+  "episode": "TM11",
+  "boardId": "E11",
+  "title": "버그 테스트 체계 | 물약이 보석으로 바뀌었다! 게임 회사에 신고하면 누가 고칠까?",
+  "category": "team-management",
+  "stage": "draft-after-source-and-engine-review",
+  "version": "team-management-v1",
+  "scenes": [
+    {
+      "id": "01",
+      "title": "옷을 갈아입는 사이",
+      "lines": [
+        "링크가 옷을 갈아입습니다. 젤다의 전설 브레스 오브 더 와일드인데요. 왼쪽 아래도 보셨어요? 방한복을 입는 사이에도 저장 중이라는 표시가 떠 있습니다. 이 표시만 보고 게임을 다시 켰을 때 어떤 옷을 입고 있을지 알 수 있을까요?"
+      ],
+      "en": "Link changes clothes. We're in The Legend of Zelda, Breath of the Wild. Did you notice the bottom left? As he puts on the warm doublet, the saving indicator is still there. Just from that icon, can we tell what he'll be wearing after a restart?"
+    },
+    {
+      "id": "02",
+      "title": "답을 찾으려면 누구에게 갈까",
+      "lines": [
+        "우선 옷을 받았을 때 어디까지 저장하고, 갈아입으면 언제 기록을 바꿀지, 기획에서 정한 약속을 찾아봐야겠죠. 그 약속과 다른 결과를 찾는 사람이 테스터예요. 그럼 테스터가 찾아낸 문제 하나가 어떻게 해결되는지 따라가 봅시다."
+      ],
+      "en": "First we need to know what gets saved when you get it and when you put it on. We'd look up the intended behavior. Testers look for results that break that promise. Let's see how one problem they spot makes its way to a fix."
+    },
+    {
+      "id": "03",
+      "title": "물약이 사라졌다는 연락",
+      "lines": [
+        "여기서부터는 우리가 만든 실험입니다. 보물 상자에서 물약을 받았어요. 저장하고 다시 불러왔더니, 물약이 보석으로 바뀌었습니다. 테스터가 물약이 사라졌다고 알렸는데, 개발자한테는 멀쩡히 보인대요. 둘 중 한 명이 잘못 본 걸까요?"
+      ],
+      "en": "Here's our own experiment. We got a potion from a chest. We save and load the game. Now the potion is a gem. A tester reports the missing potion. The developer can still see it. Did one of them miss something?"
+    },
+    {
+      "id": "04",
+      "title": "같은 날 받은 게임도 다를 수 있다",
+      "lines": [
+        "먼저 두 사람이 받은 게임부터 맞춰 보죠. 검사용으로 묶어 놓은 실행본을 빌드라고 해요. 가령 아침에 받은 사십일 번 빌드에선 불러올 때 보상을 다시 뽑고, 오후에 나온 다음 빌드가 그걸 고쳤다면요? 오늘 최신 빌드 번호를 같이 확인하면, 이미 고친 일을 또 할 필요가 없겠죠."
+      ],
+      "en": "First, compare their copies of the game. A build is a runnable version for testing. Suppose the morning build, number forty-one, draws a new reward when we load. What if the afternoon build fixed it? Check today's latest build number together. We can avoid doing the same work twice."
+    },
+    {
+      "id": "05",
+      "title": "같은 상자를 서로 다르게 조사하기",
+      "lines": [
+        "그런데 상자 하나 확인하려고, 프로그래머가 매번 산을 올라간다면, 정작 고칠 시간은 줄어들겠죠. 그래서 검사할 일을 분담합니다. 테스트 전문 회사에 맡기기도 하고, 개발 인원보다 검사 인원이 많아지기도 해요. 그만큼 누가 뭘 확인할지가 중요해집니다."
+      ],
+      "en": "Now imagine making one programmer climb the mountain for every chest check. That leaves less time for fixes. That's why teams split up the tests. Some bring in specialist testing companies. Testers can even outnumber developers. So who checks what?"
+    },
+    {
+      "id": "06",
+      "title": "빈칸이 드러나는 검사표",
+      "lines": [
+        "기획서를 보며 검사표를 만듭니다. 방한복을 받으면 가방에 뜨는지, 폭탄 화살은 다섯 발이 다 들어오는지, 물약은 물약으로 표시되는지 나눠 맡았어요. 자, 여기서 빈칸 하나 보이시죠? 다시 불러와도 물약이 그대로인지, 확인할 사람이 빠져 있었습니다."
+      ],
+      "en": "Use the design document to make a checklist. Does the doublet appear in the inventory? Do we get all five bomb arrows? Who checks the potion icon? Can you see the empty cell? Nobody took the job of checking if the potion survives a reload."
+    },
+    {
+      "id": "07",
+      "title": "제보를 다시 따라 할 수 있게",
+      "lines": [
+        "그 칸을 맡은 사람이 같은 현상을 다시 일으켜 봅니다. 재현이라고 하죠. 처음에 뭘 받았는지가 중요해요. 제가 보여 드린 순서는 이렇습니다. 먼저 물약이 나왔는지 확인하고, 저장한 뒤에 그 기록을 불러옵니다. 바로 그때 물약이 보석으로 바뀌죠. 이 순서를 다음 사람에게 넘겨줍니다."
+      ],
+      "en": "The tester who takes that cell tries to reproduce the problem. The first reward matters. Watch the order here. First confirm we got a potion. Save, then load that same record. That's when the potion turns into a gem. Pass those steps to the next person."
+    },
+    {
+      "id": "08",
+      "title": "다음 사람이 곧장 시작할 수 있는 기록",
+      "lines": [
+        "문제 하나에 번호를 붙여서 팀이 온라인으로 함께 볼 수 있게 적어요. 이런 작업 기록을 티켓이라고 합니다. 이번엔 십칠 번으로 해 볼게요. 빌드와 실행 환경, 따라 할 순서, 기대했던 물약과 실제로 나온 보석, 바뀌기 직전 기록과 짧은 영상도 붙이죠. 이제 이걸 누가 먼저 봐야 할까요?"
+      ],
+      "en": "Give the problem a number and write it up where the team can see it. That work record is called a ticket. Let's call this ticket seventeen. Include the build, environment and steps, the expected potion and the gem we saw. Attach the prior state and a short clip. Who should look at it first?"
+    },
+    {
+      "id": "09",
+      "title": "보석이 더 비싸도 심각할까",
+      "lines": [
+        "보석이 더 비싸면 오히려 좋은 거 아닌가요? 이 물약이 있어야 다음 길이 열린다면, 아무리 비싼 보석도 소용없어요. 이렇게 피해의 크기를 심각도라고 합니다. 우리 예시에선 진행이 막히면 에이 등급, 게임이 멈추거나 저장 기록이 망가지면 그보다 위인 에스 등급으로 두죠. 그럼 손댈 순서도 등급만 따라가면 될까요?"
+      ],
+      "en": "Isn't the gem worth more? If the potion unlocks the next path, even a priceless gem is useless. Severity measures the impact. Here, blocked progress gets an A. A freeze or a damaged save gets the higher S rating. Does that also decide what to fix first?"
+    },
+    {
+      "id": "10",
+      "title": "우선순위와 담당자",
+      "lines": [
+        "내일 시연할 구간에 잘못된 그림이 뜬다면, 작은 문제라도 오늘 고칠 수 있죠. 먼저 고칠 순서를 우선순위라고 해요. 책임자는 영향이 작은 건 남겨 두기로 하고 이유를 적을 수도 있습니다. 담당도 원인에 맞게 정하죠. 그림은 아티스트, 동작은 애니메이터, 저장한 값은 프로그래머가 살펴봅니다."
+      ],
+      "en": "Suppose tomorrow's demo shows the wrong icon. A minor issue might need a fix today. That's priority, the order we tackle things. A lead can also accept a minor issue and write down the reason. Assign the work according to its cause. Art can go to an artist, motion to an animator. A programmer can inspect the stored value."
+    },
+    {
+      "id": "11",
+      "title": "어디서 결과가 바뀌었나",
+      "lines": [
+        "그럼 십칠 번은 어디서 잘못됐을까요? 같은 물약으로 시작한 두 상자입니다. 여기서 영은 물약, 일은 보석이에요. 불러올 때 왼쪽은 추첨을 새로 했고, 오른쪽은 확정한 결과를 읽었습니다. 왼쪽 숫자까지 일로 바뀌었죠? 그림만 바꾸면 보석이 물약처럼 보일 뿐이에요. 우리가 고칠 곳은 불러오는 쪽입니다."
+      ],
+      "en": "What went wrong on ticket seventeen? Both chests start with the same potion. Zero means potion. One means gem. On load, the left draws again. The right reads the saved reward. See that value on the left change to one? Changing the art would only disguise the gem. The fix belongs in the loading logic."
+    },
+    {
+      "id": "12",
+      "title": "똑같은 결과가 나왔는데도",
+      "lines": [
+        "수정한 뒤에는 티켓을 테스터에게 돌려줍니다. 그런데 한 번만 보면 속을 수 있어요. 추첨에 쓰는 출발 숫자를 바꿔 볼게요. 다시 뽑아도 우연히 물약일 수 있어요. 오십을 넣으면 물약, 백육십이는 보석, 백육십삼은 동전이 나옵니다. 저장해 둔 물약을 제대로 읽는다면, 그 숫자를 뭘로 바꿔도 물약이어야 합니다."
+      ],
+      "en": "The ticket goes back to the tester. One try can fool us. Let's vary the starting number for the draw. A new draw can give a potion by chance. Fifty gives a potion, one sixty-two a gem, and one sixty-three a coin. If we're reading the stored potion, the starting number shouldn't matter."
+    },
+    {
+      "id": "13",
+      "title": "해결한 기록을 남기는 이유",
+      "lines": [
+        "원래 조건과 다른 조건까지 통과하면, 십칠 번에 해결됐다고 표시해요. 비슷한 신고가 오면 이 기록을 다시 엽니다. 원인까지 같으면 하나로 합칠 수 있고, 관련만 있다면 서로 연결해 두죠. 한 사람에게 여섯 건이나 몰렸다면, 동료가 나눠 맡을 일도 눈에 띕니다. 그런데 맵이 넓어지면 어디서부터 살펴볼까요?"
+      ],
+      "en": "Once the original case and variations pass, mark seventeen as resolved. If a similar report comes in, pull it up. Reports with the same cause can be merged. Related issues can be linked instead. If six tickets pile up on one desk, teammates can see where to help. What happens when the map gets huge?"
+    },
+    {
+      "id": "14",
+      "title": "같은 산도 가는 길이 다르다",
+      "lines": [
+        "오픈 월드에서는 갈 수 있는 길부터 많아요. 노인 옆에서 호박을 하나 얻고, 눈 덮인 비탈로 내려올 수도 있고요. 그냥 지나쳤다면 가방 속이 다르겠죠. 다른 곳에서는 바위를 타고 갈 수도 있죠. 목적지만 보고 역할을 나누면, 어디서 뭘 갖고 왔는지를 놓치기 쉽습니다."
+      ],
+      "en": "In an open world, even the routes multiply. Here we pick up amber near the old man, and head down a snowy slope. Walk past it and our inventory changes. Elsewhere we can cross the rocks. If we only split the work by destination, we can miss how we got there and with what."
+    },
+    {
+      "id": "15",
+      "title": "밤사이 대전을 반복하는 이유",
+      "lines": [
+        "대전 게임은 상대와 기술을 바꿔 가며 봐야죠. 슈퍼 스매시브라더스의 개발 과정에서는 컴퓨터끼리 밤새 대전을 돌려서 문제를 찾은 적도 있습니다. 예를 들어 끝나야 할 경기가 안 끝났다면, 그 판의 조건을 남겨 놓고, 아침에 사람이 마지막 장면부터 확인할 수 있죠."
+      ],
+      "en": "In a fighting game we vary opponents and moves. During development on Smash Bros., the team sometimes ran CPU battles overnight to find problems. Say a match should have ended but didn't. Keep a record of that match. In the morning someone can review the ending."
+    },
+    {
+      "id": "16",
+      "title": "다른 지역의 팀에 넘긴다면",
+      "lines": [
+        "출시가 다가오면 일본과 북미, 유럽의 팀들이 저장 기록을 서로 건네며 검사한 사례도 있어요. 물약이 바뀌기 직전의 기록을 건네면, 다른 팀도 상자 앞에서 시작할 수 있겠죠. 받는 쪽이 같은 빌드를 쓰는지, 그 기록을 불러올 수 있는지도 확인해야 해요. 첫 질문이 여기서 한 번 더 쓰입니다."
+      ],
+      "en": "Near launch, teams in Japan, North America and Europe have exchanged saves for testing. Send the save from just before the potion changed and another team can start at the chest. Do both teams have the same build? Can the other team load the file? We're back to our first check."
+    },
+    {
+      "id": "17",
+      "title": "처음 얻는 물건은 괜찮을까",
+      "lines": [
+        "이미 받은 물약을 지켰다고 해도 새 상자에서 늘 물약만 나온다면 곤란하겠죠. 고친 뒤 예전 기능을 다시 보는 회귀 테스트에 처음 뽑는 경우까지 넣어야 해요. 처음 봤던 링크의 옷도 마찬가지입니다. 저장 표시만으로는 답을 알 수 없어요. 기준을 확인하고 실제로 다시 불러와 봐야죠."
+      ],
+      "en": "We may have preserved the original potion. But what if every new chest gives a potion? So our regression test should also check the first draw from a new chest. Remember Link's outfit? The icon alone can't tell us what was saved. Check the rule, then actually load that save."
+    },
+    {
+      "id": "18",
+      "title": "티켓 한 장의 여정",
+      "lines": [
+        "같은 빌드에서 다시 해 볼 순서를 남기고, 원인을 고친 뒤 테스터가 다시 확인합니다. 그 과정을 이어 주는 게 티켓 한 장이에요."
+      ],
+      "en": "Record the steps on the same build. Fix the cause, then have the tester verify it. One ticket connects the whole process."
+    }
+  ]
+}
