@@ -56,6 +56,11 @@ def main():
                 with (folder/(stage+'.log')).open('a',encoding='utf8') as log:
                     subprocess.run([sys.executable,'-u','-B','-X','utf8',str(HERE/file),*common,*flags],check=True,
                                    cwd=ROOT,stdout=log,stderr=subprocess.STDOUT,creationflags=subprocess.BELOW_NORMAL_PRIORITY_CLASS)
+            note('auditing')
+            with (folder/'audit.log').open('a',encoding='utf8') as log:
+                subprocess.run([sys.executable,'-u','-B','-X','utf8',str(HERE/'inspect_take.py'),'--work',str(folder)],
+                               check=True,cwd=ROOT,stdout=log,stderr=subprocess.STDOUT,
+                               creationflags=subprocess.BELOW_NORMAL_PRIORITY_CLASS)
             note('encoded-awaiting-review')
         except Exception as exc:
             note('inspect-job',reason=str(exc))

@@ -21,7 +21,16 @@ def validate():
     for endpoint in ['http://127.0.0.1:9355/',URL]:
         text=u.urlopen(endpoint,timeout=15).read().decode('utf8')
         subprocess.run(['node','--check'],input=text.split('<script>')[1].split('</script>')[0].encode(),check=True)
-    assert u.urlopen(URL+'queue').read().count(b'<tr>')==193
+    page=u.urlopen(URL+'queue').read().decode('utf8')
+    assert page.count('<tr id=')==len(queue)
+    for row in queue:
+        assert '<tr id="'+row['id']+'">' in page
+    for code in load(HERE/'state.json')['delivered']:
+        for part in ('captioned.mp4','clean.mp4','ko.srt','en.srt'):
+            path='work/'+code+'/'+part
+            assert '/'+path in page
+            with u.urlopen(u.Request(URL+path,headers={'Range':'bytes=0-127'})) as result:
+                assert result.status==206 and len(result.read())==128
     new=[]
     for item,rec in zip(info,RECEIPTS,strict=True):
         e=item['id']

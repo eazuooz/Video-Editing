@@ -34,7 +34,7 @@ def pcm(f):
     return np.frombuffer(run('ffmpeg','-nostdin','-v','error','-xerror','-threads',2,'-i',f,'-vn','-ac',1,'-ar',12000,'-f','f32le','-'),dtype='float32')
 def audio_hash(f):
     return run('ffmpeg','-v','error','-xerror','-i',f,'-map','0:a:0','-c','copy','-f','hash','-').decode().strip()
-def check(receipt,folder_override=None):
+def check(receipt,folder_override=None,voice_override=None):
     e=receipt['episode']
     o=folder_override or folder(e)
     for name,expect in receipt['hashes'].items():
@@ -52,7 +52,7 @@ def check(receipt,folder_override=None):
     ko,en=[list(readcues(o/f'{e}.{l}.srt')) for l in ['ko','en']]
     assert [k[:2] for k in ko]==[k[:2] for k in en] and len(ko)==receipt['cues']
     assert all(0<=a<b<=receipt['duration'] and (i==0 or a>=ko[i-1][1]) for i,(a,b,_) in enumerate(ko))
-    ref=pcm(stem(e));mix=pcm(movie)
+    ref=pcm(voice_override or stem(e));mix=pcm(movie)
     scores=[];levels=[];deltas=[];suspects=[];offsets=[]
     for i,(a,b,s) in enumerate(ko,1):
         x,y=round(12000*a),round(12000*b)

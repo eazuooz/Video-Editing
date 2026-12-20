@@ -37,6 +37,26 @@ def cards():
         d['stage']='보완본' if current else '기존 유지' if not cuts else '이전본'
         d['links']=[dict(at=a/60,label=LABELS.get(label,'보완 장면')) for a,b,label in regions(cuts)] if current else []
     return data
+def reviewed_take(code,state):
+    """Serve the four artifacts bound to the specific reviewed take only."""
+    selected=state['delivered'].get(code)
+    if not selected:return None
+    take=(HERE/selected['folder']).resolve()
+    if not take.is_relative_to(HERE/'local'):return None
+    ep=selected['episode']
+    if not re.fullmatch(r'[A-Z]{1,5}[0-9]{2}',ep):return None
+    folder=take/'output'/ep
+    receipt=folder/'receipt.json'
+    audit=take/'qa'/'delivery-audit.json'
+    if not receipt.is_file() or not audit.is_file():return None
+    from inspect_design import sha
+    check=load(audit)
+    if not check.get('decodedBoth') or check['id']!=ep:return None
+    if sha(receipt)!=check['receipt'] or check['receipt']!=selected['receipt']:return None
+    outputs={part:folder/f'{ep}.{part}' for part in ('captioned.mp4','clean.mp4','ko.srt','en.srt')}
+    if not all(f.is_file() and not f.is_symlink() for f in outputs.values()):return None
+    return outputs
+
 def queuepage():
     state=load(HERE/'state.json');items=load(HERE/'queue.json')
     out=[]
@@ -62,16 +82,26 @@ def queuepage():
                     status={'synthesis':f'음성 생성 {n}/{total}',
                             'transcribing':'음성 인식 대조 중',
                             'review-asr-differences-and-listen':'발음 확인 대기'}.get(current['stage'],status)
-        if code in state['delivered']:status='검수 대기'
+                    assembly=stage.parent/'assembly.json'
+                    if assembly.is_file():
+                        step=load(assembly).get('stage')
+                        status={'timing':'한영 자막 맞춤','encoding':'화면·음성 합성 중','auditing':'재생·자막 검사 중',
+                                'inspect-voice':'발음 검토 중','inspect-job':'편집 점검 중',
+                                'encoded-awaiting-review':'자체 검수 중'}.get(step,status)
+        ready_take=reviewed_take(code,state)
+        if code in state['delivered']:status='검수 대기' if ready_take else '검수 파일 확인 필요'
         status=html.escape(status)
-        if code=='A01' and PILOT.is_file():
+        if ready_take:
+            status+='<br>'+ ' · '.join(f'<a href="/work/{code}/{part}">{label}</a>' for part,label in
+                     zip(ready_take,('영상 보기','무자막','한글','영문')))
+        if code=='A01' and PILOT.is_file() and not ready_take:
             status+='<br><a href="/WE01-intro.mp4">도입 시안 · 16.6초</a>'
-        out.append(f'<tr><td>{row["order"]}</td><td>{code}</td><td><a target="_blank" rel="noopener" href="{html.escape(row["source"],quote=True)}">{html.escape(title)}</a></td><td>{html.escape(str(engine))}</td><td>{status}</td></tr>')
+        out.append(f'<tr id="{code}"><td>{row["order"]}</td><td>{code}</td><td><a target="_blank" rel="noopener" href="{html.escape(row["source"],quote=True)}">{html.escape(title)}</a></td><td>{html.escape(str(engine))}</td><td>{status}</td></tr>')
     count=sum(ready('DS%02d'%n) for n in PLAN)
     return f"""<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>얌얌코딩 · 다음 제작 순서</title>
 <style>body{{margin:auto;max-width:1100px;background:#101813;color:#f0f7ed;font:16px/1.6 'Malgun Gothic',sans-serif;padding:4vw}}a{{color:#8be8d3}}header,td,th{{border-bottom:1px solid #325149;padding:12px;text-align:left}}td:not(:nth-child(3)){{white-space:nowrap}}th{{color:#ffdf86;position:sticky;top:0;background:#142c25}}table{{border-collapse:collapse;width:100%}}small{{color:#adc6bb}}@media(max-width:650px){{body{{font-size:14px}}td,th{{padding:6px}}td:first-child,th:first-child{{display:none}}}}</style>
 <header><a href="/">디자인 세부 검수</a>　·　<a href="http://127.0.0.1:9355/">기존 258개 주제 작업표</a><h1>다음 제작 순서</h1>
-<p>디자인 세부 18편 중 기존 유지 2편 · 보완본 검증 {count}/16편</p>
+<p>디자인 세부 18편 중 기존 유지 2편 · 보완본 검증 {count}/16편<br>기존 제작 근거 66개 주제 · 신규 검수본 {len(state['delivered'])}/192편</p>
 <small>신규 192편　/　A 작업 태도부터 S 특별편까지. 제목을 누르면 공식 참고 영상이 열립니다. 엔진은 시연 계획에 따라 표시합니다. 진행 상황은 새로고침하면 갱신됩니다.</small></header>
 <table><thead><tr><th>순서</th><th>번호</th><th>주제와 제목</th><th>시연</th><th>상태</th></tr></thead><tbody>{''.join(out)}</tbody></table></html>"""
 def player():
@@ -90,8 +120,8 @@ def player():
     s=s.replace("seen.has(d.id)","seen.has(d.id+d.stage)").replace("seen.has(items[current]?.id)","seen.has(items[current]?.id+items[current]?.stage)").replace("let k=items[current].id;","let k=items[current].id+items[current].stage;").replace("seen.size","items.filter(d=>seen.has(d.id+d.stage)).length")
     return s.replace('/*CATALOG*/[]',json.dumps(cards(),ensure_ascii=False).replace('</','<\\/'))
 class Review(old.Review):
-    def send_pilot(self):
-        size=PILOT.stat().st_size
+    def send_media(self,file):
+        size=file.stat().st_size
         start,end=0,size-1
         request=self.headers.get('Range')
         if request:
@@ -103,21 +133,34 @@ class Review(old.Review):
             else:start=max(0,size-int(match[2]))
             if not 0<=start<=end:return self.send_error(416)
         self.send_response(206 if request else 200)
-        self.send_header('Content-Type','video/mp4')
+        self.send_header('Content-Type','video/mp4' if file.suffix=='.mp4' else 'application/x-subrip')
+        if file.suffix=='.srt':
+            self.send_header('Content-Disposition','attachment; filename="'+file.name+'"')
+        self.send_header('Cache-Control','no-store')
         self.send_header('Accept-Ranges','bytes')
         if request:self.send_header('Content-Range',f'bytes {start}-{end}/{size}')
         self.send_header('Content-Length',str(end-start+1))
         self.end_headers()
         if self.command=='GET':
             try:
-                with PILOT.open('rb') as stream:
+                with file.open('rb') as stream:
                     stream.seek(start)
-                    self.wfile.write(stream.read(end-start+1))
+                    remaining=end-start+1
+                    while remaining:
+                        piece=stream.read(min(remaining,1024*512))
+                        if not piece:break
+                        self.wfile.write(piece)
+                        remaining-=len(piece)
             except (ConnectionResetError,ConnectionAbortedError,BrokenPipeError):pass
     def do_GET(self):
         path=urlsplit(self.path).path
         if path=='/WE01-intro.mp4' and PILOT.is_file():
-            return self.send_pilot()
+            return self.send_media(PILOT)
+        item=re.fullmatch(r'/work/([A-Z][0-9]{2})/(captioned\.mp4|clean\.mp4|ko\.srt|en\.srt)',path)
+        if item:
+            files=reviewed_take(item[1],load(HERE/'state.json'))
+            if not files:return self.send_error(404)
+            return self.send_media(files[item[2]])
         if path not in ('/','/index.html','/index.json','/queue'):return super().do_GET()
         body=(queuepage() if path=='/queue' else json.dumps(cards(),ensure_ascii=False) if path=='/index.json' else player()).encode()
         self.send_response(200)

@@ -36,3 +36,9 @@
 2. 준비한 한 편의 대본 지문과 take 폴더를 확인하고 state.json의 next·activeVoice가 일치할 때 음성을 만든다. 해당 prepare_voice.py가 돌고 있으면 finish_take.py --code A01 --wait-pid 뒤에 그 프로세스 번호를 준다. 이미 음성 대조가 끝났으면 --wait-pid를 생략한다. 이 절차는 한 편의 음성과 화면을 순서대로 처리하고 종료한다.
 3. assembly.json에 inspect-voice가 뜨면 표시된 구간을 들으며 인식 결과와 대조한다. 발음이나 의미가 달라지면 해당 구간을 고치고 다시 검사한다. timing.log와 encoding.log에서 합성 오류를 추적한다. 출력은 해당 take의 output/WE01 아래에 있다. 기존 결과는 덮어쓰지 않는다.
 4. 대사와 움직임을 맞추고 장면 끝의 여유 프레임, 색 대비, 음성 크기, 자막 줄바꿈, 게임음과 음악을 검수한다. 최종본과 실제 재생 링크를 검증한 뒤에만 작업표에 검수본으로 올린다.
+
+## 자체 검수와 재생
+
+- 출력이 이미 있으면 재합성하지 않고 inspect_take.py --work 뒤에 해당 take 폴더를 준다. 이 검사는 두 MP4의 전체 디코드, 자막 문구와 프레임 경계, 파일 지문, AAC 일치와 발화별 싱크를 대조한다. qa/captioned.jpg에서 각 장면의 첫·중간·마지막 자막을 모바일 크기로 보고, qa/delivery-audit.json의 inspect 구간과 컷 전후를 직접 확인한다. 촬영이나 등록을 대신하지 않는다.
+- 시청 검수와 문서 작성이 끝난 경우에만 state.json의 delivered에 편 번호별로 folder(해당 take의 배치 기준 상대 경로), episode(WE01 등), receipt(결과 receipt.json의 SHA-256)를 남긴다. /queue#A01 같은 행에서 자막본·무자막본과 한영 자막이 열리는지 확인한다. 검수 전 파일과 업로드 상태는 이 경로에서 추정하지 않는다.
+- A03과 A06은 각각 D:/YamyamProduction/sakurai-258/we03-v1, we06-v1에 격리 사본을 이미 준비했다. [코너](work-ethic/A03/RUN-UNITY.md)와 [낚시](work-ethic/A06/RUN-UNITY.md)의 표본부터 확인하고 본 촬영·프레임 확인 뒤 source-review.json에 corner와 river를 각각 등록한다. 원본 프로젝트는 열거나 변경하지 않는다.
