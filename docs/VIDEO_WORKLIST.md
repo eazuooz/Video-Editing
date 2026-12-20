@@ -7,7 +7,7 @@
 
 | 제작 순서 | 내용 | 현재 단계 |
 | --- | --- | --- |
-| [6.1](file:///D:/YamyamProduction/ue5-wiki/v1/index.html#ep-6.1) | 시작 문구가 사라졌는데 게임은 왜 계속될까? | 새 노트 · [검수용 영상](file:///D:/YamyamProduction/ue5-wiki/v1/review/6.1-wiki-cut/6.1.captioned.mp4) · 두 구간 실습 재촬영 중 |
+| [6.1](file:///D:/YamyamProduction/ue5-wiki/v1/index.html#ep-6.1) | 시작 문구가 사라졌는데 게임은 왜 계속될까? | 새 노트 · [6.1 검수본](file:///D:/YamyamProduction/ue5-wiki/v1/review/6.1-assembly/6.1.captioned.mp4) · 1080p60 재촬영 반영 · 5분 23초 · 사용자 검수 전 |
 | [6.2](file:///D:/YamyamProduction/ue5-wiki/v1/index.html#ep-6.2) | 공이 움직였을까, 카메라가 움직였을까? | 새 노트 · 한영 대본과 장면 구성 |
 | [6.3](file:///D:/YamyamProduction/ue5-wiki/v1/index.html#ep-6.3) | 카메라를 옮겨도 점수판은 왜 그대로일까? | 새 노트 · 한영 대본과 장면 구성 |
 | [6.4](file:///D:/YamyamProduction/ue5-wiki/v1/index.html#ep-6.4) | 결승선에 가만히 서 있으면 몇 번으로 셀까? | 새 노트 · 한영 대본과 장면 구성 |
