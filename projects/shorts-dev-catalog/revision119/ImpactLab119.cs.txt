@@ -1,0 +1,224 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Collections.Generic;
+using UnityEditor;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using Q=UnityEngine.Quaternion;
+using O=UnityEngine.Object;
+
+namespace Yamyam119 {
+public static class ImpactLab119 {
+    [Serializable] sealed class Shot {
+        public int id,tick,view,a,b,style;
+        public string left,right,@event;
+    }
+    [Serializable] sealed class Schedule {public string[] names;public int[] last;}
+    [Serializable] sealed class Trace {
+        public int frame,id,tick,view,panel,column,time;
+        public bool skin,background;
+        public string trial;
+        public V centre,right,up;
+        public float width;
+        public float[] centres,ankle,point,contacts,launch,knee,shoulder;
+    }
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+    static readonly Dictionary<string,Trial119> traces=new Dictionary<string,Trial119>();
+    static Material material;
+    static V centre,right,up,forward;
+    static float width;
+    static int Time(Shot s){
+        int hit=String.IsNullOrEmpty(s.@event)?0:traces[s.@event].first;
+        if(hit<0)throw new InvalidDataException("No contact recorded "+s.@event);
+        int a=s.a+((s.style==1 || s.style==3)?hit:0);
+        int b=s.b+((s.style==1 || s.style==2)?hit:0);
+        if(a>b)throw new InvalidDataException("Unexpected contact time");
+        return Mathf.FloorToInt((a*(60-s.tick)+b*s.tick)/60f+.5f);
+    }
+    static Color Ink(int rgb,float value=1){
+        return new Color((rgb>>16)*value/255f,((rgb>>8)&255)*value/255f,(rgb&255)*value/255f,1);
+    }
+    public static void Tri(V a,V b,V c,int rgb){
+        V normal=V.Cross(b-a,c-a).normalized;
+        float k=.68f+.45f*Mathf.Abs(V.Dot(normal,new V(-.25f,.77f,-.58f)));
+        GL.Color(Ink(rgb,k));GL.Vertex(a);GL.Vertex(b);GL.Vertex(c);
+    }
+    static void Quad(V p,V a,V b,int rgb){
+        Tri(p-a-b,p+a-b,p-a+b,rgb);Tri(p+a-b,p+a+b,p-a+b,rgb);
+    }
+    static void Box(V p,Q q,V size,int rgb){
+        V a=q*X*(size.x/2),b=q*Y*(size.y/2),c=q*Z*(size.z/2);
+        foreach(int d in new[]{-1,1}){
+            Quad(p+a*d,b,c,rgb);Quad(p+b*d,a,c,rgb);Quad(p+c*d,a,b,rgb);
+        }
+    }
+    static void Capsule(V p,Q q,float r,float pole,int color){
+        V Pt(int j,int k){
+            float lat=(j<=5?j-5:j-6)*Mathf.PI/10;
+            float angle=k*Mathf.PI/8;
+            return p+q*new V(Mathf.Cos(angle)*Mathf.Cos(lat)*r,Mathf.Sin(lat)*r+(j<=5?-pole:pole),
+                Mathf.Sin(angle)*Mathf.Cos(lat)*r);
+        }
+        for(int j=0;j<11;j++)for(int k=0;k<16;k++){
+            V a=Pt(j,k),b=Pt(j,k+1),c=Pt(j+1,k),d=Pt(j+1,k+1);
+            Tri(a,b,c,color);Tri(c,b,d,color);
+        }
+    }
+    static void Floor(Floor119 b){
+        V top=b.p+b.q*Y*(b.size.y*.5f+.001f);
+        Box(b.p,b.q,b.size,0x28445d);
+        Box(top,b.q,new V(b.size.x-.005f,.006f,b.size.z),0x588991);
+        int count=Mathf.RoundToInt(b.size.x/.3f);
+        for(int j=0;j<count;j++){
+            V p=top+b.q*(X*(b.size.x*(j/(float)count-.5f))+Y*.005f);
+            Box(p,b.q,new V(.01f,.004f,b.size.z),0x96bbc0);
+        }
+    }
+    static void Bench(Frame119 f,Trial119 t,bool dress,int index){
+        foreach(var b in t.floors)Floor(b);
+        if(dress){Outfit119.Draw(f.pieces,index==0?0x44bcb6:0xe19649);return;}
+        int j=0;
+        foreach(Piece119 p in f.pieces){
+            int color=t.name=="loose"?0xbc814b:j%2==0?0x65ddcf:0x7faadb;
+            if(f.hits.Any(h=>h.item==j))color=0xff7044;
+            if(p.kind=="box"){
+                Box(p.p,p.q,p.box,0x4e9cbb);
+                foreach(int sign in new[]{-1,1}){
+                    V off=p.q*(Z*(sign*.133f));
+                    Box(p.p+off,p.q,new V(.34f,.013f,.009f),0x0f3543);
+                    Box(p.p+off+p.q*Y*.25f,p.q,new V(.32f,.024f,.009f),0xffbe54);
+                    Box(p.p+off-p.q*Y*.25f,p.q,new V(.32f,.024f,.009f),0x87f4d5);
+                }
+            } else {
+                Capsule(p.p,p.q,p.radius,p.pole,color);
+                if(p.name=="lever"){
+                    Box(Y*.121f,Q.identity,new V(.24f,.24f,.15f),0x566b89);
+                    Capsule(V.zero,Q.AngleAxis(90,X),.043f,.077f,0xf79c49);
+                    Capsule(p.A,Q.identity,.039f,0,0xffdc85);
+                }else if(f.pieces.Length==13 && j>0 && t.joined)
+                    Capsule(Runner119.Pivot(j,f.pieces),Q.identity,.030f,0f,0xffc86b);
+            }
+            j++;
+        }
+    }
+    static float[] XY(V p)=>new[]{270+540*V.Dot(p-centre,right)/width,270-540*V.Dot(p-centre,up)/width};
+    static void Camera(Shot s,Frame119[] frames,int panel){
+        bool lower=panel==1;
+        int v=s.view;
+        var all=frames.SelectMany(f=>f.pieces).ToArray();
+        bool body=frames[0].pieces.Length==13;
+        var first=all[0];
+        Q rotation=Q.Euler(lower?12:4,lower && body?-68:-7,0);
+        if(v==5 || v==6 || v==10 || v==11)rotation=lower?Q.identity:Q.Euler(8,17,0);
+        if(lower && (v==9 || v==14 || v==15))rotation=Q.Euler(14,-22,0);
+        forward=rotation*Z;right=rotation*X;up=rotation*Y;
+        if(first.name=="lever"){centre=Y*(-.09f);width=1.08f;}
+        else if(first.name=="probe"){centre=new V(.30f,.14f,0);width=1.13f;}
+        else if(first.kind=="box"){centre=X*.20f;width=1.43f;}
+        else{
+            var bounds=new Bounds(first.p,V.zero);
+            foreach(var b in all){
+                float r=b.radius+b.pole;
+                bounds.Encapsulate(b.p+V.one*r);bounds.Encapsulate(b.p-V.one*r);
+            }
+            centre=bounds.center;
+            width=Mathf.Max(2.24f,all.Max(b=>2.2f*(Mathf.Max(Mathf.Abs(V.Dot(b.p-centre,right)),
+                Mathf.Abs(V.Dot(b.p-centre,up)))+b.radius+b.pole)));
+            if(v==9 && lower && frames[0].tick<60){centre=new V(.30f,.16f,0);width=1.32f;}
+            if(v==12 && lower){
+                centre=(frames[0].pieces[3].A+frames[1].pieces[3].A)*.5f-Y*.14f;width=1.62f;
+            }
+        }
+    }
+    static Trace Draw(int frame,Shot s,Trial119 trial,Frame119 f,int panel,int col){
+        GL.Viewport(new Rect(col*540,(1-panel)*540,540,540));
+        GL.LoadProjectionMatrix(Matrix4x4.Ortho(-width/2,width/2,-width/2,width/2,.01f,100));
+        Q rot=Q.LookRotation(forward,up);
+        GL.modelview=Matrix4x4.Scale(new V(1,1,-1))*Matrix4x4.TRS(centre-20*forward,rot,V.one).inverse;
+        bool skin=panel==0 && f.pieces.Length==13 && trial.name!="loose"
+            && !(s.view==3 && col==1 && (s.id>=13 || s.id==12 && s.tick>=30))
+            && !(s.view==13 && col==1);
+        bool backdrop=panel==0 && trial.floors.Length>1;
+        if(!material.SetPass(0))throw new InvalidDataException("Missing spatial pass");
+        GL.Begin(GL.TRIANGLES);
+        try {
+            if(backdrop)Outfit119.Backdrop(centre+right*(.34f*width)+up*(.32f*width)+forward*4,width*.31f);
+            Bench(f,trial,skin,col);
+        } finally {GL.End();}
+        return new Trace{frame=frame,id=s.id,tick=s.tick,view=s.view,panel=panel,column=col,time=f.tick,
+            skin=skin,background=backdrop,trial=trial.name,centre=centre,right=right,up=up,width=width,
+            centres=f.pieces.SelectMany(p=>XY(p.p)).ToArray(),point=XY(trial.point),
+            ankle=XY(f.pieces[0].A),contacts=f.hits.SelectMany(h=>XY(h.point)).ToArray(),
+            knee=f.pieces.Length==13?XY(f.pieces[8].A):Array.Empty<float>(),
+            shoulder=f.pieces.Length==13?XY(f.pieces[3].A):Array.Empty<float>(),
+            launch=XY(trial.frames[0].pieces[0].p)};
+    }
+    static void Sample(string folder){
+        var original=RenderTexture.active;
+        var target=new RenderTexture(1080,1080,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+        var image=new Texture2D(1080,1080,TextureFormat.RGB24,false,true);
+        bool gamma=GL.sRGBWrite;
+        int frame=0;
+        try {
+            if(!target.Create())throw new IOException("Capture target");
+            using(var trace=new StreamWriter(folder+"/trace.jsonl")){
+                foreach(string line in File.ReadLines(folder+".jsonl")){
+                    Shot s=JsonUtility.FromJson<Shot>(line);
+                    int tick=Time(s);
+                    var runs=new[]{traces[s.left],traces[s.right]};
+                    var poses=runs.Select(t=>t.frames[tick]).ToArray();
+                    if(s.view==5 || s.view==10)poses[0]=runs[0].frames[0];
+                    RenderTexture.active=target;GL.sRGBWrite=false;
+                    GL.Viewport(new Rect(0,0,1080,1080));GL.Clear(true,true,Ink(0x0b1e31));GL.PushMatrix();
+                    try {
+                        for(int j=0;j<2;j++){
+                            Camera(s,poses,j);
+                            for(int k=0;k<2;k++)
+                                trace.WriteLine(JsonUtility.ToJson(Draw(frame,s,runs[k],poses[k],j,k)));
+                        }
+                    } finally {GL.Viewport(new Rect(0,0,1080,1080));GL.PopMatrix();}
+                    image.ReadPixels(new Rect(0,0,1080,1080),0,0,false);
+                    using(var file=File.Open(folder+$"/{frame:D5}.png",FileMode.CreateNew,FileAccess.Write)){
+                        byte[] png=image.EncodeToPNG();file.Write(png,0,png.Length);
+                    }
+                    frame++;
+                }
+            }
+        } finally {
+            RenderTexture.active=original;GL.sRGBWrite=gamma;target.Release();
+            O.DestroyImmediate(target);O.DestroyImmediate(image);
+        }
+        if(frame==0)throw new InvalidDataException("Empty study");
+        File.WriteAllText(folder+"/done.txt",Application.unityVersion+" "+frame);
+    }
+    public static void Run(){
+        string key=Environment.GetEnvironmentVariable("IMPACT119_KEY");
+        if(key==null || !System.Text.RegularExpressions.Regex.IsMatch(key,"^[a-f0-9]{16}$"))
+            throw new InvalidDataException("Missing 119 key");
+        string folder="D:/YamyamProduction/shorts-dev-catalog/v1/work/impact119-"+key;
+        if(Directory.Exists(folder))throw new IOException("Preserve prior output");
+        UnityEditor.SceneManagement.EditorSceneManager.NewScene(
+            UnityEditor.SceneManagement.NewSceneSetup.EmptyScene,UnityEditor.SceneManagement.NewSceneMode.Single);
+        var shader=AssetDatabase.LoadAssetAtPath<Shader>("Assets/Editor/DevSpatial.shader");
+        if(!shader || !shader.isSupported || ShaderUtil.ShaderHasError(shader))
+            throw new InvalidDataException("Inspect drawing shader");
+        Directory.CreateDirectory(folder);
+        Schedule spec=JsonUtility.FromJson<Schedule>(File.ReadAllText(folder+".runs"));
+        var mode=Physics.simulationMode;V gravity=Physics.gravity;
+        try {
+            Physics.simulationMode=SimulationMode.Script;Physics.gravity=-9.81f*Y;
+            for(int i=0;i<spec.names.Length;i++){
+                using(var bench=new Bench119(spec.names[i],spec.last[i])){
+                    var trial=bench.Simulate(folder);
+                    traces.Add(trial.name,trial);
+                }
+            }
+        } finally { Physics.simulationMode=mode;Physics.gravity=gravity; }
+        Outfit119.Load(folder);
+        material=new Material(shader);
+        try {Sample(folder);}
+        finally {O.DestroyImmediate(material);}
+    }
+}
+}
