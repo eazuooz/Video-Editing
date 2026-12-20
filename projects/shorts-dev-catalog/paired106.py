@@ -11,7 +11,7 @@ from verify103_terms import require
 
 WAIT = W/'paired106-wait.json'
 PLAN = 'bd969289f6839c4220f4be3b400891da91ce75b3f47fb52647c2e36f10e78e2b'
-STAGES = (('edit106.py','encode','encoded.json'),
+STAGES = (('focus106.py','encode','encoded.json'),
           ('verify106.py','--verify','decoded.json'),
           ('readback106.py','--mix','mix-readback/audit.json'))
 
@@ -30,8 +30,14 @@ def checked(signature):
     final_audio.sources()
     key=sha(assembly.SOURCE)
     job=assembly.checked(key)
-    sheet=assembly.result(4,job)
-    qa=sheet.parent
+    edit=final_audio.verify.edit
+    qa,=(p for p in assembly.ROOT.glob('edition-*') if p!=edit.FIRST)
+    require(sha(qa/'preview-check.json')==signature, 'Check question revision first')
+    current=assembly.cut.Edition(edit)
+    require(current.qa==qa and current.timeline==job and sha(edit.FIRST/'inspection.json')==edit.INSPECTION
+            and current.check_inspection()['previousInspection']==edit.INSPECTION
+            and current.verify_mix()==read(edit.FIRST/'levels.json'), 'Changed edition or original mix')
+    current.preview_check()
     files={k:sha(qa/(k+'.json')) for k in ('inputs','preview','levels','inspection')}
     files.update(assembly=key,voiceGate=sha(assembly.edit.GATE),driver=sha(Path(__file__)),
                  readback=sha(P/'readback106.py'),test=sha(P/'test_paired106.py'))

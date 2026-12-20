@@ -8,7 +8,7 @@ from PIL import Image, ImageDraw
 import assembly106
 import catalog_decode as decode
 import catalog_edit as cut
-import edit106 as edit
+import focus106 as edit
 import film106
 import flight106 as flight
 import gameview106 as game
@@ -24,6 +24,8 @@ PINS = {
     'verify103_terms.py':'f1bc9edae3b77a681ecd22d4e9dea0c461af26354d22fd00ae367dd17eb4db74',
     'catalog_decode.py':'7631512d304d6a9219ba8576b63c76799712cfc0d70d43e1dd4c1be2c173e427',
     'catalog_edit.py':'443e958356e4c817b517ccf3f68af690107cf80737a7c61ee7d8378c0ca13e94',
+    'focus106.py':'5e238373367447355c2beefe6b26b96298dd884bcb35be52298658bd25dba950',
+    'test_focus106.py':'35ec9bdf6ad10893b80dd20571fb52d977ab5d753766e5c6443e3b5a0e6aff6c',
     'edit106.py':'b41a08fad41f1c47d2fa992a52a46cf95d3c9d25609507ef03f5efa9c918f400',
     'assembly106.py':'92e79bd8c706b6917f858e55220f5e86e2785c9f9bf592f090d3bba89ac7ef14',
     'trials/106-copy-v1.json':'148a8800a174200a126087989591b67ad2d2e6cd728fe57cd6949420fb93cfe1',

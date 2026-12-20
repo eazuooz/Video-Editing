@@ -28,7 +28,7 @@ class LocalPair(unittest.TestCase):
                 pair.review(dict(doc,**{field:value}),job,{'inputs':'ok'})
 
     def test_commands_bind_to_previous_receipt(self):
-        self.assertEqual(pair.arguments(0,self.first)[-2:],[pair.P/'edit106.py','encode'])
+        self.assertEqual(pair.arguments(0,self.first)[-2:],[pair.P/'focus106.py','encode'])
         for i,name,arg in ((1,'verify106','--verify'),(2,'readback106','--mix')):
             self.assertEqual(pair.arguments(i,self.first)[-3:],[pair.P/(name+'.py'),arg,self.sig])
 
@@ -50,7 +50,7 @@ class LocalPair(unittest.TestCase):
         out=self.qa/'encoded.json'
         out.write_bytes(b'output')
         marker=self.qa/'pair-0-started.json'
-        item=dict(preview=self.sig,input=self.sig,program=pair.sha(pair.P/'edit106.py'))
+        item=dict(preview=self.sig,input=self.sig,program=pair.sha(pair.P/'focus106.py'))
         pair.assembly.base.write_once(marker,dict(inputs=item))
         pair.assembly.base.write_once(self.qa/'pair-0-finished.json',
                                       dict(start=pair.sha(marker),output=pair.sha(out)))
