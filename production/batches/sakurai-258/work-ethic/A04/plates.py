@@ -44,7 +44,7 @@ def shots(scene):
         return (("goopy",0,min(count,600,cue(scene,5,.70)),1440),)
     if scene=="08":
         # Keep a single continuous climb. Floor, moving rail, then upper fire.
-        stop=max(720,min(count-108,cue(scene,4,.70),1278))
+        stop=max(588,min(count-216,cue(scene,4,.70),1278))
         return (("kraid",0,stop,630),)
     if scene=="09":
         return (("kraid",0,min(count,450,max(240,cue(scene,3,.36))),1500),)
@@ -315,15 +315,20 @@ def counter(u,hit,grab):
     return f
 
 
-def heights(grab):
-    f=Frame("공격하는 높이가 달라집니다","메트로이드 드레드")
-    for j,t in enumerate((10.5,19)):
+def heights(frame,grab):
+    elapsed=frame-shots("08")[0][2]
+    f=Frame("공격하는 높이가 달라집니다","메트로이드 드레드  ·  "+("0.5배속" if elapsed<144 else "정지 비교"))
+    # Each side advances by the same 72 source frames before the targets settle.
+    for j,start in enumerate((10.5,18.0)):
+        t=start+min(144,elapsed)/120
         x=90+j*900
         f.text(x+420,232,("아래쪽 약점","올라간 뒤 머리")[j],45,(G,Y)[j])
         f.im.paste(grab("kraid",t).resize((840,473),Image.Resampling.BILINEAR),(x,289))
-        cx=x+(507 if not j else 536)
-        cy=289+(290 if not j else 216)
-        f.dot(cx,cy,(G,Y)[j],58,True)
+        cx=x+(501 if not j else 516)
+        cy=289+(246 if not j else 228)
+        if elapsed>=144:
+            radius=58+round(22*(1-ease((elapsed-144)/14)))
+            f.dot(cx,cy,(G,Y)[j],radius,True)
     f.note("머리 위치가 바뀐다면, 누가 알아야 할까요?")
     return f
 
@@ -451,7 +456,7 @@ def render(scene,progress,grab):
     if scene=="05":return roll(i,grab).im
     if scene=="06":return wait_graph(u,hit,grab).im
     if scene=="07":return counter(u,hit,grab).im
-    if scene=="08":return heights(grab).im
+    if scene=="08":return heights(i,grab).im
     if scene=="09":return dependency(u,hit,grab).im
     if scene=="10":return effects(u,hit).im
     if scene=="11":return double(i,u,hit,grab).im

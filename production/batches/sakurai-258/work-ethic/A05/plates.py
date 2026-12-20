@@ -113,21 +113,32 @@ def proposal(t,grab):
     if t < cue("02",3,.29):
         stack(f,grab,16.05,960,502,1.21)
         return f
-    if t<cue("02",4,.45):
-        f.text(960,484,"기획서 첫 장",68,M)
+    page = cue("02",3,.29)
+    split = cue("02",5,.52)
+    release = cue("02",6,.69)
+    if t < split:
+        f.text(960,241,"기획서 첫 장" if t < cue("02",4,.45) else "연쇄가 터질수록 더 신나는 게임",61,Y)
+        u = ease(t,page,.35)
+        stack(f,grab,16.05,960,502+round(84*u),1.21-.22*u)
         return f
-    f.text(960,248,"연쇄가 터질수록 더 신나는 게임",61,Y)
-    for i,(x,title) in enumerate(((520,"박자에 맞춰 누른다"),(1400,"손을 뗀다"))):
-        if t < cue("02",5+i,(.52,.69)[i]):
-            continue
-        stack(f,grab,16.05,x,544,.75)
-        if i==0:
-            for j in range(3):
-                phase=(t*1.45-j*.39)%1.17
-                f.dot(x-310,435+j*95,G if phase<.34 else GRID,20)
-        else:
-            f.arrow(x-307,428,x-307,650,G,8)
-        f.text(x,804,title,49,(WHITE,G)[i])
+    f.text(960,241,"연쇄가 터질수록 더 신나는 게임",61,Y)
+    # Both proposals share the same first board. Reveal the hands-off result on its own cue.
+    u=ease(t,split,.38)
+    x=960-round(440*u)
+    stack(f,grab,16.05,x,586-round(42*u),.99-.24*u)
+    if u<1:
+        return f
+    f.text(x,804,"박자에 맞춰 누른다",49)
+    for j in range(3):
+        lit=((t-split)/.48-j)%3<.64
+        f.dot(x-310,435+j*95,G if lit else M,24,not lit)
+    if t<release:
+        f.text(1398,535,"두 번째는 누가 터뜨릴까?",48,M)
+        return f
+    stamp = min(17.4,16.05+max(0,t-release-.32))
+    stack(f,grab,stamp,1400,544,.75,True)
+    f.arrow(1093,428,1093,650,G,8)
+    f.text(1400,804,"손을 떼고 기다린다",49,G)
     return f
 
 
@@ -159,14 +170,14 @@ def replay(t,grab):
     if t<9.1:
         stamp=15.8+(t-4.5)*.5
         f=Frame("오른쪽 아래 한 알을 보세요", "같은 장면  ·  0.5배속")
-        stack(f,grab,stamp,695,512,1.34,stamp<17.77)
-        if stamp<16.16:
-            f.text(1463,475,"파랑 네 개",59,BLUE)
-        elif stamp<17.1:
+        stack(f,grab,stamp,695,512,1.34,stamp<17.54)
+        if stamp<16.43:
+            f.text(1463,475,"파랑 네 개가 모이면",53,BLUE)
+        elif stamp<17.2:
             f.text(1463,475,"받침이 사라지고",53,WHITE)
-        elif stamp<17.86:
-            f.text(1463,475,"빨강이 내려온다",53,R)
             f.arrow(1463,568,1463,704,R,8)
+        elif stamp<17.85:
+            f.text(1463,475,"세 알과 한 알이 연결",53,Y)
         else:
             f.text(1463,475,"두 번째 폭발",55,Y)
         return f
