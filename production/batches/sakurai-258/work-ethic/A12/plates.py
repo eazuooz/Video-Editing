@@ -1,7 +1,7 @@
 """WE12 • Align each observation with its own source and the listener's question.
 
-All source times are local PTS seconds. The two Unity passes begin 12 seconds
-apart. Only the one-second Celeste detail is slowed down, without game sound.
+The two Unity passes begin exactly 720 source frames apart. Only the four
+real-time gameplay excerpts have source audio, never the slow replays.
 """
 from early import BG, G, GRID, M, WHITE, Y, Frame, clamp
 
@@ -57,22 +57,60 @@ def focus(f, x, y, r, color=Y):
     f.dot(x, y, color, r, True)
 
 
+# Verified at 60 fps in the DS14/06 recording. Half-open hit intervals, then
+# the first absent item frame on the second pass, all relative to each start.
+HITS = ((229, 282), (336, 391))
+PICKUP = 377
+PASS_OFFSET = 720
+
+
+def hit_number(n):
+    return next((j for j, (start, end) in enumerate(HITS, 1) if start <= n < end), 0)
+
+
+def floor_mark(f, x, y, width, n, pause):
+    # Mark the floor, away from the actor. Same camera crop in every replay.
+    scale = width / 1392
+    hit = hit_number(n)
+    if pause or not hit:
+        return
+    cx = x + round((424 if hit == 1 else 493)*scale)
+    dy = y + round(266*scale)
+    half = round(66*scale)
+    f.line(cx-half, dy, cx+half, dy, Y, 9)
+    for px in (cx-half, cx+half):
+        f.line(px, dy-16, px, dy, Y, 8)
+
+
 def attempt(t, grab, pause=False):
-    a, length = (12., 7.5) if pause else (0., 7.)
+    # The running start puts both impacts under "맞고, 또 맞아요".
+    # The stacked replay later shows both runs from rest.
+    n = min(96 + round(t*60), 449 if pause else 419)
+    offset = PASS_OFFSET if pause else 0
+    held = n == (449 if pause else 419)
     f = Frame("이번엔 발사를 쉬어 봅니다" if pause else "한 번쯤 기다려 주시겠어요?",
-              "Unity  ·  해설용 시연")
-    local = min(t, length-1/60)
-    f.pic(90, 217, 1740, 520, grab("approach", a+local), FIELD)
-    if t < 2.5:
+              "Unity  ·  해설용 시연  ·  " + ("정지" if held else "1배속"))
+    f.pic(90, 217, 1740, 520, grab("approach", (n+offset)/60), FIELD)
+    floor_mark(f, 90, 217, 1740, n, pause)
+    if n < 178:
+        focus(f, 960, 473, 73)
+    if pause and n >= PICKUP:
+        focus(f, 960, 473, 82, G)
+    if n < 229:
         f.text(960, 812, "왼쪽에서 출발해 가운데 아이템까지", 45, WHITE)
-    elif t < length:
-        f.text(960, 812, "오른쪽은 대기" if pause else "오른쪽은 계속 발사", 46,
-               G if pause else Y)
+    elif pause and t < 7.5:
+        f.text(960, 812, "아이템 획득" if n >= PICKUP else "오른쪽은 대기", 46, G)
+    elif not pause and t < 7:
+        if hit_number(n):
+            label = "첫 번째 피격" if hit_number(n) == 1 else "두 번째 피격"
+        else:
+            label = "다시 달리기" if n < HITS[-1][0] else "아이템이 남았어요"
+        f.text(960, 812, label, 46, Y)
     elif pause:
         f.text(960, 812, "처음 놀러 온 친구라면 다음에 뭘 해 볼까?", 46, G)
     else:
         # Same state, two possible partners. The answer depends on the session.
-        focus(f, 960, 459, 70)
+        focus(f, 960, 473, 73)
         f.text(495, 814, "첫판을 배우는 친구", 46, G)
         if t >= cue("01", 5, .70):
             f.line(960, 780, 960, 850, GRID)
@@ -85,9 +123,11 @@ def sports(t, grab):
     if f is not None:
         return f
     f = Frame("상대의 검이 가로라면?", "검술 훈련  ·  두 순간")
-    for x, sec, label in [(89, 10., "수비 방향 확인"), (1007, 13.5, "가로로 휘두르기")]:
+    for x, sec, label in [(89, 11.4, "상대는 가로 수비"), (1007, 12.5, "나도 가로로 휘두르기")]:
         f.pic(x, 259, 824, 433, grab("sports", sec), SWORD)
-        f.text(x+412, 759, label, 45, M if sec < 11 else G)
+        f.text(x+412, 759, label, 45, Y if sec < 12 else G)
+    for color, w in ((BG, 15), (Y, 8)):
+        f.line(555, 626, 757, 626, color, w)
     f.arrow(926, 478, 995, 478)
     return f
 
@@ -97,7 +137,7 @@ def climb(t, grab):
     if f is not None:
         return f
     f = Frame("절벽 아래에서 어느 방향으로?", "셀레스트  ·  대시 순간")
-    f.pic(90, 208, 1080, 648, grab("celeste", 64.55), DASH)
+    f.pic(90, 208, 1080, 648, grab("celeste", 64.65), DASH)
     # Arrow sits beside the blue trail, away from the bird and the ledge.
     f.arrow(230, 676, 439, 467, Y, 10)
     f.text(1260, 362, "대시", 66, Y, "l")
@@ -108,8 +148,8 @@ def climb(t, grab):
 
 def evening(t, grab):
     f = Frame("같이 게임을 좋아해도", "저녁을 보내는 방법")
-    f.pic(90, 190, 770, 462, grab("celeste", 64.55), DASH)
-    f.pic(1060, 190, 770, 462, grab("sports", 13.5), (399, 143, 1449, 773))
+    f.pic(90, 190, 770, 462, grab("celeste", 64.65), DASH)
+    f.pic(1060, 190, 770, 462, grab("sports", 12.5), (399, 143, 1449, 773))
     f.text(475, 720, "혼자 한 번 더", 47, G)
     f.text(1445, 720, "친구와 한 판 더", 47, Y)
     if t >= cue("04", 5, .74):
@@ -124,8 +164,9 @@ def wonder(t, grab):
     if f is not None:
         return f
     f = Frame("다음 차례를 건네는 순간", "가족이 함께 본다면")
-    for x, sec, text, color in [(100, 21.9, "익숙한 점프", M), (1000, 26.85, "낯선 긴 코", Y)]:
-        f.pic(x, 224, 820, 492, grab("wonder", sec), AIR)
+    for x, sec, text, color in [(100, 21.9, "익숙한 점프", M), (1000, 26.56, "낯선 긴 코", Y)]:
+        crop = AIR if sec < 22 else (586, 0, 1386, 480)
+        f.pic(x, 224, 820, 492, grab("wonder", sec), crop)
         f.text(x+410, 789, text, 48, color)
     f.arrow(931, 469, 991, 469)
     return f
@@ -134,7 +175,7 @@ def wonder(t, grab):
 def reach(t, grab):
     f = Frame("얼마나 많은 사람이 이 게임을 골랐을까?", "슈퍼 마리오브라더스 원더")
     past = t >= cue("06", 4, .51)
-    f.pic(87, 220, 1010, 606, grab("wonder", 26.85 if past else 21.9), AIR)
+    f.pic(87, 220, 1010, 606, grab("wonder", 26.56 if past else 21.9), AIR)
     if not past:
         f.text(1184, 307, "전 세계 판매량", 46, G, "l")
         if t >= cue("06", 2, .19):
@@ -164,15 +205,15 @@ def branch(f, x, y, x2, y2, color, amount):
 
 def tree(t, grab):
     f = Frame("같은 출발, 갈라지는 취향", "두 사람이 자란 과정  ·  예시")
-    f.pic(83, 319, 560, 336, grab("wonder", 26.85), AIR)
+    f.pic(83, 319, 560, 336, grab("wonder", 26.56), AIR)
     f.text(363, 734, "함께 성공한 첫 점프", 44, WHITE)
     if t >= cue("07", 3, .28):
         f.line(648, 485, 884, 485, M, 36)
         f.text(766, 422, "공통 경험", 35, M)
         f.dot(884, 485, WHITE, 17)
     for n, guess, y, color, key, sec, rect, label in [
-        (5, .53, 321, G, "sports", 13.5, SWORD, "다 같이 웃는 한 판"),
-        (6, .75, 677, Y, "celeste", 64.55, DASH, "내 기록을 줄이는 연습"),
+        (5, .53, 321, G, "sports", 12.5, SWORD, "다 같이 웃는 한 판"),
+        (6, .75, 677, Y, "celeste", 64.65, DASH, "내 기록을 줄이는 연습"),
     ]:
         begin = cue("07", n, guess)
         if t >= begin:
@@ -195,9 +236,14 @@ def detail(t, grab):
     if t < start+4:
         f = Frame("한 번의 대시", "셀레스트  ·  0.25배속")
         f.pic(390, 170, 1140, 684, grab("celeste", 64.25+(t-start)*.25), DASH)
+        elapsed = t-start
+        if .9 < elapsed < 2.8:
+            delta = round(234*clamp((elapsed-.9)/.92))
+            if delta > 19:
+                f.arrow(481, 624, 481+delta, 624-delta, Y, 10)
         return f
     f = Frame("조금 더 일찍 눌렀다면?", "대시 직전부터 착지까지")
-    for j, (stamp, caption) in enumerate([(64.25, "절벽 아래"), (64.55, "오른쪽 위로 대시"), (65.2, "착지")]):
+    for j, (stamp, caption) in enumerate([(64.25, "절벽 아래"), (64.65, "오른쪽 위로 대시"), (65.2, "착지")]):
         x = 92+j*600
         f.pic(x, 291, 540, 324, grab("celeste", stamp), DASH)
         f.text(x+270, 715, caption, 43, G if j==1 else WHITE)
@@ -209,7 +255,7 @@ def detail(t, grab):
 def niche(t, grab):
     f = Frame("누구에게는 이 한 동작이 저녁의 전부", "틈새시장")
     if t < cue("09", 4, .60):
-        f.pic(86, 215, 1020, 612, grab("celeste", 64.55), DASH)
+        f.pic(86, 215, 1020, 612, grab("celeste", 64.65), DASH)
         f.text(1200, 331, "틈새시장", 68, G, "l")
         f.text(1200, 492, "특정한 취향에", 50, WHITE, "l")
         f.text(1200, 576, "집중한 시장", 50, WHITE, "l")
@@ -220,20 +266,29 @@ def niche(t, grab):
 
 
 def compare(t, grab):
-    # Sampling corresponding stills avoids trying to play one decoder on two
-    # independent clocks. Labels make the stop and the retained item explicit.
-    mid = min(2.3, cue("11", 2, .18))
-    end = max(mid+2, min(6., cue("11", 3, .34)))
-    j = 0 if t < mid else 1 if t < end else 2
-    phase = (.2, 3.92, 7.2)[j]
-    f = Frame("같은 시점에서 멈춰 보면", ("출발", "접근", "결과")[j]+"  ·  Unity")
+    # The readers walk independent portions of one recording on the same tick.
+    # First 0.2–7.2 s at 1x. Then replay the two hits and the pickup at 0.5x.
+    i = round(60*t)
+    replay = max(459, min(round(60*cue("11", 4, .51)), round(60*REFERENCE_SECONDS["11"])-438))
+    if i < replay:
+        n = min(12+i, 432)
+        speed = "1배속" if n < 432 else "결과"
+    else:
+        n = min(198+(i-replay)//2, 405)
+        speed = "0.5배속" if n < 405 else "결과"
+    f = Frame("같은 시각, 같은 출발선", "Unity  ·  " + speed)
+    top = "발사" if n < 229 else "피격으로 멈춤" if hit_number(n) else "다시 달림"
+    bottom = "대기" if n < 60 else "계속 달림"
+    if n >= PICKUP:
+        top, bottom = "아이템이 남았다", "아이템 획득"
     for y, offset, color, label, detail in [
-        (186, 0, Y, "견제 유지", ("발사", "피격으로 멈춤", "아이템이 남았다")[j]),
-        (534, 12, G, "발사 중지", ("대기", "계속 달림", "아이템 획득")[j]),
+        (186, 0, Y, "견제 유지", top),
+        (534, PASS_OFFSET, G, "발사 중지", bottom),
     ]:
-        f.pic(85, y, 1044, 312, grab("approach", phase+offset), FIELD)
-        if j == 2:
-            focus(f, 607, y+147, 53, color)
+        f.pic(85, y, 1044, 312, grab("approach", (n+offset)/60), FIELD)
+        floor_mark(f, 85, y, 1044, n, offset != 0)
+        if n >= PICKUP:
+            focus(f, 607, y+153, 53, color)
         f.text(1210, y+87, label, 48, color, "l")
         f.text(1210, y+196, detail, 52, WHITE, "l")
     return f
@@ -259,9 +314,9 @@ def choice(t, grab):
 def ask(t, grab):
     f = Frame("어제의 한 판을 물어보세요", "플레이어 인터뷰")
     for x, key, sec, crop in [
-        (86, "sports", 13.5, (399, 143, 1449, 773)),
-        (690, "celeste", 64.55, DASH),
-        (1294, "wonder", 26.85, AIR),
+        (86, "sports", 12.5, (399, 143, 1449, 773)),
+        (690, "celeste", 64.65, DASH),
+        (1294, "wonder", 26.56, AIR),
     ]:
         f.pic(x, 197, 540, 324, grab(key, sec), crop)
     f.text(960, 628, "어제는 누구랑 무슨 게임을 했어요?", 55, WHITE)
@@ -271,11 +326,15 @@ def ask(t, grab):
 
 
 def recap(t, grab):
-    f = Frame("우리 게임을 다시 켤 사람", "오늘의 정리")
-    for x, stamp, label, color in [(85, 19.2, "함께 배울 첫판", G), (985, 3.92, "맞서 볼 연습 상대", Y)]:
-        f.pic(x, 285, 850, 340, grab("approach", stamp), (409, 380, 1449, 796))
-        f.text(x+425, 697, label, 45, color)
-    f.note("누구랑, 어떤 순간을 다시 즐기고 싶을까?")
+    n = min(198 + round(t*60)//2, 432)
+    f = Frame("우리 게임을 다시 켤 사람", "오늘의 정리  ·  Unity  ·  " + ("0.5배속" if n < 432 else "결과"))
+    for x, offset, label, color in [(85, 0, "견제를 연습할 친구", Y), (985, PASS_OFFSET, "첫판을 배우는 친구", G)]:
+        f.pic(x, 232, 850, 340, grab("approach", (n+offset)/60), (409, 380, 1449, 796))
+        if n >= PICKUP:
+            focus(f, x+450, 399, 54, color)
+        f.text(x+425, 650, label, 47, color)
+    f.note("누구랑, 어떤 순간을 다시 즐기고 싶을까?" if t < cue("14", 3, .68)
+           else "다시 하고 싶은 순간부터 정하고 규칙 고르기")
     return f
 
 
