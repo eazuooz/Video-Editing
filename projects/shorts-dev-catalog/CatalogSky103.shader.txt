@@ -1,0 +1,162 @@
+Shader "Hidden/Yamyam/CatalogSky103"
+{
+    Properties
+    {
+        [HideInInspector] _MainTex ("Blit source (unused)", 2D) = "black" {}
+        _AltitudeKm ("Camera altitude (km)", Range(2,75)) = 75
+        [Toggle] _FrozenSky ("D6 sky fixed at 2 km", Float) = 0
+    }
+    SubShader
+    {
+        Pass
+        {
+            Cull Off ZWrite Off ZTest Always Blend Off
+            CGPROGRAM
+            #pragma target 4.5
+            #pragma vertex vert_img
+            #pragma fragment SkyFragment
+            #include "UnityCG.cginc"
+
+            // Fictional planet. Match scatter103.py in kilometres and linear RGB.
+            float _AltitudeKm, _FrozenSky;
+            static const float R = 600.0;
+            static const float OUTER = 670.0;
+            static const float3 SUN = float3(0.0,0.8,0.6);
+            static const float3 BETA = float3(0.002,0.005,0.012);
+            static const float EXPOSURE = 48.0;
+            static const float HALF_WIDTH = 1.37638192047117; // tan(108 degrees / 2)
+
+            float Density(float radiusSquared)
+            {
+                return exp((R - sqrt(radiusSquared)) * 0.125);
+            }
+
+            // March from this point to the top of the shell along the incident light path.
+            float3 Sunlight(float3 p)
+            {
+                float s = dot(p,SUN);
+                float rr = dot(p,p);
+                if (s < 0 && s*s + (R*R-rr) > 0)
+                    return 0; // The planet shadows this sample.
+                float exitDistance = sqrt(max(0, s*s + (OUTER*OUTER-rr))) - s;
+                float ds = max(0,exitDistance) / 8.0;
+                float column = 0;
+                [unroll] for (int k=0; k<8; ++k)
+                {
+                    float t = (k+0.5)*ds;
+                    column += ds*Density(rr + t*(2*s+t));
+                }
+                return exp(-BETA*column);
+            }
+
+            // Distance to an irregular island in planet-fixed coordinates. Positive on land.
+            float Island(float2 p, float2 centre, float2 axes, float slope)
+            {
+                float2 q = p-centre;
+                q.x -= slope*q.y;
+                q /= axes;
+                float distort = 0.13*sin(4*q.x+2*q.y) + 0.07*sin(7*q.y-3*q.x);
+                return min(axes.x,axes.y)*(1.0-length(q)+distort);
+            }
+
+            float3 Surface(float3 p, float footprint)
+            {
+                float2 v = p.xz;
+                float coast = Island(v,float2(-2.8,6),float2(1.5,2.4),0.55);
+                coast = max(coast,Island(v,float2(4.6,10),float2(1.9,3.8),-0.22));
+                coast = max(coast,Island(v,float2(-13,23),float2(5,8),0.6));
+                coast = max(coast,Island(v,float2(25,55),float2(9,16),-0.38));
+                coast = max(coast,Island(v,float2(9,72),float2(5,8),0.22));
+                coast = max(coast,Island(v,float2(-40,94),float2(14,20),0.48));
+                coast = max(coast,Island(v,float2(46,112),float2(12,17),-0.6));
+                coast = max(coast,Island(v,float2(-57,157),float2(19,27),0.44));
+                coast = max(coast,Island(v,float2(-33,184),float2(8,11),-0.4));
+                coast = max(coast,Island(v,float2(83,191),float2(18,31),-0.6));
+
+                float aa = max(0.002,footprint);
+                float shore = max(aa,0.012*max(v.y,1));
+                float3 deep = float3(0.00045,0.0022,0.007);
+                float3 shelf = float3(0.0012,0.018,0.021);
+                float3 sand = float3(0.063,0.054,0.023);
+                float3 grass = float3(0.012,0.047,0.014);
+                float3 water = lerp(deep,shelf,smoothstep(-4*shore,-aa,coast));
+                float3 land = lerp(sand,grass,smoothstep(0,1.6*shore,coast));
+                float3 albedo = lerp(water,land,smoothstep(-aa,aa,coast));
+                float cosine = max(0,dot(normalize(p),SUN));
+                return albedo * (cosine/UNITY_PI) * Sunlight(p);
+            }
+
+            float3 Encode(float3 radiance)
+            {
+                // One display transform. Use a linear ARGB32 target with GL.sRGBWrite=false.
+                float3 u = 1.0-exp(-EXPOSURE*max(radiance,0));
+                float3 high = 1.055*pow(u,1.0/2.4)-0.055;
+                float3 srgb = lerp(12.92*u,high,step(0.0031308,u));
+                return floor(255.0*srgb+0.5)/255.0;
+            }
+
+            float4 SkyFragment(float4 position : SV_POSITION) : SV_Target
+            {
+                // D3D pixel centres start at (0.5,0.5) in the top-left of this 1080x540 pass.
+                float2 plane = float2(position.x-540.0,270.0-position.y)*(HALF_WIDTH/540.0);
+                float3 d = normalize(float3(plane,1));
+                float r = R + _AltitudeKm;
+                float closest = -r*d.y;
+                float groundDisc = closest*closest - _AltitudeKm*(R+r);
+                bool ground = closest>0 && groundDisc>0;
+                float hit = closest - sqrt(max(0,groundDisc));
+                float3 surfacePoint = float3(0,r,0)+d*hit;
+                // Evaluate derivatives before divergent control flow at the silhouette.
+                float footprint = 0.5*length(fwidth(surfacePoint.xz));
+
+                if (!ground && _FrozenSky>0.5)
+                {
+                    // D6 keeps the live terrain mask. Extend the 2 km tangent colour into
+                    // newly visible sky directions that were below the original horizon.
+                    r = R+2.0;
+                    float tangentY = -sqrt(2.0*(r+R))/r;
+                    if (d.y<tangentY)
+                    {
+                        d.xz = normalize(d.xz)*(R/r);
+                        d.y = tangentY;
+                    }
+                    closest = -r*d.y;
+                }
+
+                float mu = dot(d,SUN);
+                float phase = (3.0/(16.0*UNITY_PI))*(1.0+mu*mu);
+                float3 boundary = 0;
+                if (ground)
+                    boundary = Surface(surfacePoint,footprint);
+                else if (mu>=cos(0.004363323129986))
+                {
+                    // Uniform solar disc, angular radius 0.25 degrees, unit irradiance.
+                    float sine = sin(0.004363323129986);
+                    boundary = 1.0/(UNITY_PI*sine*sine);
+                }
+
+                float outerDisc = closest*closest + (OUTER-r)*(OUTER+r);
+                if (outerDisc<=0 || (r>=OUTER && closest<=0))
+                    return float4(Encode(boundary),1);
+                float halfChord = sqrt(outerDisc);
+                float nearKm = max(0,closest-halfChord);
+                float farKm = ground ? hit : closest+halfChord;
+                float ds = (farKm-nearKm)/32.0;
+                float3 radiance = 0;
+                float column = 0;
+                [loop] for (int i=0; i<32; ++i)
+                {
+                    float3 p = float3(0,r,0)+d*(nearKm+(i+0.5)*ds);
+                    float dC = ds*Density(dot(p,p));
+                    float3 camera = exp(-BETA*(column+0.5*dC));
+                    radiance += (phase*dC)*BETA*Sunlight(p)*camera;
+                    column += dC;
+                }
+                radiance += exp(-BETA*column)*boundary;
+                return float4(Encode(radiance),1);
+            }
+            ENDCG
+        }
+    }
+    Fallback Off
+}

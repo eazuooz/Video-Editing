@@ -1,0 +1,305 @@
+using System;
+using UnityEngine;
+using V = UnityEngine.Vector2;
+using C = UnityEngine.Color32;
+using static UnityEngine.Mathf;
+
+namespace Yamyam103 {
+[Serializable]
+public class PathData {
+    // Same flat schema as section103.section(). XY are panel-local pixels.
+    public float height, dip;
+    public int count, shown;
+    public float[] camera, ground, outer, horizon, tangent, lineTangent, upperTangent;
+    public float degA, degB, degC, pixelDegA, pixelDegB, pixelDegC;
+    public float[] upperA, upperB, upperC, pixelA, pixelB, pixelC;
+    public bool hitA, hitB, hitC;
+    public float[] lineA, lineB, lineC, pointsA, pointsB, pointsC;
+    public float[] anchorA, anchorB, anchorC, nameA, nameB, nameC;
+    public float gasKmA, gasKmB, gasKmC, columnA, columnB, columnC;
+    public float[] linearA, linearB, linearC, swatch, sunArrows, eyeArrows;
+    public int[] rgbA, rgbB, rgbC, rgb;
+}
+
+// Immediate geometry for the lower panel only. No retained state between frames.
+// Caller supplies a vertex-colour material and composites the camera and type.
+public static class SectionLab103 {
+    const float W=1080, H=540;
+    static readonly C Space=Col(0x081325), Ink=Col(0x08182a), Paper=Col(0xf6faff);
+    static readonly C Amber=Col(0xffcf52), Mint=Col(0x55f3cf), Rose=Col(0xff886e);
+    static readonly C Sky=Col(0x70d8ff), Surface=Col(0x42b8ac);
+    static readonly V Down=V.up;  // Increasing y in LoadPixelMatrix is down here.
+    static readonly V Right=V.right;
+
+    static C Col(int k) => new C((byte)((k>>16)&255),(byte)((k>>8)&255),(byte)(k&255),255);
+    static V XY(float[] values,int n=0) => new V(values[2*n],values[2*n+1]);
+    static bool Has(float[] p,int pairs=1) => p!=null && p.Length>=2*pairs;
+    static float Cue(float x,float a,float b) => SmoothStep(0,1,InverseLerp(a,b,x));
+    static void Vertex(V v,C c) { GL.Color(c); GL.Vertex3(v.x,v.y,0); }
+    static void Tri(V a,V b,V c,C ink) { Vertex(a,ink); Vertex(b,ink); Vertex(c,ink); }
+    static void Strip(V a,V b,V c,V d,C top,C bottom) {
+        Vertex(a,top); Vertex(b,top); Vertex(c,bottom);
+        Vertex(a,top); Vertex(c,bottom); Vertex(d,bottom);
+    }
+    static void Rect(float x,float y,float w,float h,C c) {
+        Strip(new V(x,y),new V(x+w,y),new V(x+w,y+h),new V(x,y+h),c,c);
+    }
+    static void Stroke(V a,V b,float w,C c) {
+        V v=b-a;
+        float length=v.magnitude;
+        if(length<.01f)return;
+        V side=new V(-v.y,v.x)*(.5f*w/length);
+        Strip(a-side,b-side,b+side,a+side,c,c);
+    }
+    static void Dash(V a,V b,float w,C c,float dash=13,float space=9) {
+        float length=V.Distance(a,b);
+        if(length<.01f)return;
+        V d=(b-a)/length;
+        for(float t=0;t<length;t+=dash+space) Stroke(a+d*t,a+d*Min(length,t+dash),w,c);
+    }
+    static void Dot(V p,float r,C c,int count=20) {
+        V a=p+Right*r;
+        for(int i=1;i<=count;i++) {
+            float theta=i*(2*PI/count);
+            V b=p+r*new V(Cos(theta),Sin(theta));
+            Tri(p,a,b,c);
+            a=b;
+        }
+    }
+    static void Symbol(V p,bool diamond,C c,float r=12) {
+        if(diamond) {
+            float z=r*1.15f;
+            V a=p-Down*z,b=p+Right*z,d=p-Right*z,e=p+Down*z;
+            Strip(a,b,e,d,Ink,Ink);
+            z-=2.3f;
+            Strip(p-Down*z,p+Right*z,p+Down*z,p-Right*z,c,c);
+            z-=5;
+            Strip(p-Down*z,p+Right*z,p+Down*z,p-Right*z,Ink,Ink);
+        } else {
+            Dot(p,r+2,Ink,32);
+            Dot(p,r,c,32);
+            Dot(p,r-4.5f,Ink,32);
+        }
+    }
+    static void Pointer(V start,V tip,C c) {
+        V v=tip-start;
+        float len=v.magnitude;
+        if(len<7)return;
+        V d=v/len, normal=new V(-d.y,d.x);
+        float h=Min(.4f*len,15);
+        V neck=tip-h*d, wing=normal*(h*.49f);
+        Stroke(start,neck,7,Ink);
+        Tri(neck-2*d-wing*1.33f,tip+2*d,neck-2*d+wing*1.33f,Ink);
+        Stroke(start,neck+d,4,c);
+        Tri(neck-wing,tip,neck+wing,c);
+    }
+
+    // Both circular boundaries come from the actual clipped Python arcs.
+    // Construct the inner gradient isocurves about the same planet centre.
+    // The last strip on each arc narrows to the bottom edge of the viewport.
+    static V Inset(V p,float depth) {
+        if(depth<=0)return p;
+        const float centreX=146,centreY=1024;
+        float dx=p.x-centreX, dy=centreY-p.y;
+        float r=Sqrt(dx*dx+dy*dy)-depth;
+        return new V(p.x,Min(H,centreY-Sqrt(Max(0,r*r-dx*dx))));
+    }
+    static void FillDisc(float[] curve,float[] depths,C[] bands) {
+        for(int i=1;i<curve.Length/2;i++) {
+            V left=XY(curve,i-1), right=XY(curve,i);
+            V a=left,b=right;
+            for(int j=1;j<depths.Length;j++) {
+                V d=Inset(left,depths[j]),c=Inset(right,depths[j]);
+                Strip(a,b,c,d,bands[j-1],bands[j]);
+                a=d;b=c;
+                if(a.y>=H && b.y>=H)break;
+            }
+        }
+    }
+    static void Trace(float[] curve,float w,C c) {
+        for(int i=1;i<curve.Length/2;i++) Stroke(XY(curve,i-1),XY(curve,i),w,c);
+    }
+    static readonly float[] GasDepth={0,18,44,66,80,89,94.5f,490};
+    static readonly C[] GasTone={Col(0x132e4f),Col(0x193b60),Col(0x205485),Col(0x2977ad),
+                                Col(0x519aca),Col(0x7ec3e5),Col(0xa5ddf0),Col(0xa5ddf0)};
+    static readonly float[] SoilDepth={0,11,59,175,410};
+    static readonly C[] SoilTone={Col(0x196566),Col(0x174d56),Col(0x123d4c),Col(0x102d40),Col(0x0c2133)};
+    static void Planet(PathData d) {
+        Strip(new V(0,0),new V(W,0),new V(W,H),new V(0,H),Space,Col(0x10273d));
+        FillDisc(d.outer,GasDepth,GasTone);
+        Trace(d.outer,2.3f,Col(0x43739a));
+        FillDisc(d.ground,SoilDepth,SoilTone);
+        Trace(d.ground,3,Surface);
+    }
+    // line = camera, near gas, far gas or first ground hit, guide end.
+    // Repeated points are intentional. In vacuum the only visible part is dashed.
+    static void Sight(float[] line,float[] mark,float amount,C color,bool diamond) {
+        if(!Has(line,4) || amount<=0)return;
+        V origin=XY(line);
+        float range=V.Distance(origin,XY(line,3))*Clamp01(amount);
+        for(int i=0;i<3;i++){
+            V a=XY(line,i),b=XY(line,i+1);
+            float len=V.Distance(a,b);
+            if(len<.001f)continue;
+            float remaining=range-V.Distance(origin,a);
+            if(remaining<=0)break;
+            b=V.Lerp(a,b,Clamp01(remaining/len));
+            if(i==1) {
+                Stroke(a,b,9,Ink); Stroke(a,b,5,color);
+            } else {
+                Dash(a,b,8,Ink); Dash(a,b,4.4f,color);
+            }
+        }
+        if(Has(mark)&&V.Distance(origin,XY(mark))<=range+.01f) Symbol(XY(mark),diamond,color);
+    }
+    // Split a rotating sight into the vacuum and air portions before the
+    // first contact. Keep its end on the surface when moving to the tangent.
+    static void Contact(V eye,V stop,float reveal,C color) {
+        V offset=eye-new V(146,1024),delta=stop-eye;
+        float length=delta.magnitude;
+        if(length<.01f || reveal<=0)return;
+        V dir=delta/length;
+        float k=V.Dot(offset,dir);
+        const float outerRadius=904.5f;
+        float near=Clamp(-k-Sqrt(Max(0,k*k-offset.sqrMagnitude+outerRadius*outerRadius)),0,length);
+        float limit=length*Clamp01(reveal);
+        V entry=eye+dir*Min(limit,near), end=eye+dir*limit;
+        Dash(eye,entry,7,Ink,7,5); Dash(eye,entry,4,color,7,5);
+        Stroke(entry,end,8,Ink); Stroke(entry,end,4.7f,color);
+        if(reveal>=.999f) {
+            Dot(stop,10,Ink); Dot(stop,7.5f,color);
+        }
+    }
+    static void FindHorizon(PathData d,int stage,float phase) {
+        Sight(d.lineB,d.anchorB,1,Amber,true);
+        if(!Has(d.lineC,4)||!d.hitC)return;
+        V eye=XY(d.camera),ground=XY(d.lineC,2);
+        if(stage==0 || !Has(d.tangent)) {
+            Contact(eye,ground,Cue(phase,0,.22f),Rose);
+            return;
+        }
+        V tangent=XY(d.tangent);
+        float t=Cue(phase,.36f,.76f);
+        // The illustrative arc remains circular between the two exact endpoints.
+        float x=Lerp(ground.x,tangent.x,t),dx=x-146;
+        V current=new V(x,1024-Sqrt(Max(0,810*810-dx*dx)));
+        if(t>=1)current=tangent;
+        if(t>.22f) {
+            Dot(ground,7,Ink); Dot(ground,4.5f,Rose);
+        }
+        Contact(eye,current,1,t<.85f?Rose:Mint);
+    }
+    static void Turn(PathData d,int view) {
+        V eye=XY(d.camera);
+        if(Has(d.lineTangent,2)) {
+            // The level reference is horizontal. The tangent falls as the
+            // observer rises, independent of the angle of the white A ray.
+            V contact=XY(d.lineTangent,1);
+            Dash(eye,new V(Max(eye.x+190,contact.x+25),eye.y),2.6f,Col(0x88a7bc),8,8);
+            Contact(eye,contact,1,Mint);
+        }
+        Sight(d.lineA,d.anchorA,1,Paper,false);
+        if(view!=7 || !Has(d.pointsA) || !Has(d.lineA,4))return;
+        float length=V.Distance(XY(d.lineA,1),XY(d.lineA,2));
+        if(length<12)return;
+        // Show a sparse subset of the real midpoints. Never leave dots in
+        // the dashed section when the observer has cleared the atmosphere.
+        int n=d.pointsA.Length/2;
+        int stride=Max(1,CeilToInt(17*n/length));
+        for(int j=stride/2;j<n;j+=stride){
+            V p=XY(d.pointsA,j);
+            if(V.Distance(p,eye)<9 || Has(d.anchorA)&&V.Distance(p,XY(d.anchorA))<16)continue;
+            Dot(p,5.5f,Ink); Dot(p,3.5f,Sky);
+        }
+    }
+    static void Swatch(PathData d,int shown) {
+        // (909,104) is the comparison pixel. rgb already has the display
+        // transfer applied. No gamma conversion or shading here.
+        C fill=new C((byte)d.rgb[0],(byte)d.rgb[1],(byte)d.rgb[2],255);
+        Rect(859,66,100,76,Ink);
+        Rect(862,69,94,70,Col(0xb1cbe1));
+        Rect(865,72,88,64,fill);
+        for(int i=0;i<32;i++){
+            float x=852+3*i+6*(i/8);
+            Rect(x,151,2,10,i<shown?Sky:Col(0x314962));
+        }
+    }
+    static void Scatter(PathData d,int stage) {
+        Sight(d.lineB,d.anchorB,1,Amber,true);
+        int n=Has(d.pointsB)?Min(d.shown,d.pointsB.Length/2):0;
+        if(stage>=2 && stage<=5 && n==0 && Has(d.sunArrows,2) && Has(d.eyeArrows,2)){
+            // Follow one incoming ray before starting the 32-sample sum.
+            Pointer(XY(d.sunArrows,0),XY(d.sunArrows,1),Amber);
+            if(stage>=3)Pointer(XY(d.eyeArrows,0),XY(d.eyeArrows,1),Sky);
+            V point=XY(d.sunArrows,1);
+            Dot(point,8,Ink); Dot(point,5,Paper);
+        }
+        for(int j=0;j<n;j++){
+            V p=XY(d.pointsB,j);
+            Dot(p,5.6f,Ink,16);
+            Dot(p,3.6f,Paper,16);
+        }
+        // Keep at most one pair per octet. A gold incident ray hits the
+        // chosen sample, then blue light is sent back towards the camera.
+        for(int j=0;j<n;j+=8){
+            int k=Min(j+7,n-1);
+            if(Has(d.sunArrows,2*k+2))
+                Pointer(XY(d.sunArrows,2*k),XY(d.sunArrows,2*k+1),Amber);
+            if(stage>0 && Has(d.eyeArrows,2*k+2))
+                Pointer(XY(d.eyeArrows,2*k),XY(d.eyeArrows,2*k+1),Sky);
+            V p=XY(d.pointsB,k);
+            Dot(p,6.5f,Ink); Dot(p,4.5f,Paper);
+        }
+        Swatch(d,n);
+    }
+    static void Diagram(PathData d,int view,int stage,float phase) {
+        Planet(d);
+        switch(view){
+            case 1:
+                // Give the two marked directions a common origin before
+                // examining each on its own.
+                Sight(d.lineA,d.anchorA,Cue(phase,.24f,.55f),Paper,false);
+                Sight(d.lineB,d.anchorB,Cue(phase,.49f,.92f),Amber,true);
+                break;
+            case 2:
+                Sight(d.lineA,d.anchorA,Cue(phase,0,.43f),Paper,false);
+                break;
+            case 3:
+                Sight(d.lineA,d.anchorA,1,Col(0xb4c9df),false);
+                Sight(d.lineB,d.anchorB,Cue(phase,0,.68f),Amber,true);
+                break;
+            case 4: Scatter(d,stage); break;
+            case 5: FindHorizon(d,stage,phase); break;
+            case 6:
+            case 7: Turn(d,view); break;
+            case 8:
+                Sight(d.lineA,d.anchorA,1,Paper,false);
+                Sight(d.lineB,d.anchorB,Cue(phase,0,.34f),Amber,true);
+                break;
+        }
+        V eye=XY(d.camera);
+        Dot(eye,7,Ink); Dot(eye,4.5f,Paper);
+    }
+
+    public static void Draw(PathData d,int view,int stage,float phase,Material mat) {
+        if(d==null || mat==null)throw new ArgumentNullException(d==null?"d":"mat");
+        if(view<1 || view>8)throw new ArgumentOutOfRangeException("view");
+        if(stage<0)throw new ArgumentOutOfRangeException("stage");
+        if(!(phase>=0 && phase<=1))throw new ArgumentOutOfRangeException("phase");
+        bool saved=GL.sRGBWrite;
+        GL.PushMatrix();
+        try {
+            GL.sRGBWrite=false;
+            GL.Clear(true,true,Space);
+            if(!mat.SetPass(0))throw new InvalidOperationException("Section pass unavailable");
+            GL.LoadPixelMatrix(0,W,H,0);
+            GL.Begin(GL.TRIANGLES);
+            try { Diagram(d,view,stage,phase); }
+            finally { GL.End(); }
+        }finally{
+            GL.PopMatrix();
+            GL.sRGBWrite=saved;
+        }
+    }
+}
+}

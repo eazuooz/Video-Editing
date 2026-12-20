@@ -1,0 +1,50 @@
+Shader "Hidden/Yamyam/SkyLabLayers103" {
+ Properties { _MainTex ("Camera atlas", 2D) = "white" {} }
+ SubShader {
+  Pass {
+   Cull Off ZWrite Off ZTest Always Blend SrcAlpha OneMinusSrcAlpha
+   CGPROGRAM
+   #pragma vertex vert
+   #pragma fragment frag
+   #include "UnityCG.cginc"
+   struct Result { float4 p:SV_POSITION; float4 color:COLOR; };
+   Result vert(float4 vertex:POSITION,float4 color:COLOR){
+    Result o; o.p=UnityObjectToClipPos(vertex); o.color=color; return o;
+   }
+   float4 frag(Result i):SV_Target{return i.color;}
+   ENDCG
+  }
+  Pass {
+   Cull Off ZWrite On ZTest LEqual
+   CGPROGRAM
+   #pragma vertex vert
+   #pragma fragment frag
+   #include "UnityCG.cginc"
+   sampler2D _MainTex;
+   float4 _Lens;
+   float4 _Mount;
+   struct Result { float4 p:SV_POSITION; float2 uv:TEXCOORD0; float diffuse:TEXCOORD1; };
+   Result vert(appdata_base v){
+    float3 q=(v.vertex.xyz-_Lens.xyz)*_Lens.w;
+    // A slight three-quarter view of the actual housing, lens facing screen right.
+    float side=q.z*_Mount.z*.939693+q.x*.342020;
+    float depth=q.z*_Mount.z*.342020-q.x*.939693;
+    float2 pixel=_Mount.xy+float2(side,-q.y);
+    Result o;
+    o.p=UnityObjectToClipPos(float4(pixel,-.46+.002*depth,1));
+    o.diffuse=.62+.38*saturate(dot(v.normal,normalize(float3(-.55,.7,.45*_Mount.z))));
+    o.uv=v.texcoord.xy;
+    return o;
+   }
+   float4 frag(Result i):SV_Target{
+    float3 albedo=tex2D(_MainTex,i.uv).rgb;
+    #ifndef UNITY_COLORSPACE_GAMMA
+     albedo=LinearToGammaSpace(albedo);
+    #endif
+    return float4(albedo*i.diffuse+.045,1);
+   }
+   ENDCG
+  }
+ }
+ Fallback Off
+}

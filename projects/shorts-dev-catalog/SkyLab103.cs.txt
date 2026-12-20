@@ -1,0 +1,131 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Collections.Generic;
+using UnityEditor;
+using UnityEngine;
+using V = UnityEngine.Vector3;
+using O = UnityEngine.Object;
+
+namespace Yamyam103 {
+public static class SkyLab103 {
+    [Serializable] public sealed class Shot {
+        public int id, view, tick, stage, count;
+        public float height, phase;
+        public PathData sky;
+    }
+
+    const string Root="D:/YamyamProduction/shorts-dev-catalog/v1/work/sky103-";
+    static Material Make(string name) {
+        Shader shader=AssetDatabase.LoadAssetAtPath<Shader>("Assets/Editor/"+name+".shader");
+        if(!shader || !shader.isSupported || ShaderUtil.ShaderHasError(shader))
+            throw new InvalidOperationException("Check "+name);
+        return new Material(shader);
+    }
+
+    static V Lens(Mesh mesh, out int forward) {
+        var points=new List<V>();
+        using(var data=MeshUtility.AcquireReadOnlyMeshData(mesh)) {
+            var pos=new Unity.Collections.NativeArray<V>(data[0].vertexCount,Unity.Collections.Allocator.Temp);
+            try {
+                data[0].GetVertices(pos);
+                foreach(var p in pos) points.Add(p);
+            } finally {pos.Dispose();}
+        }
+        var b=mesh.bounds;
+        int found=0;
+        V lens=V.zero;
+        forward=0;
+        foreach(int sign in new[]{1,-1}){
+            float z=sign>0 ? b.max.z:b.min.z;
+            var ring=new List<V>();
+            foreach(var p in points){
+                if(Mathf.Abs(p.z-z)>b.size.z*.0008f) continue;
+                if(ring.All(t=>(t-p).magnitude>b.size.z*.0001f)) ring.Add(p);
+            }
+            if(ring.Count!=8) continue;
+            V c=ring.Aggregate(V.zero,(a,p)=>a+p)/8;
+            float mean=ring.Average(p=>(p-c).magnitude);
+            if(mean<=0 || ring.Any(p=>Mathf.Abs((p-c).magnitude-mean)>mean*.015f))continue;
+            if(Mathf.Abs((c.y-b.min.y)/b.size.y-.23933f)>.003f)continue;
+            if(Mathf.Abs((c.x-b.min.x)/b.size.x-.5f)>.003f)continue;
+            lens=c;forward=sign;found++;
+        }
+        if(found!=1)throw new InvalidDataException("Expected the eight points on the front lens rim");
+        return lens;
+    }
+
+    static void DrawCamera(Mesh mesh,Material layer,PathData data,int sign) {
+        GL.PushMatrix();
+        try {
+            GL.LoadPixelMatrix(0,1080,540,0);
+            layer.SetVector("_Mount",new Vector4(data.camera[0],data.camera[1],sign,0));
+            if(!layer.SetPass(1))throw new InvalidOperationException("Camera material");
+            Graphics.DrawMeshNow(mesh,Matrix4x4.identity);
+        } finally {GL.PopMatrix();}
+    }
+
+    static void Sky(Material atmosphere,RenderTexture target,bool frozen) {
+        atmosphere.SetFloat("_FrozenSky",frozen?1f:0f);
+        GL.sRGBWrite=false;
+        Graphics.Blit(null,target,atmosphere,0);
+        RenderTexture.active=target;
+    }
+
+    public static void Run() {
+        var key=Environment.GetEnvironmentVariable("SKY103_KEY");
+        if(key==null || !System.Text.RegularExpressions.Regex.IsMatch(key,"^[0-9a-f]{16}$"))
+            throw new ArgumentException("Missing capture identity");
+        string path=Root+key;
+        if(Directory.Exists(path))throw new IOException("Existing capture");
+        UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene,
+            UnityEditor.SceneManagement.NewSceneMode.Single);
+        var asset=File.ReadAllLines(path+".txt");
+        var mesh=AssetDatabase.LoadAllAssetsAtPath(asset[0]).OfType<Mesh>()
+            .Single(m=>m.name.EndsWith("_LOD0",StringComparison.Ordinal));
+        var lens=Lens(mesh,out int sign);
+        var atlas=AssetDatabase.LoadAssetAtPath<Texture2D>(asset[1]);
+        if(!atlas)throw new InvalidDataException("Missing camera texture");
+        var atmosphere=Make("CatalogSky103");
+        var layer=Make("SkyLabLayers103");
+        layer.mainTexture=atlas;
+        layer.SetVector("_Lens",new Vector4(lens.x,lens.y,lens.z,106f/mesh.bounds.size.y));
+        var target=new RenderTexture(1080,540,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+        var image=new Texture2D(1080,1080,TextureFormat.RGB24,false,true);
+        if(!target.Create())throw new IOException("Cannot allocate both views");
+        var saved=RenderTexture.active;
+        bool gamma=GL.sRGBWrite;
+        int frame=0;
+        try {
+            Directory.CreateDirectory(path);
+            File.WriteAllText(path+"/lens.txt",mesh.name+" "+sign+" "+lens.ToString("F7"));
+            foreach(var line in File.ReadLines(path+".jsonl")){
+                Shot s=JsonUtility.FromJson<Shot>(line);
+                if(s.view<1 || s.view>8 || s.height<2 || s.height>75 || s.height!=s.sky.height ||
+                   s.count!=s.sky.count || s.tick<0 || s.tick>60)
+                    throw new InvalidDataException("Shot mismatch "+s.id);
+                atmosphere.SetFloat("_AltitudeKm",s.height);
+                Sky(atmosphere,target,false);
+                image.ReadPixels(new Rect(0,0,1080,540),0,540,false);
+                if(s.view==6)Sky(atmosphere,target,true);
+                else {
+                    RenderTexture.active=target;
+                    GL.sRGBWrite=false;
+                    SectionLab103.Draw(s.sky,s.view,s.stage,s.phase,layer);
+                    DrawCamera(mesh,layer,s.sky,sign);
+                }
+                image.ReadPixels(new Rect(0,0,1080,540),0,0,false);
+                image.Apply(false,false);
+                File.WriteAllBytes(path+"/"+frame.ToString("D5")+".png",image.EncodeToPNG());
+                frame++;
+            }
+            File.WriteAllText(path+"/done.txt",Application.unityVersion+" "+frame);
+        } finally {
+            RenderTexture.active=saved;
+            GL.sRGBWrite=gamma;
+            target.Release();O.DestroyImmediate(target);O.DestroyImmediate(image);
+            O.DestroyImmediate(layer);O.DestroyImmediate(atmosphere);
+        }
+    }
+}
+}
