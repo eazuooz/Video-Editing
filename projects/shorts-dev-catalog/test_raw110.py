@@ -51,3 +51,13 @@ class AtticVoice(unittest.TestCase):
         self.assertEqual(monitor['monitor'],gate['rawMonitor'])
         with self.assertRaises(ValueError):
             r.raw.verify_copy(106,gate,proof,pcm[::-1])
+
+
+    def test_reviewed_wording_and_measured_transition(self):
+        draft=r.clock110.script()
+        final=r.clock110.reviewed_script()
+        self.assertEqual([i for i,(a,b) in enumerate(zip(draft['lines'],final['lines'],strict=True),1) if a!=b],[32])
+        self.assertEqual(final['lines'],r.launch()[0]['lines'])
+        measured=r.clock110.packets()['cues'][51]
+        self.assertEqual(measured['changes']['changeTo64'],dict(word=2,frame=52))
+        self.assertEqual(measured['changes']['event'],dict(tick=30,frame=52))

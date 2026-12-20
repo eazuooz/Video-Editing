@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 
 import catalog_raw as raw
-import cue110
+import clock110
 import flight110 as flight
 import voice110
 from flight110 import ROOT, GATE, require
@@ -69,7 +69,7 @@ def verify():
     audit,words,parts,issues=raw.blind(110,gate,plan,voice)
     validate(gate,issues)
     raw.verify_copy(110,gate,voice,parts)
-    require(flight._same(job,cue110.packets()) and sha(W/job['score'])==flight.NATIVE_SHA
+    require(flight._same(job,clock110.packets()) and sha(W/job['score'])==flight.NATIVE_SHA
             and job['gameFrames']==job['uniqueGameFrames']==564 and job['nativeImages']==1074
             and sha(GATE)==pin,'Drift in time, motion, game clips or listening evidence')
     return dict(driver=sha(Path(__file__)),checker=sha(P/'catalog_raw.py'),gate=pin,

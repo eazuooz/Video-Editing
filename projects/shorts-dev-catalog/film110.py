@@ -17,7 +17,7 @@ FIRST='attic110-v2-553a5689e4706ac9'
 PILOT=ROOT/(FIRST+'-check.json')
 PILOT_SHA='e6d7e8a34340cb7a51a60d0db377bb418cab1436212f54b6ae51772df7788195'
 GATE=flight.GATE
-SOURCES=('film110.py','test_film110.py','cue110.py','flight110.py','pilot110_v2.py',
+SOURCES=('film110.py','test_film110.py','cue110.py','clock110.py','flight110.py','pilot110_v2.py',
          'pilot110.py','shaft110.py','guide110_v2.py','raw110.py','catalog_raw.py',
          'rawcheck106.py','test_raw110.py')
 
