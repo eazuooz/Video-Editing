@@ -1,0 +1,275 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using static UnityEngine.Mathf;
+using static Yamyam200.Card200;
+
+namespace Yamyam200 {
+public static class Scene200 {
+    [Serializable] public class State {
+        public int parts,faces,barPieces,open,mode;
+        public double eye,nearCenter,farCenter,depth0,depth1,width0,width1,volume,
+                      support,wall,y,z,turn;
+    }
+    struct Point {
+        public double x,y,z;
+        public Point(double x,double y,double z){this.x=x;this.y=y;this.z=z;}
+        public static Point operator -(Point a,Point b){return new Point(a.x-b.x,a.y-b.y,a.z-b.z);}
+        public static double Dot(Point a,Point b){return a.x*b.x+a.y*b.y+a.z*b.z;}
+        public static Point Cross(Point a,Point b){
+            return new Point(a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x);
+        }
+    }
+    // Reconstruct half spaces from the outward triangles. Use only the geometry that
+    // will be drawn to decide whether a floor reaches the next bank and a bar is solid.
+    sealed class Solid {
+        public int tag;
+        public Point[] v;
+        public int[][] faces;
+        public double Volume(){
+            double sum=0;
+            foreach(var f in faces)for(int j=2;j<f.Length;j++)
+                sum+=Point.Dot(v[f[0]],Point.Cross(v[f[j-1]],v[f[j]]));
+            return sum/6;
+        }
+        public double Width(double z){
+            double lo=double.PositiveInfinity,hi=double.NegativeInfinity;
+            foreach(var q in v)if(q.z==z){lo=Math.Min(lo,q.x);hi=Math.Max(hi,q.x);}
+            return hi-lo;
+        }
+        public bool Slice(double x,double y,out double lo,out double hi){
+            lo=double.NegativeInfinity;hi=double.PositiveInfinity;
+            foreach(var f in faces){
+                Point a=v[f[0]],n=Point.Cross(v[f[1]]-a,v[f[2]]-a);
+                double d=Point.Dot(n,a)-n.x*x-n.y*y;
+                if(n.z>0)hi=Math.Min(hi,d/n.z);
+                else if(n.z<0)lo=Math.Max(lo,d/n.z);
+                else if(d<0)return false;
+            }
+            return lo<=hi;
+        }
+    }
+    static List<Solid> Unpack(int[] data){
+        if(data==null)throw new InvalidDataException("Missing mesh");
+        var result=new List<Solid>();
+        int i=0;
+        while(i<data.Length){
+            int tag=data[i++],n=data[i++],m=data[i++];
+            if(tag<4 || tag>9 || n<4 || n>32 || m<4 || m>16)throw new InvalidDataException("Postcard mesh");
+            var s=new Solid{tag=tag,v=new Point[n],faces=new int[m][]};
+            for(int k=0;k<n;k++)s.v[k]=new Point(data[i++]*.5,data[i++]*.5,data[i++]*.5);
+            for(int k=0;k<m;k++){
+                int count=data[i++];
+                if(count<3 || count>n)throw new InvalidDataException("Postcard face");
+                var ids=new int[count];
+                for(int j=0;j<count;j++)ids[j]=data[i++];
+                s.faces[k]=ids;
+            }
+            if(!(s.Volume()>0))throw new InvalidDataException("Empty or inverted piece");
+            result.Add(s);
+        }
+        return result;
+    }
+    public static State Evaluate(Pilot200.Pose p){return Measure(p,Unpack(p.mesh));}
+    static State Measure(Pilot200.Pose p,List<Solid> parts){
+        var s=new State{parts=parts.Count};
+        if(p.run==0){
+            s.eye=.5*Math.Min(p.clock,60);
+            s.nearCenter=-s.eye;s.farCenter=-s.eye/3;
+            return s;
+        }
+        var spans=new List<double[]>();
+        double tray=-1000;
+        foreach(var a in parts){
+            s.faces+=a.faces.Length;
+            double lo,hi;
+            if(a.tag==4 || a.tag==9){
+                if(!a.Slice(a.tag==4?0:500,-15,out lo,out hi))throw new InvalidDataException("Stone missing");
+                s.volume=a.Volume();s.depth0=lo;s.depth1=hi;
+                s.width0=a.Width(lo);s.width1=a.Width(hi);
+            }
+            if(a.tag==8){
+                s.barPieces++;
+                if(a.Slice(500,0,out lo,out hi) && (s.wall==0 || lo<s.wall))s.wall=lo;
+            }
+            if(a.tag==7)foreach(var q in a.v)tray=Math.Max(tray,q.y);
+            if((a.tag==5 || a.tag==6 || a.tag==9) && a.Slice(500,-10,out lo,out hi))
+                spans.Add(new[]{lo,hi});
+        }
+        if(p.run==1)return s;
+        spans.Sort((a,b)=>a[0].CompareTo(b[0]));
+        foreach(var span in spans){
+            if(span[0]>s.support)break;
+            s.support=Math.Max(s.support,span[1]);
+        }
+        s.open=s.wall==0?1:0;
+        s.z=Math.Min(350,30+2*Math.Max(0,p.clock-90));
+        s.mode=p.clock<90?1:2;
+        if(s.open==0 && s.wall-10<=Math.Min(s.z,s.support)){
+            s.z=s.wall-10;s.mode=5;
+        }else if(s.z>s.support){
+            double drop=Math.Sqrt((-tray-10)/500),dt=(s.z-s.support)/120;
+            s.mode=dt>=drop?4:3;
+            dt=Math.Min(dt,drop);
+            s.y=-500*dt*dt;s.z=s.support+120*dt;
+        }else if(s.z==350)s.mode=6;
+        s.turn=(s.z-30)/10;
+        return s;
+    }
+
+    static readonly V X=V.right,Z=V.forward;
+    const int Cream=0xfff2d4,Gold=0xffc452,Mint=0x58e8d4,Dark=0x162943;
+    // The screen basis is right, towards viewer, up. Depth is never flattened.
+    static V At(float x,float y,float d){return new V(x-540,d,540-y);}
+    static V M(int cam,float x,float y,float z){
+        if(cam==1){
+            float a=20*Deg2Rad,b=40*Deg2Rad;
+            float k=(z-180)*Cos(a)-x*Sin(a);
+            return At(530+2.1f*(x*Cos(a)+(z-180)*Sin(a)),568-2.1f*(y*Cos(b)+k*Sin(b)),
+                      2.1f*(y*Sin(b)-k*Cos(b)));
+        }
+        if(cam==2)return At(540+1.9f*x,536-1.9f*(z-180),1.9f*y);
+        if(cam==3)return At(540+2.85f*(x-500),450-2.85f*y,2.85f*(200-z));
+        float tilt=(cam==4?25:68)*Deg2Rad;
+        return At(540+2.15f*(z-200),535+2.15f*((x-500)*Sin(tilt)-y*Cos(tilt)),
+                  2.15f*((x-500)*Cos(tilt)+y*Sin(tilt)));
+    }
+    static V Layer(V p,float depth){p.y=depth;return p;}
+    static void Stroke(V a,V b,float w,int color,int k){
+        V side=V.Cross(b-a,V.up);
+        if(side.sqrMagnitude>.01f)Patch((a+b)*.5f,(b-a)*.5f,side.normalized*(w*.5f),color,k);
+    }
+    static void Rect(V p,float w,float h,float thickness,int rgb,int k){
+        foreach(int t in new[]{-1,1}){
+            Patch(p+t*(h-thickness)*.5f*Z,.5f*w*X,.5f*thickness*Z,rgb,k);
+            Patch(p+t*(w-thickness)*.5f*X,.5f*thickness*X,.5f*h*Z,rgb,k);
+        }
+    }
+    static void Paper(State s){
+        float a=620+(float)s.nearCenter*7.5f,b=620+(float)s.farCenter*7.5f;
+        Rect(At(540,385,-150),906,366,7,0x3e5970,2);
+        Patch(At(b,385,-10),150*X,100*Z,Mint,21);
+        Rect(At(a,385,20),300,200,21,0xff9147,20);
+        Badge(At(a,253,40),13,Gold,22);
+        Badge(At(b,517,40),13,Mint,23);
+        float eye=749+1.8f*(float)s.eye;
+        V o=At(190,eye,0);
+        foreach(int t in new[]{-1,1}){
+            Stroke(o,At(910,749+t*108,0),6,Mint,13);
+            Stroke(o,At(430,749+t*36,2),7,Gold,13);
+        }
+        Patch(At(430,749,5),10*X,36*Z,0xff9147,11);
+        Patch(At(910,749,5),10*X,108*Z,Mint,12);
+        Badge(o+V.up*10,23,Cream,14);
+        Badge(o+V.up*11,11,Dark,15);
+    }
+    static void Piece(Solid part,int cam,int tag,float center=0,float depth=0){
+        var points=new V[part.v.Length];
+        for(int i=0;i<points.Length;i++){
+            Point p=part.v[i];
+            V q=M(cam,(float)p.x,(float)p.y,(float)p.z);
+            if(center!=0)q=At(center,525,depth)+(q-At(530,568,0))*.48f;
+            points[i]=q;
+        }
+        int top=Mint,edge=0x19998f,side=0x137375;
+        if(tag==4){top=0xfed790;edge=0xdb915e;side=0xa6664d;}
+        if(tag==5 || tag==6){top=0xefac7c;edge=0xb96645;side=0x804642;}
+        if(tag==7){top=0x96b2bd;edge=0x48677e;side=0x334764;}
+        if(tag==8){top=0xffd0df;edge=0xe897d0;side=0xa065ae;}
+        foreach(var f in part.faces){
+            Point p=part.v[f[0]],n=Point.Cross(part.v[f[1]]-p,part.v[f[2]]-p);
+            int color=n.y>0?top:Math.Abs(n.z)>Math.Abs(n.x)?edge:side;
+            for(int i=2;i<f.Length;i++)Fan(points[f[0]],points[f[i-1]],points[f[i]],color,tag);
+        }
+    }
+    static void Outline(int cam,int z,int color,int tag,float depth,float width){
+        V Corner(int sx,int sy){
+            return Layer(M(cam,sx*.5f*z,sy*.3f*z,z),depth);
+        }
+        foreach(int t in new[]{-1,1}){
+            Stroke(Corner(-1,t),Corner(1,t),width,color,tag);
+            if(cam!=2)Stroke(Corner(t,1),Corner(t,-1),width,color,tag);
+            foreach(int y in new[]{-1,1})Badge(Corner(t,y),width*.97f,color,tag);
+        }
+    }
+    static void Source(Pilot200.Pose p,Solid stone){
+        float progress=p.tick/60f;
+        if(p.view==4){
+            Piece(stone,1,4,299,180);
+            float x=p.id==12?Lerp(299,781,progress):781;
+            Piece(stone,1,16,x,-180);
+            if(p.id==14){
+                V P(int t,int z){return At(x,525,420)+Layer(M(1,t*.5f*z,-10,z)-At(530,568,0),0)*.48f;}
+                foreach(int side in new[]{-1,1}){
+                    Stroke(P(side,100),P(side,300),6,Cream,17);
+                    Stroke(P(-1,100),P(1,100),6,Gold,17);
+                    Stroke(P(-1,300),P(1,300),6,Mint,17);
+                }
+            }
+            return;
+        }
+        Piece(stone,p.cam,4);
+        V lens=Layer(M(p.cam,0,0,0),510);
+        int j=0;
+        foreach(int sy in new[]{-1,1})foreach(int sx in new[]{-1,1}){
+            float reach=p.id<=16 ? 100*Clamp01(2*(p.id-15+progress)-j):
+                p.id==17 ? Lerp(100,220,progress):p.id==18 ? Lerp(220,300,progress):300;
+            V end=Layer(M(p.cam,sx*.5f*reach,sy*.3f*reach,reach),510);
+            Stroke(lens,end,6,Cream,13);
+            j++;
+        }
+        Outline(p.cam,100,Gold,11,535,p.id==21?13:9);
+        if(p.id>=18)Outline(p.cam,300,Mint,12,545,p.id==22?13:9);
+        Badge(lens+V.up*50,19,Cream,14);
+        Badge(lens+V.up*53,9,Dark,15);
+    }
+    static void Sky(Pilot200.Pose p){
+        // Project the cut at the front of the fence. The back is 10 cm farther away.
+        if(p.id>=34)Rect(At(540,450,250),555.75f,333.45f,10,Gold,11);
+        Patch(At(540,815,60),280*X,72*Z,0x3794d3,19);
+        Rect(At(540,815,70),572,156,11,Cream,19);
+        Badge(At(350,811,80),36,Gold,12);
+        foreach(float x in new[]{534f,671f}){
+            Badge(At(x,813,80),34,Cream,19);
+            Badge(At(x-34,824,81),23,Cream,19);
+            Patch(At(x+16,835,83),64*X,12*Z,Cream,19);
+        }
+    }
+    static void Picture(){
+        // Non-solid ink on a separate layer. No extra face enters Measure().
+        for(int z=100;z<300;z+=20){
+            V End(int side,int depth){return Layer(M(4,500+.5f*side*depth,-10,depth),-400);}
+            foreach(int t in new[]{-1,1})Stroke(End(t,z),End(t,z+13),7,Mint,18);
+            Stroke(End(-1,z),End(1,z),3,0x437c82,18);
+        }
+    }
+    public static State Draw(Pilot200.Pose p){
+        var pieces=Unpack(p.mesh);
+        State s=Measure(p,pieces);
+        View(0,0,1080);
+        Patch(At(540,540,-850),550*X,550*Z,Dark,1);
+        Patch(At(540,540,-650),502*X,384*Z,0x253c56,2);
+        Rect(At(540,540,-640),1004,768,6,0x507290,2);
+        Package(At(96,844,650),-12,3);
+        if(p.cam==0)Paper(s);
+        else if(p.cam<=2)Source(p,pieces[0]);
+        else {
+            foreach(var part in pieces){
+                if(p.cam==3 && part.tag!=8)continue;
+                // Side section: the outer shafts would hide the central opening.
+                if(p.cam==4 && part.tag==8 && Math.Abs(part.v[0].x-500)>5)continue;
+                Piece(part,p.cam,part.tag);
+            }
+            if(p.cam==3)Sky(p);
+            else {
+                if(p.run==2)Picture();
+                V center=M(p.cam,500,(float)s.y,(float)s.z);
+                Marble(center,21.5f,(float)s.turn,(p.cam==4?25:68)*Deg2Rad);
+            }
+        }
+        return s;
+    }
+}
+}

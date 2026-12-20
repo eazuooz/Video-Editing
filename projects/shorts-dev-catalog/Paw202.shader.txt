@@ -1,0 +1,53 @@
+Shader "Hidden/Yamyam/Paw202" {
+ SubShader {
+  CGINCLUDE
+  #include "UnityCG.cginc"
+  float4 _View202, _Pitch202;
+  struct Corner202 { float4 position; float4 paint; };
+  StructuredBuffer<Corner202> _Vertices202;
+  struct Surface202 {
+   float4 clipPos:SV_POSITION;
+   float4 paint:TEXCOORD0;
+   float3 world:TEXCOORD1;
+  };
+  Surface202 Geometry202(uint id:SV_VertexID){
+   Corner202 v=_Vertices202[id];
+   float3 p=v.position.xyz;
+   float2 delta=p.xz-_View202.xy;
+   float h=delta.y*_Pitch202.x+p.y*_Pitch202.y;
+   float depth=.5+(p.y*_Pitch202.x-delta.y*_Pitch202.y)*_Pitch202.w;
+   float w=1;
+   #if !defined(UNITY_REVERSED_Z)
+    depth=1-depth;
+   #endif
+   Surface202 o;
+   o.clipPos=float4((2/_View202.z)*float2(delta.x,_Pitch202.z*h),depth*w,w);
+   o.paint=v.paint;
+   o.world=p;
+   return o;
+  }
+  float4 Paint202(Surface202 s):SV_Target {
+   int tag=(int)round(s.paint.w);
+   float3 c=s.paint.rgb;
+   if(tag==3 || tag==4 || tag==9 || tag==10){
+    float2 p=s.world.xz;
+    float field=frac(52.982*frac(dot(floor(p*85.),float2(.06711,.005837))));
+    c*=.93+.13*field;
+   }
+   if(tag==11 || tag==12){
+    c=lerp(float3(.10,.21,.29),float3(1,.88,.33),step(.5,frac((s.world.x+s.world.z)*8)));
+   }
+   return float4(saturate(c),tag/255.);
+  }
+  ENDCG
+  Pass {
+   Cull Off ZWrite On ZTest LEqual Blend Off
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex Geometry202
+   #pragma fragment Paint202
+   ENDCG
+  }
+ }
+ Fallback Off
+}

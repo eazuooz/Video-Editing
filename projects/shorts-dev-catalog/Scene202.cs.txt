@@ -1,0 +1,129 @@
+using System;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using static UnityEngine.Mathf;
+using static Yamyam202.Paw202;
+
+namespace Yamyam202 {
+public static class Scene202 {
+    [Serializable]
+    public class Reading {
+        public int width,offset,reach,rightCut,angle,marked,section,solidLeft,solidRight;
+        public bool hit,through;
+        public string kind;
+    }
+    const float K=.00131f, Z0=.69f, Front=-.47f, Scale=.0043f;
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+    static readonly int[,] Pads={
+        {-202,106,55,83},{-73,190,56,85},{73,190,56,85},{202,106,55,83},{0,-80,165,122}};
+    static float sine,cosine;
+    static float Centre(int i)=>i==0 ? -.94f : .94f;
+
+    static bool Ink(Reading a,int x,int z) {
+        x-=a.offset;
+        if(a.reach<0 || Abs(x)>a.width || Abs(z)>300)return false;
+        if(a.kind=="dot")return x*x+z*z<=115*115;
+        if(a.kind=="stripe")return Abs(x)<=170 && Abs(z-FloorToInt(x*.5f))<=42;
+        for(int i=0;i<5;i++){
+            long dx=x-Pads[i,0], dz=z-Pads[i,1], w=Pads[i,2], h=Pads[i,3];
+            if(dx*dx*h*h+dz*dz*w*w<=w*w*h*h)return true;
+        }
+        return false;
+    }
+    static Reading Configure(Pilot202.Pose p) {
+        string c=p.caseName;
+        int t=p.clock;
+        var a=new Reading {width=300,reach=20,angle=90,kind="paw",solidLeft=200};
+        switch(c){
+            case "clip": a.width=60+Min(t,120)*2;break;
+            case "move": a.offset=-300+5*Min(t,120);break;
+            case "light": a.reach=Min(80,t)-40;break;
+            case "draw": a.kind=t<60?"dot":t<120?"stripe":"paw";break;
+            case "cut": a.rightCut=Min(60,t/2);break;
+            case "open": a.rightCut=60+Min(t,140);break;
+            case "turn": a.rightCut=60;a.angle=90-Min(75,Max(0,t-30)*75/120);break;
+            case "compare": case "probe": a.rightCut=60;break;
+            case "stamp": break;
+            default: throw new ArgumentException(c);
+        }
+        a.hit=Ink(a,0,-80);
+        a.solidRight=200-(a.hit?a.rightCut:0);
+        a.through=a.solidRight==0;
+        return a;
+    }
+    static V Map(int side,float x,float z,float d){
+        return new V(Centre(side)+x*K,(-z*cosine-d*sine)*K,Z0+(z*sine-d*cosine)*K);
+    }
+    static void Rect(float x,float h,float w,float y,int colour,int tag,float layer=.94f){
+        if(w>0 && y>0)Patch(new V(x,layer,h),X*(w*.5f),Z*(y*.5f),colour,tag);
+    }
+    static void Slab(Reading a,int j,bool showBox) {
+        float cx=Centre(j);
+        int cut=j*a.rightCut;
+        V depth=-sine*Y-cosine*Z;
+        V up=-cosine*Y+sine*Z;
+        // Looking across the near lip hides the recessed surface. The void remains unfilled.
+        Patch(Map(j,0,-405,100),605*K*X,100*K*depth,0x945637,9+j);
+        for(int i=-600;i<=600;i+=10){
+            for(int z=-400;z<=400;z+=10) {
+                bool mark=Ink(a,i,z);
+                if(j==0 && mark){a.marked++;if(z==-80)a.section++;}
+                int d=mark?cut:0;
+                if(d<200){
+                    int colour=mark?0x183256:0xf7ad69;
+                    Patch(Map(j,i,z,d),X*(5*K),up*(5*K),colour,mark?5+j:3+j);
+                }
+                if(mark && cut>0){
+                    foreach(int dir in signs) {
+                        if(!Ink(a,i+10*dir,z))
+                            Patch(Map(j,i+5*dir,z,d*.5f),depth*(d*K*.5f),up*(5*K),0x71463c,9+j);
+                        if(!Ink(a,i,z+10*dir))
+                            Patch(Map(j,i,z+5*dir,d*.5f),depth*(d*K*.5f),X*(5*K),0x85412e,9+j);
+                    }
+                }
+            }
+            int height=200-(Ink(a,i,-80)?cut:0);
+            Rect(cx+K*i,Front-Scale*(200-height*.5f),K*10,Scale*height,0xf4b572,13+j);
+            if(height==200 && Ink(a,i,-80))Rect(cx+K*i,Front+.016f,K*10,.032f,0x57d6e8,15+j,1.02f);
+        }
+        if(cut==200) {
+            Rect(cx,Z0,1210*K,790*K,0x223046,11+j,-1);
+            Rect(cx,Front-Scale*100,1210*K,Scale*200,0x223046,11+j,.2f);
+        }
+        if(pink) {
+            for(int i=-580;i<=580;i+=65)
+                Rect(cx+K*i,Z0-80*K*sine,.052f,.022f,0xff4368,17+j,1.3f);
+        }
+        if(showBox) {
+            float left=cx+K*(a.offset-a.width);
+            float right=cx+K*(a.offset+a.width);
+            // The lower gold edge records exactly where the projector ends.
+            foreach(float x in new[]{left,right}){
+                Rect(x,Z0,.021f,600*K,0xffd102,19+j);
+                float y=Front-a.reach*Scale;
+                Rect(x,(y-.115f)*.5f,.021f,-.115f-y,0xffd102,19+j,1.3f);
+            }
+            foreach(int dir in signs)Rect((left+right)*.5f,Z0+dir*300*K,right-left,.021f,0xffd102,19+j);
+            Rect(cx+K*a.offset,Front-a.reach*Scale,right-left,.022f,0xffd102,19+j,1.4f);
+        }
+    }
+    static bool pink;
+    static readonly int[] signs={-1,1};
+    public static V Probe(Reading a,int j) {
+        // Probe inside the last millimetre, still visible in the enlarged cross-section.
+        if(j<2)return new V(Centre(j),0,Front-199.5f*Scale);
+        return new V(Centre(j-2)-.63f,0,Front-.61f);
+    }
+    public static Reading Draw(Pilot202.Pose p){
+        Reading a=Configure(p);
+        sine=Sin(a.angle*Deg2Rad);
+        cosine=a.angle==90?0:Cos(a.angle*Deg2Rad);
+        pink=p.view<=3 || (p.view>=10 && p.view<=12) || p.view>=15;
+        for(int j=0;j<2;j++) {
+            Slab(a,j,p.view>=4 && p.view<=8);
+            Package(new V(j==0?-1.953f:1.953f,.1f,.70f),j==0?8:-8,21+j);
+        }
+        return a;
+    }
+}
+}

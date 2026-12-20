@@ -1,0 +1,79 @@
+Shader "Hidden/Yamyam/Aisle201" {
+ SubShader {
+  Pass {
+   Cull Off ZWrite On ZTest LEqual Blend Off
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex Project201
+   #pragma fragment Paint201
+   #include "UnityCG.cginc"
+   float4 _View201,_Film201,_Across201,_Up201,_Origin201,_Crop201,_Units201,_Flags201;
+   struct Corner201 {float4 position; float4 paint;};
+   StructuredBuffer<Corner201> _Vertices201;
+   struct Surface201 {
+    float4 pos:SV_POSITION;
+    float4 paint:TEXCOORD0;
+    float2 pixel:TEXCOORD1;
+    float3 world:TEXCOORD2;
+   };
+   Surface201 Project201(uint id:SV_VertexID){
+    Corner201 c=_Vertices201[id];
+    float3 v=c.position.xyz-_Origin201.xyz;
+    float x=dot(v,_Across201.xyz),y=dot(v,_Up201.xyz);
+    float d=.5-dot(v,cross(_Across201.xyz,_Up201.xyz))*.041;
+    #if !defined(UNITY_REVERSED_Z)
+      d=1-d;
+    #endif
+    Surface201 o;
+    o.world=c.position.xyz;
+    o.pixel=float2(_View201.z+x*_View201.y,_Film201.x-y*_View201.y);
+    o.pos=float4(o.pixel.x/540-1,_View201.w*(1-o.pixel.y/540),d,1);
+    o.paint=c.paint;
+    return o;
+   }
+   float4 Map201(float2 pixel){
+    // True scale in the warehouse. The airborne markers use the same
+    // visible symbol size but do not participate in the warehouse test.
+    float2 p=(pixel-float2(540,798))/176;
+    bool air=_Flags201.x>.5;
+    float3 base=air?float3(.08,.23,.36):float3(.06,.13,.20);
+    if(!air&&abs(p.y)<.5)base=float3(.22,.28,.30);
+    if(!air&&abs(abs(p.y)-.5)<.019)base=float3(.91,.75,.53);
+    if(abs(frac(p.x*2+.5)-.5)<.019)base+=.07;
+    if(abs(p.y)<.009&&frac(p.x*3)<.6)base+=.11;
+    if(_Flags201.y>.5&&abs(p.y)>.525&&abs(p.y)<.68&&abs(abs(p.x)-.35)<.033)
+      base=p.x<0?float3(.33,.94,.93):float3(1,.77,.26);
+    if(_Units201.w>.5&&abs(p.x)<=.15&&abs(p.y)<=.5)
+      return float4(lerp(float3(.52,.19,.22),float3(1,.45,.26),step(.5,frac(4*p.y+2*p.x))),34./255);
+    float a=length(p-float2(_Units201.x,0));
+    float b=length(p-float2(_Units201.y,0));
+    bool first=a<=.35,second=_Units201.z>.5&&b<=.35;
+    float3 teal=float3(.33,.94,.93),gold=float3(1,.77,.26);
+    float3 one=_Flags201.w>.5?teal:gold;
+    float3 two=_Flags201.z>.5?float3(.84,.63,1):gold;
+    if(first)base=one*(a>.303?1:.53);
+    if(second)base=two*(b>.303?1:.53);
+    if(first&&second){
+     base=float3(.99,.96,.76);
+     if(max(a,b)>.284)base=p.y<0?one:two;
+    }
+    if(first&&a<.048||second&&b<.048)base=float3(.06,.14,.22);
+    return float4(base,(30+(first?1:0)+(second?2:0))/255.);
+   }
+   float4 Paint201(Surface201 i):SV_Target {
+    clip(min(i.pixel.x-_Crop201.x,_Crop201.y-i.pixel.x));
+    clip(min(i.pixel.y-_Crop201.z,_Crop201.w-i.pixel.y));
+    int tag=(int)round(i.paint.w);
+    if(tag==30)return Map201(i.pixel);
+    float3 c=i.paint.rgb;
+    if(tag==1||tag==2){
+      float h=i.world.y+i.world.z;
+      c+=.028*sin(40*h+2*sin(i.world.x*4))+.014*cos(9*i.world.x);
+    }
+    return float4(saturate(c),i.paint.w/255.);
+   }
+   ENDCG
+  }
+ }
+ Fallback Off
+}

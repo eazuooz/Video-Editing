@@ -1,0 +1,267 @@
+using System;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using static UnityEngine.Mathf;
+using static Yamyam201.Aisle201;
+
+namespace Yamyam201 {
+public static class Scene201 {
+    [Serializable] public class Unit {
+        public string kind,job;
+        public float x,vx,height;
+        public int facing,rgb;
+        public bool cargo,ignore;
+        public float[] feet=new float[4];
+    }
+    [Serializable] public class Reading {
+        public Unit[] units;
+        public bool air,wall,test,overlap,recovering,aligned;
+        public string block;
+        public float gap;
+        public float[] targets;
+    }
+
+    const int Ink=0x102435,Cream=0xffebc7,Cyan=0x55f0ed,Gold=0xffc54c;
+    const int Purple=0xdba6ff,Brass=0xc88043,Steel=0x7497a9;
+    static readonly V O=V.zero,X=V.right,Y=V.up,Z=V.forward;
+    static readonly V Up=new V(0,Sqrt(.96f),.2f);
+    static int Progress(string test,int k){
+        switch(test){
+            case "ordinary":return Min(70,k);
+            case "haul":case "gather":case "return":return Min(168,k);
+            case "stop":return k<=84?k:Max(70,168-k);
+            case "queue":return Min(56,k);
+            case "walkthrough":return Min(168,Min(56,k)+Max(k-76,0));
+            case "wall":return Min(64,k);
+            case "air":return Min(84,k);
+            default:throw new ArgumentException("Unknown aisle trial");
+        }
+    }
+    static void Gait(Unit u,int progress,int settling){
+        for(int j=0;j<2;j++){
+            int phase=(progress+10*j)%20;
+            float swing=Max(0,(phase-10)/10f);
+            u.feet[2*j]=(5-phase+20*swing*swing*(3-2*swing))/40;
+            u.feet[2*j+1]=.075f*Pow(Sin(PI*swing),2)*Clamp01(settling/3f);
+        }
+    }
+    static Reading Evaluate(Pilot201.Pose p){
+        string name=p.scene;int k=p.clock;
+        bool air=name=="air",wall=name=="wall";
+        bool pair=name=="ordinary"||name=="haul"||name=="stop";
+        bool restore=name=="stop"&&k>=84;
+        bool pass=name=="walkthrough"&&k>=76&&k<132;
+        int progress=Progress(name,k);
+        int until=name=="ordinary"?70:name=="stop"?98:name=="queue"?56:wall?64:168;
+        int settling=until-k;
+        if(name=="walkthrough")settling=k<76?56-k:Min(k-76,188-k);
+        var r=new Reading{air=air,wall=wall,units=new Unit[wall?1:2],block="none",
+            targets=restore?new[]{-.35f,.35f}:Array.Empty<float>(),recovering=restore&&k<98};
+        for(int i=0;i<r.units.Length;i++){
+            bool guard=!air&&!pair&&i==1;
+            int sign=i==1||name=="return"?-1:1;
+            var u=new Unit{
+                kind=air?"lamp":guard?"guard":"worker",facing=sign,
+                x=guard?0:sign*(progress-84)/40f,
+                vx=guard?0:sign*(Progress(name,k+1)-progress)*1.5f,height=air?2.5f:0,
+                cargo=!guard&&!air&&sign<0,rgb=guard?Purple:sign>0?Cyan:Gold
+            };
+            if(air)u.job="rally";
+            else if(guard||progress==168)u.job="stand";
+            else if(restore)u.job="stop";
+            else if(name=="haul"||name=="stop")u.job=i==0?"gather":"return";
+            else if(wall||name=="gather"||pass)u.job="gather";
+            else if(name=="return")u.job="return";
+            else u.job="move";
+            u.ignore=u.job=="gather"||u.job=="return";
+            if(u.kind=="worker")Gait(u,progress,settling);
+            r.units[i]=u;
+        }
+        r.test=!wall&&!air&&!r.units[0].ignore&&!r.units[1].ignore;
+        int separation=wall?0:RoundToInt(40*Abs(r.units[0].x-r.units[1].x));
+        r.aligned=!wall&&separation==0;
+        r.gap=wall||air?-1:(separation-28)/40f;
+        r.overlap=!wall&&!air&&separation<28;
+        if(wall&&progress==64)r.block="wall";
+        if(r.test&&separation==28&&!restore&&progress<168&&
+            (name=="ordinary"||name=="queue"||name=="walkthrough"&&k<76))r.block="unit";
+        return r;
+    }
+
+    static void Disc(V p,V a,V b,int color,int tag,int sides=24){
+        V v=a;
+        for(int k=1;k<=sides;k++){
+            V w=a*Cos(2*PI*k/sides)+b*Sin(2*PI*k/sides);
+            Fan(p,p+v,p+w,color,tag);v=w;
+        }
+    }
+    static void Drum(V p,float a,float b,float h,int color,int tag,int sides=16){
+        V n=X;
+        for(int j=1;j<=sides;j++){
+            V u=Cos(2*PI*j/sides)*X+Sin(2*PI*j/sides)*Z;
+            float shade=.69f+.31f*Max(0,V.Dot(u,new V(-.52f,0,-.85f)));
+            Surface(p+a*n,p+a*u,p+h*Y+b*u,p+h*Y+b*n,color,tag,shade);
+            n=u;
+        }
+        Disc(p+h*Y,b*X,b*Z,color,tag,sides);
+    }
+    static V Hinge(V a,V b,V pole,float length){
+        V chord=b-a;
+        float delta=length*length-.25f*chord.sqrMagnitude;
+        if(delta<0)throw new InvalidOperationException("Mechanical joint overextended");
+        return .5f*(a+b)+Sqrt(delta)*V.ProjectOnPlane(pole,chord).normalized;
+    }
+    static void Link(V a,V b,float r,int color,int tag){
+        V normal=(b-a).normalized,right=V.Cross(normal,Z).normalized,
+          side=V.Cross(normal,right);
+        V v=right;
+        for(int k=1;k<=8;k++){
+            V u=right*Cos(k*PI/4)+side*Sin(k*PI/4);
+            Surface(a+r*v,a+r*u,b+r*u,b+r*v,color,tag,.72f+.28f*Max(0,-u.z));
+            v=u;
+        }
+    }
+    static void Porter(Unit u,int j){
+        V p=u.x*X,f=u.facing*X;
+        int tag=10+5*j;
+        Disc(p+.006f*Y,.311f*X,.246f*Z,0x372d26,4);
+        float dip=.18f*Max(u.feet[1],u.feet[3]);
+        V spine=p-dip*Y;
+        for(int k=0;k<2;k++){
+            float step=u.feet[2*k],lift=u.feet[2*k+1],side=k==0?-1:1;
+            V foot=p+f*step+lift*Y+side*.088f*Z;
+            V hip=spine+.404f*Y+side*.084f*Z,ankle=foot+.068f*Y;
+            V knee=Hinge(hip,ankle,f,.204f);
+            Link(hip,knee,.042f,Steel,tag+1);
+            Link(knee,ankle,.046f,Brass,tag+1);
+            Drum(knee-.044f*Y,.052f,.052f,.088f,u.rgb,tag+1,10);
+            Block(foot+.036f*Y+.018f*f,new V(.175f,.072f,.115f),Ink,tag+2);
+            Block(foot+.066f*Y+.057f*f,new V(.084f,.05f,.12f),Cream,tag+2);
+            V shoulder=spine+.69f*Y+side*.157f*Z;
+            V glove=spine+.416f*Y+side*.185f*Z+(.064f-.78f*step)*f;
+            V elbow=Hinge(shoulder,glove,-f,.19f);
+            Link(shoulder,elbow,.048f,u.rgb,tag+1);
+            Link(elbow,glove,.038f,Brass,tag+1);
+            Drum(glove-.043f*Y,.055f,.061f,.097f,Ink,tag+1,12);
+        }
+        Drum(spine+.369f*Y,.126f,.151f,.091f,Ink,tag);
+        Drum(spine+.46f*Y,.154f,.168f,.236f,u.rgb,tag);
+        Drum(spine+.692f*Y,.169f,.114f,.069f,Cream,tag);
+        Drum(spine+.754f*Y,.08f,.08f,.081f,Brass,tag);
+        // A single glowing lens, visor and steam cap make facing readable.
+        V head=spine+.808f*Y+.034f*f;
+        Drum(head,.172f,.182f,.221f,Ink,tag);
+        Block(head+.085f*f+.121f*Y-.152f*Z,new V(.1f,.074f,.043f),Cream,tag+3);
+        Block(head+.109f*f+.121f*Y-.176f*Z,new V(.038f,.059f,.014f),u.rgb,tag+3);
+        Drum(head+.206f*Y,.219f,.218f,.046f,u.rgb,tag);
+        Drum(head+.252f*Y,.170f,.133f,.127f,u.rgb,tag);
+        Drum(head+.379f*Y,.060f,.053f,.053f,Brass,tag);
+        if(u.cargo){
+            Cargo(spine+.642f*Y-.233f*f,X,Z,tag+4,.225f);
+            Block(spine+.654f*Y-.237f*f-.101f*Z,new V(.055f,.202f,.016f),Cream,tag+4);
+        }
+    }
+    static void Sentinel(Unit u){
+        V p=u.x*X;
+        Drum(p,.304f,.267f,.15f,Ink,15);
+        Drum(p+.15f*Y,.254f,.20f,.58f,Steel,15);
+        Drum(p+.70f*Y,.258f,.258f,.24f,Purple,15);
+        Drum(p+.94f*Y,.27f,.06f,.231f,Ink,15);
+        Block(p+.464f*Y-.234f*Z,new V(.363f,.378f,.037f),Purple,16);
+        Block(p+.465f*Y-.263f*Z,new V(.198f,.061f,.018f),Cream,16);
+        Block(p+.836f*Y-.256f*Z,new V(.29f,.074f,.024f),Ink,18);
+    }
+    static void Balloon(Unit u,int j){
+        V hub=u.x*X+2.5f*Y;
+        int tag=10+5*j;
+        Drum(hub-.20f*Y,.12f,.237f,.17f,u.rgb,tag);
+        Drum(hub-.03f*Y,.237f,.268f,.18f,u.rgb,tag);
+        Drum(hub+.15f*Y,.268f,.127f,.136f,Cream,tag);
+        Drum(hub-.264f*Y,.124f,.126f,.078f,Brass,tag);
+        for(int a=-1;a<=1;a+=2)
+            Link(hub-.18f*Y+a*.091f*X,hub-.43f*Y+a*.055f*X,.011f,Ink,tag+1);
+        Drum(hub-.5f*Y,.091f,.082f,.125f,u.rgb,tag+1);
+    }
+
+    static void Depot(bool air){
+        // A mezzanine and a loading deck share one set of timber columns.
+        // Both cameras keep X at exactly 176 px per metre.
+        View(540,air?426:540,176,air?2.5f*Y:O,X,Up);
+        Block(new V(0,1.89f,1.5f),new V(6.2f,4.2f,.18f),air?0x497c95:0x425260,2);
+        for(int i=-6;i<=6;i++){
+            float x=i*.5f;
+            Block(new V(x,.98f,1.34f),new V(.483f,2.11f,.13f),0x485362,2);
+            Block(new V(x,.016f,0)-.04f*Y,new V(.49f,.048f,3.8f),
+                  (i&1)==0?0x98634b:0xa76f4e,1);
+            for(int k=-1;k<=1;k+=2){
+                // Brass inlays mark the two sides of the one metre aisle.
+                Block(new V(x,.002f,k*.5f),new V(.48f,.004f,.036f),Cream,1);
+            }
+            if(Abs(i)%2==1){
+                Block(new V(x,1.98f,1.17f),new V(.106f,4,.14f),0x986244,2);
+                Block(new V(x,1.94f,1.17f),new V(.153f,.21f,.23f),Brass,2);
+                Block(new V(x,.18f,1.17f),new V(.166f,.35f,.23f),0x232f39,2);
+            }
+        }
+        foreach(float h in new[]{.29f,1.28f,2.05f,3.57f})
+            Block(new V(0,h,1.05f),new V(6.1f,.103f,.152f),0x6b4839,2);
+        for(int i=-1;i<=1;i+=2){
+            float x=i*2.58f;
+            Block(new V(x,1.38f,.86f),new V(.066f,.56f,.09f),0x171e29,5);
+            Drum(new V(x,1.35f,.86f),.104f,.065f,.174f,0xffde90,5,8);
+            Drum(new V(x,1.521f,.86f),.128f,.038f,.102f,Brass,5,8);
+        }
+        float deck=air?1.75f:.62f;
+        Block(new V(-2.57f,deck,.822f),new V(.62f,.088f,.447f),Brass,2);
+        Cargo(new V(-2.57f,deck+.2222f,.822f),X,Z,3,.44f);
+    }
+
+    static void GateWall(){
+        Block(.61f*Y,new V(.30f,1.22f,1f),0xcc4435,7);
+        for(int i=0;i<4;i++)
+            Block(new V(0,.142f+.294f*i,-.506f),new V(.287f,.084f,.014f),Cream,7);
+        Block(1.22f*Y,new V(.30f,.045f,1f),0xfe8056,7);
+    }
+
+    static V Pixel(float x,float y,float d)=>new V(x-540,540-y,-d);
+    static void Marker(Unit u,int j,bool air){
+        float x=540+176*u.x,y=j==0?204:265;
+        int tag=20+j;
+        // A separate strip per agent remains legible at full coincidence.
+        V center=Pixel(x,y,8.2f);
+        float end=air?364:315;
+        Patch(Pixel(x,(y+end)/2,7.7f),2*X,(end-y)*.5f*Y,u.rgb,22+j);
+        Patch(Pixel(x,y,8),50*X,25*Y,Ink,24);
+        if(u.vx==0){
+            Patch(center,29*X,18*Y,u.rgb,tag);
+            for(int i=-1;i<=1;i+=2)
+                Patch(Pixel(x+10*i,y,8.4f),4*X,11*Y,Ink,24);
+        }else{
+            V d=Sign(u.vx)*X;
+            Patch(center-15*d,28*d,9*Y,u.rgb,tag);
+            Fan(center+13*d+21*Y,center+43*d,center+13*d-21*Y,u.rgb,tag);
+        }
+    }
+
+    public static Reading Draw(Pilot201.Pose p){
+        Reading r=Evaluate(p);
+        Depot(r.air);
+        if(r.wall)GateWall();
+        for(int j=0;j<r.units.Length;j++){
+            Unit u=r.units[j];
+            if(u.kind=="lamp")Balloon(u,j);
+            else if(u.kind=="guard")Sentinel(u);
+            else Porter(u,j);
+        }
+        Flush();
+        View(540,540,1,O,X,Y);
+        for(int j=0;j<r.units.Length;j++)Marker(r.units[j],j,r.air);
+        Flush();
+        Floor(r);
+        View(540,540,1,O,X,Y,28,1052,675,922);
+        Patch(Pixel(540,798.5f,5),512*X,123.5f*Y,Cream,30);
+        Flush();
+        return r;
+    }
+}
+}

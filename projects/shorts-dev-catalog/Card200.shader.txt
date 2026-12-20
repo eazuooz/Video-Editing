@@ -1,0 +1,59 @@
+Shader "Hidden/Yamyam/Card200" {
+ SubShader {
+  CGINCLUDE
+  #include "UnityCG.cginc"
+  float4 _View200, _Pitch200, _Marble200, _Turn200;
+  struct Corner200 { float4 position; float4 paint; };
+  StructuredBuffer<Corner200> _Vertices200;
+  struct Surface200 {
+   float4 clipPos:SV_POSITION;
+   float4 paint:TEXCOORD0;
+   float3 world:TEXCOORD1;
+  };
+  Surface200 Geometry200(uint id:SV_VertexID){
+   Corner200 v=_Vertices200[id];
+   float3 p=v.position.xyz;
+   float2 delta=p.xz-_View200.xy;
+   float h=delta.y*_Pitch200.x+p.y*_Pitch200.y;
+   float depth=.5+(p.y*_Pitch200.x-delta.y*_Pitch200.y)*_Pitch200.w;
+   #if !defined(UNITY_REVERSED_Z)
+    depth=1-depth;
+   #endif
+   Surface200 o;
+   o.clipPos=float4((2/_View200.z)*float2(delta.x,_Pitch200.z*h),depth,1);
+   o.paint=v.paint;
+   o.world=p;
+   return o;
+  }
+  float4 Paint200(Surface200 s):SV_Target {
+   int tag=(int)round(s.paint.w);
+   float3 c=s.paint.rgb;
+   if(tag==1){
+    float2 tile=abs(frac(s.world.xz/56.)-.5);
+    c+=step(.489,max(tile.x,tile.y))*.028;
+   }
+   if(tag==4 || tag==9){
+    float2 grid=abs(frac((s.world.xz+float2(11,3))/float2(98,52))-.5);
+    c*=1-.16*step(.477,max(grid.x,grid.y));
+   }
+   if(tag==10 && _Marble200.w>0){
+    float3 p=(s.world-_Marble200.xyz)/_Marble200.w;
+    float up=dot(p.yz,_Turn200.zw);
+    float stripe=up*_Turn200.y+p.x*_Turn200.x;
+    if(abs(stripe-.2)<.18)c=float3(1,.93,.71);
+    if(p.y<.40)c*=.77;
+   }
+   return float4(saturate(c),tag/255.);
+  }
+  ENDCG
+  Pass {
+   Cull Off ZWrite On ZTest LEqual Blend Off
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex Geometry200
+   #pragma fragment Paint200
+   ENDCG
+  }
+ }
+ Fallback Off
+}

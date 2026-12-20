@@ -1,0 +1,333 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using Q=UnityEngine.Quaternion;
+using static UnityEngine.Mathf;
+using static Yamyam199.Lap199;
+
+namespace Yamyam199 {
+public static class Scene199 {
+    [Serializable] public class Reading {
+        public ViewState[] cars;
+        public float[] probes;
+        public int matched;
+        public int[] floatBits,integers;
+    }
+    [Serializable] public class ViewState {
+        public string kind,view;
+        public int t,hz,step,x,z,vx,steer,lane,crossing;
+        public int[] edges,held,clip;
+        public float[] projected;
+        public float yaw,roll;
+        public ViewState Copy()=>(ViewState)MemberwiseClone();
+    }
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+    const int Gold=0xffce54,Mint=0x43e6d3,Ink=0x0d2032,Paper=0xfff9e4,Red=0xf87856;
+    static readonly Dictionary<string,ViewState[]> Runs=new Dictionary<string,ViewState[]>();
+    static readonly int[] Times={30,60,75,75,105,105};
+    static readonly int[] Keys={1,-1,1,2,-1,-2};
+    static int total;
+    static ViewState[] Drive(string kind,Pilot199.Tape tape){
+        bool live=kind=="original";
+        int x=live?0:tape.start[0],z=live?0:tape.start[1],vx=live?0:tape.start[2];
+        if(kind=="offset")x--;
+        int hz=live?60:kind=="slow"?30:tape.hz;
+        int lane=0,crossing=int.MinValue;
+        var held=new List<int>();
+        var rows=new ViewState[210*hz/60+1];
+        for(int n=0;n<rows.Length;n++){
+            var edges=new List<int>();
+            for(int j=0;j<6;j++){
+                int k=kind=="reverse" && (j==2 || j==3)?5-j:j;
+                int stamp=live?Times[k]:tape.events[k].stamp;
+                if(n!=stamp)continue;
+                int code=live?Keys[k]:(tape.events[k].right?2:1)*(tape.events[k].down?1:-1);
+                if(code>0)held.Add(code);else held.Remove(-code);
+                edges.Add(code);
+            }
+            int steer=lane!=0?lane:held.Count==0?0:held[held.Count-1]==2?1:-1;
+            rows[n]=new ViewState{kind=kind,hz=hz,step=n,x=x,z=z,vx=vx,lane=lane,
+                crossing=crossing,steer=steer,held=held.ToArray(),edges=edges.ToArray()};
+            vx+=Clamp(1200*steer-vx,-7200/hz,7200/hz);
+            if(vx%hz!=0)throw new InvalidDataException("Sub-millimetre step");
+            x+=vx/hz;
+            z+=3000/hz;
+            if(lane==0 && z>=6000){crossing=x;lane=x<0?-1:1;}
+            if(lane!=0 && Abs(x)>=1200){x=1200*lane;vx=0;}
+        }
+        return rows;
+    }
+    static bool Same(int[] a,int[] b){
+        if(a.Length!=b.Length)return false;
+        for(int i=0;i<a.Length;i++)if(a[i]!=b[i])return false;
+        return true;
+    }
+    static void Initialise(Pilot199.Tape tape){
+        if(tape.rules!="split-track-v1" || tape.hz!=60 || tape.start.Length!=3 || tape.events.Length!=6)
+            throw new InvalidDataException("Unexpected replay header");
+        Runs.Clear();
+        foreach(string k in new[]{"original","replay","offset","slow","reverse"})
+            Runs[k]=Drive(k,tape);
+        total=0;
+        for(int i=0;i<=210;i++){
+            var a=Runs["original"][i];var b=Runs["replay"][i];
+            if(a.x==b.x && a.z==b.z && a.vx==b.vx && a.step==b.step && a.hz==b.hz &&
+               a.steer==b.steer && a.lane==b.lane && a.crossing==b.crossing &&
+               Same(a.edges,b.edges) && Same(a.held,b.held))total++;
+        }
+        if(total!=211)throw new InvalidDataException("Replay drift");
+    }
+    static int Bits(float v)=>BitConverter.ToInt32(BitConverter.GetBytes(v),0);
+    static float Add(float a,float b)=>BitConverter.ToSingle(BitConverter.GetBytes(a+b),0);
+
+    static V At(float x,float y,float d=300)=>new V(x-540,d,540-y);
+    static void Tile(float x,float y,float w,float h,int colour,int tag,float depth=300){
+        Patch(At(x,y,depth),X*(w/2),Z*(h/2),colour,tag);
+    }
+    static void Probe(List<float> ps,V p){ps.Add(540+p.x);ps.Add(540-p.z);}
+    static void Arrow(V a,V b,float width,int colour,int tag){
+        V u=(b-a).normalized,v=new V(u.z,0,-u.x);
+        Line(a,b-u*12,width,colour,tag);
+        Fan(b,b-u*22+v*18,b-u*22-v*18,colour,tag);
+    }
+    static V right,up,facing,origin;
+    static float cx,cy,scale;
+    static V P(V pt){
+        V a=(pt-origin)*scale;
+        return At(cx+V.Dot(a,right),cy-V.Dot(a,up),V.Dot(a,facing));
+    }
+    static void Face(V a,V b,V c,V d,int colour,int tag,float k=1){
+        Surface(P(a),P(b),P(c),P(d),colour,tag,k);
+    }
+    static void Block(V p,V size,Q q,int colour,int tag){
+        V a=q*X*size.x*.5f,b=q*Y*size.y*.5f,c=q*Z*size.z*.5f;
+        for(int sign=-1;sign<=1;sign+=2){
+            V m=p+sign*a;
+            Face(m-b-c,m+b-c,m+b+c,m-b+c,colour,tag,.75f);
+            m=p+sign*b;
+            Face(m-a-c,m-a+c,m+a+c,m+a-c,colour,tag,sign>0?(tag==11 || tag==12?1:1.05f):.59f);
+            m=p+sign*c;
+            Face(m-a-b,m+a-b,m+a+b,m-a+b,colour,tag,sign>0?.85f:.68f);
+        }
+    }
+    static void Road(ViewState s){
+        // A checkered line at 6 m, two branch guides and 0.5 m kerbs.
+        Block(Z*5-.07f*Y,new V(4.42f,.14f,18),Q.identity,0x344e63,1);
+        for(int i=-5;i<=26;i++){
+            float z=i*.5f;
+            for(int sign=-1;sign<=1;sign+=2){
+                Block(Z*(z+.25f)+X*(sign*2.02f),new V(.17f,.065f,.486f),Q.identity,
+                      (i&1)==0?0xf5efdc:0xe46052,2);
+                if(i%3==0)Block(Z*z+X*(sign*2.22f)+Y*.09f,new V(.13f,.18f,.23f),
+                                Q.identity,0x7996a8,2);
+            }
+            if(z<6)Block(Z*(z+.15f)+.006f*Y,new V(.035f,.01f,.30f),Q.identity,0xaebfbd,2);
+        }
+        for(int i=0;i<18;i++)for(int j=0;j<2;j++)
+            Block(X*((i-8.5f)*.213f)+Z*(6+(j-.5f)*.16f)+.014f*Y,new V(.213f,.008f,.16f),
+                  Q.identity,(i+j)%2==0?Paper:Ink,3);
+        for(int side=-1;side<=1;side+=2){
+            int light=s.lane==side?Mint:0x688394;
+            for(int j=0;j<32;j++){
+                V Node(int k){
+                    float u=k/16f;
+                    return new V(side*1.2f*Min(1,u),.015f,6+k*.205f);
+                }
+                Line(P(Node(j)),P(Node(j+1)),6,light,4);
+            }
+            Block(X*(side*1.76f)+Z*6+Y*.148f,new V(.22f,.29f,.28f),Q.identity,0x567184,3);
+            Block(X*(side*1.76f)+Z*6+Y*.326f,new V(.22f,.06f,.28f),
+                  Q.identity,light,side<0?11:12);
+        }
+    }
+    static void Wheel(V p,Q yaw,float roll,int side){
+        V axis=yaw*X;
+        V pt(float rad,float a)=>p+yaw*(Y*Cos(a)+Z*Sin(a))*rad;
+        for(int k=0;k<14;k++){
+            float a=2*PI*k/14,b=2*PI*(k+1)/14;
+            V first=pt(.144f,a),second=pt(.144f,b);
+            V w=axis*.084f;
+            Face(first-w,second-w,second+w,first+w,0x0c1c29,9);
+            V edge=axis*(side*.085f);
+            Fan(P(p+edge),P(first+edge),P(second+edge),0x638294,9);
+            if(k%2==0)Line(P(p+edge*1.04f),P(pt(.119f,a+roll)+edge*1.04f),3,Paper,9);
+        }
+    }
+    static void Racer(ViewState s,List<float> probes){
+        V p=new V(s.x*.001f,0,s.z*.001f);
+        s.yaw=Atan2(s.vx,3000)*Rad2Deg;
+        s.roll=s.z*.001f/.144f;
+        Q yaw=Q.AngleAxis(s.yaw,Y);
+        bool original=s.kind=="original" || s.kind=="replay";
+        int colour=original?0xf9a63b:0x34cec3,tag=original?5:6;
+        V pt(float x,float y,float z)=>p+yaw*new V(x,y,z);
+        void bar(float x,float y,float z,float w,float h,float l,int rgb,int id){
+            Block(pt(x,y,z),new V(w,h,l),yaw,rgb,id);
+        }
+        bar(0,.025f,0,.80f,.012f,1.17f,0x233346,9);
+        bar(0,.164f,0,.716f,.164f,1.154f,colour,tag);
+        bar(0,.245f,0,.638f,.106f,1.058f,colour,tag);
+        bar(0,.37f,-.041f,.54f,.205f,.586f,0x164568,7);
+        bar(0,.484f,-.052f,.541f,.045f,.376f,colour,tag);
+        bar(0,.32f,-.556f,.80f,.057f,.104f,colour,tag);
+        bar(0,.311f,.395f,.104f,.024f,.278f,Paper,10);
+        foreach(int side in new[]{-1,1}){
+            foreach(int end in new[]{-1,1})Wheel(pt(side*.343f,.144f,end*.365f),yaw,s.roll,side);
+            bar(side*.222f,.288f,.523f,.144f,.070f,.092f,0xfff1b0,10);
+            bar(side*.218f,.236f,-.567f,.128f,.076f,.055f,Red,10);
+            bar(side*.277f,.389f,-.045f,.035f,.163f,.066f,colour,tag);
+        }
+        // The actual centre of the roof is read back independently of the road.
+        V mark=P(pt(0,.53f,0));
+        mark.y=178;
+        Circle(mark,0,11,Ink,8,32);
+        Circle(mark+Y,0,7,original?Gold:Mint,8,32);
+        Probe(probes,mark);
+    }
+
+    static void Timeline(Pilot199.Pose row,List<float> probes){
+        bool inputs=row.id>10 || (row.id==10 && row.tick>=30);
+        Tile(274,499,418,604,0x203c50,13);
+        Tile(274,217,418,8,Mint,13,301);
+        if(!inputs){
+            for(int j=0;j<4;j++)Tile(274,338+116*j,378,92,Ink,13,302);
+        }else{
+            for(int j=0;j<6;j++){
+                int y=327+79*j;
+                Tile(274,y,388,71,Ink,13,302);
+                int colour=Times[j]==row.clock?Gold:Times[j]<row.clock?Mint:0x587288;
+                V lamp=At(111,y,304);
+                Circle(lamp,0,13,colour,14+j,28);
+                Probe(probes,lamp);
+            }
+        }
+    }
+    static void Instruments(Pilot199.Pose row,List<ViewState> cars,List<float> probes){
+        for(int j=0;j<2;j++){
+            ViewState s=cars[j];
+            int x=280+520*j;
+            bool changed=s.kind!="original" && s.kind!="replay";
+            int colour=changed?Mint:Gold;
+            if(row.view==8){
+                // Graduations on this detail strip are spaced at 60 pixels per mm.
+                Tile(x,790,396,118,Ink,20);
+                Tile(x,791,304,4,Paper,20,301);
+                for(int i=-2;i<=2;i++)Tile(x+60*i,790,5,i==0?81:42,Paper,20,302);
+                V p=At(x+60*s.x,790,305);
+                Circle(p,0,22,Ink,23+j,32);
+                Circle(p+Y,0,16,colour,23+j,32);
+                Probe(probes,p);
+            }else if(row.view==10 || row.view==11){
+                // Last held direction, or neutral before the keys arrive.
+                V origin=At(x,773,303);
+                Tile(x,773,233,86,Ink,20);
+                if(s.steer==0)Circle(origin,0,17,Paper,25+j,32);
+                else Arrow(origin-X*(s.steer*69),origin+X*(s.steer*69),13,colour,25+j);
+                Probe(probes,s.steer==0?origin:origin+X*(s.steer*51)-Z*10);
+            }else if(row.view==12 || row.view==13){
+                Tile(x,763,340,76,Ink,20);
+                Tile(x,763,268,6,0x688394,20,301);
+                // Unconverted key number 30, with the progress meter capped there.
+                int end=x-134+RoundToInt(268*Min(s.step,30)/30f);
+                V p=At(end,763,302);
+                Circle(p,0,17,s.step<30?Paper:s.step==30?Gold:Mint,27+j,32);
+                Probe(probes,p);
+            }
+        }
+    }
+    static void Arithmetic(Pilot199.Pose row,float[] sums,List<float> probes){
+        bool rounded=row.view==15 && (row.id>45 || row.tick>=30);
+        for(int j=0;j<2;j++){
+            int y=347+320*j;
+            bool left=rounded && sums[j]<0;
+            int colour=left?Red:Mint;
+            Tile(540,y,854,272,0x203c50,20);
+            Tile(540,y+59,810,108,Ink,20,301);
+            Tile(139,y,11,226,j==0?Gold:Mint,20,302);
+            // Miniature zero boundary and the result if this value went to the switch.
+            Tile(829,y+59,6,84,0x728c9c,20,302);
+            V start=At(829,y+59,304);
+            Arrow(start,start+X*(left?-93:93),12,colour,21+j);
+            Probe(probes,start+X*(left?-38:38));
+        }
+    }
+
+    public static Reading Draw(Pilot199.Sample sample){
+        if(sample.record!=null && sample.record.rules!=null && sample.record.rules.Length>0)
+            Initialise(sample.record);
+        if(total!=211)throw new InvalidDataException("Missing input tape");
+        var row=sample.pose;
+        int i=row.id,v=row.view,k=row.tick,t=row.clock;
+        var probes=new List<float>();
+        var cars=new List<ViewState>();
+        float a=.1f,b=.2f,c=-.3f;
+        float[] sums={Add(Add(a,b),c),Add(a,Add(b,c))};
+        View(0,0,1080);
+        Tile(540,540,1080,1080,0x142538,0,-489);
+        void Panel(string kind,int time,bool stand,int x,int y,int span,int l,int top,int r,int bottom){
+            ViewState[] run=Runs[kind];
+            ViewState s=run[time*run[0].hz/60].Copy();
+            s.t=time;
+            s.view=stand?"stand":"top";
+            right=stand?new V(.6f,0,.8f):X;
+            up=stand?new V(-.48f,.8f,.36f):Z;
+            facing=V.Cross(up,right);
+            origin=Z*(time*.05f);
+            cx=x;cy=y;scale=span;
+            V point=new V(s.x*.001f,0,s.z*.001f);
+            s.projected=new[]{V.Dot(point,right),V.Dot(point,up)};
+            s.clip=new[]{l,top,r,bottom};
+            Clip(l,top,r,bottom);
+            Road(s);
+            Racer(s,probes);
+            Clip();
+            cars.Add(s);
+        }
+        if(v>=14 && v<=16)Arithmetic(row,sums,probes);
+        else if(i==52 || i==53){
+            if(i==52 && k<30)Panel("replay",120,false,540,551,133,48,168,1032,902);
+            else{
+                int j=0;
+                foreach(int time in new[]{0,90,120,210}){
+                    Panel("replay",time,false,171+j*246,540,53,58+j*246,295,284+j*246,768);
+                    j++;
+                }
+            }
+        }else if(v>=3 && v<=5){
+            Panel("replay",t,false,771,541,113,522,184,1020,897);
+            Timeline(row,probes);
+        }else if(v==1 || v==7 || i==24){
+            bool alt=i==5 && k>=30;
+            Panel(alt?"replay":"original",t,v==1 && !alt,540,551,133,48,168,1032,902);
+        }else{
+            string kind=v==9 || (i==26 && k>=30)?"offset":
+                v==11 || v==17 || (i==32 && k>=30)?"reverse":v==12 || v==13?"slow":"replay";
+            Panel("original",v==2?120:t,v==2 || v==18,280,556,95,48,248,512,875);
+            Panel(kind,t,false,800,556,95,568,248,1032,875);
+            Instruments(row,cars,probes);
+        }
+        // Near the boundary sample both lamp faces, even when a car is
+        // sitting directly over the chequered centre of the sensor.
+        if(v==7 || i==24 || v==9 || v==11 || v==13){
+            for(int j=0;j<cars.Count;j++){
+                var s=cars[j];
+                if(s.z<5950 || s.z>6000)continue;
+                float x=cars.Count==1?540:280+520*j;
+                float y=cars.Count==1?551:556;
+                float magnify=cars.Count==1?133:95;
+                foreach(int side in new[]{-1,1})
+                    Probe(probes,At(x+magnify*side*1.76f,y-magnify*(6-.05f*s.t)));
+            }
+        }
+        Circle(At(85,864,349),0,47,Ink,30,40);
+        Package(At(85,864,405),-32,32);
+        Tile(48,177,12,12,0x5bd8f0,33,450);
+        Tile(1032,906,12,12,0xff8746,34,450);
+        return new Reading{cars=cars.ToArray(),matched=total,probes=probes.ToArray(),
+            floatBits=new[]{Bits(sums[0]),Bits(sums[1])},
+            integers=new[]{(100+200)-300,100+(200-300)}};
+    }
+}
+}
