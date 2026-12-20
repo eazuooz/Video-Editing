@@ -1,0 +1,311 @@
+using System;
+using static UnityEngine.Mathf;
+using static Yamyam136.Bench136;
+using V=UnityEngine.Vector3;
+using Pose=Yamyam136.Pilot136.Pose;
+
+namespace Yamyam136 {
+// A silent scale model. Display distances are diagram coordinates. Physical
+// calculations use metres in double precision, before any display rounding.
+public static class Scene136 {
+    [Serializable] public class Reading {
+        public float[] bell,limits,values,marks,source={},paths={};
+        public float hammer,progress,radius;
+        public int flash,light,audible,elapsed=-1,arrival=-1,folds;
+        public int[] lr={},partialHz={};
+    }
+
+    static float Level(double m)=>(float)(-20*Math.Log10(m));
+    static int Sample(double metres)=>(int)Math.Round(metres*48000/343);
+    static Reading Read(Pose p){
+        int v=p.view,k=p.clock;
+        double m=p.tenths/10.0;
+        var s=new Reading{bell=new[]{234f,393f,203f},hammer=-32,progress=234};
+        float lo=0,hi=70,u=0,w=0;
+        if(v<=4){
+            float t=Min(1,Abs(k)/12f);
+            s.hammer=-32*t*(2-t);
+            s.arrival=Sample(m);
+            if(k>=0){
+                s.light=1;s.flash=k==0?1:0;
+                s.elapsed=k*800;
+                s.audible=s.elapsed>=s.arrival?1:0;
+                s.radius=(float)(k*343.0/60);
+                s.progress+=622*Clamp01(s.radius/(float)m);
+                w=k;
+            }
+        }else if(v<=7){
+            float near=Level(34.3),far=Level(343);
+            hi=v==5?60:30;
+            if(v==5)w=-Level(400);
+            if(v==6)w=near-far;
+            if(v==7){
+                u=near-far;
+                w=Max(-24,.4f*near)-Max(-24,.4f*far);
+            }
+        }else if(v<=9){
+            s.partialHz=new[]{440,3520};
+            lo=-30;hi=0;w=v==8?-6:-24;
+        }else{
+            hi=24;
+            switch(p.direction){
+                case 0:s.bell=new[]{540f,269f,106f};break;
+                case 1:s.bell=new[]{858f,385f,174f};break;
+                case 2:s.bell=new[]{540f,508f,106f};break;
+                case 3:s.bell=new[]{222f,385f,174f};break;
+            }
+            double angle=p.direction*Math.PI/2.0;
+            double x=m*Math.Sin(angle),z=m*Math.Cos(angle);
+            s.source=new[]{(float)x,(float)z};
+            s.lr=new int[2];s.paths=new float[2];
+            for(int j=0;j<2;j++){
+                double dx=x-(j==0?-.08575:.08575);
+                double length=Math.Sqrt(dx*dx+z*z);
+                s.paths[j]=(float)length;
+                s.lr[j]=Sample(length);
+            }
+            int zero=Min(s.lr[0],s.lr[1]);
+            u=s.lr[0]-zero;
+            w=s.lr[1]-zero;
+            s.folds=v==15?1:v==16?2:0;
+        }
+        float start=v<=4?210:280,width=v<=4?700:600;
+        s.limits=new[]{lo,hi};s.values=new[]{u,w};
+        s.marks=new[]{start+width*(u-lo)/(hi-lo),start+width*(w-lo)/(hi-lo)};
+        return s;
+    }
+
+    const int Gold=0xffd565,Mint=0x66f1d8,White=0xf8f5e9,Blue=0x50c2ff,Orange=0xff9645;
+    const int Navy=0x102438,Steel=0x54768c,Shade=0x0a1726;
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+    static readonly V Up=.866025404f*Y+.5f*Z,Eye=.5f*Y-.866025404f*Z;
+    static V At(float x,float y,float depth=0)=>x*X+(540-y)*Up+depth*Eye;
+    static void Card(float x,float y,float width,float height,int color,int tag,float depth=10){
+        Patch(At(x,y,depth),X*(width/2),Up*(height/2),color,tag);
+    }
+    static void Stroke(V a,V b,float width,int color,int tag){
+        V d=V.Cross(Eye,b-a).normalized*(width*.5f);
+        Surface(a-d,b-d,b+d,a+d,color,tag);
+    }
+    static void Halo(V p,float r,float hole,int color,int tag,int steps=48){
+        V a=X;
+        for(int i=1;i<=steps;i++){
+            float theta=2*PI*i/steps;
+            V b=Cos(theta)*X+Sin(theta)*Up;
+            if(hole==0)Fan(p,p+r*a,p+r*b,color,tag);
+            else Surface(p+hole*a,p+hole*b,p+r*b,p+r*a,color,tag);
+            a=b;
+        }
+    }
+    static void Panel(){
+        Card(540,540,1080,1080,0x0b1a2c,1,-450);
+        Card(540,384,1000,430,0x294860,1,-410);
+        Card(540,382,994,422,0x162f46,1,-405);
+        for(int i=0;i<19;i++)Card(90+50*i,383,1.5f,401,0x21394e,1,-400);
+        for(int i=0;i<8;i++)Card(540,207+50*i,970,1.5f,0x21394e,1,-400);
+        Card(540,760,1000,306,0x314e67,1,-410);
+        Card(540,760,994,300,0x12283b,1,-405);
+        // Fiducials survive the actual PNG encode and are checked before titles.
+        Halo(At(992,189,300),9,0,0x41c6f5,30,24);
+        Halo(At(992,899,300),9,0,0xff9a3e,31,24);
+    }
+
+    static void Sphere(V p,float radius,int color,int tag){
+        V SurfacePoint(float h,float a)=>p+radius*(h*Y+Sqrt(1-h*h)*(Cos(a)*X+Sin(a)*Z));
+        for(int i=0;i<12;i++){
+            float a=2*i/12f-1,b=2*(i+1)/12f-1;
+            for(int j=0;j<24;j++){
+                float l=j*PI/12,r=(j+1)*PI/12;
+                Surface(SurfacePoint(a,l),SurfacePoint(b,l),SurfacePoint(b,r),SurfacePoint(a,r),
+                        color,tag,.84f+.21f*a-.09f*Cos(l));
+            }
+        }
+    }
+    static void Bell(Reading s,int view){
+        float h=s.bell[2];
+        V p=At(s.bell[0],s.bell[1]);
+        // Full asset with its own suspension rope, brass frame and footings.
+        V top=p+.77f*h*Y;
+        V post=p+.4f*h*X+.18f*h*Z;
+        Block(post+.19f*h*Y,new V(.065f*h,1.24f*h,.082f*h),Steel,3);
+        Block(post-.41f*h*Y,new V(.27f*h,.065f*h,.21f*h),0x43617c,3);
+        Block(top+.205f*h*X+.012f*h*Y,new V(.51f*h,.056f*h,.083f*h),0xa5bdc4,3);
+        Block(top+.406f*h*X+.09f*h*Z,new V(.074f*h,.073f*h,.26f*h),Steel,3);
+        Cylinder(top-.035f*h*Y,.049f*h,.088f*h,Gold,3,16);
+        V contact=Instrument(p,h);
+        if(view>9)return;
+        // The mallet rotates around a pivot. At zero its sphere just grazes
+        // the mesh's actual leftmost vertex. The bell stays at one origin.
+        V axle=contact-20*X-90*Y;
+        float a=s.hammer*Deg2Rad;
+        V end=axle+90*(Sin(a)*X+Cos(a)*Y);
+        Stroke(axle,end,12,0xbf8350,4);
+        Sphere(axle,14,Steel,4);
+        Sphere(end,20,0xffab53,5);
+        if(s.flash==1){
+            V center=contact+Eye*120;
+            for(int i=0;i<8;i++){
+                float theta=(i+.5f)*PI/4;
+                V d=Cos(theta)*X+Sin(theta)*Up;
+                Stroke(center+20*d,center+39*d,6,White,6);
+            }
+            Halo(center,11,0,White,6);
+        }
+    }
+    static void Gauge(V p,bool on,int color,int tag){
+        Halo(p,39,0,Shade,3);
+        Halo(p+Eye,33,0,0x5c788c,3);
+        Halo(p+Eye*2,28,0,on?color:0x1b344b,tag);
+        Halo(p+Eye*3,28,23,on?White:Steel,3);
+        if(on)Halo(p+Eye*4+Up*7-X*6,7,0,White,3);
+    }
+    static void Delay(Reading s){
+        Block(At(856,366,-90),new V(132,225,56),0x345876,3);
+        Gauge(At(856,320,75),s.light==1,White,7);
+        Gauge(At(856,415,75),s.audible==1,Mint,8);
+        for(int i=0;i<12;i++)Card(365+35*i,320,23,6,s.light==1?White:Steel,3,-50);
+        Card(545,499,622,10,Steel,3,115);
+        for(int i=0;i<=10;i++)Card(234+62.2f*i,499,4,23,0x92b2bd,3,116);
+        if(s.light==1){
+            if(s.progress>234)Card((234+s.progress)/2,499,s.progress-234,8,Mint,3,118);
+            Halo(At(s.progress,499,120),17,0,Mint,9);
+            Halo(At(s.progress,499,121),7,0,Navy,3);
+        }
+    }
+    static void Spread(Pose p){
+        // Geometric spreading is a sketch, not a listener-level meter.
+        V center=At(237,388,-80);
+        for(int j=0;j<5;j++){
+            float r=137+114*j;
+            V Point(int i){
+                float a=(i-14)*.231f/14;
+                return center+r*(X*Cos(a)+Up*Sin(a));
+            }
+            for(int i=0;i<28;i++){
+                bool bright=Min(p.focus/29,4)==j;
+                Stroke(Point(i),Point(i+1),bright?10:6,bright?Mint:0x739ab1,15);
+            }
+        }
+        Cylinder(At(930,456,-55),34,126,0x4c6e86,3,28);
+        Sphere(At(930,348),41,0x8cd6d8,3);
+    }
+    static void Partials(Pose p,Reading s){
+        for(int j=0;j<2;j++){
+            int repeats=s.partialHz[j]/440;
+            float amp=53*Pow(10,s.values[j]/20);
+            float baseline=j==0?313:471;
+            Card(667,baseline,590,4,Steel,3,-10);
+            V SamplePoint(int i){
+                float t=i/256f;
+                return At(380+574*t,baseline-amp*Sin(2*PI*repeats*t),0);
+            }
+            for(int i=0;i<256;i++)
+                Stroke(SamplePoint(i),SamplePoint(i+1),7,j==0?Mint:Gold,16+j);
+            // Both cursors mark the same fraction of the plotted cycle.
+            float t=p.focus/144f;
+            Halo(At(380+574*t,baseline-amp*Sin(2*PI*repeats*t),20),9,0,White,23);
+        }
+    }
+
+    static void EarDiagram(int variant,int focus){
+        // Two different schematic outlines only. No transfer function is
+        // computed from these curves or applied to either receiver.
+        int tag=21+variant;
+        V p=At(variant==0?211:869,389,110);
+        float sign=variant==0?1:-1;
+        float width=variant==0?92:74;
+        float height=variant==0?134:149;
+        V Local(float x,float y)=>p+sign*width*x*X+height*y*Up;
+        V Shape(float t){
+            float z=Sin(t);
+            float u=(.88f+z*.17f)*Cos(t)+.16f*z;
+            if(variant==1)u+=.1f*Sin(3*t);
+            return Local(u,z);
+        }
+        for(int i=0;i<72;i++){
+            V a=Shape(i*PI/36),b=Shape((i+1)*PI/36);
+            Fan(p,a,b,0x734746,tag);
+            Stroke(a+Eye,b+Eye,13,0xf6b593,tag);
+        }
+        for(int i=0;i<48;i++){
+            V Ridge(int j){
+                float theta=.55f+j*.088f;
+                return Local(.47f*Cos(theta)+.08f,.66f*Sin(theta)+.02f)+3*Eye;
+            }
+            Stroke(Ridge(i),Ridge(i+1),12,i<focus/3?Gold:0xcd846d,tag);
+        }
+        Halo(Local(.16f,-.13f)+4*Eye,24,0,0x412d3e,tag);
+        Stroke(Local(.48f,-.35f)+5*Eye,Local(.35f,-.03f)+5*Eye,16,0xf4ac86,tag);
+    }
+    static void Bearings(Pose p,Reading s){
+        V source=At(s.bell[0],s.bell[1],-170);
+        // The sensors and bell are enlarged icons. The measured lengths
+        // come from physical coordinates above, not these screen offsets.
+        Block(At(540,397,-90),new V(196,26,58),0x4e738e,3);
+        for(int j=0;j<2;j++){
+            float x=j==0?451:629;
+            int color=j==0?Blue:Orange;
+            V probe=At(x,397,-170);
+            for(int i=0;i<12;i++){
+                V a=V.Lerp(source,probe,i/12f),b=V.Lerp(source,probe,(i+.64f)/12f);
+                Stroke(a,b,5,color,3);
+            }
+            // Both probes always shown. Never separate them in video time.
+            Cylinder(At(x,420,-15),35,53,0x7190a5,3,32);
+            Halo(At(x,397,65),36,0,Navy,3);
+            float rim=42+3*Cos(PI*p.focus/24);
+            Halo(At(x,397,66),rim,rim-4,color,24+j);
+            Halo(At(x,397,68),30,0,color,18+j);
+            Halo(At(x,397,70),17,11,White,3);
+        }
+        Fan(At(540,323,42),At(512,359,42),At(568,359,42),White,20);
+        Card(540,372,14,34,White,20,42);
+        if(s.folds>0)EarDiagram(0,p.focus);
+        if(s.folds>1)EarDiagram(1,p.focus);
+    }
+    static void Plot(Pose p,Reading s){
+        bool time=p.view<=4,ears=p.view>=10;
+        float start=time?210:280,span=time?700:600;
+        int n=time?70:ears?24:12;
+        for(int j=0;j<2;j++){
+            float cy=j==0?675:799;
+            int bright=ears?(j==0?Blue:Orange):time?(j==0?White:Mint):(j==0?Mint:Gold);
+            Card(start+span/2,cy,span+20,58,Shade,3,-60);
+            Card(start+span/2,cy,span,5,Steel,3,-58);
+            for(int i=0;i<=n;i++){
+                int major=time?10:ears?6:3;
+                bool bold=i%major==0;
+                Card(start+span*i/n,cy,bold?4:2,bold?45:21,bold?0x87a9bc:0x577589,3,-56);
+            }
+            if(time && s.light==0)continue;
+            float mark=s.marks[j],width=mark-start;
+            if(!ears && width>0)Card(start+width/2,cy,width,18,bright,12+j,-10);
+            if(p.view==9 && j==1)
+                Card(760,cy,6,55,White,14,10); // prior -6 dB position
+            Card(mark,cy,13,61,bright,10+j,20);
+            Halo(At(mark,cy,30),16,0,bright,10+j);
+            Halo(At(mark,cy,32),7,0,Shade,3);
+        }
+        if(ears && s.marks[0]!=s.marks[1]){
+            foreach(int side in new[]{-1,1}){
+                float x=580+300*side;
+                V tip=At(x,737,10);
+                Fan(tip,tip-side*16*X+10*Up,tip-side*16*X-10*Up,White,26);
+                Card(580+220*side,737,130,4,White,26,10);
+            }
+        }
+    }
+    public static Reading Draw(Pose p){
+        View(540,0,1080,30);
+        var s=Read(p);
+        Panel();
+        Bell(s,p.view);
+        if(p.view<=4)Delay(s);
+        else if(p.view<=7)Spread(p);
+        else if(p.view<=9)Partials(p,s);
+        else Bearings(p,s);
+        Plot(p,s);
+        return s;
+    }
+}
+}
