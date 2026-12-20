@@ -1,0 +1,273 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+using static UnityEngine.Mathf;
+using static Yamyam184.Stream184;
+using V=UnityEngine.Vector3;
+using D=UnityEngine.Vector2;
+
+namespace Yamyam184 {
+public static class Scene184 {
+    [Serializable]
+    public class Reading {
+        public string name;
+        public int k,speed,held,ahead,sight,passed,slots,request,needed,ready,entry;
+        public int[] ids,stages=new int[8],active=new int[8];
+        public float[] lane=new float[26];
+        public float z,crossX,progress;
+        public bool missing;
+    }
+    // Integer distances in sixtieths of a metre keep the visibility edge
+    // independent of float rounding. The traffic clock never consults a load.
+    static Reading Evaluate(Pilot184.Pose pose,int j){
+        string name=pose.trials[j];
+        int v=pose.view,k=pose.clock*((v==6 || v==7) && j==0 ? 2:1);
+        int speed=20,ahead=30,sight=10,stop=0,wait=0;
+        bool all=false;
+        switch(name){
+            case "slow":speed=10;break;
+            case "fast":break;
+            case "exact":ahead=50;break;
+            case "far":sight=20;break;
+            case "wide":sight=20;ahead=60;break;
+            case "early":ahead=60;break;
+            case "pause":stop=40;wait=60;break;
+            case "before":stop=20;wait=60;break;
+            case "whole":all=true;ahead=0;break;
+            default:throw new InvalidDataException("Unknown road trial");
+        }
+        int First(int metres)=>Max(0,60*metres/speed)+(metres>stop?wait:0);
+        int start=First(stop),held=Clamp(k-start,0,wait),z=(k-held)*speed;
+        var r=new Reading{name=name,k=k,speed=k>=start && k<start+wait?0:speed,held=held,
+                          ahead=ahead,sight=sight,z=z/60f,crossX=3+(k-150)*.2f,
+                          request=all?0:First(60-ahead),ready=all?0:First(60-ahead)+120,
+                          needed=First(60-sight),entry=First(60)};
+        var ids=new List<int>();
+        for(int i=0;i<26;i++){
+            int position=(5+10*i)*60-10*k;
+            r.lane[i]=position/60f;
+            if(position<=z)r.passed++;
+            else if(position<=z+60*sight)ids.Add(i);
+        }
+        r.ids=ids.ToArray();
+        for(int i=0;i<8;i++){
+            int u=i*30;
+            int age=k-First(u-ahead);
+            int stage=all?4:z>=(u+60)*60?5:i<2?4:age<0?0:age<60?1:age<90?2:age<120?3:4;
+            r.stages[i]=stage;
+            if(stage>=1 && stage<=4)r.slots++;
+            bool visible=z+sight*60>=u*60 && z<(u+30)*60;
+            r.active[i]=visible && stage==4?1:0;
+            if(i==2){
+                r.progress=all?1:Clamp01(age/120f);
+                r.missing=visible && stage!=4;
+            }
+        }
+        return r;
+    }
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+    const int Ink=0x0d2239,Gold=0xffc340,Mint=0x51ffc8,Red=0xf23526,Paper=0xfff8d7;
+    static int s;
+    static void Road(){
+        Patch(new V(0,-.045f,125),120*X,148*Z,0x77a468,s+2);
+        Patch(new V(0,0,125),5.35f*X,148*Z,0x42506a,s+2);
+        Patch(new V(0,.008f,60),105*X,3.35f*Z,0x42506a,s+2);
+        for(int q=-1;q<=1;q+=2){
+            for(int k=-2;k<30;k++){
+                float z=5*k;
+                if(Abs(60-z)<5)continue;
+                Patch(new V(q*.12f,.019f,z),.045f*X,2.47f*Z,Gold,s+3);
+                Patch(new V(4.96f*q,.018f,z),.064f*X,2.42f*Z,Paper,s+3);
+                Patch(new V(1.38f*q,.017f,z),.06f*X,1.34f*Z,Paper,s+3);
+            }
+            for(int k=0;k<2;k++){
+                float a=k==0?-10:63.4f,b=k==0?56.6f:160;
+                Block(new V(6.1f*q,.045f,(a+b)/2),new V(1.55f,.15f,b-a),0xcdd5d5,s+3);
+            }
+            for(int k=0;k<7;k++)
+                Patch(new V(q*(.55f+.67f*k),.026f,60+q*4.5f),.19f*X,.84f*Z,0xfaf3ca,s+3);
+            for(int k=0;k<7;k++){
+                float z=k*18+12;
+                if(Abs(z-60)<5)continue;
+                V p=new V(q*5.72f,.13f,z);
+                Block(p+1.98f*Y,new V(.125f,3.96f,.125f),0x344054,s+3);
+                Block(p+3.99f*Y-.63f*q*X,new V(1.4f,.14f,.17f),0x344054,s+3);
+                Block(p+3.87f*Y-1.14f*q*X,new V(.61f,.13f,.32f),0xffdf96,s+3);
+            }
+        }
+        foreach(float z in new[]{11f,26f,41f,54f,71f,86f,101f,116f})
+            Cargo(new V(6.12f,.525f,z),X,Z,s+6,1);
+    }
+    static void Shops(int n){
+        int tag=s+(n==2?8:7);
+        int[] paint={0x5dbfb2,0xe27c6f,0xf6b443,0x7a96c5,0xc27986};
+        for(int k=0;k<3;k++)for(int side=-1;side<=1;side+=2){
+            float z=30*n+4+8.5f*k;
+            float h=5.6f+((n+k+(side==1?1:0))%3)*2.2f;
+            int color=n==2?0xffbf2a:paint[(n+2*k+side+1)%5];
+            V a=new V(side*7,0,z);
+            V c=a+side*2.6f*X+3.92f*Z;
+            Block(c+.5f*h*Y,new V(5.2f,h,7.8f),color,tag);
+            Block(c+h*Y,new V(5.52f,.36f,8.05f),0xfdf1c9,tag);
+            Block(c+(h+.47f)*Y,new V(4.3f,.85f,6.4f),0x4f6177,tag);
+            Patch(a+side*2.6f*X+2.2f*Y,2.6f*X,2.18f*Y,color,tag);
+            for(int w=0;w<3;w++){
+                V edge=a-side*.05f*X+(1.45f+2.43f*w)*Z;
+                Patch(edge+1.13f*Y,.87f*Z,1.13f*Y,0x153755,tag);
+                Patch(edge+1.57f*Y-side*.012f*X,.74f*Z,.47f*Y,0x75bad0,tag);
+                for(float y=3.9f;y<h-.44f;y+=1.86f){
+                    V window=edge+y*Y;
+                    Patch(window,.75f*Z,.55f*Y,0x274768,tag);
+                    Patch(window+.17f*Y-side*.01f*X,.65f*Z,.29f*Y,0x87d7e8,tag);
+                    Patch(a+(1.05f+1.58f*w)*side*X+y*Y-.018f*Z,.55f*X,.54f*Y,0x254262,tag);
+                }
+            }
+            Block(a-.27f*side*X+2.6f*Y+3.92f*Z,new V(.69f,.29f,7.85f),Paper,tag);
+            if(n==2){
+                // A continuous amber cornice identifies the same independent block.
+                Patch(a-side*.07f*X+3.05f*Y+3.9f*Z,3.88f*Z,.31f*Y,Gold,tag);
+                Patch(a+2.6f*side*X+2.4f*Y-.03f*Z,2.56f*X,.78f*Y,Gold,tag);
+            }
+        }
+    }
+    static void Car(V c,V f,int rgb,int tag){
+        V right=V.Cross(Y,f);
+        void B(float x,float y,float z,float w,float h,float d,int color){
+            Box(c+right*x+y*Y+f*z,new V(w,h,d),right,f,color,tag);
+        }
+        B(0,.46f,0,1.6f,.58f,3.2f,rgb);
+        B(0,.72f,0,1.55f,.18f,3.04f,rgb);
+        B(0,1.06f,-.2f,1.38f,.61f,1.92f,0x2a4c66);
+        B(0,1.41f,-.2f,1.46f,.13f,2.02f,rgb);
+        B(0,.32f,1.59f,1.54f,.15f,.065f,0x20344c);
+        B(0,.51f,1.615f,.74f,.19f,.042f,Ink);
+        for(int side=-1;side<=1;side+=2){
+            B(.55f*side,.59f,1.613f,.32f,.17f,.06f,Paper);
+            B(.689f*side,1.07f,-.26f,.06f,.60f,.09f,rgb);
+            B(.7f*side,1.07f,.72f,.06f,.60f,.11f,rgb);
+            for(int end=-1;end<=1;end+=2){
+                V axle=c+right*.763f*side+.294f*Y+1.06f*end*f;
+                V Ring(float a)=>.289f*(Cos(a)*Y+Sin(a)*f);
+                for(int i=0;i<12;i++){
+                    V a=Ring(i*PI/6),b=Ring((i+1)*PI/6),outward=.07f*side*right;
+                    Surface(axle+a-outward,axle+b-outward,axle+b+outward,axle+a+outward,Ink,tag);
+                    Fan(axle+outward,axle+a+outward,axle+b+outward,Ink,tag);
+                    V hub=axle+1.05f*outward;
+                    Fan(hub,hub+.56f*a,hub+.56f*b,0xafc4cb,tag);
+                }
+            }
+        }
+    }
+    static void Driver(Reading r){
+        // Far blue wall in camera space leaves no plate-shaped holes where
+        // the buildings are not yet available.
+        Patch(new V(3,0,r.z+180),270*X,185*Y,0x71bddd,s+1);
+        Patch(new V(3,10,r.z+172),265*X,15*Y,0xb7e1ec,s+1);
+        Road();
+        for(int n=0;n<8;n++)if(r.active[n]==1)Shops(n);
+        for(int i=0;i<26;i++){
+            float d=r.lane[i]-r.z;
+            if(d>=-2 && d<95)Car(new V(-3,0,r.lane[i]),-Z,(i&1)==0?0x67c9f5:0xfff6d8,s+4);
+        }
+        Car(new V(r.crossX,0,60),X,Red,s+5);
+    }
+    static V P(float x,float y)=>new V(x,y,0);
+    static void R(float x,float y,float w,float h,int color,int tag){
+        Patch(P(x,y),w*.5f*X,h*.5f*Y,color,s+tag);
+    }
+    static void Tile(float x,float a,float b,float width,int rgb){
+        a=Clamp(a,-162,111);b=Clamp(b,-162,111);
+        if(b>a)R(x,(a+b)/2,width,b-a,rgb,10);
+    }
+    static void Instrument(Reading r){
+        // The bezel and bonnet live in the material's second pass, which
+        // uses the exact same top-left target calibration as the driver.
+        R(504,100,456,32,Ink,9);
+        R(504,87,430,7,0x4c9fa6,9);
+        R(504,101,130,4,Mint,9);
+        Surface(P(276,-166),P(290,-166),P(321,97),P(276,97),Ink,s+9);
+        Surface(P(732,-166),P(718,-166),P(687,97),P(732,97),Ink,s+9);
+        R(504,-155,118,19,Ink,9);
+        R(504,-154,102,8,0x94b7cb,9);
+
+        R(892,-25,292,282,0x1b3246,10);
+        float YMap(float z)=>94-3.6f*(z-r.z);
+        for(int n=0;n<8;n++){
+            float y=YMap(30*n);
+            int color=r.stages[n]==4?0x2c796a:r.stages[n]>=1 && r.stages[n]<4?0x986535:0x304357;
+            Tile(857,y-104,y-5,23,color);
+            Tile(927,y-104,y-5,23,color);
+            if(n==2){
+                Tile(831,y-108,y,8,Gold);
+                Tile(953,y-108,y,8,Gold);
+            }
+        }
+        R(892,-25,42,282,0x576379,10);
+        float cross=YMap(60);
+        Tile(892,cross-12,cross+12,245,0x576379);
+        if(cross>=-161 && cross<=112)R(788,cross,32,6,Gold,20);
+        for(int n=0;n<26;n++){
+            float y=YMap(r.lane[n]);
+            if(y< -158 || y>108)continue;
+            bool inRange=Array.IndexOf(r.ids,n)>=0;
+            R(881,y,11,18,inRange?Paper:0x79a8c4,13);
+            R(881,y+3,7,4,Ink,13);
+        }
+        float x=892+3.6f*r.crossX;
+        if(x>=761 && x<=1023 && cross>=-158 && cross<=108){
+            R(x,cross,23,13,Red,12);
+            R(x+4,cross,5,9,Ink,12);
+        }
+        R(903,94,15,23,Mint,11);
+        R(903,89,11,5,Ink,11);
+        // Equal longitudinal scale, separate rulers so stripes do not
+        // cover the vehicle symbols. Gold is request, mint is first need.
+        if(r.ahead>0){
+            float y=94-3.6f*r.ahead;
+            R(989,(94+y)/2,5,94-y,Gold,14);
+            R(981,y,101,7,Gold,14);
+            R(989,94,16,5,Gold,14);
+        }
+        float need=94-3.6f*r.sight;
+        R(792,(94+need)/2,5,94-need,Mint,15);
+        R(804,need,100,7,Mint,15);
+        R(792,94,16,5,Mint,15);
+        R(504,150,456,35,0x34465c,17);
+        R(504,150,420,19,Ink,17);
+        float width=420*r.progress;
+        if(width>0)R(294+width/2,150,width,19,r.progress>=1?Mint:Gold,16);
+        for(int n=0;n<8;n++){
+            float bx=766+36*n;
+            int digit=r.stages[n];
+            bool ready=digit==4,busy=digit>=1 && digit<4;
+            R(bx,150,31,32,ready?Mint:busy?Gold:0x435873,ready?18:busy?19:17);
+            if(n==2)R(bx,127,31,5,Gold,21);
+        }
+    }
+    public static Reading[] Draw(Pilot184.Pose pose){
+        var states=new Reading[2];
+        for(int j=0;j<2;j++){
+            var r=states[j]=Evaluate(pose,j);
+            s=22*j;
+            Driver(r);
+            Flush(0,j,r.z);
+            Instrument(r);
+            Flush(1,j,r.z);
+        }
+        return states;
+    }
+    public static D Probe(Reading r,int panel,int n){
+        int y=345+390*panel;
+        if(n<8)return new D(766+36*n,y+150);
+        if(n==8)return new D(903,y+96);
+        if(n==9)return new D(790,y+94-3.6f*r.sight);
+        if(n==10)return r.ahead>0?new D(990,y+94-3.6f*r.ahead):new D(766,y+150);
+        if(n==11)return new D(295,y+150);
+        if(n==12)return new D(712,y+150);
+        if(n==13)return new D(504,y+101);
+        if(n==14)return new D(838,y+127);
+        throw new ArgumentOutOfRangeException();
+    }
+}
+}

@@ -1,0 +1,406 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Unity.Collections;
+using UnityEditor;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using V4=UnityEngine.Vector4;
+using static UnityEngine.Mathf;
+
+namespace Yamyam183 {
+// Orthographic diorama in metres. The caller owns both the linear target and material.
+// Visible surface IDs occupy alpha until Pilot183 extracts the masks.
+public static class Mow183 {
+    public static int Orientation { get; private set; }
+    public static int Parcels { get; private set; }
+    public static float Cx { get; private set; }
+    public static float Cz { get; private set; }
+    public static float Span { get; private set; }
+    public static float Elevation { get; private set; }
+    public static float TimeSeconds { get; private set; }
+    public static string Geometry { get; private set; }
+
+    const int Size=1080;
+    static readonly Rect Frame=new Rect(0,0,Size,Size);
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+    static float sine,cosine;
+    static Material material;
+    static RenderTexture canvas;
+    static bool begun;
+    struct Vertex {
+        public V4 position,paint,source;
+        public Vertex(V p,V4 c){
+            position=new V4(p.x,p.y,p.z,0);paint=c;source=V4.zero;
+        }
+    }
+    static readonly List<Vertex> mesh=new List<Vertex>(18384);
+    static ComputeBuffer dynamicMesh;
+    static Parcel parcel;
+
+    static V4 Ink(int rgb,int tag,float gain=1){
+        return new V4(((rgb>>16)&255)*gain/255,((rgb>>8)&255)*gain/255,(rgb&255)*gain/255,tag);
+    }
+    static void Tri(V a,V b,V c,V4 paint){
+        mesh.Add(new Vertex(a,paint));mesh.Add(new Vertex(b,paint));mesh.Add(new Vertex(c,paint));
+    }
+    static void Quad(V a,V b,V c,V d,V4 paint){
+        Tri(a,b,c,paint);Tri(c,d,a,paint);
+    }
+    static void Face(V p,V u,V v,V4 paint){
+        Quad(p-u-v,p+u-v,p+u+v,p-u+v,paint);
+    }
+    public static void Block(V center,V fullSize,int rgb,int tag){
+        V a=X*(fullSize.x*.5f),b=Y*(fullSize.y*.5f),c=Z*(fullSize.z*.5f);
+        Face(center+b,a,c,Ink(rgb,tag));Face(center-b,a,c,Ink(rgb,tag,.54f));
+        Face(center+a,b,c,Ink(rgb,tag,.68f));Face(center-a,b,c,Ink(rgb,tag,.9f));
+        Face(center+c,a,b,Ink(rgb,tag,.83f));Face(center-c,a,b,Ink(rgb,tag,.74f));
+    }
+    // Preserve every submesh, scale the imported parcel to the measured fixture.
+    sealed class Parcel {
+        readonly V[] points;
+        readonly int[] faces;
+        readonly bool[] metal;
+        public Parcel(string path){
+            var asset=AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if(!asset)throw new FileNotFoundException("Field parcel",path);
+            var all=new List<V>();
+            var indices=new List<int>();
+            var steel=new List<bool>();
+            var names=new List<string>();
+            foreach(var filter in asset.GetComponentsInChildren<MeshFilter>(true)){
+                Mesh source=filter.sharedMesh;
+                if(!source)continue;
+                int offset=all.Count;
+                names.Add(source.name);
+                var renderer=filter.GetComponent<MeshRenderer>();
+                Material[] paints=renderer?renderer.sharedMaterials:Array.Empty<Material>();
+                using(var read=MeshUtility.AcquireReadOnlyMeshData(source)){
+                    var data=read[0];
+                    using(var vertices=new NativeArray<V>(data.vertexCount,Allocator.Temp)){
+                        data.GetVertices(vertices);
+                        for(int i=0;i<vertices.Length;i++)
+                            all.Add(filter.transform.TransformPoint(vertices[i]));
+                    }
+                    for(int i=0;i<data.subMeshCount;i++){
+                        var sub=data.GetSubMesh(i);
+                        if(sub.topology!=MeshTopology.Triangles)throw new InvalidDataException(source.name);
+                        bool dark=i<paints.Length && paints[i] &&
+                            paints[i].name.IndexOf("Metal",StringComparison.OrdinalIgnoreCase)>=0;
+                        using(var t=new NativeArray<int>(sub.indexCount,Allocator.Temp)){
+                            data.GetIndices(t,i);
+                            for(int j=0;j<t.Length;j++)indices.Add(t[j]+offset);
+                            for(int j=0;j<t.Length;j+=3)steel.Add(dark);
+                        }
+                    }
+                }
+            }
+            points=all.ToArray();faces=indices.ToArray();metal=steel.ToArray();
+            if(points.Length<3 || faces.Length<3)throw new InvalidDataException("Empty parcel");
+            Bounds bounds=new Bounds(points[0],V.zero);
+            foreach(var v in points)bounds.Encapsulate(v);
+            var dims=bounds.size;
+            if(Min(dims.x,Min(dims.y,dims.z))<=0)throw new InvalidDataException("Flat parcel");
+            Geometry=path+" | "+string.Join("+",names)+" | "+points.Length+" | "+faces.Length/3+
+                " | "+dims.ToString("R");
+            for(int i=0;i<points.Length;i++){
+                V d=points[i]-bounds.center;
+                points[i]=new V(.19f*d.x/dims.x,.18f*d.y/dims.y,.16f*d.z/dims.z);
+            }
+        }
+        public void Place(V p,float yaw,int tag){
+            Quaternion rot=Quaternion.Euler(0,yaw,0);
+            V sun=new V(-.43f,.81f,-.39f);
+            for(int i=0;i<faces.Length;i+=3){
+                V a=p+rot*points[faces[i]],b=p+rot*points[faces[i+1]],c=p+rot*points[faces[i+2]];
+                float gain=.56f+.54f*Abs(V.Dot(sun,V.Cross(b-a,c-a).normalized));
+                Tri(a,b,c,Ink(metal[i/3]?0x93a9b3:0xffbd61,tag,gain));
+            }
+        }
+    }
+    public static void Package(V center,float yaw,int tag){
+        parcel.Place(center,yaw,tag);
+        Parcels++;
+    }
+    public static void Patch(V p,V u,V v,int rgb,int tag){
+        Face(p,u,v,Ink(rgb,tag));
+    }
+    public static void Fan(V p,V a,V b,int rgb,int tag){
+        Tri(p,a,b,Ink(rgb,tag));
+    }
+    public static void View(float cx,float cz,float span,float elevation=90f){
+        if(!(span>0 && elevation>0 && elevation<=90))throw new InvalidDataException("Field projection");
+        Cx=cx;Cz=cz;Span=span;Elevation=elevation;
+        sine=Sin(elevation*Deg2Rad);cosine=elevation==90?0:Cos(elevation*Deg2Rad);
+    }
+    public static Vector2 Project(V p){
+        return new Vector2(.5f+(p.x-Cx)/Span,.5f-((p.z-Cz)*sine+p.y*cosine)/Span)*Size;
+    }
+
+
+    static void SetCamera(){
+        float depth=.45f/Max(32,Span/(2*sine)+8);
+        material.SetVector("_View183",new V4(Cx,Cz,Span,TimeSeconds));
+        material.SetVector("_Pitch183",new V4(sine,cosine,Orientation,depth));
+    }
+    static void Draw(int pass,int vertices,int count=1){
+        if(!material.SetPass(pass))throw new InvalidOperationException("Field pass "+pass);
+        Graphics.DrawProceduralNow(MeshTopology.Triangles,vertices,count);
+    }
+    static void DrawMarks(){
+        if(mesh.Count==0)return;
+        if(dynamicMesh==null || dynamicMesh.count<mesh.Count){
+            dynamicMesh?.Release();
+            dynamicMesh=new ComputeBuffer(NextPowerOfTwo(mesh.Count),48);
+        }
+        dynamicMesh.SetData(mesh,0,0,mesh.Count);
+        material.SetBuffer("_Vertices183",dynamicMesh);
+        Draw(0,mesh.Count);
+    }
+    static void Probe(){
+        // Clip-space rendering bypasses the camera's render-target Y correction.
+        // Read two coloured fiducials through the actual overlay pass and camera.
+        View(0,0,2);
+        Face(.5f*Z,.14f*X,.14f*Z,Ink(0xff0000,9));
+        Face(-.5f*Z,.14f*X,.14f*Z,Ink(0x0000ff,10));
+        var scan=new Texture2D(Size,Size,TextureFormat.RGBA32,false,true);
+        try{
+            foreach(int sign in new[]{1,-1}){
+                Orientation=sign;
+                Clear();SetCamera();DrawMarks();
+                scan.ReadPixels(Frame,0,0,false);
+                var pixels=scan.GetPixelData<Color32>(0);
+                Color32 top=pixels[810*Size+540],bottom=pixels[270*Size+540];
+                if(top.r>250 && top.a==9 && bottom.b>250 && bottom.a==10)return;
+            }
+            throw new InvalidDataException("Field axes or object masks unavailable");
+        }finally{
+            UnityEngine.Object.DestroyImmediate(scan);
+            mesh.Clear();
+        }
+    }
+
+    static void Clear(){
+        RenderTexture.active=canvas;
+        GL.sRGBWrite=false;
+        GL.Viewport(Frame);
+        GL.Clear(true,true,new Color(.055f,.12f,.19f,0));
+    }
+    // Low-poly lacquered pieces. Build a closed ellipsoid in the local frame.
+    public static void Oval(V p,V radii,float angle,int rgb,int tag){
+        var rot=Quaternion.Euler(0,0,angle);
+        const int count=24,bands=14;
+        V Point(int i,int j){
+            float a=i*(2*PI/count),b=(j-bands*.5f)*PI/bands;
+            V d=new V(Cos(a)*Cos(b)*radii.x,Sin(b)*radii.y,Sin(a)*Cos(b)*radii.z);
+            return p+rot*d;
+        }
+        V light=new V(-.4f,.72f,-.56f);
+        for(int j=0;j<bands;j++){
+            V a=Point(0,j),b=Point(0,j+1);
+            for(int i=1;i<=count;i++){
+                V c=Point(i,j+1),d=Point(i,j);
+                V v=((a+b+c+d)*.25f-p);
+                V n=Quaternion.Inverse(rot)*v;
+                n=rot*new V(n.x/(radii.x*radii.x),n.y/(radii.y*radii.y),n.z/(radii.z*radii.z)).normalized;
+                float gain=.72f+.36f*Max(0,V.Dot(n,light));
+                Quad(a,b,c,d,Ink(rgb,tag,gain));
+                a=d;b=c;
+            }
+        }
+    }
+    static readonly V U=.8f*Y+.6f*Z;
+    public static void Badge(V center,float rad,int rgb,int tag){
+        V a=X*rad;
+        for(int j=1;j<=32;j++){
+            float t=j*(2*PI/32);
+            V b=(X*Cos(t)+U*Sin(t))*rad;
+            Tri(center,center+a,center+b,Ink(rgb,tag));
+            a=b;
+        }
+    }
+    public static void Ring(V center,float rad,float width,int rgb,int tag){
+        V a=X;
+        for(int j=1;j<=64;j++){
+            float t=j*(2*PI/64);
+            V b=X*Cos(t)+Z*Sin(t);
+            Quad(center+a*(rad-width),center+a*rad,center+b*rad,
+                 center+b*(rad-width),Ink(rgb,tag));
+            a=b;
+        }
+    }
+    public static void Beam(V a,V b,float radius,int rgb,int tag){
+        V axis=(b-a).normalized;
+        if(axis.sqrMagnitude<.01f)return;
+        V u=V.Cross(axis,Abs(axis.y)<.90f?Y:X).normalized*radius;
+        V v=V.Cross(axis,u);
+        V prev=u;
+        for(int j=1;j<=18;j++){
+            float t=j*PI/9;
+            V next=Cos(t)*u+Sin(t)*v;
+            float gain=.66f+.40f*Max(0,V.Dot((prev+next).normalized,new V(-.3f,.8f,-.51f)));
+            Quad(a+prev,b+prev,b+next,a+next,Ink(rgb,tag,gain));
+            Tri(a,a+prev,a+next,Ink(rgb,tag,.87f));
+            Tri(b,b+prev,b+next,Ink(rgb,tag,1));
+            prev=next;
+        }
+    }
+    // A single point-sampled texture is updated between captures. Only
+    // the deliberately broken control erases it at every simulation tick.
+    static RenderTexture marks,monitor;
+    static int scene=-1,last=-1;
+    public static int Draws {get;private set;}
+    public static int Erases {get;private set;}
+    public static int Generation {get;private set;}
+    static RenderTexture Target(int w,int h,int depth){
+        var rt=new RenderTexture(w,h,depth,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+        rt.filterMode=FilterMode.Point;rt.wrapMode=TextureWrapMode.Clamp;
+        rt.useMipMap=false;rt.autoGenerateMips=false;rt.antiAliasing=1;
+        if(!rt.Create() || rt.sRGB)throw new InvalidOperationException("Missing linear field texture");
+        return rt;
+    }
+    static void Advance(Pilot183.Pose cue){
+        if(!marks.IsCreated())throw new InvalidOperationException("Field history lost");
+        if(cue.scene!=scene || cue.clock<last){
+            scene=cue.scene;last=-1;
+            Draws=Erases=0;Generation++;
+        }
+        material.SetTexture("_Marks183",Texture2D.blackTexture);
+        GL.sRGBWrite=false;
+        if(last<cue.clock){
+            using(var commands=new UnityEngine.Rendering.CommandBuffer()){
+                var target=new UnityEngine.Rendering.RenderTargetIdentifier(marks);
+                commands.SetRenderTarget(target,UnityEngine.Rendering.RenderBufferLoadAction.Load,
+                    UnityEngine.Rendering.RenderBufferStoreAction.Store);
+                commands.SetViewport(new Rect(0,0,64,48));
+                var brush=new MaterialPropertyBlock();
+                for(int tick=last+1;tick<=cue.clock;tick++){
+                    if(tick==0 || scene==1){
+                        commands.ClearRenderTarget(false,true,Color.black);
+                        Erases++;
+                    }
+                    if(Scene183.Stamp(scene,tick,out int x,out int z)){
+                        brush.SetVector("_Brush183",new V4(x,z,scene==2?1:0,0));
+                        commands.DrawProcedural(Matrix4x4.identity,material,1,MeshTopology.Triangles,3,1,brush);
+                        Draws++;
+                    }
+                }
+                Graphics.ExecuteCommandBuffer(commands);
+            }
+        }
+        last=cue.clock;
+        RenderTexture.active=canvas;
+        material.SetTexture("_Marks183",marks);
+        material.SetFloat("_Snow183",scene==2?1:0);
+    }
+
+    // Source xy is always in ground centimetres for opcodes 1 through 4.
+    // Geometry is shared by the booth view and the small overhead monitor.
+    static Vertex Make(V pos,int rgb,int tag,float rx,float rz,int op,float amount=0,float offset=0){
+        var v=new Vertex(pos,Ink(rgb,tag));
+        v.source=new V4(rx,rz,amount,op);v.position.w=offset;
+        return v;
+    }
+    static void Tile(Vertex a,Vertex b,Vertex c,Vertex d){
+        mesh.Add(a);mesh.Add(b);mesh.Add(c);
+        mesh.Add(c);mesh.Add(d);mesh.Add(a);
+    }
+    public static void Grass(int x,int z){
+        V basePoint=.01f*(x*X+z*Z);
+        for(int j=-2;j<=2;j++){
+            V pos=basePoint+.021f*j*X+(j==0?0:((x+j*11+z)%5-2)*.011f)*Z;
+            float reach=j==0?1:.70f+.07f*((x+z+7*j+20)%4);
+            V width=.022f*X;
+            V bend=.02f*j*X;
+            float drift=j==0?.12f:j%2==0?-.061f:.025f;
+            int tone=j%2==0?0x65bf54:0x46a55c;
+            Vertex a=Make(pos-width,0x3a8b4f,4,x,z,1);
+            Vertex b=Make(pos+width,0x3a8b4f,4,x,z,1);
+            Vertex c=Make(pos+bend*.45f+width*.71f,tone,4,x,z,1,reach*.62f,drift*.23f);
+            Vertex d=Make(pos+bend*.45f-width*.71f,tone,4,x,z,1,reach*.62f,drift*.23f);
+            Tile(a,b,c,d);
+            mesh.Add(c);mesh.Add(d);
+            mesh.Add(Make(pos+bend,0xb6ee60,4,x,z,1,reach,drift));
+        }
+    }
+    public static void Snow(){
+        Vertex At(int i,int j){
+            int x=2+4*i,z=2+4*j;
+            return Make(.01f*(x*X+z*Z),0xffffff,17,x,z,2);
+        }
+        for(int i=0;i<63;i++)for(int j=0;j<47;j++)
+            Tile(At(i,j),At(i+1,j),At(i+1,j+1),At(i,j+1));
+    }
+    public static V Pixel(float x,float y,float lift=4){
+        return Cx*X+Cz*Z+((x-540)*X+(540-y)*U)/300+lift*(.6f*Y-.8f*Z);
+    }
+    public static void Plate(float x,float y,float w,float h,int rgb,int tag,float lift=4){
+        Patch(Pixel(x,y,lift),w/600*X,h/600*U,rgb,tag);
+    }
+    public static void Meter(int screenX,int screenY,int x,int z,int index){
+        int rgb=index==0?0xffc65f:index==1?0x76dded:0xe6aafb;
+        Vertex A(int side,int j)=>Make(Pixel(screenX,screenY+6*j,4.13f),rgb,19+index,x,z,4,0,side);
+        Plate(screenX+108,screenY,216,12,0x243e55,14,4.04f);
+        Tile(A(0,1),A(1,1),A(1,-1),A(0,-1));
+    }
+    public static void RootCell(int i,int j){
+        Vertex A(int a,int b)=>Make(Pixel(70+16*i+a,400-15*j+b,4.06f),0xffffff,15,10+16*i,10+16*j,3);
+        Tile(A(-6,6),A(6,6),A(6,-6),A(-6,-6));
+    }
+    public static void Picture(int mode){
+        int x=mode==5?704:62,y=mode==5?176:220;
+        int w=mode==5?320:256,h=mode==5?240:192;
+        int u=mode==6?6:0,v=mode==6?24:0;
+        int cols=mode==5?64:mode==6?16:256;
+        int rows=mode==5?48:mode==6?12:192;
+        Vertex A(int a,int b)=>Make(Pixel(x+a*w,y+(1-b)*h,4.07f),0xffffff,10,u+cols*a,v+rows*b,mode);
+        Tile(A(0,0),A(1,0),A(1,1),A(0,1));
+    }
+    public static void Monitor(){
+        // Only the 3D scene is already queued. Never read the output texture
+        // while writing to it. The display panels will be appended afterwards.
+        material.SetTexture("_Monitor183",Texture2D.blackTexture);
+        RenderTexture.active=monitor;
+        GL.sRGBWrite=false;GL.Viewport(new Rect(0,0,256,192));
+        GL.Clear(true,true,Color.black);
+        material.SetFloat("_Overhead183",1);
+        SetCamera();DrawMarks();
+        material.SetFloat("_Overhead183",0);
+        Clear();
+        material.SetTexture("_Monitor183",monitor);
+    }
+    public static void Open(Material m,string propPath){
+        if(material || !m || m.passCount!=2)throw new InvalidOperationException("Field material");
+        canvas=RenderTexture.active;
+        if(!canvas || canvas.width!=Size || canvas.height!=Size || canvas.depth<16 ||
+           canvas.sRGB || canvas.antiAliasing!=1)throw new InvalidOperationException("Field target");
+        material=m;
+        parcel=new Parcel(propPath);
+        mesh.Clear();last=scene=-1;Generation=Erases=Draws=0;
+        marks=Target(64,48,0);monitor=Target(256,192,24);
+        material.SetTexture("_Marks183",Texture2D.blackTexture);
+        material.SetTexture("_Monitor183",Texture2D.blackTexture);
+        material.SetFloat("_Overhead183",0);
+        Probe();
+    }
+    public static void Begin(Pilot183.Pose cue){
+        if(!material || begun)throw new InvalidOperationException("Invalid field state");
+        TimeSeconds=cue.clock/60f;Parcels=0;begun=true;
+        Advance(cue);
+        Clear();mesh.Clear();
+        View(1.28f,.96f+160f/180,1080f/300,36.869898f);
+    }
+    public static void End(){
+        if(!begun || Parcels!=1)throw new InvalidOperationException("Incomplete field");
+        SetCamera();DrawMarks();begun=false;
+    }
+    public static void Close(){
+        dynamicMesh?.Release();dynamicMesh=null;
+        mesh.Clear();material=null;parcel=null;canvas=null;begun=false;
+        foreach(var rt in new[]{marks,monitor})if(rt){
+            rt.Release();UnityEngine.Object.DestroyImmediate(rt);
+        }
+        marks=null;monitor=null;
+    }
+}
+}

@@ -1,0 +1,54 @@
+Shader "Hidden/Yamyam/Seed185" {
+ SubShader {
+  Pass {
+   Cull Off ZWrite On ZTest LEqual Blend Off
+   CGPROGRAM
+   #include "UnityCG.cginc"
+   #pragma target 4.5
+   #pragma vertex Vertex185
+   #pragma fragment Pixel185
+   float4 _View185, _Pitch185;
+   struct Input185 { float4 position; float4 paint; };
+   StructuredBuffer<Input185> _Vertices185;
+   struct Output185 {
+     float4 position:SV_POSITION;
+     nointerpolation float4 paint:TEXCOORD0;
+     float2 xy:TEXCOORD1;
+   };
+   Output185 Vertex185(uint index:SV_VertexID) {
+      Input185 v=_Vertices185[index];
+      Output185 o;
+      o.paint=v.paint;
+      o.xy=v.position.xz*float2(1,-1)+540;
+      float2 p=(v.position.xz-_View185.xy)*2/_View185.z;
+      float d=.5+v.position.y*_Pitch185.w;
+      #if !defined(UNITY_REVERSED_Z)
+        d=1-d;
+      #endif
+      o.position=float4(p.x,p.y*_Pitch185.z,d,1);
+      return o;
+   }
+   float4 Pixel185(Output185 i):SV_Target {
+      int tag=(int)(i.paint.a+.5);
+      float3 rgb=i.paint.rgb;
+      float2 q=i.xy;
+      if(tag==1 || tag==10){
+         float a=sin(q.x*.044+_View185.w*3.6)+sin(q.y*.21+q.x*.032+_View185.w);
+         float b=frac(.41*a+.005*q.x+.011*q.y);
+         rgb*=.80+.06*a+.26*saturate(1-abs(540-q.y)/470);
+         rgb+=float3(.34,.43,.42)*smoothstep(.959,.991,b);
+      } else if(tag==0){
+         float2 a=frac(q/float2(69,85));
+         rgb*=.85+.21*saturate(1-length(q-540)/720);
+         if(min(a.x,a.y)<.019)rgb*=.82;
+      } else if((tag>=3 && tag<=5) || (tag>=12 && tag<=14)){
+         float2 tile=floor(q/5);
+         rgb*=.982+.018*sin(tile.x*5.73+tile.y*11.14);
+      }
+      return float4(saturate(rgb),i.paint.a/255);
+   }
+   ENDCG
+  }
+ }
+ Fallback Off
+}

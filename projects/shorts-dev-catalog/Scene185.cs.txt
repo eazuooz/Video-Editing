@@ -1,0 +1,313 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using static UnityEngine.Mathf;
+using static Yamyam185.Seed185;
+
+namespace Yamyam185 {
+public static class Scene185 {
+    [Serializable]
+    public class Reading {
+        public int[] calls,grid,tree,enemy,diff,variants;
+        public int panels,readout;
+        public float[] centres,markers,pins;
+    }
+    const int Ink=0x13243b,Dark=0x193550,Gold=0xffce60,Pale=0xfff1c5,Mint=0x68efd7;
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+    static readonly int[] Green={0x9ac954,0xbdda61,0xf2d668};
+    static readonly int[] Steps={7,8,1,-6,-7,-8,-1,6};
+    static readonly int[] Sites={37,39,33,19,11,9,15,29};
+    static readonly int[] Digits={63,6,91,79,102,109,125,7,127,111};
+    static float cx,cy,scale,ca,sa,cb,sb;
+    static readonly List<float> centres=new List<float>(),markers=new List<float>(),pins=new List<float>();
+
+    // Rebuild both islands using integer calls only. The packet contains a clock, not terrain.
+    sealed class Island {
+        public int[] grid=new int[49],sites=new int[10];
+        public int tree=-1,enemy=-1;
+        public Island(List<int> calls,int start,bool swap,bool core){
+            int count=Clamp(calls.Count-start,0,4);
+            if(!core && count==0)return;
+            for(int z=-2;z<=2;z++)for(int x=-2;x<=2;x++)
+                if(Abs(x)+Abs(z)<=3)grid[24+7*z+x]=1;
+            if(count==0)return;
+            Array.Copy(Sites,sites,8);
+            int edge=calls[start]/25;
+            int dx=edge==1?1:edge==3?-1:0,dz=edge==0?1:edge==2?-1:0;
+            for(int k=-1;k<=1;k++){
+                int pos=24+3*dx+k*dz+7*(3*dz-k*dx);
+                grid[pos]=1;
+                if(k!=0)sites[k<0?8:9]=pos;
+            }
+            if(count<2)return;
+            int peak=24+Steps[calls[start+1]%8];
+            for(int k=0;k<49;k++)
+                if(grid[k]!=0)grid[k]+=Max(0,2-Abs(k%7-peak%7)-Abs(k/7-peak/7));
+            if(count<3)return;
+            int first=calls[start+2]/10;
+            if(swap)enemy=sites[first];else tree=sites[first];
+            if(count<4)return;
+            int second=calls[start+3]/10;
+            if(first==second)second=(second+1)%10;
+            if(swap)tree=sites[second];else enemy=sites[second];
+        }
+    }
+    static List<int> Draws(int count,bool split,bool reverse) {
+        var result=new List<int>();
+        int n=17;
+        for(int j=0;j<count;j++){
+            if(split && j%4==0)n=(17+37*(reverse?1-j/4:j/4))%100;
+            n=(21*n+17)%100;
+            result.Add(n);
+        }
+        return result;
+    }
+    static V At(float x,float y,float d=360) => new V(x-540,d,540-y);
+    static void Plate(float x,float y,float w,float h,int rgb,int tag,float depth=360){
+        Patch(At(x,y,depth),X*(w/2),Z*(h/2),rgb,tag);
+    }
+    static void Spot(float x,float y,float r,int rgb,int tag,float d=360) {
+        Circle(At(x,y,d),0,r,rgb,tag,32);
+    }
+    static void Record(List<float> list,V p){list.Add(p.x+540);list.Add(540-p.z);}
+    static void SetView(float x,float y,float zoom,float yaw,float pitch) {
+        cx=x;cy=y;scale=zoom;
+        ca=Cos(yaw*Deg2Rad);sa=Sin(yaw*Deg2Rad);cb=Cos(pitch*Deg2Rad);sb=Sin(pitch*Deg2Rad);
+    }
+    static V P(V p) {
+        float run=sa*p.x+ca*p.z;
+        return At(cx+scale*(ca*p.x-sa*p.z),cy-scale*(sb*run+cb*p.y),scale*(sb*p.y-cb*run));
+    }
+    static V Cell(int k,float h) => X*(k%7-3)+Z*(k/7-3)+h*Y;
+    static float Height(int h) => h==0?0:.10f+.31f*h;
+    static void Face(V p,V u,V v,int rgb,int tag,float gain=1) {
+        Surface(P(p-u-v),P(p+u-v),P(p+u+v),P(p-u+v),rgb,tag,gain);
+    }
+    static void Block(V p,float x,float y,float z,int rgb,int tag) {
+        V u=x*X/2,v=y*Y/2,w=z*Z/2;
+        Face(p+v,u,w,rgb,tag);Face(p-v,u,w,rgb,tag,.53f);
+        Face(p-u,v,w,rgb,tag,.83f);Face(p+u,v,w,rgb,tag,.67f);
+        Face(p+w,v,u,rgb,tag,.6f);Face(p-w,v,u,rgb,tag,.75f);
+    }
+    static V Radius(int k,int sides) {
+        float a=k*2*PI/sides;
+        return Cos(a)*X+Sin(a)*Z;
+    }
+    static void Drum(V p,float a,float b,float height,int rgb,int tag,int sides=12) {
+        V q=p+height*Y;
+        for(int j=0;j<sides;j++){
+            V x=Radius(j,sides),z=Radius(j+1,sides);
+            Surface(P(p+a*x),P(p+a*z),P(q+b*z),P(q+b*x),rgb,tag,
+                    .76f-.15f*x.x-.10f*x.z);
+            if(b>0)Fan(P(q),P(q+b*x),P(q+b*z),rgb,tag);
+        }
+    }
+    static void Bay(int tag) {
+        Drum(-.24f*Y,4.02f,4.08f,.214f,0x9c6334,tag+1,84);
+        Drum(-.026f*Y,4.08f,4.04f,.019f,Gold,tag+1,84);
+        Drum(-.006f*Y,3.95f,3.95f,.006f,0x227899,tag,84);
+    }
+    static void Plant(V p,int tag){
+        Drum(p+.003f*Y,.43f,.43f,.012f,0x638b46,tag);
+        Drum(p,.14f,.10f,.78f,0x82442d,tag);
+        Drum(p+.38f*Y,.54f,.16f,.66f,0x105e51,tag,9);
+        Drum(p+.72f*Y,.46f,.12f,.63f,0x149372,tag,9);
+        Drum(p+1.02f*Y,.35f,0,.64f,0x4eda80,tag,9);
+    }
+    static void Beetle(V p,int tag) {
+        Drum(p+.003f*Y,.44f,.44f,.01f,0x7e8740,tag);
+        for(int s=-1;s<=1;s+=2){
+            Block(p+s*.31f*X+.13f*Y,.25f,.26f,.57f,0x45253b,tag);
+            Block(p+s*.24f*X+.59f*Y+.21f*Z,.11f,.37f,.11f,0x57334d,tag);
+            Drum(p+s*.24f*X+.74f*Y+.21f*Z,.082f,.082f,.095f,Gold,tag);
+        }
+        Drum(p+.15f*Y,.43f,.48f,.17f,0x732339,tag,10);
+        Drum(p+.32f*Y,.48f,.33f,.27f,0xeb3939,tag,10);
+        Block(p+.575f*Y-.15f*Z,.58f,.10f,.23f,0x391832,tag);
+        for(int j=-1;j<=1;j+=2)Block(p+j*.145f*X+.64f*Y-.15f*Z,.12f,.044f,.15f,Pale,tag);
+    }
+
+    // Seven independent segments per decimal digit. During capture, sample
+    // each segment centre from the render target, including the unlit ones.
+    static void Digit(float x,float y,float s,int number,int tag,int rgb,bool sample) {
+        int bits=number<0?0:Digits[number];
+        for(int j=0;j<7;j++){
+            bool side=j==1 || j==2 || j==4 || j==5;
+            float a=x+(j==1||j==2?2.1f:j==4||j==5?-2.1f:0)*s;
+            float b=y+(j==0?-4:j==3?4:j==6?0:j==1||j==5?-2:2)*s;
+            bool on=(bits&(1<<j))!=0;
+            Plate(a,b,(side?1:3.45f)*s,(side?3.12f:.94f)*s,on?rgb:0x324461,on?tag:20,385);
+            if(sample)Record(pins,At(a,b));
+        }
+    }
+    static void Pair(float x,float y,float s,int n,int tag,int rgb) {
+        Digit(x-3.35f*s,y,s,n<0?-1:n/10,tag,rgb,true);
+        Digit(x+3.35f*s,y,s,n<0?-1:n%10,tag,rgb,true);
+    }
+    static void Gear(float x,float y,float turn) {
+        V q=At(x,y,283);
+        Circle(q,0,51,0xcd8248,23,48);
+        for(int j=0;j<10;j++){
+            V a=Radius(j,10);
+            float t=turn*Deg2Rad;
+            V u=Cos(t)*a-Sin(t)*V.Cross(Y,a),v=V.Cross(Y,u);
+            Patch(q+52*u,11*u,8*v,Gold,23);
+        }
+        Circle(q+2*Y,0,39,Ink,23,48);
+        Line(q+4*Y-31*Radius((int)turn,360),q+4*Y+31*Radius((int)turn,360),10,Gold,23);
+        Circle(q+6*Y,0,14,Pale,23,24);
+    }
+    static int Machine(Pilot185.Pose p,List<int> calls) {
+        int i=p.id;
+        bool next=p.tick>=30;
+        int n=i==7 && next || i==8 && !next?357:i==8 && next || i==9 && !next?374:
+              i==10 && next || i==11 && !next?1571:calls.Count==0?17:calls[calls.Count-1];
+        Plate(540,465,736,321,0x765232,19,260);
+        Plate(540,451,736,321,Gold,19,265);
+        Plate(540,451,716,303,Ink,19,270);
+        Gear(120,446,p.tick*2);Gear(960,446,-p.tick*2);
+        for(int j=0;j<4;j++){
+            float x=540+(j-1.5f)*165;
+            Plate(x,451,151,245,Dark,19,271);
+            int div=j==0?1000:j==1?100:j==2?10:1;
+            int digit=n<div && div>10?-1:n/div%10;
+            Digit(x,451,22,digit,21,j<2?Pale:Mint,true);
+        }
+        for(int j=0;j<4;j++){
+            float x=540+(j-1.5f)*212;
+            Plate(x,735,193,153,j==calls.Count-1?Gold:0x3e6476,19,260);
+            Plate(x,735,181,141,Ink,19,266);
+            Pair(x,735,11,j<calls.Count?calls[j]:-1,22,Pale);
+        }
+        return n;
+    }
+
+    static void Label(V p,int num,int tag,bool selected){
+        float x=p.x+540,y=540-p.z;
+        Spot(x,y,30,selected?Gold:Pale,tag,379);
+        Spot(x,y,26,Ink,tag,380);
+        Digit(x,y,4.35f,num,tag,selected?Gold:Mint,false);
+    }
+    static void Board(Island a,int slot,int total,Pilot185.Pose p,List<int> changed) {
+        int i=p.id,t=p.tick,v=p.view;
+        if(total==1)SetView(540,568,89,i==26?22*t/60f:0,v==1?53:66);
+        else SetView(283+514*slot,550,56,0,59);
+        int tag=1+slot*9;
+        Bay(tag);
+        for(int k=0;k<49;k++){
+            int h=a.grid[k];
+            float level=Height(h);
+            V pos=Cell(k,0);
+            Record(centres,P(pos+level*Y));
+            if(h==0)continue;
+            Block(pos+Y*(level/2),.997f,level,.997f,0xc78a4f,tag+1+h);
+            Block(pos+Y*(level-.049f),.951f,.108f,.951f,Green[h-1],tag+1+h);
+        }
+        if(a.tree>=0)Plant(Cell(a.tree,Height(a.grid[a.tree])+.008f),tag+5);
+        if(a.enemy>=0)Beetle(Cell(a.enemy,Height(a.grid[a.enemy])+.008f),tag+6);
+        if(v==5){
+            for(int key=2;key<=4;key++){
+                V q=P(Cell(key,Height(a.grid[key])));
+                q.y=361;
+                Circle(q,26,32,Gold,tag+7,32);
+                Circle(q+Y,31,34,Ink,tag+7,32);
+            }
+        }
+        if(i==19 || i==20){
+            for(int j=0;j<8;j++){
+                int k=24+Steps[j];
+                Label(P(Cell(k,Height(a.grid[k]))),j,tag+7,i==20 && j==7);
+            }
+        }
+        if(i==22 || i==23 || i==24 || i==25){
+            for(int j=0;j<10;j++){
+                int k=a.sites[j];
+                if(k==a.tree || k==a.enemy)continue;
+                Label(P(Cell(k,Height(a.grid[k]))),j,tag+7,i==23 && j==0 || i>=24 && j==8);
+            }
+        }
+        if(i==44 || i==43 && t>=30){
+            foreach(int k in changed){
+                V q=P(Cell(k,Height(a.grid[k]))-.20f*X);
+                q.y=355;
+                Record(markers,q);
+                Circle(q,0,11,Ink,tag+8,20);
+                Circle(q+Y,0,8,0xff7257,tag+8,20);
+            }
+        }
+        if(v==15){
+            Plate(cx,cy,217,163,Ink,19,300);
+            Pair(cx,cy,14,slot==0?17:i==47 && t>=30?54:-1,24,slot==0?Mint:Gold);
+        }
+    }
+    static void Rooms(Pilot185.Pose p,int[] variants){
+        SetView(540,564,85,20,61);
+        Bay(1);
+        V[] pos={-1.40f*X+1.40f*Z,1.40f*X+1.40f*Z,1.40f*X-1.40f*Z,-1.40f*X-1.40f*Z};
+        for(int j=0;j<variants.Length;j++){
+            V q=pos[j];
+            Block(q+.13f*Y,2.13f,.26f,2.13f,0xad8166,25);
+            Block(q+.28f*Y,2.05f,.04f,2.05f,0xf4c778,25);
+            for(int k=0;k<4;k++){
+                V r=Radius(k,4),side=V.Cross(Y,r);
+                for(int s=-1;s<=1;s+=2)
+                    Block(q+.95f*r+s*.65f*side+.50f*Y,k%2==0?.18f:.74f,.40f,k%2==0?.74f:.18f,0x467886,26);
+            }
+            for(int n=0;n<=variants[j];n++){
+                V v=q+.30f*Y+X*((n%2)*.6f-.3f)+Z*((n/2)*.6f-.3f);
+                Drum(v,.19f,.16f,.46f,0xb55546,27,8);
+            }
+        }
+        for(int j=0;j<3;j++){
+            float f=p.id==29?1:p.id==28?Clamp01((p.tick-j*20)/20f):0;
+            if(f<=0)continue;
+            V d=(pos[j+1]-pos[j]).normalized;
+            V q=pos[j]+d*(1+.40f*f);
+            Block(q+.16f*Y,j==1?.51f:.82f*f,.30f,j==1?.82f*f:.51f,Mint,28);
+        }
+    }
+    public static Reading Draw(Pilot185.Sample data) {
+        var p=data.pose;
+        View(0,0,1080);
+        centres.Clear();markers.Clear();pins.Clear();
+        Plate(540,540,1080,1080,0x102943,0,-490);
+        var rec=new Reading{readout=-1,variants=Array.Empty<int>()};
+        bool split=p.kind.StartsWith("split",StringComparison.Ordinal);
+        bool reverse=p.kind.EndsWith("reverse",StringComparison.Ordinal);
+        var calls=Draws(p.clock/15,split,reverse);
+        rec.calls=calls.ToArray();
+        var a=new Island(calls,reverse?4:0,p.kind=="swap",p.view==5);
+        var b=new Island(calls,reverse?0:4,false,false);
+        var boards=new List<Island>();
+        if(p.view>=2 && p.view<=4)rec.readout=Machine(p,calls);
+        else if(p.view==9) {
+            rec.variants=calls.ConvertAll(n=>n%4).ToArray();
+            Rooms(p,rec.variants);
+        }else if(p.view<=8)boards.Add(a);
+        else if(p.view==10){
+            boards.Add(a);boards.Add(new Island(Draws(p.clock/15,false,false),0,false,false));
+        }else if(p.view==11 || p.view==14 || p.view==18){
+            boards.Add(new Island(Draws(4,false,false),0,false,false));boards.Add(a);
+        }else{boards.Add(a);boards.Add(b);}
+        var changed=new List<int>();
+        if(p.view==14)
+            for(int j=0;j<49;j++)if(boards[0].grid[j]!=boards[1].grid[j])changed.Add(j);
+        rec.diff=changed.ToArray();
+        rec.panels=boards.Count;
+        rec.grid=new int[49*rec.panels];rec.tree=new int[rec.panels];rec.enemy=new int[rec.panels];
+        for(int j=0;j<boards.Count;j++) {
+            Board(boards[j],j,boards.Count,p,changed);
+            Array.Copy(boards[j].grid,0,rec.grid,49*j,49);
+            rec.tree[j]=boards[j].tree;rec.enemy[j]=boards[j].enemy;
+        }
+        rec.centres=centres.ToArray();rec.markers=markers.ToArray();rec.pins=pins.ToArray();
+        Spot(84,864,48,Ink,30,337);
+        Package(At(84,864,400),-32,32);
+        Plate(48,177,12,12,0x5bd8f0,33,450);
+        Plate(1032,906,12,12,0xff8746,34,450);
+        return rec;
+    }
+}
+}

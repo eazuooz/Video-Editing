@@ -1,0 +1,59 @@
+Shader "Hidden/Yamyam/Stream184" {
+ SubShader {
+  CGINCLUDE
+  #include "UnityCG.cginc"
+  struct Corner184 { float4 position; float4 paint; };
+  float4 _Road184; // cart.z, panel centre from top, target orientation, reserved
+  struct Vary184 { float4 clipPos:SV_POSITION; float4 paint:TEXCOORD0; float3 distance:TEXCOORD1; };
+  float4 Color184(Vary184 i):SV_Target {
+   // Clip against the outside of this windscreen after perspective division.
+   clip(i.distance.z*228-abs(i.distance.x));
+   clip(i.distance.z*141-abs(i.distance.y));
+   return i.paint;
+  }
+  ENDCG
+  Pass {
+   Cull Off ZWrite On ZTest LEqual Blend Off
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex Driver184
+   #pragma fragment Color184
+   StructuredBuffer<Corner184> _Mesh184;
+   Vary184 Driver184(uint id:SV_VertexID) {
+    Corner184 v=_Mesh184[id];
+    float3 p=v.position.xyz-float3(3,1.7,_Road184.x);
+    float d=p.z;
+    float z=d-.18;
+    #if defined(UNITY_REVERSED_Z)
+     z=.18;
+    #endif
+    Vary184 o;
+    o.distance=float3(172*p.xy,d);
+    o.clipPos=float4((172*p.x-36*d)/540,_Road184.z*((565-_Road184.y)*d+172*p.y)/540,z,d);
+    o.paint=float4(saturate(v.paint.rgb),v.paint.a/255.);
+    return o;
+   }
+   ENDCG
+  }
+  Pass {
+   Cull Off ZWrite Off ZTest Always Blend Off
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex Dashboard184
+   #pragma fragment Palette184
+   StructuredBuffer<Corner184> _Mesh184;
+   Vary184 Dashboard184(uint id:SV_VertexID) {
+    Corner184 v=_Mesh184[id];
+    Vary184 o;
+    float2 p=v.position.xy;
+    o.clipPos=float4(p.x/540-1,_Road184.z*(540-_Road184.y-p.y)/540,.5,1);
+    o.distance=float3(0,0,1);
+    o.paint=float4(saturate(v.paint.rgb),v.paint.a/255.);
+    return o;
+   }
+   float4 Palette184(Vary184 i):SV_Target { return i.paint; }
+   ENDCG
+  }
+ }
+ Fallback Off
+}

@@ -1,0 +1,136 @@
+using System;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using F=Yamyam183.Mow183;
+using static UnityEngine.Mathf;
+
+namespace Yamyam183 {
+public static class Scene183 {
+    [Serializable] public class State {
+        public int stampX=-1,stampZ=-1,prints;
+        public float[] pose;
+    }
+    // Integer centers are in centimetres. No precomputed field enters the rig.
+    static readonly int[] FootX={54,98,142,186,230,230};
+    static void Mower(int t,out int x,out int z){
+        x=t<=126?26+2*Math.Max(0,t-30):218-2*Math.Clamp(t-188,0,96);
+        z=t<=126?58:t<=284?58+2*Math.Min(32,t-126):122+2*Math.Min(24,t-284);
+    }
+    public static bool Stamp(int scene,int t,out int x,out int z){
+        if(scene==2){
+            if(t>=30 && t<=180 && t%30==0){
+                int k=t/30-1;
+                x=FootX[k];z=k%2==0?118:74;return true;
+            }
+        }else if((t>=30 && t<=126) || (t>=188 && t<=284)){
+            Mower(t,out x,out z);return true;
+        }
+        x=z=-1;return false;
+    }
+    public static State Evaluate(Pilot183.Pose p){
+        var s=new State();
+        int t=p.clock;
+        Stamp(p.scene,t,out s.stampX,out s.stampZ);
+        if(p.scene!=2){
+            Mower(t,out int x,out int z);
+            s.pose=new float[]{x,0,z};
+        }else{
+            s.pose=new float[]{26,16,118,26,16,74};
+            for(int i=0;i<6;i++){
+                int end=30*(i+1),j=3*(i%2);
+                if(t>=end){
+                    s.pose[j]=FootX[i];s.pose[j+1]=0;s.prints++;
+                }else if(t>end-30){
+                    float u=(t-end+30)/30f;
+                    float a=u*u*(3-2*u);
+                    s.pose[j]+=(FootX[i]-s.pose[j])*a;
+                    s.pose[j+1]=s.pose[j+1]*(1-a)+64*u*(1-u);
+                    break;
+                }else break;
+            }
+            if(t>204)s.pose[1]=s.pose[4]=Math.Min(18,t-204);
+        }
+        return s;
+    }
+
+    static readonly V X=V.right,Y=V.up,Z=V.forward,T=.6f*Y-.8f*Z;
+    const int Ink=0x102236,Frame=0x264159,Ivory=0xfff3d2,Gold=0xffc65f,Blue=0x76dded,Lilac=0xe6aafb;
+    static readonly int[] Swatches={Gold,Blue,Lilac};
+    static readonly int[,] Lawn={{90,58},{90,90},{90,122}};
+    static readonly int[,] Bent={{90,74},{90,86},{90,90}};
+    static readonly int[,] Print={{62,130},{62,118},{42,118}};
+    static V Pivot(State s,int i)=>new V(s.pose[i],s.pose[i+1],s.pose[i+2])*.01f;
+    static void Cart(V c,int t,bool on){
+        // Low rounded cover, tracks, a recessed cutting disk and a beacon.
+        F.Beam(c+.076f*Y,c+.17f*Y,.175f,0xa64f2d,6);
+        F.Ring(c+.085f*Y,.18f,.019f,on?Gold:Frame,6);
+        F.Oval(c+.19f*Y,new V(.206f,.115f,.165f),0,0xff9f30,6);
+        F.Block(c+.259f*Y,new V(.159f,.074f,.126f),Ink,6);
+        for(int i=-1;i<=1;i+=2){
+            for(int j=-1;j<=1;j+=2){
+                V a=c+.097f*i*X+.091f*Y+.15f*j*Z;
+                F.Beam(a-.033f*Z,a+.033f*Z,.076f,Ink,6);
+                F.Beam(a-.037f*Z,a+.037f*Z,.041f,Ivory,6);
+                V spoke=Cos(t*.21f)*X+Sin(t*.21f)*Y;
+                F.Beam(a-.039f*Z-.021f*spoke,a-.039f*Z+.021f*spoke,.009f,Frame,6);
+            }
+            F.Oval(c+.183f*Y+i*.074f*X-.146f*Z,new V(.033f,.023f,.024f),0,on?0x74ffb0:Ivory,6);
+        }
+        F.Beam(c+.29f*Y,c+.357f*Y,.022f,Ink,6);
+        F.Oval(c+.36f*Y,.036f*V.one,0,0xff5940,7);
+    }
+    static void Boot(V o,int tag,int paint){
+        F.Block(o+.032f*Y,new V(.32f,.064f,.164f),Ink,tag);
+        F.Beam(o-.12f*X,o-.12f*X+.063f*Y,.08f,Ink,tag);
+        F.Beam(o+.08f*X,o+.08f*X+.065f*Y,.12f,Ink,tag);
+        F.Oval(o+.094f*Y+.054f*X,new V(.144f,.073f,.108f),0,paint,tag);
+        F.Block(o-.092f*X+.135f*Y,new V(.156f,.17f,.154f),paint,tag);
+        F.Beam(o-.092f*X+.19f*Y,o-.092f*X+.232f*Y,.098f,Ivory,tag);
+        F.Beam(o-.092f*X+.232f*Y,o-.092f*X+.24f*Y,.079f,Ink,tag);
+        for(int i=0;i<3;i++)F.Beam(o+i*.033f*X+.16f*Y-.047f*Z,
+            o+(i*.033f+.02f)*X+.16f*Y+.047f*Z,.009f,Ivory,tag);
+    }
+    static void Instrument(Pilot183.Pose p,State s){
+        F.Plate(540,296,1000,260,Ink,14);
+        F.Plate(864,296,328,248,Frame,14,4.03f);
+        F.Picture(5);
+        if(p.scene==2)F.Picture(6);
+        else if(p.feed!=0)F.Picture(7);
+        else for(int j=0;j<12;j++)for(int i=0;i<16;i++)F.RootCell(i,j);
+        int[,] points=p.scene==2?Print:p.bent!=0?Bent:Lawn;
+        for(int k=0;k<3;k++){
+            int x=points[k,0],z=points[k,1];
+            F.Meter(390,255+69*k,x,z,k);
+            F.Badge(F.Pixel(367,226+69*k,4.18f),.032f,Swatches[k],27+k);
+            // Only the two relevant ground locations are marked in the
+            // root-versus-tip detail. The third bar stays a fixed control.
+            if(p.bent!=0 && k==2)continue;
+            V point=.01f*(x*X+z*Z);
+            F.Badge(point+1.8f*T,.033f,Ink,30);
+            F.Badge(point+1.84f*T,.024f,Swatches[k],31+k);
+        }
+        if(p.scene!=2)F.Badge(Pivot(s,0)+.36f*Y+1.2f*T,.017f,Ivory,22);
+    }
+    public static State Draw(Pilot183.Pose p){
+        var s=Evaluate(p);
+        F.Patch(1.28f*X-.28f*Y+.96f*Z,4*X,5*Z,0x173143,1);
+        F.Package(new V(-.22f,.09f,.32f),-13,3);
+        bool snow=p.scene==2;
+        F.Block(new V(1.28f,snow?-.15f:-.115f,.96f),new V(2.58f,snow?.09f:.18f,1.94f),0x533a39,2);
+        if(snow){
+            F.Snow();
+            if(p.clock<=222){
+                Boot(Pivot(s,0),8,0xde7140);
+                Boot(Pivot(s,3),9,0x458ba6);
+            }
+        }else{
+            F.Patch(1.28f*X-.003f*Y+.96f*Z,1.28f*X,.96f*Z,0x53662d,2);
+            for(int j=0;j<12;j++)for(int i=0;i<16;i++)F.Grass(10+16*i,10+16*j);
+            Cart(Pivot(s,0),p.clock,s.stampX>=0);
+        }
+        if(p.feed!=0)F.Monitor();
+        Instrument(p,s);
+        return s;
+    }
+}
+}

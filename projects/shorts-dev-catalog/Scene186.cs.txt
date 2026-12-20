@@ -1,0 +1,153 @@
+using System;
+using V=UnityEngine.Vector3;
+using Q=UnityEngine.Quaternion;
+using static UnityEngine.Mathf;
+using static Yamyam186.Pose186;
+
+namespace Yamyam186 {
+public static class Scene186 {
+    const int Ink=0x231e36, Gold=0xf7be53, Red=0xdf5645, White=0xffefc6;
+    static readonly V X=V.right, Y=V.up, Z=V.forward;
+
+    [Serializable] public class Strip {
+        public int rate,pose,hold,belt,lift,yaw,body,ax,ay,bx,by;
+        public bool tint,stroke,shadow;
+    }
+    [Serializable] public class Reading {
+        public Strip upper,lower;
+    }
+    static int Rate(string mode,int j){
+        switch(mode){
+            case "keys":return 4;
+            case "between":return j==0?4:12;
+            case "compare":case "finish":return j==0?12:60;
+            case "turn":return 60;
+            case "fast":return j==0?12:24;
+            default:return 12;
+        }
+    }
+    static void Foot(double phase,out int x,out int y){
+        double t=phase-Math.Floor(phase);
+        if(t<=.5){
+            x=(int)Math.Round(320-1280*t);y=0;return;
+        }
+        double a=(t-.5)*Math.PI*2;
+        x=(int)Math.Round(-320*Math.Cos(a));
+        y=(int)Math.Round(202*Math.Sin(a));
+    }
+    static Strip State(Pilot186.Pose p,int j){
+        string c=p.caseName;
+        var b=new Strip {rate=Rate(c,j)};
+        b.pose=p.clock*b.rate/60;
+        b.hold=(b.pose*60+b.rate-1)/b.rate;
+        int physical=j==0&&(c=="floor"||c=="jump")?b.hold:p.clock;
+        b.belt=(int)Math.Round(physical*1280.0/60);
+        int e=physical-11;
+        if(c=="jump" && e>0 && e<36)b.lift=(int)Math.Round(e*(36-e)*1.32);
+        double phase=(double)b.pose/b.rate;
+        if(c=="turn")b.yaw=j==0?3*p.clock:30*(p.clock/10);
+        Foot(phase,out b.ax,out b.ay);
+        Foot(phase+.5,out b.bx,out b.by);
+        b.body=(int)Math.Round(85*Math.Sin(phase*4*Math.PI));
+        if(c=="idle"){
+            b.ax=166;b.bx=-166;b.ay=b.by=0;
+            b.body=j==0?0:(int)Math.Round(46*Math.Sin(phase*2*Math.PI));
+        }
+        b.tint=c!="keys"&&c!="between"&&(c!="ink"||j==1);
+        b.shadow=c=="finish"||c=="line"||(c=="layer"&&j==1);
+        b.stroke=c=="finish"||(c=="line"&&j==1);
+        return b;
+    }
+
+    static V Station(int j)=>Y*(j==0?.165f:-2.035f);
+    static V Crate(int j,Strip b)=>Station(j)+new V(2.53f-.001f*b.belt,.27f,.12f);
+    public static V Probe(Pilot186.Pose p,int j)=>Crate(j,State(p,j));
+    static void Street(int j,Strip b){
+        V ground=Station(j);
+        Block(ground+Y*.86f+Z*1.45f,new V(7,2.2f,.08f),0x9ed3d3,1);
+        for(int i=-2;i<=2;i++){
+            float x=i*1.64f+.55f-.00044f*b.belt;
+            float h=1.05f+.16f*((i+3)%3);
+            Block(ground+new V(x,h*.5f,1.03f),new V(1.57f,h,.21f),i%2==0?0x5098a0:0x74b3ad,1);
+            for(int k=-1;k<=1;k++)
+                Block(ground+new V(x+.39f*k,.73f,.90f),new V(.26f,.47f,.035f),0xffdc8b,1);
+        }
+        Block(ground-.10f*Y,new V(7,.20f,1.28f),0x37536b,3+j);
+        for(int i=-4;i<8;i++){
+            float x=.64f*i-b.belt*.001f;
+            Block(ground+new V(x,-.092f,-.66f),new V(.38f,.046f,.02f),White,3+j);
+        }
+        Package(Crate(j,b),-19,5+j);
+    }
+
+    // Procedural ellipsoids. Lit and silhouette meshes occupy independent depth layers.
+    static V Sphere(int i,int j){
+        float phi=i*PI/9-PI*.5f;
+        float a=j*PI/10;
+        return new V(Cos(phi)*Cos(a),Sin(phi),Cos(phi)*Sin(a));
+    }
+    static void Solid(V o,Q q,V r,int colour,int tag,bool vary=false){
+        V Vertex(V u){
+            float w=vary?.034f*u.y+.012f*u.x:0;
+            return o+q*V.Scale(r+V.one*w,u);
+        }
+        for(int i=0;i<9;i++)for(int j=0;j<20;j++){
+            V p=Sphere(i,j),a=Sphere(i+1,j),b=Sphere(i+1,j+1),c=Sphere(i,j+1);
+            V normal=q*(p+a+b+c).normalized;
+            float light=V.Dot(normal,new V(-.32f,.73f,-.61f));
+            int shade=colour;
+            if(colour!=Ink&&colour!=White&&light<-.04f)shade=((colour&0xfcfcfc)>>2)*3;
+            V v=Vertex(p),w=Vertex(a),s=Vertex(b);
+            Fan(v,w,s,shade,tag);Fan(v,s,Vertex(c),shade,tag);
+        }
+    }
+    static void Bird(int j,Strip b){
+        Q rotation=Q.Euler(0,b.yaw,0);
+        V anchor=Station(j)-X*.32f+Y*(b.lift*.001f);
+        V body=anchor+Y*(.607f+.001f*b.body);
+        V head=body+rotation*new V(.315f,.335f,0);
+        int tag=7+j;
+        void Shape(V point,V r,int colour,int id,bool brush=false){
+            if(b.shadow)Solid(point+new V(.105f,-.125f,.55f),rotation,r,0x276271,19+j);
+            Solid(point+Z*.129f,rotation,r+V.one*(brush&&b.stroke?.048f:.025f),Ink,17+j,brush&&b.stroke);
+            Solid(point,rotation,r,b.tint?colour:White,id);
+        }
+        void Leg(int x,int y,float z,int id){
+            V end=anchor+rotation*new V(.001f*x,.001f*y+.061f,z);
+            V hip=body+rotation*(Z*z-Y*.122f);
+            V knee=V.Lerp(end,hip,.47f)+rotation*(X*.094f);
+            void Rod(V start,V stop){
+                V d=stop-start;
+                Solid((stop+start)*.5f,Q.FromToRotation(Y,d),new V(.052f,d.magnitude*.57f,.052f),
+                    b.tint?0x6f3643:Ink,15+j);
+            }
+            Rod(hip,knee);Rod(knee,end);
+            Shape(end+rotation*X*.055f,new V(.163f,.061f,.085f),Red,id);
+        }
+        Leg(b.bx,b.by,.114f,13+j);
+        Leg(b.ax,b.ay,-.114f,11+j);
+        // Wind-up handle, including two separate loops.
+        V key=body+rotation*new V(-.28f,.497f,0);
+        Solid(key-.145f*Y,rotation,new V(.035f,.158f,.035f),Ink,21+j);
+        for(int sign=-1;sign<=1;sign+=2){
+            V center=key+rotation*(X*.085f*sign);
+            Solid(center,rotation,new V(.095f,.085f,.04f),Ink,21+j);
+            Solid(center-.042f*Z,rotation,new V(.055f,.046f,.02f),White,21+j);
+        }
+        Shape(body,new V(.452f,.291f,.237f),Gold,tag,true);
+        Shape(head,new V(.265f,.26f,.236f),Gold,9+j,true);
+        Shape(head+rotation*new V(.268f,-.053f,0),new V(.174f,.073f,.126f),Red,23+j);
+        for(int side=-1;side<=1;side+=2){
+            V eye=head+rotation*new V(.099f,.052f,.215f*side);
+            Solid(eye,rotation,new V(.036f,.060f,.032f),Ink,25+j);
+            V wing=body+rotation*new V(-.132f,.015f,.216f*side);
+            Shape(wing,new V(.252f,.127f,.071f),0xffe49b,27+j);
+        }
+    }
+    public static Reading Draw(Pilot186.Pose p){
+        Strip a=State(p,0),b=State(p,1);
+        Street(0,a);Street(1,b);Bird(0,a);Bird(1,b);
+        return new Reading {upper=a,lower=b};
+    }
+}
+}

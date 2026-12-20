@@ -1,0 +1,128 @@
+using System;
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace Yamyam183 {
+public static class Pilot183 {
+    [Serializable]
+    public class Pose {
+        public int id,view,tick,clock,scene,feed,bent;
+    }
+    [Serializable] public class Reading {
+        public Pose pose;
+        public int frame,orientation,parcels;
+        public float cx,cz,span,elevation,seconds;
+        public Scene183.State state;
+        public int generation,draws,erases;
+        public int[] mask=new int[3072],roots;
+        public int[] pixels=new int[35],safe=new int[35],left=new int[35],right=new int[35],
+                     top=new int[35],bottom=new int[35],sumX=new int[35],sumY=new int[35];
+    }
+    const int Size=1080;
+    static Reading Capture(Pose p,int frame,RenderTexture target,Texture2D photo){
+        if(p==null || p.id/3!=p.view || p.view<1 || p.view>18 || p.tick<0 || p.tick>60 ||
+           p.clock<0 || p.clock>330 || p.scene<0 || p.scene>2 || p.feed<0 || p.feed>1)
+            throw new InvalidDataException("Bad mower cue");
+        RenderTexture.active=target;GL.sRGBWrite=false;
+        Scene183.State state;
+        GL.PushMatrix();
+        try{
+            GL.Viewport(new Rect(0,0,Size,Size));
+            Mow183.Begin(p);
+            state=Scene183.Draw(p);
+            Mow183.End();
+        }finally{GL.PopMatrix();}
+        var r=new Reading{pose=p,frame=frame,orientation=Mow183.Orientation,
+                           parcels=Mow183.Parcels,state=state,generation=Mow183.Generation,draws=Mow183.Draws,erases=Mow183.Erases,
+                           cx=Mow183.Cx,cz=Mow183.Cz,span=Mow183.Span,
+                           elevation=Mow183.Elevation,seconds=Mow183.TimeSeconds};
+        for(int i=0;i<35;i++){
+            r.left[i]=r.top[i]=Size;
+            r.right[i]=r.bottom[i]=-1;
+        }
+        photo.ReadPixels(new Rect(0,0,Size,Size),0,0,false);
+        var data=photo.GetPixelData<Color32>(0);
+        // Trace the actual final map panel. This checks the texture write,
+        // texture lookup, world Z orientation, color and projection together.
+        for(int j=0;j<48;j++)for(int i=0;i<64;i++){
+            Color32 c=data[(1079-(178+(47-j)*5))*Size+706+5*i];
+            if(c.a<10 || c.a>13 || c.r!=c.g || c.g!=c.b)
+                throw new InvalidDataException("Missing grayscale trail panel");
+            r.mask[j*64+i]=c.r;
+        }
+        r.roots=p.scene==2 || p.feed!=0?Array.Empty<int>():new int[192];
+        for(int i=0;i<r.roots.Length;i++){
+            int x=70+16*(i%16),y=400-15*(i/16);
+            r.roots[i]=data[(1079-y)*Size+x].a;
+        }
+        for(int i=0;i<data.Length;i++){
+            Color32 c=data[i];
+            int tag=c.a,x=i%Size,y=Size-1-i/Size;
+            if(tag>=35)throw new InvalidDataException("Unknown tag "+tag);
+            r.pixels[tag]++;
+            if(y>=150 && y<930 && x>=28 && x<1052)r.safe[tag]++;
+            r.left[tag]=Math.Min(x,r.left[tag]);
+            r.top[tag]=Math.Min(y,r.top[tag]);
+            r.right[tag]=Math.Max(x,r.right[tag]);
+            r.bottom[tag]=Math.Max(y,r.bottom[tag]);
+            r.sumX[tag]+=x;r.sumY[tag]+=y;
+            c.a=255;data[i]=c;
+        }
+        photo.Apply(false,false);
+        return r;
+    }
+
+    public static void Run() {
+        string key=Environment.GetEnvironmentVariable("MOW183_KEY");
+        if(key==null || !System.Text.RegularExpressions.Regex.IsMatch(key,"^[0-9a-f]{16}$"))
+            throw new InvalidDataException("Missing mower key");
+        string folder="D:/YamyamProduction/shorts-dev-catalog/v1/work/mow183-"+key;
+        if(Directory.Exists(folder))throw new IOException("Inspect existing mower capture");
+        string[] props=File.ReadAllLines(folder+".txt");
+        if(props.Length!=1 || !props[0].StartsWith("Assets/ThirdParty/YamyamAssetLibrary/")
+            || !props[0].EndsWith("/Box_1.fbx"))throw new InvalidDataException("Wrong parcel asset");
+        UnityEditor.SceneManagement.EditorSceneManager.NewScene(
+            UnityEditor.SceneManagement.NewSceneSetup.EmptyScene,UnityEditor.SceneManagement.NewSceneMode.Single);
+        Shader shader=AssetDatabase.LoadAssetAtPath<Shader>("Assets/Editor/Mow183.shader");
+        if(!shader || !shader.isSupported || ShaderUtil.ShaderHasError(shader))
+            throw new InvalidOperationException("Mower shader unavailable");
+        Directory.CreateDirectory(folder);
+        var saved=RenderTexture.active;
+        bool gamma=GL.sRGBWrite;
+        var material=new Material(shader);
+        var rt=new RenderTexture(Size,Size,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+        var photo=new Texture2D(Size,Size,TextureFormat.RGBA32,false,true);
+        int frame=0;
+        try {
+            if(!rt.Create())throw new IOException("Mower camera target unavailable");
+            RenderTexture.active=rt;
+            GL.sRGBWrite=false;
+            Mow183.Open(material,props[0]);
+            File.WriteAllLines(folder+"/geometry.txt",new[]{Mow183.Geometry});
+            using(var trace=new StreamWriter(folder+"/trace.jsonl")){
+                foreach(string line in File.ReadLines(folder+".jsonl")) {
+                    var record=Capture(JsonUtility.FromJson<Pose>(line),frame,rt,photo);
+                    using(var file=new FileStream(folder+$"/{frame:D5}.png",FileMode.CreateNew,FileAccess.Write)){
+                        var bytes=photo.EncodeToPNG();
+                        file.Write(bytes,0,bytes.Length);
+                    }
+                    trace.WriteLine(JsonUtility.ToJson(record));
+                    frame++;
+                }
+            }
+            if(frame==0)throw new InvalidDataException("No frames");
+            File.WriteAllText(folder+"/done.txt",Application.unityVersion+" "+frame);
+        } finally {
+            RenderTexture.active=saved;
+            GL.sRGBWrite=gamma;
+            Mow183.Close();
+            rt.Release();
+            Object.DestroyImmediate(rt);
+            Object.DestroyImmediate(photo);
+            Object.DestroyImmediate(material);
+        }
+    }
+}
+}
