@@ -1,0 +1,133 @@
+using System;
+using V=UnityEngine.Vector3;
+using static UnityEngine.Mathf;
+using static Yamyam152.Dock152;
+
+namespace Yamyam152 {
+public static class Scene152 {
+    const int Gold=0xffc251, Aqua=0x46e2e5, Night=0x102339, Red=0xff6a72;
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+    static readonly string[] Panels={
+        "...A+^...", "...A+^...", "T..A+^...", "T..A+^...", "...A+^...", "...A+^...",
+        "...A.^...", "...^+A...", ".T..+..^.", "...A+..^.", "...+A^...", "...A+^...",
+        "T..A+^...", "T..A+^...", "T..A+^...", ".T.A+^.^.", ".T.A.^.^."
+    };
+
+    [Serializable]
+    public class Reading {
+        public int[] tiles=new int[9],lifts=new int[2];
+        public int shift,routes,mask,output;
+    }
+
+    static Reading Signals(Pilot152.Pose p) {
+        var s=new Reading();
+        if(p.view==3 || p.view==4 || p.view==14 || p.view==15)
+            s.shift=Clamp(p.clock-45,0,45);
+        string board=s.shift==45 ? "...T+^A.." : Panels[p.view-1];
+        for(int i=0;i<9;i++)s.tiles[i]=".AT+^".IndexOf(board[i]);
+        if(s.shift==0 || s.shift==45){
+            // Scan independently from the CPU model: enumerate the six strips.
+            for(int i=0;i<6;i++){
+                int first=i<3 ? 3*i : i-3;
+                int step=i<3 ? 1 : 3;
+                int name=s.tiles[first];
+                if((name==1 || name==2) && s.tiles[first+step]==3 && s.tiles[first+2*step]==4){
+                    s.routes++;
+                    s.mask|=name;
+                }
+            }
+        }
+        s.output=s.mask;
+        if(p.view==14 && s.shift==45)s.output|=1;
+        for(int lane=0;lane<2;lane++){
+            if((s.output&(1<<lane))!=0)s.lifts[lane]=Clamp(p.clock-100,0,60);
+        }
+        return s;
+    }
+
+    // Circles, diamonds, coupling and up arrow share no letter sprites.
+    static void Sign(V p,int code,int tag) {
+        if(code==1)Circle(p,23,41,Gold,tag,40);
+        if(code==2){
+            Fan(p+X*44,p-Z*48,p+Z*48,Aqua,tag);
+            Fan(p-X*44,p-Z*48,p+Z*48,Aqua,tag);
+        }
+        if(code==3){
+            Circle(p-X*21,13,25,0xfff5e3,tag,28);
+            Circle(p+X*21,13,25,0xfff5e3,tag,28);
+            Line(p-X*16,p+X*16,10,0xfff5e3,tag);
+        }
+        if(code==4){
+            Fan(p+Z*48,p-X*43,p+X*43,0x82ef93,tag);
+            Block(p-Z*20,new V(28,3,44),0x82ef93,tag);
+        }
+    }
+
+    static void Board(Pilot152.Pose p,Reading s) {
+        Block(new V(-244,-24,0),new V(486,45,508),0x234459,1);
+        bool column=p.view==9;
+        int step=Clamp(p.clock/30,0,2);
+        int cursor=column ? 1+step*3 : 3+step;
+        for(int i=0;i<9;i++){
+            V pos=new V(-394+150*(i%3),1,156-156*(i/3));
+            Block(pos,new V(145,8,150),(i==cursor || (p.view==16 && i==1+step*3)) ? 0xf5fff8 : 0x46677c,1);
+            Block(pos+Y*5,new V(122,6,127),Night,1);
+            if(s.tiles[i]==0)continue;
+            if(i%3==0 && s.shift>0 && s.shift<45)pos+=Y*24-Z*(156*s.shift/45f);
+            Block(pos+Y*19,new V(118,22,122),0x182f47,1);
+            Sign(pos+Y*33,s.tiles[i],2+i);
+        }
+        V button=new V(-244,0,-354);
+        bool held=p.clock>=100;
+        Cylinder(button,59,30,0x647b8c,1,42);
+        Cylinder(button+30*Y,47,held?6:34,held?0xff8e49:0xd9e6e6,11,42);
+        Circle(button+Y*(held?37:65),22,29,Night,11,36);
+        for(int i=0;i<2;i++){
+            V k=new V(-466+445*i,2,0);
+            Line(k-Z*213,k+Z*213,7,0x7d9cab,1);
+        }
+    }
+
+    static float Lane(int lane) => lane==0 ? 142 : 372;
+    public static V Lamp(int lane) => new V(Lane(lane),39,310);
+
+    static void Lock(int lane,Reading s,int f) {
+        int tag=12+lane*6, tint=lane==0?Gold:Aqua;
+        bool lit=(s.output&(1<<lane))!=0;
+        float x=Lane(lane);
+        V centre=new V(x,0,0);
+        Block(centre-Y*22,new V(216,34,836),0x125776,1);
+        for(int j=0;j<18;j++){
+            float z=390-((j*44+f*2)%792);
+            V ripple=new V(x+47*Sin(j*4),-4,z);
+            Line(ripple-X*22,ripple+X*22,5,0x3397b5,1);
+        }
+        for(int side=-1;side<=1;side+=2){
+            V edge=centre+side*94*X;
+            Block(edge+Y*5,new V(23,29,818),0x678496,1);
+            Block(edge+Y*104,new V(24,222,52),0x416782,1);
+            Block(edge+Y*218,new V(28,13,56),tint,1);
+        }
+        Cylinder(Lamp(lane)-Y*38,55,37,0x223851,1,40);
+        Circle(Lamp(lane),0,42,lit?tint:0x4f6371,lit?tag:tag+1,40);
+        if(lit && s.mask!=s.output && lane==0)
+            Circle(Lamp(lane),47,61,Red,24,44);
+        V bar=centre+Y*(29+2.6f*s.lifts[lane]);
+        Block(bar,new V(162,58,102),tint,tag+2);
+        Block(bar+Y*30,new V(115,3,99),Night,tag+2);
+        Sign(bar+Y*33,1+lane,tag+3);
+        for(int i=0;i<4;i++)
+            Block(bar+X*(i*35-52.5f)-Z*52,new V(15,30,4),Night,tag+2);
+        Block(centre-Z*250+Y*8,new V(155,18,158),0x925332,1);
+        Package(centre-Z*250+Y*57,lane==0?11:-11,tag+4);
+    }
+
+    public static Reading Draw(Pilot152.Pose p) {
+        View(0,0,1080,55);
+        var s=Signals(p);
+        Board(p,s);
+        for(int i=0;i<2;i++)Lock(i,s,p.clock);
+        return s;
+    }
+}
+}

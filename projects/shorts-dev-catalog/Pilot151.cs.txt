@@ -1,0 +1,136 @@
+using System;
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace Yamyam151 {
+public static class Pilot151 {
+    [Serializable]
+    public class Pose {
+        public int id, view, tick, clock;
+    }
+
+    [Serializable]
+    public class Reading {
+        public Pose pose;
+        public int[] lights=new int[2], tips=new int[2], pads=new int[2];
+        public int sample;
+        public int frame, orientation, parcels;
+        public float cx, cz, span, elevation, seconds;
+        public Scene151.Reading[] state;
+        public int[] left=new int[32],right=new int[32],top=new int[32],bottom=new int[32];
+        public int[] pixels = new int[32];
+        public int[] safe = new int[32];
+    }
+
+    const int Size=1080;
+    const int Margin=150;
+
+    static Reading Capture(Pose pose, int index, RenderTexture target, Texture2D photo) {
+        if (pose==null || pose.view<1 || pose.view>18 || pose.tick<0 || pose.tick>60
+            || pose.clock<0 || pose.clock>=120 || pose.id/3!=pose.view)
+            throw new InvalidDataException("Invalid clock pose");
+        RenderTexture.active=target;
+        GL.sRGBWrite=false;
+        Scene151.Reading[] state;
+        GL.PushMatrix();
+        try {
+            GL.Viewport(new Rect(0,0,Size,Size));
+            Tempo151.Begin(pose.clock/60f);
+            state=Scene151.Draw(pose);
+            Tempo151.End();
+        } finally {
+            GL.PopMatrix();
+        }
+        var record=new Reading {
+            pose=pose, frame=index, sample=pose.clock*400, orientation=Tempo151.Orientation,
+            parcels=Tempo151.Parcels, state=state,
+            cx=Tempo151.Cx, cz=Tempo151.Cz, span=Tempo151.Span, elevation=Tempo151.Elevation,
+            seconds=Tempo151.TimeSeconds
+        };
+        for(int tag=0;tag<32;tag++){
+            record.left[tag]=record.top[tag]=Size;
+            record.right[tag]=record.bottom[tag]=-1;
+        }
+        photo.ReadPixels(new Rect(0,0,Size,Size),0,0,false);
+        var data=photo.GetPixelData<Color32>(0);
+        Color32 Pixel(int x,int y)=>data[(Size-1-y)*Size+x];
+        for(int j=0;j<2;j++){
+            int x=286+j*508;
+            Color32 lamp=Pixel(x+142,257);
+            record.lights[j]=(lamp.r<<16)|(lamp.g<<8)|lamp.b;
+            record.tips[j]=Pixel(x,644).a;
+            record.pads[j]=Pixel(x,645).a;
+        }
+        for(int i=0;i<data.Length;++i) {
+            int tag=data[i].a;
+            if(tag>=record.pixels.Length)throw new InvalidDataException("Bad parcel mask "+tag);
+            record.pixels[tag]++;
+            int x=i%Size,y=Size-1-i/Size;
+            if(x<record.left[tag])record.left[tag]=x;
+            if(x>record.right[tag])record.right[tag]=x;
+            if(y<record.top[tag])record.top[tag]=y;
+            if(y>record.bottom[tag])record.bottom[tag]=y;
+            if(i>=Margin*Size && i<(Size-Margin)*Size && x>=28 && x<Size-28)
+                record.safe[tag]++;
+            var color=data[i];
+            color.a=255;
+            data[i]=color;
+        }
+        photo.Apply(false,false);
+        return record;
+    }
+
+    public static void Run() {
+        string key=Environment.GetEnvironmentVariable("TEMPO151_KEY");
+        if(key==null || !System.Text.RegularExpressions.Regex.IsMatch(key,"^[0-9a-f]{16}$"))
+            throw new InvalidDataException("Missing parcel key");
+        string folder="D:/YamyamProduction/shorts-dev-catalog/v1/work/tempo151-"+key;
+        if(Directory.Exists(folder))throw new IOException("Inspect existing parcel capture");
+        string[] props=File.ReadAllLines(folder+".txt");
+        if(props.Length!=1 || !props[0].StartsWith("Assets/ThirdParty/YamyamAssetLibrary/")
+            || !props[0].EndsWith("/Box_1.fbx"))throw new InvalidDataException("Wrong parcel asset");
+        UnityEditor.SceneManagement.EditorSceneManager.NewScene(
+            UnityEditor.SceneManagement.NewSceneSetup.EmptyScene,UnityEditor.SceneManagement.NewSceneMode.Single);
+        Shader shader=AssetDatabase.LoadAssetAtPath<Shader>("Assets/Editor/Tempo151.shader");
+        if(!shader || !shader.isSupported || ShaderUtil.ShaderHasError(shader))
+            throw new InvalidOperationException("Floor shader unavailable");
+        Directory.CreateDirectory(folder);
+        var saved=RenderTexture.active;
+        bool gamma=GL.sRGBWrite;
+        var material=new Material(shader);
+        var rt=new RenderTexture(Size,Size,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+        var photo=new Texture2D(Size,Size,TextureFormat.RGBA32,false,true);
+        int frame=0;
+        try {
+            if(!rt.Create())throw new IOException("Floor camera target unavailable");
+            RenderTexture.active=rt;
+            GL.sRGBWrite=false;
+            Tempo151.Open(material,props[0]);
+            File.WriteAllLines(folder+"/geometry.txt",new[]{Tempo151.Geometry});
+            using(var trace=new StreamWriter(folder+"/trace.jsonl")){
+                foreach(string line in File.ReadLines(folder+".jsonl")) {
+                    var record=Capture(JsonUtility.FromJson<Pose>(line),frame,rt,photo);
+                    using(var file=new FileStream(folder+$"/{frame:D5}.png",FileMode.CreateNew,FileAccess.Write)){
+                        var bytes=photo.EncodeToPNG();
+                        file.Write(bytes,0,bytes.Length);
+                    }
+                    trace.WriteLine(JsonUtility.ToJson(record));
+                    frame++;
+                }
+            }
+            if(frame==0)throw new InvalidDataException("No frames");
+            File.WriteAllText(folder+"/done.txt",Application.unityVersion+" "+frame);
+        } finally {
+            RenderTexture.active=saved;
+            GL.sRGBWrite=gamma;
+            Tempo151.Close();
+            rt.Release();
+            Object.DestroyImmediate(rt);
+            Object.DestroyImmediate(photo);
+            Object.DestroyImmediate(material);
+        }
+    }
+}
+}

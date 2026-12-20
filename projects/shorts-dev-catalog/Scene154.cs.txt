@@ -1,0 +1,249 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using F=Yamyam154.Lens154;
+using Pose=Yamyam154.Pilot154.Pose;
+
+namespace Yamyam154 {
+public static class Scene154 {
+    [Serializable]
+    public sealed class Reading {
+        public int[] field=new int[5],hidden=new int[5],masks=new int[5],counts=new int[4];
+        public int submitted,card,through;
+        public float yaw,height,topY,peakY;
+    }
+    const int Gold=0xffca36, Cream=0xfff8df, Mint=0x75f4d5, Coal=0x132337, Brick=0xa45e4b;
+    static readonly int[] Hues={Brick,0xb78dff,0x27d4bc,Gold,0xff523c};
+    static readonly float[] Centers={0,-18,-6.5f,0,6.5f};
+    static readonly V X=V.right,Up=V.up,Z=V.forward,Eye=new V(0,2,0);
+    static readonly int[] Wall={0,3,2, 0,2,1};
+    static readonly int[] House={
+        0,4,2, 0,2,1, 4,3,2, 5,6,7, 5,7,9, 9,7,8,
+        0,1,6, 0,6,5, 1,2,7, 1,7,6, 2,3,8, 2,8,7, 3,4,9, 3,9,8, 4,0,5, 4,5,9
+    };
+    static V[] Corners(int k,float h){
+        if(k==0)return new[]{new V(-1.5f,0,5),new V(1.5f,0,5),new V(1.5f,h,5),new V(-1.5f,h,5)};
+        float x=Centers[k];
+        var v=new V[10];
+        for(int i=0;i<=5;i+=5){
+            float z=i==0?10:14;
+            v[i]=new V(x-2,0,z);v[i+1]=new V(x+2,0,z);v[i+2]=new V(x+2,3,z);
+            v[i+3]=new V(x,5,z);v[i+4]=new V(x-2,3,z);
+        }
+        return v;
+    }
+
+    // A common outside plane rejects a whole mesh. A straddling mesh survives.
+    static int Field(V[] vertices,double s,double c){
+        int outside=63;
+        bool edge=false;
+        foreach(V p in vertices){
+            double x=p.x*c-p.z*s, d=p.x*s+p.z*c, y=p.y-Eye.y;
+            double[] distances={d+x,d-x,.5625*d+y,.5625*d-y,d-1,30-d};
+            for(int i=0;i<6;i++){
+                if(distances[i]>=-1e-10)outside&=~(1<<i);
+                else edge=true;
+            }
+        }
+        return outside!=0?0:edge?1:2;
+    }
+    static bool Blocked(V p,float h){
+        double t=5.0/p.z;
+        double y=Eye.y+t*(p.y-Eye.y);
+        return p.z>5 && Math.Abs(p.x*t)<=1.5 && y>=0 && y<=h;
+    }
+    static void Submit(Pose pose,Reading r,int k,V[] v,double sn,double cs){
+        int[] faces=k==0?Wall:House;
+        r.field[k]=Field(v,sn,cs);
+        int hits=0;
+        if(k!=0)foreach(V p in v)if(Blocked(p,r.height))hits++;
+        if(k==3)r.through=hits;
+        bool inView=r.field[k]!=0;
+        bool hidden=inView && hits==v.Length;
+        r.hidden[k]=hidden?1:0;
+        for(int i=0;i<faces.Length;i+=3){
+            int j=i/3;
+            V a=v[faces[i]],b=v[faces[i+1]],c=v[faces[i+2]];
+            bool front=V.Dot(V.Cross(b-a,c-a),Eye-a)>0;
+            r.counts[0]++;
+            if(inView){
+                r.counts[1]++;
+                if(!hidden){
+                    r.counts[2]++;
+                    if(front)r.counts[3]++;
+                }
+            }
+            if((pose.stage>=1 && !inView) || (pose.stage>=2 && hidden) ||
+               (pose.stage>=3 && !front) || (pose.stage==4 && k==3))continue;
+            r.masks[k]|=1<<j;
+            r.submitted++;
+            bool roof=j==2 || j==5 || (j>=10 && j<14);
+            int tag=k==3 && j==2?6:k+1;
+            F.Village(a,b,c,k==0?Brick:roof?Hues[k]:0xffe4b8,tag,j);
+        }
+    }
+
+    // The overhead chart always shows all four houses. Its clipped wedge
+    // represents the horizontal footprint, never an occlusion decision.
+    static V At(float x,float y,float layer=0){return new V(x-540,layer,540-y);}
+    static void Rect(float x,float y,float w,float h,float layer,int color,int tag=0){
+        F.Patch(At(x,y,layer),X*(w*.5f),Z*(h*.5f),color,tag);
+    }
+    static V OnMap(V p){return At(360+11*p.x,330-11*p.z,8);}
+    static List<V> Trim(List<V> input,V n,float offset){
+        var output=new List<V>();
+        if(input.Count==0)return output;
+        V prev=input[input.Count-1];
+        float a=V.Dot(n,prev)-offset;
+        foreach(V v in input){
+            float b=V.Dot(n,v)-offset;
+            if((a<0)!=(b<0))output.Add(prev+(v-prev)*(a/(a-b)));
+            if(b>=0)output.Add(v);
+            prev=v;a=b;
+        }
+        return output;
+    }
+    static void Wedge(float s,float c){
+        Rect(352,257,586,192,-110,0x1b3546);
+        V eye=At(360,330,-60),dir=s*X+c*Z,side=c*X-s*Z;
+        V l=11*(dir-side),r=11*(dir+side);
+        var poly=new List<V>{eye+l,eye+30*l,eye+30*r,eye+r};
+        poly=Trim(poly,X,-479);poly=Trim(poly,-X,-103);
+        poly=Trim(poly,Z,189);poly=Trim(poly,-Z,-375);
+        for(int i=2;i<poly.Count;i++)F.Fan(poly[0],poly[i-1],poly[i],0x256e72,13);
+        for(int i=0;i<poly.Count;i++){
+            V a=poly[i]+Up,b=poly[(i+1)%poly.Count]+Up;
+            if(Mathf.Abs(V.Dot((a+b)*.5f-eye,dir))<12)continue;
+            if(Mathf.Abs(a.x-b.x)<.01f || Mathf.Abs(a.z-b.z)<.01f)continue;
+            F.Line(a,b,4,Mint,23);
+        }
+        eye+=75*Up;
+        F.Circle(eye,0,11,Coal,14,32);
+        F.Circle(eye+Up,0,7,Cream,14,32);
+        F.Fan(eye+dir*35,eye+dir*12+side*10,eye+dir*12-side*10,Cream,14);
+    }
+    static void Plan(Pose pose,Reading r,int k,V[] v){
+        if(k==0){
+            F.Line(OnMap(v[0]),OnMap(v[1]),9,0xf18c63,12);
+            return;
+        }
+        V mid=OnMap(new V(Centers[k],0,12))+Up;
+        if(r.masks[k]!=0)F.Patch(mid-2*Up,24*X,24*Z,Cream,24);
+        for(int j=10;j<=13;j++)
+            F.Fan(OnMap(v[House[j*3]]),OnMap(v[House[j*3+1]]),OnMap(v[House[j*3+2]]),
+                  j<12?Hues[k]:((Hues[k]&0xfefefe)>>1),7+k);
+        bool focus=pose.view==7?k==4:pose.view==8?k==1:pose.view>=9 && k==3;
+        if(!focus)return;
+        for(int i=-1;i<=1;i+=2)for(int j=-1;j<=1;j+=2){
+            V corner=mid+27*(i*X+j*Z);
+            F.Line(corner,corner-i*12*X,4,Cream,22);
+            F.Line(corner,corner-j*12*Z,4,Cream,22);
+        }
+    }
+
+    // The tallies follow the submitted bit masks, excluding inset props.
+    static void Tally(Reading r){
+        for(int k=1;k<=5;k++){
+            int m=k%5;
+            for(int j=0;j<(m==0?2:16);j++){
+                float x=m==0?876:686+12*(j%8), y=m==0?230+j*30:195+39*(m-1)+15*(j/8);
+                if(m!=0)x+=m%2==0?75:0;
+                Rect(x,y,9,11,1,(r.masks[m]&(1<<j))==0?0x415a6f:Hues[m],21);
+            }
+        }
+    }
+    static void Diagram(Pose pose){
+        V a=At(719,271),b=At(828,245);
+        var small=new V[4];var large=new V[4];
+        for(int i=0;i<4;i++){
+            int ix=(i==0 || i==3)?-1:1,iz=i<2?1:-1;
+            small[i]=a+ix*27*X+iz*18*Z;
+            large[i]=b+ix*68*X+iz*58*Z;
+        }
+        for(int i=0;i<4;i++){
+            int j=(i+1)%4;
+            int color=pose.id==16 && pose.tick/15==i?Gold:Mint;
+            F.Line(large[i],large[j],5,color,20);
+            F.Line(small[i]+Up,small[j]+Up,5,Gold,20);
+            F.Line(small[i],large[i],4,Cream,20);
+        }
+    }
+    // Side section. Project every distinct YZ pair, including the two
+    // ridge points. Width is tested separately by Blocked in world space.
+    static V Side(float z,float y,float layer=0){return At(680+16*z,318-24*y,layer);}
+    static void Section(Pose pose,Reading r){
+        F.Line(Side(0,0),Side(14,0),4,0x829ba3,16);
+        Rect(872,282,64,72,-10,0xb1875d,16);
+        Rect(872,222,64,48,-10,0xb58b24,16);
+        int ray=0;
+        foreach(float z in new float[]{14,10})foreach(float y in new float[]{0,3,5}){
+            if(pose.id==30 && ray++>pose.tick/11)continue;
+            bool peak=y==5 && z==10;
+            if(!peak && (pose.view<10 || pose.view>=16))continue;
+            V a=Side(0,2),b=Side(z,y);
+            bool blocked=2+(y-2)*5/z<=r.height;
+            int color=peak?(blocked?Gold:Mint):0xa5c4ca;
+            float width=peak?4.5f:2;
+            if(peak){a+=Up;b+=Up;}
+            F.Line(a,b,width,color,17);
+            F.Circle(b+Up,0,peak?6:3,color,17,20);
+        }
+        F.Line(Side(5,0,6),Side(5,r.height,6),10,0xf18860,16);
+        F.Circle(Side(5,3.5f,8),0,4.5f,r.through==10?Gold:Mint,17,20);
+        F.Circle(Side(0,2,8),0,8,Cream,17,24);
+    }
+    static void Card(Pose pose,Reading r){
+        V center=At(784,248);
+        double t=pose.angle*Math.PI/180;
+        V edge=X*(float)Math.Cos(t)+Up*(float)Math.Sin(t);
+        V a=center-97*edge-48*Z,b=center+49*Z,c=center+97*edge-48*Z;
+        F.Line(center-78*Z-84*Up,center+22*Z-84*Up,8,0x849cb1,19);
+        Rect(784,330,91,8,-85,0x849cb1,19);
+        // The outline is a separate frame. Its winding follows the moving vertices.
+        F.Line(a,b,4,0x95a6b4,19);F.Line(b,c,4,0x95a6b4,19);F.Line(c,a,4,0x95a6b4,19);
+        if(pose.angle>=90 && pose.two==0)return;
+        r.card=1;
+        F.Fan(a+Up,b+Up,c+Up,pose.two!=0?0xff88a2:Gold,18);
+        if(pose.view!=13)return;
+        V[] knots={a,b,c};
+        int n=pose.id==39?0:pose.id==40?Math.Min(3,1+pose.tick/21):3;
+        for(int j=0;j<n;j++){
+            V p=knots[j]+Up*4,q=knots[(j+1)%3]+Up*4,d=(q-p).normalized;
+            V w=V.Cross(Up,d);
+            V tip=V.Lerp(p,q,.65f);
+            F.Line(p,q,4,Cream,19);
+            F.Fan(tip+12*d,tip-9*d+9*w,tip-9*d-9*w,Coal,19);
+            F.Circle(p+Up,0,7,Mint,19,24);
+        }
+    }
+    public static Reading Draw(Pose pose){
+        var r=new Reading{yaw=pose.lower==1?0:.75f*(120-pose.clock),
+                          height=pose.lower==1?4-pose.clock/120f:4};
+        r.topY=r.yaw==0?270-96*(r.height-2):-1;
+        r.peakY=r.yaw==0?126:-1;
+        double a=r.yaw*Math.PI/180,s=Math.Sin(a),c=Math.Cos(a);
+        F.View(0,0,1080);
+        F.Direction(r.yaw);
+        Rect(540,540,1080,1080,-500,0x0b1a2c);
+        Rect(540,640,974,554,-400,0x496582);
+        Rect(540,640,960,540,-300,0xffffff,7);
+        Wedge((float)s,(float)c);
+        for(int k=0;k<5;k++){
+            var v=Corners(k,r.height);
+            Submit(pose,r,k,v,s,c);
+            Plan(pose,r,k,v);
+        }
+        Rect(838,257,364,192,-110,0x1a3047);
+        if(pose.view<=4)Tally(r);
+        else if(pose.view<=8)Diagram(pose);
+        else if(pose.view>=13 && pose.view<=15)Card(pose,r);
+        else Section(pose,r);
+        float spin=pose.view==1?2*((pose.id-3)*60+pose.tick):0;
+        F.Package(At(965,257,60),32+spin,15);
+        Rect(72,174,12,12,120,0x56d8ec,30);
+        Rect(1008,342,12,12,120,0xf6884b,31);
+        return r;
+    }
+}
+}

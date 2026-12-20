@@ -1,0 +1,146 @@
+using System;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using static UnityEngine.Mathf;
+using F=Yamyam151.Tempo151;
+
+namespace Yamyam151 {
+public static class Scene151 {
+    const int Dark=0x0f2032,Frame=0x25455b,Rail=0x6c8895,White=0xfffae7;
+    static int Accent(int j)=>j==0?0xffbe57:0x55e1ce;
+    static V P(float x,float y,float d)=>new V(x-540,d,540-y);
+    static void Panel(float x,float y,float w,float h,float d,int col,int tag=0){
+        F.Patch(P(x,y,d),V.right*(.5f*w),V.forward*(.5f*h),col,tag);
+    }
+    static void Stroke(float x,float y,float a,float b,float w,float d,int col,int tag=0){
+        F.Line(P(x,y,d),P(a,b,d),w,col,tag);
+    }
+
+    [Serializable]
+    public class Reading {
+        public int first,second,command,strike,hidden,lamp,visible,seen,heard,travel,contact,pressed,error;
+    }
+    static Reading Observe(Pilot151.Pose p,int lane){
+        int v=p.view,now=p.clock*400;
+        bool covered=(v>=9 && v<=12) || v==15 || v==16 || v==17;
+        bool shift=(v==15 || v==16) && lane==1;
+        bool trim=v==13 || v==14;
+        bool count=lane==1 || trim || v==15 || v==16;
+        int first=6000+(shift?2400:0), second=first+12000;
+        int target=30000;
+        int sign=trim?(lane==0?-1200:1200):0;
+        int sight=covered?32400:target;
+        int command=count?second+(second-first)-1200+sign:sight;
+        int strike=command+1200,age=now-strike;
+        bool hidden=covered && now>=28800 && now<32400;
+        bool lamp=now>=target && now<34800;
+        return new Reading{
+            first=first,second=second,command=command,strike=strike,
+            hidden=hidden?1:0,lamp=lamp?1:0,visible=lamp&&!hidden?1:0,
+            seen=now>=sight?1:0,heard=now>=second?2:now>=first?1:0,
+            travel=Max(0,age<0?1200+age:1200-age/2),contact=age==0?1:0,
+            pressed=age>=0?1:0,error=age>=0?strike-target:0
+        };
+    }
+
+    // Wood faces sit behind the beater path. At the exact cue, the round tip
+    // first touches the upper edge of a block, y=263 in native coordinates.
+    static void Wood(int x,int tick,int beat,int tag,int head,int ink){
+        int age=tick-beat;
+        bool lit=age>=0 && age<6;
+        int drop=Max(0,36-12*Abs(age));
+        F.Surface(P(x-56,263,10),P(x+56,263,10),P(x+56,301,33),P(x-56,301,33),
+                  lit?White:ink,tag);
+        F.Surface(P(x-56,301,33),P(x+56,301,33),P(x+48,315,0),P(x-48,315,0),0x894622,tag);
+        for(int side=-1;side<=1;side+=2)
+            F.Circle(P(x+41*side,282,46),0,5,0x603931,tag,20);
+        Panel(x,281,44,7,42,0x603931,tag);
+        Stroke(x,193,x,209+drop,10,51,0xe7cb97,head);
+        F.Cylinder(P(x,209+drop,52),18,10,lit?White:0xe57752,head,32);
+        F.Circle(P(x-5,203+drop,67),0,4,White,head,12);
+        Panel(x,326,88,7,41,age>=0?ink:Rail,tag);
+    }
+
+    static void Window(int x,int tag,Reading s){
+        V c=P(x,257,25);
+        F.Circle(c,0,57,Rail,0,56);
+        F.Circle(c+V.up,0,49,Dark,0,56);
+        F.Circle(c+2*V.up,0,40,s.lamp==1?White:0x40576e,tag+s.lamp,56);
+        if(s.hidden==1){
+            Panel(x,257,120,130,78,0x8e9fb4,tag+2);
+            Panel(x,257,106,112,81,0x35465b,tag+2);
+            for(int k=-2;k<=2;k++)Panel(x,257+20*k,99,9,88,0x93adbd,tag+2);
+        }
+    }
+
+    // The moving crosshead and the switch have distinct, non-overlapping masks.
+    // Side guide dots show intervals of 36 pixels, not the judgement of a game.
+    static void Press(int x,int lane,int tag,Reading s){
+        int col=Accent(lane);
+        int bottom=537+108*s.travel/1200;
+        Panel(x,351,416,5,-90,Rail);
+        Panel(x,386,168,40,18,Rail);
+        Panel(x,386,104,25,20,Dark);
+        Panel(x,386,66,12,25,col);
+        for(int j=-1;j<=1;j+=2){
+            Panel(x+87*j,530,12,293,-70,Rail);
+            Panel(x+87*j,520,5,269,-62,0xbcd2d6);
+        }
+        // A box asset is the drive housing. The cam rotates with actual plunger travel.
+        Stroke(x-152,502,x-152,386,15,-81,Rail);
+        Stroke(x-152,386,x-76,386,15,-81,Rail);
+        F.Package(P(x-152,502,0),lane==0?-14:14,tag+7);
+        float rot=s.travel*PI/1200;
+        F.Circle(P(x-152,502,69),0,30,Dark,tag+13,40);
+        Stroke(x-152,502,x-152+23*Sin(rot),502-23*Cos(rot),9,76,col,tag+13);
+        for(int k=0;k<=3;k++){
+            int y=537+36*k;
+            Panel(x+144,y,67,6,31,Rail);
+            F.Circle(P(x+144,y,45),0,11,bottom>=y?col:Dark,tag+13,24);
+        }
+        F.Block(P(x,(395+bottom-38)*.5f,2),new V(42,20,bottom-38-395),0xb5c4c9,0);
+        Panel(x-9,(401+bottom-38)*.5f,8,bottom-38-401,15,White);
+        Panel(x,bottom-19,132,38,45,col,tag+8);
+        Panel(x,bottom-29,110,7,47,White,tag+8);
+        Panel(x,664,138,38,18,s.contact==1?White:0xdd7956,tag+9);
+        Panel(x,692,174,18,0,0x849da4);
+        if(s.pressed==1){
+            F.Circle(P(x-152,651,33),0,28,col,tag+10,36);
+            Stroke(x-166,650,x-154,662,7,41,Dark,tag+10);
+            Stroke(x-154,662,x-137,640,7,42,Dark,tag+10);
+        }
+    }
+
+    static void Ruler(int x,int lane,int tag,Reading s){
+        Panel(x,813,431,157,-125,Dark);
+        for(int k=-12;k<=12;k++){
+            int h=k%3==0?32:16;
+            Panel(x+15*k,823-h*.5f,5,h,7,k%3==0?White:Rail);
+        }
+        Panel(x,822,383,5,11,Rail);
+        Panel(x,793,8,82,29,White,tag+12);
+        if(s.pressed==1){
+            int at=x+15*s.error/400;
+            F.Fan(P(at,838,40),P(at-17,866,40),P(at+17,866,40),Accent(lane),tag+11);
+            Panel(at,870,34,8,43,Accent(lane),tag+11);
+        }
+    }
+    public static Reading[] Draw(Pilot151.Pose p){
+        F.View(0,0,1080);
+        Panel(540,540,1080,1080,-255,Dark);
+        var lanes=new Reading[2];
+        for(int lane=0;lane<2;lane++){
+            int x=286+508*lane,tag=1+lane*15;
+            var s=lanes[lane]=Observe(p,lane);
+            Panel(x,540,474,728,-208,Frame);
+            Panel(x,257,434,153,-140,Dark);
+            Wood(x-142,p.clock,s.first/400,tag+3,tag+5,0xffbf76);
+            Wood(x,p.clock,s.second/400,tag+4,tag+6,0xf7ac5d);
+            Window(x+142,tag,s);
+            Press(x,lane,tag,s);
+            Ruler(x,lane,tag,s);
+        }
+        return lanes;
+    }
+}
+}

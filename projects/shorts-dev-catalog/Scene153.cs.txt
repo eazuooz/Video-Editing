@@ -1,0 +1,272 @@
+using System;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using static UnityEngine.Mathf;
+using static Yamyam153.Ink153;
+
+namespace Yamyam153 {
+// The two passes share the laboratory clock. Impact is solved in metres, before
+// choosing the view. No dependence on the previous frame, gravity or a game.
+public static class Scene153 {
+    const int Rear=0,Side=1,Section=2;
+    const int Paper=0xfff7d8, Green=0x3cf0aa, Pink=0xff417c, Blue=0x3ddfff;
+    const int Shell=0xffb132, Black=0x102236, Trim=0xe5ebdd;
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+    [Serializable]
+    public class Reading {
+        public int camera,target,first=-1;
+        public bool active,ready,blocked,justHit;
+        public float x,z,at=-1,px,pz;
+    }
+
+    static Reading Solve(Pilot153.Pose p,int j){
+        int i=p.id;
+        bool edge=i>=33 && i<=53;
+        var r=new Reading {
+            active=(i>=6 && i<=9) || edge || (j==1 && i>=23),
+            ready=i>=11,
+            x=edge?(j==0?.33f:.36f):0
+        };
+        // One height, one axis. The sphere can hit the rounded edge of the
+        // Minkowski sum, even when the centre is outside the green rectangle.
+        float first=100;
+        void TryFace(int target,float halfWidth,float faceZ){
+            float px=Clamp(r.x,-halfWidth,halfWidth);
+            float dx=r.x-px;
+            if(Abs(dx)>.05f)return;
+            float z=faceZ-Sqrt(Max(0,.05f*.05f-dx*dx));
+            float t=(z+1.45f)*20;
+            if(t>=first)return;
+            first=t;
+            if(p.clock+1e-5f<t)return;
+            r.target=target;r.first=CeilToInt(t-1e-5f);
+            r.at=t;r.px=px;r.pz=faceZ;r.z=z;
+        }
+        r.z=-1.45f+p.clock*.05f;
+        TryFace(1,.50f,0);
+        if(r.active)TryFace(2,.30f,-.40f);
+        r.justHit=r.first==p.clock;
+        r.camera=i>=35 && i<=53?Section:(j==0 && (i<=20 || edge)?Rear:Side);
+        // Centre-line ray through the visible mesh, not the optional collider.
+        if(r.ready && r.camera==Rear)
+            r.blocked=Abs(r.x)<=.33f && r.z>-.35f+1e-5f;
+        if(r.ready && r.camera==Side)
+            r.blocked=r.z>=-.40001f && r.z<=-.33999f && r.x<.28f;
+        return r;
+    }
+
+    public static Vector2 Center(Reading r,int j){
+        float y=345+390*j;
+        if(r.camera==Section)return new Vector2(646+960*(r.z+.255f),y+960*(r.x-.30f));
+        return new Vector2(646+168*(r.camera==Rear?r.x:r.z+.48f),y-168*.02f);
+    }
+
+    static void Disc(V c,V u,V v,float radius,int rgb,int tag,int steps=32){
+        for(int k=0;k<steps;k++){
+            float a=k*2*PI/steps,b=(k+1)*2*PI/steps;
+            Fan(c,c+radius*(Cos(a)*u+Sin(a)*v),c+radius*(Cos(b)*u+Sin(b)*v),rgb,tag);
+        }
+    }
+    static void Ring(V c,V u,V v,float radius,float width,int rgb,int tag){
+        for(int k=0;k<48;k++){
+            float a=k*PI/24,b=(k+1)*PI/24;
+            V s=Cos(a)*u+Sin(a)*v,t=Cos(b)*u+Sin(b)*v;
+            Surface(c+s*radius,c+t*radius,c+t*(radius-width),c+s*(radius-width),rgb,tag);
+        }
+    }
+    static void Ball(V c,V u,V v,int tag){
+        // A tessellated sphere, with a camera-space highlight. Diameter is 10 cm.
+        V towards=-V.Cross(u,v);
+        V unit(float latitude,float azimuth){
+            return Sin(latitude)*towards+Cos(latitude)*(Cos(azimuth)*u+Sin(azimuth)*v);
+        }
+        for(int i=-8;i<8;i++){
+            float a=i*PI/16,b=(i+1)*PI/16;
+            for(int j=0;j<32;j++){
+                float s=j*PI/16,t=(j+1)*PI/16;
+                V n=unit((a+b)*.5f,(s+t)*.5f);
+                float value=.72f+.35f*Max(0,V.Dot(n,.84f*towards+.38f*v-.38f*u));
+                Surface(c+.05f*unit(a,s),c+.05f*unit(a,t),c+.05f*unit(b,t),c+.05f*unit(b,s),
+                        Pink,tag,value);
+            }
+        }
+        Disc(c+.051f*towards-.017f*u+.019f*v,u,v,.009f,Paper,tag,14);
+    }
+
+    static void Studio(bool rear){
+        V u=rear?X:Z,normal=rear?-Z:X;
+        V centre=1.08f*Y-2.4f*normal;
+        Patch(centre,4*u,1.7f*Y,0x162f49,1);
+        for(int k=-8;k<=8;k++)
+            Patch(centre+.5f*k*u+.001f*normal,.005f*u,1.7f*Y,0x264862,1);
+        for(int k=-4;k<=4;k++)
+            Patch(centre+.25f*k*Y+.001f*normal,4*u,.005f*Y,0x264862,1);
+        Patch(centre-.944f*Y+.002f*normal,4*u,.041f*Y,0x43657c,1);
+        Patch(centre-.43f*Y+.002f*normal,4*u,.008f*Y,0x698599,1);
+    }
+    static void Robot(Reading r,int t){
+        // Unit cargo robot with tread shoes, paint intake and a warm telemeter head.
+        Block(new V(0,.39f,.28f),new V(.56f,.22f,.36f),0x526c7c,t+2);
+        for(int k=-1;k<=1;k+=2){
+            V p=new V(.31f*k,.187f,.28f);
+            Block(p,new V(.30f,.30f,.67f),Black,t+2);
+            for(int n=-2;n<=2;n++)
+                Block(p+.125f*n*Z-.125f*Y,new V(.318f,.05f,.068f),0x5f7987,t+2);
+            for(int n=-1;n<=1;n+=2){
+                Disc(p+.154f*k*X+.178f*n*Z,Z,Y,.11f,0x87a6b2,t+2);
+                Disc(p+.155f*k*X+.178f*n*Z,Z,Y,.06f,Black,t+2);
+            }
+            Patch(p-.336f*Z,.098f*X,.046f*Y,0x617284,t+2);
+        }
+        V torso=new V(0,1.1f,.28f);
+        Block(torso,new V(1,1.2f,.56f),Shell,t);
+        for(int k=-1;k<=1;k+=2){
+            Patch(torso+.501f*k*X,.22f*Z,.44f*Y,0x244460,t);
+            Patch(torso+.502f*k*X,.179f*Z,.40f*Y,0x337493,t);
+            for(int v=-1;v<=1;v++)
+                Patch(torso+.503f*k*X+.112f*v*Y,.113f*Z,.025f*Y,Black,t);
+            Patch(torso+.504f*k*X+.28f*Y,.13f*Z,.043f*Y,Blue,t);
+            Patch(torso+.504f*k*X-.28f*Y,.13f*Z,.043f*Y,Trim,t);
+            for(int n=-1;n<=1;n+=2){
+                V p=torso+.41f*k*X+.48f*n*Y-.281f*Z;
+                Disc(p,X,Y,.05f,Black,t);
+                Disc(p-.002f*Z,X,Y,.026f,Trim,t);
+            }
+        }
+        Block(new V(0,1.741f,.31f),new V(.38f,.082f,.28f),Black,t+1);
+        Block(new V(0,1.916f,.359f),new V(.68f,.268f,.65f),Trim,t+1);
+        Block(new V(0,1.916f,.677f),new V(.72f,.20f,.082f),Black,t+1);
+        Patch(new V(0,1.92f,.032f),.24f*X,.067f*Y,Black,t+1);
+        for(int k=-1;k<=1;k+=2){
+            V c=new V(.342f*k,1.917f,.34f);
+            Disc(c,Z,Y,.106f,Black,t+1);
+            Disc(c+.003f*k*X,Z,Y,.063f,Blue,t+1);
+            Disc(new V(.088f*k,1.922f,.030f),X,Y,.041f,Blue,t+1);
+            Patch(new V(.361f*k,1.916f,.683f),.026f*Z,.056f*Y,Blue,t+1);
+        }
+        // Two separate brackets, well above and below the paint path.
+        for(int k=-1;k<=1;k+=2){
+            V c=new V(0,1.1f+k*.24f,-.17f);
+            Block(c,new V(.18f,.08f,.34f),0x97b4bf,t+3);
+            Patch(c+.091f*X,.105f*Z,.018f*Y,Black,t+3);
+        }
+        V s=new V(0,1.10f,-.37f);
+        int inner=r.active?t+7:t+6,paint=r.active?Green:0xacc2d3;
+        Block(s,new V(.66f,.66f,.06f),Paper,t+5);
+        Patch(s-.031f*Z,.30f*X,.30f*Y,paint,inner);
+        Patch(s+.331f*X,.030f*Z,.30f*Y,paint,inner);
+        V d=s-.033f*Z;
+        Patch(d,.151f*(X+Y),.151f*(X-Y),Black,inner);
+        Disc(d-.001f*Z,X,Y,.121f,paint,inner);
+        Disc(d-.002f*Z,X,Y,.061f,Black,inner);
+        for(int n=-1;n<=1;n+=2)
+            for(int k=-1;k<=1;k+=2)
+                Disc(s-.032f*Z+.252f*k*X+.252f*n*Y,X,Y,.022f,Black,inner,12);
+    }
+    static void Normal(Pilot153.Pose p,Reading r,int tag){
+        bool rear=r.camera==Rear;
+        V u=rear?X:Z,normal=rear?-Z:X;
+        Studio(rear);
+        Robot(r,tag);
+        if(!r.ready){
+            // Four moving sight marks identify the separate back plate.
+            float pulse=.027f*Cos((p.id+p.tick/60f)*PI);
+            V c=1.1f*Y-.37f*Z+.57f*normal;
+            for(int k=-1;k<=1;k+=2){
+                float w=(rear?.40f:.12f)+pulse;
+                Patch(c+k*w*u,.042f*u,.015f*Y,Paper,tag+16);
+                Patch(c+k*w*u,.012f*u,.066f*Y,Paper,tag+16);
+            }
+            return;
+        }
+        V ball=new V(r.x,1.10f,r.z);
+        Ball(ball,u,Y,tag+8);
+        if(rear)return;
+        // A bright trail sits on the far side of the sign, never over the pellet.
+        for(int k=0;k<3;k++)
+            Patch(ball-.65f*X-(.11f+.087f*k)*Z,.033f*Z,.013f*Y,0xd6709d,tag+10);
+        if(r.target!=0){
+            V mark=new V(.64f,1.1f,r.pz);
+            Patch(mark,.013f*Z,.139f*Y,Pink,tag+9);
+            Ring(ball+.653f*X,Z,Y,.108f,.019f,Paper,tag+9);
+        }
+        if(p.id>=30 && p.id<=32){
+            // Distance between the stopping centres, not between the stopping surfaces.
+            V q=new V(.68f,.69f,-.25f);
+            Patch(q,.2f*Z,.016f*Y,Paper,tag+11);
+            for(int k=-2;k<=2;k++)
+                Patch(q+k*.1f*Z,.011f*Z,(Abs(k)==2?.069f:.041f)*Y,Paper,tag+11);
+            Patch(new V(.69f,.84f,r.z),.009f*Z,.114f*Y,Pink,tag+11);
+        }
+    }
+
+    static void Slice(Pilot153.Pose p,Reading r,int tag){
+        // Horizontal section through the pellet centre. +Z right, +X down.
+        // Only a 340 mm window around the outside edge is shown in cross-section.
+        V origin=new V(.30f,.82f,-.255f);
+        Patch(origin,Z,.35f*X,0x11283f,1);
+        for(int k=-8;k<=8;k++)
+            Patch(origin+.05f*k*Z+.001f*Y,.0008f*Z,.29f*X,0x2a4459,1);
+        for(int k=-4;k<=4;k++)
+            Patch(origin+.05f*k*X+.001f*Y,Z,.0008f*X,0x2a4459,1);
+        // Show just the near portion of the torso. Inspection stops at its surface.
+        V body=new V(.30f,.92f,.06f);
+        Patch(body,.06f*Z,.17f*X,Shell,tag);
+        Patch(body+.001f*Y,.043f*Z,.159f*X,0x255572,tag);
+        for(int k=-2;k<=2;k++)
+            Patch(body+.002f*Y+.053f*k*X,.025f*Z,.007f*X,0x18374d,tag);
+        V sign=new V(.215f,.94f,-.37f);
+        Patch(sign,.03f*Z,.085f*X,Green,tag+7);
+        for(int k=0;k<4;k++)
+            Patch(new V(.153f+.03f*k,.941f,-.37f),.018f*Z,.004f*X,0x196858,tag+7);
+        // Decorative boundary. Dashes remain behind the ball. The extension on
+        // each side is a guide to its coordinate, not part of the collision box.
+        for(int k=-5;k<=5;k++)
+            Patch(new V(.33f,.958f,-.37f+.024f*k),.008f*Z,.0025f*X,Paper,tag+5);
+        V c=new V(r.x,1.1f,r.z);
+        Ball(c,Z,-X,tag+8);
+        if(p.id>=39 && p.id<=47){
+            V o=c+.065f*Y;
+            Disc(o,Z,-X,.009f,Paper,tag+13,18);
+            if(p.id>=41){
+                // Indicate radius downwards, clear of the contact edge.
+                Patch(o+.026f*X,.0028f*Z,.021f*X,Paper,tag+14);
+                Patch(o+.048f*X,.011f*Z,.002f*X,Paper,tag+14);
+            }
+        }
+        if(r.target!=0){
+            V m=new V(r.px,1.19f,r.pz);
+            Ring(m,Z,-X,.015f,.0045f,Paper,tag+9);
+            Disc(m,Z,-X,.005f,Black,tag+9,16);
+        }
+        if(p.id>=45 && p.id<=47 && r.x>.35f){
+            // Ticks beside the plate. Keep the actual 10 mm gap empty.
+            for(int k=0;k<2;k++){
+                V q=new V(.30f+.01f*k,1.17f,-.296f);
+                Patch(q,.033f*Z,.0018f*X,Paper,tag+15);
+            }
+        }
+    }
+
+    public static Reading[] Draw(Pilot153.Pose p){
+        var outRows=new Reading[2];
+        for(int j=0;j<2;j++){
+            int tag=2+23*j;
+            var r=outRows[j]=Solve(p,j);
+            float mid=345+390*j;
+            if(r.camera==Section)
+                View(mid,960,new V(.30f,1.10f,-.255f),Z,-X);
+            else if(r.camera==Rear)
+                View(mid,168,new V(0,1.08f,0),X,Y);
+            else
+                View(mid,168,new V(0,1.08f,-.48f),Z,Y);
+            // The same prop stays on the workshop floor. It falls outside the slice.
+            PaintDrum(new V(-1.34f,.32f,-1.96f),X,Z,tag+4);
+            if(r.camera==Section)Slice(p,r,tag);
+            else Normal(p,r,tag);
+            Flush();
+        }
+        return outRows;
+    }
+}
+}

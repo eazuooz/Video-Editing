@@ -1,0 +1,144 @@
+using System;
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace Yamyam153 {
+public static class Pilot153 {
+    [Serializable]
+    public class Pose {
+        public int id,view,tick,clock;
+    }
+
+    [Serializable]
+    public class Reading {
+        public Pose pose;
+        public int frame, orientation, drums;
+        public float cx, scale, seconds;
+        public Scene153.Reading[] state;
+        public int[] left=new int[48],right=new int[48],top=new int[48],bottom=new int[48];
+        public int[] centerTags=new int[2],gapTags=new int[7];
+        public int[] pixels = new int[48];
+        public int[] safe = new int[48];
+        public int[] clear = new int[48];
+    }
+
+    const int Size=1080;
+    const int Margin=150;
+
+    static Reading Capture(Pose pose, int index, RenderTexture target, Texture2D photo) {
+        if (pose==null || pose.view<1 || pose.view>18 || pose.tick<0 || pose.tick>60
+            || pose.clock<0 || pose.clock>28 || pose.id/3!=pose.view)
+            throw new InvalidDataException("Invalid bench pose");
+        RenderTexture.active=target;
+        GL.sRGBWrite=false;
+        Scene153.Reading[] state;
+        GL.PushMatrix();
+        try {
+            GL.Viewport(new Rect(0,0,Size,Size));
+            Ink153.Begin(pose.clock/60f);
+            state=Scene153.Draw(pose);
+            Ink153.End();
+        } finally {
+            GL.PopMatrix();
+        }
+        var record=new Reading {
+            pose=pose, frame=index, orientation=Ink153.Orientation,
+            drums=Ink153.Drums, state=state,
+            cx=Ink153.Cx, scale=Ink153.Scale,
+            seconds=Ink153.TimeSeconds
+        };
+        for(int tag=0;tag<48;tag++){
+            record.left[tag]=record.top[tag]=Size;
+            record.right[tag]=record.bottom[tag]=-1;
+        }
+        photo.ReadPixels(new Rect(0,0,Size,Size),0,0,false);
+        var data=photo.GetPixelData<Color32>(0);
+        for(int j=0;j<2;j++){
+            Vector2 c=Scene153.Center(state[j],j);
+            int x=Mathf.FloorToInt(c.x), y=Mathf.FloorToInt(c.y);
+            if(x<0 || y<0 || x>=Size || y>=Size)throw new InvalidDataException("Ball outside frame");
+            record.centerTags[j]=data[(Size-1-y)*Size+x].a;
+        }
+        if(pose.id>=45 && pose.id<=47){
+            // First full column inside the sign at z=-.40. Sample the minimum
+            // clearance, x from .3016 to .3078 m. No foreground paint.
+            int x=Mathf.CeilToInt(646+960*(-.40f+.255f));
+            for(int d=0;d<7;d++)record.gapTags[d]=data[(Size-1-(735+1+d))*Size+x].a;
+        }
+        for(int i=0;i<data.Length;++i) {
+            int tag=data[i].a;
+            if(tag>=record.pixels.Length)throw new InvalidDataException("Bad paint mask "+tag);
+            record.pixels[tag]++;
+            int x=i%Size,y=Size-1-i/Size;
+            if(x<record.left[tag])record.left[tag]=x;
+            if(x>record.right[tag])record.right[tag]=x;
+            if(y<record.top[tag])record.top[tag]=y;
+            if(y>record.bottom[tag])record.bottom[tag]=y;
+            if(i>=Margin*Size && i<(Size-Margin)*Size && x>=28 && x<Size-28){
+                record.safe[tag]++;
+                bool plaque=x>=32 && x<=271 &&
+                    ((y>=268 && y<=422) || (y>=658 && y<=812));
+                if(!plaque)record.clear[tag]++;
+            }
+            var color=data[i];
+            color.a=255;
+            data[i]=color;
+        }
+        photo.Apply(false,false);
+        return record;
+    }
+
+    public static void Run() {
+        string key=Environment.GetEnvironmentVariable("COVER153_KEY");
+        if(key==null || !System.Text.RegularExpressions.Regex.IsMatch(key,"^[0-9a-f]{16}$"))
+            throw new InvalidDataException("Missing paint key");
+        string folder="D:/YamyamProduction/shorts-dev-catalog/v1/work/cover153-"+key;
+        if(Directory.Exists(folder))throw new IOException("Inspect existing paint capture");
+        string[] props=File.ReadAllLines(folder+".txt");
+        if(props.Length!=1 || !props[0].StartsWith("Assets/ThirdParty/YamyamAssetLibrary/")
+            || !props[0].EndsWith("/Barrel_1_1.fbx"))throw new InvalidDataException("Wrong paint asset");
+        UnityEditor.SceneManagement.EditorSceneManager.NewScene(
+            UnityEditor.SceneManagement.NewSceneSetup.EmptyScene,UnityEditor.SceneManagement.NewSceneMode.Single);
+        Shader shader=AssetDatabase.LoadAssetAtPath<Shader>("Assets/Editor/Ink153.shader");
+        if(!shader || !shader.isSupported || ShaderUtil.ShaderHasError(shader))
+            throw new InvalidOperationException("Ink shader unavailable");
+        Directory.CreateDirectory(folder);
+        var saved=RenderTexture.active;
+        bool gamma=GL.sRGBWrite;
+        var material=new Material(shader);
+        var rt=new RenderTexture(Size,Size,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+        var photo=new Texture2D(Size,Size,TextureFormat.RGBA32,false,true);
+        int frame=0;
+        try {
+            if(!rt.Create())throw new IOException("Ink camera target unavailable");
+            RenderTexture.active=rt;
+            GL.sRGBWrite=false;
+            Ink153.Open(material,props[0]);
+            File.WriteAllLines(folder+"/geometry.txt",new[]{Ink153.Geometry});
+            using(var trace=new StreamWriter(folder+"/trace.jsonl")){
+                foreach(string line in File.ReadLines(folder+".jsonl")) {
+                    var record=Capture(JsonUtility.FromJson<Pose>(line),frame,rt,photo);
+                    using(var file=new FileStream(folder+$"/{frame:D5}.png",FileMode.CreateNew,FileAccess.Write)){
+                        var bytes=photo.EncodeToPNG();
+                        file.Write(bytes,0,bytes.Length);
+                    }
+                    trace.WriteLine(JsonUtility.ToJson(record));
+                    frame++;
+                }
+            }
+            if(frame==0)throw new InvalidDataException("No frames");
+            File.WriteAllText(folder+"/done.txt",Application.unityVersion+" "+frame);
+        } finally {
+            RenderTexture.active=saved;
+            GL.sRGBWrite=gamma;
+            Ink153.Close();
+            rt.Release();
+            Object.DestroyImmediate(rt);
+            Object.DestroyImmediate(photo);
+            Object.DestroyImmediate(material);
+        }
+    }
+}
+}

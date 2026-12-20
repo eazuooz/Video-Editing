@@ -1,0 +1,144 @@
+using System;
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace Yamyam154 {
+public static class Pilot154 {
+    [Serializable]
+    public class Pose {
+        public int id,view,tick,clock,lower,stage,angle,two;
+    }
+
+    [Serializable]
+    public class Reading {
+        public Pose pose;
+        public string cameraRGB,withoutTip;
+        public int yellow;
+        public int frame, orientation, parcels;
+        public float cx, cz, span, elevation, seconds;
+        public Scene154.Reading state;
+        public int[] left=new int[32],right=new int[32],top=new int[32],bottom=new int[32];
+        public int[] pixels = new int[32];
+        public int[] safe = new int[32];
+    }
+
+    const int Size=1080;
+    const int Margin=150;
+
+    static Reading Capture(Pose pose, int index, RenderTexture target, Texture2D photo) {
+        if (pose==null || pose.view<1 || pose.view>18 || pose.tick<0 || pose.tick>60
+            || pose.clock<0 || pose.clock>120 || pose.id/3!=pose.view || pose.stage<0 || pose.stage>4
+            || pose.angle<0 || pose.angle>180)
+            throw new InvalidDataException("Invalid village pose");
+        RenderTexture.active=target;
+        GL.sRGBWrite=false;
+        Scene154.Reading state;
+        GL.PushMatrix();
+        try {
+            GL.Viewport(new Rect(0,0,Size,Size));
+            Lens154.Begin(pose.clock/60f);
+            state=Scene154.Draw(pose);
+            Lens154.End();
+        } finally {
+            GL.PopMatrix();
+        }
+        var record=new Reading {
+            pose=pose, frame=index, orientation=Lens154.Orientation,
+            parcels=Lens154.Parcels, state=state,
+            cx=Lens154.Cx, cz=Lens154.Cz, span=Lens154.Span, elevation=Lens154.Elevation,
+            seconds=Lens154.TimeSeconds
+        };
+        for(int tag=0;tag<32;tag++){
+            record.left[tag]=record.top[tag]=Size;
+            record.right[tag]=record.bottom[tag]=-1;
+        }
+        photo.ReadPixels(new Rect(0,0,Size,Size),0,0,false);
+        var data=photo.GetPixelData<Color32>(0);
+        // Hash only the 960 by 540 camera view, before adding external text.
+        byte[] rgb=new byte[960*540*3];
+        int n=0;
+        for(int y=370;y<910;y++)
+            for(int x=60;x<1020;x++){
+                var c=data[(1079-y)*1080+x];
+                rgb[n++]=c.r;rgb[n++]=c.g;rgb[n++]=c.b;
+                if(c.a==6 && c.r>220 && c.g>155 && c.b<110)record.yellow++;
+            }
+        using(var sha=System.Security.Cryptography.SHA256.Create()){
+            record.cameraRGB=BitConverter.ToString(sha.ComputeHash(rgb)).Replace("-","").ToLowerInvariant();
+            // Ignore only the analytical bounding rectangle of the exposed gable.
+            for(int y=126;y<174;y++)Array.Clear(rgb,3*(960*y+432),3*96);
+            record.withoutTip=BitConverter.ToString(sha.ComputeHash(rgb)).Replace("-","").ToLowerInvariant();
+        }
+        for(int i=0;i<data.Length;++i) {
+            int tag=data[i].a;
+            if(tag>=record.pixels.Length)throw new InvalidDataException("Bad parcel mask "+tag);
+            record.pixels[tag]++;
+            int x=i%Size,y=Size-1-i/Size;
+            if(x<record.left[tag])record.left[tag]=x;
+            if(x>record.right[tag])record.right[tag]=x;
+            if(y<record.top[tag])record.top[tag]=y;
+            if(y>record.bottom[tag])record.bottom[tag]=y;
+            if(i>=Margin*Size && i<(Size-Margin)*Size && x>=28 && x<Size-28)
+                record.safe[tag]++;
+            var color=data[i];
+            color.a=255;
+            data[i]=color;
+        }
+        photo.Apply(false,false);
+        return record;
+    }
+
+    public static void Run() {
+        string key=Environment.GetEnvironmentVariable("LENS154_KEY");
+        if(key==null || !System.Text.RegularExpressions.Regex.IsMatch(key,"^[0-9a-f]{16}$"))
+            throw new InvalidDataException("Missing parcel key");
+        string folder="D:/YamyamProduction/shorts-dev-catalog/v1/work/lens154-"+key;
+        if(Directory.Exists(folder))throw new IOException("Inspect existing parcel capture");
+        string[] props=File.ReadAllLines(folder+".txt");
+        if(props.Length!=1 || !props[0].StartsWith("Assets/ThirdParty/YamyamAssetLibrary/")
+            || !props[0].EndsWith("/Box_1.fbx"))throw new InvalidDataException("Wrong parcel asset");
+        UnityEditor.SceneManagement.EditorSceneManager.NewScene(
+            UnityEditor.SceneManagement.NewSceneSetup.EmptyScene,UnityEditor.SceneManagement.NewSceneMode.Single);
+        Shader shader=AssetDatabase.LoadAssetAtPath<Shader>("Assets/Editor/Lens154.shader");
+        if(!shader || !shader.isSupported || ShaderUtil.ShaderHasError(shader))
+            throw new InvalidOperationException("Lens shader unavailable");
+        Directory.CreateDirectory(folder);
+        var saved=RenderTexture.active;
+        bool gamma=GL.sRGBWrite;
+        var material=new Material(shader);
+        var rt=new RenderTexture(Size,Size,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+        var photo=new Texture2D(Size,Size,TextureFormat.RGBA32,false,true);
+        int frame=0;
+        try {
+            if(!rt.Create())throw new IOException("Lens camera target unavailable");
+            RenderTexture.active=rt;
+            GL.sRGBWrite=false;
+            Lens154.Open(material,props[0]);
+            File.WriteAllLines(folder+"/geometry.txt",new[]{Lens154.Geometry});
+            using(var trace=new StreamWriter(folder+"/trace.jsonl")){
+                foreach(string line in File.ReadLines(folder+".jsonl")) {
+                    var record=Capture(JsonUtility.FromJson<Pose>(line),frame,rt,photo);
+                    using(var file=new FileStream(folder+$"/{frame:D5}.png",FileMode.CreateNew,FileAccess.Write)){
+                        var bytes=photo.EncodeToPNG();
+                        file.Write(bytes,0,bytes.Length);
+                    }
+                    trace.WriteLine(JsonUtility.ToJson(record));
+                    frame++;
+                }
+            }
+            if(frame==0)throw new InvalidDataException("No frames");
+            File.WriteAllText(folder+"/done.txt",Application.unityVersion+" "+frame);
+        } finally {
+            RenderTexture.active=saved;
+            GL.sRGBWrite=gamma;
+            Lens154.Close();
+            rt.Release();
+            Object.DestroyImmediate(rt);
+            Object.DestroyImmediate(photo);
+            Object.DestroyImmediate(material);
+        }
+    }
+}
+}

@@ -1,0 +1,102 @@
+Shader "Hidden/Yamyam/Lens154" {
+ SubShader {
+  Pass {
+   Cull Off ZWrite On ZTest LEqual Blend Off
+   CGPROGRAM
+   #include "UnityCG.cginc"
+   #pragma target 4.5
+   #pragma vertex Vertex154
+   #pragma fragment Pixel154
+   float4 _View154, _Pitch154, _Yaw154;
+   struct Input154 { float4 position; float4 paint; };
+   StructuredBuffer<Input154> _Vertices154;
+   struct Output154 {
+     float4 position:SV_POSITION;
+     nointerpolation float4 paint:TEXCOORD0;
+     float3 world:TEXCOORD1;
+     float3 camera:TEXCOORD2;
+     nointerpolation float face:TEXCOORD3;
+   };
+   Output154 Vertex154(uint index:SV_VertexID) {
+     Input154 v=_Vertices154[index];
+     Output154 o;
+     o.world=v.position.xyz;
+     o.paint=v.paint;
+     o.face=v.position.w-1;
+     o.camera=0;
+     float4 projected;
+     if(o.face<0){
+        float2 p=(v.position.xz-_View154.xy)*2/_View154.z;
+        projected=float4(p,.5+v.position.y*_Pitch154.w,1);
+     }else{
+        float3 p=o.world-float3(0,2,0);
+        float x=p.x*_Yaw154.y-p.z*_Yaw154.x;
+        float d=dot(p.xz,_Yaw154.xy);
+        o.camera=float3(x,p.y,d);
+        // Homogeneous perspective. 960 x 540 inset, focal length 480 px.
+        // Compress its reversed depth into [.70,.97] above the sky plate.
+        projected=float4(480*x/540,(480*p.y-100*d)/540,.70*d+.27*(30-d)/29,d);
+     }
+     projected.y*=_Pitch154.z;
+     #if !defined(UNITY_REVERSED_Z)
+       projected.z=projected.w-projected.z;
+     #endif
+     o.position=projected;
+     return o;
+   }
+
+   // Paint details use the original surfaces, never extra geometry.
+   float3 decorate(float3 w,float3 paint,int tag,int face){
+      if(tag==1){
+         float2 p=float2(w.x*1.38,w.y*2.65);
+         float2 t=frac(p+float2(.50*fmod(floor(p.y),2),0));
+         float mortar=min(t.x,t.y)<.075 ? .76 : 1;
+         return paint*mortar*(.935+.065*sin(4*floor(p.y)+floor(p.x)));
+      }
+      if(tag==6)return paint;
+      if(face==2 || face==5)return paint*(.96+.04*cos(w.y*9));
+      if(face>=10 && face<14){
+          float2 tile=frac(float2(w.z*2.05,w.y*3.0));
+          return paint*(min(tile.x,tile.y)<.055?.68:.87);
+      }
+      float u=(tag==2?-18:tag==3?-6.5:tag==5?6.5:0);
+      float x=abs(w.x-u);
+      bool front=face<=5;
+      float3 base=paint*(front?1:.74);
+      if(w.y<.24)base*=.63;
+      if(w.y>2.76 || (front && x>1.78))base=float3(.34,.21,.16);
+      if(front && x<.44 && w.y<1.78)base=float3(.30,.19,.14);
+      float pane=abs((front?x:abs(w.z-12))-1.12);
+      if(pane<.34 && abs(w.y-1.65)<.49){
+          base=float3(.10,.23,.32);
+          if(pane<.04 || abs(w.y-1.65)<.052)base=float3(.94,.78,.50);
+      }
+      return base;
+   }
+   float3 backdrop(float2 xz){
+     float h=(xz.y+100)/480;
+     if(h>=0)return lerp(float3(.98,.91,.73),float3(.35,.71,.88),saturate(h*1.85));
+     float d=2/max(.0001,-h);
+     float2 p=d*(_Yaw154.xy+float2(_Yaw154.y,-_Yaw154.x)*xz.x/480);
+     float3 turf=lerp(float3(.37,.58,.47),float3(.64,.74,.48),saturate(d*.08));
+     float lane=1-smoothstep(1.9,2.10,abs(p.x));
+     float3 road=lerp(turf,float3(.83,.69,.47),lane);
+     return lerp(road,float3(.88,.87,.69),smoothstep(15,34,d));
+   }
+   float4 Pixel154(Output154 i):SV_Target {
+      int tag=(int)(i.paint.a+.5);
+      float3 rgb=i.paint.rgb;
+      if(i.face>=0){
+         float3 q=i.camera;
+         clip(min(min(q.z-1,30-q.z),min(q.z-abs(q.x),.5625*q.z-abs(q.y))));
+         rgb=decorate(i.world,rgb,tag,(int)i.face);
+      }else if(tag==7){
+         rgb=backdrop(i.world.xz);
+      }
+      return float4(saturate(rgb),i.paint.a/255);
+   }
+   ENDCG
+  }
+ }
+ Fallback Off
+}

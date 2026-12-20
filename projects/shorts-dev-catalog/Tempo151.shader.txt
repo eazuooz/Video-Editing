@@ -1,0 +1,42 @@
+Shader "Hidden/Yamyam/Tempo151" {
+ SubShader {
+  CGINCLUDE
+  #include "UnityCG.cginc"
+  // _View151 = centre X, centre Z, horizontal world units, scenario seconds.
+  // _Pitch151 = sin(elevation), cos(elevation), readback Y sign, depth scale.
+  float4 _View151, _Pitch151;
+
+  struct Surface151 { float4 clipPos:SV_POSITION; float4 paint:TEXCOORD0; };
+  struct Corner151 { float4 position; float4 paint; };
+  Surface151 Project151(float3 world, float4 paint) {
+   float2 delta=world.xz-_View151.xy;
+   float h=delta.y*_Pitch151.x+world.y*_Pitch151.y;
+   float depth=.5+(world.y*_Pitch151.x-delta.y*_Pitch151.y)*_Pitch151.w;
+   #if !defined(UNITY_REVERSED_Z)
+    depth=1-depth;
+   #endif
+   Surface151 o;
+   o.clipPos=float4((2/_View151.z)*float2(delta.x,_Pitch151.z*h),depth,1);
+   o.paint=float4(saturate(paint.rgb),paint.a*(1.0/255));
+   return o;
+  }
+  float4 Paint151(Surface151 i):SV_Target { return i.paint; }
+  ENDCG
+
+  Pass {
+   Cull Off ZWrite On ZTest LEqual Blend Off
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex Geometry151
+   #pragma fragment Paint151
+   StructuredBuffer<Corner151> _Vertices151;
+   Surface151 Geometry151(uint vertex:SV_VertexID){
+    Corner151 v=_Vertices151[vertex];
+    return Project151(v.position.xyz,v.paint);
+   }
+   ENDCG
+  }
+
+ }
+ Fallback Off
+}
