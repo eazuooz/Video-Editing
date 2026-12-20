@@ -1,0 +1,153 @@
+Shader "Hidden/Yamyam/Window188" {
+ SubShader {
+  CGINCLUDE
+  #include "UnityCG.cginc"
+  float4 _View188, _Pitch188;
+  struct Corner188 { float4 position; float4 paint; float4 eye; };
+  StructuredBuffer<Corner188> _Vertices188;
+  struct Surface188 {
+   float4 clipPos:SV_POSITION;
+   float4 paint:TEXCOORD0;
+   float3 world:TEXCOORD1;
+   nointerpolation float4 eye:TEXCOORD2;
+   nointerpolation float slot:TEXCOORD3;
+  };
+  Surface188 Geometry188(uint id:SV_VertexID){
+   Corner188 v=_Vertices188[id];
+   float3 p=v.position.xyz;
+   float2 delta=p.xz-_View188.xy;
+   float h=delta.y*_Pitch188.x+p.y*_Pitch188.y;
+   float depth=.5+(p.y*_Pitch188.x-delta.y*_Pitch188.y)*_Pitch188.w;
+   #if !defined(UNITY_REVERSED_Z)
+    depth=1-depth;
+   #endif
+   Surface188 o;
+   o.clipPos=float4((2/_View188.z)*float2(delta.x,_Pitch188.z*h),depth,1);
+   o.paint=v.paint;
+   o.world=p; o.eye=v.eye; o.slot=v.position.w;
+   return o;
+  }
+  float4 _Spot188; // Pane point, ring radius, close-up reticle flag
+
+  void Plane188(float p,float s,float extent,int code,inout float z,inout int id) {
+   if(abs(s)>1e-7){
+    float t=((s>0?extent:-extent)-p)/s;
+    if(t<z){z=t;id=code+(s>0?1:0);}
+   }
+  }
+  void Clip188(float p,float s,float lo,float hi,int axis,inout float zn,inout float zf,inout int side){
+   if(abs(s)<1e-7){
+    if(p<lo || p>hi)zf=-1;
+   } else {
+    float a=(lo-p)/s,b=(hi-p)/s;
+    if(min(a,b)>zn){zn=min(a,b);side=axis;}
+    zf=min(zf,max(a,b));
+   }
+  }
+  void Part188(float2 p,float2 d,float3 lo,float3 hi,int part,inout float z,inout int id,inout int side){
+   float zn=lo.z,zf=min(hi.z,z);
+   int face=0;
+   Clip188(p.x,d.x,lo.x,hi.x,1,zn,zf,face);
+   Clip188(p.y,d.y,lo.y,hi.y,2,zn,zf,face);
+   if(zn<=zf+1e-5 && zn<z){z=zn;id=part;side=face;}
+  }
+
+  // Brass lamp, warm oak and blue upholstery. No scene color lookup.
+  float3 Wall188(int id,float3 q){
+   float2 p=q.xy;
+   float3 warm=float3(1,.59,.16);
+   if(id==9){
+    float2 edge=abs(p)/float2(20,14);
+    return max(edge.x,edge.y)>.87?float3(.97,.57,.035):float3(1,.91,.49);
+   }
+   float3 c;
+   if(id==8){
+    float seam=step(.94,frac(.5+p.x/40));
+    c=lerp(float3(.37,.18,.18),float3(.82,.40,.21),saturate((90+p.y)/180));
+    c-=seam*.15;
+    c+=.023*cos(p.x*.55);
+    c+=warm*.43*saturate(1-length(p*float2(.009,.012)));
+    if(abs(p.y+48)<3 || abs(p.y-70)<3)c=float3(.98,.70,.32);
+   } else if(id==6){
+    float2 f=frac((q.xz+float2(16,0))/float2(32,54));
+    c=float3(.21,.15,.23)+step(.92,max(f.x,f.y))*float3(.19,.095,.01);
+    if(abs(q.x)<77)c=float3(.52,.13,.21)+step(68,abs(q.x))*float3(.42,.31,.09);
+   } else if(id==7){
+    c=float3(.83,.68,.48)-.21*step(.92,frac(q.z/48));
+    if(abs(q.x)<6)c=float3(1,.95,.78);
+   } else {
+    float stripe=step(.83,frac(q.z/40));
+    c=(id==4?float3(.12,.43,.45):float3(.42,.28,.53))*(.78+q.z/1000);
+    c+=stripe*.17;
+    if(abs(q.y+48)<3 || abs(q.y-70)<3)c=float3(1,.8,.51);
+    if(abs(q.y-26)<13 && abs(q.z-122)<19)c=float3(.98,.71,.4);
+   }
+   return c;
+  }
+  float3 Upholstery188(float3 q,int id,int side){
+   if(id==12)return float3(.15,.20,.3);
+   float3 c=lerp(float3(.038,.31,.69),float3(.13,.68,.98),saturate((q.y+50)/75));
+   if(side==1)return float3(.07,.19,.42);
+   if(side==2)return float3(.45,.82,1);
+   if(abs(q.x)>21 || q.y>16 || abs(q.y+40)<2)c=float3(.11,.86,.9);
+   if(id==10 && abs(q.y+12)<3 && abs(abs(q.x)-11)<3)c=float3(.04,.28,.5);
+   return c;
+  }
+  float4 Cabin188(Surface188 s){
+   int mode=(int)round(s.eye.w);
+   int slot=(int)round(s.slot)-1;
+   float2 p=s.paint.xy;
+   float2 d=(p-(mode==0?float2(0,0):s.eye.xy))/240;
+   int id=8,side=0;
+   float z=240;
+   Plane188(p.x,d.x,120,4,z,id);
+   Plane188(p.y,d.y,90,6,z,id);
+   float2 endPoint=p+d*z;
+   if(id==8 && abs(endPoint.x)<=20 && abs(endPoint.y)<=14)id=9;
+   float3 c=Wall188(id,float3(endPoint,z));
+   if(mode!=1 && mode!=4){
+    // Painting is anchored on the shell, so its reference ray is always frontal.
+    float2 a=mode==2?endPoint*(240/(240+z)):p;
+    float2 b=mode==2?a/240:d;
+    a.x-=s.eye.z;
+    Part188(a,b,float3(-24,-52,80),float3(24,20,96),10,z,id,side);
+    Part188(a,b,float3(-24,-54,40),float3(24,-40,80),11,z,id,side);
+    Part188(a,b,float3(-16,-90,50),float3(16,-54,88),12,z,id,side);
+    if(id>=10){
+     c=Upholstery188(float3(a+b*z,z),id,side);
+     if(mode==2)id+=3;
+    }
+   }
+   if(mode==4){
+    id=16;c=float3(.045,.08,.14)+.032*step(.91,frac((p.x-p.y*.44)/80));
+   }
+   // A ring surrounds the sample. Its center is never overwritten.
+   if(slot==0 && _Spot188.z>0){
+    float r=abs(length(p-_Spot188.xy)-_Spot188.z);
+    if(r<1.5)c=r<.82?float3(1,1,1):float3(.028,.054,.12);
+   }
+   if(slot==1 && _Spot188.w>0){
+    float2 m=abs(p-_Spot188.xy);
+    if(m.x<.14 && m.y>.43)c=m.x<.08?float3(1,1,1):float3(.02,.05,.1);
+   }
+   return float4(saturate(c),(slot==0?id:32+16*(slot-1)+id-4)/255.);
+  }
+  float4 Paint188(Surface188 s):SV_Target {
+   if(s.slot>.5)return Cabin188(s);
+   int tag=(int)round(s.paint.w);
+   float3 c=s.paint.rgb;
+   if(tag==1)c+=abs(s.world.z)*float3(.018,.045,.085);
+   return float4(saturate(c),tag/255.);
+  }
+  ENDCG
+  Pass {
+   Cull Off ZWrite On ZTest LEqual Blend Off
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex Geometry188
+   #pragma fragment Paint188
+   ENDCG
+  }
+ }
+ Fallback Off
+}

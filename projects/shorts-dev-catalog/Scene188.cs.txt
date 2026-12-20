@@ -1,0 +1,150 @@
+using System;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using static UnityEngine.Mathf;
+using static Yamyam188.Window188;
+
+namespace Yamyam188 {
+public static class Scene188 {
+    [Serializable] public class State {
+        public int ex,ey,template,spot;
+        public float hitX,hitY,hitZ,light,chair;
+    }
+    // Independent analytic reading for the ray in the lower cutaway.
+    // The shader evaluates every other location separately on the GPU.
+    public static State Evaluate(Pilot188.Pose p){
+        int t=p.clock;
+        int x=t<=90?2*t:t<=270?360-2*t:t<=360?2*t-720:0;
+        int y=t<=360?0:t<=420?2*(t-360):960-2*t;
+        int u=p.probe;
+        float a=(u-x)/240f,b=-y/240f,z=240;
+        if(a!=0)z=Math.Min(z,((a>0?120:-120)-u)/a);
+        if(b!=0)z=Math.Min(z,90/Math.Abs(b));
+        // Only the solid-chair center ray of view 13 uses the detail diagram.
+        // In the other solid views a lens or a comparison replaces the cutaway.
+        if(p.view==13 && Math.Abs(u+80*a)<=24 && Math.Abs(b*80)<=20)z=Math.Min(80,z);
+        if(p.scene==0 || p.scene==4)z=0;
+        float shift=p.layout==1?44:p.layout==2?-44:0;
+        bool diagram=p.view>=3 && p.view<=10 || p.view==13 || p.view==14;
+        return new State{ex=x,ey=y,spot=u,template=p.layout,
+            hitX=diagram?u+a*z:0,hitY=diagram?b*z:0,hitZ=diagram?z:-1,
+            light=p.scene==0?0:x*.5f,chair=p.scene==1 || p.scene==4?0:
+                shift*.75f+(p.scene==0?0:p.scene==2?x*.5f:x*.25f)};
+    }
+
+    static readonly V X=V.right,Z=V.forward;
+    static V At(float x,float y,float h)=>new V(x-540,h,540-y)/600f;
+    static void Rect(float x,float y,float w,float h,float level,int rgb,int tag){
+        Patch(At(x,y,level),X*(w/1200f),Z*(h/1200f),rgb,tag);
+    }
+    static void Dot(float x,float y,float r,float h,int rgb,int tag){
+        Badge(At(x,y,h),r/600,rgb,tag);
+    }
+    static void Outline(int x,int y,int w,int h,int r,int color){
+        Rect(x,y,w+r*2,h+r*2,16,color,2);
+        Rect(x,y,w+r,h+r,18,0x41273a,2);
+    }
+    static void Carriage(){
+        Rect(540,540,1100,1100,-110,0x0c1830,1);
+        Rect(540,422,1090,534,-55,0x842f40,1);
+        Rect(540,421,1090,474,-53,0xb44241,1);
+        Rect(540,252,1090,20,-52,0xffb055,1);
+        Rect(540,597,1090,12,-52,0xffbd57,1);
+        for(int k=0;k<2;k++){
+            int x=k==0?71:1009;
+            Block(At(x,422,-6),new V(36,34,434)/600f,0xa82e40,2);
+            for(int j=0;j<7;j++){
+                Dot(x,218+68*j,11,12,0x571f35,2);
+                Dot(x-1,216+68*j,8,13,0xf9ab51,2);
+                Dot(x-3,213+68*j,3,14,0xffefb8,2);
+            }
+        }
+        Rect(540,422,856,528,13,0x452332,2);
+        Outline(540,422,800,480,19,0xfcb456);
+        Rect(540,167,820,6,20,0xffedac,2);
+        Rect(540,802,1008,230,-96,0x182e46,2);
+        Block(At(87,843,-59),new V(98,12,12)/600f,0xe79459,2);
+        Package(At(87,800,1),-8,3);
+    }
+    static void Section(Pilot188.Pose p,State s){
+        bool side=p.view==9;
+        float dy=side?-.515f:.515f;
+        float h=side?90:120;
+        float start=802+dy*(side?s.ey:s.ex);
+        float port=802+dy*s.spot;
+        float endX=544+s.hitZ*1.55f,endY=802+dy*(side?s.hitY:s.hitX);
+        Rect(730,802,372,h*1.03f,-25,0x294059,22);
+        for(int k=-1;k<=1;k+=2)
+            Rect(730,802+k*h*dy,382,10,-20,k<0?0x45bfad:0xb998e9,22);
+        Rect(916,802,11,h*1.03f+10,-19,0xd68867,22);
+        Rect(916,802,14,24,-17,0xffd266,24);
+        if(p.view==13)Rect(680.4f,802,24.8f,24.72f,-14,0x43a3ef,23);
+        if(p.scene==2)Rect(916,802,16,37,-14,0x43a3ef,23);
+        Rect(544,802,11,side?62:103,-11,0x8dede4,21);
+        Dot(544,port,12,-9,0xf0ffff,21);
+        // Draw the line from the observer to the target in steps in view 6.
+        float completion=p.view==6?(p.id==20?p.tick/60f:0):1;
+        if(completion>0){
+            V a=At(172,start,2),b=At(endX,endY,2);
+            Beam(a,V.Lerp(a,b,completion),4.5f/600,0xffce50,18);
+            if(completion>=1)Dot(endX,endY,10,9,0xffda52,20);
+        }
+        Dot(172,start,18,9,0xfffcdd,19);
+        Dot(172,start,11,10,0x70d6d4,19);
+        Dot(172,start,6,11,0x0d2947,19);
+    }
+
+    static void Chart(Pilot188.Pose p,State s){
+        if(p.view==1 || p.view==12){
+            Rect(587,784,894,134,1,0xa3444b,2);
+            Rect(587,737,894,10,3,0xf1b75d,2);
+            for(int i=0;i<6;i++){
+                int x=222+i*146;
+                Outline(x,794,130,78,6,0xffb651);
+                Pane(x,794,130,78,i+1,3,s.ex,s.ey,i%3==0?0:i%3==1?44:-44);
+                if(i%3==s.template)Rect(x,724,104,8,19,0x92efea,26);
+            }
+        } else if(p.view==2){
+            Rect(569,799,600,24,-6,0x547087,21);
+            Dot(569,799,25,3,p.scene==4?0x121827:0x2eb2f5,26);
+            Ring(At(569,799,4),.051f,.008f,0xffbb57,21);
+        } else if(p.view==11){
+            // Directional storage sketch, not a captured cube texture.
+            int[] colors={0x3b9a95,0xc57045,0x875e9e,0x5188b7,0xe3b57d,0x8e4a5a};
+            for(int j=0;j<6;j++){
+                int x=j<4?438+72*j:510,y=j<4?804:j==4?732:876;
+                Rect(x,y,66,66,-6,colors[j],27);
+                Rect(x,y+17,56,5,0,0xffcd7e,27);
+                Dot(x,y-6,8,3,j==1?0xffea77:0xf5ebdc,27);
+            }
+        } else if(p.view==15 || p.view==16){
+            Outline(572,804,700,180,11,0xf4b350);
+            Pane(572,804,700,180,1,3,s.ex,s.ey,0,s.light,100);
+        } else if(p.view==17){
+            Rect(236,802,7,167,-2,0xffefdd,21);
+            for(int i=0;i<2;i++){
+                float w=(i==0?s.chair:s.light)*11;
+                int y=763+79*i;
+                Rect(240+330,y,660,39,-5,0x385065,22);
+                Rect(240+w*.5f,y,w,36,5,i==0?0x3bb3fe:0xffc548,23+i);
+            }
+        } else if(p.view==18){
+            Outline(354,804,340,204,8,0xf88c68);
+            Outline(790,804,340,204,8,0xf7ba4c);
+            Pane(354,804,340,204,1,0,s.ex,s.ey,0);
+            Pane(790,804,340,204,2,2,s.ex,s.ey,0);
+        } else Section(p,s);
+    }
+
+    public static State Draw(Pilot188.Pose p){
+        State s=Evaluate(p);
+        Carriage();
+        Pane(540,422,800,480,0,p.scene,s.ex,s.ey,p.layout==1?44:p.layout==2?-44:0);
+        bool lens=p.view==15 || p.view==16;
+        bool mark=p.view>=5 && p.view<=10 || p.view==13 || p.view==14 || lens;
+        Spot(lens?s.light:s.spot,0,mark?5:0,lens);
+        Chart(p,s);
+        return s;
+    }
+}
+}

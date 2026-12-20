@@ -1,0 +1,278 @@
+using System;
+using System.IO;
+using UnityEngine;
+using static UnityEngine.Mathf;
+using static Yamyam189.Pulse189;
+using V=UnityEngine.Vector3;
+using D=UnityEngine.Vector2;
+
+namespace Yamyam189 {
+public static class Scene189 {
+    [Serializable]
+    public class Reading {
+        public string route,rule,pressure;
+        public int beam,penalty,rawHp,maxAward,rawGain,gain,hp,orange,age,remaining;
+        public bool before,moving,covered,off,command,inside,pulse,hit,eligible;
+        public float x,gap,radius;
+    }
+    static Reading Evaluate(Pilot189.Pose pose,int j) {
+        int v=pose.view,k=pose.clock;
+        string[] pair=pose.trials[j].Split(':');
+        if(pair.Length!=2)throw new InvalidDataException("Robot trial");
+        var r=new Reading {route=pair[0],rule=pair[1],before=pose.id==3,
+            pressure=(v==13||v==14||v==18)?"spark":(v==15||v==16)?"shrink":"steady"};
+        int steps=60,start=0,send=60;
+        switch(r.route){
+            case "hide":steps=0;send=-1;break;
+            case "remote":steps=0;break;
+            case "short":steps=59;break;
+            case "advance":break;
+            case "late":send=61;break;
+            case "delay":start=45;send=105;break;
+            case "walk":send=-1;break;
+            default:throw new InvalidDataException("Robot route");
+        }
+        int Travel(int t)=>Clamp(t-start,0,steps);
+        int u=Travel(k);
+        r.x=u/20f;
+        r.gap=(60-u)/20f;
+        r.covered=u<=10;
+        r.moving=start<k && k<=start+steps;
+        r.off=send>=0 && k>=send;
+        r.command=k==send;
+        r.beam=r.off?k-send:-1;
+        r.radius=r.pressure=="shrink"?(80-Max(0,k-60))/20f:0;
+        r.inside=r.radius==0 || r.gap<=r.radius;
+        r.pulse=(r.pressure=="spark" && k==45)||(r.pressure=="shrink" && k==120);
+        r.penalty=((r.pressure=="spark" && k>=45 && Travel(45)>10)||
+                   (r.pressure=="shrink" && k==120 && !r.inside))?1:0;
+        r.hit=!r.before && (k==0 || (r.pulse && r.penalty==1));
+        int earned=-1;
+        switch(r.rule){
+            case "none":break;
+            case "shelter":if(Travel(60)<=10)earned=60;break;
+            case "trigger":earned=send;break;
+            case "touch":if(send>0 && Travel(send)==60)earned=send;break;
+            case "counter":if(send>0 && send<=60)earned=send;break;
+            default:throw new InvalidDataException("Unknown rule");
+        }
+        r.age=earned>=0 && k>=earned?k-earned:-1;
+        r.remaining=Max(0,60-k);
+        r.eligible=r.rule=="counter" && k>0 && k<=60;
+        r.rawGain=r.age>=0?2:0;
+        r.rawHp=r.before?5:3+r.rawGain-r.penalty;
+        // Separate one-point-cap experiment. Preserve the uncapped model too.
+        r.maxAward=(v==9 && j==1)||(v>=10 && v<=12)?1:2;
+        r.gain=Min(r.maxAward,r.rawGain);
+        r.hp=r.rawHp-r.rawGain+r.gain;
+        r.orange=(r.before || r.gain!=0 || k>60 || r.penalty!=0)?0:2;
+        return r;
+    }
+
+    const int Mint=0x5ff2bd,Gain=0xc1ff6a,Loss=0xff963e,Dark=0x36516a,Ink=0x122137;
+    const int Gold=0xffcc58,Red=0xff5144,Yellow=0xffeca5,Blue=0x64d8fe;
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+    static readonly V U=new V(0,.94f,.34117444f),F=V.Cross(X,U);
+    static int s;
+    static float scale;
+    static V origin;
+    static V At(float x,float y,float layer)=>origin+((x-646)*X-y*U)/scale-layer*F;
+    static void Rect(float x,float y,float w,float h,float layer,int rgb,int tag){
+        Patch(At(x,y,layer),.5f*w/scale*X,.5f*h/scale*U,rgb,s+tag);
+    }
+    static V Rad(float angle)=>Cos(angle)*X+Sin(angle)*U;
+    static void Disc(V p,float radius,int rgb,int tag){
+        V a=p+radius*X;
+        for(int i=1;i<=36;i++){
+            V b=p+radius*Rad(i*PI/18);
+            Fan(p,a,b,rgb,s+tag);a=b;
+        }
+    }
+    static void Ring(V p,float radius,float width,int rgb,int tag){
+        for(int i=0;i<40;i++){
+            V a=Rad(i*PI/20),b=Rad((i+1)*PI/20);
+            Surface(p+a*radius,p+b*radius,p+b*(radius-width),p+a*(radius-width),rgb,s+tag);
+        }
+    }
+    static void Segment(V a,V b,float width,int rgb,int tag){
+        V u=(b-a)*.5f;
+        if(u.sqrMagnitude<1e-8f)return;
+        Patch((a+b)*.5f,u,V.Cross(F,u).normalized*(width*.5f),rgb,s+tag);
+    }
+    static void Sphere(V c,float radius,int color,int tag){
+        // Poles lie on the motion axis, preserving both tangent points.
+        V Point(int j,int i){
+            float a=j*PI/24,b=i*PI/20;
+            return c+radius*(Cos(a)*X+Sin(a)*(Cos(b)*Y+Sin(b)*Z));
+        }
+        V light=new V(-.50f,.74f,-.45f);
+        for(int j=0;j<24;j++)for(int i=0;i<40;i++){
+            V a=Point(j,i),b=Point(j,i+1),d=Point(j+1,i),e=Point(j+1,i+1);
+            V n=((a+b+d+e)*.25f-c).normalized;
+            float gain=.46f+.63f*Max(0,V.Dot(light,n));
+            Surface(a,b,e,d,color,s+tag,gain);
+        }
+    }
+    static void Lab(Reading r){
+        Rect(660,0,760,366,-5,0x18304b,1);
+        Rect(660,40,744,266,-4.8f,0x0e253c,1);
+        for(int i=0;i<18;i++)Rect(309+i*41,38,2,242,-4.6f,0x193654,1);
+        Block(new V(1.65f,-.10f,0),new V(5.6f,.2f,1.62f),0x3c5975,s+2);
+        Block(new V(1.65f,.014f,0),new V(5.6f,.026f,.6f),0x212e43,s+2);
+        for(int i=-3;i<=16;i++){
+            float x=i*.25f;
+            Patch(new V(x,.033f,-.47f),.012f*X,(i%4==0 ? .12f : .055f)*Z,
+                  i%4==0?Gold:0x6b8ba5,s+2);
+        }
+        Block(new V(3.5f,.173f,0),new V(.28f,.37f,.35f),0x69899b,s+20);
+        Block(new V(3.5f,.06f,0),new V(.48f,.12f,.47f),0x394c64,s+20);
+        for(int i=-1;i<=1;i+=2)Block(new V(.46f*i,.616f,.29f),
+                                       new V(.08f,1.23f,.12f),0x4184ae,s+3);
+        Block(new V(0,1.28f,0),new V(1.24f,.13f,.89f),0x569fca,s+3);
+        Block(new V(0,1.20f,-.392f),new V(1.22f,.05f,.066f),Blue,s+3);
+        Patch(new V(0,.036f,0),.5f*X,.295f*Z,0x3785a7,s+3);
+        Cargo(new V(3.945f,.1458f,.52f),X,Z,s+4,.36f);
+        if(r.radius>0){
+            // Section of the safe disc along the drone track, not an AABB test.
+            float start=3-r.radius,end=Min(4.38f,3+r.radius);
+            Patch(new V((start+end)/2,.049f,0),(end-start)*.5f*X,.25f*Z,0x24cfa9,s+18);
+            Patch(new V(start,.057f,0),.034f*X,.65f*Z,Yellow,s+18);
+            Patch(new V(start,.47f,.25f),.022f*X,.415f*Y,Mint,s+18);
+            if(start>-.99f)Patch(new V((start-1)/2,.05f,0),
+                                (start+1)*.5f*X,.25f*Z,0xa34144,s+18);
+        }
+    }
+
+    static void Drone(Reading r,int k){
+        V c=new V(r.x,.6f,0);
+        // A contact sphere encloses the front and sides. The hover unit
+        // stays under it, away from the switch and the shelter roof.
+        Block(c-.276f*Y,new V(.21f,.09f,.18f),Ink,s+5);
+        Block(c-.325f*Y,new V(.175f,.03f,.158f),Blue,s+5);
+        if(scale<200){
+            Patch(new V(r.x,.081f,0),.22f*X,.14f*Z,0x11344c,s+5);
+            float bob=.028f*Sin(k*.45f);
+            Ring(c+(-.406f+bob)*Y,.078f,.016f,Mint,5);
+        }
+        Sphere(c,.25f,r.hit?0xff613b:0x75e8ff,5);
+        V glass=c-.257f*F;
+        Disc(glass,.158f,Ink,6);
+        Ring(glass-.005f*F,.16f,.017f,0xb4ecff,6);
+        Disc(glass-.009f*F,.055f,Yellow,7);
+        for(int i=-1;i<=1;i+=2)
+            Disc(glass-.009f*F+.098f*i*X+.033f*U,.018f,Mint,6);
+        for(int i=0;i<4;i++){
+            float a=i*PI*.5f+.09f*k;
+            V p=glass-.012f*F;
+            Segment(p+.179f*Rad(a),p+.189f*Rad(a+.33f),.020f,0x216a96,6);
+        }
+    }
+    static void Switch(Reading r){
+        V c=new V(3.5f,.6f,0);
+        Sphere(c,.25f,r.off?0x497a8f:0xff764d,8);
+        V face=c-.258f*F;
+        Disc(face,.159f,Ink,8);
+        Ring(face-.005f*F,.132f,.028f,r.off?Mint:Gold,8);
+        Disc(face-.012f*F,.074f,r.off?Mint:Red,9);
+    }
+    static void Effects(Reading r,int k,int v){
+        V c=new V(r.x,.6f,0);
+        if(!r.before && k<8){
+            float size=.30f+.018f*k;
+            for(int i=0;i<9;i++){
+                V a=Rad(i*2*PI/9+.16f);
+                V p=c-.32f*F;
+                Segment(p+size*a,p+(size+.10f)*a,.041f,Loss,15);
+            }
+        }
+        if(r.beam>=0 && r.beam<8){
+            if(r.gap>.3f)
+                Segment(c+.249f*X-.04f*F,new V(3.251f,.6f,0)-.04f*F,
+                        .044f-.003f*r.beam,Yellow,16);
+            V p=At(v==7?805:905.5f,v==7?-102:-49,2.4f);
+            float b=(13+r.beam)/scale;
+            Fan(p-b*U,p+X*b+b*U,p-X*b+b*U,Yellow,s+16);
+        }
+        if(r.age>=0 && r.age<12){
+            V p=At((r.x*141+412),-50,2.25f);
+            if(v==7)p=At(605,-105,2.25f);
+            float w=1/scale;
+            Patch(p,13*w*X,4*w*U,Gain,s+17);
+            Patch(p,4*w*X,13*w*U,Gain,s+17);
+        }
+        if(r.pressure=="spark" && k>=34 && k<=52){
+            float drop=Clamp01((k-34)/11f);
+            for(int m=0;m<5;m++){
+                float x=.12f*m-.24f;
+                V p=new V(2.25f+x,Lerp(1.4f,.93f,drop),0);
+                V q=new V(x,Lerp(1.54f,1.38f,drop),0);
+                if(k<=45){
+                    Segment(p,p+.11f*Y+.06f*X,.032f,Gold,19);
+                    Segment(q,q+.085f*Y+.04f*X,.030f,Gold,19);
+                }else{
+                    V dir=Rad((m+1)*PI/6);
+                    Disc(p+(k-45)*.045f*dir,.027f,Loss,19);
+                    Disc(q+(k-45)*.02f*dir,.025f,Gold,19);
+                }
+            }
+        }
+        if(r.hit && k>0)Ring(c-.34f*F,.32f,.036f,Red,15);
+    }
+    static void Status(Reading r,int v,int k){
+        Rect(449,-145,299,56,3.5f,Ink,13);
+        for(int m=0;m<5;m++){
+            int x=333+58*m;
+            int color=m<r.hp-r.gain?Mint:m<r.hp?Gain:m<r.hp+r.orange?Loss:Dark;
+            int tag=m<r.hp?10:m<r.hp+r.orange?11:12;
+            Rect(x,-145,49,39,3.6f,color,tag);
+            if(m>=r.hp && m<r.hp+r.orange){
+                Rect(x,-159,41,3,3.7f,Yellow,11);
+                Rect(x,-131,41,3,3.7f,Yellow,11);
+            }
+        }
+        if(r.rule=="shelter" || r.rule=="counter"){
+            Rect(821,-145,385,53,3.5f,Ink,13);
+            Rect(806,-145,300,23,3.6f,Dark,13);
+            int w=5*r.remaining;
+            if(w>0)Rect(656+w*.5f,-145,w,23,3.7f,Blue,14);
+            // A zero-length timer still admits the exact boundary at 60.
+            Disc(At(987,-145,3.8f),15/scale,k==0?Gold:k<=60?Mint:Red,21);
+        }
+        if(v==7){
+            float left=705-r.gap*scale;
+            Rect(left,146,5,30,2.6f,Gold,20);
+            Rect(705,146,5,30,2.6f,Gold,20);
+            if(r.gap>0)Rect((left+705)/2,146,705-left,6,2.6f,Gold,20);
+        }
+    }
+    public static Reading[] Draw(Pilot189.Pose pose){
+        var both=new Reading[2];
+        bool close=pose.view==7;
+        for(int j=0;j<2;j++){
+            var r=both[j]=Evaluate(pose,j);
+            s=22*j;
+            scale=close?400:141;
+            float center=close?705:412;
+            origin=((close?3.25f:0)+(646-center)/scale)*X+.6f*Y+(20/scale)*U;
+            View(345+390*j,scale,origin,X,U,184);
+            Lab(r);
+            Drone(r,pose.clock);
+            Switch(r);
+            Effects(r,pose.clock,pose.view);
+            Status(r,pose.view,pose.clock);
+            Flush();
+        }
+        return both;
+    }
+    public static D Probe(Pilot189.Pose pose,Reading r,int j,int n){
+        float y=345+390*j;
+        bool close=pose.view==7;
+        if(n<5)return new D(333+58*n,y-145);
+        if(n==5)return new D(close?705+400*(r.x-3.25f):412+141*r.x,y+20);
+        if(n==6)return new D(close?805:905.5f,y+20);
+        if(r.rule=="shelter" || r.rule=="counter")return new D(987,y-145);
+        if(close)return new D(695,y+20);
+        return new D(449,y-145);
+    }
+}
+}

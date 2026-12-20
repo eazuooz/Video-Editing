@@ -1,0 +1,368 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using U=UnityEngine.Vector2;
+using static UnityEngine.Mathf;
+using static Yamyam187.Arch187;
+
+namespace Yamyam187 {
+public static class Scene187 {
+    [Serializable]
+    public class Reading {
+        public Actor[] actors;
+        public float[] areas,localSites;
+        public int unchanged,parts,tests;
+        public float frontArea,outlineArea;
+    }
+    [Serializable]
+    public class Actor {
+        public bool split;
+        public int[] roots,cut,dust;
+        public float[] shifts,centres,camera,marks;
+        public int links,pieces,sideFaces;
+    }
+    const int Ink=0x12263c,Gold=0xffd15e,Pale=0xfff3dc,Mint=0x6aebce,Red=0xff715e;
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+    static readonly int[] Tints={0x348eac,0xf2af50,0x64c8af,0xe36c52,0xeac377,0x51bdd2,
+                                0xf0b667,0xd85651,0x73cdb9,0xf1aa50,0x348eac};
+    static readonly int[] Blocks={0xdf6b50,0x59b5ca,0xb68bdf,0x60cca0,0xffcf68};
+    static U[] sites,midpoints,motif,outline;
+    static U[][] cells;
+    static int[] grades;
+    static float cx,cy,scale,ca,sa,cb,sb;
+    static V At(float x,float y,float d=300) => new V(x-540,d,540-y);
+    static void Plate(float x,float y,float w,float h,int rgb,int tag,float d=300){
+        Patch(At(x,y,d),X*(w/2),Z*(h/2),rgb,tag);
+    }
+    static U[] Points(float[] p,int start,int count){
+        var a=new U[count];
+        for(int i=0;i<count;i++)a[i]=new U(p[start+2*i],p[start+2*i+1]);
+        return a;
+    }
+    static void Init(Pilot187.Sample d){
+        if(d.cells.Length!=88 || d.grades.Length!=10)throw new InvalidDataException("Missing arch data");
+        sites=Points(d.sites,0,11);midpoints=Points(d.links,0,10);
+        motif=Points(d.motif,0,5);outline=Points(d.outline,0,d.outline.Length/2);
+        cells=new U[11][];
+        for(int i=0;i<11;i++)cells[i]=Points(d.cells,8*i,4);
+        grades=d.grades;
+    }
+    static float Area(U[] a){
+        float total=0;
+        for(int i=0;i<a.Length;i++){
+            U p=a[i],q=a[(i+1)%a.Length];
+            total+=p.x*q.y-p.y*q.x;
+        }
+        return total*.5f;
+    }
+    static void Set(float[] lens){
+        cx=lens[0];cy=lens[1];scale=lens[2];
+        ca=Cos(lens[3]*Deg2Rad);sa=Sin(lens[3]*Deg2Rad);
+        cb=Cos(lens[4]*Deg2Rad);sb=Sin(lens[4]*Deg2Rad);
+    }
+    static V P(U point,V shift=default){
+        float x=point.x+shift.x,y=point.y+shift.y,z=shift.z;
+        float h=x*sa+z*ca;
+        return At(cx+scale*(x*ca-z*sa),cy-scale*(y*cb+h*sb),scale*(y*sb-h*cb));
+    }
+    static V Overlay(V p,float d=310) => new V(p.x,d,p.z);
+    static void Centre(List<float> points,V p){points.Add(540+p.x);points.Add(540-p.z);}
+    static void Stroke(V a,V b,float width,int rgb,int tag){
+        Line(a,b,width+4,Ink,tag);Line(a+Y,b+Y,width,rgb,tag);
+    }
+    static void Mark(V center,float radius,int rgb,int tag){
+        Circle(center,0,radius+3,Ink,tag,32);
+        Circle(center+Y,0,radius,rgb,tag,32);
+    }
+    static void SideWalls(U[] a,V offset,int tag){
+        for(int i=0;i<a.Length;i++){
+            U p=a[i],q=a[(i+1)%a.Length];
+            Surface(P(p,offset),P(q,offset),P(q,offset+.18f*Z),P(p,offset+.18f*Z),
+                    i%2==0?0x7f453d:0x9c6442,tag);
+        }
+    }
+    static void Face(U[] a,V offset,int rgb,int tag,bool sides,bool seams){
+        for(int k=1;k<a.Length-1;k++){
+            Fan(P(a[0],offset),P(a[k],offset),P(a[k+1],offset),rgb,tag);
+            V back=offset+.18f*Z;
+            Fan(P(a[0],back),P(a[k],back),P(a[k+1],back),0x78513d,tag);
+        }
+        if(sides)SideWalls(a,offset,tag);
+        if(seams)for(int k=0;k<a.Length;k++){
+            V p=P(a[k],offset)+.18f*Y,q=P(a[(k+1)%a.Length],offset)+.18f*Y;
+            Line(p,q,scale<130?4:5,Ink,13);
+        }
+    }
+    // Compute each selected cell on demand, using a translated five-site stencil.
+    static U[][] Subdivide(Pilot187.Pose s,Reading rec){
+        int n=s.points;
+        var result=new U[n][];
+        rec.areas=new float[n];
+        for(int i=0;i<n;i++){
+            var polygon=new List<U>(cells[s.host]);
+            U a=sites[s.host]+motif[i];
+            for(int j=0;j<n;j++){
+                if(i==j)continue;
+                U b=sites[s.host]+motif[j],normal=b-a,mid=(a+b)*.5f;
+                var next=new List<U>();
+                for(int k=0;k<polygon.Count;k++){
+                    U p=polygon[k],q=polygon[(k+1)%polygon.Count];
+                    float dp=U.Dot(p-mid,normal),dq=U.Dot(q-mid,normal);
+                    if(dp<=0)next.Add(p);
+                    if((dp<=0)!=(dq<=0))next.Add(p+(q-p)*(dp/(dp-dq)));
+                }
+                polygon=next;rec.tests++;
+            }
+            result[i]=polygon.ToArray();
+            rec.areas[i]=Area(result[i]);
+        }
+        return result;
+    }
+
+    static void Board(Pilot187.Pose s,U[][] pieces,Reading rec){
+        int n=pieces.Length;
+        bool inset=s.view>10;
+        float x=inset?786:540,y=530,m=inset?526:895;
+        U p0=sites[s.host];
+        V pos(U p,float d)=>At(x+(p.x-p0.x)*m,y-(p.y-p0.y)*m,d);
+        bool two=n==2;
+        bool plain=s.id==27 || s.id==28 && s.tick<30;
+        U a=motif[0]+p0,b=motif[1]+p0;
+        var centres=new List<float>();
+        for(int i=0;i<n;i++){
+            var q=pieces[i];
+            int colour=plain?0xf4d595:Blocks[i];
+            for(int j=1;j<q.Length-1;j++)
+                Fan(pos(q[0],260),pos(q[j],260),pos(q[j+1],260),colour,20+i);
+            if(!plain)for(int j=0;j<q.Length;j++)
+                Line(pos(q[j],266),pos(q[(j+1)%q.Length],266),inset?5:8,Ink,13);
+        }
+        for(int j=0;j<4;j++)
+            Line(pos(cells[s.host][j],270),pos(cells[s.host][(j+1)%4],270),7,Pale,13);
+        if(two){
+            Stroke(pos(a,278),pos(b,278),5,Pale,30);
+            if(!plain){
+                var t=pos((a+b)*.5f,282);
+                V e=new V(b.y-a.y,0,a.x-b.x).normalized;
+                V u=(pos(b,282)-pos(a,282)).normalized;
+                Line(t+e*24,t+e*24+u*24,5,Ink,13);
+                Line(t+u*24,t+e*24+u*24,5,Ink,13);
+                Mark(t,7,Gold,13);
+            }
+        }
+        for(int j=0;j<n;j++){
+            V p=pos(p0+motif[j],300);
+            Centre(centres,p);
+            Mark(p,inset?11:16,Pale,25+j);
+            Circle(p+2*Y,0,inset?5:7,Ink,25+j,24);
+        }
+        rec.localSites=centres.ToArray();
+    }
+    static void Crack(V p,float r) {
+        for(int j=0;j<6;j++){
+            float a=j*PI/3+.28f;
+            V d=new V(Cos(a),0,Sin(a)),u=new V(-d.z,0,d.x);
+            V q=p+r*(.50f*d+.13f*u);
+            Line(p,q,Max(3,r*.09f),Ink,17);
+            Line(q,p+r*d,Max(2.8f,r*.05f),Ink,17);
+            Line(q,q+.26f*r*u,Max(2,r*.038f),Ink,17);
+        }
+        Circle(p+Y,0,Max(4,.21f*r),0x4c2737,17,24);
+    }
+    static void Puff(V p,float age){
+        float u=age/12;
+        for(int j=0;j<9;j++){
+            float a=j*2.4f;
+            V dir=new V(Cos(a),0,Sin(a));
+            V q=p+dir*(18+51*u)+Z*(24*u)+Y*j;
+            Circle(q,0,(36+7*(j%3))*(1-u*.79f),j%2==0?Pale:0xe8b582,18,22);
+            V chip=p+dir*(45+69*u)-Z*(38*u*u)+Y*(15+j);
+            V edge=new V(-dir.z,0,dir.x);
+            Fan(chip+edge*7,chip-edge*7,chip+dir*14,j%2==0?0xff9145:Mint,19);
+        }
+    }
+
+    static float[] Lens(Pilot187.Pose s,int j){
+        if(!string.IsNullOrEmpty(s.other))return new float[]{286+508*j,765,116,15,10};
+        if(s.view==11 || s.view==12)return new float[]{264,749,109,14,9};
+        if(s.view==4)return new float[]{368,807,143,13,11};
+        float yaw=s.view==1?-16+32*((s.id-3)*60+s.tick)/180f:16;
+        return new float[]{540,845,166,yaw,11};
+    }
+
+    static void Graph(Pilot187.Pose s,V[] offsets,bool[] cut){
+        // The stroke joins two sites. A cross marks a severed shared edge in its original spot.
+        int route=s.view==15?Min(5,1+((s.id-45)*60+s.tick)/36):0;
+        for(int i=0;i<10;i++) {
+            if(cut[i]){
+                V m=Overlay(P(midpoints[i]),328);
+                V a=9*(X+Z),b=9*(X-Z);
+                Stroke(m-a,m+a,6,Red,15);
+                Stroke(m-b,m+b,6,Red,15);
+                continue;
+            }
+            bool hot=i>=5 && i<5+route;
+            V p=Overlay(P(sites[i],offsets[i])),q=Overlay(P(sites[i+1],offsets[i+1]));
+            Stroke(p,q,hot?11:7,hot?Gold:Mint,14);
+        }
+        for(int j=0;j<11;j++){
+            V p=Overlay(P(sites[j],offsets[j]),320);
+            bool foot=j==0 || j==10;
+            if(foot){
+                V b=Overlay(P(new U(sites[j].x,0)),318);
+                Stroke(p,b,8,Gold,16);
+                Stroke(b-X*24,b+X*24,8,Gold,16);
+            }
+            Mark(p,foot?10:7,foot || j>=5 && j<=5+route && route!=0 ?Gold:Pale,foot?16:30);
+        }
+    }
+
+    static Actor Play(Pilot187.Pose s,int j,string kind,int t,U[][] detail){
+        var a=new Actor{camera=Lens(s,j)};
+        Set(a.camera);
+        bool preset=kind.StartsWith("preset_");
+        var marks=new List<float>();
+        var dust=new List<int>();
+        bool[] cut=new bool[10];
+        int v=s.view;
+        void Trigger(int site,int grade,int when) {
+            int age=t-when;
+            if(age>=-12){
+                marks.Add(site);
+                marks.Add(.06f+.12f*Clamp01((age+12)/12f));
+            }
+            if(age<0)return;
+            bool release=false;
+            for(int k=0;k<10;k++){
+                bool near=U.Distance(midpoints[k],sites[site])<=.56f;
+                if(!cut[k] && (preset ? k==4 || k==5 : near && grades[k]<=grade)) {
+                    cut[k]=true;
+                    release=true;
+                }
+            }
+            if(release && age<12)dust.Add(preset?5:site);
+        }
+        switch(kind){
+            case "preset_left":case "left":Trigger(1,1,30);break;
+            case "preset_right":case "right":Trigger(9,1,30);break;
+            case "weak":case "strong":Trigger(3,kind=="weak"?1:2,30);break;
+            case "support":Trigger(1,1,30);Trigger(9,1,90);break;
+            case "mark":Trigger(5,0,30);break;
+            default:throw new InvalidDataException("Unknown cue");
+        }
+        var removed=new List<int>();
+        for(int k=0;k<10;k++)if(cut[k])removed.Add(k);
+        a.cut=removed.ToArray();a.links=10-a.cut.Length;
+        a.marks=marks.ToArray();a.dust=dust.ToArray();
+        a.split=removed.Count>0;
+        V[] offsets=new V[11];
+        a.roots=new int[11];a.shifts=new float[33];
+        // The initial adjacency graph is a path. Each cut ends a connected run.
+        for(int lo=0;lo<11;){
+            int hi=lo;
+            while(hi<10 && !cut[hi])hi++;
+            bool fixedEnd=lo==0 || hi==10;
+            V shift=V.zero;
+            if(!fixedEnd) {
+                int elapsed=t-((kind=="support" && lo>1)?90:30);
+                float h=float.MaxValue;
+                for(int k=lo;k<=hi;k++)foreach(U p in cells[k])h=Min(h,p.y);
+                float u=Clamp01(elapsed/10f);
+                shift.z=(hi>lo?-.64f:-.30f)*u*u*(3-2*u);
+                float dt=Max(0,elapsed-10)/60f;
+                float r=Clamp01(dt/.75f);
+                shift.y=preset?-h*r*r*(3-2*r):-Min(h,9.81f*dt*dt*.5f);
+            }
+            for(int k=lo;k<=hi;k++){
+                offsets[k]=shift;
+                a.roots[k]=fixedEnd?-1:lo;
+                a.shifts[3*k+1]=shift.y;
+                a.shifts[3*k+2]=shift.z;
+            }
+            lo=hi+1;
+        }
+        var centres=new List<float>();
+        for(int k=0;k<11;k++)Centre(centres,P(sites[k],offsets[k]));
+        a.centres=centres.ToArray();
+
+        bool insert=detail.Length>0;
+        bool diagram=v>=7;
+        bool seams=diagram || a.split;
+        bool parts=a.split || insert;
+        a.pieces=parts?(insert?10+detail.Length:11):1;
+        if(!parts) {
+            SideWalls(outline,V.zero,12);
+            a.sideFaces=outline.Length;
+        }
+        for(int k=0;k<11;k++){
+            if(insert && k==s.host){
+                for(int r=0;r<detail.Length;r++){
+                    Face(detail[r],V.zero,Blocks[r],20+r,true,true);
+                    a.sideFaces+=detail[r].Length;
+                }
+            }else{
+                Face(cells[k],offsets[k],seams?Tints[k]:0xedc087,seams?k+1:12,parts,seams);
+                if(parts)a.sideFaces+=cells[k].Length;
+            }
+        }
+        if(v==8){
+            for(int k=0;k<11;k++)Mark(Overlay(P(sites[k])),9,Pale,30);
+        }
+        bool tapped=s.id>34 || s.id==34 && s.tick>=30;
+        if((insert && tapped) || s.id==26){
+            U[] q=cells[s.host];
+            for(int k=0;k<4;k++)Stroke(Overlay(P(q[k])),Overlay(P(q[(k+1)%4])),6,Pale,31);
+        }
+        if(v==7 || v>=13)Graph(s,offsets,cut);
+        if(v==4){
+            Mark(At(874,520,288),140,Gold,30);
+            if(marks.Count>0)Crack(At(874,520,302),550*marks[1]);
+        }
+        if(v==3 || v==4 || v==5 || v==6 || v==7 || v==14 || v==16 || v==18){
+            for(int k=0;k<marks.Count;k+=2){
+                int site=(int)marks[k];
+                if(v>=14 && a.roots[site]>=0)continue;
+                V p=Overlay(P(sites[site],offsets[site]),332);
+                float r=marks[k+1]*scale;
+                Circle(p,r+3,r+10,Ink,17,40);
+                Circle(p+Y,r+5,r+8,Gold,17,40);
+                Crack(p+2*Y,r);
+            }
+        }
+        if(v==5 && dust.Count>0)Puff(Overlay(P(sites[dust[0]]),360),t-30);
+        return a;
+    }
+
+    public static Reading Draw(Pilot187.Sample d){
+        var s=d.pose;
+        if(d.cells!=null && d.cells.Length>0)Init(d);
+        if(cells==null)throw new InvalidDataException("Arch data unavailable");
+        View(0,0,1080);
+        Plate(540,540,1080,1080,0x132842,0,-495);
+        var rec=new Reading{outlineArea=Area(outline)};
+        foreach(U[] q in cells)rec.frontArea+=Area(q);
+        var pieces=Subdivide(s,rec);
+        rec.localSites=Array.Empty<float>();
+        if(pieces.Length>0)Board(s,pieces,rec);
+        if(s.view==9 || s.view==10) {
+            rec.actors=Array.Empty<Actor>();
+            rec.parts=pieces.Length;
+        } else {
+            bool dual=!string.IsNullOrEmpty(s.other);
+            if(dual)Plate(540,547,4,670,0x6991aa,31,200);
+            rec.actors=new Actor[dual?2:1];
+            rec.actors[0]=Play(s,0,s.kind,s.view==17?89:s.clock,pieces);
+            if(dual)rec.actors[1]=Play(s,1,s.other,s.clock,pieces);
+            rec.unchanged=pieces.Length>0?10:0;
+            rec.parts=pieces.Length>0?rec.unchanged+pieces.Length:11;
+        }
+        Circle(At(84,864,337),0,48,Ink,30,40);
+        Package(At(84,864,400),-32,32);
+        Plate(48,177,12,12,0x5bd8f0,33,450);
+        Plate(1032,906,12,12,0xff8746,34,450);
+        return rec;
+    }
+}
+}

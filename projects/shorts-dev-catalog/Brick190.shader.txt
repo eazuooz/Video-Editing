@@ -1,0 +1,76 @@
+Shader "Hidden/Yamyam/Brick190" {
+ SubShader {
+  CGINCLUDE
+  #include "UnityCG.cginc"
+  float4 _View190, _Pitch190;
+  struct Corner190 { float4 position; float4 paint; };
+  StructuredBuffer<Corner190> _Vertices190;
+  struct Surface190 {
+   float4 clipPos:SV_POSITION;
+   float4 paint:TEXCOORD0;
+   float3 world:TEXCOORD1;
+  };
+  Surface190 Geometry190(uint id:SV_VertexID){
+   Corner190 v=_Vertices190[id];
+   float3 p=v.position.xyz;
+   float2 delta=p.xz-_View190.xy;
+   float h=delta.y*_Pitch190.x+p.y*_Pitch190.y;
+   float depth=.5+(p.y*_Pitch190.x-delta.y*_Pitch190.y)*_Pitch190.w;
+   float w=1;
+   #if !defined(UNITY_REVERSED_Z)
+    depth=1-depth;
+   #endif
+   Surface190 o;
+   o.clipPos=float4((2/_View190.z)*float2(delta.x,_Pitch190.z*h),depth*w,w);
+   o.paint=v.paint;
+   o.world=p;
+   return o;
+  }
+  float4 Paint190(Surface190 s):SV_Target {
+   int tag=(int)round(s.paint.w);
+   float3 c=s.paint.rgb;
+   if(tag==1){
+    float2 pos=s.world.xy;
+    float2 f=abs(frac(pos*.56)-.5);
+    c*=.98+.04*sin(pos.x*6+pos.y)-.09*step(.487,max(f.x,f.y));
+   }
+   if(tag==7 || tag==8){
+    int mode=(int)round(s.paint.x);
+    int lesson=(int)round(s.paint.y);
+    float2 p=float2((s.world.x-(tag==7?-.87:.87))/s.paint.z,s.world.y)/1.2;
+    bool badge=mode==9 || mode==10 || lesson==13;
+    if(badge)clip(.498-length(p));
+    float3 code=float3(128,128,255);
+    bool mapped=!(mode==0 || mode==1 || mode==10 || lesson==3);
+    if(mapped && max(abs(p.x),abs(p.y))>.34){
+     float2 tilt=abs(p.x)>=abs(p.y)?float2(sign(p.x),0):float2(0,sign(p.y));
+     if(mode==6)tilt.x=-tilt.x;
+     code=float3(128+76*tilt,230);
+    }
+    float t=round(60*_View190.w);
+    float3 lightDir=normalize(float3(4*(t-30),0,90));
+    float amount=saturate(dot(normalize(code-128),lightDir));
+    float3 base=float3(231,103,60);
+    if(badge){
+     float d=length(p);
+     base=d>.33?float3(231,103,60):float3(28,101,119);
+     if(abs(p.x)+abs(p.y)*.72<.174 || abs(p.y)+abs(p.x)*.72<.174)
+        base=float3(255,226,121);
+    }
+    c=base/255.*(mode==0 || mode==10?1:.2+.8*amount);
+    if(mode==3 || mode==4)c=code/255.;
+   }
+   return float4(saturate(c),tag/255.);
+  }
+  ENDCG
+  Pass {
+   Cull Off ZWrite On ZTest LEqual Blend Off
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex Geometry190
+   #pragma fragment Paint190
+   ENDCG
+  }
+ }
+ Fallback Off
+}

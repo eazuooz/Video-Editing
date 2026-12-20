@@ -1,0 +1,47 @@
+Shader "Hidden/Yamyam/Pulse189" {
+ SubShader {
+  CGINCLUDE
+  #include "UnityCG.cginc"
+  // Direct orthographic projection. The sign is measured on the actual
+  // target before the first frame. The view axes are shared with the CPU projection.
+  float4 _View189, _Film189, _Across189, _Up189;
+  struct Surface189 { float4 clipPos:SV_POSITION; float4 paint:TEXCOORD0; float2 xy:TEXCOORD1; };
+  struct Corner189 { float4 position; float4 paint; };
+  Surface189 Project189(float3 world,float4 paint){
+   float u=dot(world,_Across189.xyz)+_Across189.w;
+   float v=dot(world,_Up189.xyz)+_Up189.w;
+   float depth=.5-dot(world,cross(_Across189.xyz,_Up189.xyz))*.045;
+   #if !defined(UNITY_REVERSED_Z)
+    depth=1-depth;
+   #endif
+   Surface189 o;
+   float sx=_View189.z+u*_View189.y;
+   o.xy=float2(sx,v*_View189.y);
+   o.clipPos=float4(sx/540-1,_View189.w*(540-_Film189.x+o.xy.y)/540,depth,1);
+   o.paint=float4(saturate(paint.rgb),paint.a*(1.0/255));
+   return o;
+  }
+  float4 Paint189(Surface189 i):SV_Target {
+   clip(_Film189.y-abs(i.xy.y));
+   clip(min(i.xy.x-280,1040-i.xy.x));
+   return i.paint;
+  }
+  ENDCG
+
+  Pass {
+   Cull Off ZWrite On ZTest LEqual Blend Off
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex Geometry189
+   #pragma fragment Paint189
+   StructuredBuffer<Corner189> _Vertices189;
+   Surface189 Geometry189(uint vertex:SV_VertexID){
+    Corner189 v=_Vertices189[vertex];
+    return Project189(v.position.xyz,v.paint);
+   }
+   ENDCG
+  }
+
+ }
+ Fallback Off
+}

@@ -1,0 +1,69 @@
+using System;
+using System.IO;
+using V=UnityEngine.Vector3;
+using static UnityEngine.Mathf;
+using static Yamyam190.Brick190;
+
+namespace Yamyam190 {
+public static class Scene190 {
+    static readonly string[] Modes={"albedo","plain","arrows","map","decoded","lit",
+                                    "reversed","turn","carved","badge","sticker"};
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+    [Serializable]
+    public class Reading {
+        public int[] modes=new int[2],yaw10=new int[2];
+    }
+    static V Origin(int j){return X*(j==0?-.87f:.87f);}
+    static V Axis(float radians){return X*Cos(radians)-Z*Sin(radians);}
+    static int Yaw(string m,int t){return m=="turn" || m=="carved"?14*t:0;}
+    public static V Probe(Pilot190.Pose p,int sample){
+        int j=sample/2;
+        string m=p.caseName.Split(':')[j];
+        return Origin(j)+(sample%2==0?-.504f:.504f)*Axis(.1f*Deg2Rad*Yaw(m,p.clock));
+    }
+    static void Lamp(V center,int j){
+        int tag=11+j;
+        // Direction cue. Parallel light vectors are projected into the picture plane.
+        Patch(center,.14f*X,.06f*Y,0xffd56d,tag);
+        Patch(center-.075f*Y,.092f*X,.018f*Y,0xfff8da,tag);
+        for(int k=-1;k<=1;k++){
+            V a=center-.13f*Y+.063f*k*X;
+            Fan(a-.119f*Y+.075f*k*X,a-.018f*X,a+.018f*X,0xffd56d,tag);
+        }
+    }
+    static void Rod(V p,int dir,int tag){
+        V v=new V(dir*.17f,.215f,0),d=v.normalized;
+        V n=new V(-d.y,d.x,0);
+        Patch(p+.5f*v,.5f*v,n*.018f,0xfffce1,tag);
+        Fan(p+v+.10f*d,p+v-.065f*n,p+v+.065f*n,0xffdd55,tag);
+    }
+    public static Reading Draw(Pilot190.Pose p){
+        var pair=p.caseName.Split(':');
+        if(pair.Length!=2)throw new InvalidDataException("Tile pair");
+        var state=new Reading();
+        Patch(1.1f*Z,2*X,2*Y,0x163447,1);
+        Patch(.94f*Z,.007f*X,1.22f*Y,0x406073,1);
+        for(int j=0;j<2;j++){
+            V center=Origin(j);
+            int m=Array.IndexOf(Modes,pair[j]);
+            if(m<0)throw new InvalidDataException("Tile material");
+            int yaw=Yaw(pair[j],p.clock);
+            state.modes[j]=m;state.yaw10[j]=yaw;
+            float rad=.1f*Deg2Rad*yaw;
+            V u=Axis(rad),back=X*Sin(rad)+Z*Cos(rad);
+            Package(center-.87f*Y+.1f*Z,0,5+j);
+            Tile(center,u,m,j,p.view);
+            if(m==8 && yaw>0)
+                Patch(center+.6f*u+.09f*back,.09f*back,.6f*Y,0xfcab55,9+j);
+            Lamp(center+1.04f*Y+((p.clock-30)*.4f/30)*X-.84f*Z,j);
+            if(m==2 || m==4){
+                for(int k=-1;k<=1;k++){
+                    int dir=p.view==3?0:k;
+                    Rod(center+.405f*k*X+.09f*Y-.05f*Z,dir,j+13);
+                }
+            }
+        }
+        return state;
+    }
+}
+}

@@ -1,0 +1,129 @@
+using System;
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace Yamyam188 {
+public static class Pilot188 {
+    [Serializable]
+    public class Pose {
+        public int id,view,tick,clock,scene,layout,probe;
+    }
+    [Serializable] public class Reading {
+        public Pose pose;
+        public int frame,orientation,parcels;
+        public float cx,cz,span,elevation,seconds;
+        public Scene188.State state;
+        public int[] grid=new int[375],rgb=new int[375];
+        public int centerTag,lensTag;
+        public int[] pixels=new int[128],safe=new int[128],left=new int[128],right=new int[128],
+                     top=new int[128],bottom=new int[128],sumX=new int[128],sumY=new int[128];
+    }
+    const int Size=1080;
+    static Reading Capture(Pose p,int frame,RenderTexture target,Texture2D photo){
+        if(p==null || p.id/3!=p.view || p.view<1 || p.view>18 || p.tick<0 || p.tick>60 ||
+           p.clock<0 || p.clock>540 || p.scene<0 || p.scene>4 || p.layout<0 || p.layout>2 || Math.Abs(p.probe)>84)
+            throw new InvalidDataException("Bad train cue");
+        RenderTexture.active=target;GL.sRGBWrite=false;
+        Scene188.State state;
+        GL.PushMatrix();
+        try{
+            GL.Viewport(new Rect(0,0,Size,Size));
+            Window188.Begin(p.clock/60f);
+            state=Scene188.Draw(p);
+            Window188.End();
+        }finally{GL.PopMatrix();}
+        var r=new Reading{pose=p,frame=frame,orientation=Window188.Orientation,
+                           parcels=Window188.Parcels,state=state,
+                           cx=Window188.Cx,cz=Window188.Cz,span=Window188.Span,
+                           elevation=Window188.Elevation,seconds=Window188.TimeSeconds};
+        for(int i=0;i<128;i++){
+            r.left[i]=r.top[i]=Size;
+            r.right[i]=r.bottom[i]=-1;
+        }
+        photo.ReadPixels(new Rect(0,0,Size,Size),0,0,false);
+        var data=photo.GetPixelData<Color32>(0);
+        // Read tags before stripping them from the PNG. All indexes use top-left origin.
+        for(int j=0;j<15;j++)for(int k=0;k<25;k++){
+            int x=156+32*k,y=198+32*j;
+            Color32 q=data[(1079-y)*Size+x];
+            r.grid[25*j+k]=q.a;
+            r.rgb[25*j+k]=(q.r<<16)|(q.g<<8)|q.b;
+        }
+        // Pixel just left of the projected lamp center. 0.125 cm in the
+        // main pane; 0.005 cm in the lens. Tick 40/41 straddle the edge.
+        int lx=540+(int)Math.Round(4*state.light)-1;
+        int ly=422-(p.scene==0?0:2*state.ey);
+        if(ly>=662)ly=661;
+        r.centerTag=data[(1079-ly)*Size+lx].a;
+        r.lensTag=data[(1079-804)*Size+571].a;
+        for(int i=0;i<data.Length;i++){
+            Color32 c=data[i];
+            int tag=c.a,x=i%Size,y=Size-1-i/Size;
+            if(tag>=128)throw new InvalidDataException("Unknown tag "+tag);
+            r.pixels[tag]++;
+            if(y>=150 && y<930 && x>=28 && x<1052)r.safe[tag]++;
+            r.left[tag]=Math.Min(x,r.left[tag]);
+            r.top[tag]=Math.Min(y,r.top[tag]);
+            r.right[tag]=Math.Max(x,r.right[tag]);
+            r.bottom[tag]=Math.Max(y,r.bottom[tag]);
+            r.sumX[tag]+=x;r.sumY[tag]+=y;
+            c.a=255;data[i]=c;
+        }
+        photo.Apply(false,false);
+        return r;
+    }
+
+    public static void Run() {
+        string key=Environment.GetEnvironmentVariable("WINDOW188_KEY");
+        if(key==null || !System.Text.RegularExpressions.Regex.IsMatch(key,"^[0-9a-f]{16}$"))
+            throw new InvalidDataException("Missing train key");
+        string folder="D:/YamyamProduction/shorts-dev-catalog/v1/work/window188-"+key;
+        if(Directory.Exists(folder))throw new IOException("Inspect existing train capture");
+        string[] props=File.ReadAllLines(folder+".txt");
+        if(props.Length!=1 || !props[0].StartsWith("Assets/ThirdParty/YamyamAssetLibrary/")
+            || !props[0].EndsWith("/Box_1.fbx"))throw new InvalidDataException("Wrong parcel asset");
+        UnityEditor.SceneManagement.EditorSceneManager.NewScene(
+            UnityEditor.SceneManagement.NewSceneSetup.EmptyScene,UnityEditor.SceneManagement.NewSceneMode.Single);
+        Shader shader=AssetDatabase.LoadAssetAtPath<Shader>("Assets/Editor/Window188.shader");
+        if(!shader || !shader.isSupported || ShaderUtil.ShaderHasError(shader))
+            throw new InvalidOperationException("Cabin shader unavailable");
+        Directory.CreateDirectory(folder);
+        var saved=RenderTexture.active;
+        bool gamma=GL.sRGBWrite;
+        var material=new Material(shader);
+        var rt=new RenderTexture(Size,Size,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+        var photo=new Texture2D(Size,Size,TextureFormat.RGBA32,false,true);
+        int frame=0;
+        try {
+            if(!rt.Create())throw new IOException("Net camera target unavailable");
+            RenderTexture.active=rt;
+            GL.sRGBWrite=false;
+            Window188.Open(material,props[0]);
+            File.WriteAllLines(folder+"/geometry.txt",new[]{Window188.Geometry});
+            using(var trace=new StreamWriter(folder+"/trace.jsonl")){
+                foreach(string line in File.ReadLines(folder+".jsonl")) {
+                    var record=Capture(JsonUtility.FromJson<Pose>(line),frame,rt,photo);
+                    using(var file=new FileStream(folder+$"/{frame:D5}.png",FileMode.CreateNew,FileAccess.Write)){
+                        var bytes=photo.EncodeToPNG();
+                        file.Write(bytes,0,bytes.Length);
+                    }
+                    trace.WriteLine(JsonUtility.ToJson(record));
+                    frame++;
+                }
+            }
+            if(frame==0)throw new InvalidDataException("No frames");
+            File.WriteAllText(folder+"/done.txt",Application.unityVersion+" "+frame);
+        } finally {
+            RenderTexture.active=saved;
+            GL.sRGBWrite=gamma;
+            Window188.Close();
+            rt.Release();
+            Object.DestroyImmediate(rt);
+            Object.DestroyImmediate(photo);
+            Object.DestroyImmediate(material);
+        }
+    }
+}
+}
