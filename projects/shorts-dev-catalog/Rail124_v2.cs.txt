@@ -1,0 +1,87 @@
+using System;
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+using O=UnityEngine.Object;
+
+namespace Yamyam124 {
+public static partial class Rail124 {
+    // Exercise the real Plan pass at the first score instant before calling
+    // the original Render. It clears the target, so this creates no extra PNG.
+    static void CheckAxesV2(Shot s,Material mat,Texture2D raw,string path){
+        if(s.id!=4||s.view!=1||s.tick!=0||s.timeMilli!=8000||s.xMilli!=0||s.speed!=1)
+            throw new InvalidDataException("Unexpected first rail sample");
+        var result=Sensor124.Test(s.speed,0,8,s.mode,false);
+        GL.Clear(true,true,Ink);
+        GL.PushMatrix();
+        try{
+            Pass(mat,()=>{
+                Rect(0,92,1080,4,-640,Copper);
+                Rect(0,730,1080,350,24,Ink);
+            });
+            Plan(s,result,0,mat);
+            raw.ReadPixels(new Rect(0,0,1080,1080),0,0,false);
+            var data=raw.GetPixelData<Color32>(0);
+            Color32 At(int x,int y)=>data[x+(1079-y)*1080];
+            int first=1080,last=-1,pixels=0;
+            for(int y=0;y<1080;y++)for(int x=0;x<1080;x++){
+                if(At(x,y).a<40)continue;
+                if(y<first)first=y;
+                last=y;pixels++;
+            }
+            // Probe both outside/inside boundaries and the two optical centres.
+            // At 8 ticks x=-6.5 cm, 26 px/cm with origin (540,588).
+            var top=At(12,93);
+            var bottom=At(12,986);
+            int[] measured={first,last,pixels,At(0,402).a,At(0,403).a,At(1079,729).a,At(1079,730).a,
+                At(371,588).a,At(540,510).a,top.r,top.g,top.b,bottom.r,bottom.g,bottom.b};
+            File.WriteAllText(path+"/axis.csv",string.Join(",",measured));
+            int[] expected={403,729,1080*327,0,40,40,0,41,42,211,150,83,10,27,43};
+            for(int i=0;i<expected.Length;i++)if(measured[i]!=expected[i])
+                throw new InvalidDataException("Rail Y or overhead boundary at measurement "+i);
+        }finally{GL.PopMatrix();}
+    }
+
+    public static void RunV2(){
+        string key=Environment.GetEnvironmentVariable("RAIL124_V2_KEY");
+        if(key==null||!System.Text.RegularExpressions.Regex.IsMatch(key,"^[0-9a-f]{16}$"))
+            throw new ArgumentException("Missing rail identity");
+        string path=Root+"v2-"+key;
+        if(Directory.Exists(path))throw new IOException("Preserve the earlier pilot");
+        UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene,
+            UnityEditor.SceneManagement.NewSceneMode.Single);
+        var assets=File.ReadAllLines(path+".txt");
+        var shader=AssetDatabase.LoadAssetAtPath<Shader>("Assets/Editor/Rail124_v2.shader");
+        var tex=AssetDatabase.LoadAssetAtPath<Texture2D>(assets[1]);
+        if(!shader||!shader.isSupported||ShaderUtil.ShaderHasError(shader)||!tex)
+            throw new InvalidDataException("Check palette and bench shader");
+        var prop=new Anvil(assets[0]);
+        var mat=new Material(shader);
+        mat.SetTexture("_Palette",tex);
+        var rt=new RenderTexture(1080,1080,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+        var raw=new Texture2D(1080,1080,TextureFormat.RGBA32,false,true);
+        var png=new Texture2D(1080,1080,TextureFormat.RGB24,false,true);
+        var prior=RenderTexture.active;bool srgb=GL.sRGBWrite;
+        try{
+            if(!rt.Create())throw new IOException("Missing rail target");
+            RenderTexture.active=rt;GL.sRGBWrite=false;
+            GL.Viewport(new Rect(0,0,1080,1080));
+            Directory.CreateDirectory(path);
+            File.WriteAllText(path+"/geometry.csv","mesh,lods,vertices,triangles,width,depth\n"+prop.geometry);
+            int serial=0;
+            using(var log=new StreamWriter(path+"/trace.jsonl")){
+                foreach(var line in File.ReadLines(path+".jsonl")){
+                    var s=JsonUtility.FromJson<Shot>(line);
+                    if(serial==0)CheckAxesV2(s,mat,raw,path);
+                    log.WriteLine(JsonUtility.ToJson(Render(s,serial++,mat,prop,raw,png,path)));
+                }
+            }
+            File.WriteAllText(path+"/done.txt",Application.unityVersion+" "+serial);
+        }finally{
+            RenderTexture.active=prior;GL.sRGBWrite=srgb;
+            rt.Release();O.DestroyImmediate(rt);O.DestroyImmediate(raw);O.DestroyImmediate(png);
+            O.DestroyImmediate(mat);
+        }
+    }
+}
+}
