@@ -37,3 +37,15 @@
 - 각 화면의 좌표와 강조 문장은 episodes/6.1-focus.json, 한영 150쌍은 episodes/6.1-cues.json을 사용한다. 28개 장면의 합성 시안은 review/6.1-frames에서 원본과 비교한다. 동영상이 있는 두 곳은 원본 무음 시연으로 확인할 수 있다.
 - [6.1 본편 편집 현황](file:///D:/YamyamProduction/ue5-wiki/v1/review/assembly-status.html). assemble61.py는 로컬 내레이션과 6.1 촬영 증거가 갖추어지면 해당 편만 조립한다. GPU 작업을 시작하지 않는다. 30장면 음성·영상·자막 일치와 시청 검수는 편집 파일 생성과 별개다. 다음 강의 제작이나 게시로 넘어가지 않는다.
 - 한영 자막의 발화 경계는 첫 네 장면의 확인 시점과 이후 음성 에너지 변화로 추정한다. timeline61.py의 audio-qa.json에서 자동 경고를 보고 다시 듣는다. 초벌 6·11번 끝음절은 앞뒤 문장과 연결한 시험 믹스에서 들렸으며 15·20번도 끝이 짧아 최종 연결을 확인한다. 촬영 도구는 C++ 실행을 재현하며 게임에 블루프린트가 직접 사용되었다고 주장하지 않는다.
+
+## 6.1 전체 검수용 가편집
+
+[한국어 자막본](file:///D:/YamyamProduction/ue5-wiki/v1/review/6.1-wiki-cut/6.1.captioned.mp4) · [무자막본](file:///D:/YamyamProduction/ue5-wiki/v1/review/6.1-wiki-cut/6.1.clean.mp4) · [KO](file:///D:/YamyamProduction/ue5-wiki/v1/review/6.1-wiki-cut/6.1.ko.srt) · [EN](file:///D:/YamyamProduction/ue5-wiki/v1/review/6.1-wiki-cut/6.1.en.srt)
+
+- 30장면 5분 23.2초, H.264 1920×1080 60fps 각 19,392프레임. 도입과 복습 2개 구간은 720p 30fps 위키 실습을 원본 크기로 왼쪽에 넣은 검수 버전이다. 오른쪽에는 같은 프레임의 문구 확대와 경과 시간을 표시했다. 실습 재촬영본과 경로를 분리했다.
+- 23번 설명에서 자막이 바뀌면서 시간 커서가 초기화되는 문제를 고쳤다. 수정된 중간 영상의 78개 측정 지점에서 진행 방향을 확인했다. 두 파일을 연결할 때 생긴 약 21ms의 오프셋도 수정하여 첫 프레임부터 마지막 프레임까지 PTS를 대조했다.
+- 각 파일 전체 디코드, 모든 프레임의 밝기 분산, 150개 자막 중앙 시점에서 두 버전의 차이와 위쪽 설명 영역 비교를 통과했다. 두 파일의 AAC 패킷 해시가 같고 출력 음량은 -16.0 LUFS, true peak -1.6 dBTP이다. 한영 SRT 각각 150개이며 시각이 모두 일치하고 최소 표시 시간은 1.066초다. 자동 검증 결과는 해당 폴더의 verification.json 및 decoded-qa.json에 기록했다. 원본 음성과 구간별 믹스에서 발음을 들어봤다. 최종 전체 ASR·사람 검수와 게시는 미완료다.
+- 자막본 SHA-256 c247d6a489878c02d0aacecb12aac579be495c21cc3fea6a8185d8010006c25d
+- 무자막본 SHA-256 0b4a0c05ffe5b1bf1b4126faa093c6a36d9bf4cac4328c87e671da4c73637b03
+
+렌더링과 미디어는 작업 PC에서 별도로 유지한다. paper61.py는 이 검수 버전만 출력한다. qa61.py --wiki-cut은 위 두 파일을 검사한다. 실습 재촬영본은 assemble61.py에서 별도로 조립하며 6.1-assembly 폴더에 둔다. 초기 조립 프로세스가 시간 오프셋 검증에서 보류되는 경우에만 finish61.py가 기존 잠금 해제 후 해당 편의 검증된 구간을 다시 연결한다.

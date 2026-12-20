@@ -67,7 +67,12 @@ def main():
         return
     assert shutil.disk_usage(BASE).free>8*2**30
     pieces={}
-    for lo,hi in [(2,19),(20,23),(25,30)]:
+    reuse='--resume-checked-reels' in sys.argv
+    if reuse:
+        from paper61 import teaching_reels
+        rows=e.read(DEST/'timeline.json')
+        pieces=teaching_reels(rows)
+    for lo,hi in ([] if reuse else [(2,19),(20,23),(25,30)]):
         wait_for(lambda:emitted(hi),f'{hi}번까지 내레이션 생성 대기')
         rows=build(hi)
         workspace=DEST if hi==30 else DEST/'test'
@@ -79,21 +84,28 @@ def main():
     for n in (1,24):
         sel=rows[n-1:n]
         pieces[n]=(sel,make_piece(sel,DEST,region))
-    assert [r for k in sorted(pieces) for r in pieces[k][0]]==rows
     status('30장면 연결과 두 영상 전체 재생 검사 중')
+    dest=mux(rows,pieces,region,DEST,e.NATIVE,True)
+    dest.rename(OUT)
+    status('30장면 가편집 완료 · 자막 타이밍과 문장 끝 청취 검수 전',True)
+    subprocess.run([sys.executable,'-B','-X','utf8',HERE/'review.py'],check=True,creationflags=e.CREATE)
+
+def mux(rows,pieces,region,job,origin,native):
+    assert [r for k in sorted(pieces) for r in pieces[k][0]]==rows
+
     count=sum(r['frames'] for r in rows)
-    dest=DEST/('deliver-'+str(time.time_ns()))
+    dest=job/('deliver-'+str(time.time_ns()))
     dest.mkdir()
     files={}
     for kind in ('captioned','clean'):
         name='6.1.'+kind+'.mp4'
-        manifest=DEST/('concat-'+kind+'.txt')
+        manifest=job/('concat-'+kind+'.txt')
         lines=['ffconcat version 1.0']
         for k in sorted(pieces):
             group,d=pieces[k]
             lines.extend(["file '"+(d/name).as_posix()+"'",'duration %.9f'%(sum(r['frames'] for r in group)/60)])
         manifest.write_text('\n'.join(lines)+'\n',encoding='utf8')
-        e.run(['ffmpeg','-v','error','-nostdin','-n','-f','concat','-safe','0','-i',manifest,'-i',DEST/'mix.wav',
+        e.run(['ffmpeg','-v','error','-nostdin','-n','-copyts','-f','concat','-safe','0','-i',manifest,'-i',DEST/'mix.wav',
                '-map','0:v','-map','1:a','-c:v','copy','-c:a','aac','-b:a','192k','-movflags','+faststart',dest/name])
         files[name]=e.inspect(dest/name,count)
         files[name]['meter']=_meter(dest/name)
@@ -115,11 +127,9 @@ def main():
                 sheet.paste(src.crop((a,b,a+480,b+270)),(j%4*480,j//4*270))
     sheet.save(dest/'sample.jpg',quality=92)
     evidence=dict(episode='6.1',files=files,frames=count,allTimestamps=True,
-             nativeRegion=region,nativeSha256=e.digest(e.NATIVE),status='rough cut, listening and visual QA pending')
+             region=region,sourceSHA256=e.digest(origin),isNative=native,status='rough cut, listening and visual QA pending')
     (dest/'verification.json').write_text(json.dumps(evidence,indent=2),encoding='utf8')
-    dest.rename(OUT)
-    status('30장면 가편집 완료 · 자막 타이밍과 문장 끝 청취 검수 전',True)
-    subprocess.run([sys.executable,'-B','-X','utf8',HERE/'review.py'],check=True,creationflags=e.CREATE)
+    return dest
 
 if __name__=='__main__':
     assert 'D:'==os.environ['TEMP'][:2].upper()

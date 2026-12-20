@@ -194,7 +194,11 @@ def body(n,k,t,cues):
         circle(im,1349,top,7,col)
         fit(im,(1375,top),s,35,col,445)
         fit(im,(1375,top+52),small,28,ivory,439)
-    if len(entries)<3:diagram(im,n,t-t0,k)
+    if n==23:
+        # The display lasts two seconds. Keep the cursor at the right end
+        # through the counterexample so the explanation never looks periodic.
+        if k>=1:ticks(im,n,t-cues[1][0]/60,3,False)
+    elif len(entries)<3:diagram(im,n,t-t0,k)
     if n in (5,8,10,11,15,30):tx(im,(1800,855),'설명도',22,muted,'rm')
     if n==22:tx(im,(1800,855),'표시 시간 설명도' if k in (2,3) else '시작 순간의 정지 화면',23,muted,'rm')
     if n==29:

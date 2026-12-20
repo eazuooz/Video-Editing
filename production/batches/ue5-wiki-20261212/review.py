@@ -81,6 +81,9 @@ raw=raw.replace('@@EXCERPT@@','　<a href="review/6.1-placement/6.1.captioned.mp
 if (BASE/'review/6.1-assembly/verification.json').exists():
     assets61='<p style="padding-top:12px;font-size:14px">6.1 전체 가편집 · 청취 및 화면 검수 전<br>'+ '　'.join('<a href="review/6.1-assembly/6.1.'+ext+'">'+title+' ↗</a>' for ext,title in [('captioned.mp4','자막본'),('clean.mp4','무자막본'),('ko.srt','한국어'),('en.srt','영어')])+'</p>'
     raw=raw.replace('<div class="stats">',assets61+'<div class="stats">')
+elif (BASE/'review/6.1-wiki-cut/verification.json').is_file():
+    assets61='<section style="border-left:4px solid #e6b62f;padding:8px 17px;margin-bottom:24px;background:#fff"><strong>6.1 전체 검수용 · 5분 23초</strong><p style="margin:7px 0;color:#105b50;font-weight:bold;text-decoration:underline">'+ '　'.join('<a href="review/6.1-wiki-cut/6.1.'+ext+'">'+title+' ↗</a>' for ext,title in [('captioned.mp4','자막본 재생'),('clean.mp4','무자막본'),('ko.srt','한국어 SRT'),('en.srt','영어 SRT')])+'</p><small>30장면 · 1080p60. 시작과 복습에 같은 720p 위키 시연을 원본 크기로 넣었습니다. 실습 재촬영 전 검수용입니다.</small></section>'
+    raw=raw.replace('<div class="stats">',assets61+'<div class="stats">')
 (BASE/'index.html').write_text(raw,encoding='utf8')
 (BASE/'review/asset-audit.json').write_text(json.dumps(assets,ensure_ascii=False,indent=2),encoding='utf8')
 print('shots',shots,'unique assets',len(assets),'episodes',len(ep),'videos',sum(a.endswith('.mp4') for a in assets))

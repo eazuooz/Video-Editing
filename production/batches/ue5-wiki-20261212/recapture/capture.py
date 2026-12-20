@@ -67,7 +67,7 @@ def arguments(project, descriptor, clip, take_id, log, env):
 
 
 @contextlib.contextmanager
-def gpu_lease(clip):
+def gpu_lease(clip, desktop_checked=False):
     # Use the same exclusive file and owner identity as gpu_handoff_guard.py,
     # but never launch its training-queue handoff or identify this job as TTS.
     import psutil
@@ -77,17 +77,36 @@ def gpu_lease(clip):
         name = (proc.info["name"] or "").lower()
         require(not name.startswith(("unrealeditor", "shadercompileworker")),
                 "Another Unreal worker is active. No capture started.")
-    metric = subprocess.check_output(["nvidia-smi", "--query-gpu=memory.free,utilization.gpu",
-                                      "--format=csv,noheader,nounits"], text=True, creationflags=CREATE)
-    free, util = map(int, metric.splitlines()[0].split(","))
-    require(free >= 8192 and util < 15, f"GPU busy ({free} MiB free, {util}% used). No capture started.")
+    # Only off-screen UE graphics after checking Windows GPU engine counters.
+    # The shared TTS/training guard and its separate limits never change.
+    min_mem, max_pct = (9216, 23) if desktop_checked else (8192, 15)
+    if desktop_checked:
+        for p in psutil.process_iter(["pid","name","cmdline"]):
+            name = (p.info["name"] or "").lower()
+            if name in ("python.exe", "pythonw.exe", "ffmpeg.exe", "unity.exe", "blender.exe", "ollama.exe"):
+                cmd = " ".join(p.info["cmdline"] or []).lower()
+                require("cuda" not in cmd and "nvenc" not in cmd and "torchrun" not in cmd
+                        and name not in ("unity.exe","blender.exe","ollama.exe"), "A GPU worker is active")
+    for i in range(31):
+        require(not lease.exists(), "GPU now reserved by another job")
+        metric = subprocess.check_output(["nvidia-smi", "--query-gpu=memory.free,utilization.gpu",
+                                          "--format=csv,noheader,nounits"], text=True, creationflags=CREATE)
+        free, util = map(int, metric.splitlines()[0].split(","))
+        if free >= min_mem and util < max_pct:
+            break
+        if i < 30:
+            time.sleep(2)
+    for proc in psutil.process_iter(["name"]):
+        require(not (proc.info["name"] or "").lower().startswith(("unrealeditor", "shadercompileworker")),
+                "Another Unreal worker became active")
+    require(free >= min_mem and util < max_pct, f"GPU busy ({free} MiB free, {util}% used). No capture started.")
     remaining = commit_free()
     require(remaining >= 6 * 2**30, "Insufficient Windows commit headroom.")
     pid = psutil.Process()
     data = dict(schemaVersion=1, project="ue5-wiki-native-" + clip, state="unreal_rendering",
                 token=str(uuid.uuid4()), requestedAt=time.time(), idleGpu=True, queueDir=None,
                 coordinator=dict(pid=pid.pid, createTime=pid.create_time()),
-                gpuBeforeRender=dict(freeMiB=free, utilization=util, commitFreeBytes=remaining))
+                gpuBeforeRender=dict(freeMiB=free, utilization=util, commitFreeBytes=remaining, desktopChecked=desktop_checked))
     lease.parent.mkdir(parents=True, exist_ok=True)
     with lease.open("x", encoding="utf-8") as f:
         json.dump(data, f)
@@ -180,7 +199,7 @@ def encode(folder, out, count, env):
     return dict(stream=v, decodedFrames=len(ids), distinctFrames=len(set(ids)), fullPtsVerified=True)
 
 
-def capture(clip, parent, env, keep_frames):
+def capture(clip, parent, env, keep_frames, desktop_checked=False):
     worker, stem, _, _, events = CLIPS[clip]
     project, meta, _ = plan(worker, parent)
     built = inside(project / "build.json")
@@ -208,7 +227,7 @@ def capture(clip, parent, env, keep_frames):
     logfile = take / "engine.log"
     args = arguments(project, meta["projectFile"], clip, tid, logfile, env)
     print("Capturing", clip, take, flush=True)
-    with gpu_lease(clip) as lease, (take / "console.log").open("xb") as console:
+    with gpu_lease(clip, desktop_checked) as lease, (take / "console.log").open("xb") as console:
         subprocess.run(args, check=True, cwd=project, env=env, stdout=console,
                        stderr=subprocess.STDOUT, creationflags=CREATE)
     names = verify_render(png, clip, logfile)
@@ -239,13 +258,14 @@ if __name__ == "__main__":
     parser.add_argument("clip", choices=list(CLIPS))
     parser.add_argument("--render", action="store_true")
     parser.add_argument("--keep-frames", action="store_true")
+    parser.add_argument("--desktop-checked", action="store_true", help="After a Windows GPU engine check shows desktop activity only")
     parser.add_argument("--sources", type=Path, default=ORIGINAL)
     options = parser.parse_args()
     key = CLIPS[options.clip][0]
     if options.render:
         settings = job_env()
         with locked():
-            capture(options.clip, options.sources, settings, options.keep_frames)
+            capture(options.clip, options.sources, settings, options.keep_frames, options.desktop_checked)
     else:
         work, info, _ = plan(key, options.sources)
         print("Audit only", options.clip, "project", work, "compiled", (work / "build.json").exists())

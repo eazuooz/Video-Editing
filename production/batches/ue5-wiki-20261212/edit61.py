@@ -109,7 +109,7 @@ def inspect(path,count):
     assert a['codec_name']=='aac' and a['sample_rate']=='48000' and abs(float(a['duration'])-count/60)<.05
     run(['ffmpeg','-v','error','-xerror','-threads','3','-i',path,'-f','null','-'])
     return dict(streams=data['streams'],sha256=digest(path),fullDecode=True)
-def render(rows,work,dest,params,clean=True,piece=False):
+def render(rows,work,dest,params,clean=True,piece=False,reference=False):
     assert not dest.exists()
     where=work/('export-'+str(time.time_ns()))
     where.mkdir(parents=True)
@@ -122,7 +122,11 @@ def render(rows,work,dest,params,clean=True,piece=False):
         for idx,row in enumerate(rows):
             n=row['scene']; cues=row['cues']
             print('Scene',n,'frames',row['frames'],flush=True)
-            video=frames(NATIVE) if n in (1,24) else None
+            def reference_frames():
+                for frame in frames(BASE/'captures/6.1-24.mp4'):
+                    yield frame
+                    yield frame
+            video=(reference_frames() if reference else frames(NATIVE)) if n in (1,24) else None
             if video:
                 assert row['frames']<=360, 'New shot required instead of repeating the last frame'
                 offset=0 if n==1 else min(360-row['frames'],max(0,params['until']-26))
@@ -136,6 +140,9 @@ def render(rows,work,dest,params,clean=True,piece=False):
                 tick=(k,j if n<=4 or video else min(j-cues[k][0],195))
                 if previous!=tick:
                     im=live(n,next(video),offset+j,params) if video else screen(n,k,t,cues)
+                    if reference and video:
+                        box(im,(1020,19,1920,91),'#0D1318',0)
+                        tx(im,(1856,56),'검수용   /   위키 원본 720p  ·  UE 5.8 C++ 재현',26,yellow,'rm')
                     if clean:plain=im.tobytes()
                     stamped=subtitle(im,cues[k][1])
                     baked=stamped.tobytes()
