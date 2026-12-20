@@ -1,0 +1,363 @@
+{
+  "n": 197,
+  "code": "B56",
+  "game": "스플릿게이트",
+  "clip": "5uxK60FQJJE",
+  "title": "스플릿게이트에서 문을 넘는 순간 시야가 튀지 않는 비결은?",
+  "primary": "https://www.splitgate.com/de/news/portals-with-a-purpose/",
+  "sourcesExtra": [
+    "https://danielilett.com/2019-12-14-tut4-2-portal-rendering/",
+    "https://danielilett.com/2019-12-18-tut4-3-matrix-matching/",
+    "https://github.com/daniel-ilett/portals-urp"
+  ],
+  "why": "스플릿게이트의 문 너머를 먼저 관찰한다. 구현 예시는 자체 온실과 설원 사이를 통과하는 수레다. 시야를 맞췄는데도 수레가 잘못 진행하거나 문 가장자리에서 사라지는 경우를 따로 재현한다. 특정 게임의 렌더러나 판정 구현을 역추정하지 않는다.",
+  "watch": "두 포털의 색과 먼 쪽 대상이 보이고 통과 전후 움직임을 읽을 수 있는 부분을 찾는다. 단순한 점프나 컷 편집을 포털 이동으로 설명하지 않는다.",
+  "additionalReferences": {
+    "C53": {
+      "url": "https://www.youtube.com/shorts/CGMf-V2YQu4",
+      "channel": "Gamit",
+      "videoSeconds": 73.9,
+      "sheetFrames": 64,
+      "survey": "26cab3810645bbdc03f538385178469c4357520591dafd99f9ff1280fa76d151",
+      "sources": {
+        "ref": "C53",
+        "source": "d5a6de330ab9986ab31d2394854e570df83099e238b7c0217527b972d06f1d8c",
+        "audio": "3a302f7c31d23626914f938d01abf2274e06a51566380266c7849972ebb047dd",
+        "transcript": "ed167a16759fd3ad7241c1166370cc357a657f6fe794b32d3865d597ec980ca2",
+        "times": [
+          0.6,
+          1.7333,
+          2.9,
+          4.0667,
+          5.2,
+          6.3667,
+          7.5333,
+          8.6667,
+          9.8333,
+          11.0,
+          12.1333,
+          13.3,
+          14.4667,
+          15.6,
+          16.7667,
+          17.9,
+          19.0667,
+          20.2333,
+          21.3667,
+          22.5333,
+          23.7,
+          24.8333,
+          26.0,
+          27.1667,
+          28.3,
+          29.4667,
+          30.6,
+          31.7667,
+          32.9333,
+          34.0667,
+          35.2333,
+          36.4,
+          37.5333,
+          38.7,
+          39.8667,
+          41.0,
+          42.1667,
+          43.3333,
+          44.4667,
+          45.6333,
+          46.7667,
+          47.9333,
+          49.1,
+          50.2333,
+          51.4,
+          52.5667,
+          53.7,
+          54.8667,
+          56.0333,
+          57.1667,
+          58.3333,
+          59.4667,
+          60.6333,
+          61.8,
+          62.9333,
+          64.1,
+          65.2667,
+          66.4,
+          67.5667,
+          68.7333,
+          69.8667,
+          71.0333,
+          72.2,
+          73.3333
+        ],
+        "sheet": "1848ca27996d44410703379c60a7491bc8344528a50b84826e381bc004d5376c"
+      },
+      "pcm": "3a302f7c31d23626914f938d01abf2274e06a51566380266c7849972ebb047dd",
+      "slices": [
+        "3e8853ed06772414ef3c0e94a0feedd8066d490404ac504800c49b4872aefbc0",
+        "72088169f8ab8812ac9380ba6af957378b26c52ee81613723e0766997e76a9ed",
+        "fd1aa566dc866f24a96100df240f8a78a4be29245fec042d360b08dd9290d0d1",
+        "0e77c30e1b309fcb60f293ddcc37a78fb74d5198c2b8065c86e377b5ced904f2",
+        "1f8b9425d4823708c5a8ef312c73771886357b5218bb74e4ea06abe3d617de7f",
+        "21e1829ecbdd60611bc44cffb56c1187ba29f52b153c347830a1d842a0323228",
+        "2f18bcc4ab74d90c9424e45b9c651367862cc6e509f9102f81bb31b0cb98eb41"
+      ],
+      "samples": 1774934,
+      "rate": 24000,
+      "starts": [
+        0,
+        12,
+        24,
+        36,
+        48,
+        60,
+        72
+      ],
+      "check": [
+        "0~12초 · 한 쌍을 열어 먼 곳을 보고 건너가는 예시를 붙인다.",
+        "12~23초 · 문 안을 보는 일과 실제 이동을 두 문제로 나눈다.",
+        "23~35초 · 입구를 보는 눈과 출구 카메라의 위치 및 방향을 맞춘다.",
+        "35~45초 · 거리에 맞춰 보이는 범위를 정하고 바깥은 가린다.",
+        "45~55초 · 통과 중 같은 대상을 양쪽에 두고 문을 경계로 가른다.",
+        "55~65초 · 들어간 부분과 남은 부분을 보이다가 실제 위치와 시점을 넘긴다.",
+        "65초~끝 · 통과하는 눈으로 되짚고 렌더링 용어를 정리한다."
+      ]
+    }
+  },
+  "reference": {
+    "url": "https://www.youtube.com/shorts/ZMIFOFZMCuQ",
+    "channel": "데브조생",
+    "videoSeconds": 33.533333,
+    "sheetFrames": 64,
+    "survey": "26cab3810645bbdc03f538385178469c4357520591dafd99f9ff1280fa76d151",
+    "sources": {
+      "ref": "B56",
+      "source": "541bea1447075894182637ee1393f19897f098c5078d516bce4bec42098b946a",
+      "audio": "3e0db0e006fa893660e51d0429381f541a71c3f0f313f89d4b97ba6b058f7174",
+      "transcript": "356472ae488f00488c1c2a3d55eff262950ae71f512eae079f878d2522057425",
+      "times": [
+        0.2667,
+        0.8,
+        1.3333,
+        1.8667,
+        2.3667,
+        2.9,
+        3.4333,
+        3.9333,
+        4.4667,
+        5.0,
+        5.5333,
+        6.0333,
+        6.5667,
+        7.1,
+        7.6,
+        8.1333,
+        8.6667,
+        9.2,
+        9.7,
+        10.2333,
+        10.7667,
+        11.2667,
+        11.8,
+        12.3333,
+        12.8667,
+        13.3667,
+        13.9,
+        14.4333,
+        14.9333,
+        15.4667,
+        16.0,
+        16.5333,
+        17.0333,
+        17.5667,
+        18.1,
+        18.6333,
+        19.1333,
+        19.6667,
+        20.2,
+        20.7,
+        21.2333,
+        21.7667,
+        22.3,
+        22.8,
+        23.3333,
+        23.8667,
+        24.3667,
+        24.9,
+        25.4333,
+        25.9667,
+        26.4667,
+        27.0,
+        27.5333,
+        28.0333,
+        28.5667,
+        29.1,
+        29.6333,
+        30.1333,
+        30.6667,
+        31.2,
+        31.7,
+        32.2333,
+        32.7667,
+        33.3
+      ],
+      "sheet": "4071f7a2b5de2e43887957b60e357e76cf914a08b9ca8d03441820efb41028da"
+    },
+    "pcm": "3e0db0e006fa893660e51d0429381f541a71c3f0f313f89d4b97ba6b058f7174",
+    "slices": [
+      "6918559befa83145f78a0bedb94d2a9049e811c98d79b45361bbdf0a83e5464f",
+      "8e693b2b0d951b2115c45a26901ffd05fc2559990a34153a386242139fa2a4d3",
+      "c1f5e001c3e6ed36237d5eec4053a19f04aa5fec7412420756f6c1662989750d"
+    ],
+    "samples": 806383,
+    "rate": 24000,
+    "starts": [
+      0,
+      12,
+      24
+    ],
+    "check": [
+      "0~5초 · 다른 방이 보이는 문으로 한 몸이 건너가는 결과를 먼저 보인다.",
+      "5~10초 · 문 안에 다른 시점의 그림을 보여 준다.",
+      "10~15초 · 몸이 걸친 동안 양쪽에 나눠 그리고 기준점을 넘을 때의 위치와 각도, 속도를 바꾼다.",
+      "15~20초 · 문 자리만 충돌을 비워야 한다.",
+      "20~28초 · 입구에서 본 카메라의 상대 위치를 출구 쪽으로 보낸다.",
+      "28초~끝 · 몸의 이동과 눈으로 보는 변화를 같은 변환에 맞춘다."
+    ]
+  },
+  "fullAudioReviewedByAssistant": true,
+  "continuousReferencePlayback": false,
+  "lead": "2e22a63c3a88b44e0a14b7f5dc828ff0394b6344e36534a26dff91c7dd1c4aa2",
+  "query": "197-cc-7eee5a08765d4f.json",
+  "querySha": "59e54fbede675626993d5896cf22c85bc1c068eb4d79e28c1df740a3fa2b7aaa",
+  "credit": {
+    "url": "https://www.youtube.com/watch?v=5uxK60FQJJE",
+    "title": "THIS GAME REMINDS ME OF HALO... (Splitgate)",
+    "author": "Bobツ",
+    "channel": "https://www.youtube.com/channel/UCQWojW7Mdz5eDal-AWpjKoA",
+    "license": "Creative Commons Attribution license (reuse allowed)"
+  },
+  "formatCandidate": {
+    "format_id": "299",
+    "vcodec": "avc1.64002A",
+    "ext": "mp4",
+    "fps": 60,
+    "filesize": 143664034,
+    "filesize_approx": 143664014
+  },
+  "experiment": {
+    "source": "39fdd23f9e8b265a6aa4df2e8014a93d32399f6bdb1b767a039419656797a9b0",
+    "tests": "76d53560f7d429a0212e210c6ab926a86a1e17128880980be8a233a367d22e57",
+    "results": {
+      "hz": 60,
+      "end": 96,
+      "yawDegrees": 90,
+      "inclineDegrees": 30,
+      "metresPerSecond": 3.0,
+      "bodyCm": [
+        120,
+        60
+      ],
+      "offsetCm": 40,
+      "doorHeight": 3.0,
+      "widthsCm": [
+        0,
+        100,
+        200
+      ],
+      "stoppedAt": [
+        36,
+        36,
+        null
+      ],
+      "ticks": [
+        36,
+        37,
+        48,
+        59,
+        60
+      ],
+      "splitCm": [
+        [
+          120,
+          0
+        ],
+        [
+          115,
+          5
+        ],
+        [
+          60,
+          60
+        ],
+        [
+          5,
+          115
+        ],
+        [
+          0,
+          120
+        ]
+      ],
+      "centreSwitch": 48,
+      "marksAtSwitch": [
+        [
+          4,
+          5,
+          6
+        ],
+        [
+          1,
+          2,
+          3
+        ]
+      ],
+      "beforeVelocity": [
+        0.0,
+        0.0,
+        3.0
+      ],
+      "afterVelocity": [
+        2.598076,
+        1.5,
+        0.0
+      ],
+      "finalPosition": [
+        10.078461,
+        4.2,
+        4.6
+      ],
+      "eyeX": [
+        -1.2,
+        0.0,
+        1.2
+      ],
+      "apertureX": [
+        -0.6,
+        0.0,
+        0.6
+      ],
+      "projectedX": [
+        440.0,
+        540.0,
+        640.0
+      ],
+      "clipped": [
+        "visible",
+        "wall",
+        "behindExit"
+      ],
+      "motorDriven": true,
+      "gameImplementationMeasured": false
+    }
+  },
+  "localReviewOnly": true,
+  "publicUseConfirmed": false,
+  "selected": false,
+  "gameTrialsComplete": false,
+  "framesReviewedInContinuity": false,
+  "uploaded": false,
+  "humanApproved": false,
+  "finalCapture": false,
+  "videoComplete": false
+}
