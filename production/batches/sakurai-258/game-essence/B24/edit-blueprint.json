@@ -1,0 +1,260 @@
+{
+  "episode": "GE24",
+  "boardId": "B24",
+  "title": "끝까지 깰 수 있게 돕기 | 20시간 한 게임을 마지막 방에서 접는 이유",
+  "script": "narration.json",
+  "sourceReview": "source-review.json",
+  "status": "script and native footage checked, narration and final assembly pending",
+  "output": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 60,
+    "openingSec": 2,
+    "recapApproxSec": 10
+  },
+  "minActionFrames": {
+    "10": 660,
+    "11": 840,
+    "12": 540,
+    "01": 630,
+    "02": 900,
+    "03": 780,
+    "04": 780,
+    "05": 660,
+    "06": 720,
+    "07": 660,
+    "08": 780,
+    "09": 810
+  },
+  "story": "한 대 차이의 긴장과 스무 시간 뒤의 포기에서 시작한다. 체력, 점프 타이밍, 가게의 적자를 나눠 보고 직접 점프 실험으로 힌트의 범위를 정한다. 건너뛰기와 저장 유지의 대가, 아이템과 선택형 도움을 거쳐 같은 보스 앞에서 도전을 택할 권리로 돌아온다.",
+  "timing": "60fps 끝 제외. 오른쪽 첫 시도 150~299번을 1배속 세 번 보고 231~275번 1/3배속으로 벽을 확인한다. 두 시도 150·330번을 나란히 출발시키고 267·447번을 비교한다. 마리오 원본과 멀기트 동일 구간 원음은 정속에만 쓴다.",
+  "nativeDecision": {
+    "dateKst": "2026-12-20",
+    "selected": "Unity",
+    "project": "unity/VideoEditing",
+    "scene": "Assets/VideoScenes/design-specifics-teaching-v2/DS12/06.unity",
+    "sceneSha256": "b828446941103008ece9f5d3eda6d2f718c44d510757a082a2f9617ac969011b",
+    "version": "6000.6.0f1",
+    "evidence": "D:/YamyamProduction/design-specifics-18-teaching-v2/unity-captures/native-render-ds03-18-20261211/DS12/06/render-telemetry.jsonl",
+    "alternative": "언리얼 Game Animation Sample은 접근 동작의 전환과 장애물 넘기 자세 비교에 적합하다. 여기서는 같은 장애물 높이와 이동 속도에서 입력을 늦췄을 때의 통과 여부가 핵심이라 막힘과 도착 프레임이 남은 Unity DS12/06을 쓴다. 상자의 라이프 변화와 보스전의 지원은 각 실황으로 확인한다.",
+    "pilot": "Unity 실측 오른쪽 166번 첫 점프와 267번 막힘, 301번 재시도와 424번 재점프, 600번 도착을 확인했다. 두 시도는 같은 방향으로 걷는 150번과 330번부터 비교한다.",
+    "jump": {
+      "question": "먼저 뛴 발이 왜 막힐까?",
+      "change": "첫 움직임 기준 점프 입력을 78프레임 늦춘다. 속도·중력과 장애물은 그대로 둔다.",
+      "observe": "같은 경과 시점 267·447번에서 한쪽 발은 내려왔고 다른 쪽은 올라가는 중이다. 힌트는 벽의 위치와 발을 떼는 위치만 보여 준다."
+    }
+  },
+  "routes": {
+    "cut": "실황과 HUD 변화",
+    "diagram": "실측 장면을 근거로 한 가상 설계나 공식 규칙",
+    "jump": "실패 직전과 늦게 뛴 성공의 실측 비교",
+    "recap": "같은 방을 이어 가는 선택"
+  },
+  "scenes": [
+    {
+      "id": "01",
+      "question": "한 번 더 도전하고 싶은 순간과 그만두는 순간은 어떻게 갈릴까?",
+      "caption": "한 대만 더 맞혔으면",
+      "anchor": "스무 시간",
+      "route": "cut",
+      "clips": [
+        {
+          "media": "margit",
+          "startSec": 10.3,
+          "endSec": 17.3
+        }
+      ],
+      "board": "엘든 링의 멀기트 공방을 정상 속도로 살피고 화면을 완전히 바꿔 별도의 가상 모험 진행도를 제시한다. 멀기트를 최종 보스로 오해하지 않게 한다."
+    },
+    {
+      "id": "02",
+      "question": "체력을 올려 버틸 수 있는 적과 매번 넘지 못하는 발판의 차이는?",
+      "caption": "열 번의 연습에서 뭐가 남았을까",
+      "anchor": "백오",
+      "route": "diagram",
+      "clips": [
+        {
+          "media": "jump",
+          "startSec": 4.55,
+          "endSec": 4.6
+        }
+      ],
+      "board": "가정한 피해와 체력을 같은 눈금에 놓고 한 번 더 행동할 여유를 보여 준다. 대조할 실제 장애물은 오른쪽 첫 시도에서 발이 막히는 순간이다. 가상 가게의 반복 적자를 작은 월별 현금 흐름 예로 덧붙인다."
+    },
+    {
+      "id": "03",
+      "question": "점프가 약한 걸까, 누른 위치가 다른 걸까?",
+      "caption": "발판을 못 넘는 이유",
+      "anchor": "발끝",
+      "route": "jump",
+      "clips": [
+        {
+          "media": "jump",
+          "startSec": 2.5,
+          "endSec": 5
+        }
+      ],
+      "board": "오른쪽 첫 시도 150~299번을 원속 세 차례 보여 주고 231~275번을 1/3배속으로 본다. 267번의 발과 벽 앞을 표시한다. 다른 시도의 실패로 세지 않는다."
+    },
+    {
+      "id": "04",
+      "question": "첫 발을 떼는 위치만 알려 줘도 달라질까?",
+      "caption": "도움은 어디까지 보여 줄까",
+      "anchor": "늦게",
+      "route": "jump",
+      "clips": [
+        {
+          "media": "jump",
+          "startSec": 2.5,
+          "endSec": 10.6
+        }
+      ],
+      "board": "같은 오른쪽의 첫 시도와 재시도 출발을 맞춘다. 150번 대비 330번부터 1배속 병렬로 재생하고 267번과 447번의 높이를 비교한다. 이후 실제 447~635번 두 번째 결과를 본다."
+    },
+    {
+      "id": "05",
+      "question": "실패 직후 어떤 선택지를 주면 좋을까?",
+      "caption": "또 실패한 사람에게 건네는 말",
+      "anchor": "실력",
+      "route": "diagram",
+      "clips": [
+        {
+          "media": "jump",
+          "startSec": 4.55,
+          "endSec": 4.6
+        },
+        {
+          "media": "jump",
+          "startSec": 7.0666667,
+          "endSec": 7.1
+        }
+      ],
+      "board": "실제 막히는 자세를 옆에 두고 같은 가상 제안의 문구를 고쳐 쓴다. 제시한 표시는 게임 옵션을 모사한 교육용 제안이다."
+    },
+    {
+      "id": "06",
+      "question": "한 구간을 넘길 수 있게 하면 어떤 대가가 따를까?",
+      "caption": "다음 방을 열어 두기",
+      "anchor": "건너뛰기",
+      "route": "diagram",
+      "clips": [
+        {
+          "media": "jump",
+          "startSec": 4.55,
+          "endSec": 4.6
+        },
+        {
+          "media": "jump",
+          "startSec": 10,
+          "endSec": 10.1
+        }
+      ],
+      "board": "현재 방·문·다음 방의 관계를 실제 두 장면과 묶는다. 해결과 통과를 구분하고 건너뛴 방의 연습과 복귀를 남기는 기획 예다."
+    },
+    {
+      "id": "07",
+      "question": "난이도 변경에 지난 시간을 요구해도 괜찮을까?",
+      "caption": "쉬워지려면 처음부터 하라고?",
+      "anchor": "새 게임",
+      "route": "diagram",
+      "clips": [
+        {
+          "media": "jump",
+          "startSec": 4.55,
+          "endSec": 4.6
+        },
+        {
+          "media": "jump",
+          "startSec": 10.1,
+          "endSec": 10.15
+        }
+      ],
+      "board": "앞에서 가정한 20시간으로 돌아와 새 게임에서만 변경과 현재 저장에서 변경을 같은 거리로 비교한다. 진행 중 난이도를 조절할 수 있는 사례로 연결한다."
+    },
+    {
+      "id": "08",
+      "question": "실수를 몇 번 더 허용하는 방법이 있을까?",
+      "caption": "상자 하나가 주는 여유",
+      "anchor": "하트",
+      "route": "cut",
+      "clips": [
+        {
+          "media": "odyssey",
+          "startSec": 905,
+          "endSec": 914
+        }
+      ],
+      "board": "상자 앞 3, 라이프UP하트 획득 직후 6을 오른쪽 위 실측값으로 비교한다. 녹화 전체를 소스로 삼고 909.5초의 왕관 하트를 확대한다."
+    },
+    {
+      "id": "09",
+      "question": "아이템을 갖고 있지 않다면 도움은 어디서 받을까?",
+      "caption": "가시에 찔렸는데도 다시 뛰는 이유",
+      "anchor": "선인장",
+      "route": "cut",
+      "clips": [
+        {
+          "media": "odyssey",
+          "startSec": 2093,
+          "endSec": 2103
+        }
+      ],
+      "board": "나중에 모래 왕국에서 선인장과 부딪힌 뒤 6→5와 이동 재개를 먼저 본다. 라이프 6을 어시스트 모드 작동 증거로 사용하지 않는다. 뒤의 기능은 공식 규칙에 따른 설명이다."
+    },
+    {
+      "id": "10",
+      "question": "아이템으로 얻은 라이프와 직접 고르는 도움이 어떻게 다를까?",
+      "caption": "무엇을 도와줄지 구체적으로",
+      "anchor": "화살표",
+      "route": "diagram",
+      "clips": [
+        {
+          "media": "odyssey",
+          "startSec": 2098,
+          "endSec": 2098.05
+        },
+        {
+          "media": "odyssey",
+          "startSec": 2101,
+          "endSec": 2101.05
+        }
+      ],
+      "board": "실제 모래 왕국 배경 옆에 공식 소개를 바탕으로 그린 별도 지도와 회복 도식을 둔다. 실제 영상에서 모드를 켠 것처럼 합성하지 않는다. 일반 모드 복귀도 표시한다."
+    },
+    {
+      "id": "11",
+      "question": "내 힘으로 이기고 싶은 사람에게는 무엇을 남겨야 할까?",
+      "caption": "어려운 싸움을 고를 자유",
+      "anchor": "멀기트",
+      "route": "cut",
+      "clips": [
+        {
+          "media": "margit",
+          "startSec": 24.1,
+          "endSec": 34.1
+        }
+      ],
+      "board": "먼저 영체·전투가 함께 들어온 실제 공방을 보고, 혼자서 다시 붙고 싶은 사람의 선호와 구분한다. 멀기트의 난이도 메뉴나 격파 결과를 지어내지 않는다."
+    },
+    {
+      "id": "12",
+      "question": "도움을 켜고 끌 때 무엇을 지켜야 할까?",
+      "caption": "스무 시간을 지키는 선택",
+      "anchor": "이어",
+      "route": "recap",
+      "clips": [
+        {
+          "media": "jump",
+          "startSec": 4.55,
+          "endSec": 4.6
+        },
+        {
+          "media": "jump",
+          "startSec": 10.1,
+          "endSec": 10.15
+        }
+      ],
+      "board": "출발 직전 발판과 도착 화면을 함께 두고 같은 모험에 도전과 지원을 남긴다. 코칭 안내 음성 없이 끝낸다."
+    }
+  ]
+}
