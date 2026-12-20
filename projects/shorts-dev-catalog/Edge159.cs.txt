@@ -1,0 +1,185 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Unity.Collections;
+using UnityEditor;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using V4=UnityEngine.Vector4;
+using static UnityEngine.Mathf;
+
+namespace Yamyam159 {
+// Opaque display and unfiltered normal + metric-depth readbacks share vertices.
+public static class Edge159 {
+    public static int Orientation { get; private set; }
+    public static string Geometry { get; private set; }
+    const int Size=1080;
+    static readonly Rect Frame=new Rect(0,0,Size,Size);
+    static Material material;
+    static RenderTexture canvas,metric;
+    static Texture2D original,expanded;
+    static ComputeBuffer buffer;
+    static Parcel parcel;
+    struct Vertex {
+        public V4 point,paint,face;
+        public Vertex(V p,V4 c,V n){
+            point=new V4(p.x,p.y,p.z,1);paint=c;face=new V4(n.x,n.y,n.z,0);
+        }
+    }
+    static readonly List<Vertex> mesh=new List<Vertex>(8192),shell=new List<Vertex>(2048);
+    static V4 Ink(int rgb,int tag,float gain=1){
+        return new V4(((rgb>>16)&255)*gain/255,((rgb>>8)&255)*gain/255,(rgb&255)*gain/255,tag);
+    }
+    static void Add(List<Vertex> target,V a,V b,V c,V4 color,V n){
+        target.Add(new Vertex(a,color,n));target.Add(new Vertex(b,color,n));target.Add(new Vertex(c,color,n));
+    }
+    static void Tri(V a,V b,V c,V4 color){
+        V n=V.Cross(b-a,c-a);
+        if(n.sqrMagnitude<1e-14f)return;
+        n=n/n.magnitude;
+        Add(mesh,a,b,c,color,n.z>0?-n:n);
+    }
+    public static void Face(bool copy,V a,V b,V c,V normal,int rgb,int tag){
+        Add(copy?shell:mesh,a,b,c,Ink(rgb,tag),normal);
+    }
+
+    // Preserve every submesh, scale the imported parcel to the measured fixture.
+    sealed class Parcel {
+        readonly V[] points;
+        readonly int[] faces;
+        readonly bool[] metal;
+        public Parcel(string path){
+            var asset=AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if(!asset)throw new FileNotFoundException("Forest parcel",path);
+            var all=new List<V>();
+            var indices=new List<int>();
+            var steel=new List<bool>();
+            var names=new List<string>();
+            foreach(var filter in asset.GetComponentsInChildren<MeshFilter>(true)){
+                Mesh source=filter.sharedMesh;
+                if(!source)continue;
+                int offset=all.Count;
+                names.Add(source.name);
+                var renderer=filter.GetComponent<MeshRenderer>();
+                Material[] paints=renderer?renderer.sharedMaterials:Array.Empty<Material>();
+                using(var read=MeshUtility.AcquireReadOnlyMeshData(source)){
+                    var data=read[0];
+                    using(var vertices=new NativeArray<V>(data.vertexCount,Allocator.Temp)){
+                        data.GetVertices(vertices);
+                        for(int i=0;i<vertices.Length;i++)
+                            all.Add(filter.transform.TransformPoint(vertices[i]));
+                    }
+                    for(int i=0;i<data.subMeshCount;i++){
+                        var sub=data.GetSubMesh(i);
+                        if(sub.topology!=MeshTopology.Triangles)throw new InvalidDataException(source.name);
+                        bool dark=i<paints.Length && paints[i] &&
+                            paints[i].name.IndexOf("Metal",StringComparison.OrdinalIgnoreCase)>=0;
+                        using(var t=new NativeArray<int>(sub.indexCount,Allocator.Temp)){
+                            data.GetIndices(t,i);
+                            for(int j=0;j<t.Length;j++)indices.Add(t[j]+offset);
+                            for(int j=0;j<t.Length;j+=3)steel.Add(dark);
+                        }
+                    }
+                }
+            }
+            points=all.ToArray();faces=indices.ToArray();metal=steel.ToArray();
+            if(points.Length<3 || faces.Length<3)throw new InvalidDataException("Empty parcel");
+            Bounds bounds=new Bounds(points[0],V.zero);
+            foreach(var v in points)bounds.Encapsulate(v);
+            var dims=bounds.size;
+            if(Min(dims.x,Min(dims.y,dims.z))<=0)throw new InvalidDataException("Flat parcel");
+            Geometry=path+" | "+string.Join("+",names)+" | "+points.Length+" | "+faces.Length/3+
+                " | "+dims.ToString("R");
+            for(int i=0;i<points.Length;i++){
+                V d=points[i]-bounds.center;
+                points[i]=new V(1.3f*d.x/dims.x,1.05f*d.y/dims.y,1.14f*d.z/dims.z);
+            }
+        }
+        public void Place(V p,float yaw,int tag){
+            Quaternion rot=Quaternion.Euler(17,yaw,0);
+            V sun=new V(-.43f,.81f,-.39f);
+            for(int i=0;i<faces.Length;i+=3){
+                V a=p+rot*points[faces[i]],b=p+rot*points[faces[i+1]],c=p+rot*points[faces[i+2]];
+                float gain=.56f+.54f*Abs(V.Dot(sun,V.Cross(b-a,c-a).normalized));
+                Tri(a,b,c,Ink(metal[i/3]?0x93a9b3:0xffbd61,tag,gain));
+            }
+        }
+    }
+    public static void Package(){parcel.Place(new V(3.7f,-2.04f,3.6f),-21,15);}
+    static void Draw(List<Vertex> vertices,int pass,int side,Texture2D photo){
+        RenderTexture.active=pass==0?canvas:metric;
+        GL.sRGBWrite=false;
+        GL.Viewport(Frame);
+        GL.Clear(true,true,Color.clear);
+        if(buffer==null || buffer.count<vertices.Count){
+            buffer?.Release();
+            buffer=new ComputeBuffer(NextPowerOfTwo(vertices.Count),48);
+        }
+        buffer.SetData(vertices,0,0,vertices.Count);
+        material.SetBuffer("_Mesh159",buffer);
+        material.SetFloat("_Orientation159",Orientation);
+        material.SetFloat("_Side159",side);
+        if(!material.SetPass(pass))throw new InvalidOperationException("Forest pass "+pass);
+        Graphics.DrawProceduralNow(MeshTopology.Triangles,vertices.Count);
+        photo.ReadPixels(Frame,0,0,false);
+    }
+    static void Probe(Texture2D photo){
+        // Run both surfaces through the same target-read path as a real frame.
+        foreach(int sign in new[]{1,-1}){
+            Orientation=sign;
+            mesh.Clear();
+            foreach(int k in new[]{1,-1}){
+                V c=new V(0,2.7f*k,k==1?3:6);
+                Tri(c-V.right-V.up,c+V.right-V.up,c+V.up,Ink(k==1?0xff0000:0x0000ff,k==1?7:9));
+            }
+            Draw(mesh,0,0,photo);
+            Draw(mesh,1,0,original);
+            var rgb=photo.GetPixelData<Color32>(0);
+            var z=original.GetPixelData<Color>(0);
+            int top=809*Size+540,bot=269*Size+540;
+            if(rgb[top].r==255 && rgb[top].a==7 && rgb[bot].b==255 && rgb[bot].a==9 &&
+               Abs(z[top].a-3)<.001f && Abs(z[bot].a-6)<.001f && z[top].b<-.99f)return;
+        }
+        throw new InvalidDataException("Check forest axes, tags and signed normals");
+    }
+    public static void Open(Material mat,string path,Texture2D photo) {
+        if(!mat || mat.passCount!=2)throw new InvalidOperationException("Forest material");
+        canvas=RenderTexture.active;
+        if(!canvas || canvas.width!=Size || canvas.height!=Size || canvas.depth<16 ||
+           canvas.sRGB || canvas.antiAliasing!=1)throw new InvalidOperationException("Forest target");
+        material=mat;
+        metric=new RenderTexture(Size,Size,24,RenderTextureFormat.ARGBFloat,RenderTextureReadWrite.Linear);
+        if(!metric.Create())throw new IOException("Metric target unavailable");
+        original=new Texture2D(Size,Size,TextureFormat.RGBAFloat,false,true);
+        expanded=new Texture2D(Size,Size,TextureFormat.RGBAFloat,false,true);
+        parcel=new Parcel(path);
+        Probe(photo);
+    }
+    public static void Capture(Pilot159.Reading r,Texture2D photo){
+        mesh.Clear();shell.Clear();
+        Scene159.Draw(r.pose);
+        Draw(mesh,0,0,photo);
+        Draw(mesh,1,0,original);
+        if(r.pose.width>0){
+            if(shell.Count==0)throw new InvalidDataException("No shell faces");
+            Draw(shell,1,r.pose.front==1?-1:1,expanded);
+        }
+        RenderTexture.active=canvas;
+        Pilot159.Inspect(r,photo.GetPixelData<Color32>(0),original.GetPixelData<Color>(0),
+                         expanded.GetPixelData<Color>(0));
+        photo.Apply(false,false);
+    }
+    public static void Close(){
+        buffer?.Release();
+        buffer=null;
+        if(metric){
+            if(RenderTexture.active==metric)RenderTexture.active=null;
+            metric.Release();
+            UnityEngine.Object.DestroyImmediate(metric);
+        }
+        foreach(var t in new[]{original,expanded})if(t)UnityEngine.Object.DestroyImmediate(t);
+        metric=null;original=expanded=null;canvas=null;material=null;parcel=null;
+        mesh.Clear();shell.Clear();
+    }
+}
+}

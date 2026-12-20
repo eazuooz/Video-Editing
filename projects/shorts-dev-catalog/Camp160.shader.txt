@@ -1,0 +1,52 @@
+Shader "Hidden/Yamyam/Camp160" {
+ SubShader {
+  CGINCLUDE
+  #include "UnityCG.cginc"
+  // Direct orthographic projection. The sign is measured on the actual
+  // target before the first frame. The view axes are shared with the CPU projection.
+  float4 _View160, _Film160, _Across160, _Up160;
+  struct Surface160 { float4 clipPos:SV_POSITION; float4 paint:TEXCOORD0; float vertical:TEXCOORD1; float2 section:TEXCOORD2; };
+  struct Corner160 { float4 position; float4 paint; };
+  Surface160 Project160(float3 world,float4 paint){
+   float u=dot(world,_Across160.xyz)+_Across160.w;
+   float v=dot(world,_Up160.xyz)+_Up160.w;
+   float depth=.5-dot(world,cross(_Across160.xyz,_Up160.xyz))*.045;
+   #if !defined(UNITY_REVERSED_Z)
+    depth=1-depth;
+   #endif
+   Surface160 o;
+   float sx=_View160.z+u*_View160.y;
+   o.vertical=v*_View160.y;
+   o.section=world.xy-float2(1.3,3.0);
+   o.clipPos=float4(sx/540-1,_View160.w*(540-_Film160.x+o.vertical)/540,depth,1);
+   o.paint=float4(saturate(paint.rgb),paint.a*(1.0/255));
+   return o;
+  }
+  float4 Paint160(Surface160 i):SV_Target {
+   clip(_Film160.y-abs(i.vertical));
+   // The round rail is shown in section behind the line, so contact
+   // cannot hide the line. Mark only the part of its silhouette inside.
+   float tag=round(i.paint.a*255);
+   if ((tag==2 || tag==25) && dot(i.section,i.section)<.28*.28)
+    return float4(1,.18,.23,(tag+20)/255);
+   return i.paint;
+  }
+  ENDCG
+
+  Pass {
+   Cull Off ZWrite On ZTest LEqual Blend Off
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex Geometry160
+   #pragma fragment Paint160
+   StructuredBuffer<Corner160> _Vertices160;
+   Surface160 Geometry160(uint vertex:SV_VertexID){
+    Corner160 v=_Vertices160[vertex];
+    return Project160(v.position.xyz,v.paint);
+   }
+   ENDCG
+  }
+
+ }
+ Fallback Off
+}

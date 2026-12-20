@@ -1,0 +1,135 @@
+using System;
+using V=UnityEngine.Vector3;
+using static UnityEngine.Mathf;
+using static Yamyam161.Shelf161;
+
+namespace Yamyam161 {
+public static class Scene161 {
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+    const int Ink=0x122034, Gold=0xffc031, Teal=0x31d6bc, Peach=0xffc098;
+    [Serializable]
+    public class Reading {
+        public int mode;
+        public float x,y,z,cx,cy,radius;
+    }
+
+    static int Mode(int id){
+        switch(id/3){
+            case 1: return id==5?0:6;
+            case 2: return 5;
+            case 3: return id==9?6:3;
+            case 4: return 1;
+            case 5: return id==17?3:1;
+            case 9: return 4;
+            case 11:return id==33?3:2;
+            case 12:return id==38?3:2;
+            case 13:return 6;
+            case 14:return id==44?0:3;
+            case 15:return id==47?5:0;
+            case 16:return id==50?3:5;
+            case 17:return id==51?5:3;
+            default:return 3;
+        }
+    }
+    static Reading Read(Pilot161.Pose p){
+        var a=new Reading();
+        a.mode=Mode(p.id);
+        a.x=p.clock*4-240;
+        float bob=Sin(PI*p.clock/15);
+        a.y=7.2f*bob*bob;
+        a.z=a.mode==6?3:6;
+        a.cx=a.mode==4?-240:a.x;
+        a.cy=a.mode==4?0:a.y;
+        a.radius=p.view==7?60:p.view==8?180:120;
+        return a;
+    }
+    public static V Probe(Reading s,int j){
+        if(j==0)return new V(s.x,s.y,0);
+        // Keep the reader well away from probes even as it leaves the fixed window.
+        float offset=j==1?92:j==2?s.radius-3:j==3?s.radius+3:197;
+        return new V(s.cx+(s.mode==4?-offset:offset),s.cy,0);
+    }
+
+    static void Stack(int z,int tag){
+        bool near=tag==2;
+        int wood=near?0xb35c39:0x285775;
+        int[] palette=near ? new[]{0xdc744a,0xbb4538,0xe3ad67,0x864430,0xa85d52,0xd4964d}
+                           : new[]{0x51bddb,0x397ab3,0x4277de,0x3ebfcd,0x408999,0x557cde};
+        V origin=Z*z;
+        Block(origin+Z*30,new V(948,530,12),near?0x421f24:0x1c2a43,tag);
+        for(int j=-2;j<=2;j++){
+            V baseP=origin+Y*(j*104-44);
+            for(int i=0;i<30;i++){
+                if(i%10==0)continue;
+                int k=(i*23+7*(j+3)+i*i*3)%59;
+                int h=57+k%33;
+                V spine=baseP+X*((i-15)*30)+Z*(k%9-5);
+                Block(spine+Y*(h*.5f),new V(28,h,28),palette[k%6],tag);
+                Block(spine+Y*(h-14)-Z*15,new V(19,k%3==0?15:5,3),
+                      near?0xffd79e:0xbff5ff,tag);
+                if(k%2==0)Block(spine+Y*10-Z*15,new V(21,3,3),Ink,tag);
+            }
+            Block(baseP-Y*7-Z*5,new V(948,14,62),wood,tag);
+        }
+        foreach(int x in new[]{-455,-150,150,455})
+            Block(origin+X*x-Z*9,new V(28,533,65),wood,tag);
+        Block(origin+Y*260-Z*10,new V(964,19,84),wood,tag);
+        Block(origin-Y*262-Z*10,new V(964,19,84),wood,tag);
+    }
+
+    static void Limb(V a,V b,float width,int color){
+        V d=b-a,n=new V(-d.y,d.x,0);
+        V m=(a+b)*.5f,u=n.normalized*width*.5f,h=.5f*d,hz=Z*6;
+        Patch(m-hz,u,h,color,4);
+        Patch(m+u,h,hz,Ink,4);
+        Patch(m-u,h,hz,Ink,4);
+        Patch(m+hz,u,h,color,4);
+    }
+    static void Shopper(Reading s,int t) {
+        V p=new V(s.x,s.y,s.z*120);
+        float a=PI*t/15;
+        float swing=Sin(a);
+        for(int side=-1;side<=1;side+=2){
+            V hip=p+X*(side*6)-Y*35-Z*(side*9);
+            V knee=hip+X*(side*15*swing+6)-Y*29;
+            V foot=p+X*(side*(31*swing+5))-Y*(103+s.y-16*Max(0,side*Cos(a)))-Z*(side*9);
+            int denim=side<0?0x182b46:0x395987;
+            Limb(hip,knee,20,denim); Limb(knee,foot,16,denim);
+            Block(foot+X*6,new V(31,13,20),0xfff5de,4);
+            Block(foot+6*X-6*Y,new V(32,4,22),Ink,4);
+        }
+        Block(p+36*Y,new V(20,25,20),Peach,4);
+        Cylinder(p-Y*40,31,69,Teal,4,18);
+        Block(p-26*Y-X*21-Z*24,new V(30,29,16),0xf99a38,4);
+        Limb(p+21*X+25*Y-Z*35,p-X*19-Y*20-Z*35,7,Ink);
+        Cylinder(p+34*Y,29,42,Peach,4,20);
+        Block(p-X*19+Y*58-Z*15,new V(24,40,24),0x442837,4);
+        Cylinder(p+68*Y,34,22,Gold,4,20);
+        Cylinder(p+90*Y,24,6,Gold,4,20);
+        Block(p+X*27+Y*70-Z*13,new V(50,7,40),Gold,4);
+        Block(p+X*16+Y*55-Z*28,new V(6,11,6),Ink,4);
+        Block(p+X*29+Y*49,new V(7,7,11),Peach,4);
+        for(int side=-1;side<=1;side+=2){
+            V shoulder=p+X*(side*23)+Y*15-Z*side*17;
+            V elbow=shoulder-X*(side*16*swing)+X*(side*6)-Y*25;
+            V hand=elbow+X*(12-side*9*swing)-Y*17-Z*(side*8);
+            Limb(shoulder,elbow,16,0x15857b);
+            Limb(elbow,hand,14,Teal);
+            Block(hand,new V(15,16,15),Peach,4);
+        }
+    }
+
+    public static Reading Draw(Pilot161.Pose p) {
+        View(0,0,1080,0);
+        var s=Read(p);
+        Window(s.cx,s.cy,s.radius,s.mode,s.z);
+        Block(1200*Z,new V(1084,1084,20),Ink,1);
+        Stack(960,3);Stack(480,2);
+        Shopper(s,p.clock);
+        Block(-356*Y+Z*346,new V(985,12,190),0xe3ac76,6);
+        for(int sign=-1;sign<=1;sign+=2)
+            Package(sign*390*X-310*Y+Z*353,sign*22,sign<0?8:9);
+        return s;
+    }
+}
+}

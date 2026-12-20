@@ -1,0 +1,80 @@
+Shader "Hidden/Yamyam/Edge159" {
+ SubShader {
+  CGINCLUDE
+  #include "UnityCG.cginc"
+  struct Corner159 { float4 coord; float4 paint; float4 face; };
+  StructuredBuffer<Corner159> _Mesh159;
+  float _Orientation159, _Side159;
+  struct Hit159 {
+   float4 screen:SV_POSITION;
+   float4 paint:TEXCOORD0;
+   float3 position:TEXCOORD1;
+   float3 face:TEXCOORD2;
+  };
+  Hit159 Vertex159(uint id:SV_VertexID) {
+   Corner159 v=_Mesh159[id];
+   float d=1-v.coord.z/12;
+   #if !defined(UNITY_REVERSED_Z)
+    d=1-d;
+   #endif
+   Hit159 r;
+   r.screen=float4(v.coord.x/5.4,_Orientation159*v.coord.y/5.4,d,1);
+   r.position=v.coord.xyz;
+   r.paint=v.paint;
+   r.face=v.face.xyz;
+   return r;
+  }
+  float3 Forest159(float2 p) {
+   // Tone-on-tone forest painted on the distant panel at z=8 m.
+   float3 sky=lerp(float3(.42,.59,.60),float3(.8,.87,.79),saturate(.5+p.y*.16));
+   for(int j=0;j<3;j++){
+    float u=p.x*(.72+.13*j)+j*.65;
+    float x=abs(frac(u)-.5);
+    float h=.8+.9*sin(2.33*floor(u)+j)-.74*j;
+    float down=h-p.y;
+    float w=.06+min(.34,down*.10)+frac(down*.95)*.09;
+    float tree=smoothstep(0,.18,down)*(1-smoothstep(w,w+.06,x));
+    sky=lerp(sky,float3(.31,.51,.52),tree*.38);
+   }
+   float mist=.07*sin(2.3*p.y+.4*sin(2*p.x));
+   sky+=mist;
+   return lerp(sky,float3(.31,.45,.42),smoothstep(2.2,3.8,-p.y));
+  }
+  float4 Paint159(Hit159 h):SV_Target {
+   int t=(int)round(h.paint.a);
+   float3 c=h.paint.rgb;
+   float2 p=h.position.xy;
+   if(t==1)c=Forest159(p);
+   if(t==2 || t==16)c*=.93+.08*step(.43,frac(p.x*4+.07*sin(6*p.y)));
+   if(t==3 || t==4)c*=.89+.14*step(.3,frac(p.x*2.6+p.y*.7));
+   if(t==5)c*=1-.12*h.face.x;
+   if(t==9)c+=.16*step(.84,frac(p.x*2.8+p.y));
+   if(t==14)c*=.78+.22*step(.23,frac(p.y*3.6));
+   return float4(saturate(c),t/255.);
+  }
+  float4 Inspect159(Hit159 h):SV_Target {
+   // Positive Z is away. Face rejection is independent of the calibrated
+   // vertical sign and the graphics API's winding convention.
+   if(abs(_Side159)>.5)clip(h.face.z*_Side159-.0001);
+   return float4(normalize(h.face),h.position.z);
+  }
+  ENDCG
+  Pass {
+   Cull Off ZWrite On ZTest LEqual Blend Off
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex Vertex159
+   #pragma fragment Paint159
+   ENDCG
+  }
+  Pass {
+   Cull Off ZWrite On ZTest LEqual Blend Off
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex Vertex159
+   #pragma fragment Inspect159
+   ENDCG
+  }
+ }
+ Fallback Off
+}

@@ -1,0 +1,316 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using static Yamyam160.Camp160;
+
+namespace Yamyam160 {
+// A plane through a round wooden rail. One solver tick is 1/60 s.
+// The single-link corrections use a separate progress fraction, never elapsed time.
+public static class Scene160 {
+    [Serializable]
+    public sealed class Reading {
+        public string name;
+        public double[] x,y;
+        public int focus;
+        public double length,maxError,penetration,knotPenetration,nearX,nearY;
+    }
+    struct P {
+        public double x,y;
+        public P(double a,double b){ x=a; y=b; }
+        public static P operator +(P a,P b)=>new P(a.x+b.x,a.y+b.y);
+        public static P operator -(P a,P b)=>new P(a.x-b.x,a.y-b.y);
+        public static P operator *(P a,double k)=>new P(a.x*k,a.y*k);
+        public double Size()=>Math.Sqrt(x*x+y*y);
+        public static double Dot(P a,P b)=>a.x*b.x+a.y*b.y;
+    }
+    static readonly P Rail=new P(1.30,3);
+    const double Clearance=.28+.04;
+    static void Space(ref P a,ref P b,bool held) {
+        P d=b-a;
+        double len=d.Size(),step=(len-.25)/(held?1:2);
+        P u=len==0?new P(1,0):new P(d.x/len,d.y/len);
+        if(!held)a+=u*step;
+        b-=u*step;
+    }
+    static P Closest(P a,P b,out double t) {
+        P l=b-a,r=a-Rail;
+        double den=P.Dot(l,l);
+        t=den==0?0:Math.Min(1,Math.Max(0,-P.Dot(l,r)/den));
+        return r+l*t;
+    }
+    static void Push(ref P a,ref P b,bool held) {
+        P r=Closest(a,b,out double t);
+        double d=r.Size();
+        if(d>=Clearance)return;
+        if(held && (a-Rail).Size()<Clearance)throw new InvalidDataException("Pin in rail");
+        P unit;
+        if(d<1e-12) {
+            P normal=new P(a.y-b.y,b.x-a.x);
+            double q=normal.Size();
+            unit=q==0?new P(0,1):new P(normal.x/q,normal.y/q);
+            if(unit.y<0 || (unit.y==0 && unit.x<0))unit=unit*(-1);
+        } else unit=new P(r.x/d,r.y/d);
+        if(!held && a.x==b.x && a.y==b.y)t=.5;
+        double w=held?0:1-t,den=w*w+t*t;
+        if(den==0)return;
+        P delta=unit*((Clearance-d)/den);
+        a+=delta*w;
+        b+=delta*t;
+    }
+    static readonly Dictionary<string,List<P[]>> paths=new Dictionary<string,List<P[]>>();
+    static P[] Track(string name,int clock) {
+        if(!paths.TryGetValue(name,out var history)) {
+            var initial=new P[13];
+            for(int k=0;k<13;k++)initial[k]=new P(.25*k,3.70);
+            history=new List<P[]>{initial};
+            paths.Add(name,history);
+        }
+        while(history.Count<=clock) {
+            P[] p=history[history.Count-1],old=history[Math.Max(0,history.Count-2)];
+            var q=new P[13];
+            q[0]=p[0];
+            for(int k=1;k<13;k++)q[k]=p[k]+(p[k]-old[k])*.98-new P(0,9.81/3600);
+            int passes=(name=="gravity" || name=="one")?1:16;
+            for(int run=0;run<passes;run++) {
+                if(name!="gravity" && name!="contact")
+                    for(int k=0;k<12;k++)Space(ref q[k],ref q[k+1],k==0);
+                if(name=="one" || name=="contact" || name=="alternate")
+                    for(int k=0;k<12;k++)Push(ref q[k],ref q[k+1],k==0);
+                if(name=="knots") {
+                    for(int k=1;k<13;k++) {
+                        P other=q[k];
+                        Push(ref q[k],ref other,false);
+                    }
+                }
+            }
+            history.Add(q);
+        }
+        return history[clock];
+    }
+    static P[] Points(Pilot160.Pose row,int j) {
+        string name=row.trials[j];
+        int phase=row.phase[j];
+        if(row.view==5) {
+            double d=j==0?.20:.05;
+            P left=new P(-d,0),right=new P(d,0),a=left,b=right;
+            Space(ref a,ref b,false);
+            return new[]{left+(a-left)*(phase/60.0),right+(b-right)*(phase/60.0)};
+        }
+        if(name=="corner") {
+            P a=Rail+new P(-.15,.44),b=Rail+new P(0,.24);
+            for(int k=0;60*k<phase;k++) {
+                P c=b;
+                if(k%2==0)Push(ref a,ref c,true);
+                else Space(ref a,ref c,true);
+                b+=(c-b)*(Math.Min(60,phase-60*k)/60.0);
+            }
+            return new[]{a,b};
+        }
+        P[] p=Track(name,row.clock);
+        return row.view==15 || row.view==16?new[]{p[6],p[7]}:p;
+    }
+    static Reading Run(Pilot160.Pose row,int j) {
+        P[] p=Points(row,j);
+        var read=new Reading{name=row.trials[j],x=new double[p.Length],y=new double[p.Length],focus=-1};
+        for(int k=0;k<p.Length;k++) {
+            read.x[k]=p[k].x;
+            read.y[k]=p[k].y;
+            read.knotPenetration=Math.Max(read.knotPenetration,Clearance-(p[k]-Rail).Size());
+            if(k==0)continue;
+            double len=(p[k]-p[k-1]).Size(),error=Math.Abs(len-.25);
+            read.length+=len;
+            if(row.view==13 && row.clock==60 && error>read.maxError)read.focus=k-1;
+            read.maxError=Math.Max(read.maxError,error);
+            P offset=Closest(p[k-1],p[k],out _);
+            read.penetration=Math.Max(read.penetration,Clearance-offset.Size());
+            if(row.view==15 || row.view==16) {
+                read.nearX=Rail.x+offset.x;
+                read.nearY=Rail.y+offset.y;
+            }
+        }
+        if(row.view==14 && row.clock==24)read.focus=6;
+        if(row.view==4 && row.id>=13)read.focus=0;
+        return read;
+    }
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+    public static float Cy { get; private set; }
+    static float Base(int j)=>345+390*j;
+    static V Point(Reading r,int n)=>new V((float)r.x[n],(float)r.y[n],0);
+    public static Vector2 Center(Reading r,int j,int n) {
+        V p=Point(r,n);
+        return new Vector2(646+(p.x-Cx)*Scale,Base(j)-(p.y-Cy)*Scale);
+    }
+    static void Lens(int v,int j) {
+        float x=1.50f,y=3.10f,s=184;
+        if(v==5){x=0;y=0;s=1200;}
+        else if(v>=8 && v<=11){x=1.26f;y=3.34f;s=1040;}
+        else if(v==15 || v==16){x=1.33f;y=3.27f;s=1240;}
+        else if(v==12 || v==13 || v>=17){y=2.65f;s=147;}
+        Cy=y;
+        View(Base(j),s,new V(x,y,0),X,Y);
+    }
+    static V Rad(float theta)=>Mathf.Cos(theta)*X+Mathf.Sin(theta)*Y;
+    static void Disk(V p,float r,int color,int tag,int steps=48) {
+        V a=p+r*X;
+        for(int i=1;i<=steps;i++){
+            V b=p+r*Rad(2*Mathf.PI*i/steps);
+            Fan(p,a,b,color,tag);
+            a=b;
+        }
+    }
+    static void Ring(V p,float r,float w,int color,int tag,int steps=48) {
+        V a=X;
+        for(int i=1;i<=steps;i++){
+            V b=Rad(2*Mathf.PI*i/steps);
+            Surface(p+a*r,p+b*r,p+b*(r-w),p+a*(r-w),color,tag);
+            a=b;
+        }
+    }
+    static void Stroke(V a,V b,float w,int color,int tag) {
+        V d=(b-a).normalized;
+        Patch((a+b)*.5f,(b-a)*.5f,new V(-d.y,d.x,0)*(w*.5f),color,tag);
+    }
+    static void Camp(bool zoom,int tag) {
+        // Distant light, layered pines, folded canvas, and a shared camp crate.
+        Patch(new V(Cx,Cy,6),X*5,Y*3,0x233d52,1);
+        for(int k=0;k<4;k++)
+            Patch(new V(Cx,Cy-(.12f+.19f*k),5.2f-.1f*k),X*5,Y*.13f,0x315164,1);
+        if(!zoom){
+            Disk(new V(3.28f,3.4f,5.25f),.18f,0x988675,1);
+            for(int k=0;k<14;k++) {
+                float x=-2.4f+.48f*k,h=1.28f+.18f*((7*k)%5);
+                V p=new V(x,1.65f,4.2f-.035f*k);
+                Block(p+Y*(h*.36f),new V(.052f,h*.72f,.06f),0x152d38,1);
+                for(int i=0;i<3;i++) {
+                    V b=p+Y*(h*(.18f+.19f*i))-Z*i*.02f;
+                    V u=X*(.54f-i*.093f);
+                    Fan(b+Y*h*.46f,b-u,b+u,k%2==0?0x1b3544:0x1a4048,1);
+                }
+            }
+            Block(new V(1,1.37f,2.2f),new V(9,.7f,.10f),0x416458,1);
+            V baseTent=new V(2.42f,1.72f,2.5f),peak=baseTent+Y*.93f;
+            V side=.78f*X+.47f*Z;
+            Surface(baseTent-.62f*X,baseTent-.62f*X+side,peak+side,peak,0x426563,1);
+            Surface(peak,peak+side,baseTent+.62f*X+side,baseTent+.62f*X,0x2d5858,1);
+            Fan(peak,baseTent-.62f*X,baseTent+.62f*X,0x5a766c,1);
+            Fan(peak-.15f*Y-Z*.04f,baseTent-.33f*X-Z*.04f,baseTent+.17f*X-Z*.04f,0x19343f,1);
+            Block(new V(3.27f,1.96f,1.34f),new V(.10f,.5f,.09f),0x866345,1);
+            Block(new V(3.27f,2.215f,1.34f),new V(.67f,.065f,.6f),0xad8858,1);
+            Block(new V(0,2.68f,.60f),new V(.13f,2.23f,.18f),0x936f55,1);
+            Block(new V(.075f,2.68f,.62f),new V(.03f,2.26f,.125f),0x503f38,1);
+            Block(new V(1.30f,2.31f,.72f),new V(.21f,1.38f,.27f),0x775842,1);
+            Block(new V(1.18f,2.31f,.72f),new V(.038f,1.38f,.27f),0xba9061,1);
+        }
+        Cargo(new V(3.27f,2.40f,1.17f),X*.939693f+Z*.342020f,Z*.939693f-X*.342020f,tag+15);
+    }
+    static void Timber(int tag) {
+        V p=new V(1.30f,3,.085f);
+        const int n=192;
+        for(int i=0;i<n;i++){
+            V a=.28f*Rad(2*Mathf.PI*i/n),b=.28f*Rad(2*Mathf.PI*(i+1)/n);
+            Surface(p+a,p+b,p+b+.5f*Z,p+a+.5f*Z,0x997252,tag);
+        }
+        Disk(p,.28f,0xd9a268,tag,n);
+        Ring(p-.003f*Z,.28f,.012f,0xffda91,tag,n);
+        Ring(p-.007f*Z,.262f,.012f,0x83533f,tag,n);
+        for(int i=0;i<4;i++)
+            Ring(p-.010f*Z+.011f*X,.22f-.045f*i,.006f,0xbb7947,tag,n);
+        Disk(p-.014f*Z,.041f,0x694c41,tag);
+        Disk(p-.016f*Z,.027f,0xc1b7a3,tag,6);
+    }
+    static void Cord(V a,V b,int color,int tag) {
+        // Constant 40 mm radius, rounded joints. Illuminate each face of
+        // the braided sleeve. The shader tests its actual XY silhouette.
+        V d=(b-a).normalized,normal=new V(-d.y,d.x,0);
+        V Side(float theta)=>normal*Mathf.Cos(theta)-Z*Mathf.Sin(theta);
+        const int steps=24;
+        V old=normal;
+        for(int k=1;k<=steps;k++){
+            V r=Side(2*Mathf.PI*k/steps);
+            float light=.64f+.53f*Mathf.Max(0,V.Dot((r+old).normalized,new V(-.34f,.66f,-.67f)));
+            Surface(a+.04f*old,b+.04f*old,b+.04f*r,a+.04f*r,color,tag,light);
+            old=r;
+        }
+        for(float t=.056f;t<(b-a).magnitude-.02f;t+=.080f) {
+            V mid=a+t*d-.041f*Z;
+            Stroke(mid-.026f*normal-.009f*d,mid+.026f*normal+.009f*d,.008f,0xfff5c4,tag);
+        }
+    }
+    static void Ruler(Pilot160.Pose row,Reading r,int tag) {
+        if(row.view==3 && row.lit>0) {
+            int count=row.id==9?row.lit:1;
+            for(int i=0;i<count;i++){
+                V a=Point(r,i)+Y*.175f-Z*.12f,b=a+.25f*X;
+                Stroke(a,b,.017f,0xffd578,tag);
+                Stroke(a-.043f*Y,a+.043f*Y,.019f,0xffd578,tag);
+                Stroke(b-.043f*Y,b+.043f*Y,.019f,0xffd578,tag);
+            }
+        }
+        if(row.view==5){
+            foreach(float side in new[]{-.125f,.125f}){
+                V p=X*side;
+                for(int k=0;k<8;k++)
+                    Patch(p+Y*(-.094f+.026f*k)+.12f*Z,.0025f*X,.007f*Y,0x6dbcad,tag);
+            }
+            Stroke(new V(-.125f,-.108f,.09f),new V(.125f,-.108f,.09f),.0045f,0xffdb88,tag);
+        }
+        if(r.focus>=0) {
+            V a=Point(r,r.focus),b=Point(r,r.focus+1);
+            V f=(b-a).normalized,n=new V(-f.y,f.x,0);
+            foreach(float s in new[]{-.080f,.080f})
+                Stroke(a+.009f*f+s*n-.12f*Z,b-.009f*f+s*n-.12f*Z,.025f,0xffeb88,tag);
+        }
+    }
+    static void Illustrate(Pilot160.Pose row,Reading r,int j) {
+        int v=row.view,tag=2+23*j,count=r.x.Length;
+        bool corner=v>=8 && v<=11,zoom=count==2,hasPin=corner || !zoom;
+        int thread=j==0?0xffac35:0x41dfeb;
+        Camp(zoom,tag);
+        if(v!=5)Timber(tag+14);
+        for(int k=0;k<count-1;k++)Cord(Point(r,k),Point(r,k+1),thread,tag);
+        for(int k=0;k<count;k++){
+            V p=Point(r,k);
+            Disk(p-.003f*Z,.04f,thread,tag);
+        }
+        if(hasPin){
+            float radius=corner?.059f:.097f;
+            V p=Point(r,0)-Z*.089f;
+            Ring(p,radius,corner?.007f:.022f,0xffda74,tag+16);
+        }
+        Ruler(row,r,tag+17);
+        if(v==15 || v==16) {
+            V q=new V((float)r.nearX,(float)r.nearY,-.11f);
+            if(row.id>=47) {
+                Disk(q,.014f,0x091d33,tag+18);
+                Disk(q-.01f*Z,.009f,0xafffb5,tag+18);
+                V n=(new V(q.x-1.30f,q.y-3,0)).normalized;
+                Stroke(q+.017f*n,q+.070f*n,.0045f,0xb6ffc6,tag+18);
+            }
+        }
+        if(row.id>=55) {
+            V c=Point(r,row.id==55?0:count-1)-Z*.125f;
+            Ring(c,.133f,.025f,row.id==55?0xffdb66:0x93ffb4,tag+19);
+        }
+        float size=zoom?.014f:4.9f/Scale;
+        for(int k=0;k<count;k++) {
+            int rgb=k==0 && hasPin?0xffcf56:k==count-1 && !zoom?0x8affba:0xfffae9;
+            if(v==2 && k>=row.lit)rgb=0x677079;
+            V spot=Point(r,k)-.16f*Z;
+            Disk(spot,size+(zoom?.004f:2.2f/Scale),0x101f34,tag+21);
+            Disk(spot-.005f*Z,size,rgb,tag+1+k);
+        }
+    }
+    public static Reading[] Draw(Pilot160.Pose row) {
+        var pair=new Reading[2];
+        for(int j=0;j<2;j++) {
+            Lens(row.view,j);
+            pair[j]=Run(row,j);
+            Illustrate(row,pair[j],j);
+            Flush();
+        }
+        return pair;
+    }
+}
+}

@@ -1,0 +1,61 @@
+Shader "Hidden/Yamyam/Shelf161" {
+ SubShader {
+  CGINCLUDE
+  #include "UnityCG.cginc"
+  // _View161 = centre X, centre Z, horizontal metres, scenario seconds.
+  // _Pitch161 = sin(elevation), cos(elevation), readback Y sign, depth scale.
+  float4 _View161, _Pitch161;
+
+  float4 _Window;
+  float _ReaderDepth;
+  struct Surface161 { float4 clipPos:SV_POSITION; float2 pos:TEXCOORD1; float4 paint:TEXCOORD0; };
+  struct Corner161 { float4 position; float4 paint; };
+  Surface161 Project161(float3 world, float4 paint) {
+   float2 delta=world.xz-_View161.xy;
+   float h=delta.y*_Pitch161.x+world.y*_Pitch161.y;
+   float depth=.5+(world.y*_Pitch161.x-delta.y*_Pitch161.y)*_Pitch161.w;
+   #if !defined(UNITY_REVERSED_Z)
+    depth=1-depth;
+   #endif
+   Surface161 o;
+   o.clipPos=float4((2/_View161.z)*float2(delta.x,_Pitch161.z*h),depth,1);
+   o.pos=world.xy;
+   if (_Window.w==5 && _ReaderDepth>4 && abs(paint.a-4)<.25){
+    // Both opaque shelves cover the entire projected walk. Only tagged body pixels are highlighted.
+    o.clipPos.z=.5+(.5-depth)*.5;
+    paint=float4(1,.86,.32,5);
+   }
+   o.paint=float4(saturate(paint.rgb),paint.a*(1.0/255));
+   return o;
+  }
+  float4 Paint161(Surface161 i):SV_Target {
+   int tag=(int)round(i.paint.a*255.0);
+   int mode=(int)_Window.w;
+   float ramp=saturate(length(i.pos-_Window.xy)/240.0);
+   if(mode==1) return float4(ramp,ramp,ramp,7.0/255);
+   if(tag==2 || tag==3){
+     float depth=(tag==2 ? 4 : 8);
+     if(mode==2 || ((mode==3 || mode==4 || mode==6) && depth<_ReaderDepth))
+        clip(ramp-_Window.z/240.0);
+   }
+   return i.paint;
+  }
+  ENDCG
+
+  Pass {
+   Cull Off ZWrite On ZTest LEqual Blend Off
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex Geometry161
+   #pragma fragment Paint161
+   StructuredBuffer<Corner161> _Vertices161;
+   Surface161 Geometry161(uint vertex:SV_VertexID){
+    Corner161 v=_Vertices161[vertex];
+    return Project161(v.position.xyz,v.paint);
+   }
+   ENDCG
+  }
+
+ }
+ Fallback Off
+}

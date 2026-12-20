@@ -1,0 +1,184 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Unity.Collections;
+using UnityEditor;
+using UnityEngine;
+using Object=UnityEngine.Object;
+using static UnityEngine.Mathf;
+
+namespace Yamyam159 {
+public static class Pilot159 {
+    const int Size=1080, Row=560, Radius=5;
+    [Serializable] public class Pose {
+        public int id,view,tick,clock,mode,width,front,select,depthMap,centre,bob,swing;
+    }
+    [Serializable] public class Reading {
+        public Pose pose;
+        public int frame,orientation;
+        public int[] pixels=new int[17],safe=new int[17],left=new int[17],right=new int[17],
+                     top=new int[17],bottom=new int[17];
+        public int[] samples=new int[40],copy=new int[12],surface=new int[10];
+        public int[] depth,normal,marks;
+        public int marked,unsafeInk,crates,frontColor,foldColor;
+    }
+
+    static readonly byte[] mask=new byte[Size*Size];
+    static float Dot(Color a,Color b)=>a.r*b.r+a.g*b.g+a.b*b.b;
+    static void Sample(int[] values,int i,Color h){
+        values[i]=RoundToInt(h.a*1000);
+        values[i+1]=RoundToInt(h.r*1000);
+        values[i+2]=RoundToInt(h.g*1000);
+        values[i+3]=RoundToInt(h.b*1000);
+    }
+    static void Stroke(int i,int pos,int stride){
+        for(int k=Max(-Radius,-pos);k<Min(Radius,Size-pos);k++)mask[i+stride*k]=1;
+    }
+    static int RGB(Color32 c)=>(c.r<<16)|(c.g<<8)|c.b;
+    public static void Inspect(Reading r,NativeArray<Color32> photo,
+                               NativeArray<Color> geo,NativeArray<Color> copy){
+        var p=r.pose;
+        int offset=(Size-1-Row)*Size,c=p.centre;
+        var depth=new List<int>();
+        var normal=new List<int>();
+        var marks=new List<int>();
+        for(int x=1;x<Size;x++){
+            Color a=geo[offset+x-1],b=geo[offset+x];
+            if(Abs(a.a-b.a)>.5f)depth.Add(x);
+            if(Dot(a,b)<.5f)normal.Add(x);
+        }
+        r.depth=depth.ToArray();r.normal=normal.ToArray();
+        int j=0;
+        foreach(int x in new[]{150,c-160,c-80,c,c+160}){
+            for(int k=x-1;k<=x;k++){
+                r.surface[j]=photo[offset+k].a;
+                Sample(r.samples,4*j++,geo[offset+k]);
+            }
+        }
+        if(p.width>0){
+            j=0;
+            foreach(int x in new[]{c-161,c,c+160})Sample(r.copy,4*j++,copy[offset+x]);
+        }
+        r.frontColor=RGB(photo[offset+c]);
+        Array.Clear(mask,0,mask.Length);
+        bool d=p.mode==1 || p.mode==3,n=p.mode==2 || p.mode==3;
+        // Detect true adjacent boundaries first. Widen only the ink drawn for display.
+        bool Hit(int i,int k){
+            if(p.select!=0)return (photo[i].a==15)!=(photo[k].a==15);
+            return (d && Abs(geo[i].a-geo[k].a)>.5f) || (n && Dot(geo[i],geo[k])<.5f);
+        }
+        if(d || n || p.select!=0){
+            for(int y=0;y<Size;y++)for(int x=0;x<Size;x++){
+                int i=y*Size+x;
+                if(x>0 && Hit(i,i-1))Stroke(i,x,1);
+                if(y>0 && Hit(i,i-Size))Stroke(i,y,Size);
+            }
+        }
+        const int length=Size*Size;
+        for(int tag=0;tag<17;tag++){
+            r.left[tag]=r.top[tag]=Size;
+            r.right[tag]=r.bottom[tag]=-1;
+        }
+        var black=new Color32(15,30,44,255);
+        for(int i=0;i<length;i++){
+            int x=i%Size,y=Size-1-i/Size;
+            Color32 pixel=photo[i];
+            int tag=pixel.a;
+            if(tag<1 || tag>16)throw new InvalidDataException("Missing forest mask at "+x+","+y);
+            bool safe=x>=28 && x<1052 && y>=150 && y<930;
+            r.pixels[tag]++;
+            if(safe)r.safe[tag]++;
+            if(x<r.left[tag])r.left[tag]=x;
+            if(x>r.right[tag])r.right[tag]=x;
+            if(y<r.top[tag])r.top[tag]=y;
+            if(y>r.bottom[tag])r.bottom[tag]=y;
+            if(p.width>0 && copy[i].a>0 && copy[i].a<geo[i].a)mask[i]=1;
+            pixel.a=255;
+            if(mask[i]!=0){
+                pixel=black;
+                r.marked++;
+                if(!safe)r.unsafeInk++;
+                if(tag==15)r.crates++;
+            }else if(p.depthMap!=0){
+                byte value=(byte)Clamp(RoundToInt(255-25*geo[i].a),0,255);
+                pixel=new Color32(value,value,value,255);
+            }
+            photo[i]=pixel;
+        }
+        r.foldColor=RGB(photo[offset+c]);
+        // Measure the displayed RGB spans separately from the geometric detections.
+        bool ink=false;
+        for(int x=0;x<Size;x++){
+            bool now=RGB(photo[offset+x])==RGB(black);
+            if(now!=ink)marks.Add(x);
+            ink=now;
+        }
+        if(ink)marks.Add(Size);
+        r.marks=marks.ToArray();
+    }
+    static Reading Capture(Pose pose,int frame,RenderTexture target,Texture2D photo){
+        if(pose==null || pose.view<1 || pose.view>18 || pose.tick<0 || pose.tick>60 ||
+           pose.id/3!=pose.view || pose.clock<0 || pose.clock>120 || pose.mode<0 || pose.mode>6 ||
+           pose.width<0 || pose.width>12 || pose.centre<500 || pose.centre>580)
+            throw new InvalidDataException("Invalid forest pose");
+        RenderTexture.active=target;
+        GL.sRGBWrite=false;
+        var reading=new Reading{pose=pose,frame=frame,orientation=Edge159.Orientation};
+        GL.PushMatrix();
+        try {Edge159.Capture(reading,photo);}
+        finally {GL.PopMatrix();}
+        return reading;
+    }
+
+    public static void Run() {
+        string key=Environment.GetEnvironmentVariable("EDGE159_KEY");
+        if(key==null || !System.Text.RegularExpressions.Regex.IsMatch(key,"^[0-9a-f]{16}$"))
+            throw new InvalidDataException("Missing forest key");
+        string folder="D:/YamyamProduction/shorts-dev-catalog/v1/work/edge159-"+key;
+        if(Directory.Exists(folder))throw new IOException("Inspect existing forest capture");
+        string[] props=File.ReadAllLines(folder+".txt");
+        if(props.Length!=1 || !props[0].StartsWith("Assets/ThirdParty/YamyamAssetLibrary/")
+            || !props[0].EndsWith("/Box_1.fbx"))throw new InvalidDataException("Wrong forest asset");
+        UnityEditor.SceneManagement.EditorSceneManager.NewScene(
+            UnityEditor.SceneManagement.NewSceneSetup.EmptyScene,UnityEditor.SceneManagement.NewSceneMode.Single);
+        Shader shader=AssetDatabase.LoadAssetAtPath<Shader>("Assets/Editor/Edge159.shader");
+        if(!shader || !shader.isSupported || ShaderUtil.ShaderHasError(shader))
+            throw new InvalidOperationException("Forest shader unavailable");
+        Directory.CreateDirectory(folder);
+        var saved=RenderTexture.active;
+        bool gamma=GL.sRGBWrite;
+        var material=new Material(shader);
+        var rt=new RenderTexture(Size,Size,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+        var photo=new Texture2D(Size,Size,TextureFormat.RGBA32,false,true);
+        int frame=0;
+        try {
+            if(!rt.Create())throw new IOException("Forest camera target unavailable");
+            RenderTexture.active=rt;
+            GL.sRGBWrite=false;
+            Edge159.Open(material,props[0],photo);
+            File.WriteAllLines(folder+"/geometry.txt",new[]{Edge159.Geometry});
+            using(var trace=new StreamWriter(folder+"/trace.jsonl")){
+                foreach(string line in File.ReadLines(folder+".jsonl")) {
+                    var record=Capture(JsonUtility.FromJson<Pose>(line),frame,rt,photo);
+                    using(var file=new FileStream(folder+$"/{frame:D5}.png",FileMode.CreateNew,FileAccess.Write)){
+                        var bytes=photo.EncodeToPNG();
+                        file.Write(bytes,0,bytes.Length);
+                    }
+                    trace.WriteLine(JsonUtility.ToJson(record));
+                    frame++;
+                }
+            }
+            if(frame==0)throw new InvalidDataException("No frames");
+            File.WriteAllText(folder+"/done.txt",Application.unityVersion+" "+frame);
+        } finally {
+            RenderTexture.active=saved;
+            GL.sRGBWrite=gamma;
+            Edge159.Close();
+            rt.Release();
+            Object.DestroyImmediate(rt);
+            Object.DestroyImmediate(photo);
+            Object.DestroyImmediate(material);
+        }
+    }
+}
+}

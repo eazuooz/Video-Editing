@@ -1,0 +1,62 @@
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using F=Yamyam159.Edge159;
+
+namespace Yamyam159 {
+public static class Scene159 {
+    // Metric XZ profile, extruded between two heights. Use a distinct normal
+    // per panel. Opposite face tests remain valid after changing raster Y.
+    static V Normal(V a,V b)=>new V(b.z-a.z,0,a.x-b.x).normalized;
+    static void Solid(V[] ring,float top,float bottom,int rgb,int tag,bool shell){
+        V up=V.up*top,down=V.up*bottom;
+        V middle=(ring[0]+ring[ring.Length-2])*.5f;
+        for(int i=0;i<ring.Length;i++){
+            V a=ring[i],b=ring[(i+1)%ring.Length],n=Normal(a,b);
+            F.Face(shell,a+up,b+up,b+down,n,rgb,tag);
+            F.Face(shell,a+up,b+down,a+down,n,rgb,tag);
+            F.Face(shell,middle+up,b+up,a+up,V.up,rgb,tag);
+            F.Face(shell,middle+down,a+down,b+down,V.down,rgb,tag);
+        }
+    }
+    public static void Draw(Pilot159.Pose p){
+        void Part(int id,int rgb,int top,int bottom,int left,int right,float near,float far){
+            bool actor=id>=5 && id<=14;
+            if(actor){left+=p.centre;right+=p.centre;top-=p.bob;bottom-=p.bob;}
+            V Point(int x,float z)=>new V((x-540)*.01f,0,z);
+            V a=Point(left,near),b=Point(right,near),c=Point(right,far),d=Point(left,far);
+            V[] ring=id==5 ? new[]{a,Point(p.centre-80,near),Point(p.centre,near-.8f),
+                                  Point(p.centre+80,near),b,c,d} : new[]{a,b,c,d};
+            float hi=(540-top)*.01f,lo=(540-bottom)*.01f;
+            Solid(ring,hi,lo,rgb,id,false);
+            if(!actor || p.width==0)return;
+            // Intersect adjacent planes offset independently along their normals.
+            int count=ring.Length;
+            var expanded=new V[count];
+            float w=.01f*p.width;
+            for(int k=0;k<count;k++){
+                V x=ring[k],u=Normal(ring[(k+count-1)%count],x),v=Normal(x,ring[(k+1)%count]);
+                expanded[k]=x+(u+v)*(w/(1+V.Dot(u,v)));
+            }
+            Solid(expanded,hi+w,lo-w,0,id,true);
+        }
+        Part(1,0x93bcbe,0,1080,0,1080,8,9);
+        Part(2,0x7d998e,325,857,150,230,6,6.8f);
+        Part(3,0x64978e,222,462,78,302,5.6f,7);
+        Part(4,0x83ae9b,175,309,127,253,5.5f,6.8f);
+        Part(5,0x75a39b,458,685,-160,160,4,4.8f);
+        Part(6,0xd4b696,306,470,-82,82,3.9f,4.75f);
+        Part(7,0x92b690,227,328,-100,100,3.8f,4.86f);
+        Part(8,0x557c73,302,340,-132,132,3.72f,4.97f);
+        Part(9,0x355965,365,401,-66,66,3.81f,3.95f);
+        for(int j=0;j<2;j++){
+            int dir=2*j-1,x=dir*76;
+            Part(10+j,0x405964,665,817+dir*p.swing,x-41,x+41,4.12f,4.74f);
+            x=dir*153;
+            Part(12+j,0x608882,425+dir*p.swing,503+dir*p.swing,x-50,x+50,4.16f,4.7f);
+        }
+        Part(14,0xe8ba58,381+p.swing,453+p.swing,160,218,3.95f,4.5f);
+        F.Package();
+        if(p.mode==6)Part(16,0x987353,379,873,650,780,2,2.6f);
+    }
+}
+}

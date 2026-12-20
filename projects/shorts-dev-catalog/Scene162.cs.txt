@@ -1,0 +1,168 @@
+using System;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using R=Yamyam162.Return162;
+using Pose=Yamyam162.Pilot162.Pose;
+using static UnityEngine.Mathf;
+
+namespace Yamyam162 {
+public static class Scene162 {
+    [Serializable]
+    public class Lane {
+        public int catchTick,examined,separateCount;
+        public bool boosted,caught,justCaught,separated;
+        public float x,z,vx,vz,sideX,sideY,handX,handY;
+    }
+    [Serializable]
+    public class Reading { public Lane[] lanes; }
+
+    // Project onto the workbench in pixel units. +Y is depth toward the camera.
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+    const int Ice=0x72e9ff,Dark=0x0b1b2b,White=0xfff8df,Green=0x92ffbb;
+    const float Origin=196,Step=84,Scale=632;
+    static V At(float x,float y,float depth) => new V(x-540,depth,540-y);
+    static void Rect(float x,float y,float width,float height,float depth,int rgb,int tag=0){
+        R.Patch(At(x,y,depth),X*(width*.5f),Z*(height*.5f),rgb,tag);
+    }
+
+    // Independent position calculation for the three integer launch distances.
+    // The side derivative adds to the speed, but never changes the catch tick.
+    static Lane State(int mode,int d,int tick,int baseline){
+        if(mode<0 || mode>4 || (d!=1 && d!=5 && d!=9))throw new ArgumentException("Test lane");
+        int basicTicks=30+15*(d-1);
+        bool fast=mode>=3 && basicTicks>90;
+        int end=mode==0?15*d:(mode==1 || fast?90:basicTicks);
+        float ratio=fast?basicTicks/90f:1;
+        float offset=mode==4?Min(.75f,.25f*d):0;
+        var f=new Lane{boosted=fast,catchTick=end,caught=tick>=end,justCaught=tick==end};
+        for(int k=0;k<=Min(tick,end-1);k++){
+            float t=k/60f*ratio;
+            float along=mode<=1?k*d/(float)end:t<.5f?4*t*t:1+4*(t-.5f);
+            float rate=mode<=1?60f*d/end:Min(8*t,4)*ratio;
+            float u=along/d;
+            float side=16*offset*u*u*(1-u)*(1-u);
+            f.examined++;
+            if(side>.20f)f.separateCount++;
+            if(k==tick){
+                f.x=side;
+                f.z=d-along;
+                f.separated=side>.20f;
+                f.vz=-rate;
+                f.vx=32*offset*u*(1-u)*(1-2*u)*rate/d;
+            }
+        }
+        f.sideX=Origin+Step*f.z;
+        f.sideY=baseline-Step*f.x;
+        f.handX=312+Scale*f.x;
+        f.handY=735;
+        return f;
+    }
+
+    // A lathed spool, two flanges, recessed front cap and steel axle.
+    // The profile is revolved around the local axle in 3D before depth testing.
+    static readonly float[] Depth={-.52f,-.52f,-.43f,-.18f,-.13f,-.13f,.13f,.13f,.18f,.43f,.52f,.52f,.47f,.47f,.55f,.55f};
+    static readonly float[] Radius={0,.89f,1,1,.88f,.19f,.19f,.88f,1,1,.91f,.78f,.73f,.34f,.26f,0};
+    static readonly int[] Finish={0xff8a34,0xffbd53,0xe15928,0xe1401c,0xd34616,0xc4dbea,
+                                  0xff7931,0xffaf34,0xf26625,0xff8a26,0xffdb76,0xd45315,
+                                  0xff9127,0xfff1c2,0x402b3e};
+    static void Spool(V centre,float radius,int tag,bool diagram){
+        float a=diagram?.62f:0;
+        V axis=Y*Cos(a)+X*Sin(a);
+        V right=X*Cos(a)-Y*Sin(a);
+        V light=new V(-.35f,.81f,.46f).normalized;
+        V last=right;
+        const int count=80;
+        for(int j=1;j<=count;j++){
+            float theta=2*PI*j/count;
+            V next=right*Cos(theta)+Z*Sin(theta);
+            V p=centre+axis*(Depth[0]*radius);
+            V oldA=p,oldB=p;
+            for(int i=1;i<Depth.Length;i++){
+                V c=centre+axis*(Depth[i]*radius);
+                V va=c+last*(radius*Radius[i]),vb=c+next*(radius*Radius[i]);
+                V normal=(axis*(Radius[i]-Radius[i-1])+(last+next)*(.5f*(Depth[i-1]-Depth[i]))).normalized;
+                float gain=.68f+.43f*Abs(V.Dot(normal,light));
+                int paint=i==11 && j>12 && j<=17?White:Finish[i-1];
+                R.Surface(oldA,va,vb,oldB,paint,tag,gain);
+                oldA=va;oldB=vb;
+            }
+            last=next;
+        }
+    }
+
+    static void Side(Pose s,int j,int y,Lane f){
+        int tag=1+j*3;
+        float start=Origin+s.metres[j]*Step;
+        Rect(574,y,852,12,-335,0x1c3949);
+        Rect(574,y,852,4,-326,0x8ab5bb);
+        for(int k=0;k<=9;k++){
+            float x=Origin+Step*k;
+            Rect(x,y,5,k==s.metres[j]?48:24,-316,k==s.metres[j]?White:0x679baf);
+        }
+        if(s.focus==j)Rect(100,y-29,12,62,-221,0xffd16b,35);
+        R.Circle(At(start,y,-307),24,29,0x96b9c9,tag+2,48);
+        if(s.modes[j]==4){
+            V a=At(start,y,-281);
+            for(int k=1;k<=64;k++){
+                float u=k/64f;
+                float offset=.75f*16*u*u*(1-u)*(1-u);
+                V b=At(Origin+(1-u)*Step*9,y-Step*offset,-281);
+                R.Line(a,b,6,White,tag+2);
+                a=b;
+            }
+            if(s.view==14 || s.view==15){
+                R.Line(At(f.sideX,y,-262),At(f.sideX,f.sideY,-262),5,Ice,tag+2);
+                R.Circle(At(f.sideX,y,-251),0,14,Ice,tag+2,40);
+            }
+        }
+        V socket=At(Origin,y,-186);
+        R.Circle(socket,0,63,Dark,tag+1,80);
+        R.Circle(socket+Y*3,48,61,Ice,tag+1,80);
+        R.Circle(socket+Y*5,42,47,0x357c9d,tag+1,80);
+        if(f.caught)R.Circle(socket+Y*7,64,69,Green,tag+1,80);
+        R.Patch(At(f.sideX,y+56,-235),X*36,Z*4,0x0f2731,tag+2);
+        Spool(At(f.sideX,f.sideY,42),42,tag,true);
+    }
+
+    static void Behind(Pose s,Lane f){
+        Rect(540,507,934,6,-377,0x4c7a8a);
+        Rect(540,735,804,4,-351,0x50778c);
+        for(int j=0;j<10;j++)Rect(312+j*.1f*Scale,735,3,19,-331,0x93b9c6);
+        // The projected size is independent of z. A fixed depth offset keeps
+        // the whole spool behind the front surface, including the held state.
+        Spool(At(f.handX,f.handY,64-39*f.z),Scale*.08f,10,false);
+        V hand=At(312,735,153);
+        float r=Scale*.12f;
+        R.Circle(hand,0,r,Ice,11,96);
+        R.Circle(hand+Y*3,0,r-9,0x258fc7,11,96);
+        R.Circle(hand+Y*5,12,18,Ice,11,48);
+        if(s.view>=15){
+            // Exact distance scale below the physical discs. No overlay occludes them.
+            float x=312+Scale*.20f;
+            Rect(549,861,474,5,-169,0x7898aa);
+            Rect(x,861,6,39,-141,White,13);
+            int signal=f.separated?Green:0xffac63;
+            R.Circle(At(f.handX,861,-122),0,11,signal,12,48);
+            if(f.separated)Rect(893,735,14,90,-140,Green,14);
+        }
+    }
+
+    public static Reading Draw(Pose s){
+        R.View(0,0,1080);
+        Rect(540,540,1080,1080,-510,0x183749);
+        R.Package(At(84,864,-260),21,32);
+        Rect(48,177,12,12,413,0x5bd8f0,33);
+        Rect(1032,906,12,12,413,0xff8746,34);
+        int n=s.modes.Length;
+        var result=new Reading{lanes=new Lane[n]};
+        for(int j=0;j<n;j++){
+            int y=n==3?314+j*248:n==2?391+j*345:399;
+            Lane f=State(s.modes[j],s.metres[j],s.clock,y);
+            result.lanes[j]=f;
+            Side(s,j,y,f);
+            if(n==1)Behind(s,f);
+        }
+        return result;
+    }
+}
+}
