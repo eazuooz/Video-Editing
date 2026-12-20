@@ -1,0 +1,168 @@
+using System;
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace Yamyam177 {
+public static class Pilot177 {
+    [Serializable]
+    public class Pose {
+        public int id,view,tick,clock;
+        public string kind,point;
+    }
+    [Serializable]
+    public class Sample {
+        public Pose pose;
+        public int[] ellipses,path,offset;
+        public float[] cameras;
+    }
+
+    [Serializable]
+    public class Reading {
+        public Pose pose;
+        public int frame, orientation, parcels;
+        public float cx, cz, span, elevation, seconds;
+        public Scene177.Reading state;
+        public int[] left=new int[40],right=new int[40],top=new int[40],bottom=new int[40];
+        public int[] colours,eyes;
+        public int visible;
+        public string mask;
+        public int[] pixels = new int[40];
+        public int[] safe = new int[40];
+    }
+
+    const int Size=1080;
+    const int Margin=150;
+
+    static Reading Capture(Sample sample, int index, RenderTexture target, Texture2D photo) {
+        Pose pose=sample.pose;
+        if (pose==null || pose.view<1 || pose.view>18 || pose.tick<0 || pose.tick>60 ||
+            pose.clock<0 || pose.clock>120 || pose.id/3!=pose.view)throw new InvalidDataException("Bad desktop input");
+        RenderTexture.active=target;
+        GL.sRGBWrite=false;
+        Scene177.Reading state;
+        GL.PushMatrix();
+        try {
+            GL.Viewport(new Rect(0,0,Size,Size));
+            Pet177.Begin(pose.clock/60f);
+            state=Scene177.Draw(sample);
+            Pet177.End();
+        } finally {
+            GL.PopMatrix();
+        }
+        var record=new Reading {
+            pose=pose, frame=index, orientation=Pet177.Orientation,
+            parcels=Pet177.Parcels, state=state,
+            cx=Pet177.Cx, cz=Pet177.Cz, span=Pet177.Span, elevation=Pet177.Elevation,
+            seconds=Pet177.TimeSeconds
+        };
+        for(int tag=0;tag<40;tag++){
+            record.left[tag]=record.top[tag]=Size;
+            record.right[tag]=record.bottom[tag]=-1;
+        }
+        photo.ReadPixels(new Rect(0,0,Size,Size),0,0,false);
+        var data=photo.GetPixelData<Color32>(0);
+        int x0=(int)sample.cameras[0],y0=(int)sample.cameras[1],stride=(int)sample.cameras[2];
+        record.eyes=new int[state.pupils.Length/2];
+        for(int j=0;j<record.eyes.Length;j++) {
+            int x=(int)state.pupils[j*2],y=(int)state.pupils[2*j+1];
+            record.eyes[j]=data[(1079-y)*Size+x].a;
+        }
+        record.colours=Array.Empty<int>();
+        record.visible=-1;
+        record.mask="";
+        if(pose.point=="none") {
+            var mask=new byte[88*88];
+            record.visible=0;
+            for(int v=-44;v<44;v++) for(int u=-44;u<44;u++) {
+                int tag=data[(1079-y0-v*stride)*Size+x0+u*stride].a;
+                if(tag>=4 && tag<=20) {
+                    mask[(v+44)*88+u+44]=1;
+                    record.visible++;
+                }
+            }
+            using(var sha=System.Security.Cryptography.SHA256.Create()){
+                record.mask=BitConverter.ToString(sha.ComputeHash(mask)).Replace("-","").ToLowerInvariant();
+            }
+        }
+        if(pose.view==3 || pose.view==4){
+            record.colours=new int[3];
+            for(int j=0;j<3;j++){
+                int x=x0+stride*(j==0?0:j==1?35:43);
+                int y=y0-stride*(j==1?33:0);
+                var c=data[(1079-y)*Size+x];
+                record.colours[j]=(c.r<<16)|(c.g<<8)|c.b;
+            }
+        }
+        for(int i=0;i<data.Length;++i) {
+            int tag=data[i].a;
+            if(tag>=record.pixels.Length)throw new InvalidDataException("Bad room mask "+tag);
+            record.pixels[tag]++;
+            int x=i%Size,y=Size-1-i/Size;
+            if(x<record.left[tag])record.left[tag]=x;
+            if(x>record.right[tag])record.right[tag]=x;
+            if(y<record.top[tag])record.top[tag]=y;
+            if(y>record.bottom[tag])record.bottom[tag]=y;
+            if(i>=Margin*Size && i<(Size-Margin)*Size && x>=28 && x<Size-28)
+                record.safe[tag]++;
+            var color=data[i];
+            color.a=255;
+            data[i]=color;
+        }
+        photo.Apply(false,false);
+        return record;
+    }
+
+    public static void Run() {
+        string key=Environment.GetEnvironmentVariable("PET177_KEY");
+        if(key==null || !System.Text.RegularExpressions.Regex.IsMatch(key,"^[0-9a-f]{16}$"))
+            throw new InvalidDataException("Missing parcel key");
+        string folder="D:/YamyamProduction/shorts-dev-catalog/v1/work/pet177-"+key;
+        if(Directory.Exists(folder))throw new IOException("Inspect existing parcel capture");
+        string[] props=File.ReadAllLines(folder+".txt");
+        if(props.Length!=1 || !props[0].StartsWith("Assets/ThirdParty/YamyamAssetLibrary/")
+            || !props[0].EndsWith("/Box_1.fbx"))throw new InvalidDataException("Wrong parcel asset");
+        UnityEditor.SceneManagement.EditorSceneManager.NewScene(
+            UnityEditor.SceneManagement.NewSceneSetup.EmptyScene,UnityEditor.SceneManagement.NewSceneMode.Single);
+        Shader shader=AssetDatabase.LoadAssetAtPath<Shader>("Assets/Editor/Pet177.shader");
+        if(!shader || !shader.isSupported || ShaderUtil.ShaderHasError(shader))
+            throw new InvalidOperationException("Pet shader unavailable");
+        Directory.CreateDirectory(folder);
+        var saved=RenderTexture.active;
+        bool gamma=GL.sRGBWrite;
+        var material=new Material(shader);
+        var rt=new RenderTexture(Size,Size,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+        var photo=new Texture2D(Size,Size,TextureFormat.RGBA32,false,true);
+        int frame=0;
+        try {
+            if(!rt.Create())throw new IOException("Pet camera target unavailable");
+            RenderTexture.active=rt;
+            GL.sRGBWrite=false;
+            Pet177.Open(material,props[0]);
+            File.WriteAllLines(folder+"/geometry.txt",new[]{Pet177.Geometry});
+            using(var trace=new StreamWriter(folder+"/trace.jsonl")){
+                foreach(string line in File.ReadLines(folder+".jsonl")) {
+                    var record=Capture(JsonUtility.FromJson<Sample>(line),frame,rt,photo);
+                    using(var file=new FileStream(folder+$"/{frame:D5}.png",FileMode.CreateNew,FileAccess.Write)){
+                        var bytes=photo.EncodeToPNG();
+                        file.Write(bytes,0,bytes.Length);
+                    }
+                    trace.WriteLine(JsonUtility.ToJson(record));
+                    frame++;
+                }
+            }
+            if(frame==0)throw new InvalidDataException("No frames");
+            File.WriteAllText(folder+"/done.txt",Application.unityVersion+" "+frame);
+        } finally {
+            RenderTexture.active=saved;
+            GL.sRGBWrite=gamma;
+            Pet177.Close();
+            rt.Release();
+            Object.DestroyImmediate(rt);
+            Object.DestroyImmediate(photo);
+            Object.DestroyImmediate(material);
+        }
+    }
+}
+}

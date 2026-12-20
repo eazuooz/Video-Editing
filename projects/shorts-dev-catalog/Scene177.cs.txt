@@ -1,0 +1,188 @@
+using System;
+using System.IO;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using static UnityEngine.Mathf;
+using static Yamyam177.Pet177;
+
+namespace Yamyam177 {
+public static class Scene177 {
+    [Serializable]
+    public class Reading {
+        public int[] center,gaze,raw,point,counts;
+        public string target,gesture;
+        public bool notice;
+        public float[] pupils;
+        public int shells;
+    }
+    const int Ink=0x102538, Work=0x2854a0, Game=0x2a8e7c;
+    const int Milk=0xfff1cb, Gold=0xffcc55, Mint=0x64f2cc;
+    static V At(float x,float y,float depth) => new V(x-540,depth,540-y);
+    static void Plate(float x,float y,float w,float h,int rgb,int tag,float d) {
+        Patch(At(x,y,d),V.right*(w/2),V.forward*(h/2),rgb,tag);
+    }
+    static void Disc(float x,float y,float r,int rgb,int tag,float d) {
+        Circle(At(x,y,d),0,r,rgb,tag,32);
+    }
+    public static bool Wide(Pilot177.Pose s) => s.view==1 || s.view==2 ||
+                                              s.view==5 || s.view==18 || s.id==26;
+    static void Desktop() {
+        Plate(540,514,986,566,0x344c65,30,-420);
+        Plate(539.5f,513.5f,960,540,0x132c40,1,-410);
+        // The green game and blue work rectangles are half-open logical pixels.
+        Plate(287.5f,521.5f,360,380,Game,2,0);
+        Plate(791.5f,543.5f,360,336,Work,3,0);
+        Plate(287.5f,350,360,37,0x12625e,2,2);
+        Plate(791.5f,394,360,37,0x163f72,3,2);
+        for(int k=0;k<3;k++){
+            Disc(130+23*k,350,6,k==0?0xff836c:k==1?Gold:Mint,2,3);
+            Disc(634+23*k,394,6,k==0?0xff836c:k==1?Gold:Mint,3,3);
+        }
+        // Decoration stays clear of the horizontal measurement band.
+        for(int j=0;j<3;j++){
+            float w=238-51*j;
+            Plate(651+w/2,629+24*j,w,9,0x6e9fd6,3,4);
+        }
+        Disc(375,424,23,0xfee29b,2,4);
+        for(int j=0;j<3;j++) {
+            float x=188+87*j;
+            Fan(At(x-79,704,4+j),At(x,604+15*j,4+j),At(x+79,704,4+j),
+                j==1?0x1e655c:0x388361,2);
+        }
+    }
+    static void DeskWindow(float x,float y,float scale,bool rim) {
+        // Edges are half a cell outside the outermost pixel centres.
+        float w=88*scale;
+        Plate(x-scale*.5f,y-scale*.5f,w,w,rim?0xffedcc:0x8993ab,21,26);
+        if(rim) Plate(x-scale*.5f,y-scale*.5f,w-6*scale,w-6*scale,0x8993ab,22,27);
+    }
+    static void Corners(float x,float y,float scale){
+        for(int sx=-1;sx<=1;sx+=2)for(int sy=-1;sy<=1;sy+=2){
+            float a=x+scale*(44*sx-.5f),b=y+scale*(44*sy-.5f);
+            Plate(a-sx*31,b,67,6,Milk,24,255);
+            Plate(a,b-sy*31,6,67,Milk,24,255);
+        }
+    }
+    static void Cursor(float x,float y,bool click) {
+        // Hollow centre preserves the sample under the pointer.
+        float r=click?19:13;
+        Circle(At(x,y,275),r-7,r+5,Ink,23,32);
+        Circle(At(x,y,276),r-4,r+2,click?Gold:Milk,23,32);
+        V p=At(x+r*.72f,y+r*.72f,277);
+        Line(p,p+new V(22,0,-22),13,Ink,23);
+        Line(p+V.up,p+V.up+new V(20,0,-20),7,click?Gold:Milk,23);
+    }
+    static int Axis(int prev,int x) => x>=22?1:x<=-22?-1:prev*x>14?prev:0;
+    static void InputPath(Reading r,int[] path,int clock) {
+        int[] raw=r.raw=new int[2],gaze=r.gaze=new int[2];
+        r.counts=new int[2];
+        if(path.Length!=2*(clock+1))throw new InvalidDataException("Incomplete toy path");
+        for(int j=0;j<=clock;j++){
+            bool a=false,b=false;
+            for(int k=0;k<2;k++){
+                int pos=path[2*j+k],u=pos>=18?1:pos<=-18?-1:0,w=Axis(gaze[k],pos);
+                a|=u!=raw[k]; b|=w!=gaze[k];
+                raw[k]=u;gaze[k]=w;
+            }
+            if(j>72){if(a)r.counts[0]++;if(b)r.counts[1]++;}
+        }
+        r.notice=clock==72 || clock==78 || clock==84;
+        r.gesture=clock<72 || clock>=96?"rest":clock>=78 && clock<84?"right":"left";
+    }
+    static bool InPet(int[] el,int u,int v) {
+        for(int j=0;j<el.Length;j+=5) {
+            int a=el[j+2],b=el[j+3],dx=(u-el[j])*b,dy=(v-el[j+1])*a;
+            if(dx*dx+dy*dy<=a*a*b*b)return true;
+        }
+        return false;
+    }
+    static void Pick(Reading r,Pilot177.Sample data) {
+        var s=data.pose;
+        r.point=Array.Empty<int>();r.target="none";
+        if(s.point=="none")return;
+        int u=0,v=0;
+        if(s.point=="empty"){u=35;v=-33;}
+        if(s.point=="cursor"){u=data.offset[0];v=data.offset[1];}
+        if(s.point=="fixed")u=360-r.center[0];
+        int x=r.center[0]+u,y=r.center[1]+v;
+        r.point=new[]{x,y};
+        r.target=x>=276 && x<456 && y>=66 && y<234?"work":
+                 x>=24 && x<204 && y>=44 && y<234?"game":"desk";
+        bool accepts=s.kind!="through" && s.kind!="embedded" &&
+                     (s.kind!="shape" || InPet(data.ellipses,u,v));
+        if(accepts && u>=-44 && u<44 && v>=-44 && v<44 &&
+           (s.kind!="behind" || r.target=="desk"))r.target="pet";
+    }
+
+    static void Controls(Reading r,int view) {
+        Plate(867,530,294,586,Ink,24,246);
+        for(int j=-1;j<=1;j++)for(int k=-1;k<=1;k++){
+            bool on=r.gaze[0]==j && r.gaze[1]==k;
+            float x=867+80*j,y=421+80*k;
+            Plate(x,y,69,69,on?Gold:0x274666,on?26:24,247);
+            if(on)Disc(x+9*j,y+9*k,12,Ink,24,248);
+        }
+        for(int sign=-1;sign<=1;sign+=2){
+            bool active=r.gesture==(sign<0?"left":"right");
+            float y=active?681:710;
+            Plate(867+62*sign,y+8,103,60,0x223f56,24,247);
+            Plate(867+62*sign,y,99,49,active?Mint:0x54768d,active?25:24,248);
+        }
+        Disc(867,600,18,r.notice?Gold:0x4e7087,r.notice?27:24,248);
+    }
+    static void DrawPet(Pilot177.Sample data,Reading r,int lens) {
+        var s=data.pose;
+        int j=3*lens;
+        float x=data.cameras[j],y=data.cameras[j+1],size=data.cameras[j+2];
+        if(s.kind=="panel" || s.kind=="bare")DeskWindow(x,y,size,s.kind=="panel");
+        int[] d=data.cameras.Length==6 && lens==0?r.raw:r.gaze;
+        int[] el=data.ellipses;
+        bool low=s.kind=="behind";
+        for(int n=0;n<17;n++){
+            int k=n*5, u=el[k],v=el[k+1];
+            if(n==14 || n==16) {
+                int side=n==14?-1:1;
+                u=side*10+3*d[0];v=-8+3*d[1];
+                int q=4*lens+(side==1?2:0);
+                r.pupils[q]=x+size*u;r.pupils[q+1]=y+size*v;
+            }
+            Seed(At(x+size*u,y+size*v,(low?-290:45)+10*n),size*el[k+2],size*el[k+3],el[k+4],4+n);
+            r.shells++;
+        }
+        if(s.view==6 || s.id==21 && s.kind=="clear")Corners(x,y,size);
+        if(r.point.Length==2)Cursor(x+(r.point[0]-r.center[0])*size,
+                                  y+(r.point[1]-r.center[1])*size,s.point!="cursor");
+    }
+    public static Reading Draw(Pilot177.Sample data) {
+        var s=data.pose;
+        if(data.ellipses.Length!=85 || data.offset.Length!=2 ||
+           data.cameras.Length!=(s.view>=14 && s.view<=16?6:3))
+            throw new InvalidDataException("Invalid sprout");
+        View(0,0,1080);
+        Layer(s.kind=="embedded",s.kind=="half");
+        var r=new Reading {center=new[]{60+s.clock*3,144},pupils=new float[data.cameras.Length/3*4]};
+        InputPath(r,data.path,s.clock);
+        Pick(r,data);
+        if(Wide(s))Desktop();
+        else if(data.cameras.Length==6){
+            Plate(282,540,488,664,Work,3,-385);
+            Plate(798,540,488,664,Work,3,-385);
+        }else{
+            Plate(540,530,962,674,s.view>=9?0x244468:Work,3,-385);
+            if(s.view>=9)Controls(r,s.view);
+        }
+        for(int j=0;j<data.cameras.Length/3;j++)DrawPet(data,r,j);
+        // A coloured target lamp changes without obscuring the test point.
+        if(s.view>=6 && s.view<=8) {
+            int ink=r.target=="pet"?Gold:Mint;
+            Disc(960,244,40,Ink,24,270);
+            Disc(960,244,30,ink,r.target=="pet"?28:29,271);
+        }
+        Disc(84,864,48,Ink,30,337);
+        Package(At(84,864,400),-32,32);
+        Plate(48,177,12,12,0x5bd8f0,33,450);
+        Plate(1032,906,12,12,0xff8746,34,450);
+        return r;
+    }
+}
+}

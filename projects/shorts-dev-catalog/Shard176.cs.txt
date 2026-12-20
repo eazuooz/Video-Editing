@@ -1,0 +1,269 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Unity.Collections;
+using UnityEditor;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using V4=UnityEngine.Vector4;
+using static UnityEngine.Mathf;
+
+namespace Yamyam176 {
+// Two immutable perspective views of one uploaded model, then a screen-space pass.
+public static class Shard176 {
+    public static int Orientation { get; private set; }
+    public static int Crates { get; private set; }
+    public static string Geometry { get; private set; }
+
+    const int Size=1080;
+    static readonly Rect Frame=new Rect(0,0,Size,Size);
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+    static Material material;
+    static RenderTexture canvas;
+    struct Vertex {
+        public V4 position,paint;
+        public Vertex(V p,V4 c){
+            position=new V4(p.x,p.y,p.z,0);paint=c;
+        }
+    }
+    static readonly List<Vertex> mesh=new List<Vertex>(16384);
+    static ComputeBuffer dynamicMesh;
+    static Crate crate;
+
+    static V4 Ink(int rgb,int tag,float gain=1){
+        return new V4(((rgb>>16)&255)*gain/255,((rgb>>8)&255)*gain/255,(rgb&255)*gain/255,tag);
+    }
+    static void Tri(V a,V b,V c,V4 paint){
+        mesh.Add(new Vertex(a,paint));mesh.Add(new Vertex(b,paint));mesh.Add(new Vertex(c,paint));
+    }
+    static void Quad(V a,V b,V c,V d,V4 paint){
+        Tri(a,b,c,paint);Tri(c,d,a,paint);
+    }
+    static void Face(V p,V u,V v,V4 paint){
+        Quad(p-u-v,p+u-v,p+u+v,p-u+v,paint);
+    }
+    public static void Block(V center,V fullSize,int rgb,int tag){
+        Box(center,fullSize,X,Z,rgb,tag);
+    }
+    public static void Box(V center,V size,V right,V front,int rgb,int tag){
+        V a=right*(size.x*.5f),b=Y*(size.y*.5f),c=front*(size.z*.5f);
+        Face(center+b,a,c,Ink(rgb,tag));Face(center-b,a,c,Ink(rgb,tag,.54f));
+        Face(center+a,b,c,Ink(rgb,tag,.68f));Face(center-a,b,c,Ink(rgb,tag,.9f));
+        Face(center+c,a,b,Ink(rgb,tag,.83f));Face(center-c,a,b,Ink(rgb,tag,.74f));
+    }
+    // Preserve every submesh, scale the imported crate to the measured fixture.
+    sealed class Crate {
+        readonly V[] points;
+        readonly int[] faces;
+        readonly bool[] metal;
+        public Crate(string path){
+            var asset=AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if(!asset)throw new FileNotFoundException("Plaza crate",path);
+            var all=new List<V>();
+            var indices=new List<int>();
+            var steel=new List<bool>();
+            var names=new List<string>();
+            foreach(var filter in asset.GetComponentsInChildren<MeshFilter>(true)){
+                Mesh source=filter.sharedMesh;
+                if(!source)continue;
+                int offset=all.Count;
+                names.Add(source.name);
+                var renderer=filter.GetComponent<MeshRenderer>();
+                Material[] paints=renderer?renderer.sharedMaterials:Array.Empty<Material>();
+                using(var read=MeshUtility.AcquireReadOnlyMeshData(source)){
+                    var data=read[0];
+                    using(var vertices=new NativeArray<V>(data.vertexCount,Allocator.Temp)){
+                        data.GetVertices(vertices);
+                        for(int i=0;i<vertices.Length;i++)
+                            all.Add(filter.transform.TransformPoint(vertices[i]));
+                    }
+                    for(int i=0;i<data.subMeshCount;i++){
+                        var sub=data.GetSubMesh(i);
+                        if(sub.topology!=MeshTopology.Triangles)throw new InvalidDataException(source.name);
+                        bool dark=i<paints.Length && paints[i] &&
+                            paints[i].name.IndexOf("Metal",StringComparison.OrdinalIgnoreCase)>=0;
+                        using(var t=new NativeArray<int>(sub.indexCount,Allocator.Temp)){
+                            data.GetIndices(t,i);
+                            for(int j=0;j<t.Length;j++)indices.Add(t[j]+offset);
+                            for(int j=0;j<t.Length;j+=3)steel.Add(dark);
+                        }
+                    }
+                }
+            }
+            points=all.ToArray();faces=indices.ToArray();metal=steel.ToArray();
+            if(points.Length<3 || faces.Length<3)throw new InvalidDataException("Empty crate");
+            Bounds bounds=new Bounds(points[0],V.zero);
+            foreach(var v in points)bounds.Encapsulate(v);
+            var dims=bounds.size;
+            if(Min(dims.x,Min(dims.y,dims.z))<=0)throw new InvalidDataException("Flat crate");
+            Geometry=path+" | "+string.Join("+",names)+" | "+points.Length+" | "+faces.Length/3+
+                " | "+dims.ToString("R");
+            for(int i=0;i<points.Length;i++){
+                V d=points[i]-bounds.center;
+                points[i]=new V(d.x/dims.x,.81f*d.y/dims.y,.87f*d.z/dims.z);
+            }
+        }
+        public void Place(V p,V right,V front,int tag,float width){
+            V Pose(int index){
+                V d=points[index];
+                return p+width*(d.x*right+d.y*Y+d.z*front);
+            }
+            V sun=new V(-.43f,.81f,-.39f);
+            for(int i=0;i<faces.Length;i+=3){
+                V a=Pose(faces[i]),b=Pose(faces[i+1]),c=Pose(faces[i+2]);
+                float gain=.56f+.54f*Abs(V.Dot(sun,V.Cross(b-a,c-a).normalized));
+                Tri(a,b,c,Ink(metal[i/3]?0x685447:0xffb654,tag,gain));
+            }
+        }
+    }
+    public static void Cargo(V center,V right,V front,int tag,float width){
+        crate.Place(center,right,front,tag,width);
+        Crates++;
+    }
+    public static void Surface(V a,V b,V c,V d,int rgb,int tag,float gain=1){
+        Quad(a,b,c,d,Ink(rgb,tag,gain));
+    }
+    public static void Patch(V p,V u,V v,int rgb,int tag){
+        Face(p,u,v,Ink(rgb,tag));
+    }
+    public static void Fan(V p,V a,V b,int rgb,int tag){
+        Tri(p,a,b,Ink(rgb,tag));
+    }
+    const int W=720,H=360;
+    static readonly Rect SourceRect=new Rect(0,0,W,H);
+    static readonly RenderTexture[] sources=new RenderTexture[2];
+    static readonly Color32[][] photos=new Color32[2][];
+    static readonly string[] digests=new string[2];
+    static readonly int[][] coverage=new int[2][];
+    public static int Invert {get;private set;}
+    public static int Corners => mesh.Count;
+    public static Color32[] Photo(int v)=>photos[v];
+    public static string Digest(int v)=>digests[v];
+    public static int[] Counts(int v)=>coverage[v];
+
+    public static string Hash(byte[] rgb){
+        using(var sha=System.Security.Cryptography.SHA256.Create())
+            return BitConverter.ToString(sha.ComputeHash(rgb)).Replace("-","").ToLowerInvariant();
+    }
+    public static V Forward(int v)=>v==0?Z:new V(.6f,0,.8f);
+    public static V Right(int v)=>v==0?X:new V(.8f,0,-.6f);
+    public static V Eye(int v)=>4*Y-10*Forward(v);
+    public static V Project(V p,int v){
+        p-=Eye(v);
+        float depth=V.Dot(p,Forward(v));
+        return new V(360+360*V.Dot(p,Right(v))/depth,180-360*p.y/depth,depth);
+    }
+    static void Draw(int pass,int vertices){
+        if(!material.SetPass(pass))throw new InvalidOperationException("Missing tower pass "+pass);
+        Graphics.DrawProceduralNow(MeshTopology.Triangles,vertices);
+    }
+    static void Clear(RenderTexture rt,Rect rect,Color shade){
+        RenderTexture.active=rt;
+        GL.sRGBWrite=false;
+        GL.Viewport(rect);
+        GL.Clear(true,true,shade);
+    }
+    static bool Original(int v,Texture2D scan){
+        Clear(sources[v],SourceRect,new Color(.38f,.73f,.87f,0));
+        material.SetFloat("_Flip176",Orientation);
+        material.SetVector("_Eye176",Eye(v));
+        material.SetVector("_Forward176",Forward(v));
+        material.SetVector("_Right176",Right(v));
+        Draw(0,mesh.Count);
+        scan.ReadPixels(SourceRect,0,0,false);
+        Color32[] raw=scan.GetPixels32();
+        // White markers have distinct object IDs even though their RGB is equal.
+        // They also bracket a dark clock face above a green door.
+        if(v==0 && (raw[(359-106)*W+360].a!=3 || raw[(359-182)*W+360].a!=4 ||
+                      raw[(359-288)*W+360].a!=6 || raw[(359-144)*W+414].a!=5))return false;
+        photos[v]=raw;
+        var counts=new int[8];
+        var rgb=new byte[W*H*3];
+        for(int i=0;i<raw.Length;i++){
+            Color32 c=raw[i];
+            counts[c.a]++;
+            rgb[3*i]=c.r;rgb[3*i+1]=c.g;rgb[3*i+2]=c.b;
+        }
+        digests[v]=Hash(rgb);
+        coverage[v]=counts;
+        return true;
+    }
+    public static void Begin(){
+        Clear(canvas,Frame,new Color(.056f,.122f,.18f,0));
+    }
+    public static void Show(int panel,int view,float[] f){
+        if(RenderTexture.active!=canvas)throw new InvalidOperationException("Wrong presentation target");
+        material.SetFloat("_Flip176",Orientation);
+        material.SetFloat("_Invert176",Invert);
+        material.SetFloat("_Base176",345+390*panel);
+        material.SetVector("_Look176",new V4(f[0],f[1],f[2],f[3]));
+        material.SetVector("_Cuts176",new V4(f[4],f[5],f[6],panel+1));
+        material.SetTexture("_Tower176",sources[view]);
+        Draw(1,6);
+    }
+    static void Calibrate(){
+        var scan=new Texture2D(W,H,TextureFormat.RGBA32,false,true);
+        try {
+            Orientation=1;
+            if(!Original(0,scan)){
+                Orientation=-1;
+                if(!Original(0,scan))throw new InvalidDataException("Clock, door, plaque or orientation");
+            }
+            if(!Original(1,scan))throw new InvalidDataException("Side camera");
+            foreach(int invert in new[]{0,1}){
+                Invert=invert;
+                Begin();
+                Show(0,0,new float[7]);
+                // Panel 0 is at top y=165, hence bottom y=555.
+                scan.ReadPixels(new Rect(300,555,W,H),0,0,false);
+                var data=scan.GetPixelData<Color32>(0);
+                int i=0;
+                for(;i<data.Length;i++){
+                    Color32 c=data[i],s=photos[0][i];
+                    if(c.r!=s.r || c.g!=s.g || c.b!=s.b || c.a!=1)break;
+                }
+                if(i==data.Length)return;
+            }
+            throw new InvalidDataException("Clock source does not survive the clean pass");
+        }finally{
+            UnityEngine.Object.DestroyImmediate(scan);
+        }
+    }
+    public static void Open(Material mat,string propPath){
+        if(material || !mat || mat.passCount!=2)throw new InvalidOperationException("Tower material");
+        canvas=RenderTexture.active;
+        if(!canvas || canvas.width!=Size || canvas.height!=Size || canvas.sRGB ||
+           canvas.antiAliasing!=1)throw new InvalidOperationException("Tower target");
+        material=mat;
+        crate=new Crate(propPath);
+        Crates=0;
+        mesh.Clear();
+        Scene176.Build();
+        if(Crates!=1 || mesh.Count<42 || mesh.Count%3!=0)throw new InvalidDataException("Plaza mesh");
+        dynamicMesh=new ComputeBuffer(mesh.Count,32);
+        dynamicMesh.SetData(mesh);
+        material.SetBuffer("_Vertices176",dynamicMesh);
+        for(int i=0;i<2;i++){
+            var rt=new RenderTexture(W,H,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+            sources[i]=rt;
+            rt.filterMode=FilterMode.Bilinear;
+            rt.wrapMode=TextureWrapMode.Clamp;
+            if(!rt.Create() || rt.sRGB || rt.depth<16)throw new InvalidOperationException("Perspective target");
+        }
+        Calibrate();
+    }
+    public static void Close(){
+        dynamicMesh?.Release();
+        dynamicMesh=null;
+        for(int v=0;v<2;v++){
+            if(sources[v]){
+                sources[v].Release();
+                UnityEngine.Object.DestroyImmediate(sources[v]);
+            }
+            sources[v]=null;photos[v]=null;coverage[v]=null;digests[v]=null;
+        }
+        material=null;canvas=null;crate=null;
+        mesh.Clear();
+    }
+}
+}

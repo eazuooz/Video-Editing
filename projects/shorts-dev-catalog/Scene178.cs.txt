@@ -1,0 +1,119 @@
+using System;
+using V=UnityEngine.Vector3;
+using static UnityEngine.Mathf;
+using static Yamyam178.Porter178;
+
+namespace Yamyam178 {
+public static class Scene178 {
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+    const int Navy=0x142136,Gold=0xffb853,Mint=0x65efd1,Paper=0xfff7df;
+    const float Floor=-1.03f;
+    [Serializable] public class Reading {
+        public int slide,offset;
+        public string motion;
+        public bool search;
+    }
+
+    static V At(int j,float x,float h,float z=0)=>new V((j==0?-1.3f:1.3f)+x,Floor+h,z);
+    public static V Probe(Pilot178.Pose p,int k){
+        var a=k%2==0?p.left:p.right;
+        return k<2?At(k,a.toe*.001f,.062f,-.303f):At(k%2,a.hip*.001f,1.583f,-.247f);
+    }
+    static void Disk(V p,float r,int color,int tag){
+        V last=p+X*r;
+        for(int k=1;k<=24;k++){
+            float a=PI*k/12;
+            V q=p+r*(X*Cos(a)+Y*Sin(a));
+            Fan(p,last,q,color,tag);
+            last=q;
+        }
+    }
+    static void Link(V a,V b,float r,int rgb,int tag){
+        V u=(b-a).normalized;
+        V v=V.Cross(Z,u).normalized;
+        V q=(a+b)/2;
+        V d=(b-a)/2;
+        Patch(q-r*Z,d,r*v,rgb,tag);
+        Patch(q+r*v,d,r*Z,rgb,tag);
+        Patch(q-r*v,d,r*Z,rgb,tag);
+        Patch(q-Z*(r+.001f)+v*.7f*r,d,v*.17f*r,Paper,tag);
+        Disk(a-Z*(r+.003f),r,0x243a54,tag);
+        Disk(b-Z*(r+.003f),r,0x243a54,tag);
+        Disk(b-Z*(r+.004f),r*.55f,Paper,tag);
+    }
+    static void Query(int j,Pilot178.Joints a,int color){
+        // Four recorded entries, with route and selected entry highlighted separately.
+        string[] options={"west","pause","east","wave"};
+        for(int k=0;k<4;k++){
+            bool selected=options[k]==a.choice;
+            int tag=selected?17+j:3;
+            var root=At(j,(k-1.5f)*.47f,2.29f,-.20f);
+            Block(root,new V(.41f,.29f,.06f),selected?color:0x3d586d,tag);
+            V p=root-Z*.04f;
+            int ink=selected?Navy:0xb6c7ce;
+            if(k==1 || k==3){
+                if(k==1)Disk(p,.069f,ink,tag);
+                else for(int n=-1;n<=1;n++)Disk(p+.08f*n*X+n*n*.07f*Y,.036f,ink,tag);
+            }else{
+                V d=X*(k-1);
+                Patch(p-d*.04f,.093f*X,.025f*Y,ink,tag);
+                Fan(p+.14f*d,p+.026f*d+.092f*Y,p+.026f*d-.092f*Y,ink,tag);
+            }
+        }
+    }
+    static void Worker(int j,Pilot178.Joints a,bool query){
+        int paint=j==0?Gold:Mint;
+        float x=a.hip*.001f;
+        int body=4+j,boot=6+j,visor=8+j,wrist=10+j;
+        Block(At(j,0,-.074f),new V(2.28f,.148f,1.68f),0x36566f,2);
+        for(int k=-8;k<=8;k++)
+            Block(At(j,.175f+k*.10f,.003f),new V(.012f,.006f,1.62f),0x7e95a6,2);
+        Block(At(j,.175f,.009f),new V(.029f,.012f,1.64f),Paper,12+j);
+        // The yellow peg does not track the toe. It marks the original contact.
+        V baseLine=At(j,.175f,-.135f,-.84f);
+        Fan(baseLine+.117f*Y,baseLine-.052f*X,baseLine+.052f*X,Paper,12+j);
+        V hip=At(j,x,.865f);
+        for(int sign=-1;sign<=1;sign+=2){
+            bool focus=sign>0;
+            V knee=At(j,(focus?a.kneeX:a.otherX)*.001f,(focus?a.kneeY:a.otherY)*.001f);
+            V foot=At(j,focus?a.toe*.001f:-.175f,.085f);
+            int colour=focus?paint:0x7d97b1;
+            Link(hip+sign*.105f*X,knee,.068f,colour,body);
+            Link(knee,foot,.053f,colour,body);
+            Block(foot+.039f*X-.022f*Y,new V(.263f,.126f,.315f),focus?paint:Navy,focus?boot:body);
+            if(focus)Block(foot-.023f*Y-.205f*Z,new V(.032f,.112f,.196f),Paper,boot);
+        }
+        Package(At(j,x-.53f,1.18f,.23f),18,14+j);
+        Link(hip-.17f*X+.12f*Y,hip-.4f*X+.04f*Y,.059f,0x84a2be,body);
+        Link(hip-.4f*X+.04f*Y,hip-.57f*X+.28f*Y,.057f,paint,body);
+        Block(hip+.241f*Y,new V(.42f,.595f,.36f),paint,body);
+        Block(hip+.10f*Y-.20f*Z,new V(.43f,.089f,.05f),Navy,body);
+        Block(hip+.36f*Y-.192f*Z,new V(.19f,.112f,.025f),Paper,body);
+        V q=At(j,x,1.62f);
+        Block(q,new V(.48f,.40f,.43f),Paper,body);
+        Block(q+.176f*Y,new V(.535f,.119f,.465f),paint,body);
+        Block(q+.136f*Y-.28f*Z,new V(.55f,.043f,.19f),Navy,body);
+        Block(q-.037f*Y-.229f*Z,new V(.416f,.172f,.04f),Navy,visor);
+        foreach(int s in new[]{-1,1})Disk(q-.028f*Y-.26f*Z+X*(s*.08f+a.intent*.000034f),.031f,paint,visor);
+        V elbow=At(j,a.elbowX*.001f,a.elbowY*.001f,-.265f);
+        V hand=At(j,a.wristX*.001f,a.wristY*.001f,-.265f);
+        Link(At(j,x+.20f,1.32f,-.265f),elbow,.064f,paint,body);
+        Link(elbow,hand,.055f,0x84adc8,body);
+        Disk(hand-.076f*Z,.092f,paint,wrist);
+        Disk(hand-.077f*Z,.048f,Paper,wrist);
+        if(query)Query(j,a,paint);
+    }
+    public static Reading Draw(Pilot178.Pose p){
+        var a=new Reading{
+            slide=p.left.toe-p.right.toe,offset=p.left.hip-p.right.hip,
+            motion=p.right.choice,search=p.view>=6 && p.view<=8 || p.view==12 || p.view==13
+        };
+        View(0,0,5.2f,12);
+        Block(new V(0,0,2.2f),new V(8,8,.15f),0x142943,1);
+        Block(new V(0,-.04f,.74f),new V(.018f,2.9f,.03f),0x51728b,2);
+        Worker(0,p.left,a.search);
+        Worker(1,p.right,a.search);
+        return a;
+    }
+}
+}

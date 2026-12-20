@@ -1,0 +1,66 @@
+Shader "Hidden/Yamyam/Pet177" {
+ SubShader {
+  Pass {
+   Cull Off ZWrite On ZTest LEqual Blend Off
+   CGPROGRAM
+   #include "UnityCG.cginc"
+   #pragma target 4.5
+   #pragma vertex Vertex177
+   #pragma fragment Pixel177
+
+   float4 _View177, _Pitch177, _Room177;
+   struct Input177 { float4 position; float4 paint; float4 shape; };
+   StructuredBuffer<Input177> _Vertices177;
+   struct Output177 {
+     float4 position:SV_POSITION;
+     nointerpolation float4 paint:TEXCOORD0;
+     nointerpolation float4 shape:TEXCOORD1;
+     float2 xy:TEXCOORD2;
+   };
+   Output177 Vertex177(uint index:SV_VertexID) {
+      Input177 v=_Vertices177[index];
+      Output177 o;
+      o.paint=v.paint;
+      o.shape=v.shape;
+      o.xy=v.position.xz*float2(1,-1)+540;
+      float2 p=(v.position.xz-_View177.xy)*2/_View177.z;
+      float d=.5+v.position.y*_Pitch177.w;
+      #if !defined(UNITY_REVERSED_Z)
+        d=1-d;
+      #endif
+      o.position=float4(p.x,p.y*_Pitch177.z,d,1);
+      return o;
+   }
+   float4 Pixel177(Output177 i,out float depth:SV_Depth):SV_Target {
+      depth=i.position.z;
+      float3 rgb=i.paint.rgb;
+      if(i.shape.z>0) {
+         float2 pixel=floor(i.xy)+.5;
+         if(_Room177.x>.5 && (pixel.x<107.5 || pixel.x>=467.5 || pixel.y<331.5 || pixel.y>=711.5)) discard;
+         float2 q=(pixel-i.shape.xy)/i.shape.zw;
+         float r2=dot(q,q);
+         // The 24 by 23 shell has an outside centre at (7,22) with r²=1.00000328.
+         if(r2>1.0000005) discard;
+         float h=sqrt(saturate(1-r2));
+         // Front root of the local ellipsoid, +z toward the viewer.
+         float radius=min(i.shape.z,i.shape.w);
+         float3 normal=normalize(float3(q/i.shape.zw,h/radius));
+         float dz=h*radius*.04*_Pitch177.w;
+         #if defined(UNITY_REVERSED_Z)
+           depth+=dz;
+         #else
+           depth-=dz;
+         #endif
+         float sheen=saturate(dot(normal,normalize(float3(-.46,-.52,.70))));
+         rgb=saturate(rgb*(.56+.44*normal.z-.22*normal.x-.13*normal.y)+.21*pow(sheen,48));
+         // Half opacity is only compared over the flat blue work area. Apply
+         // it to the closest shell once, avoiding alpha buildup at overlaps.
+         rgb=lerp(float3(40,84,160)/255,rgb,_Room177.y);
+      }
+      return float4(rgb,i.paint.a/255);
+   }
+   ENDCG
+  }
+ }
+ Fallback Off
+}

@@ -1,0 +1,278 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Unity.Collections;
+using UnityEditor;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using V4=UnityEngine.Vector4;
+using static UnityEngine.Mathf;
+
+namespace Yamyam175 {
+// Orthographic diorama in metres. The caller owns both the linear target and material.
+// Visible surface IDs occupy alpha until Pilot175 extracts the masks.
+public static class Seat175 {
+    public static int Orientation { get; private set; }
+    public static int Parcels { get; private set; }
+    public static float Cx { get; private set; }
+    public static float Cz { get; private set; }
+    public static float Span { get; private set; }
+    public static float Elevation { get; private set; }
+    public static float TimeSeconds { get; private set; }
+    public static string Geometry { get; private set; }
+
+    const int Size=1080;
+    static readonly Rect Frame=new Rect(0,0,Size,Size);
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+    static float sine,cosine;
+    static Material material;
+    static RenderTexture canvas;
+    static bool begun;
+    struct Vertex {
+        public V4 position,paint;
+        public Vertex(V p,V4 c){
+            position=new V4(p.x,p.y,p.z,0);paint=c;
+        }
+    }
+    static readonly List<Vertex> mesh=new List<Vertex>(17584);
+    static ComputeBuffer dynamicMesh;
+    static Parcel parcel;
+
+    static V4 Ink(int rgb,int tag,float gain=1){
+        return new V4(((rgb>>16)&255)*gain/255,((rgb>>8)&255)*gain/255,(rgb&255)*gain/255,tag);
+    }
+    static void Tri(V a,V b,V c,V4 paint){
+        mesh.Add(new Vertex(a,paint));mesh.Add(new Vertex(b,paint));mesh.Add(new Vertex(c,paint));
+    }
+    static void Quad(V a,V b,V c,V d,V4 paint){
+        Tri(a,b,c,paint);Tri(c,d,a,paint);
+    }
+    static void Face(V p,V u,V v,V4 paint){
+        Quad(p-u-v,p+u-v,p+u+v,p-u+v,paint);
+    }
+    public static void Block(V center,V fullSize,int rgb,int tag){
+        V a=X*(fullSize.x*.5f),b=Y*(fullSize.y*.5f),c=Z*(fullSize.z*.5f);
+        Face(center+b,a,c,Ink(rgb,tag));Face(center-b,a,c,Ink(rgb,tag,.54f));
+        Face(center+a,b,c,Ink(rgb,tag,.68f));Face(center-a,b,c,Ink(rgb,tag,.9f));
+        Face(center+c,a,b,Ink(rgb,tag,.83f));Face(center-c,a,b,Ink(rgb,tag,.74f));
+    }
+    // Preserve every submesh, scale the imported parcel to the measured fixture.
+    sealed class Parcel {
+        readonly V[] points;
+        readonly int[] faces;
+        readonly bool[] metal;
+        public Parcel(string path){
+            var asset=AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if(!asset)throw new FileNotFoundException("Room parcel",path);
+            var all=new List<V>();
+            var indices=new List<int>();
+            var steel=new List<bool>();
+            var names=new List<string>();
+            foreach(var filter in asset.GetComponentsInChildren<MeshFilter>(true)){
+                Mesh source=filter.sharedMesh;
+                if(!source)continue;
+                int offset=all.Count;
+                names.Add(source.name);
+                var renderer=filter.GetComponent<MeshRenderer>();
+                Material[] paints=renderer?renderer.sharedMaterials:Array.Empty<Material>();
+                using(var read=MeshUtility.AcquireReadOnlyMeshData(source)){
+                    var data=read[0];
+                    using(var vertices=new NativeArray<V>(data.vertexCount,Allocator.Temp)){
+                        data.GetVertices(vertices);
+                        for(int i=0;i<vertices.Length;i++)
+                            all.Add(filter.transform.TransformPoint(vertices[i]));
+                    }
+                    for(int i=0;i<data.subMeshCount;i++){
+                        var sub=data.GetSubMesh(i);
+                        if(sub.topology!=MeshTopology.Triangles)throw new InvalidDataException(source.name);
+                        bool dark=i<paints.Length && paints[i] &&
+                            paints[i].name.IndexOf("Metal",StringComparison.OrdinalIgnoreCase)>=0;
+                        using(var t=new NativeArray<int>(sub.indexCount,Allocator.Temp)){
+                            data.GetIndices(t,i);
+                            for(int j=0;j<t.Length;j++)indices.Add(t[j]+offset);
+                            for(int j=0;j<t.Length;j+=3)steel.Add(dark);
+                        }
+                    }
+                }
+            }
+            points=all.ToArray();faces=indices.ToArray();metal=steel.ToArray();
+            if(points.Length<3 || faces.Length<3)throw new InvalidDataException("Empty parcel");
+            Bounds bounds=new Bounds(points[0],V.zero);
+            foreach(var v in points)bounds.Encapsulate(v);
+            var dims=bounds.size;
+            if(Min(dims.x,Min(dims.y,dims.z))<=0)throw new InvalidDataException("Flat parcel");
+            Geometry=path+" | "+string.Join("+",names)+" | "+points.Length+" | "+faces.Length/3+
+                " | "+dims.ToString("R");
+            for(int i=0;i<points.Length;i++){
+                V d=points[i]-bounds.center;
+                points[i]=new V(.40f*d.x/dims.x,.28f*d.y/dims.y,.32f*d.z/dims.z);
+            }
+        }
+        public void Place(V p,float yaw,int tag){
+            Quaternion rot=Quaternion.Euler(0,yaw,0);
+            V sun=new V(-.43f,.81f,-.39f);
+            for(int i=0;i<faces.Length;i+=3){
+                V a=p+rot*points[faces[i]],b=p+rot*points[faces[i+1]],c=p+rot*points[faces[i+2]];
+                float gain=.56f+.54f*Abs(V.Dot(sun,V.Cross(b-a,c-a).normalized));
+                Tri(a,b,c,Ink(metal[i/3]?0x93a9b3:0xffbd61,tag,gain));
+            }
+        }
+    }
+    public static void Package(V center,float yaw,int tag){
+        parcel.Place(center,yaw,tag);
+        Parcels++;
+    }
+    public static void Patch(V p,V u,V v,int rgb,int tag){
+        Face(p,u,v,Ink(rgb,tag));
+    }
+    public static void Fan(V p,V a,V b,int rgb,int tag){
+        Tri(p,a,b,Ink(rgb,tag));
+    }
+    public static void View(float cx,float cz,float span,float elevation=90f){
+        if(!(span>0 && elevation>0 && elevation<=90))throw new InvalidDataException("Room projection");
+        Cx=cx;Cz=cz;Span=span;Elevation=elevation;
+        sine=Sin(elevation*Deg2Rad);cosine=elevation==90?0:Cos(elevation*Deg2Rad);
+    }
+    public static Vector2 Project(V p){
+        return new Vector2(.5f+(p.x-Cx)/Span,.5f-((p.z-Cz)*sine+p.y*cosine)/Span)*Size;
+    }
+
+
+    static void SetCamera(){
+        float depth=.45f/Max(32,Span/(2*sine)+8);
+        material.SetVector("_View175",new V4(Cx,Cz,Span,TimeSeconds));
+        material.SetVector("_Pitch175",new V4(sine,cosine,Orientation,depth));
+    }
+    static void Draw(int pass,int vertices,int count=1){
+        if(!material.SetPass(pass))throw new InvalidOperationException("Room pass "+pass);
+        Graphics.DrawProceduralNow(MeshTopology.Triangles,vertices,count);
+    }
+    static void DrawMarks(){
+        if(mesh.Count==0)return;
+        if(dynamicMesh==null || dynamicMesh.count<mesh.Count){
+            dynamicMesh?.Release();
+            dynamicMesh=new ComputeBuffer(NextPowerOfTwo(mesh.Count),32);
+        }
+        dynamicMesh.SetData(mesh,0,0,mesh.Count);
+        material.SetBuffer("_Vertices175",dynamicMesh);
+        Draw(0,mesh.Count);
+    }
+    static void Probe(){
+        // Clip-space rendering bypasses the camera's render-target Y correction.
+        // Read two coloured fiducials through the actual overlay pass and camera.
+        View(0,0,2);
+        Face(.5f*Z,.14f*X,.14f*Z,Ink(0xff0000,9));
+        Face(-.5f*Z,.14f*X,.14f*Z,Ink(0x0000ff,10));
+        var scan=new Texture2D(Size,Size,TextureFormat.RGBA32,false,true);
+        try{
+            foreach(int sign in new[]{1,-1}){
+                Orientation=sign;
+                Clear();SetCamera();DrawMarks();
+                scan.ReadPixels(Frame,0,0,false);
+                var pixels=scan.GetPixelData<Color32>(0);
+                Color32 top=pixels[810*Size+540],bottom=pixels[270*Size+540];
+                if(top.r>250 && top.a==9 && bottom.b>250 && bottom.a==10)return;
+            }
+            throw new InvalidDataException("Room axes or object masks unavailable");
+        }finally{
+            UnityEngine.Object.DestroyImmediate(scan);
+            mesh.Clear();
+        }
+    }
+
+    static void Clear(){
+        RenderTexture.active=canvas;
+        GL.sRGBWrite=false;
+        GL.Viewport(Frame);
+        GL.Clear(true,true,new Color(.055f,.12f,.19f,0));
+    }
+    // Low-poly lacquered pieces. Build a closed ellipsoid in the local frame.
+    public static void Oval(V p,V radii,float angle,int rgb,int tag){
+        var rot=Quaternion.Euler(0,0,angle);
+        const int count=28,bands=16;
+        V Point(int i,int j){
+            float a=i*(2*PI/count),b=(j-bands*.5f)*PI/bands;
+            V d=new V(Cos(a)*Cos(b)*radii.x,Sin(b)*radii.y,Sin(a)*Cos(b)*radii.z);
+            return p+rot*d;
+        }
+        V light=new V(-.4f,.72f,-.56f);
+        for(int j=0;j<bands;j++){
+            V a=Point(0,j),b=Point(0,j+1);
+            for(int i=1;i<=count;i++){
+                V c=Point(i,j+1),d=Point(i,j);
+                V v=((a+b+c+d)*.25f-p);
+                V n=Quaternion.Inverse(rot)*v;
+                n=rot*new V(n.x/(radii.x*radii.x),n.y/(radii.y*radii.y),n.z/(radii.z*radii.z)).normalized;
+                float gain=.72f+.36f*Max(0,V.Dot(n,light));
+                Quad(a,b,c,d,Ink(rgb,tag,gain));
+                a=d;b=c;
+            }
+        }
+    }
+    static readonly V U=.8660254f*Y+.5f*Z;
+    public static void Badge(V center,float rad,int rgb,int tag){
+        V a=X*rad;
+        for(int j=1;j<=32;j++){
+            float t=j*(2*PI/32);
+            V b=(X*Cos(t)+U*Sin(t))*rad;
+            Tri(center,center+a,center+b,Ink(rgb,tag));
+            a=b;
+        }
+    }
+    public static void Ring(V center,float rad,float width,int rgb,int tag){
+        V a=X;
+        for(int j=1;j<=64;j++){
+            float t=j*(2*PI/64);
+            V b=X*Cos(t)+Z*Sin(t);
+            Quad(center+a*(rad-width),center+a*rad,center+b*rad,
+                 center+b*(rad-width),Ink(rgb,tag));
+            a=b;
+        }
+    }
+    public static void Beam(V a,V b,float radius,int rgb,int tag){
+        V axis=(b-a).normalized;
+        if(axis.sqrMagnitude<.01f)return;
+        V u=V.Cross(axis,Abs(axis.y)<.90f?Y:X).normalized*radius;
+        V v=V.Cross(axis,u);
+        V prev=u;
+        for(int j=1;j<=18;j++){
+            float t=j*PI/9;
+            V next=Cos(t)*u+Sin(t)*v;
+            float gain=.66f+.40f*Max(0,V.Dot((prev+next).normalized,new V(-.3f,.8f,-.51f)));
+            Quad(a+prev,b+prev,b+next,a+next,Ink(rgb,tag,gain));
+            Tri(a,a+prev,a+next,Ink(rgb,tag,.87f));
+            Tri(b,b+prev,b+next,Ink(rgb,tag,1));
+            prev=next;
+        }
+    }
+    public static void Slab(V c,V a,V b,V d,int rgb,int tag){
+        Face(c+a,b,d,Ink(rgb,tag,.78f));Face(c-a,b,d,Ink(rgb,tag,.91f));
+        Face(c+b,a,d,Ink(rgb,tag));Face(c-b,a,d,Ink(rgb,tag,.72f));
+        Face(c+d,a,b,Ink(rgb,tag,.95f));Face(c-d,a,b,Ink(rgb,tag,.81f));
+    }
+    public static void Open(Material m,string propPath){
+        if(material || !m || m.passCount!=1)throw new InvalidOperationException("Room material");
+        canvas=RenderTexture.active;
+        if(!canvas || canvas.width!=Size || canvas.height!=Size || canvas.depth<16 ||
+           canvas.sRGB || canvas.antiAliasing!=1)throw new InvalidOperationException("Room target");
+        material=m;
+        parcel=new Parcel(propPath);
+        mesh.Clear();
+        Probe();
+    }
+    public static void Begin(float seconds){
+        if(!material || begun)throw new InvalidOperationException("Invalid room state");
+        TimeSeconds=seconds;Parcels=0;begun=true;
+        Clear();mesh.Clear();
+        // Scene175 selects the solo or paired camera before drawing.
+    }
+    public static void End(){
+        if(!begun || Parcels!=1)throw new InvalidOperationException("Reading room incomplete");
+        SetCamera();DrawMarks();begun=false;
+    }
+    public static void Close(){
+        dynamicMesh?.Release();dynamicMesh=null;
+        mesh.Clear();material=null;parcel=null;canvas=null;begun=false;
+    }
+}
+}

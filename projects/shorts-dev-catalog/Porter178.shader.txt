@@ -1,0 +1,52 @@
+Shader "Hidden/Yamyam/Porter178" {
+ SubShader {
+  CGINCLUDE
+  #include "UnityCG.cginc"
+  float4 _View178, _Pitch178;
+  struct Corner178 { float4 position; float4 paint; };
+  StructuredBuffer<Corner178> _Vertices178;
+  struct Surface178 {
+   float4 clipPos:SV_POSITION;
+   float4 paint:TEXCOORD0;
+   float3 world:TEXCOORD1;
+  };
+  Surface178 Geometry178(uint id:SV_VertexID){
+   Corner178 v=_Vertices178[id];
+   float3 p=v.position.xyz;
+   float2 delta=p.xz-_View178.xy;
+   float h=delta.y*_Pitch178.x+p.y*_Pitch178.y;
+   float depth=.5+(p.y*_Pitch178.x-delta.y*_Pitch178.y)*_Pitch178.w;
+   #if !defined(UNITY_REVERSED_Z)
+    depth=1-depth;
+   #endif
+   Surface178 o;
+   o.clipPos=float4((2/_View178.z)*float2(delta.x,_Pitch178.z*h),depth,1);
+   o.paint=v.paint;
+   o.world=p;
+   return o;
+  }
+  float4 Paint178(Surface178 s):SV_Target {
+   int tag=(int)round(s.paint.w);
+   float3 c=s.paint.rgb;
+   if(tag==1){
+    float2 pos=s.world.xy;
+    float2 f=abs(frac(pos*.56)-.5);
+    c*=.98+.04*sin(pos.x*6+pos.y)-.09*step(.487,max(f.x,f.y));
+   }
+   if(tag==3){
+    c+=.025*sin(s.world.y*23.);
+   }
+   return float4(saturate(c),tag/255.);
+  }
+  ENDCG
+  Pass {
+   Cull Off ZWrite On ZTest LEqual Blend Off
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex Geometry178
+   #pragma fragment Paint178
+   ENDCG
+  }
+ }
+ Fallback Off
+}

@@ -1,0 +1,278 @@
+using System;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using F=Yamyam175.Seat175;
+using static UnityEngine.Mathf;
+
+namespace Yamyam175 {
+public static class Scene175 {
+    static readonly V X=V.right,Y=V.up,Z=V.forward,U=.8660254f*Y+.5f*Z,T=.5f*Y-.8660254f*Z;
+    const int Ink=0x142738,Wood=0xb47452,Gold=0xffbe43,Mint=0x5cf1c3,Paper=0xfff2d2,
+              Coral=0xff634c,Blue=0x59bbf5,Gray=0x496779;
+    static readonly int[] Lamps={Gray,Mint,Coral,Gold};
+    static float scale;
+    static V origin;
+    [Serializable] public class State {
+        public int phase=-1,active,left,right,refused,owner=-1,count,a=-1,b=-1,x,y;
+        public float[] measure=Array.Empty<float>();
+    }
+    static float Ease(int t,int lo){
+        float u=Clamp01((t-lo)/30f);
+        return u*u*(3-2*u);
+    }
+    // Centimetre grip targets and object poses. +X is the seated resident's
+    // right. Rotate the model by 180 degrees to see the resident's face.
+    public static State Evaluate(Pilot175.Pose p){
+        var s=new State();
+        int t=p.clock;
+        if(p.view>=16){
+            if(p.scene==2){
+                s.x=Min(0,-120+2*t);s.y=Max(0,240-2*t);
+                s.a=t>=60?1:0;s.b=t>=120?1:0;
+            }else{
+                s.x=t<60?-120+2*t:t<180?0:Max(-120,-2*(t-180));
+                s.y=t<180?240:Max(0,240-2*(t-180));
+                s.a=t<60?0:t<180?1:t<240?5:6;
+                s.b=t<60?2:t<120?3:t<180?4:t<300?0:1;
+                s.owner=t<180?0:1;
+            }
+            s.count=(s.a==1?1:0)+(s.b==1?1:0);
+            return s;
+        }
+        bool rejected=p.scene==0 && t>=60;
+        int k=p.scene==0?0:t;
+        s.phase=rejected?1:k<60?0:k<90?2:k<120?3:k<150?4:5;
+        s.active=k<60?7:k<150?1:9;
+        s.left=k>=120?2:0;s.right=k<90?1:s.left;
+        s.refused=rejected?1:0;s.count=1;
+        float put=Ease(k,60),reach=Ease(k,90),lift=Ease(k,120);
+        V cup=V.Lerp(new V(13,112,21),new V(37,83,42),put);
+        V book=V.Lerp(new V(-18,78,42),new V(0,101,32),lift);
+        V l=V.Lerp(new V(-32,74,21),book-14*X,reach);
+        V r=V.Lerp(cup,book+14*X,reach);
+        V gaze=V.Lerp(new V(-122,125,140),book,put);
+        s.measure=new[]{l.x,l.y,l.z,r.x,r.y,r.z,cup.x,cup.y,cup.z,
+            book.x,book.y,book.z,gaze.x,gaze.y,gaze.z,35*(1-put),55*lift};
+        return s;
+    }
+    static V World(float[] m,int j)=>new V(-m[j],m[j+1],-m[j+2])*.01f;
+    static V HUD(float x,float y,float lift=6)=>origin+((x-540)*X+(540-y)*U)/scale+lift*T;
+    static void Plate(float x,float y,float w,float h,int color,int tag,float lift=6){
+        F.Patch(HUD(x,y,lift),.5f*w/scale*X,.5f*h/scale*U,color,tag);
+    }
+    static void Dot(float x,float y,float radius,int color,int tag,float lift=6.1f){
+        F.Badge(HUD(x,y,lift),radius/scale,color,tag);
+    }
+    static void Locator(V point,float w,float h){
+        var xy=F.Project(point);
+        for(int a=-1;a<=1;a+=2)for(int b=-1;b<=1;b+=2){
+            float u=xy.x+a*w,v=xy.y+b*h;
+            Plate(u-a*8,v,23,6,Gold,29,6.13f);
+            Plate(u,v-b*8,6,23,Gold,29,6.13f);
+        }
+    }
+    static void Panel(Pilot175.Pose p,State s){
+        int[] status=p.view>=16?new[]{1,s.count==2?2:s.count,s.owner>=0?3:0,3}:
+            p.view==10?new[]{0,3,3,3}:s.refused==1?new[]{1,0,2,2}:
+            new[]{1,s.left>0?1:0,s.right>0?1:0,(s.active&12)!=0?1:0};
+        for(int j=0;j<4;j++){
+            int x=95+245*j;
+            Plate(x+80,207,232,76,Ink,20);
+            Dot(x,207,18,Lamps[status[j]],21+j);
+        }
+        if(p.mode==1){
+            Plate(130,461,169,334,Ink,25);
+            for(int i=0;i<8;i++)for(int j=0;j<3;j++){
+                bool bit=(i&(1<<j))!=0;
+                Plate(85+41*j,325+39*i,30,26,bit?Mint:Gray,bit?26:27,6.05f);
+            }
+            Plate(57,325+39*p.value,8,28,Gold,28,6.07f);
+        }else if(p.mode==2){
+            Plate(130,432,162,234,Ink,25);
+            for(int i=0;i<20;i++){
+                bool set=i<p.value;
+                Plate(76+36*(i%4),346+42*(i/4),26,30,set?Gold:Gray,set?26:27,6.05f);
+            }
+        }else if(p.mode==3){
+            Plate(506,360,260,159,Ink,25);
+            for(int i=0;i<9;i++){
+                bool set=i<p.value;
+                Plate(426+80*(i%3),310+50*(i/3),66,32,set?(i==0?Coral:Mint):Gray,
+                      set?(i==0?28:26):27,6.05f);
+            }
+        }
+    }
+    static void Stool(){
+        for(int a=-1;a<=1;a+=2)for(int b=-1;b<=1;b+=2){
+            F.Beam(new V(.2f*a,.02f,.17f*b),new V(.15f*a,.43f,.12f*b),.036f,Wood,4);
+        }
+        F.Block(.425f*Y,new V(.49f,.05f,.39f),0x513939,4);
+        F.Block(.477f*Y,new V(.5f,.064f,.41f),Gold,4);
+    }
+    static void Arm(V shoulder,V grip,float sign,int cloth,int hand,int tag){
+        // Two equal links, elbow directed outward and down.
+        V d=grip-shoulder;
+        V pole=sign*X-1.25f*Y;
+        V axis=(pole-V.Dot(pole,d.normalized)*d.normalized).normalized;
+        float reach=.355f*.355f-.25f*d.sqrMagnitude;
+        if(reach<0)throw new InvalidOperationException("Unreachable grip");
+        V elbow=(shoulder+grip)*.5f+Sqrt(reach)*axis;
+        F.Beam(shoulder,elbow,.058f,cloth,tag);
+        F.Oval(elbow,.065f*V.one,0,Ink,tag);
+        F.Beam(elbow,grip,.042f,0xe7ae7c,tag);
+        F.Oval(grip,.061f*V.one,0,Paper,hand);
+    }
+    static void Body(V seat,bool seated,float swing,int color,int tag){
+        V hip=seat+Y*(seated?.585f:.816f);
+        F.Oval(seat-.012f*Y-.038f*Z,new V(.327f,.005f,.228f),0,0x132b3c,2);
+        F.Oval(hip,new V(.164f,.112f,.13f),0,Ink,tag);
+        F.Oval(hip+.229f*Y,new V(.196f,.245f,.143f),0,color,tag);
+        F.Beam(hip+.4f*Y,hip+.52f*Y,.08f,Gold,tag);
+        for(int i=-1;i<=1;i+=2){
+            V socket=hip+i*.092f*X;
+            V knee=socket-(seated?.11f:.333f)*Y-(seated?.299f:.049f)*Z;
+            V foot=seat+.11f*i*X+.082f*Y-(seated?.35f:.044f)*Z;
+            if(!seated){
+                foot+=.159f*i*swing*X+.105f*Max(0,-i*swing)*Y;
+                knee+=.075f*i*swing*X+.04f*Max(0,-i*swing)*Y;
+            }
+            F.Beam(socket,knee,.073f,0x355c86,tag);
+            F.Beam(knee,foot,.056f,0x254565,tag);
+            F.Oval(foot,new V(.078f,.079f,.119f),0,Paper,tag);
+            F.Oval(knee,.077f*V.one,0,0x36577e,tag);
+        }
+        F.Block(hip+.336f*Y-.134f*Z,new V(.18f,.045f,.03f),Gold,tag);
+    }
+    static void Face(V center,V target,int color,int tag){
+        V aim=(target-center).normalized;
+        F.Oval(center,new V(.193f,.185f,.18f),0,0xffd3a0,tag);
+        F.Oval(center+.092f*Y+.009f*Z,new V(.205f,.112f,.19f),0,color,tag);
+        F.Beam(center+.168f*Y,center+.245f*Y,.024f,Wood,tag);
+        F.Oval(center+.227f*Y+.034f*X,new V(.082f,.029f,.04f),19,Mint,tag);
+        for(int j=-1;j<=1;j+=2){
+            V iris=center+X*(j*.071f+aim.x*.038f)+Y*(.005f+aim.y*.022f)-Z*.163f;
+            F.Oval(iris,new V(.042f,.05f,.032f),0,Paper,tag);
+            F.Oval(iris+X*aim.x*.019f+Y*aim.y*.021f-.027f*Z,new V(.024f,.031f,.016f),0,Ink,tag);
+        }
+        F.Beam(center-.064f*Y-.17f*Z-.034f*X,center-.064f*Y-.17f*Z+.034f*X,.011f,0x8c4342,tag);
+    }
+    static void Cup(V c,float angle){
+        float a=angle*Deg2Rad;
+        V axis=Y*Cos(a)+X*Sin(a);
+        F.Beam(c-.07f*axis,c+.07f*axis,.061f,Gold,7);
+        F.Beam(c+.054f*axis,c+.071f*axis,.066f,Paper,7);
+        F.Beam(c+.071f*axis,c+.073f*axis,.051f,0x783e2d,7);
+        // Bent spout rotates with the cup and reaches the mouth at 35 degrees.
+        V side=X*Cos(a)-Y*Sin(a),bend=c+.113f*axis;
+        F.Beam(c+.072f*axis,bend,.01f,Paper,7);
+        F.Beam(bend,c+.131f*axis+.062f*side+.04f*Z,.01f,Paper,7);
+    }
+    static void Book(V c,float angle){
+        float a=angle*Deg2Rad;
+        V n=Y*Cos(a)+Z*Sin(a),u=Y*Sin(a)-Z*Cos(a);
+        for(int i=-1;i<=1;i+=2){
+            V page=c+.071f*i*X;
+            F.Slab(page,.07f*X,.018f*n,.098f*u,Coral,8);
+            F.Slab(page+.012f*n,.064f*X,.008f*n,.092f*u,Paper,8);
+            for(int j=-1;j<=1;j++)
+                F.Patch(page+.021f*n+.043f*j*u,.045f*X,.005f*u,Wood,8);
+        }
+        F.Beam(c-.106f*u,c+.106f*u,.017f,Gold,8);
+        F.Slab(c+.105f*u+.066f*X,.014f*X,.02f*n,.03f*u,Mint,8);
+    }
+    static void Room(Pilot175.Pose p,State s){
+        float[] m=s.measure;
+        V cup=World(m,6),book=World(m,9),gaze=World(m,12);
+        V left=World(m,0)+.05f*X-.071f*Z,right=World(m,3)-.05f*X-.071f*Z;
+        V screen=new V(1.22f,1.25f,-1.40f),eye=1.25f*Y-.17f*Z;
+        F.Package(new V(.761f,.14f,-.426f),-12,3);
+        F.Beam(new V(.76f,.26f,-.43f),screen,.036f,Wood,2);
+        F.Block(screen,new V(.52f,.371f,.075f),Ink,6);
+        F.Block(screen-.041f*Z,new V(.467f,.313f,.015f),Blue,6);
+        F.Block(screen-.097f*Y-.057f*Z,new V(.465f,.114f,.009f),0x259985,6);
+        F.Oval(screen-.065f*Z+.05f*Y+.131f*X,.055f*V.one,0,Gold,6);
+        V cloud=screen-.062f*Z+.081f*Y+X*(-.11f+.056f*Sin(p.clock*.052f));
+        F.Oval(cloud,new V(.067f,.026f,.022f),0,Paper,6);
+        F.Oval(cloud+.021f*Y,.03f*V.one,0,Paper,6);
+
+        F.Block(new V(-.023f,.738f,-.42f),new V(1.012f,.044f,.255f),Wood,5);
+        for(int i=-1;i<=1;i+=2)
+            F.Block(new V(i*.411f,.358f,-.425f),new V(.052f,.714f,.075f),Wood,5);
+        Body(V.zero,true,0,0x299ca5,10);
+        Face(Y*1.25f,gaze,0x126a78,10);
+        Arm(new V(.17f,1,0),left,1,Mint,12,10);
+        Arm(new V(-.17f,1,0),right,-1,Mint,13,10);
+        Cup(cup,m[15]); Book(book,m[16]);
+
+        // The white points track the actual object centers. The colored
+        // points sit on the outer palms, away from the grip pivots.
+        F.Badge(left+4*T,.0175f,Mint,14);
+        F.Badge(right+4*T,.0175f,Blue,15);
+        F.Badge(cup+4.1f*T,.016f,Paper,16);
+        F.Badge(book+4.1f*T,.016f,Paper,17);
+        // Use a projected dashed line. Keep the last part clear of the book.
+        for(int i=2;i<19;i+=2)
+            F.Badge(V.Lerp(eye,gaze,i/24f)+4.2f*T,.009f,Mint,9);
+        F.Badge(V.Lerp(eye,gaze,.55f)+4.29f*T,.017f,Gold,18);
+        if(p.focus==1)Locator(.45f*Y-.19f*Z,121,32);
+        if(p.focus==2)Locator(cup,53,49);
+        if(p.focus==3)Locator(screen,122,88);
+        if(p.focus==4)Locator(book,92,63);
+        if(p.focus==5)Locator(left,36,36);
+    }
+    static void PairActor(int which,int x,int mode,int t,int color){
+        int tag=10+which;
+        V o=x*.01f*X;
+        bool sit=mode==1;
+        float swing=mode==0 || mode==5?Sin(t*.21f):0;
+        Body(o,sit,swing,color,tag);
+        V face=o+(sit?1.25f:1.48f)*Y;
+        Face(face,face-Z+.3f*(which==0?X:-X),color,tag);
+        for(int j=-1;j<=1;j+=2){
+            V shoulder=face-.25f*Y+j*.17f*X;
+            V palm=shoulder+.096f*j*X-.48f*Y-.098f*Z;
+            if(sit)palm=shoulder-.035f*j*X-.285f*Y-.259f*Z;
+            if(mode==2 && j<0){
+                float sip=Sin(PI*t/60);
+                V c=face-.106f*X-(.367f-.249f*sip)*Y-.214f*Z;
+                Cup(c,sip*35);
+                palm=c-.052f*X-.064f*Z;
+            }
+            if(mode==3){
+                float a=Sin(PI*(t-60)/60)*1.37f;
+                palm=shoulder+.50f*j*Cos(a)*X+.50f*Sin(a)*Y;
+            }
+            Arm(shoulder,palm,j,color,tag,tag);
+        }
+        // Both lanes retain the same horizontal projection even when one
+        // resident hides the other completely in the unsafe example.
+        int y=841+41*which;
+        Plate(540,y,918,34,Ink,20);
+        Plate(425,y,6,34,Paper,20,6.02f);
+        Dot(425+1.95f*x,y,14,color,32+which);
+    }
+    static void Pair(Pilot175.Pose p,State s){
+        F.Package(new V(2.2f,.14f,3.51f),13,3);
+        PairActor(0,s.x,s.a,p.clock,Mint);
+        PairActor(1,s.y,s.b,p.clock,Gold);
+        if(s.owner>=0)Plate(425,804,78,12,s.owner==0?Mint:Gold,34,6.07f);
+        if(s.count==1)Dot(425,779,13,Paper,30);
+        if(s.count==2){
+            for(int i=-1;i<=1;i+=2)
+                F.Patch(HUD(425,387,6.1f),.24f*(X+i*U),.036f*(X-i*U),Coral,31);
+        }
+    }
+    public static State Draw(Pilot175.Pose p){
+        var s=Evaluate(p);
+        bool solo=p.view<=15;
+        scale=solo?420:195;
+        origin=X*((540-(solo?380:425))/scale)+Z*((solo?792-540:765-540)*2/scale);
+        F.View(origin.x,origin.z,1080/scale,30);
+        F.Patch(-.021f*Y,7*X,10*Z,0x1f4050,1);
+        Stool();
+        if(solo)Room(p,s);else Pair(p,s);
+        Panel(p,s);
+        return s;
+    }
+}
+}

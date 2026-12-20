@@ -1,0 +1,227 @@
+using System;
+using System.IO;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using static UnityEngine.Mathf;
+using static Yamyam176.Shard176;
+
+namespace Yamyam176 {
+public static class Scene176 {
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+    static readonly V[] marks={new V(0,5,0),new V(0,1,0),new V(1.5f,5,0),new V(0,8,1.2f)};
+    static readonly V[] hull={
+        new V(-1.75f,0,0),new V(1.75f,0,0),new V(1.75f,6.5f,0),new V(-1.75f,6.5f,0),
+        new V(-1.75f,0,2.4f),new V(1.75f,0,2.4f),new V(1.75f,6.5f,2.4f),
+        new V(-1.75f,6.5f,2.4f),marks[3]};
+    static readonly int[] faces={0,3,2,0,2,1,4,5,6,4,6,7,0,4,7,0,7,3,
+                                 1,2,6,1,6,5,0,1,5,0,5,4,3,8,2,7,6,8,3,7,8,2,8,6};
+    const int Midnight=0x112740, Gold=0xf8b54d, Cream=0xffe4a6;
+    static V Radial(float t)=>Sin(t)*X+Cos(t)*Y;
+    static void Round(V p,float r,int rgb,int tag=2){
+        V a=p+r*Y;
+        for(int i=1;i<=64;i++){
+            V b=p+r*Radial(i*PI/32);
+            Fan(p,a,b,rgb,tag);a=b;
+        }
+    }
+    static void Clock(){
+        V p=marks[0]-.02f*Z;
+        Round(p,1.4f,Midnight);
+        Round(p-.01f*Z,1.33f,Gold);
+        Round(p-.02f*Z,1.24f,Midnight);
+        Round(p-.03f*Z,.84f,0x1f4861);
+        for(int i=0;i<12;i++){
+            V a=Radial(i*PI/6),b=V.Cross(a,Z);
+            bool white=i%6==0;
+            Patch(p+38/36f*a-.04f*Z,.145f*a,(white ? .117f : .052f)*b,
+                  white?0xffffff:Gold,i==0?3:i==6?4:2);
+        }
+        V hour=Radial(-PI/3),minute=Radial(PI/3);
+        Patch(p+.30f*hour-.05f*Z,.38f*hour,.074f*V.Cross(hour,Z),Cream,2);
+        Patch(p+.41f*minute-.06f*Z,.49f*minute,.055f*V.Cross(minute,Z),Cream,2);
+        Round(p-.075f*Z,.15f,Gold);
+        Round(marks[2]-.16f*Z,.15f,0xcc6633,5);
+    }
+    static void Tower(){
+        int[] colors={0xffd8a2,0xce875e,0xdc805e,0x804952,0x342e45,0xd64833,0x722d46,0xff7d43,0xa93136};
+        for(int i=0;i<faces.Length;i+=3){
+            int tri=i/3;
+            Fan(hull[faces[i]],hull[faces[i+1]],hull[faces[i+2]],colors[tri<10?tri/2:tri-5],2);
+        }
+        for(int i=0;i<2;i++){
+            float s=i==0?-1:1;
+            Block(new V(1.60f*s,3.24f,1.20f),new V(.30f,6.48f,2.62f),0xf5a05c,2);
+            for(int n=0;n<8;n++)
+                Patch(new V(1.59f*s,.55f+.76f*n,-.12f),.155f*X,.038f*Y,Cream,2);
+            if(i==0)for(int n=0;n<3;n++){
+                V port=new V(-1.77f,1.18f+1.95f*n,1.2f);
+                Patch(port,.45f*Z,.68f*Y,Midnight,2);
+                Patch(port-.02f*X,.325f*Z,.55f*Y,Gold,2);
+                Patch(port-.03f*X,.043f*Z,.58f*Y,Midnight,2);
+                Patch(port-.04f*X,.39f*Z,.04f*Y,Midnight,2);
+            }
+        }
+        foreach(float h in new[]{.18f,3.36f,6.47f}){
+            Block(new V(0,h,1.2f),new V(3.88f,.19f,2.87f),0x743643,2);
+            Block(new V(0,h+.12f,1.2f),new V(3.75f,.065f,2.78f),0xffc367,2);
+        }
+        // Door on the same front plane as the clock. Layered paint is slightly
+        // forward to keep the depth test deterministic.
+        V door=new V(0,1.89f,-.26f);
+        Round(door,1.10f,Midnight);
+        Patch(door-.945f*Y,1.1f*X,.945f*Y,Midnight,2);
+        Round(door-.015f*Z,.91f,0x11876d,6);
+        Patch(door-.945f*Y-.015f*Z,.91f*X,.945f*Y,0x11876d,6);
+        for(int i=-3;i<=3;i++)if(i!=0)
+            Patch(new V(i*.25f,.99f,-.29f),.022f*X,.94f*Y,0x0d554f,6);
+        Patch(door-.04f*Z,.91f*X,.055f*Y,Gold,6);
+        Round(new V(.49f,1,-.335f),.093f,Gold,6);
+        Clock();
+        Block(marks[3]+.39f*Y,new V(.06f,.88f,.06f),Midnight,2);
+        Fan(marks[3]+.85f*Y,marks[3]+.35f*Y,marks[3]+.65f*Y+.85f*X,0xe94232,2);
+    }
+    static void Street(){
+        for(int k=-4;k<=22;k++){
+            for(int x=-20;x<16;x++){
+                int shade=((k+x)&1)==0?0xa6b9b5:0x8198a1;
+                if(k>=0 && x>=-3 && x<=2)shade=0x4f6071;
+                Patch(new V(x+.5f,0,k+.5f),.5f*X,.5f*Z,shade,1);
+            }
+        }
+        foreach(int sign in new[]{-1,1}){
+            Patch(new V(1.29f*sign,.008f,-2),.045f*X,2*Z,Cream,1);
+            V p=new V(4.1f*sign,0,-.32f);
+            Block(p+1.57f*Y,new V(.112f,3.14f,.112f),Midnight,1);
+            Block(p+.24f*Y,new V(.42f,.48f,.42f),Midnight,1);
+            Block(p+3.46f*Y,new V(.53f,.72f,.53f),0xffdf8b,1);
+            Patch(p+3.46f*Y-.28f*Z,.18f*X,.30f*Y,0xfffacc,1);
+            Block(p+3.91f*Y,new V(.81f,.20f,.81f),0x243044,1);
+            Block(p+3.09f*Y,new V(.70f,.14f,.70f),0x243044,1);
+            Round(p+4.10f*Y,.14f,Gold,1);
+        }
+        for(int i=-6;i<=6;i++){
+            float x=i*3.45f,z=7+Abs(i%3)*.58f,h=4.6f+((i+6)*7%5)*.56f;
+            int[] paint={0xd5785b,0xfec173,0x6bc4b1,0xffe5ba};
+            V p=new V(x,0,z);
+            Block(p+h*.5f*Y+1.2f*Z,new V(3.32f,h,2.4f),paint[(i+6)%4],1);
+            Block(p+h*Y+1.2f*Z,new V(3.49f,.3f,2.63f),0x633754,1);
+            Block(p+(h+.47f)*Y+1.2f*Z,new V(2.9f,.65f,2.38f),0x9d4253,1);
+            Block(p+(h+1.05f)*Y-.97f*X+1.06f*Z,new V(.44f,1.1f,.48f),0x9d4253,1);
+            for(int n=0;n<3;n++){
+                V frame=p+(n-1)*X+(h-1.17f)*Y;
+                Patch(frame-.03f*Z,.33f*X,.6f*Y,Midnight,1);
+                Patch(frame-.05f*Z,.22f*X,.47f*Y,0xffc873,1);
+                Patch(frame-.07f*Z,.26f*X,.038f*Y,Midnight,1);
+                Patch(p+(n-1)*X+1.1f*Y-.02f*Z,.35f*X,1.1f*Y,0x1b515d,1);
+            }
+            for(int n=0;n<7;n++){
+                V a=p+(n-3.5f)*.46f*X+2.75f*Y-.08f*Z;
+                V b=a-.39f*Y-.66f*Z;
+                Surface(a,a+.46f*X,b+.46f*X,b,n%2==0?0xd6413c:Cream,1);
+            }
+        }
+        V crate=new V(2.83f,0,-.83f);
+        Patch(crate+.01f*Y,.68f*X,.57f*Z,0x465466,1);
+        Cargo(crate+.4455f*Y,X,Z,7,1.1f);
+    }
+    public static void Build(){
+        Street();
+        Tower();
+    }
+
+    [Serializable]
+    public class Reading {
+        public string name,viewName;
+        public float[] fx,projected=new float[12],samples=new float[80];
+        public int[] parts=new int[20];
+    }
+    // The final four points are continuous measurement positions. The first
+    // sixteen are actual centres used for independent colour checks.
+    static readonly int[] coords={360,106,360,182,384,88,336,200,414,144,359,144,
+        432,144,360,288,360,234,50,50,390,150,410,10,630,10,30,350,370,350,670,230,
+        432,144,360,144,360,234,360,288};
+    static float Smooth(float t){
+        t=Clamp01(t);
+        return t*t*(3-2*t);
+    }
+    static float[] Controls(string name,int tick){
+        float u=Smooth(tick/24f);
+        float Fade(int start,int span)=>Smooth((tick-start)/(float)span)*(1-Smooth((tick-156)/24f));
+        switch(name){
+            case "side":case "clean":return new float[7];
+            case "mono":return new[]{u,0,0,0,0,0,0};
+            case "shards":return new[]{0f,0,u,u,u,u,0};
+            case "lens":return new[]{0f,u,0,0,0,0,0};
+            case "focus":return new[]{0f,0,0,0,0,0,u};
+            case "all":return new[]{u,u,u,u,u,u,u};
+            case "steps":case "sequence":
+                bool full=name=="sequence";
+                return new[]{Fade(0,24),full?Fade(24,24):0,Fade(48,12),Fade(60,12),
+                             Fade(72,12),Fade(84,24),full?Fade(108,24):0};
+            default:throw new InvalidDataException("Unexpected trial");
+        }
+    }
+    static void Map(Reading r,int n){
+        float center=n<16 ? .5f : 0;
+        float x=coords[2*n]+center,y=coords[2*n+1]+center;
+        float dx=x-360,dy=y-144,d2=dx*dx+dy*dy;
+        var f=r.fx;
+        float lens=Max(0,1-d2/(144*144));
+        float u=x-.32f*f[1]*lens*lens*dx,v=y-.32f*f[1]*lens*lens*dy,ink=0;
+        void Cut(int i,float d,int a,int b){
+            bool plus=d>=0;
+            float amount=i==0?(plus?f[2]:f[3]):f[5];
+            if(plus && (i==0?Max(f[2],f[3]):f[5])>0)r.parts[n]|=1<<i;
+            u+=(plus?a:-a)*amount;
+            v+=(plus?b:-b)*amount;
+            ink=Max(ink,(i==0?f[4]:f[5])*(1-Smooth(Abs(d)-2)));
+        }
+        Cut(0,(3*dx+4*dy)/5,24,-18);
+        Cut(1,(4*dx-3*dy)/5-46,12,16);
+        Cut(2,(5*dx+12*dy)/13-42,12,-5);
+        r.samples[4*n]=u;
+        r.samples[4*n+1]=v;
+        r.samples[4*n+2]=ink;
+        r.samples[4*n+3]=12*f[6]*Smooth((Sqrt(d2)-54)/72);
+    }
+    public static Reading[] Draw(Pilot176.Pose pose){
+        var both=new Reading[2];
+        for(int j=0;j<2;j++){
+            string name=pose.trials[j];
+            int view=name=="side"?1:0;
+            var r=both[j]=new Reading{name=name,viewName=view==1?"side":"front",
+                                        fx=Controls(name,pose.clock)};
+            for(int n=0;n<marks.Length;n++){
+                V p=Project(marks[n],view);
+                for(int i=0;i<3;i++)r.projected[3*n+i]=p[i];
+            }
+            for(int n=0;n<20;n++)Map(r,n);
+            Show(j,view,r.fx);
+        }
+        return both;
+    }
+    static V Bilinear(Color32[] pixels,float u,float v){
+        float x=Clamp(u-.5f,0,719),y=Clamp(v-.5f,0,359);
+        int a=FloorToInt(x),b=FloorToInt(y);
+        V At(int dx,int dy){
+            var c=pixels[(359-Min(359,b+dy))*720+Min(719,a+dx)];
+            return new V(c.r,c.g,c.b);
+        }
+        return V.Lerp(V.Lerp(At(0,0),At(1,0),x-a),V.Lerp(At(0,1),At(1,1),x-a),y-b);
+    }
+    public static int PixelX(int n)=>coords[2*n];
+    public static int PixelY(int n)=>coords[2*n+1];
+    public static int Predict(Reading r,int n){
+        var source=Photo(r.viewName=="side"?1:0);
+        float x=r.samples[4*n],y=r.samples[4*n+1],ink=r.samples[4*n+2],b=r.samples[4*n+3];
+        V c=V.zero;
+        for(int i=-1;i<=1;i++){
+            for(int j=-1;j<=1;j++)
+                c+=Bilinear(source,x+i*b,y+j*b)*((2-Abs(i))*(2-Abs(j))/16f);
+        }
+        float grey=V.Dot(c,new V(.2126f,.7152f,.0722f));
+        c=V.Lerp(c,grey*V.one,r.fx[0])*(1-ink);
+        return (RoundToInt(c.x)<<16)+(RoundToInt(c.y)<<8)+RoundToInt(c.z);
+    }
+}
+}

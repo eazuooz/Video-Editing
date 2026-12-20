@@ -1,0 +1,119 @@
+using System;
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace Yamyam175 {
+public static class Pilot175 {
+    [Serializable]
+    public class Pose {
+        public int id,view,tick,clock,scene,mode,value,focus;
+    }
+    [Serializable] public class Reading {
+        public Pose pose;
+        public int frame,orientation,parcels;
+        public float cx,cz,span,elevation,seconds;
+        public Scene175.State state;
+        public int[] cells=new int[4],colors=new int[4];
+        public int[] pixels=new int[35],safe=new int[35],left=new int[35],right=new int[35],
+                     top=new int[35],bottom=new int[35],sumX=new int[35],sumY=new int[35];
+    }
+    const int Size=1080;
+    static Reading Capture(Pose p,int frame,RenderTexture target,Texture2D photo){
+        if(p==null || p.id/3!=p.view || p.view<1 || p.view>18 || p.tick<0 || p.tick>60 ||
+           p.clock<0 || p.clock>300 || p.scene<0 || p.scene>4 || p.mode<0 || p.mode>3)
+            throw new InvalidDataException("Bad reading room cue");
+        RenderTexture.active=target;GL.sRGBWrite=false;
+        Scene175.State state;
+        GL.PushMatrix();
+        try{
+            GL.Viewport(new Rect(0,0,Size,Size));
+            Seat175.Begin(p.clock/60f);
+            state=Scene175.Draw(p);
+            Seat175.End();
+        }finally{GL.PopMatrix();}
+        var r=new Reading{pose=p,frame=frame,orientation=Seat175.Orientation,
+                           parcels=Seat175.Parcels,state=state,
+                           cx=Seat175.Cx,cz=Seat175.Cz,span=Seat175.Span,
+                           elevation=Seat175.Elevation,seconds=Seat175.TimeSeconds};
+        for(int i=0;i<35;i++){
+            r.left[i]=r.top[i]=Size;
+            r.right[i]=r.bottom[i]=-1;
+        }
+        photo.ReadPixels(new Rect(0,0,Size,Size),0,0,false);
+        var data=photo.GetPixelData<Color32>(0);
+        for(int j=0;j<4;j++){
+            Color32 pixel=data[(1079-207)*Size+95+245*j];
+            r.cells[j]=pixel.a;
+            r.colors[j]=(pixel.r<<16)|(pixel.g<<8)|pixel.b;
+        }
+        for(int i=0;i<data.Length;i++){
+            Color32 c=data[i];
+            int tag=c.a,x=i%Size,y=Size-1-i/Size;
+            if(tag>=35)throw new InvalidDataException("Unknown tag "+tag);
+            r.pixels[tag]++;
+            if(y>=150 && y<930 && x>=28 && x<1052)r.safe[tag]++;
+            r.left[tag]=Math.Min(x,r.left[tag]);
+            r.top[tag]=Math.Min(y,r.top[tag]);
+            r.right[tag]=Math.Max(x,r.right[tag]);
+            r.bottom[tag]=Math.Max(y,r.bottom[tag]);
+            r.sumX[tag]+=x;r.sumY[tag]+=y;
+            c.a=255;data[i]=c;
+        }
+        photo.Apply(false,false);
+        return r;
+    }
+
+    public static void Run() {
+        string key=Environment.GetEnvironmentVariable("SEAT175_KEY");
+        if(key==null || !System.Text.RegularExpressions.Regex.IsMatch(key,"^[0-9a-f]{16}$"))
+            throw new InvalidDataException("Missing reading room key");
+        string folder="D:/YamyamProduction/shorts-dev-catalog/v1/work/seat175-"+key;
+        if(Directory.Exists(folder))throw new IOException("Inspect existing reading room capture");
+        string[] props=File.ReadAllLines(folder+".txt");
+        if(props.Length!=1 || !props[0].StartsWith("Assets/ThirdParty/YamyamAssetLibrary/")
+            || !props[0].EndsWith("/Box_1.fbx"))throw new InvalidDataException("Wrong parcel asset");
+        UnityEditor.SceneManagement.EditorSceneManager.NewScene(
+            UnityEditor.SceneManagement.NewSceneSetup.EmptyScene,UnityEditor.SceneManagement.NewSceneMode.Single);
+        Shader shader=AssetDatabase.LoadAssetAtPath<Shader>("Assets/Editor/Seat175.shader");
+        if(!shader || !shader.isSupported || ShaderUtil.ShaderHasError(shader))
+            throw new InvalidOperationException("Seat shader unavailable");
+        Directory.CreateDirectory(folder);
+        var saved=RenderTexture.active;
+        bool gamma=GL.sRGBWrite;
+        var material=new Material(shader);
+        var rt=new RenderTexture(Size,Size,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+        var photo=new Texture2D(Size,Size,TextureFormat.RGBA32,false,true);
+        int frame=0;
+        try {
+            if(!rt.Create())throw new IOException("Seat camera target unavailable");
+            RenderTexture.active=rt;
+            GL.sRGBWrite=false;
+            Seat175.Open(material,props[0]);
+            File.WriteAllLines(folder+"/geometry.txt",new[]{Seat175.Geometry});
+            using(var trace=new StreamWriter(folder+"/trace.jsonl")){
+                foreach(string line in File.ReadLines(folder+".jsonl")) {
+                    var record=Capture(JsonUtility.FromJson<Pose>(line),frame,rt,photo);
+                    using(var file=new FileStream(folder+$"/{frame:D5}.png",FileMode.CreateNew,FileAccess.Write)){
+                        var bytes=photo.EncodeToPNG();
+                        file.Write(bytes,0,bytes.Length);
+                    }
+                    trace.WriteLine(JsonUtility.ToJson(record));
+                    frame++;
+                }
+            }
+            if(frame==0)throw new InvalidDataException("No frames");
+            File.WriteAllText(folder+"/done.txt",Application.unityVersion+" "+frame);
+        } finally {
+            RenderTexture.active=saved;
+            GL.sRGBWrite=gamma;
+            Seat175.Close();
+            rt.Release();
+            Object.DestroyImmediate(rt);
+            Object.DestroyImmediate(photo);
+            Object.DestroyImmediate(material);
+        }
+    }
+}
+}

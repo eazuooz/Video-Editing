@@ -1,0 +1,84 @@
+Shader "Hidden/Yamyam/Shard176" {
+ SubShader {
+  Pass {
+   Cull Off ZWrite On ZTest LEqual Blend Off
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex TowerVertex
+   #pragma fragment TowerColor
+   #include "UnityCG.cginc"
+   struct Corner { float4 position; float4 paint; };
+   StructuredBuffer<Corner> _Vertices176;
+   float4 _Eye176, _Right176, _Forward176;
+   float _Flip176;
+   struct TowerOut { float4 clipPos:SV_POSITION; float4 paint:TEXCOORD0; };
+   TowerOut TowerVertex(uint id:SV_VertexID) {
+    Corner v=_Vertices176[id];
+    float3 p=v.position.xyz-_Eye176.xyz;
+    float d=dot(p,_Forward176.xyz);
+    float z=d-.2;
+    #if defined(UNITY_REVERSED_Z)
+     z=.2;
+    #endif
+    TowerOut o;
+    o.clipPos=float4(dot(p,_Right176.xyz),2*p.y*_Flip176,z,d);
+    o.paint=float4(saturate(v.paint.rgb),v.paint.a/255.);
+    return o;
+   }
+   float4 TowerColor(TowerOut i):SV_Target { return i.paint; }
+   ENDCG
+  }
+  Pass {
+   Cull Off ZWrite Off ZTest Always Blend Off
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex WindowVertex
+   #pragma fragment GlassColor
+   #include "UnityCG.cginc"
+   sampler2D _Tower176;
+   float4 _Look176; // mono, lens, lower, upper
+   float4 _Cuts176; // dark seam, extra cuts, radial blur, alpha id
+   float _Flip176, _Base176, _Invert176;
+   struct GlassOut { float4 clipPos:SV_POSITION; float2 pixel:TEXCOORD0; };
+   GlassOut WindowVertex(uint id:SV_VertexID) {
+    // (0,0),(1,0),(1,1) and (0,0),(1,1),(0,1)
+    float2 p=float2((id==1||id==2||id==4)?720:0,(id==2||id>=4)?360:0);
+    GlassOut o;
+    o.clipPos=float4((p.x-240)/540,_Flip176*(720-_Base176-p.y)/540,.5,1);
+    o.pixel=p;
+    return o;
+   }
+   float3 ReadTower(float2 p) {
+    float2 uv=clamp(p,float2(.5,.5),float2(719.5,359.5))/float2(720,360);
+    if (_Invert176>.5) uv.y=1-uv.y;
+    return tex2Dlod(_Tower176,float4(uv,0,0)).rgb;
+   }
+   float4 GlassColor(GlassOut i):SV_Target {
+    float2 p=floor(i.pixel)+.5;
+    float2 d=p-float2(360,144);
+    float r=length(d);
+    float lens=max(0.,1-dot(d,d)/(144.*144.));
+    float2 u=p-.32*_Look176.y*lens*lens*d;
+    float3 cut=float3(dot(d,float2(3,4))/5,dot(d,float2(4,-3))/5-46,
+                      dot(d,float2(5,12))/13-42);
+    u+=float2(24,-18)*(cut.x>=0?_Look176.z:-_Look176.w);
+    u+=float2(12,16)*(cut.y>=0?_Cuts176.y:-_Cuts176.y);
+    u+=float2(12,-5)*(cut.z>=0?_Cuts176.y:-_Cuts176.y);
+    float3 seam=(1-smoothstep(2.,3.,abs(cut)))*_Cuts176.xyy;
+    float ink=max(seam.x,max(seam.y,seam.z));
+    float b=12*_Cuts176.z*smoothstep(54.,126.,r);
+    float3 c=0;
+    if (b>0) {
+     [unroll] for (int x=-1;x<=1;x++) {
+      [unroll] for (int y=-1;y<=1;y++)
+       c+=ReadTower(u+b*float2(x,y))*((2-abs(x))*(2-abs(y))/16.);
+     }
+    } else c=ReadTower(u);
+    float grey=dot(c,float3(.2126,.7152,.0722));
+    return float4(lerp(c,grey.xxx,_Look176.x)*(1-ink),_Cuts176.w/255.);
+   }
+   ENDCG
+  }
+ }
+ Fallback Off
+}

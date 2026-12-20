@@ -1,0 +1,133 @@
+using System;
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace Yamyam176 {
+public static class Pilot176 {
+    [Serializable]
+    public class Pose {
+        public int id,view,tick,clock;
+        public string[] trials;
+    }
+
+    [Serializable]
+    public class Reading {
+        public Pose pose;
+        public int frame, orientation, crates;
+        public float seconds;
+        public Scene176.Reading[] state;
+        public int invert,corners;
+        public int[] frontCounts,sideCounts;
+        public string front,side;
+        public string[] panel=new string[2];
+        public int[] predicted=new int[32],rgb=new int[32];
+        public int[] pixels=new int[3];
+    }
+
+    const int Size=1080;
+    static readonly byte[] block=new byte[720*360*3];
+    static Reading Capture(Pose pose, int index, RenderTexture target, Texture2D photo) {
+        if(pose==null || pose.view<1 || pose.view>18 || pose.tick<0 || pose.tick>60
+            || pose.clock<0 || pose.clock>180 || pose.id/3!=pose.view || pose.trials==null || pose.trials.Length!=2)
+            throw new InvalidDataException("Invalid clock pose");
+        RenderTexture.active=target;
+        GL.sRGBWrite=false;
+        var record=new Reading {
+            pose=pose,frame=index,seconds=pose.clock/60f,
+            orientation=Shard176.Orientation,invert=Shard176.Invert,
+            crates=Shard176.Crates,corners=Shard176.Corners,
+            front=Shard176.Digest(0),side=Shard176.Digest(1),
+            frontCounts=Shard176.Counts(0),sideCounts=Shard176.Counts(1)
+        };
+        GL.PushMatrix();
+        try {
+            Shard176.Begin();
+            record.state=Scene176.Draw(pose);
+        } finally {
+            GL.PopMatrix();
+        }
+        photo.ReadPixels(new Rect(0,0,Size,Size),0,0,false);
+        var data=photo.GetPixelData<Color32>(0);
+        for(int i=0;i<data.Length;i++){
+            int x=i%Size,y=Size-1-i/Size;
+            Color32 p=data[i];
+            int want=x<300 || x>=1020 ? 0 : y>=165 && y<525 ? 1 : y>=555 && y<915 ? 2 : 0;
+            if(p.a!=want)throw new InvalidDataException("Unexpected panel edge at "+x+","+y);
+            record.pixels[p.a]++;
+            p.a=255;data[i]=p;
+        }
+        for(int j=0;j<2;j++){
+            int bottom=555-390*j;
+            for(int t=0;t<360;t++){
+                for(int s=0;s<720;s++){
+                    Color32 c=data[(bottom+t)*Size+300+s];
+                    int dst=3*(720*t+s);
+                    block[dst]=c.r;block[dst+1]=c.g;block[dst+2]=c.b;
+                }
+            }
+            record.panel[j]=Shard176.Hash(block);
+            for(int n=0;n<16;n++){
+                int x=Scene176.PixelX(n),y=Scene176.PixelY(n),k=16*j+n;
+                Color32 c=data[(bottom+359-y)*Size+300+x];
+                record.predicted[k]=Scene176.Predict(record.state[j],n);
+                record.rgb[k]=(c.r<<16)+(c.g<<8)+c.b;
+            }
+        }
+        photo.Apply(false,false);
+        return record;
+    }
+
+    public static void Run() {
+        string key=Environment.GetEnvironmentVariable("SHARD176_KEY");
+        if(key==null || !System.Text.RegularExpressions.Regex.IsMatch(key,"^[0-9a-f]{16}$"))
+            throw new InvalidDataException("Missing shard key");
+        string folder="D:/YamyamProduction/shorts-dev-catalog/v1/work/shard176-"+key;
+        if(Directory.Exists(folder))throw new IOException("Inspect existing shard capture");
+        string[] props=File.ReadAllLines(folder+".txt");
+        if(props.Length!=1 || !props[0].StartsWith("Assets/ThirdParty/YamyamAssetLibrary/")
+            || !props[0].EndsWith("/Box_1.fbx"))throw new InvalidDataException("Wrong shard asset");
+        UnityEditor.SceneManagement.EditorSceneManager.NewScene(
+            UnityEditor.SceneManagement.NewSceneSetup.EmptyScene,UnityEditor.SceneManagement.NewSceneMode.Single);
+        Shader shader=AssetDatabase.LoadAssetAtPath<Shader>("Assets/Editor/Shard176.shader");
+        if(!shader || !shader.isSupported || ShaderUtil.ShaderHasError(shader))
+            throw new InvalidOperationException("Plaza shader unavailable");
+        Directory.CreateDirectory(folder);
+        var saved=RenderTexture.active;
+        bool gamma=GL.sRGBWrite;
+        var material=new Material(shader);
+        var rt=new RenderTexture(Size,Size,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+        var photo=new Texture2D(Size,Size,TextureFormat.RGBA32,false,true);
+        int frame=0;
+        try {
+            if(!rt.Create())throw new IOException("Plaza camera target unavailable");
+            RenderTexture.active=rt;
+            GL.sRGBWrite=false;
+            Shard176.Open(material,props[0]);
+            File.WriteAllLines(folder+"/geometry.txt",new[]{Shard176.Geometry});
+            using(var trace=new StreamWriter(folder+"/trace.jsonl")){
+                foreach(string line in File.ReadLines(folder+".jsonl")) {
+                    var record=Capture(JsonUtility.FromJson<Pose>(line),frame,rt,photo);
+                    using(var file=new FileStream(folder+$"/{frame:D5}.png",FileMode.CreateNew,FileAccess.Write)){
+                        var bytes=photo.EncodeToPNG();
+                        file.Write(bytes,0,bytes.Length);
+                    }
+                    trace.WriteLine(JsonUtility.ToJson(record));
+                    frame++;
+                }
+            }
+            if(frame==0)throw new InvalidDataException("No frames");
+            File.WriteAllText(folder+"/done.txt",Application.unityVersion+" "+frame);
+        } finally {
+            RenderTexture.active=saved;
+            GL.sRGBWrite=gamma;
+            Shard176.Close();
+            rt.Release();
+            Object.DestroyImmediate(rt);
+            Object.DestroyImmediate(photo);
+            Object.DestroyImmediate(material);
+        }
+    }
+}
+}
