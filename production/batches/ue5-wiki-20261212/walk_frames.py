@@ -3,6 +3,7 @@ import bisect, math, functools
 import walk_traces
 import walk_round as rounds
 import walk_anim as anim
+import walk_room as props
 from PIL import Image,ImageDraw
 from opening import font,tx,box,ln,ramp,mint,yellow,ivory
 from course_scope import *
@@ -604,14 +605,8 @@ def teaching(key,n,t,u,j,im,xy,src):
             x=(W-round(src.width*s))//2;y=152+(758-round(src.height*s))//2
             a,b,c,d=scale((206,92,312,151),s,x,y)
             xy=drag(im,(a,b),(c,d),ramp(u,.08,.48),GOLD)
-    if key=='2.3' and n==33:
-        xy=None
-        path=['Save All','Platforms','Windows','Package Project']
-        box(im,(295,332,1625,572),'#11171E',11,'#8D9CA4',2)
-        tx(im,(344,381),'에디터로 돌아와서    /    내보내기 경로',29,GREEN)
-        for i,(s,x) in enumerate(zip(path,[350,616,923,1191])):
-            tx(im,(x,478),s,38,GOLD if i<=(0,3,3)[min(2,j)] else ivory)
-            if i<3:tx(im,([549,851,1125][i],478),'→',34)
+    if key=='2.3' and n in props.ACTIVE:
+        return props.paint(n,j,t,_row,im,xy,snap,marker,drag)
     if (key,n) in walk_traces.WORLD:return walk_traces.world(key,n,im,j,xy,u,src)
     return walk_traces.gesture(key,n,t,_row,im,src,xy)
 
@@ -619,6 +614,10 @@ def teaching(key,n,t,u,j,im,xy,src):
 def sizes(key):
     return len(lesson(key)['scenes'])
 def synced(key,n,beats,scene):
+    if key=='2.3' and n in props.BEATS:
+        starts=props.beats(n,scene['_cues'])
+        assert len(starts)==len(beats),(key,n,starts,beats)
+        return starts
     if key=='7.4' and n in rounds.GRAPHS:
         starts=rounds.beat_times(n,dict(cues=scene['_cues']))
         assert len(starts)==len(beats)
@@ -665,6 +664,9 @@ def times(key,n,scene,row):
     if (key,n)==('7.2',19):updates.update(range(row['cues'][2][0],length,2))
     if key=='7.4' and n in rounds.GRAPHS:
         updates.update(range(row['cues'][2][0],length,2))
+    if key=='2.3' and n in props.ACTIVE:
+        updates.update(c[0] for c in row['cues'])
+        if n in (13,15,19,20,25,33,36):updates.update(range(0,length,2))
     if (key,n) in walk_traces.WORLD:updates.update(range(0,length,2))
     for start,dt,_,_ in walk_traces.windows(key,n,row):
         updates.update(range(max(0,int(start*60)-1),min(length,math.ceil((start+dt)*60)+3),2))
@@ -696,7 +698,9 @@ def render(key,n,scene,u,src,base=None):
         xy=teaching(key,n,t,u,j,im,xy,src)
         pointer(im,xy,(dt-.54)/.4)
         reconstruction=n in GRAPHS[key] or n in DOCK[key] or (key=='6.1' and n in (5,6,14,22)) or (key=='7.4' and n in rounds.GRAPHS)
-        footer(im,key,n,title,note,'화면 재구성' if reconstruction else '에디터 안내')
+        kind='화면 재구성' if reconstruction else '에디터 안내'
+        if key=='2.3' and n in props.DIAGRAMS:kind='에디터 화면 · 설명도'
+        footer(im,key,n,title,note,kind)
     if _prior is not None and t<.30:
         # Both sides use the same graph dock and the last actual cursor position.
         # Never obscure the first frames of a test run (event/score evidence).

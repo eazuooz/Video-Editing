@@ -55,6 +55,9 @@ def make_reels(key,job,rows,scenes,prefix=False):
     code=[sha(HERE/(x+'.py')) for x in ['walk_frames','walk_traces','course_render','visuals6','visuals7','visuals_gap','visual61','opening']]
     if key=='7.4':code.append(sha(HERE/'walk_round.py'))
     if key=='5.4':code.extend([sha(HERE/'walk_anim.py'),sha(BASE/'captures'/'5.4-37.png')])
+    if key=='2.3':
+        code.append(sha(HERE/'walk_room.py'))
+        code.extend(sha(BASE/'captures'/f'2.3-{a:02}.png') for a in frames.props.EXTRA)
     for row,scene in zip(rows,scenes,strict=True):
         boundary()
         if prefix and (repair.complete() or room()<2.6 or storage()<4):break
