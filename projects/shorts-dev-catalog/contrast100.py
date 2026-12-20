@@ -1,4 +1,4 @@
-"""Match all B44 reference intervals to their demonstrations and extensions."""
+"""Match all B45 reference intervals to their demonstrations and extensions."""
 import edit100 as edition
 edition.configure()
 from edit100 import *

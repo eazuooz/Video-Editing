@@ -1,0 +1,266 @@
+using System;
+using UnityEngine;
+using V = UnityEngine.Vector3;
+using P = UnityEngine.Vector2;
+using C = UnityEngine.Color;
+using static UnityEngine.Mathf;
+
+namespace Yamyam110 {
+public static partial class AtticLab110 {
+    // Pixel-space diagrams have the same bottom-left origin as the traced image.
+    static readonly C Navy=new C(.045f,.079f,.125f), Sky=new C(.27f,.77f,1),
+        Gold=new C(1,.77f,.26f), White=new C(.99f,.96f,.8f), Slate=new C(.4f,.53f,.59f),
+        Timber=new C(.67f,.39f,.22f);
+    static C A(C c,float alpha)=>new C(c.r,c.g,c.b,Clamp01(alpha));
+    static void Vertex(P p,C c){ GL.Color(c);GL.Vertex3(p.x,p.y,0); }
+    static void Triangle(P a,P b,P c,C ink){Vertex(a,ink);Vertex(b,ink);Vertex(c,ink);}
+    static void Strip(P a,P b,P c,P d,C start,C finish){
+        Vertex(a,start);Vertex(b,start);Vertex(c,finish);
+        Vertex(a,start);Vertex(c,finish);Vertex(d,finish);
+    }
+    static void Box(float x,float y,float w,float h,C ink){
+        Strip(new P(x,y),new P(x+w,y),new P(x+w,y+h),new P(x,y+h),ink,ink);
+    }
+    static void Line(P a,P b,float width,C ink){
+        P d=b-a;
+        if(d.sqrMagnitude<.01f)return;
+        P n=new P(-d.y,d.x).normalized*(width*.5f);
+        Strip(a-n,a+n,b+n,b-n,ink,ink);
+    }
+    static void Arrow(P a,P b,float width,C ink){
+        P t=(b-a).normalized;
+        P n=new P(-t.y,t.x)*width*1.65f;
+        P c=b-t*width*3;
+        Line(a,c,width,ink);Triangle(c+n,b,c-n,ink);
+    }
+    static void Circle(P center,float radius,C ink,float hole=0) {
+        P a=P.right;
+        for(int j=1;j<=32;j++){
+            float t=j*PI/16;
+            P b=new P(Cos(t),Sin(t));
+            Strip(center+hole*a,center+radius*a,center+radius*b,center+hole*b,ink,ink);
+            a=b;
+        }
+    }
+    static void Pin(P p,float r,C c){
+        Circle(p,r+3,Navy);
+        Circle(p,r,c);
+        Circle(p,r*.37f,White);
+    }
+    static void Target(P p,float r,C c){
+        Circle(p,r+4,A(Navy,.88f),r-5);
+        Circle(p,r,c,r-3);
+        for(int i=0;i<4;i++){
+            P n=new P(Cos(i*PI*.5f),Sin(i*PI*.5f));
+            Line(p+(r+5)*n,p+(r+15)*n,3,c);
+        }
+    }
+    static void CameraIcon(P p) {
+        Box(p.x-39,p.y-20,35,40,Sky);
+        Triangle(p-new P(10,0),p+new P(9,18),p+new P(9,-18),Sky);
+        Circle(p-new P(24,0),9,Navy);
+        Circle(p-new P(24,0),5,White);
+    }
+
+    // Top view: the same world z and x from the selected centre pixel.
+    static P Map(V v)=>new P(100+v.z*143,570+v.x*143);
+    static void Plan(Shot s,Color[] samples,int bits) {
+        int id=s.id;
+        float t=s.phase;
+        P eye=Map(Eye),end=Map(Eye+6*Centre);
+        Box(0,0,1080,1080,A(Navy,.95f));
+        for(int i=0;i<=16;i++){
+            float y=225+42*i;
+            Line(new P(88,y),new P(958,y),2,A(Slate,.12f));
+        }
+        // Back wall and the illuminated strip inside the room.
+        P a=Map(new V(-1.8f,0,6)), b=Map(new V(-.6f,0,6));
+        P shift=new P(-858,343.2f);
+        Strip(a,b,b+shift,a+shift,A(Gold,.19f),A(Gold,.035f));
+        Box(958,208,26,a.y-208,Timber);
+        Box(958,b.y,26,943-b.y,Timber);
+        Box(958,a.y,26,b.y-a.y,A(Gold,.37f));
+        Box(950,a.y-9,44,12,White);Box(950,b.y-3,44,12,White);
+        if(s.board>0)Box(958,a.y,26,(b.y-a.y)*s.board,Timber);
+        P c=Map(Barrel);
+        Circle(c,77,Navy);Circle(c,72,Timber);Circle(c,64,new C(.22f,.14f,.105f));
+        Circle(c,57,Timber,53);
+        for(int n=-2;n<=2;n++){
+            float y=n*18,half=Sqrt(53*53-y*y);
+            Line(c+new P(-half,y),c+new P(half,y),2,A(Timber,.6f));
+        }
+        CameraIcon(eye);
+        if(id==12)return;
+        Line(eye,P.Lerp(eye,end,id==13?t:1),5,Sky);
+        int shown=id==13?0:id==14?CeilToInt(12*t):12;
+        int active=id<15?0:id==15?CeilToInt(2*t):id==16?3:id==17?6:12;
+        float travelled=id<22?0:id==22?t*12:12;
+        for(int i=0;i<shown;i++){
+            float z=(i+.5f)*.5f;
+            V point=Eye+z*Centre;
+            P origin=Map(point), wall=Map(Wall(point));
+            bool lit=(bits & (1<<i))!=0, checkedRay=i<active;
+            if(checkedRay) {
+                C trace=lit?Gold:Slate;
+                Line(origin,wall,lit?3.5f:2.5f,A(trace,lit?.88f:.65f));
+                Circle(wall,5,trace);
+                if(lit)Line(wall,wall+new P(63,-25.2f),3,Gold);
+            }
+            P tick=Map(Eye+Centre*(i*.5f));
+            Line(tick-P.up*10,tick+P.up*10,2,Sky);
+            Circle(origin,12,Navy);
+            if(checkedRay && lit)Pin(origin,9,Gold);
+            else Circle(origin,9,checkedRay?Slate:Sky,5);
+            if(id>=19 && id<=23){
+                float f=Clamp01(travelled-i);
+                float maxLight=samples[12].r;
+                float piece=samples[i+1].b/Max(.0001f,maxLight);
+                Box(origin.x-23,98,46,70,A(Slate,.17f));
+                Box(origin.x-23,98,46,390*piece*f,Gold);
+                if(i==5 && id<=21) {
+                    Target(origin,23,Gold);
+                    if(id>=20){
+                        float q=id==20?.5f*t:.5f+.5f*t;
+                        P pulse=P.Lerp(origin,eye,q);
+                        Arrow(origin+P.up*37,eye+P.up*37,5,A(Gold,.58f));
+                        Circle(pulse+P.up*37,15*Exp(-.16f*z*q),Gold);
+                    }
+                }
+            }
+        }
+        if(id>=19 && id<=23){
+            int k=FloorToInt(travelled);
+            float sum=Lerp(samples[k].r,samples[Min(12,k+1)].r,travelled-k);
+            Box(100,51,858,16,A(Slate,.4f));
+            Box(100,51,858*sum/Max(.0001f,samples[12].r),16,Gold);
+        }
+    }
+
+    static void Compare(Shot s) {
+        P uv=Project(Track,s.yaw);
+        P sun=Project(new V(-.4f,0,1),s.yaw);
+        for(int panel=0;panel<2;panel++){
+            P d=new P(270+540*panel,810);
+            P p=d+524.88f*(uv-new P(.5f,.5f));
+            C color=panel==0?Sky:Gold;
+            Target(p,17,color);
+            Target(new P(d.x,270),29,color);
+            if(panel==0 && s.id==35){
+                for(int j=0;j<CeilToInt(32*s.phase);j++){
+                    P q=P.Lerp(uv,sun,(j+.5f)/32);
+                    P point=d+524.88f*(q-new P(.5f,.5f));
+                    Circle(point,3.1f,White);
+                }
+            }
+        }
+    }
+
+    // Central column in side elevation. The scale magnifies only Y so even
+    // at 375 px wide the two nested rows and the 10 cm strip can be read.
+    static void Elevation(Shot s) {
+        Box(42,28,996,262,A(Navy,.96f));
+        const float y0=156, gain=385;
+        Box(81,y0-.05f*gain,910,.1f*gain,A(Timber,.54f));
+        for(int sign=-1;sign<=1;sign+=2)
+            Line(new P(81,y0+sign*.05f*gain),new P(991,y0+sign*.05f*gain),2,Timber);
+        int rows=s.rows;
+        for(int j=0;j<rows;j++){
+            float slope=(j+.5f)/rows-.5f;
+            if(Abs(slope)>.071f)continue;
+            for(int i=0;i<12;i++){
+                float z=(i+.5f)*.5f;
+                V p=Eye+new V(0,z*slope,z);
+                P pos=new P(81+z*151,y0+z*slope*gain);
+                if(Abs(pos.y-y0)>120)continue;
+                if(Open(Wall(p),s.board)) Pin(pos,rows==8?7:4,Gold);
+                else Circle(pos,rows==8?7:4,Slate,rows==8?4:2);
+            }
+        }
+    }
+
+    static void Frustum(Shot s) {
+        float progress=s.phase;
+        Box(0,0,1080,1080,A(Navy,.95f));
+        P Corner(float z,float x,float y)=>new P(112+z*(104+67*x),552+z*(96*y-29*x));
+        for(int k=1;k<=12;k++){
+            float z=k*.5f;
+            for(int side=-1;side<=1;side+=2){
+                Line(Corner(z,-.5f,.5f*side),Corner(z,.5f,.5f*side),2,A(Slate,.5f));
+                Line(Corner(z,.5f*side,-.5f),Corner(z,.5f*side,.5f),2,A(Slate,.5f));
+            }
+            if(s.id>=46 && k<=(s.id==46?CeilToInt(progress*12):12)) {
+                V p=Eye+new V(0,(z-.25f)*.0625f,z-.25f);
+                Pin(Corner(z-.25f,0,.0625f),8,Open(Wall(p),s.board)?Gold:Slate);
+            }
+        }
+        for(int i=0;i<=45;i++){
+            float x=i/45f-.5f;
+            P end=Corner(6,x,.5f);
+            Line(Corner(0,0,0),end,1,A(Sky,.20f));
+            Line(end,Corner(6,x,-.5f),1,A(Sky,.35f));
+        }
+        for(int i=0;i<=64;i++)
+            Line(Corner(6,-.5f,i/64f-.5f),Corner(6,.5f,i/64f-.5f),1,A(Sky,.30f));
+        CameraIcon(Corner(0,0,0));
+        if(s.id==47){
+            P mid=Corner(6,0,.0625f);
+            for(int d=-1;d<=1;d+=2) {
+                P p=new P(968,594+58*d);
+                Line(mid,p,3,Gold);
+                Box(p.x-15,p.y-15,30,30,d<0||progress>.45f?Gold:Slate);
+            }
+        }
+    }
+
+    static void Guides(Shot s,Color[] samples,int bits) {
+        int id=s.id;
+        float t=s.phase;
+        if(id>=12 && id<=23){Plan(s,samples,bits);return;}
+        if(s.view==7 || s.view==8){Compare(s);return;}
+        if(id>=45 && id<=47){Frustum(s);return;}
+        if(id==49 || id==50 || id==52 || id==53){Elevation(s);return;}
+        if(id==4)Target(1080*Project(new V(.37f,1.06f,3.12f)-Eye,0),33,Gold);
+        if(id==11 || id==24 || id==44)Target(new P(539.5f,539.5f),24,Sky);
+        if(id>=6 && id<=9) {
+            // Fixed 3D positions, clipped by the same aperture, inside the beam.
+            for(int i=0;i<132;i++) {
+                float z=1.4f+Repeat(i*.671f,3.5f);
+                float x=Repeat(i*.31557f,1.16f)-1.78f+.4f*(6-z);
+                float y=.68f+Repeat(i*.4978f+.10f*t,1.64f);
+                V p=new V(x,y,z);
+                if(!Open(Wall(p),s.board) || (x>.30f && z>2.6f))continue;
+                P pixel=1080*Project(p-Eye,0);
+                Circle(pixel,4.1f/z,A(White,s.dust*.64f));
+            }
+            if(id>=8) {
+                Box(105,46,870,213,A(Navy,.95f));
+                CameraIcon(new P(193,141));
+                Pin(new P(564,141),11,Gold);
+                Arrow(new P(850,239),new P(585,148),6,Gold);
+                if(id==9)Arrow(new P(542,141),P.Lerp(new P(513,141),new P(220,141),t),6,White);
+            }
+        }
+        if(id==25 || id==56)Target(1080*Project(new V(-1.8f+1.2f*s.board,0,6),0),18,Gold);
+        if(id==26 || id==27) {
+            Box(82,39,916,201,A(Navy,.93f));
+            for(int j=-1;j<=1;j++)for(int i=0;i<12;i++) {
+                float z=(i+.5f)*.5f;
+                bool lit=Open(Wall(Eye+z*(Centre+.1f*j*V.up)),s.board);
+                P p=new P(144+72*i,139+58*j);
+                if(lit && (id==27 || j==0))Pin(p,10,Gold);
+                else Circle(p,10,Slate,6);
+            }
+        }
+    }
+
+    static void DrawGuide(Material m,Shot s,Color[] samples,int bits) {
+        GL.PushMatrix();
+        try {
+            if(!m.SetPass(3))throw new InvalidOperationException("Missing annotation pass");
+            GL.Begin(GL.TRIANGLES);
+            try{Guides(s,samples,bits);}
+            finally{GL.End();}
+        } finally { GL.PopMatrix(); }
+    }
+}
+}

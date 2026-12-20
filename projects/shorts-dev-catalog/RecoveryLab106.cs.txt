@@ -1,0 +1,429 @@
+using System;
+using System.IO;
+using System.Collections.Generic;
+using UnityEditor;
+using UnityEngine;
+using static UnityEngine.Mathf;
+using V=UnityEngine.Vector3;
+using Q=UnityEngine.Quaternion;
+
+namespace Yamyam106 {
+public static class RecoveryLab106 {
+ [Serializable] public sealed class Shot {
+  public int id,tick,lastTick,view,mode,count,focus,marks;
+  public float u,drop,goalY,cost,reward,qNext,qTarget,qNew;
+  public int[] goal,success,contact,motion,prevContact;
+  public float[] x,left,right,height,tilt,slot,sensor,scanL,scanR,lookupL,lookupR,commandL,commandR;
+  public float[] bodyY,bodyZ,roll,yaw,hip,knee,foot,travel,prevX,prevBodyY,prevFoot,cameras;
+ }
+ const int mint=0x53f0c4, blue=0x51beff, gold=0xffca51, rust=0xf66c42, light=0xdfeeff,
+           steel=0x67839a, dark=0x132436, grid=0x314c60, cyan=0x42d7f8;
+ static readonly V X=V.right,Y=V.up,Z=V.forward;
+ static Material mat;
+ static V right,up,centre;
+ static float scale;
+ static int panel;
+ static List<string> trace;
+ static string Num(float x)=>x.ToString("F5",System.Globalization.CultureInfo.InvariantCulture);
+ static V At(float[] values,int offset)=>new V(values[offset],values[offset+1],values[offset+2]);
+
+ // The same immediate-mode primitives and depth-tested shader as the 100 lab.
+ static void Rod(V a,V b,float r,int c){
+  V dir=(b-a).normalized;
+  if(dir.sqrMagnitude<.5f)return;
+  V u=V.Cross(dir,Abs(dir.y)>.93?X:Y).normalized*r;
+  V w=V.Cross(dir,u);
+  for(int j=0;j<8;j++){
+   float t=PI*j/4;
+   V l=u*Cos(t)+w*Sin(t),h=u*Cos(t+PI/4)+w*Sin(t+PI/4);
+   Quad(a+l,b+l,b+h,a+h,c,1+.12f*Cos(t));Tri(a,a+l,a+h,c);Tri(b,b+h,b+l,c);
+  }
+ }
+ static void Ball(V p,float r,int c){
+  for(int j=0;j<12;j++){
+   float a=PI*j/6,b=a+PI/6;
+   V va=X*Cos(a)+Z*Sin(a),vb=X*Cos(b)+Z*Sin(b);
+   for(int k=-3;k<3;k++){
+    float t=PI*k/6,u=t+PI/6;
+    Quad(p+r*(va*Cos(t)+Y*Sin(t)),p+r*(vb*Cos(t)+Y*Sin(t)),
+     p+r*(vb*Cos(u)+Y*Sin(u)),p+r*(va*Cos(u)+Y*Sin(u)),c,1+.14f*Sin(t));
+   }
+  }
+ }
+ static V P(float x,float y,float z=0)=>new V(x,y,z);
+ static Color32 Tint(int rgb,float k=1)=>new Color32((byte)Clamp((rgb>>16)*k,0,255),
+   (byte)Clamp(((rgb>>8)&255)*k,0,255),(byte)Clamp((rgb&255)*k,0,255),255);
+ static void Tri(V a,V b,V c,int color,float value=1){
+  GL.Color(Tint(color,value));GL.Vertex(a);GL.Vertex(b);GL.Vertex(c);
+ }
+ static void Quad(V a,V b,V c,V d,int color,float value=1){
+  Tri(a,b,c,color,value);Tri(a,c,d,color,value);
+ }
+ static void Box(float x,float y,float z,float w,float h,float d,int c){
+  V p=P(x-w/2,y-h/2,z-d/2),a=X*w,b=Y*h,t=Z*d;
+  Quad(p,p+a,p+a+b,p+b,c);Quad(p+t,p+a+t,p+a+b+t,p+b+t,c,.72f);
+  Quad(p+b,p+a+b,p+a+b+t,p+b+t,c,1.16f);Quad(p,p+t,p+t+b,p+b,c,.86f);
+  Quad(p+a,p+a+t,p+a+b+t,p+a+b,c,.78f);Quad(p,p+a,p+a+t,p+t,c,.63f);
+ }
+
+ static void View(Shot s,int k){
+  panel=k;
+  int n=k*7;
+  centre=At(s.cameras,n);
+  Q q=Q.LookRotation(At(s.cameras,n+3),Y);
+  right=q*X;up=q*Y;
+  float half=s.cameras[n+6]/2;
+  scale=540/half;
+  GL.Viewport(new Rect(0,(1-k)*540,1080,540));
+  GL.LoadProjectionMatrix(Matrix4x4.Ortho(-half,half,-half/2,half/2,1,1800));
+  GL.modelview=Matrix4x4.Scale(P(1,1,-1))*Matrix4x4.TRS(centre-700*(q*Z),q,V.one).inverse;
+  if(!mat.SetPass(0))throw new InvalidOperationException("Lab material");
+  GL.Begin(GL.TRIANGLES);
+  try {
+   Floor(s);
+   if(s.mode==0)Jacks(s);
+   else Walkers(s);
+  }finally{ GL.End(); }
+ }
+ static void Mark(V v){
+  trace.Add(Num(540+scale*V.Dot(v-centre,right)));
+  trace.Add(Num(270+540*panel-scale*V.Dot(v-centre,up)));
+ }
+ static void Block(V origin,Q q,V size,int c){
+  V a=q*(X*size.x),b=q*(Y*size.y),t=q*(Z*size.z);
+  V p=origin-(a+b+t)/2;
+  Quad(p,p+a,p+a+b,p+b,c);Quad(p+t,p+a+t,p+a+b+t,p+b+t,c,.72f);
+  Quad(p+b,p+a+b,p+a+b+t,p+b+t,c,1.15f);Quad(p,p+t,p+t+b,p+b,c,.74f);
+  Quad(p+a,p+a+t,p+a+b+t,p+a+b,c,.83f);Quad(p,p+a,p+a+t,p+t,c,.63f);
+ }
+ static void Disc(V at,float w,float d,int c){
+  for(int i=0;i<24;i++){
+   float a=PI*i/12,b=a+PI/12;
+   Tri(at,at+P(w*Cos(a),0,d*Sin(a)),at+P(w*Cos(b),0,d*Sin(b)),c);
+  }
+ }
+ static void Arrow(V start,V end,float width,int c){
+  V delta=end-start;
+  if(delta.sqrMagnitude<.01f)return;
+  V tip=end-delta.normalized*Min(delta.magnitude*.55f,width*4);
+  Rod(start,tip,width*.68f,c);
+  Tri(end,tip-X*width*2,tip+X*width*2,c);
+ }
+ static void Floor(Shot s){
+  if(s.mode==0 && panel==1){
+   Box(0,-.85f,0,370,1.7f,55,steel);
+   for(int i=-10;i<=10;i++)Box(i*15,28,23,.18f,56,.2f,grid);
+   for(int i=1;i<=5;i++)Box(0,i*10,23,340,.17f,.2f,grid);
+   return;
+  }
+  Box(0,-1,0,540,2,380,0x1c364a);
+  for(int i=-15;i<=15;i++){
+   Box(16*i,.01f,0,.24f,.03f,360,grid);
+   Box(0,.012f,16*i,500,.03f,.24f,grid);
+  }
+  if(s.mode==1 && s.count==2){
+   for(int lane=0;lane<2;lane++){
+    float origin=lane==0?-55:55;
+    for(int i=0;i<=3;i++){
+     Box(origin+16*i,.08f,0,.78f,.07f,40,i==3?mint:steel);
+    }
+    Box(origin+24,.09f,-21,48,.1f,.68f,steel);
+    if(s.travel[lane]>0)Box(origin+s.travel[lane]/2,.2f,-21,s.travel[lane],.2f,1.45f,gold);
+   }
+  }
+ }
+
+ // Read the imported project FBX once. Retain every triangle, its proportions
+ // and the rigid pivot of the moving deck. No importer or project asset edits.
+ struct Face { public V a,b,c; public float shade; }
+ static readonly List<Face> cargo=new List<Face>();
+ static V cargoSize;
+ static void LoadCargo(string path){
+  string asset=File.ReadAllText(path+".txt").Trim();
+  if(!asset.StartsWith("Assets/ThirdParty/") || !asset.EndsWith("/ContainerC_A.fbx"))
+   throw new InvalidDataException("Expected cargo asset");
+  GameObject prefab=AssetDatabase.LoadAssetAtPath<GameObject>(asset);
+  if(!prefab)throw new InvalidDataException(asset);
+  cargo.Clear();
+  var pos=new List<V>();var faces=new List<int>();
+  foreach(MeshFilter filter in prefab.GetComponentsInChildren<MeshFilter>(true)){
+   Mesh mesh=filter.sharedMesh;
+   if(!mesh)continue;
+   int start=pos.Count;
+   using(var set=MeshUtility.AcquireReadOnlyMeshData(mesh)){
+    var data=set[0];
+    using(var points=new Unity.Collections.NativeArray<V>(data.vertexCount,Unity.Collections.Allocator.Temp)){
+     data.GetVertices(points);
+     foreach(V point in points)pos.Add(filter.transform.TransformPoint(point));
+    }
+    for(int part=0;part<data.subMeshCount;part++){
+     var sub=data.GetSubMesh(part);
+     if(sub.topology!=MeshTopology.Triangles)throw new InvalidDataException("Cargo topology");
+     using(var indices=new Unity.Collections.NativeArray<int>(sub.indexCount,Unity.Collections.Allocator.Temp)){
+      data.GetIndices(indices,part,true);
+      foreach(int i in indices)faces.Add(start+i);
+     }
+    }
+   }
+  }
+  if(pos.Count<8 || faces.Count<36)throw new InvalidDataException("Missing cargo geometry");
+  Bounds bounds=new Bounds(pos[0],V.zero);
+  foreach(V p in pos)bounds.Encapsulate(p);
+  Q turn=bounds.size.z>bounds.size.x ? Q.AngleAxis(90,Y):Q.identity;
+  V size=turn*bounds.size;
+  cargoSize=P(Abs(size.x),Abs(size.y),Abs(size.z));
+  if(Min(cargoSize.x,cargoSize.y,cargoSize.z)<1e-6f)throw new InvalidDataException("Flat asset");
+  for(int i=0;i<pos.Count;i++)pos[i]=turn*(pos[i]-bounds.center);
+  for(int i=0;i<faces.Count;i+=3){
+   V a=pos[faces[i]],b=pos[faces[i+1]],c=pos[faces[i+2]];
+   V normal=V.Cross(b-a,c-a).normalized;
+   float value=.54f+.58f*Abs(V.Dot(normal,P(-.35f,.74f,-.61f).normalized));
+   cargo.Add(new Face{a=a,b=b,c=c,shade=value});
+  }
+  File.WriteAllText(path+"/mesh.csv","vertices,triangles,width,height,depth\n"+
+    pos.Count+","+cargo.Count+","+Num(cargoSize.x)+","+Num(cargoSize.y)+","+Num(cargoSize.z)+"\n");
+ }
+ static void Payload(V bottom,Q q,V limit,int c){
+  float mag=Min(limit.x/cargoSize.x,limit.y/cargoSize.y,limit.z/cargoSize.z);
+  V at=bottom+q*(Y*(cargoSize.y*mag/2));
+  foreach(var face in cargo)
+   Tri(at+q*(face.a*mag),at+q*(face.b*mag),at+q*(face.c*mag),c,face.shade);
+ }
+
+ // Horizontal reference and a signed height pointer on the front section.
+ static void Post(Shot s,int j,int side,int end){
+  bool left=side<0;
+  float x=s.x[j]+side*30,z=16*end,h=left?s.left[j]:s.right[j];
+  V root=P(x,0,z),pin=root+h*Y;
+  int col=left?blue:gold;
+  if(panel==1 && (s.marks&(left?1:2))==0 && s.view==2)col=steel;
+  Disc(root+.06f*Y,8,5,dark);
+  Box(x,1.1f,z,11.8f,2.2f,8.2f,dark);
+  Box(x,2.45f,z,9.4f,.8f,7.1f,steel);
+  Rod(root+Y*2.8f,root+Y*10,3.45f,col);
+  Rod(root+Y*9,pin,1.85f,light);
+  Rod(root+Y*8,root+Y*10,3.94f,steel);
+  Rod(pin-3*Y,pin,2.55f,col);
+  Rod(pin-Z*4.7f,pin+4.7f*Z,2.75f,steel);
+  Rod(pin-Z*5.3f,pin-4.65f*Z,1.9f,col);
+  if(end>0)return;
+  if(s.sensor[j]>0){
+   float scan=left?s.scanL[j]:s.scanR[j];
+   Box(x,Max(5,scan),z-3.65f,6.8f,1.2f,.9f,mint);
+  }
+  if(panel==0)return;
+  float outer=x+side*10;
+  Box(outer,25,0,.45f,50,1,steel);
+  for(int r=0;r<=10;r++){
+   float w=r%2==0?4:2;
+   Box(outer-side*w/2,r*5,-1,w,.45f,1,steel);
+  }
+  Rod(P(outer,h,-2),P(outer-side*5,h,-2),.77f,col);
+  if((s.marks&16)!=0){
+   float dy=left?s.commandL[j]:s.commandR[j];
+   V p=P(x-side*10,h*.5f,-21);
+   if(Abs(dy)<.01f)Box(p.x,p.y,p.z,5,1.2f,1,light);
+   else Arrow(p-Y*Sign(dy)*4,p+Y*Sign(dy)*4,1.2f,col);
+  }
+  if(s.view==9 || s.view==10){
+   // The square marker records the pair used by the lookup. The physical
+   // posts keep their measured heights, including the forced centimetre drop.
+   float lookup=left?s.lookupL[j]:s.lookupR[j];
+   Box(outer+side*3,lookup,-2,2.5f,2.5f,1,j==0?rust:mint);
+   if(s.id==36 && left && s.drop>.1f)Arrow(P(x+9,25,-24),P(x+9,25-s.drop,-24),1.25f,rust);
+  }
+ }
+ static void Jacks(Shot s){
+  for(int j=0;j<s.count;j++){
+   float x=s.x[j],y=s.height[j];
+   V middle=P(x,y,0);
+   Q turn=Q.AngleAxis(s.tilt[j],Z);
+   int paint=s.focus<0 || s.focus==j ? 0xff9948:0x708fa6;
+   if(panel==0){
+    Disc(P(x,.08f,0),41,25,0x15293a);
+    Block(middle+turn*(Y*1.8f),turn,P(76,3,39),steel);
+    Block(middle+turn*(Y*3.35f),turn,P(73,.65f,38),dark);
+    Payload(middle+turn*(Y*3.7f),turn,P(56,17,31),paint);
+    foreach(int side in new[]{-1,1}){
+     Block(middle+turn*P(side*31,5,0),turn,P(3,3,36),gold);
+     Block(middle+turn*P(side*35,2,-19.9f),turn,P(4,2,1),light);
+    }
+   }
+   foreach(int end in new[]{1,-1}){
+    if(panel==1 && end==1)continue;
+    Block(middle+Z*(end*16),turn,P(76,3.8f,6),dark);
+    Block(middle+Z*(end*19.2f),turn,P(76,2.6f,.6f),steel);
+    foreach(int side in new[]{-1,1}){
+     Block(middle+turn*P(side*31,0,end*19.55f),turn,P(10,1.3f,.35f),dark);
+     V pin=middle+turn*P(s.slot[j]*side,0,end*16);
+     if(DistanceError(pin,P(x+30*side,side<0?s.left[j]:s.right[j],end*16)))
+      throw new InvalidDataException("Deck pivot drift");
+     Post(s,j,side,end);
+    }
+   }
+   V hub=middle-Z*20;
+   Ball(hub,2.25f,s.success[j]==1?mint:light);
+   if(panel==1){
+    bool level=(s.marks&4)!=0 || s.goal[j]==1 || s.goal[j]==3;
+    bool height=(s.marks&8)!=0 || s.goal[j]==2 || s.goal[j]==3;
+    if(level || s.view==1)for(int k=-5;k<=5;k++)
+     Box(x+5*k,y,-8,3,.65f,1,light);
+    if(height){
+     Box(x,s.goalY,2,54,.65f,.8f,mint);
+     Rod(P(x,0,-8),P(x,y,-8),.57f,mint);
+     Ball(P(x,s.goalY,1),1.6f,mint);
+    }
+    if(s.success[j]==1){
+     V p=P(x,6,-24);
+     Rod(p-X*4+Y*2,p-Y*1.5f,1.05f,mint);
+     Rod(p-Y*1.5f,p+X*6+Y*4,1.05f,mint);
+    }
+    // Nine available pairs of commands. Columns control the left actuator,
+    // rows the right. The middle cell is the stationary pair.
+    if(s.view==3 && s.id>=12){
+     for(int col=-1;col<=1;col++)for(int line=-1;line<=1;line++){
+      bool current=col*5==s.commandL[j] && line*5==s.commandR[j];
+      float bx=x+col*8,by=50+line*6;
+      Box(bx,by,1,6.9f,5.2f,1,current?mint:steel);
+      foreach(int motor in new[]{-1,1}){
+       float dy=motor<0?col:line;
+       V p=P(bx+motor*1.45f,by,0);
+       if(dy==0)Box(p.x,p.y,p.z,1.8f,.54f,.6f,dark);
+       else Arrow(p-Y*dy*1.7f,p+Y*dy*1.7f,.43f,dark);
+      }
+     }
+    }
+    // D5 displays the next estimate and the updated entry on one shared
+    // five-point scale. Their numerical values are printed by the guide.
+    if(s.view==5 && s.id>=20){
+     float a=s.id==20?s.qTarget*.45f:s.qNext;
+     float b=s.qNew;
+     foreach(int line in new[]{0,1}){
+      float value=line==0?a:b;
+      float py=55-5*line;
+      Box(x,py,8,49,2.8f,1,grid);
+      if(value>0)Box(x-24+4.8f*value,py,6,9.6f*value,2.5f,1,line==0?blue:mint);
+     }
+    }
+   }
+  }
+  if(s.count==3)for(int j=0;j<3;j++)Mark(P(s.x[j],s.height[j],-20));
+  else if(s.count==2){
+   Mark(P(s.x[0]-30,s.left[0],-20));Mark(P(s.x[s.focus],s.height[s.focus],-20));
+   Mark(P(s.x[1]-30,s.left[1],-20));
+  }else{
+   Mark(P(s.x[0]-30,s.left[0],-20));Mark(P(s.x[0],s.height[0],-20));
+   Mark(P(s.x[0]+30,s.right[0],-20));
+  }
+ }
+ static bool DistanceError(V a,V b)=>(a-b).sqrMagnitude>.0001f;
+
+ static void Walkers(Shot s){
+  for(int j=0;j<s.count;j++){
+   V body=P(s.x[j],s.bodyY[j],s.bodyZ[j]);
+   Q q=Q.AngleAxis(s.yaw[j],Y)*Q.AngleAxis(s.roll[j],Z);
+   int accent=s.count==1 || j==0?cyan:gold;
+   Disc(P(body.x,.06f,body.z),15,17,0x152637);
+   // The housing touches the ground at its corners during the illustrated
+   // roll. The four motion-controlled hips are anchored at the rim.
+   Block(body,q,P(28,16,30),panel==0?0x36516c:0x2b455c);
+   Block(body+q*P(0,0,-15.45f),q,P(23,9,1),dark);
+   for(int sign=-1;sign<=1;sign+=2){
+    Block(body+q*P(sign*6,0,-16),q,P(7,2,.7f),accent);
+    Block(body+q*P(sign*12,0,0),q,P(2,16,31),accent);
+   }
+   if(s.view==13 && panel==1){
+    // Previous and current silhouettes are one input tick apart. Contact
+    // markers are observations, never rewards or a learned discriminator.
+    V before=P(s.prevX[j],s.prevBodyY[j],0);
+    for(int end=-1;end<=1;end+=2)
+     Rod(before+P(-15,8.5f,end*14),before+P(15,8.5f,end*14),.56f,steel);
+   }
+   for(int leg=4*j;leg<4*j+4;leg++){
+    V a=At(s.hip,3*leg),b=At(s.knee,3*leg),c=At(s.foot,3*leg);
+    if(Abs((a-b).magnitude-17)>.005f || Abs((b-c).magnitude-17)>.005f || c.y<-.001f)
+     throw new InvalidDataException("Invalid leg");
+    bool down=s.contact[leg]==1;
+    int ink=down?mint:rust;
+    if(s.view==13 && panel==1){
+     V prev=At(s.prevFoot,3*leg);
+     Disc(P(prev.x,.17f,prev.z),3.8f,3.8f,steel);
+     Rod(prev,c,.45f,light);
+    }
+    Ball(a,2.5f,steel);
+    Rod(a,b,1.9f,accent);Rod(b,c,1.28f,light);
+    Rod(V.Lerp(a,b,.28f),V.Lerp(a,b,.7f),2.4f,steel);
+    Ball(b,2.6f,accent);Rod(b-X*2.8f,b+X*2.8f,1.35f,dark);
+    Box(c.x,c.y+.78f,c.z,4.6f,1.56f,5,ink);
+    if(down)Disc(c+.18f*Y,4.4f,4.4f,mint);
+    else if(panel==1)Rod(P(c.x,.12f,c.z),c,.35f,rust);
+    if(panel==1 && s.count==2){
+     // Four individual switches in FL FR BL BR order, independent of occlusion.
+     float x0=(j==0?-55:55)+24+12*(leg%4-1.5f);
+     Box(x0,1,-31,9,1,7,ink);
+     if(s.view==13)Box(x0,1,-41,9,1,5,s.prevContact[leg]==1?mint:rust);
+    }
+   }
+  }
+  float[] points=panel==0?s.knee:s.foot;
+  if(s.count==1){
+   Mark(At(points,0));Mark(P(s.x[0],s.bodyY[0],s.bodyZ[0]));Mark(At(points,3));
+  }else{
+   Mark(At(points,0));Mark(At(points,6));Mark(At(points,12));
+  }
+ }
+
+ public static void Run(){
+  string key=Environment.GetEnvironmentVariable("RECOVERY106_KEY");
+  if(key==null || !System.Text.RegularExpressions.Regex.IsMatch(key,"^[a-f0-9]{16}$"))
+   throw new InvalidDataException("Missing capture identity");
+  string path="D:/YamyamProduction/shorts-dev-catalog/v1/work/recovery106-"+key;
+  if(Directory.Exists(path))throw new IOException("Preserve the existing capture");
+  UnityEditor.SceneManagement.EditorSceneManager.NewScene(
+   UnityEditor.SceneManagement.NewSceneSetup.EmptyScene,UnityEditor.SceneManagement.NewSceneMode.Single);
+  Shader shader=AssetDatabase.LoadAssetAtPath<Shader>("Assets/Editor/DevSpatial.shader");
+  if(!shader || !shader.isSupported || ShaderUtil.ShaderHasError(shader))
+   throw new InvalidOperationException("Required lab shader");
+  Directory.CreateDirectory(path);
+  LoadCargo(path);
+  mat=new Material(shader);
+  var original=RenderTexture.active;
+  bool gamma=GL.sRGBWrite;
+  var target=new RenderTexture(1080,1080,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+  var pixels=new Texture2D(1080,1080,TextureFormat.RGB24,false,true);
+  int frame=0;
+  try {
+   if(!target.Create())throw new IOException("Render target");
+   using(var log=new StreamWriter(path+"/trace.csv")){
+    log.WriteLine("frame,id,view,tick,panel,pX,pY,qX,qY,rX,rY");
+    foreach(string line in File.ReadLines(path+".jsonl")){
+     Shot s=JsonUtility.FromJson<Shot>(line);
+     if(s==null || s.view<1 || s.view>14 || s.tick<0 || s.tick>s.lastTick ||
+        s.cameras.Length!=14 || s.count<1 || s.count>3)throw new InvalidDataException("Invalid pose");
+     RenderTexture.active=target;GL.sRGBWrite=false;
+     GL.Clear(true,true,Tint(0x112235));
+     GL.PushMatrix();
+     try {
+      for(int k=0;k<2;k++){
+       trace=new List<string>{frame.ToString(),s.id.ToString(),s.view.ToString(),s.tick.ToString(),k.ToString()};
+       View(s,k);
+       if(trace.Count!=11)throw new InvalidDataException("Missing marker");
+       log.WriteLine(string.Join(",",trace));
+      }
+     } finally {
+      GL.Viewport(new Rect(0,0,1080,1080));GL.PopMatrix();
+     }
+     pixels.ReadPixels(new Rect(0,0,1080,1080),0,0,false);
+     File.WriteAllBytes(path+$"/{frame:D5}.png",pixels.EncodeToPNG());
+     frame++;
+    }
+   }
+  } finally {
+   RenderTexture.active=original;GL.sRGBWrite=gamma;target.Release();
+   foreach(var obj in new UnityEngine.Object[]{mat,target,pixels})UnityEngine.Object.DestroyImmediate(obj);
+  }
+  if(frame==0)throw new InvalidDataException("Empty score");
+  File.WriteAllText(path+"/done.txt",Application.unityVersion+" "+frame);
+ }
+}
+}

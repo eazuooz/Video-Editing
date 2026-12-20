@@ -234,8 +234,14 @@ def main():
             first = index == 0 or index in limits['shots'][name]['detailIndices'] or (change or 0) > 25
             for rec, delta, preview in ((a, change, first), (b, 0., index == 101)):
                 target = root/rec['file']
-                with target.open('xb') as output:
-                    output.write(payload)
+                if rec is a:
+                    with target.open('xb') as output:
+                        output.write(payload)
+                else:
+                    # Each 30 Hz exposure stays immutable. Keep two 60 Hz names on one NTFS record.
+                    assert a['sourcePts'] == b['sourcePts'] and b['frame'] == a['frame']+1
+                    target.hardlink_to(root/a['file'])
+                    assert target.samefile(root/a['file'])
                 assert sha(target) == digest
                 trace.append(dict(rec, sha256=digest, change=delta, preview=preview))
                 if preview:
