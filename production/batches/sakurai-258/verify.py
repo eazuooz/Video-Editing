@@ -25,12 +25,31 @@ def validate():
     assert page.count('<tr id=')==len(queue)
     for row in queue:
         assert '<tr id="'+row['id']+'">' in page
-    for code in load(HERE/'state.json')['delivered']:
+    state=load(HERE/'state.json')
+    delivered=state['delivered']
+    assert list(delivered)==[r['id'] for r in queue[:len(delivered)]]
+    remaining=queue[len(delivered):]
+    assert state['next']==(remaining[0]['id'] if remaining else None)
+    for code,record in delivered.items():
+        ep=record['episode']
+        draft=HERE/state['draftRoot'][code[0]]/code
+        output=HERE/record['folder']/'output'/ep
+        evidence=load(draft/'delivery.json')
+        assert all(evidence[k]==v for k,v in record.items())
+        assert sha(output/'receipt.json')==record['receipt']
+        assert (draft/'wiki.md').is_file() and record['review'] in (draft/'review.md').read_text(encoding='utf8')
         for part in ('captioned.mp4','clean.mp4','ko.srt','en.srt'):
             path='work/'+code+'/'+part
+            file=output/f'{ep}.{part}'
             assert '/'+path in page
-            with u.urlopen(u.Request(URL+path,headers={'Range':'bytes=0-127'})) as result:
-                assert result.status==206 and len(result.read())==128
+            if '--hash' in sys.argv:
+                assert sha(file)==evidence['files'][file.name]
+            with file.open('rb') as local:
+                for pos in (0,file.stat().st_size-128):
+                    local.seek(pos)
+                    req=u.Request(URL+path,headers={'Range':f'bytes={pos}-{pos+127}'})
+                    with u.urlopen(req,timeout=10) as result:
+                        assert result.status==206 and result.read()==local.read(128)
     new=[]
     for item,rec in zip(info,RECEIPTS,strict=True):
         e=item['id']
@@ -50,7 +69,7 @@ def validate():
                     request=u.Request(URL+e+'/'+name,headers={'Range':'bytes='+q})
                     with u.urlopen(request,timeout=10) as resp:
                         assert resp.status==206 and resp.read()==stream.read(128),(e,name,q)
-    print('verified',len(allrows),'topics',len(queue),'queued',len(new),'corrected',sum(len(x['cuts']) for x in new),'cuts',18*5*2,'range checks')
+    print('verified',len(allrows),'topics',len(delivered),'new reviews',len(remaining),'pending',len(new),'corrected',sum(len(x['cuts']) for x in new),'cuts',18*5*2+len(delivered)*8,'range checks')
     if '--final' in sys.argv:
         assert '--hash' in sys.argv and len(new)==16 and not any(i['stage']=='이전본' for i in info)
         save(OUT/'revisions.json',dict(url=URL,retained=['DS01','DS05'],userApproved=False,fullListening=False,checks=new))

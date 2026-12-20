@@ -74,7 +74,7 @@ def verify(evidence):
     for r in rows:
         if r['proof']=='upload-record':
             assert sha256((ROOT/r['record']).read_bytes()).hexdigest()==r['receiptSha256']
-    print('existing', counts, 'remaining',len(queue))
+    print('existing', counts, 'original production queue',len(queue))
 
 
 if __name__=='__main__':

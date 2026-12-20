@@ -22,10 +22,10 @@ PLAN = json.loads((HERE / "edit-blueprint.json").read_text("utf-8"))
 # the matching audio interval with pitch preservation, never extend by looping.
 # The voice assembly may instead warp progress so these spans play at 1x.
 _SOUNDS = {
-    "05": ("mansion", .70, 1., 55.5, 61.2),
+    "05": ("mansion", .58, 1., 55.5, 61.2),
     "06": ("mansion", 0., 1., 61.2, 86.1),
     "07": ("pillar", .78, 1., 22.1, 27.6),
-    "08": ("pillar", 0., .43, 27.6, 34.9),
+    "08": ("pillar", 0., .57, 27.6, 34.9),
 }
 REFERENCE_SECONDS = {s: (b-a)/(end-start) for s, (_,start,end,a,b) in _SOUNDS.items()}
 
@@ -156,20 +156,31 @@ def back_to_work(u,grab):
         f.text(483,228,"새 음악 한 곡 더",46,G)
         f.text(1423,228,"독서 후에 자리로 돌아갈 수 없다면?",42,Y)
         f.im.paste(grab("room",81).crop((573,262,1373,742)),(86,292))
-        f.im.paste(grab("room",at(u/.38,17.1,19.9)).crop((684,316,1484,796)),(1034,292))
+        f.im.paste(grab("room",at(u/.38,13.2,16.0)).crop((684,316,1484,796)),(1034,292))
         f.im.paste(ui().crop((1558,80,1924,170)),(99,310))
         f.line(960,212,960,788,GRID)
         if u>.27:
             f.line(1034,774,1834,774,Y,8)
         return f
-    # Show both physical transitions in real time. Cut only the walk between them.
-    available = min(18.75, .62 * REFERENCE_SECONDS.get("04", 16.88))
-    elapsed = portion(u,.38,1) * available
-    t = 20.75 + elapsed if elapsed < 4.5 else 39.5 - (available-elapsed)
+    # Listen for the decision before showing the test. Feet at 10 s, standing
+    # at 12 s and the chair at 14 s are all played from the native clock.
+    duration = REFERENCE_SECONDS.get("04", 16.88)
+    if u < .54:
+        return room(grab,"room",17.1+(u-.38)*duration,"독서를 마친 다음은?",Y)
+    elapsed = (u-.54)*duration
+    t = 20.75+elapsed if elapsed < 4.22 else 33.6+elapsed-4.22
     label = ("탁자에서 발 내리기" if t<22.6 else "일어나기" if t<24.8 else
              "책상으로 이동" if t<33.5 else "자리에 앉기" if t<37 else "다시 작업 시작")
     f = room(grab,"room",t)
     tag(f,"정상 복귀 예  ·  "+label,color=G)
+    # Read the action from the live wide shot. Mark the contact with the
+    # table, then the destination chair, leaving the moving body uncovered.
+    if t < 22.5:
+        f.line(775,706,891,706,BG,15)
+        f.line(775,706,891,706,Y,7)
+        f.arrow(613,765,762,711,Y,7)
+    elif 33.6 <= t < 36.4:
+        f.arrow(935,682,1053,630,Y,7)
     return f
 
 
@@ -217,9 +228,10 @@ def native(scene,u,grab):
 
 
 def assignment(u,grab):
-    if u>=.70:
+    edge=_SOUNDS["05"][1]
+    if u>=edge:
         return native("05",u,grab)
-    f=room(grab,"room",at(u/.70,45.1,52.2))
+    f=room(grab,"room",at(u/edge,45.1,52.2))
     if u>.26:
         tag(f,"좋아하는 그림  ·  잠든 고양이",color=G)
     return f
@@ -251,7 +263,7 @@ def choices(u,grab):
     return f
 
 def pillar(u,grab):
-    if u<.43:
+    if u<_SOUNDS["08"][2]:
         return native("08",u,grab)
     f=Frame("처음 하는 사람도 기둥을 넘을 수 있게","별의 커비  ·  높이 비교")
     # Use the landing at 32.7. At 32.4 the top of the subject leaves the frame.
@@ -262,8 +274,8 @@ def pillar(u,grab):
         focus=(2072,2056,1824)[j]
         crop=src.crop((focus-856,0,focus+856,1712))
         f.im.paste(crop.resize((560,560),Image.Resampling.NEAREST),(x,184))
-        f.text(x+280,805,label,44,G if u>=.43+.12*j else M)
-        if u>=.54+.11*j:
+        f.text(x+280,805,label,44,G if u>=.57+.10*j else M)
+        if u>=.62+.10*j:
             # Align the guide with the level's upper edge, leaving the path clear.
             edge=x+(438,269,175)[j]
             f.line(edge,344,edge+74,344,BG,15)

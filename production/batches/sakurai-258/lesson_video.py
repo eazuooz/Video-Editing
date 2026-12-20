@@ -25,7 +25,7 @@ CARD_HASH='a6c30d9b0d9d142ad5f9adc3dbf3ea07548a6706591b741ca0438b7d71815ac4'
 
 
 class Source:
-    """Keep one decoder per capture. Use actual presentation times, including 29.97 recordings."""
+    """Use actual presentation times, including 29.97 recordings."""
     def __init__(self, path, sequential):
         self.file=av.open(str(path))
         self.video=self.file.streams.video[0]
@@ -57,16 +57,29 @@ def open_media(sources):
     pool={}
     @lru_cache(12)
     def cached(k,i):
-        return pool[k].read(i)
+        # Panels can play different parts of one recording at the same time.
+        # Reuse an advancing reader instead of seeking at every panel boundary.
+        readers=pool[k]
+        near=[s for s in readers if 0<=i-s.index<=100]
+        if near:
+            source=max(near,key=lambda s:s.index)
+            readers.remove(source)
+        elif len(readers)<3 and readers[0].index>=0 and not readers[0].sequential:
+            source=Source(sources[k],False)
+        else:
+            source=readers.pop(0)
+        readers.append(source)
+        return source.read(i)
     def grab(k,t):
         if k not in pool:
-            pool[k]=Source(sources[k],k=='mansion')
-        return cached(k,max(0,int(t*pool[k].fps+1e-6)))
+            pool[k]=[Source(sources[k],k=='mansion')]
+        return cached(k,max(0,int(t*pool[k][0].fps+1e-6)))
     try:
         yield grab
     finally:
         cached.cache_clear()
-        for source in pool.values():source.file.close()
+        for readers in pool.values():
+            for source in readers:source.file.close()
 
 
 def model(code, work):

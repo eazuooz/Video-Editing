@@ -1,0 +1,261 @@
+{
+  "episode": "WE07",
+  "boardId": "A07",
+  "title": "고생은 잊어도 게임은 남는다 | 게임에서 평생 기억에 남는 3초는 어떻게 만들까?",
+  "script": "narration.json",
+  "sourceReview": "source-review.json",
+  "status": "drafted, native and gameplay samples checked, final narration timing and encode pending",
+  "output": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 60,
+    "openingSec": 2,
+    "recapApproxSec": 10
+  },
+  "story": "놀람 뒤의 미소에서 시작한다. 출시 전 반나절을 문과 식탁 중 어디에 쓸까? 시연의 3초를 예순 명의 경험으로 환산해 보고, 포옹과 작별을 본 후 처음 내린 결정을 뒤집는다. 마지막 질문은 다음 날에도 무엇이 기억나는가다.",
+  "nativeDecision": {
+    "dateKst": "2026-12-20",
+    "selected": "Unity",
+    "project": "unity/VideoEditing",
+    "version": "6000.6.0f1",
+    "scene": "Assets/VideoScenes/design-specifics-teaching-v2/DS06/05.unity",
+    "sceneSha256": "6baabab820aa4ec59ebcbae5e95cdc1ab688f2745c789ab913aa257bc24eec68",
+    "assets": "Unity URP · Cartoon City와 Cute Dungeon의 인물, 문, 보물상자와 보석. 보존된 캡처 성공 기록과 현재 장면 SHA256이 일치한다.",
+    "alternative": "Unreal GameAnimationSample은 신체 반응이나 조작 자세를 분석할 때 유용하다. 여기서는 문 연출을 유지한 채 다음 행동의 허용 시점만 다르게 표시한 기존 Unity 시연이 질문에 직접 답한다.",
+    "pilot": "60fps 녹화의 255~538번째 프레임(0부터 시작)을 검사했다. 입력 허용 막대 좌우 각각 (500,355), (1460,355)에서 오른쪽이 300번, 왼쪽이 480번에 처음 초록색으로 바뀐다. 녹화상의 상태 표시 차이만 측정했다. 게임 시스템 지연, 조작기 신호, 실제 사용자 대기 통계와 구별한다.",
+    "door": {
+      "scenes": [
+        "04",
+        "05"
+      ],
+      "question": "문을 열어 같은 보석을 보여 준 뒤, 양쪽에서 다음 동작이 허용되는 시점은 얼마나 다른가?",
+      "controlledChange": "문과 보석은 동일하다. 오른쪽은 5초, 왼쪽은 8초에 다음 행동의 허용 표시가 켜진다. 두 표시 사이의 180프레임에 주목한다.",
+      "reason": "실제 시연과 두 상태 표시를 동시에 재생한다. 플레이어 행동 의도를 영상에서 추정하지 않는다.",
+      "ready": "기존 Unity 녹화 원본 1080p60 20초와 장면 확인. 새 빌드는 필요 없다."
+    }
+  },
+  "timing": "로컬 파일의 초 경계 [시작, 끝). 01·03·04·05·09·12는 1배속을 유지한다. 05의 두 상태 시점은 고정. 그 밖의 인용은 같은 프레임으로 비교하거나 정지 발췌한다. 실제 화면과 편집자가 그린 가상의 식탁 구분.",
+  "presentation": {
+    "layout": "하단 190px은 자막 영역. 기획 실험은 가상으로 표시하고, 정해진 분량을 채우려고 사용하지 않는 녹화 장면을 늘리지 않는다."
+  },
+  "scenes": [
+    {
+      "id": "01",
+      "question": "왜 다음 표정까지 기억할까?",
+      "caption": "루이지가 넘어지고도 보게 되는 것",
+      "anchor": "넘어진 직후",
+      "route": "cut",
+      "board": "루이지의 차량 접근부터 강아지를 다시 보는 표정까지 1배속. 그 뒤 뒤로 넘어가는 컷과 마주 보는 컷을 같은 크기로 유지한다.",
+      "clips": [
+        {
+          "media": "luigi",
+          "startSec": 0.5,
+          "endSec": 12.5
+        }
+      ]
+    },
+    {
+      "id": "02",
+      "question": "어떤 순간에 시간을 쓸까?",
+      "caption": "마지막 반나절에 할 일",
+      "anchor": "반나절",
+      "route": "diagram",
+      "board": "강아지의 등장, 놀람, 안심을 세 장으로 고정한다. 가상의 마감 일정에 맞춰 아래 질문을 바꾼다. 제작진의 실제 일정과 구분한다.",
+      "clips": [
+        {
+          "media": "luigi",
+          "startSec": 4.1,
+          "endSec": 10.55
+        }
+      ]
+    },
+    {
+      "id": "03",
+      "question": "어느 순간에 동작이 끝났다고 느낄까?",
+      "caption": "손전등이 켜지는 신호",
+      "anchor": "빛이 확",
+      "route": "cut",
+      "board": "후반 손전등 구간을 연속 재생한다. 흰 A, 초록 A, 번쩍임을 같은 크기로 비교한다. 실제 조작기 버튼을 누른 시점은 단정하지 않는다.",
+      "clips": [
+        {
+          "media": "luigi",
+          "startSec": 40,
+          "endSec": 45
+        }
+      ]
+    },
+    {
+      "id": "04",
+      "question": "보석을 본 뒤 누가 먼저 걷나?",
+      "caption": "열린 문 앞에서 멈췄다",
+      "anchor": "빨간 보석",
+      "route": "door",
+      "board": "동일 Unity 녹화를 0~9.75초까지 원속도로 연속 재생한다. 왼쪽은 입력 대기, 오른쪽은 이동. 6.5초 전후를 다시 붙잡고 위치를 대조한다.",
+      "clips": [
+        {
+          "media": "door",
+          "startSec": 0,
+          "endSec": 9.75
+        }
+      ]
+    },
+    {
+      "id": "05",
+      "question": "두 표시가 얼마나 벌어지나?",
+      "caption": "다시 움직일 수 있다는 신호",
+      "anchor": "백팔십",
+      "route": "door",
+      "board": "똑같은 시연의 4~9초를 입력 허용 표시 위주로 재생한다. 300·480 프레임에서 두 표시를 채운다. 촬영본의 상태 표시 기준이며 조작기 지연 수치와 구별한다.",
+      "clips": [
+        {
+          "media": "door",
+          "startSec": 4,
+          "endSec": 9
+        }
+      ]
+    },
+    {
+      "id": "06",
+      "question": "세면 얼마가 될까?",
+      "caption": "우리 한 번과 모두의 열 번",
+      "anchor": "삼십 분",
+      "route": "diagram",
+      "board": "실제 두 문을 기준 그림으로 유지한다. 한 명이 문 열 번, 60명의 총합을 구분해 계산한다. 시청자 실측 통계로 오해하지 않도록 가정 표시.",
+      "clips": [
+        {
+          "media": "door",
+          "startSec": 6.5,
+          "endSec": 6.55
+        }
+      ]
+    },
+    {
+      "id": "07",
+      "question": "팀이 시간을 마련하는 방법은?",
+      "caption": "반나절 안에서 범위 정하기",
+      "anchor": "야근",
+      "route": "diagram",
+      "board": "두 가지 가상 작업을 짝지어 보여 준다. 문 너머 보석 색 추가를 다음 작업으로 이동시키고 실제 입력 표시 확인과 플레이 재시험을 반나절 안에 남긴다.",
+      "clips": [
+        {
+          "media": "door",
+          "startSec": 3.3,
+          "endSec": 8.05
+        }
+      ]
+    },
+    {
+      "id": "08",
+      "question": "한 번 보는 장면에도 손을 대야 할까?",
+      "caption": "엔딩에 남은 빈자리",
+      "anchor": "작별",
+      "route": "diagram",
+      "board": "가상의 작별 장면을 세 컷의 소품 스케치로 제시한다. 두 잔 중 하나가 치워지는 순간을 자른 버전과 남긴 버전을 컷 순서로 대조한다. 실제 게임 결함으로 보이지 않게 한다.",
+      "clips": []
+    },
+    {
+      "id": "09",
+      "question": "포옹의 시간을 지켜야 하는 이유는?",
+      "caption": "고양이를 안는 동안",
+      "anchor": "품에 안",
+      "route": "cut",
+      "board": "스피릿페어러 배 위에서 두 캐릭터가 만나는 부분만 5.1~16.2초 원속도. 세로 1080 프레임 중앙을 확대해 품에 안는 과정과 몸을 펴는 시점까지 보여 주고 뒷이야기는 제외한다.",
+      "clips": [
+        {
+          "media": "hug",
+          "startSec": 5.1,
+          "endSec": 16.2
+        }
+      ]
+    },
+    {
+      "id": "10",
+      "question": "작별을 놓치면 어떻게 달라질까?",
+      "caption": "세어 보지 못한 값",
+      "anchor": "한 잔",
+      "route": "diagram",
+      "board": "같은 흰 잔이 마지막에 남는 두 버전을 나란히 그린다. 한 잔만 보이는 경우와 두 잔에서 한 잔이 되는 경우를 세 칸에 놓는다. 상업 게임 자료는 쓰지 않는다.",
+      "clips": []
+    },
+    {
+      "id": "11",
+      "question": "한정된 반나절에 무엇을 지킬까?",
+      "caption": "결정을 바꾸는 질문",
+      "anchor": "차 마시는",
+      "route": "diagram",
+      "board": "동료가 다른 뜻으로 읽은 가상의 예를 밝히고, 문과 식탁 중 진행을 막는 오류 여부에 따라 선택을 바꾸는 질문을 한 화면에 정리한다.",
+      "clips": [
+        {
+          "media": "door",
+          "startSec": 6.5,
+          "endSec": 6.55
+        }
+      ]
+    },
+    {
+      "id": "12",
+      "question": "무엇을 얻었고 무엇을 기억할까?",
+      "caption": "장비를 얻은 뒤에 남는 장면",
+      "anchor": "손전등",
+      "route": "cut",
+      "board": "차에서 장비를 꺼내고 불을 비출 때까지 뒤쪽 장면을 1배속으로 다시 보여 준다. 앞의 놀라는 표정과 손전등을 든 순간을 나란히 두고 기억을 묻는다.",
+      "clips": [
+        {
+          "media": "luigi",
+          "startSec": 5.55,
+          "endSec": 5.6
+        },
+        {
+          "media": "luigi",
+          "startSec": 17.5,
+          "endSec": 35.5
+        }
+      ]
+    },
+    {
+      "id": "13",
+      "question": "함께 만든 순간이 누구에게 남았을까?",
+      "caption": "다음 날에도 기억나는 한 컷",
+      "anchor": "다음 날",
+      "route": "diagram",
+      "board": "빈 식탁과 기억을 묻는 질문부터 보여 준다. 뒤이어 실제 놀람, 문, 포옹을 세 컷으로 대조한다. 실제 설문 결과를 인용하지 않는다.",
+      "clips": [
+        {
+          "media": "luigi",
+          "startSec": 4.95,
+          "endSec": 5
+        },
+        {
+          "media": "door",
+          "startSec": 6.5,
+          "endSec": 6.55
+        },
+        {
+          "media": "hug",
+          "startSec": 10,
+          "endSec": 10.05
+        }
+      ]
+    },
+    {
+      "id": "14",
+      "question": "플레이어의 시간을 어디에 쓸까?",
+      "caption": "마지막에 남길 것",
+      "anchor": "기다림",
+      "route": "recap",
+      "board": "실제 문과 포옹을 차례로 강조한 뒤 마지막으로 한 잔 소품을 보여 준다. 다음 날 질문으로 결론을 회수한다.",
+      "clips": [
+        {
+          "media": "door",
+          "startSec": 6.5,
+          "endSec": 6.55
+        },
+        {
+          "media": "hug",
+          "startSec": 10,
+          "endSec": 10.05
+        }
+      ]
+    }
+  ]
+}

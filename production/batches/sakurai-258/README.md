@@ -42,3 +42,7 @@
 - 출력이 이미 있으면 재합성하지 않고 inspect_take.py --work 뒤에 해당 take 폴더를 준다. 이 검사는 두 MP4의 전체 디코드, 자막 문구와 프레임 경계, 파일 지문, AAC 일치와 발화별 싱크를 대조한다. qa/captioned.jpg에서 각 장면의 첫·중간·마지막 자막을 모바일 크기로 보고, qa/delivery-audit.json의 inspect 구간과 컷 전후를 직접 확인한다. 촬영이나 등록을 대신하지 않는다.
 - 시청 검수와 문서 작성이 끝난 경우에만 state.json의 delivered에 편 번호별로 folder(해당 take의 배치 기준 상대 경로), episode(WE01 등), receipt(결과 receipt.json의 SHA-256)를 남긴다. /queue#A01 같은 행에서 자막본·무자막본과 한영 자막이 열리는지 확인한다. 검수 전 파일과 업로드 상태는 이 경로에서 추정하지 않는다.
 - A03과 A06은 각각 D:/YamyamProduction/sakurai-258/we03-v1, we06-v1에 격리 사본을 이미 준비했다. [코너](work-ethic/A03/RUN-UNITY.md)와 [낚시](work-ethic/A06/RUN-UNITY.md)의 표본부터 확인하고 본 촬영·프레임 확인 뒤 source-review.json에 corner와 river를 각각 등록한다. 원본 프로젝트는 열거나 변경하지 않는다.
+
+## 2026-12-20 첫 신규 검수본
+
+[작업 태도 A01](http://127.0.0.1:9357/queue#A01)은 3분 50.3초다. 실측한 14개 음성 구간, KO·EN 76쌍과 재생 결과를 [검수 기록](work-ethic/A01/review.md)에 남겼다. A02부터도 최종 영상을 본 뒤 같은 폴더에 review.md를 작성하고 register_review.py에 작업 번호와 검수한 receipt.json의 SHA-256을 준다. 이 명령이 delivered와 next를 함께 바꾼다. verify.py --hash로 재생 주소·원본 대조·대기 순서를 검증한다. 작업표의 192개 항목은 처음의 제작 순서이며 내부 검수본이 나오면 남은 편수에서 차감한다. 공개 상태는 바꾸지 않는다.
