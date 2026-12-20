@@ -1,0 +1,485 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Unity.Collections;
+using UnityEditor;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using V4=UnityEngine.Vector4;
+using static UnityEngine.Mathf;
+
+namespace Yamyam128 {
+// Orthographic walkway in metres. The caller owns both the linear target and material.
+// Visible surface IDs occupy alpha until Pilot128 extracts the masks.
+public static class Walk128 {
+    public static int Orientation { get; private set; }
+    public static int Count { get; private set; }
+    public static int Benches { get; private set; }
+    public static int Shapes { get; private set; }
+    public static float Cx { get; private set; }
+    public static float Cz { get; private set; }
+    public static float Span { get; private set; }
+    public static float Elevation { get; private set; }
+    public static float TimeSeconds { get; private set; }
+    public static string Geometry { get; private set; }
+
+    const int Size=1080;
+    static readonly Rect Frame=new Rect(0,0,Size,Size);
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+    static float sine,cosine;
+    static Material material;
+    static RenderTexture canvas;
+    static bool begun;
+    static int joint;
+    struct Vertex {
+        public V4 position,paint;
+        public Vertex(V p,V4 c){
+            position=new V4(p.x,p.y,p.z,joint);paint=c;
+        }
+    }
+    // One local mesh shared by all 48 articulated visitors. GPU stride is
+    // 32 bytes for a vertex and 64 bytes for a joint or its world transform.
+    struct Bone {
+        public V4 a,b,c,tint;
+        public Bone(V p,V x,V y,V z,int rgb){
+            a=new V4(x.x,y.x,z.x,p.x);b=new V4(x.y,y.y,z.y,p.y);
+            c=new V4(x.z,y.z,z.z,p.z);tint=Ink(rgb,0);
+        }
+    }
+    const int Bones=14, MaxRobots=48;
+    static readonly List<Vertex> mesh=new List<Vertex>(16384);
+    static readonly Bone[] rig=new Bone[MaxRobots*Bones];
+    static ComputeBuffer model,poses,dynamicMesh;
+    static Seat seat;
+    static V4 path;
+    static readonly V4[] ghosts=new V4[16],ghostColors=new V4[16];
+    static int ghostCount;
+
+    static V4 Ink(int rgb,int tag,float gain=1){
+        return new V4(((rgb>>16)&255)*gain/255,((rgb>>8)&255)*gain/255,(rgb&255)*gain/255,tag);
+    }
+    static void Tri(V a,V b,V c,V4 paint){
+        mesh.Add(new Vertex(a,paint));mesh.Add(new Vertex(b,paint));mesh.Add(new Vertex(c,paint));
+    }
+    static void Quad(V a,V b,V c,V d,V4 paint){
+        Tri(a,b,c,paint);Tri(c,d,a,paint);
+    }
+    static void Face(V p,V u,V v,V4 paint){
+        Quad(p-u-v,p+u-v,p+u+v,p-u+v,paint);
+    }
+    static void Block(V center,V fullSize,int rgb,int tag){
+        V a=X*(fullSize.x*.5f),b=Y*(fullSize.y*.5f),c=Z*(fullSize.z*.5f);
+        Face(center+b,a,c,Ink(rgb,tag));Face(center-b,a,c,Ink(rgb,tag,.54f));
+        Face(center+a,b,c,Ink(rgb,tag,.68f));Face(center-a,b,c,Ink(rgb,tag,.9f));
+        Face(center+c,a,b,Ink(rgb,tag,.83f));Face(center-c,a,b,Ink(rgb,tag,.74f));
+    }
+    static V Radial(int i,int n){
+        float angle=2*PI*i/n;
+        return new V(Cos(angle),0,Sin(angle));
+    }
+    static void Round(V basePoint,float radius,float height,int rgb,int tag,int n){
+        V h=height*Y,a=X;
+        for(int i=1;i<=n;i++){
+            V b=Radial(i,n);
+            V left=basePoint+a*radius,right=basePoint+b*radius;
+            Quad(left,right,right+h,left+h,Ink(rgb,tag,.74f-.18f*a.x));
+            Tri(basePoint+h,left+h,right+h,Ink(rgb,tag));
+            a=b;
+        }
+    }
+    static void Circle(V p,float inner,float outer,int rgb,int tag,int n){
+        V a=X;V4 paint=Ink(rgb,tag);
+        for(int i=1;i<=n;i++){
+            V b=Radial(i,n);
+            if(inner<=0)Tri(p,p+outer*a,p+outer*b,paint);
+            else Quad(p+inner*a,p+outer*a,p+outer*b,p+inner*b,paint);
+            a=b;
+        }
+    }
+    static int Sides(float r)=>Clamp(CeilToInt(2*PI*r*Size/(5*Span)),12,192);
+
+    // All public widths and dimensions are full widths in metres. The measured
+    // ring radius lies halfway across its stroke. Dots have no hidden offsets.
+    public static void Box(V center,V fullSize,int rgb){
+        Shapes++;
+        if(fullSize.x>0 && fullSize.y>0 && fullSize.z>0)Block(center,fullSize,rgb,8);
+    }
+    public static void Disc(V p,float radius,int rgb){
+        Shapes++;
+        if(radius>0)Circle(p,0,radius,rgb,9,Sides(radius));
+    }
+    public static void Ring(V p,float radius,float width,int rgb){
+        Shapes++;
+        if(width>0 && radius>0)
+            Circle(p,radius-width*.5f,radius+width*.5f,rgb,10,Sides(radius+width*.5f));
+    }
+    static V Across(V d){
+        V s=new V(d.z,0,-d.x);
+        return s.sqrMagnitude<1e-10f?X:s.normalized;
+    }
+    public static void Line(V a,V b,float width,int rgb){
+        Shapes++;
+        V offset=Across(b-a)*(.5f*width);
+        if(width>0)Quad(a-offset,a+offset,b+offset,b-offset,Ink(rgb,11));
+    }
+    public static void Arrow(V a,V b,float width,int rgb){
+        Shapes++;
+        V d=b-a;
+        if(width<=0 || d.sqrMagnitude<1e-10f)return;
+        V tail=Across(d)*(.5f*width);
+        V basePoint=b-d.normalized*Min(width*3.5f,.45f*d.magnitude);
+        V4 paint=Ink(rgb,12);
+        Quad(a-tail,a+tail,basePoint+tail,basePoint-tail,paint);
+        Tri(basePoint-3*tail,basePoint+3*tail,b,paint);
+    }
+    public static void Dot(V p,float radius,int rgb){
+        Shapes++;
+        if(radius>0)Circle(p,0,radius,rgb,13,Sides(radius));
+    }
+
+    public static void View(float cx,float cz,float span,float elevation=90f){
+        if(!(span>0 && elevation>0 && elevation<=90))throw new InvalidDataException("Walkway projection");
+        Cx=cx;Cz=cz;Span=span;Elevation=elevation;
+        sine=Sin(elevation*Deg2Rad);cosine=elevation==90?0:Cos(elevation*Deg2Rad);
+    }
+    public static Vector2 Project(V p){
+        return new Vector2(.5f+(p.x-Cx)/Span,.5f-((p.z-Cz)*sine+p.y*cosine)/Span)*Size;
+    }
+
+
+    // The unpainted floor is y=0. A short corridor opens onto a broad plaza
+    // beyond its ends. A crossing adds a perpendicular lane of the same width.
+    public static void Path(float width=1.8f,bool crossing=false,float halfLength=100f){
+        if(!(width>0 && halfLength>0))throw new InvalidDataException("Invalid path dimensions");
+        path=new V4(width*.5f,crossing?1:0,halfLength,1);
+    }
+    public static void Ghost(V p,float radius,int rgb,float opacity=.35f){
+        if(ghostCount>=ghosts.Length)throw new InvalidDataException("Too many predictions");
+        Shapes++;
+        if(radius<=0 || opacity<=0)return;
+        ghosts[ghostCount]=new V4(p.x,p.z,radius,Clamp01(opacity));
+        ghostColors[ghostCount++]=Ink(rgb,15);
+    }
+
+    // Each source transform is retained when assembling the selected FBX.
+    // The longest ground axis runs along the seat. The raised backrest is
+    // oriented away from local +Z before the requested yaw is applied.
+    sealed class Seat {
+        readonly V[] points;
+        readonly int[] faces;
+        readonly bool[] metal;
+        readonly float depth;
+        public Seat(string path){
+            var asset=AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if(!asset)throw new FileNotFoundException("Walkway bench",path);
+            var all=new List<V>();
+            var indices=new List<int>();
+            var steel=new List<bool>();
+            var names=new List<string>();
+            foreach(var filter in asset.GetComponentsInChildren<MeshFilter>(true)){
+                Mesh source=filter.sharedMesh;
+                if(!source)continue;
+                int offset=all.Count;
+                names.Add(source.name);
+                var renderer=filter.GetComponent<MeshRenderer>();
+                Material[] paints=renderer?renderer.sharedMaterials:Array.Empty<Material>();
+                using(var read=MeshUtility.AcquireReadOnlyMeshData(source)){
+                    var data=read[0];
+                    using(var vertices=new NativeArray<V>(data.vertexCount,Allocator.Temp)){
+                        data.GetVertices(vertices);
+                        for(int i=0;i<vertices.Length;i++)
+                            all.Add(filter.transform.TransformPoint(vertices[i]));
+                    }
+                    for(int i=0;i<data.subMeshCount;i++){
+                        var sub=data.GetSubMesh(i);
+                        if(sub.topology!=MeshTopology.Triangles)throw new InvalidDataException(source.name);
+                        bool dark=i<paints.Length && paints[i] &&
+                            paints[i].name.IndexOf("Metal",StringComparison.OrdinalIgnoreCase)>=0;
+                        using(var t=new NativeArray<int>(sub.indexCount,Allocator.Temp)){
+                            data.GetIndices(t,i);
+                            for(int j=0;j<t.Length;j++)indices.Add(t[j]+offset);
+                            for(int j=0;j<t.Length;j+=3)steel.Add(dark);
+                        }
+                    }
+                }
+            }
+            points=all.ToArray();faces=indices.ToArray();metal=steel.ToArray();
+            if(points.Length<3 || faces.Length<3)throw new InvalidDataException("Empty bench");
+            Bounds bounds=new Bounds(points[0],V.zero);
+            foreach(var v in points)bounds.Encapsulate(v);
+            var dims=bounds.size;
+            if(Min(dims.x,Min(dims.y,dims.z))<=0)throw new InvalidDataException("Flat bench");
+            Geometry=path+" | "+string.Join("+",names)+" | "+points.Length+" | "+faces.Length/3+
+                " | "+dims.ToString("R");
+            V along=dims.x>=dims.z?X:Z,front=V.Cross(along,Y);
+            float length=V.Dot(dims,along),width=Abs(V.Dot(dims,front));
+            float back=0;
+            foreach(var point in points)
+                if(point.y>bounds.min.y+.8f*dims.y)back+=V.Dot(point-bounds.center,front);
+            if(back>0)front=-front;
+            float scale=1.44f/length;
+            depth=Min(.78f,width*scale);
+            float height=Min(.91f,dims.y*scale);
+            for(int i=0;i<points.Length;i++){
+                V d=points[i]-bounds.center;
+                points[i]=new V(V.Dot(d,along)*scale,(points[i].y-bounds.min.y)*height/dims.y,
+                    V.Dot(d,front)*depth/width);
+            }
+        }
+        public void Place(V p,float yaw,float size){
+            V front=new V(Sin(yaw*Deg2Rad),0,Cos(yaw*Deg2Rad)),right=V.Cross(Y,front);
+            V World(V v)=>p+(v.x*right+v.y*Y+v.z*front)*size;
+            Face(p+.0015f*Y+size*(.075f*X-.056f*Z),.73f*size*right,.49f*depth*size*front,Ink(0x213d39,3));
+            V sun=new V(-.43f,.81f,-.39f);
+            for(int i=0;i<faces.Length;i+=3){
+                V a=World(points[faces[i]]),b=World(points[faces[i+1]]),c=World(points[faces[i+2]]);
+                float gain=.55f+.57f*Abs(V.Dot(sun,V.Cross(b-a,c-a).normalized));
+                int color=metal[i/3]?0x465864:(a.y+b.y+c.y)/3-p.y>.53f*size?0xffad69:0xe28b52;
+                Tri(a,b,c,Ink(color,2,gain));
+            }
+        }
+    }
+    public static void Bench(V p,float yaw=0,float size=1){
+        if(!(size>0))throw new InvalidDataException("Invalid bench size");
+        seat.Place(p,yaw,size);
+        Benches++;
+    }
+
+    // Local forms for the courier. Adding 16 to the mask requests the visitor's
+    // colour on that surface. The shader strips it before writing the alpha ID.
+    const int Shell=16+4, Shoe=16+7, Badge=16+14;
+    const int InkBlue=0x153044, Cream=0xfff6da, White=0xffffff;
+    static void Band(V p,float rx,float rz,float y,float rxTop,float rzTop,int color,int id,int n=16){
+        V a=X;
+        for(int i=1;i<=n;i++){
+            V b=Radial(i,n);
+            V Point(V d,float x,float z,float h)=>p+new V(x*d.x,h,z*d.z);
+            float gain=.84f-.11f*a.x-.07f*a.z+Clamp((rx-rxTop)*3,-.16f,.16f);
+            Quad(Point(a,rx,rz,0),Point(b,rx,rz,0),
+                 Point(b,rxTop,rzTop,y),Point(a,rxTop,rzTop,y),Ink(color,id,gain));
+            a=b;
+        }
+    }
+    static void LinkMesh(float radius,int color,int id){
+        // y in [0,1] maps from one joint to the other.
+        Round(V.zero,radius,1,InkBlue,5,10);
+        Circle(V.zero,0,radius,InkBlue,5,10);
+        Round(.16f*Y,1.24f*radius,.65f,color,id,10);
+        Round(.71f*Y,1.26f*radius,.055f,Cream,5,10);
+    }
+    static void BuildRobot(){
+        joint=0;
+        // The 30 cm outer edge, rather than the stroke centre, defines contact.
+        Circle(.005f*Y,.269f,.3f,White,Badge,72);
+        Circle(.005f*Y,.26f,.269f,InkBlue,14,72);
+        Circle(.005f*Y,0,.032f,Cream,14,20);
+        Circle(.006f*Y,0,.019f,White,Badge,18);
+        // Short ground tabs show the fixed heading even during a side step.
+        Tri(.007f*Y+.261f*Z,.007f*Y+.195f*Z-.05f*X,
+            .007f*Y+.195f*Z+.05f*X,Ink(Cream,6));
+        joint=1;
+        // An enamel raincoat with a wide waist seam and the same arrow as
+        // the helmet. The front, back and shoulder badges have distinct forms.
+        Band(.302f*Y,.085f,.074f,.043f,.124f,.103f,InkBlue,5);
+        Band(.345f*Y,.124f,.103f,.132f,.149f,.118f,White,Shell);
+        Band(.477f*Y,.149f,.118f,.062f,.124f,.101f,Cream,5);
+        Band(.539f*Y,.124f,.101f,.026f,.074f,.076f,White,Shell);
+        Round(.558f*Y,.074f,.055f,InkBlue,5,14);
+        Block(.43f*Y-.108f*Z,new V(.143f,.129f,.05f),InkBlue,5);
+        Block(.44f*Y-.138f*Z,new V(.101f,.052f,.012f),Cream,5);
+        Tri(.496f*Y+.126f*Z,.385f*Y+.114f*Z-.06f*X,
+            .385f*Y+.114f*Z+.06f*X,Ink(InkBlue,5));
+        Tri(.474f*Y+.128f*Z,.403f*Y+.12f*Z-.036f*X,
+            .403f*Y+.12f*Z+.036f*X,Ink(Cream,6));
+        // Rounded lower rim, smoked visor, bright eyes and a broad helmet.
+        Band(.584f*Y,.088f,.082f,.043f,.17f,.141f,White,Shell,20);
+        Band(.627f*Y,.17f,.141f,.099f,.177f,.15f,InkBlue,5,20);
+        Band(.726f*Y,.177f,.15f,.029f,.176f,.149f,Cream,5,20);
+        Band(.755f*Y,.176f,.149f,.058f,.133f,.116f,White,Shell,20);
+        Band(.813f*Y,.133f,.116f,.013f,.109f,.103f,White,Shell,20);
+        Band(.826f*Y,.109f,.103f,.001f,0,0,White,Shell,20);
+        for(int k=-1;k<=1;k+=2){
+            Block(k*.169f*X+.68f*Y,new V(.036f,.094f,.074f),White,Shell);
+            Block(k*.053f*X+.678f*Y+.148f*Z,new V(.036f,.056f,.018f),0xa4fff1,6);
+            Block(k*.053f*X+.692f*Y+.159f*Z,new V(.022f,.018f,.006f),White,6);
+            V edge=.087f*k*X;
+            Quad(.832f*Y+.096f*Z,.832f*Y+edge-.026f*Z,
+                 .832f*Y+edge-.089f*Z,.832f*Y+.028f*Z,Ink(InkBlue,6));
+            Quad(.834f*Y+.079f*Z,.834f*Y+.86f*edge-.027f*Z,
+                 .834f*Y+.86f*edge-.056f*Z,.834f*Y+.047f*Z,Ink(Cream,6));
+        }
+        for(int side=0;side<2;side++){
+            int first=2+side*6;
+            joint=first;LinkMesh(.033f,0x496173,5);
+            joint=first+1;LinkMesh(.036f,White,Shell);
+            joint=first+2;
+            Block(.012f*Y+.008f*Z,new V(.091f,.024f,.144f),InkBlue,7);
+            Block(.041f*Y-.005f*Z,new V(.088f,.037f,.114f),White,Shoe);
+            Block(.035f*Y+.055f*Z,new V(.09f,.025f,.047f),Cream,7);
+            Block(.063f*Y-.004f*Z,new V(.071f,.01f,.054f),InkBlue,7);
+            joint=first+3;LinkMesh(.035f,White,Shell);
+            joint=first+4;LinkMesh(.032f,Cream,5);
+            joint=first+5;
+            Round(-.046f*Y,.042f,.075f,InkBlue,5,10);
+            Round(-.029f*Y,.044f,.039f,White,Shell,10);
+        }
+        joint=0;
+    }
+
+    static void Link(int index,V a,V b,V forward,int rgb){
+        V delta=b-a;
+        V right=V.Cross(delta,forward).normalized;
+        rig[index]=new Bone(a,right,delta,V.Cross(right,delta).normalized,rgb);
+    }
+    // Two rigid links, with the joint bending towards 'pole' in the
+    // plane perpendicular to the endpoint chord.
+    static V Hinge(V a,V b,V pole,float length){
+        V chord=b-a;
+        V bend=V.ProjectOnPlane(pole,chord).normalized;
+        float rise=Sqrt(Max(0,length*length-.25f*chord.sqrMagnitude));
+        return .5f*(a+b)+rise*bend;
+    }
+    public static void Robot(V p,int rgb,float dx,float dz,float travel,
+                             bool moving=true,float vx=0,float vz=0){
+        V forward=new V(dx,0,dz);
+        if(Count>=MaxRobots || !(forward.sqrMagnitude>0) || !(travel>=0))
+            throw new InvalidDataException("Bad walker count, bearing or distance");
+        forward.Normalize();
+        V right=V.Cross(Y,forward);
+        V move=new V(vx,0,vz);
+        move=move.sqrMagnitude<1e-8f?forward:move.normalized;
+        float lateral=V.Dot(move,right);
+        int row=Bones*Count++;
+        // A landing in each half-cycle. During stance the foot's backward
+        // displacement exactly cancels centre travel along a straight segment.
+        // Shorter lateral steps prevent the two boots crossing one another.
+        float step=.246f-.133f*Abs(lateral);
+        float phase=moving?Repeat(travel/(2*step),1):0;
+        float dip=moving ? .013f*Abs(Cos(2*PI*phase)):0;
+        V basePoint=p-dip*Y;
+        rig[row]=new Bone(p,right,Y,forward,rgb);
+        rig[row+1]=new Bone(basePoint,right,Y,forward,rgb);
+        Circle(p+.0015f*Y+.041f*X-.024f*Z,0,.207f,0x172a3b,3,28);
+        for(int side=0;side<2;side++){
+            int first=row+2+6*side;
+            float sign=2*side-1;
+            float local=Repeat(phase+.5f*side,1);
+            bool swing=local>=.5f;
+            float t=swing?2*local-1:2*local;
+            float reach=moving?step*(swing?-.5f-t+2*t*t*(3-2*t):.5f-t):0;
+            float lift=moving && swing ? .052f*Pow(Sin(PI*t),2):0;
+            V sole=p+.112f*sign*right+reach*move+lift*Y;
+            V hip=basePoint+.084f*sign*right+.335f*Y;
+            V ankle=sole+.054f*Y;
+            V knee=Hinge(hip,ankle,forward,.162f);
+            Link(first,hip,knee,forward,rgb);
+            Link(first+1,knee,ankle,forward,rgb);
+            rig[first+2]=new Bone(sole,right,Y,forward,rgb);
+            V shoulder=basePoint+.168f*sign*right+.505f*Y;
+            V hand=shoulder-.214f*Y+(.034f-.71f*reach)*forward+.016f*sign*right;
+            V elbow=Hinge(shoulder,hand,-forward,.132f);
+            Link(first+3,shoulder,elbow,forward,rgb);
+            Link(first+4,elbow,hand,forward,rgb);
+            rig[first+5]=new Bone(hand,right,Y,forward,rgb);
+        }
+    }
+    static void Clear(){
+        if(!canvas || RenderTexture.active!=canvas)
+            throw new InvalidOperationException("Walkway target changed");
+        GL.sRGBWrite=false;
+        GL.Viewport(Frame);
+        GL.Clear(true,true,new Color(.047f,.105f,.169f,0));
+    }
+    static void SetCamera(){
+        float depth=.45f/Max(32,Span/(2*sine)+8);
+        material.SetVector("_View128",new V4(Cx,Cz,Span,TimeSeconds));
+        material.SetVector("_Pitch128",new V4(sine,cosine,Orientation,depth));
+        material.SetVector("_Path128",path);
+        material.SetFloat("_GhostCount128",ghostCount);
+        if(ghostCount>0){
+            material.SetVectorArray("_Ghosts128",ghosts);
+            material.SetVectorArray("_GhostRGB128",ghostColors);
+        }
+    }
+    static void Draw(int pass,int vertices,int count=1){
+        if(!material.SetPass(pass))throw new InvalidOperationException("Walkway pass "+pass);
+        Graphics.DrawProceduralNow(MeshTopology.Triangles,vertices,count);
+    }
+    static void DrawMarks(){
+        if(mesh.Count==0)return;
+        if(dynamicMesh==null || dynamicMesh.count<mesh.Count){
+            dynamicMesh?.Release();
+            dynamicMesh=new ComputeBuffer(NextPowerOfTwo(mesh.Count),32);
+        }
+        dynamicMesh.SetData(mesh,0,0,mesh.Count);
+        material.SetBuffer("_Vertices128",dynamicMesh);
+        Draw(1,mesh.Count);
+    }
+    static void Probe(){
+        // Clip-space rendering bypasses the camera's render-target Y correction.
+        // Read two coloured fiducials through the actual overlay pass and camera.
+        View(0,0,2);
+        Face(.5f*Z,.14f*X,.14f*Z,Ink(0xff0000,9));
+        Face(-.5f*Z,.14f*X,.14f*Z,Ink(0x0000ff,10));
+        var scan=new Texture2D(Size,Size,TextureFormat.RGBA32,false,true);
+        try{
+            foreach(int sign in new[]{1,-1}){
+                Orientation=sign;
+                Clear();SetCamera();DrawMarks();
+                scan.ReadPixels(Frame,0,0,false);
+                var pixels=scan.GetPixelData<Color32>(0);
+                Color32 top=pixels[810*Size+540],bottom=pixels[270*Size+540];
+                if(top.r>250 && top.a==9 && bottom.b>250 && bottom.a==10)return;
+            }
+            throw new InvalidDataException("Walkway axes or object masks unavailable");
+        }finally{
+            UnityEngine.Object.DestroyImmediate(scan);
+            mesh.Clear();
+        }
+    }
+
+    public static void Open(Material mat,string benchPath){
+        if(material || !mat || mat.passCount<3)throw new InvalidOperationException("Walkway material");
+        canvas=RenderTexture.active;
+        if(!canvas || canvas.width!=Size || canvas.height!=Size || canvas.depth<16 ||
+           canvas.sRGB || canvas.antiAliasing!=1)throw new InvalidOperationException("Walkway target");
+        material=mat;
+        seat=new Seat(benchPath);
+        mesh.Clear();
+        BuildRobot();
+        model=new ComputeBuffer(mesh.Count,32);
+        model.SetData(mesh);
+        mesh.Clear();
+        poses=new ComputeBuffer(rig.Length,64);
+        material.SetBuffer("_Visitor128",model);
+        material.SetBuffer("_Bones128",poses);
+        Probe();
+    }
+    public static void Begin(float timeSeconds){
+        if(!material || begun)throw new InvalidOperationException("Walkway frame already open or unprepared");
+        Clear();
+        Count=Benches=Shapes=ghostCount=0;
+        TimeSeconds=timeSeconds;
+        Span=0;
+        path=V4.zero;
+        mesh.Clear();begun=true;
+    }
+    public static void End(){
+        if(!begun || !(Span>0))throw new InvalidOperationException("Missing walkway frame or View");
+        SetCamera();
+        if(path.w>0 || ghostCount>0)Draw(0,3);
+        if(Count>0){
+            poses.SetData(rig,0,0,Count*Bones);
+            Draw(2,model.count,Count);
+        }
+        DrawMarks();
+        begun=false;
+    }
+    public static void Close(){
+        model?.Release();poses?.Release();dynamicMesh?.Release();
+        model=poses=dynamicMesh=null;
+        material=null;canvas=null;seat=null;begun=false;
+        mesh.Clear();
+    }
+}
+}

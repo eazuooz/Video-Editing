@@ -1,0 +1,461 @@
+using System;
+using static UnityEngine.Mathf;
+using static Yamyam128.Walk128;
+using Pose=Yamyam128.Pilot128.Pose;
+using V=UnityEngine.Vector3;
+
+namespace Yamyam128 {
+public static class Scene128 {
+    const float R=.30f, Split=1.57f;
+    const int Gold=0xffc02a, Blue=0x2085ed, Mint=0x20d7b6, Plum=0xbd76f9,
+        Ink=0x112e42, Red=0xf24238, White=0xfff9e2, Ash=0x698391, Green=0x00896e;
+    static readonly int[] FileColors={Gold,Blue,Mint,Plum};
+    public static int Highlight {get;private set;}
+    public static V Focus {get;private set;}
+
+    static V P(float x,float z,float y=.018f)=>new V(x,y,z);
+    static V Ground(float x,float z)=>P(x,z,0);
+    static V At(V p,float y)=>P(p.x,p.z,y);
+    static V Here(Pose s,int i){
+        float shift=s.view==19?(i<2?Split:-Split):0;
+        return Ground(s.xs[i],s.zs[i]+shift);
+    }
+    static int ColorOf(Pose s,int i)=>s.xs.Length==48?FileColors[i/12]:i%2==0?Gold:Blue;
+    static void Mark(Pose s,int i){
+        Highlight=i;
+        Focus=Here(s,i);
+    }
+    static void FloorPlan(float span,float elevation=90,bool bench=false,float z=0){
+        View(0,z,span,elevation);
+        Path();
+        if(bench)Bench(Ground(-1.43f,0),90);
+    }
+    static void Cast(Pose s){
+        for(int i=0;i<s.xs.Length;i++){
+            bool moving=s.vx[i]*s.vx[i]+s.vz[i]*s.vz[i]>.000001f;
+            Robot(Here(s,i),ColorOf(s,i),s.dx[i],s.dz[i],s.travel[i],moving,s.vx[i],s.vz[i]);
+        }
+    }
+    static void Bar(float x,float z,float w,float h,int rgb,float y=.019f){
+        if(w>0 && h>0)Box(P(x,z,y),new V(w,.008f,h),rgb);
+    }
+    static void Stroke(V a,V b,float width,int color){
+        if((a-b).sqrMagnitude>1e-8f)Line(a,b,width,color);
+    }
+    static void Guide(V a,V b,float width,int color,int n=10){
+        for(int i=0;i<n;i++)
+            Stroke(V.Lerp(a,b,i/(float)n),V.Lerp(a,b,(i+.57f)/n),width,color);
+    }
+    static void Ruler(V a,V b,float width,int color,float cap=.065f){
+        if((a-b).sqrMagnitude<1e-8f)return;
+        V n=V.Cross(V.up,(b-a).normalized)*cap;
+        Line(a,b,width,color);
+        Line(a-n,a+n,width,color);
+        Line(b-n,b+n,width,color);
+    }
+    static void Pointer(V a,V b,float w,int rgb){
+        if((a-b).sqrMagnitude<1e-8f)return;
+        Arrow(a,b,w*1.34f,Ink);
+        Arrow(At(a,a.y+.009f),At(b,b.y+.009f),w,rgb);
+    }
+    static void Cross(V p,float r){
+        V a=Ground(r,r),b=Ground(r,-r);
+        Line(p-a,p+a,r*.4f,Red);Line(p-b,p+b,r*.4f,Red);
+    }
+    static void Facing(Pose s,int i){
+        V p=At(Here(s,i),.056f);
+        V f=Ground(s.dx[i],s.dz[i]),r=V.Cross(V.up,f);
+        V tip=p+f*.46f;
+        for(int side=-1;side<=1;side+=2)
+            Line(tip,p+f*.34f+r*(side*.12f),.047f,ColorOf(s,i));
+    }
+    static void Feet(Pose s,int i,float w=.022f){
+        Ring(At(Here(s,i),.021f),R-w*.5f,w,ColorOf(s,i));
+    }
+    static void Trace(V p,int rgb){
+        Ghost(p,R,rgb,.4f);
+        Ring(At(p,.045f),R-.0095f,.019f,rgb);
+        Dot(At(p,.056f),.035f,rgb);
+    }
+    // At the coincident forecast positions, interleave the two exact rims
+    // above the heads. Do not offset either centre to make the colours fit.
+    static void Coincident(V p){
+        V u=At(p,.94f);
+        for(int i=0;i<32;i++){
+            float a=i*PI/16,b=(i+1)*PI/16;
+            Line(u+Ground(Cos(a),Sin(a))*.28f,u+Ground(Cos(b),Sin(b))*.28f,.04f,(i/2)%2==0?Gold:Blue);
+        }
+        Disc(At(p,.96f),.085f,White);
+        Dot(At(p,.98f),.055f,Red);
+    }
+    static void Goals(Pose s,int offset=0){
+        float z0=s.view==19?(offset==0?Split:-Split):0;
+        for(int j=0;j<2;j++){
+            int i=offset+j,c=ColorOf(s,i);
+            float sign=j==0?1:-1,x=sign*(s.view==19?1.32f:.795f);
+            V start=P(x,z0-sign,.05f),end=P(x,z0+sign,.05f),now=P(x,z0+s.zs[i],.07f);
+            Ruler(start,end,.035f,Ink,.1f);
+            Stroke(At(start,.07f),now,.055f,c);
+            Dot(At(now,.09f),.08f,c);
+            Guide(P(-.82f,z0+sign),P(.82f,z0+sign),.022f,c);
+            if(Abs(s.zs[i]-sign)<.0001f)Ring(At(now,.12f),.14f,.037f,Green);
+        }
+    }
+
+    static void Mirror(Pose s){
+        bool repeat=s.view==18;
+        FloorPlan(5.05f,repeat?81:66,true,.12f);
+        Cast(s);
+        if(repeat)Goals(s);
+        int dir=s.view==17 || s.clock<=15 || (s.clock>45 && s.clock<=75) || s.clock>105?1:-1;
+        for(int i=0;i<2;i++){
+            float z=i==0?-1.38f:1.38f;
+            Feet(s,i);
+            if(s.zs[1]-s.zs[0]>=1)Facing(s,i);
+            float origin=s.clock<=15?0:-dir*.5f;
+            Pointer(P(origin,z,.09f),P(dir*.5f,z,.09f),.056f,ColorOf(s,i));
+            if(s.clock>=15)Guide(P(s.xs[i],s.zs[i]),P(s.xs[i],0),.024f,Red,5);
+        }
+        if(s.clock>=15)Cross(P(s.xs[0],0,.08f),.082f);
+        Mark(s,0);
+    }
+    static void Touch(Pose s){
+        FloorPlan(4.8f,s.id==5?68:90,true);
+        Cast(s);
+        for(int i=0;i<2;i++){
+            Feet(s,i,s.id==6?.037f:.022f);
+            if(s.id==7)Trace(Ground(0,i==0?-R:R),ColorOf(s,i));
+        }
+        if(s.id==7){
+            Ruler(P(.48f,-R),P(.48f,R),.022f,Ink);
+            Dot(P(0,0,.09f),.051f,Red);
+        }
+        Mark(s,0);
+    }
+    static void StraightArrows(int colorA,int colorB){
+        for(int i=0;i<2;i++){
+            float sign=i==0?1:-1,x=sign*.48f;
+            Guide(P(0,-sign),P(x,-sign),.015f,Ink,4);
+            Pointer(P(x,-sign,.07f),P(x,sign,.07f),.048f,i==0?colorA:colorB);
+        }
+    }
+    static void Forecast(Pose s){
+        bool relative=s.view==6;
+        FloorPlan(relative?7.05f:4.6f,90,!relative);
+        if(s.view==3){
+            if(s.id==9)StraightArrows(Gold,Blue);
+            Ruler(P(.74f,-1),P(.74f,1),.025f,Ink);
+            for(int side=-1;side<=1;side+=2)Guide(P(0,side),P(.74f,side),.014f,Ink,6);
+        }else if(relative){
+            Guide(P(0,2),P(0,-2),.035f,Ink,17);
+            Pointer(P(-.58f,2,.08f),P(-.58f,-2,.08f),.07f,Blue);
+            Ruler(P(.55f,-2),P(.55f,2),.036f,Ink,.105f);
+            Stroke(P(.4f,0),P(.7f,0),.055f,Red);
+            Dot(P(.55f,s.zs[1],.07f),.088f,Blue);
+            Trace(Ground(0,-2),Blue);
+            Trace(Ground(0,2),Blue);
+        }else{
+            Trace(Ground(0,1),Gold);
+            Trace(Ground(0,-1),Blue);
+            Guide(P(0,-1),P(0,1),.022f,Ink);
+            Ruler(P(.57f,-1),P(.57f,1),.03f,Ink,.095f);
+            for(int side=-1;side<=1;side+=2)Guide(P(0,side),P(.57f,side),.016f,Ink,5);
+            if(s.view==5)Dot(P(.57f,0,.1f),.052f,Red);
+        }
+        Cast(s);
+        Feet(s,0);Feet(s,1);
+        if(s.clock==30 && s.view>=4)Coincident(Here(s,0));
+        else if(Abs(s.zs[0]-s.zs[1])<2*R){
+            for(int i=0;i<2;i++)Ring(At(Here(s,i),.9f),R-.012f,.024f,ColorOf(s,i));
+        }
+        Mark(s,0);
+    }
+    static void Choices(Pose s){
+        FloorPlan(4.8f,90,true);
+        Cast(s);
+        Feet(s,0);Feet(s,1);
+        V a=At(Here(s,0),.055f);
+        if(s.view==7){
+            float t=s.tick/60f;
+            for(int k=-1;k<=1;k++){
+                V delta=Ground(k*.5f,k==0?2:1.5f);
+                if(s.id==20 && k==1)delta*=1-.5f*t;
+                V q=a+delta;
+                bool picked=k==1 && s.id!=18;
+                if(k==0){
+                    // The proposal ends exactly under the opposite robot.
+                    // Keep its arrowhead in front of the rim, off the helmet.
+                    Pointer(a,q-Ground(0,R+.055f),.047f,Red);
+                    Ring(q,R+.012f,.024f,Red);
+                }else{
+                    Pointer(a,q,.047f,picked?Mint:White);
+                    Dot(At(q,.093f),.055f,picked?Green:Ink);
+                }
+            }
+            if(s.id==19 || s.id==20)Ring(a+Ground(.5f,1.5f)*(s.id==20?1-.5f*t:1),.083f,.022f,Green);
+            Ring(a,.36f,.028f,Ink);
+        }else if(s.id<=22){
+            Trace(Ground(0,-R),Gold);Trace(Ground(0,R),Blue);
+            Dot(P(0,0,.08f),.055f,Red);
+            if(s.id==21 || s.tick<45)StraightArrows(Red,Red);
+            if(s.id==22){
+                Cross(P(.48f,0,.12f),.115f);
+                Cross(P(-.48f,0,.12f),.115f);
+            }
+        }else{
+            Goals(s);
+            if(s.clock>=20){
+                Ruler(P(.48f,s.zs[0]),P(.48f,s.zs[1]),.028f,Ink);
+                for(int side=-1;side<=1;side+=2)
+                    Bar(.68f+side*.056f,0,.066f,.25f,Red);
+            }
+        }
+        Mark(s,0);
+    }
+
+    static void Sides(Pose s){
+        if(s.view==12){
+            FloorPlan(2.87f);
+            Cast(s);
+            Feet(s,0,.015f);Feet(s,1,.015f);
+            float left=s.xs[1],right=s.xs[0];
+            for(int k=0;k<2;k++){
+                float x=s.xs[k];
+                Guide(P(x,0),P(x,.54f),.01f,Ash,6);
+                Guide(P(x-R,0),P(x-R,-.54f),.01f,Ash,6);
+                Guide(P(x+R,0),P(x+R,-.54f),.01f,Ash,6);
+                Ruler(P(x-R,-.54f),P(x+R,-.54f),.02f,ColorOf(s,k));
+            }
+            Ruler(P(left,.54f),P(right,.54f),.018f,Ink);
+            if(s.id>=35)Ruler(P(left+R,0,.09f),P(right-R,0,.09f),s.id==36?.036f:.022f,Green,.11f);
+            Mark(s,0);
+            return;
+        }
+        FloorPlan(4.86f,s.view==10?90:75,true,.07f);
+        Cast(s);
+        Feet(s,0);Feet(s,1);
+        if(s.view==10){
+            // A one-sided proposal would put the centre beyond x=.60.
+            Trace(Ground(1,.08f),Red);
+            Guide(P(0,.08f,.08f),P(1,.08f,.08f),.032f,Red,7);
+            Ruler(P(0,.49f),P(.6f,.49f),.024f,Ink);
+            Cross(P(1,.08f,.12f),.07f);
+            if(s.id>=29)Ruler(P(-.5f,-.14f),P(.5f,-.14f),.022f,Green);
+            if(s.id==30){
+                Pointer(P(0,-.44f),P(.5f,-.44f),.043f,Gold);
+                Pointer(P(0,-.44f),P(-.5f,-.44f),.043f,Blue);
+            }
+        }else{
+            for(int i=0;i<2;i++){
+                float d=i==0?1:-1;
+                Facing(s,i);
+                V start=P(0,-1.35f*d,.04f);
+                if(s.clock<=30 && (s.id!=31 || i==0))
+                    Pointer(start,start+Ground(.5f*d,0),.05f,ColorOf(s,i));
+                Guide(P(0,-d),P(.5f*d,-.5f*d),.022f,ColorOf(s,i),6);
+                Guide(P(.5f*d,-.5f*d),P(.5f*d,.5f*d),.022f,ColorOf(s,i),10);
+                Guide(P(.5f*d,.5f*d),P(0,d),.022f,ColorOf(s,i),6);
+            }
+        }
+        Mark(s,s.id==32?1:0);
+    }
+    static float Ease(float t){
+        t=Clamp01(t);
+        return t*t*(3-2*t);
+    }
+    static void PairDetail(Pose s){
+        V a=At(Here(s,0),.91f),b=At(Here(s,36),.91f);
+        Ring(a,R-.009f,.018f,Gold);Ring(b,R-.009f,.018f,Plum);
+        V u=(b-a).normalized;
+        float distance=(b-a).magnitude;
+        if(distance>2*R){
+            // Ruler between the nearest points on the rims, not the centres.
+            Ruler(a+u*R,b-u*R,.024f,Green,.051f);
+        }else if(distance<2*R-.00001f){
+            // Slice the shared lens along its chord. Each red strip ends at
+            // the two disk boundaries, without exaggerating a small overlap.
+            V mid=At(V.Lerp(a,b,.5f),.98f);
+            float halfChord=Sqrt(Max(0,R*R-distance*distance*.25f));
+            V n=V.Cross(V.up,u);
+            float width=2*halfChord/21;
+            for(int j=-10;j<=10;j++){
+                float offset=j*width;
+                V p=mid+n*offset;
+                V side=u*(Sqrt(R*R-offset*offset)-distance*.5f);
+                Stroke(p-side,p+side,width,Red);
+            }
+        }
+        Mark(s,0);
+    }
+    static void ContactLog(int clock,float span,float centreZ){
+        // Equal ranks meet in two pairs around 63+60j. Adjacent ranks
+        // contribute two more around 93+60j. d²=.32+2*((k-k0)/30)²
+        // puts first contact at k0-sqrt(18), or frame 59 for the first two.
+        int columns=clock<59?0:Min(23,1+(clock-59)/30);
+        float z=centreZ-.291f*span;
+        Bar(0,z,.825f*span,.08f*span,Ink,1.04f);
+        for(int j=0;j<23;j++)for(int row=-1;row<=1;row+=2){
+            V p=P((j-11)*span*.034f,z+row*.016f*span,1.08f);
+            Dot(p,.0115f*span,j<columns?Red:Ash);
+        }
+    }
+    static void Crossroads(Pose s){
+        int k=s.clock;
+        float t=s.tick/60f,span=73,originX=0,originZ=0;
+        bool close=false;
+        switch(s.id){
+            case 38:span=Lerp(73,11,Ease(t));break;
+            case 39:span=Lerp(11,7.5f,Ease(t));break;
+            case 40:{
+                float zoom=k<=60?Ease((k-15)/45f):1-Ease((k-60)/56f);
+                span=Lerp(7.5f,2.44f,zoom);
+                originX=originZ=.25f*zoom;
+                close=k>=42 && k<=72;
+                break;
+            }
+            case 41:span=Lerp(7.5f,73,Ease(t));break;
+            case 42:case 43:span=8.6f;break;
+            case 44:span=Lerp(8.6f,5.5f,Ease(t));break;
+            case 45:case 46:{
+                float zoom=Ease((k-48)/12f);
+                originX=originZ=.3f*zoom;
+                span=Lerp(5.5f,2.44f,zoom);
+                close=true;
+                break;
+            }
+            case 47:case 48:{
+                float exit=Ease((k-66)/64f);
+                float wide=Ease((k-180)/606f);
+                span=Lerp(2.44f,9,exit)+75*wide;
+                originX=.3f*(1-exit);
+                originZ=originX-4*wide;
+                close=k<=68;
+                break;
+            }
+        }
+        View(originX,originZ,span);
+        Path(1.8f,true);
+        Cast(s);
+        if(s.id==37 || s.id==38 || s.id==39){
+            for(int i=0;i<48;i+=12){
+                V f=Ground(s.dx[i],s.dz[i]),r=V.Cross(V.up,f);
+                float gap=span>24?2.3f:1.13f;
+                V p=At(Here(s,i)-r*gap,.08f);
+                int c=ColorOf(s,i);
+                if(span>24){
+                    Pointer(p-f*5,p+f*.36f,.53f,c);
+                    for(int j=0;j<12;j++){
+                        V centre=At(Here(s,i+j),.09f);
+                        Stroke(centre+r*1.23f,centre+r*1.92f,.17f,c);
+                    }
+                }else{
+                    V q=At(Here(s,i+1)-r*gap,.08f);
+                    Ruler(q,p,.038f,c,.093f);
+                    Pointer(p-f*.25f,p+f*.57f,.057f,c);
+                }
+            }
+        }
+        if(s.view==15){
+            // Both horizontal files are stationary for the first six steps.
+            for(int i=24;i<=36;i+=12){
+                V p=At(Here(s,i),.08f),dir=Ground(s.dx[i],s.dz[i]);
+                if(k<6){
+                    for(int j=-1;j<=1;j+=2)Bar(p.x+dir.x*.61f+j*.078f,p.z,.082f,.35f,Red);
+                }else Pointer(p+dir*.35f,p+dir*.83f,.055f,ColorOf(s,i));
+            }
+            for(int j=0;j<6;j++)
+                Dot(P((j-2.5f)*span*.034f,-span*.298f,.94f),.011f*span,j<k?Mint:Ink);
+        }
+        if(close)PairDetail(s);
+        if(s.id>=47 && k>68)ContactLog(k,span,originZ);
+    }
+
+    static void Comparison(Pose s){
+        FloorPlan(8.89f);
+        Cast(s);
+        Bar(0,0,7.9f,.091f,Ink);
+        Goals(s,0);Goals(s,2);
+        for(int i=0;i<4;i++){
+            int rgb=ColorOf(s,i);
+            float centre=i<2?Split:-Split,d=i%2==0?1:-1;
+            Feet(s,i,.033f);
+            // Show each initial choice outside the physical lane. Progress
+            // gauges terminate at the same ±1 metre lines in both examples.
+            float x=i%2==0?2.12f:-2.12f;
+            float direction=i<2?1:d;
+            V tail=P(x,centre-.6f*d,.04f);
+            Pointer(tail,tail+Ground(direction*.93f,0),.099f,rgb);
+            Dot(At(tail,.07f),.086f,rgb);
+        }
+        if(s.clock>=20)Cross(P(s.xs[0],Split,.07f),.14f);
+        Mark(s,s.id==54?0:2);
+    }
+    static void Width(Pose s){
+        View(.82f,0,4.4f);
+        Path(1);
+        Cast(s);
+        Feet(s,0);Feet(s,1);
+        Ruler(P(-.5f,1.39f),P(.5f,1.39f),.031f,Ink,.077f);
+        // On the right: a same-scale gauge. Flush left, two tangent
+        // diameters project exactly .20 m beyond the opposite wall.
+        const float x=1.61f;
+        Bar(x+.10f,0,1.73f,2.33f,Ink);
+        Bar(x,0,1,1.84f,Ash,.05f);
+        for(int side=-1;side<=1;side+=2)
+            Stroke(P(x+.5f*side,-.92f,.09f),P(x+.5f*side,.92f,.09f),.023f,White);
+        Ruler(P(x-.5f,.72f,.12f),P(x+.5f,.72f,.12f),.02f,White);
+        if(s.id>=58){
+            Ring(P(x-.2f,0,.13f),R-.017f,.034f,Gold);
+            Ring(P(x+.4f,0,.13f),R-.017f,.034f,Blue);
+            Ruler(P(x-.5f,-.68f,.12f),P(x+.7f,-.68f,.12f),.021f,White);
+            Bar(x+.6f,-.46f,.2f,.104f,Red,.15f);
+            Guide(P(x+.7f,0,.14f),P(x+.7f,-.68f,.14f),.021f,Red,6);
+        }
+        if(s.id==59){
+            for(int i=0;i<2;i++)Guide(P(s.xs[i],s.zs[i]),P(s.xs[i],-.84f),.014f,Ink,8);
+            Ruler(P(s.xs[1],-.84f),P(s.xs[0],-.84f),.03f,Green);
+        }
+        Mark(s,0);
+    }
+    static void Queue(Pose s){
+        View(0,0,4.65f,83);
+        Path(1,false,.6f);
+        Cast(s);
+        Feet(s,0);Feet(s,1);
+        // Both routes use the same opening. The sideways segment stays
+        // entirely below the lower lip while the channel is empty.
+        for(int side=-1;side<=1;side+=2){
+            Stroke(P(.51f*side,.6f),P(.51f*side,-.6f),.038f,Ink);
+            Stroke(P(.51f*side,-.64f),P(1.16f*side,-.64f),.044f,side==1?Gold:Blue);
+        }
+        if(s.clock<60){
+            Guide(P(0,.64f),P(0,-.91f),.034f,Blue);
+            for(int i=-1;i<=1;i+=2)Bar(.8f+i*.064f,-.38f,.081f,.25f,Red,.11f);
+        }else if(s.clock<84){
+            for(int i=0;i<2;i++)
+                Pointer(P(.8f-.8f*i,-1.39f),P(-.8f*i,-1.39f),.052f,ColorOf(s,i));
+        }else{
+            Guide(P(0,-.64f),P(0,.91f),.034f,Gold);
+            for(int i=-1;i<=1;i+=2)Bar(-.8f+i*.064f,-.38f,.081f,.25f,Blue,.11f);
+        }
+        Mark(s,s.clock<60?1:0);
+    }
+
+    public static void Draw(Pose s){
+        Highlight=-1;
+        Focus=V.zero;
+        switch(s.view){
+            case 1:case 17:case 18:Mirror(s);break;
+            case 2:Touch(s);break;
+            case 3:case 4:case 5:case 6:Forecast(s);break;
+            case 7:case 8:case 9:Choices(s);break;
+            case 10:case 11:case 12:Sides(s);break;
+            case 13:case 14:case 15:case 16:Crossroads(s);break;
+            case 19:Comparison(s);break;
+            case 20:Width(s);break;
+            case 21:Queue(s);break;
+            default:throw new ArgumentOutOfRangeException(nameof(s.view));
+        }
+    }
+}
+}

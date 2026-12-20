@@ -1,0 +1,134 @@
+Shader "Hidden/Yamyam/Walk128" {
+ SubShader {
+  CGINCLUDE
+  #include "UnityCG.cginc"
+  // _View128 = centre X, centre Z, horizontal metres, scenario seconds.
+  // _Pitch128 = sin(elevation), cos(elevation), readback Y sign, depth scale.
+  float4 _View128, _Pitch128;
+
+  struct Surface128 { float4 clipPos:SV_POSITION; float4 paint:TEXCOORD0; };
+  struct Corner128 { float4 position; float4 paint; };
+  Surface128 Project128(float3 world, float4 paint) {
+   float2 delta=world.xz-_View128.xy;
+   float h=delta.y*_Pitch128.x+world.y*_Pitch128.y;
+   float depth=.5+(world.y*_Pitch128.x-delta.y*_Pitch128.y)*_Pitch128.w;
+   #if !defined(UNITY_REVERSED_Z)
+    depth=1-depth;
+   #endif
+   Surface128 o;
+   o.clipPos=float4((2/_View128.z)*float2(delta.x,_Pitch128.z*h),depth,1);
+   o.paint=float4(saturate(paint.rgb),paint.a*(1.0/255));
+   return o;
+  }
+  float4 Paint128(Surface128 i):SV_Target { return i.paint; }
+  ENDCG
+
+  // A paved lane measured on the y=0 plane. A short corridor uses the
+  // queue experiment's 2.4 by 2.8 m apron. Tile seams are purely decorative.
+  Pass {
+   Cull Off ZTest Always ZWrite Off Blend Off
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex FloorVertex128
+   #pragma fragment FloorPixel128
+   float4 _Path128;
+   float _GhostCount128;
+   float4 _Ghosts128[16],_GhostRGB128[16];
+   struct Floor128 { float4 clipPos:SV_POSITION; float2 metres:TEXCOORD0; };
+   Floor128 FloorVertex128(uint k:SV_VertexID){
+    float2 ndc=k==0 ? float2(-1,-1) : k==1 ? float2(3,-1) : float2(-1,3);
+    Floor128 o;
+    o.clipPos=float4(ndc.x,ndc.y*_Pitch128.z,.5,1);
+    o.metres=_View128.xy+.5*_View128.z*float2(ndc.x,ndc.y/_Pitch128.x);
+    return o;
+   }
+   float Hash128(float2 coord){
+    float3 a=frac(coord.xyx*float3(.1031,.1030,.0973));
+    a+=dot(a,a.yzx+33.33);
+    return frac((a.x+a.y)*a.z);
+   }
+   float4 FloorPixel128(Floor128 i):SV_Target {
+    float2 p=i.metres;
+    float2 d=abs(p);
+    float edge=d.x-_Path128.x;
+    if(_Path128.y>.5)edge=min(edge,d.y-_Path128.x);
+    if(_Path128.z<100){
+     edge=min(edge,_Path128.z-d.y);
+     edge=max(edge,max(d.x-1.2,d.y-1.4));
+    }
+    float aa=max(.0003,max(fwidth(p.x),fwidth(p.y))*.6);
+    float2 tile=p/float2(.45,.3);
+    tile.x+=frac(floor(tile.y)*.5);
+    float2 seamDistance=(.5-abs(frac(tile)-.5))*float2(.45,.3);
+    float seam=1-smoothstep(.002-aa,.004+aa,min(seamDistance.x,seamDistance.y));
+    float3 stone=float3(.236,.308,.369)+.041*(Hash128(floor(tile))-.5);
+    stone-=.064*seam*saturate(1-.8*aa/.02);
+    stone+=.009*sin(2.6*p.x+1.9*p.y);
+    float2 leaf=p*float2(5,6);
+    float shadow=Hash128(floor(leaf));
+    float blade=saturate(1-4*dot(frac(leaf)-.5,frac(leaf)-.5));
+    float3 planting=lerp(float3(.065,.173,.171),float3(.094,.276,.223),
+                         .5+.22*sin(p.x*4+p.y*6)+.17*cos(p.y*7-p.x));
+    planting+=float3(.033,.069,.039)*blade*shadow*saturate(1-15*aa);
+    float3 floorRGB=lerp(stone,planting,smoothstep(-aa,aa,edge));
+    float curb=smoothstep(-aa,aa,edge)-smoothstep(.115-aa,.115+aa,edge);
+    float rim=smoothstep(-aa,aa,edge)-smoothstep(.021-aa,.021+aa,edge);
+    floorRGB=lerp(floorRGB,float3(.353,.387,.359),curb);
+    floorRGB=lerp(floorRGB,float3(.928,.775,.487),rim);
+    if(_Path128.w<.5)floorRGB=float3(.047,.105,.169);
+    float mask=_Path128.w;
+    // Prediction discs tint this plane in call order without stealing the
+    // opaque robots' or the measurement strokes' visible surface IDs.
+    [loop] for(int j=0;j<_GhostCount128;j++){
+     float4 g=_Ghosts128[j];
+     float opacity=g.w*(1-smoothstep(g.z-aa,g.z+aa,length(p-g.xy)));
+     floorRGB=lerp(floorRGB,_GhostRGB128[j].rgb,opacity);
+     if(opacity>.002)mask=15;
+    }
+    return float4(floorRGB,mask*(1.0/255));
+   }
+   ENDCG
+  }
+
+  Pass {
+   Cull Off ZWrite On ZTest LEqual Blend Off
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex Geometry128
+   #pragma fragment Paint128
+   StructuredBuffer<Corner128> _Vertices128;
+   Surface128 Geometry128(uint vertex:SV_VertexID){
+    Corner128 v=_Vertices128[vertex];
+    return Project128(v.position.xyz,v.paint);
+   }
+   ENDCG
+  }
+
+  Pass {
+   Cull Off ZWrite On ZTest LEqual Blend Off
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex Visitor128
+   #pragma fragment Paint128
+   // One group of 14 rigid matrices per robot. Body, feet and arm
+   // joints rotate independently around the same physical floor centre.
+   struct Bone128 { float4 a; float4 b; float4 c; float4 tint; };
+   StructuredBuffer<Corner128> _Visitor128;
+   StructuredBuffer<Bone128> _Bones128;
+   Surface128 Visitor128(uint vertex:SV_VertexID,uint visitor:SV_InstanceID){
+    Corner128 v=_Visitor128[vertex];
+    Bone128 pose=_Bones128[visitor*14u+(uint)v.position.w];
+    float4 pointLocal=float4(v.position.xyz,1);
+    float3 world=float3(dot(pose.a,pointLocal),dot(pose.b,pointLocal),dot(pose.c,pointLocal));
+    float4 paint=v.paint;
+    if(paint.a>=16){
+     paint.rgb*=pose.tint.rgb;
+     paint.a-=16;
+    }
+    return Project128(world,paint);
+   }
+   ENDCG
+  }
+ }
+ Fallback Off
+}

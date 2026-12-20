@@ -1,0 +1,121 @@
+using System;
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace Yamyam128 {
+public static class Pilot128 {
+    [Serializable]
+    public class Pose {
+        public int id, view, tick, clock;
+        public float[] xs,zs,dx,dz,travel,vx,vz;
+    }
+
+    [Serializable]
+    public class Reading {
+        public Pose pose;
+        public int frame, orientation, robots, benches, marks;
+        public float cx, cz, span, elevation, seconds;
+        public int highlight;
+        public Vector3 focus;
+        public Vector2 projected;
+        public int[] pixels = new int[16];
+        public int[] safe = new int[16];
+    }
+
+    const int Size=1080;
+    const int Margin=150;
+
+    static Reading Capture(Pose pose, int index, RenderTexture target, Texture2D photo) {
+        if (pose==null || pose.view<1 || pose.view>21 || pose.tick<0 || pose.tick>60
+            || pose.clock<0 || pose.clock>786)
+            throw new InvalidDataException("Invalid walkway pose");
+        RenderTexture.active=target;
+        GL.sRGBWrite=false;
+        GL.PushMatrix();
+        try {
+            GL.Viewport(new Rect(0,0,Size,Size));
+            Walk128.Begin(pose.clock/60f);
+            Scene128.Draw(pose);
+            Walk128.End();
+        } finally {
+            GL.PopMatrix();
+        }
+        var record=new Reading {
+            pose=pose, frame=index, orientation=Walk128.Orientation,
+            robots=Walk128.Count, benches=Walk128.Benches, marks=Walk128.Shapes,
+            cx=Walk128.Cx, cz=Walk128.Cz, span=Walk128.Span, elevation=Walk128.Elevation,
+            seconds=Walk128.TimeSeconds,
+            highlight=Scene128.Highlight, focus=Scene128.Focus,
+            projected=Walk128.Project(Scene128.Focus)
+        };
+        photo.ReadPixels(new Rect(0,0,Size,Size),0,0,false);
+        var data=photo.GetPixelData<Color32>(0);
+        for(int i=0;i<data.Length;++i) {
+            int tag=data[i].a;
+            if(tag>=record.pixels.Length)throw new InvalidDataException("Bad walkway mask "+tag);
+            record.pixels[tag]++;
+            int x=i%Size;
+            if(i>=Margin*Size && i<(Size-Margin)*Size && x>=28 && x<Size-28)
+                record.safe[tag]++;
+            var color=data[i];
+            color.a=255;
+            data[i]=color;
+        }
+        photo.Apply(false,false);
+        return record;
+    }
+
+    public static void Run() {
+        string key=Environment.GetEnvironmentVariable("WALK128_KEY");
+        if(key==null || !System.Text.RegularExpressions.Regex.IsMatch(key,"^[0-9a-f]{16}$"))
+            throw new InvalidDataException("Missing walkway key");
+        string folder="D:/YamyamProduction/shorts-dev-catalog/v1/work/walk128-"+key;
+        if(Directory.Exists(folder))throw new IOException("Inspect existing walkway capture");
+        string[] props=File.ReadAllLines(folder+".txt");
+        if(props.Length!=1 || !props[0].StartsWith("Assets/ThirdParty/YamyamAssetLibrary/")
+            || !props[0].EndsWith("/Bench_4_A.fbx"))throw new InvalidDataException("Wrong bench asset");
+        UnityEditor.SceneManagement.EditorSceneManager.NewScene(
+            UnityEditor.SceneManagement.NewSceneSetup.EmptyScene,UnityEditor.SceneManagement.NewSceneMode.Single);
+        Shader shader=AssetDatabase.LoadAssetAtPath<Shader>("Assets/Editor/Walk128.shader");
+        if(!shader || !shader.isSupported || ShaderUtil.ShaderHasError(shader))
+            throw new InvalidOperationException("Walkway shader unavailable");
+        Directory.CreateDirectory(folder);
+        var saved=RenderTexture.active;
+        bool gamma=GL.sRGBWrite;
+        var material=new Material(shader);
+        var rt=new RenderTexture(Size,Size,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+        var photo=new Texture2D(Size,Size,TextureFormat.RGBA32,false,true);
+        int frame=0;
+        try {
+            if(!rt.Create())throw new IOException("Walkway camera target unavailable");
+            RenderTexture.active=rt;
+            GL.sRGBWrite=false;
+            Walk128.Open(material,props[0]);
+            File.WriteAllLines(folder+"/geometry.txt",new[]{Walk128.Geometry});
+            using(var trace=new StreamWriter(folder+"/trace.jsonl")){
+                foreach(string line in File.ReadLines(folder+".jsonl")) {
+                    var record=Capture(JsonUtility.FromJson<Pose>(line),frame,rt,photo);
+                    using(var file=new FileStream(folder+$"/{frame:D5}.png",FileMode.CreateNew,FileAccess.Write)){
+                        var bytes=photo.EncodeToPNG();
+                        file.Write(bytes,0,bytes.Length);
+                    }
+                    trace.WriteLine(JsonUtility.ToJson(record));
+                    frame++;
+                }
+            }
+            if(frame==0)throw new InvalidDataException("No frames");
+            File.WriteAllText(folder+"/done.txt",Application.unityVersion+" "+frame);
+        } finally {
+            RenderTexture.active=saved;
+            GL.sRGBWrite=gamma;
+            Walk128.Close();
+            rt.Release();
+            Object.DestroyImmediate(rt);
+            Object.DestroyImmediate(photo);
+            Object.DestroyImmediate(material);
+        }
+    }
+}
+}
