@@ -243,7 +243,15 @@ def lance_replay(grab, i):
     return f.im
 
 
-def compare(grab, i):
+def compare(grab, i, total):
+    # Look for the silhouette before trying either version. Keep both full passes.
+    lead = 90 if total >= 960 else 0
+    if i < lead:
+        f = Frame("물속에 무엇이 지나가나요?", "우리 낚시 게임  ·  관찰")
+        f.pic(88, 205, 1744, 474, native(grab, 414+i), WATER)
+        f.text(960, 783, "이 그림자를 언제 보여 줄까요?", 54, Y)
+        return f.im
+    i -= lead
     if i < 720:
         f = Frame("", "")
         f.im.paste(full_river(grab, i))
@@ -328,7 +336,7 @@ def render(scene, progress, grab):
     if scene == "08":
         return lance_replay(grab, i)
     if scene == "09":
-        return compare(grab, i)
+        return compare(grab, i, total)
     if scene == "10":
         return ask(grab, i)
     if scene == "11":

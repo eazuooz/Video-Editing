@@ -4,12 +4,22 @@ import argparse
 import datetime
 import msvcrt
 import os
+import re
 import subprocess
 import sys
 import psutil
 from inventory import HERE,load,save
 
 ROOT=HERE.parents[2]
+
+
+def needs_listening(row):
+    """A clipped opening can still score above 95% on a full paragraph."""
+    if row['similarity'] < .93 or not row['acousticChecks']['endingHeuristicPassed']:
+        return True
+    target, heard = (re.sub(r'[\W_]', '', row[key]).casefold()
+                     for key in ('expected', 'recognized'))
+    return not heard or target[:2] != heard[:2] or target[-2:] != heard[-2:]
 
 
 def main():
@@ -53,7 +63,7 @@ def main():
             if redo:
                 note('retake-voice',scenes=redo)
                 return
-            check=[r['scene'] for r in asr['scenes'] if r['similarity']<.93 or not r['acousticChecks']['endingHeuristicPassed']]
+            check=[r['scene'] for r in asr['scenes'] if needs_listening(r)]
             if check:
                 from inspect_design import sha
                 digest=sha(report)
