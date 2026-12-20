@@ -1,0 +1,178 @@
+using System;
+using System.IO;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEditor;
+using O=UnityEngine.Object;
+using Timer=System.Diagnostics.Stopwatch;
+
+namespace Yamyam126 {
+public static partial class Couriers126 {
+    static readonly Rect pane=new Rect(0,0,1080,540);
+    static void Target(RenderTexture rt){
+        RenderTexture.active=rt;
+        GL.sRGBWrite=false;
+        GL.Viewport(pane);
+        GL.Clear(true,true,Ink(0x102437));
+    }
+    // Direct clip-space rendering skips the built-in camera's Y correction.
+    // Verify both ends of the actual texture before taking the first shot.
+    static int Probe(RenderTexture rt,Material mat,Texture2D scan){
+        foreach(int sign in new[]{1,-1}){
+            Target(rt);
+            mat.SetFloat("_Vertical",sign);
+            if(!mat.SetPass(0))throw new InvalidOperationException("Calibration shader");
+            GL.Begin(GL.TRIANGLES);
+            try{
+                for(int k=-1;k<=1;k+=2){
+                    GL.Color(k>0?Color.red:Color.blue);
+                    GL.Vertex3(-.3f,k*.5f-.2f,0);GL.Vertex3(.3f,k*.5f-.2f,0);
+                    GL.Vertex3(0,k*.5f+.2f,0);
+                }
+            }finally{GL.End();}
+            scan.ReadPixels(pane,0,0,false);
+            var data=scan.GetPixelData<Color32>(0);
+            var top=data[405*1080+540];
+            var bottom=data[135*1080+540];
+            if(top.r>245 && top.b<8 && bottom.b>245 && bottom.r<8)return sign;
+        }
+        throw new InvalidDataException("Uncertain panel orientation");
+    }
+
+    // A separate repeated one-tick workload for D4. The in-order one-pixel
+    // GPU fence includes queue/synchronization overhead. Never infer GPU
+    // duration, game FPS or cache misses from this wall-clock distribution.
+    static void TimeTrial(string folder,RenderTexture[] targets,Material mat){
+        if(!SystemInfo.supportsAsyncGPUReadback)throw new InvalidOperationException("GPU sync unavailable");
+        var samples=new List<string>{"iteration,mode,frequency,ticks,drawn,updates,x,z"};
+        var names=new[]{"both","hidden","paused"};
+        var s=new Shot{view=4};
+        var q=new State();
+        for(int i=0;i<36;i++)for(int slot=0;slot<3;slot++){
+            int mode=(i+slot)%3;
+            s.id=13+mode;s.move=mode!=2;s.draw=mode!=1;
+            Array.Copy(baseRows,rows,N);
+            long start=Timer.GetTimestamp();
+            if(s.move)Advance();
+            for(int panel=0;panel<2;panel++){
+                Target(targets[panel]);
+                Scene(s,q,Camera(s,panel),mat);
+            }
+            var wait=AsyncGPUReadback.Request(targets[1],0,0,1,0,1,0,1);
+            wait.WaitForCompletion();
+            long duration=Timer.GetTimestamp()-start;
+            if(wait.hasError || !wait.done || duration<=0)
+                throw new InvalidOperationException("Invalid timing sync");
+            samples.Add(string.Join(",",i,names[mode],Timer.Frequency,duration,s.draw?N:0,
+                         s.move?N:0,rows[Focus].x,rows[Focus].z));
+        }
+        File.WriteAllLines(folder+"/timing.csv",samples);
+    }
+    static void LocalCoverage(Reading r,Texture2D scan){
+        var data=scan.GetPixelData<Color32>(0);
+        // Link the instance batch to the independent camera projection.
+        // A globally plausible count cannot mask a vertically mirrored batch.
+        for(int j=0;j<4;j++){
+            int x=Mathf.FloorToInt(r.marks[2*j]),y=Mathf.FloorToInt(r.marks[2*j+1]);
+            for(int dy=-6;dy<=6;dy++)for(int dx=-6;dx<=6;dx++){
+                int id=data[(539-y-dy)*1080+x+dx].a;
+                if(id==1 || id==2 || id==3 || id==7 || id==10 || id==11 ||
+                   id==12 || id==13 || id==15 || id==16)r.spots[j]++;
+            }
+        }
+        if(r.kind=="desk"){
+            r.occupied=0;
+            for(int k=0;k<64;k++){
+                int x=260+80*(k%8),y=95+50*(k/8);
+                if(data[(539-y)*1080+x].a==15)r.occupied++;
+            }
+        }
+    }
+    static void Capture(string folder,RenderTexture[] targets,Material mat,Texture2D scan,Texture2D png){
+        int frame=0;
+        using(var log=new StreamWriter(folder+"/trace.jsonl")){
+            foreach(string line in File.ReadLines(folder+".jsonl")){
+                Shot s=JsonUtility.FromJson<Shot>(line);
+                if(s==null || s.view<1 || s.view>18 || s.tick<0 || s.tick>60 || s.phase<0 || s.phase>3 ||
+                   s.step<0 || s.step>N || s.clock<0 || s.clock>120 || s.view==9 && s.clock>4)
+                    throw new InvalidDataException("Invalid courier cue");
+                State q=Evaluate(s);
+                for(int j=0;j<2;j++){
+                    string kind=Camera(s,j);
+                    Target(targets[j]);
+                    Scene(s,q,kind,mat);
+                    var record=new Reading{frame=frame,id=s.id,view=s.view,tick=s.tick,
+                        clock=s.clock,panel=j,kind=kind,state=q,marks=Marks(s,q,kind),
+                        queries=queries,tests=tests,hits=hits};
+                    scan.ReadPixels(pane,0,0,false);
+                    var data=scan.GetPixelData<Color32>(0);
+                    for(int k=0;k<data.Length;k++){
+                        int tag=data[k].a;
+                        if(tag>=record.visible.Length)throw new InvalidDataException("Unknown surface");
+                        record.visible[tag]++;
+                    }
+                    LocalCoverage(record,scan);
+                    log.WriteLine(JsonUtility.ToJson(record));
+                    png.ReadPixels(pane,0,j==0?540:0,false);
+                }
+                png.Apply(false,false);
+                using(var dest=new FileStream(folder+$"/{frame:D5}.png",FileMode.CreateNew,FileAccess.Write)){
+                    var bytes=png.EncodeToPNG();dest.Write(bytes,0,bytes.Length);
+                }
+                frame++;
+            }
+        }
+        if(frame==0)throw new InvalidDataException("Empty pilot");
+        File.WriteAllText(folder+"/done.txt",Application.unityVersion+" "+frame);
+    }
+    public static void Run(){
+        string key=Environment.GetEnvironmentVariable("COURIERS126_KEY");
+        if(key==null || !System.Text.RegularExpressions.Regex.IsMatch(key,"^[0-9a-f]{16}$"))
+            throw new InvalidDataException("Missing courier key");
+        string folder="D:/YamyamProduction/shorts-dev-catalog/v1/work/couriers126-"+key;
+        if(Directory.Exists(folder))throw new IOException("Preserve earlier capture");
+        UnityEditor.SceneManagement.EditorSceneManager.NewScene(
+            UnityEditor.SceneManagement.NewSceneSetup.EmptyScene,UnityEditor.SceneManagement.NewSceneMode.Single);
+        Shader shader=AssetDatabase.LoadAssetAtPath<Shader>("Assets/Editor/Couriers126.shader");
+        if(!shader || !shader.isSupported || ShaderUtil.ShaderHasError(shader) ||
+           !SystemInfo.supportsInstancing || !SystemInfo.supportsComputeShaders)
+            throw new InvalidOperationException("Courier shader or device unsupported");
+        string[] props=File.ReadAllLines(folder+".txt");
+        if(props.Length!=1 || !props[0].EndsWith("/Cone_1.fbx"))
+            throw new InvalidDataException("Check festival props");
+        cone=new Prop(props[0]);
+        Directory.CreateDirectory(folder);
+        File.WriteAllLines(folder+"/geometry.txt",new[]{cone.info});
+        PrepareModel(folder);
+        var saved=RenderTexture.active;
+        bool gamma=GL.sRGBWrite;
+        var mat=new Material(shader);
+        var targets=new RenderTexture[2];
+        var scan=new Texture2D(1080,540,TextureFormat.RGBA32,false,true);
+        var png=new Texture2D(1080,1080,TextureFormat.RGB24,false,true);
+        GL.PushMatrix();
+        try{
+            Assemble();
+            int sign=0;
+            for(int j=0;j<2;j++){
+                var t=targets[j]=new RenderTexture(1080,540,24,RenderTextureFormat.ARGB32,
+                                                     RenderTextureReadWrite.Linear);
+                if(!t.Create())throw new IOException("Missing camera target");
+                int v=Probe(t,mat,scan);
+                if(j==1 && v!=sign)throw new InvalidDataException("Inconsistent panel axes");
+                sign=v;
+            }
+            File.WriteAllText(folder+"/projection.txt",sign+","+parts.count+","+N);
+            TimeTrial(folder,targets,mat);
+            Capture(folder,targets,mat,scan,png);
+        }finally{
+            GL.PopMatrix();RenderTexture.active=saved;GL.sRGBWrite=gamma;
+            if(parts!=null){parts.Release();parts=null;}
+            if(batch!=null){batch.Release();batch=null;}
+            foreach(var target in targets)if(target){target.Release();O.DestroyImmediate(target);}
+            O.DestroyImmediate(scan);O.DestroyImmediate(png);O.DestroyImmediate(mat);
+        }
+    }
+}
+}

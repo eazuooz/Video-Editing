@@ -20,13 +20,22 @@ class FieldWork(TestCase):
 
     def test_no_study_without_previous_evidence(self):
         with TemporaryDirectory(dir=q.D/'temp') as temp:
-            with patch.object(q.lock103,'GUIDE',Path(temp)):
+            # Exercise the sheet check independently of the live episode lock.
+            with patch.object(q.earlier,'inputs'), patch.object(q.lock103,'GUIDE',Path(temp)):
                 with self.assertRaises(FileNotFoundError):
                     q.check('lock',103)
                 (Path(temp)/'overview.json').touch()
                 (Path(temp)/'overview.png').write_bytes(b'not reviewed')
                 with self.assertRaises(AssertionError):
                     q.check('lock',103)
+
+    def test_existing_plan_prevents_another_lock(self):
+        with TemporaryDirectory(dir=q.D/'temp') as folder:
+            root = Path(folder)
+            (root/'plans').mkdir()
+            (root/'plans/103.json').write_text('{}')
+            with patch.multiple(q,P=root,Q=root/'review',W=root/'work'):
+                self.assertTrue(q.seen('lock',103))
 
     def test_incomplete_suppresses_relaunch(self):
         with TemporaryDirectory(dir=q.D/'temp') as folder:

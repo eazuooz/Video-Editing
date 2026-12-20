@@ -1,0 +1,53 @@
+Shader "Hidden/Yamyam/Couriers126" {
+ SubShader {
+  CGINCLUDE
+  #include "UnityCG.cginc"
+  struct Pixel126 { float4 position:SV_POSITION; float4 tint:COLOR; };
+  float _Vertical;
+  Pixel126 Project126(float3 p,float4 c){
+   Pixel126 o;
+   float d=.5-p.z/320;
+   #if !defined(UNITY_REVERSED_Z)
+    d=1-d;
+   #endif
+   o.position=float4(p.x,_Vertical*p.y,d,1);
+   o.tint=c;
+   return o;
+  }
+  // Alpha stores the visible surface ID, before guide labels are added.
+  float4 Paint126(Pixel126 i):SV_Target { return i.tint; }
+  ENDCG
+  Pass {
+   ZWrite On ZTest LEqual Blend Off Cull Off
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex Stage126
+   #pragma fragment Paint126
+   Pixel126 Stage126(float4 p:POSITION,float4 c:COLOR){
+    return Project126(p.xyz,c);
+   }
+   ENDCG
+  }
+  Pass {
+   ZWrite On ZTest LEqual Blend Off Cull Off
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex Fleet126
+   #pragma fragment Paint126
+   struct Item126 {float4 p;float4 color;};
+   StructuredBuffer<Item126> _Fleet;
+   StructuredBuffer<Item126> _Unit;
+   float4 _Center126,_Right126,_Up126,_Look126;
+   Pixel126 Fleet126(uint corner:SV_VertexID,uint id:SV_InstanceID){
+    Item126 a=_Unit[corner],robot=_Fleet[id];
+    float3 rel=a.p.xyz+robot.p.xyz-_Center126.xyz;
+    float3 p=float3(dot(rel,_Right126.xyz),dot(rel,_Up126.xyz),dot(rel,_Look126.xyz));
+    float4 color=a.color;
+    if(color.a<0)color=float4(robot.color.rgb*color.rgb,robot.color.a);
+    return Project126(p,color);
+   }
+   ENDCG
+  }
+ }
+ Fallback Off
+}

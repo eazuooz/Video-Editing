@@ -1,0 +1,176 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Collections.Generic;
+using System.Security.Cryptography;
+using V=UnityEngine.Vector3;
+
+namespace Yamyam126 {
+public static partial class Couriers126 {
+    const int N=4096, Focus=2080;
+    [Serializable] public sealed class Shot {
+        public int id,view,tick,clock,step,phase;
+        public bool draw,move;
+    }
+    [Serializable] public sealed class State {
+        public int drawn,updates,x,z,candidates,nearby,phaseSize,distance,current,remembered;
+        public int scattered,packed,strided,resident,first,same,action;
+    }
+    [Serializable] sealed class Reading {
+        public int frame,id,view,tick,clock,panel;
+        public string kind;
+        public State state;
+        public float[] marks;
+        public int[] visible=new int[24];
+        public int[] spots=new int[4];
+        public int occupied=-1;
+        public int queries,tests,hits;
+    }
+
+    struct Card {
+        public int x,z,dx,dz;
+        public Card(int i){
+            int col=i%64,row=i/64;
+            x=500+1000*col; z=500+1000*row;
+            dx=2+row%3; dz=col%3-1;
+        }
+        public void Move(){ x+=dx;z+=dz; }
+        public V Point=>new V(x*.001f,0,z*.001f);
+    }
+    static readonly Card[] baseRows=Enumerable.Range(0,N).Select(i=>new Card(i)).ToArray();
+    static readonly Card[] rows=new Card[N];
+    static readonly int[] groups=new int[4];
+    static int queries,tests,hits;
+    static bool Near(Card a,Card b){
+        long x=a.x-b.x,z=a.z-b.z;
+        return x*x+z*z<=1500L*1500;
+    }
+    static bool Adjacent(Card a, Card b){
+        // All festival positions are positive millimetres.
+        return Math.Abs(a.x/2000-b.x/2000)<=1 && Math.Abs(a.z/2000-b.z/2000)<=1;
+    }
+    static int[] candidates,nearby;
+
+    // Model addresses only. A slot is 16 bytes, and a line is four slots.
+    // Every record is aligned. The first two words are updated in place.
+    sealed class Pass {
+        public readonly int[] fills=new int[N+1],resident=new int[N+1],first=new int[N+1],
+                              action=new int[N+1],evictions=new int[N+1];
+        public readonly Card[] result=new Card[N];
+        public readonly string digest;
+        public Pass(bool separate,bool interleave){
+            int Slot(int i)=>separate?16*((2049*i)%N):i;
+            var store=new Card[separate?16*N:N];
+            for(int i=0;i<N;i++)store[Slot(i)]=baseRows[i];
+            var lru=new List<int>(64);
+            int loads=0,writes=0;
+            action[0]=-1;
+            void Access(int line){
+                if(!lru.Remove(line)){
+                    loads++;
+                    if(lru.Count==64){
+                        // Each previous line has already been dirtied.
+                        lru.RemoveAt(0);
+                        writes++;
+                    }
+                }
+                lru.Add(line);
+            }
+            for(int k=0;k<N;k++){
+                int id=interleave?(k%1024)*4+k/1024:k;
+                int slot=Slot(id),line=slot/4;
+                Access(line);
+                Card p=store[slot];
+                p.Move();
+                Access(line);
+                store[slot].x=p.x;
+                store[slot].z=p.z;
+                fills[k+1]=loads;action[k+1]=id;evictions[k+1]=writes;
+                resident[k+1]=lru.Count;first[k+1]=lru.Contains(0)?1:0;
+            }
+            using(var stream=new MemoryStream())
+            using(var writer=new BinaryWriter(stream))
+            using(var hash=SHA256.Create()){
+                for(int i=0;i<N;i++){
+                    Card p=result[i]=store[Slot(i)];
+                    writer.Write(p.x);writer.Write(p.z);writer.Write(p.dx);writer.Write(p.dz);
+                }
+                writer.Flush();
+                digest=BitConverter.ToString(hash.ComputeHash(stream.ToArray())).Replace("-","").ToLowerInvariant();
+            }
+        }
+    }
+    static Pass spread,packed,stride;
+    static void PrepareModel(string folder){
+        var local=new List<int>();
+        var close=new List<int>();
+        var all=new List<int>();
+        Array.Clear(groups,0,groups.Length);
+        for(int i=0;i<N;i++){
+            groups[i%4]++;
+            if(i==Focus)continue;
+            if(Near(baseRows[i],baseRows[Focus]))all.Add(i);
+            if(!Adjacent(baseRows[i],baseRows[Focus]))continue;
+            local.Add(i);
+            if(Near(baseRows[i],baseRows[Focus]))close.Add(i);
+        }
+        if(!all.SequenceEqual(close))throw new InvalidDataException("Missing close courier");
+        candidates=local.ToArray();nearby=close.ToArray();
+        spread=new Pass(true,false);packed=new Pass(false,false);stride=new Pass(false,true);
+        for(int i=0;i<N;i++){
+            Card a=baseRows[i];a.Move();
+            if(!a.Equals(spread.result[i]) || !a.Equals(packed.result[i]) || !a.Equals(stride.result[i]))
+                throw new InvalidDataException("Traversal changed movement");
+        }
+        var info=new List<string>{string.Join(",",candidates),string.Join(",",nearby)};
+        foreach(var p in new[]{spread,packed,stride})
+            info.Add(p.digest+","+p.fills[N]+","+p.evictions[N]);
+        File.WriteAllLines(folder+"/model.txt",info);
+    }
+
+    static void Advance(){
+        for(int i=0;i<N;i++)rows[i].Move();
+    }
+    // Each courier stays inside its original metre during D8. Four couriers
+    // per cell allows direct addressing without a per-tick hash table.
+    static void QueryPhase(int phase){
+        for(int i=phase;i<N;i+=4){
+            queries++;
+            int cx=rows[i].x/2000,cz=rows[i].z/2000;
+            for(int z=Math.Max(0,2*cz-2);z<Math.Min(64,2*cz+4);z++)
+            for(int x=Math.Max(0,2*cx-2);x<Math.Min(64,2*cx+4);x++){
+                int j=z*64+x;
+                if(j==i)continue;
+                tests++;
+                if(Near(rows[i],rows[j]))hits++;
+            }
+        }
+    }
+    static State Evaluate(Shot s){
+        Array.Copy(baseRows,rows,N);
+        int updates=0;
+        if(s.move)for(int t=0;t<s.clock;t++){Advance();updates+=N;}
+        queries=tests=hits=0;
+        if(s.view==8)QueryPhase(s.phase);
+        int distance=-1,current=-1,remembered=-1;
+        if(s.view==9){
+            for(int t=0;t<=s.clock;t++){
+                distance=1502-4*t;
+                current=distance<=1500?1:0;
+                if(t%4==0)remembered=current;
+            }
+        }
+        int n=s.view>=11?s.step:0;
+        var state=new State{
+            drawn=s.draw?N:0,updates=updates,x=rows[Focus].x,z=rows[Focus].z,
+            candidates=candidates.Length,nearby=nearby.Length,phaseSize=groups[s.phase],
+            distance=distance,current=current,remembered=remembered,
+            scattered=spread.fills[n],packed=packed.fills[n],strided=stride.fills[n],
+            resident=stride.resident[n],first=stride.first[n],action=stride.action[n],same=1};
+        // The cache pass has its own one-tick snapshot, separate from the
+        // live movement clock. Use the visited prefix for the fleet overview.
+        if(s.view==14)Array.Copy(packed.result,rows,n);
+        return state;
+    }
+}
+}
