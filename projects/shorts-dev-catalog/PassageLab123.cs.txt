@@ -1,0 +1,84 @@
+using System;
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using O=UnityEngine.Object;
+
+namespace Yamyam123 {
+public static class PassageLab123 {
+    static Trace123 Draw(Material mat,int frame,Shot123 s,int panel){
+        bool full=panel==0;
+        var rotation=Quaternion.Euler(full?90:s.pitch,0,0);
+        var lens=new Trace123{frame=frame,id=s.id,view=s.view,tick=s.tick,panel=panel,
+            width=full?184:s.width,centre=full?new V(70,0,40):new V(s.fx,0,s.fz),
+            right=rotation*V.right,up=rotation*V.up};
+        V forward=rotation*V.forward;
+        float half=lens.width/2;
+        GL.Viewport(new Rect(0,(1-panel)*540,1080,540));
+        GL.LoadProjectionMatrix(Matrix4x4.Ortho(-half,half,-half/2,half/2,.01f,800));
+        GL.modelview=Matrix4x4.Scale(new V(1,1,-1))*Matrix4x4.TRS(
+            lens.centre-300*forward,rotation,V.one).inverse;
+        if(!mat.SetPass(0))throw new InvalidDataException("Missing material pass");
+        GL.Begin(GL.TRIANGLES);
+        try{Gallery123.Scene(s,lens);}
+        finally{GL.End();}
+        return lens;
+    }
+
+    static void Sample(string folder,Material mat){
+        var old=RenderTexture.active;
+        bool gamma=GL.sRGBWrite;
+        var rt=new RenderTexture(1080,1080,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+        var pic=new Texture2D(1080,1080,TextureFormat.RGB24,false,true);
+        int frame=0;
+        try{
+            if(!rt.Create())throw new IOException("No capture target");
+            using(var trace=new StreamWriter(folder+"/trace.jsonl"))
+            using(var input=new StreamReader(folder+".jsonl")){
+                while(input.Peek()>=0){
+                    var s=JsonUtility.FromJson<Shot123>(input.ReadLine());
+                    RenderTexture.active=rt;GL.sRGBWrite=false;
+                    GL.Viewport(new Rect(0,0,1080,1080));
+                    GL.Clear(true,true,new Color(.03f,.08f,.14f,1));GL.PushMatrix();
+                    try{
+                        trace.WriteLine(JsonUtility.ToJson(Draw(mat,frame,s,0)));
+                        trace.WriteLine(JsonUtility.ToJson(Draw(mat,frame,s,1)));
+                    }finally{
+                        GL.Viewport(new Rect(0,0,1080,1080));GL.PopMatrix();
+                    }
+                    pic.ReadPixels(new Rect(0,0,1080,1080),0,0,false);
+                    using(var f=File.Open(folder+$"/{frame:D5}.png",FileMode.CreateNew,FileAccess.Write)){
+                        byte[] data=pic.EncodeToPNG();
+                        f.Write(data,0,data.Length);
+                    }
+                    frame++;
+                }
+            }
+        }finally{
+            RenderTexture.active=old;GL.sRGBWrite=gamma;rt.Release();
+            O.DestroyImmediate(rt);O.DestroyImmediate(pic);
+        }
+        if(frame==0)throw new InvalidDataException("No recorded exposures");
+        File.WriteAllText(folder+"/done.txt",Application.unityVersion+" "+frame);
+    }
+
+    public static void Run(){
+        string key=Environment.GetEnvironmentVariable("PASSAGE123_KEY");
+        if(key==null || !System.Text.RegularExpressions.Regex.IsMatch(key,"^[a-f0-9]{16}$"))
+            throw new InvalidDataException("No passage key");
+        string folder="D:/YamyamProduction/shorts-dev-catalog/v1/work/passage123-"+key;
+        if(Directory.Exists(folder))throw new IOException("Preserve previous study");
+        UnityEditor.SceneManagement.EditorSceneManager.NewScene(
+            UnityEditor.SceneManagement.NewSceneSetup.EmptyScene,UnityEditor.SceneManagement.NewSceneMode.Single);
+        var shader=AssetDatabase.LoadAssetAtPath<Shader>("Assets/Editor/DevSpatial.shader");
+        if(!shader || !shader.isSupported || ShaderUtil.ShaderHasError(shader))
+            throw new InvalidDataException("Inspect the shared shader");
+        Directory.CreateDirectory(folder);
+        Sweep123.Load(folder);
+        Gallery123.Load(folder);
+        var mat=new Material(shader);
+        try{Sample(folder,mat);}finally{O.DestroyImmediate(mat);}
+    }
+}
+}

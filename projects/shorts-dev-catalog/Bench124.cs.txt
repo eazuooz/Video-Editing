@@ -1,0 +1,224 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Unity.Collections;
+using UnityEditor;
+using UnityEngine;
+using C=UnityEngine.Color;
+using V=UnityEngine.Vector3;
+using U=UnityEngine.Vector2;
+using static UnityEngine.Mathf;
+
+namespace Yamyam124 {
+public static partial class Rail124 {
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+    const float Yaw=-10, Pitch=31;
+    static readonly float A=Yaw*Deg2Rad,B=Pitch*Deg2Rad;
+    static readonly V Across=new V(Cos(A),Sin(A),0),
+        Up=new V(-Sin(A)*Sin(B),Cos(A)*Sin(B),Cos(B)),
+        Towards=new V(Sin(A)*Cos(B),-Cos(A)*Cos(B),Sin(B));
+    static readonly C Ink=Paint(0x0a1b2b),Navy=Paint(0x15354a),Edge=Paint(0x467180),
+        Copper=Paint(0xd39653),Steel=Paint(0xaac6c9),Brass=Paint(0xffcf49),
+        Head=Paint(0xffca23,3),Pad=Paint(0x299dff,4),Ice=Paint(0x76caff),Mint=Paint(0x53e5a9),
+        White=Paint(0xfffae9),Warm=Paint(0xff8266),Dim=Paint(0x314658);
+    static C Paint(int rgb,int tag=0)=>new C(((rgb>>16)&255)/255f,((rgb>>8)&255)/255f,(rgb&255)/255f,tag/255f);
+    static C Tone(C c,float v)=>new C(c.r*v,c.g*v,c.b*v,c.a);
+    static V P(float x,float y,float z=0)=>new V(x,y,z);
+    static V Project(V p)=>P(414+13.2f*V.Dot(p,Across),217-13.2f*V.Dot(p,Up),13.2f*V.Dot(p,Towards));
+    static void Point(V p,C c,float u=0,float v=0,int mode=0){
+        GL.MultiTexCoord3(0,u,v,mode);GL.Color(c);GL.Vertex3(p.x,p.y,p.z);
+    }
+    static void Quad(V a,V b,V c,V d,C tone,int mode=0){
+        void Send(V p)=>Point(p,tone,0,0,mode);
+        Send(a);Send(b);Send(c);Send(a);Send(c);Send(d);
+    }
+    static void Rect(float x,float y,float w,float h,float z,C tone,int mode=0){
+        V p=P(x,y,z);
+        Quad(p,p+w*X,p+w*X+h*Y,p+h*Y,tone,mode);
+    }
+    static void Line(V a,V b,float width,C tone){
+        V n=new V(a.y-b.y,b.x-a.x,0).normalized*width*.5f;
+        Quad(a-n,b-n,b+n,a+n,tone);
+    }
+    static void Plate(V p,float r,C c){
+        V a=X;
+        for(int i=1;i<=36;i++){
+            float t=i*PI/18;
+            V b=Cos(t)*X+Sin(t)*Y;
+            Point(p,c);Point(p+r*a,c);Point(p+r*b,c);
+            a=b;
+        }
+    }
+    static C Light(V a,V b,V c,C paint){
+        V n=V.Cross(b-a,c-a).normalized;
+        if(V.Dot(n,Towards)<0)n=-n;
+        return Tone(paint,.61f+.48f*Max(0,V.Dot(n,new V(-.31f,-.45f,.83f))));
+    }
+    static void Face(V a,V b,V c,V d,C tint){
+        Quad(Project(a),Project(b),Project(c),Project(d),Light(a,b,c,tint));
+    }
+    static void Box(V centre,float w,float d,float h,C tint){
+        V p=centre-(w*X+d*Y+h*Z)*.5f;
+        void Pair(V u,V v,V n){
+            Face(p,p+u,p+u+v,p+v,tint);
+            V q=p+n;Face(q,q+u,q+u+v,q+v,tint);
+        }
+        Pair(X*w,Y*d,Z*h);Pair(Y*d,Z*h,X*w);Pair(Z*h,X*w,Y*d);
+    }
+    static void Drum(V c,float r,float h,C paint,int sides=40){
+        V a=X;
+        V bottom=c-h*Z;
+        for(int k=1;k<=sides;k++){
+            V b=Cos(k*2*PI/sides)*X+Sin(k*2*PI/sides)*Y;
+            Face(c+r*a,c+r*b,bottom+r*b,bottom+r*a,paint);
+            Face(c,c+r*a,c+r*b,c,paint);
+            a=b;
+        }
+    }
+
+    sealed class Anvil {
+        readonly V[] verts;
+        readonly U[] uv;
+        readonly int[] faces;
+        public readonly string geometry;
+        public Anvil(string path){
+            var prefab=AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if(!prefab)throw new InvalidDataException(path);
+            var meshes=prefab.GetComponentsInChildren<MeshFilter>(true);
+            var node=meshes.Single(m=>m.name.EndsWith("_LOD0"));
+            var mesh=node.sharedMesh;
+            var list=new List<int>();
+            using(var data=MeshUtility.AcquireReadOnlyMeshData(mesh)){
+                var read=data[0];
+                using(var xyz=new NativeArray<V>(read.vertexCount,Allocator.Temp))
+                using(var tex=new NativeArray<U>(read.vertexCount,Allocator.Temp)){
+                    read.GetVertices(xyz);read.GetUVs(0,tex);
+                    verts=xyz.ToArray();uv=tex.ToArray();
+                }
+                for(int i=0;i<read.subMeshCount;i++){
+                    using(var part=new NativeArray<int>(read.GetSubMesh(i).indexCount,Allocator.Temp)){
+                        read.GetIndices(part,i,true);list.AddRange(part.ToArray());
+                    }
+                }
+            }
+            faces=list.ToArray();
+            var b=mesh.bounds;
+            if(verts.Length<240 || b.size.y<=0)throw new InvalidDataException("Check anvil mesh");
+            // Rotate into XY bench coordinates and seat the rail on the top plane.
+            for(int k=0;k<verts.Length;k++){
+                V q=(verts[k]-b.center)*(10/b.size.y);
+                verts[k]=new V(q.z,q.x,q.y-8);
+            }
+            geometry=string.Join(",",node.name,meshes.Length,verts.Length,faces.Length/3,
+                                 F(b.size.x/b.size.y),F(b.size.z/b.size.y));
+        }
+        public void Draw(){
+            for(int i=0;i<faces.Length;i+=3){
+                var c=Light(verts[faces[i]],verts[faces[i+1]],verts[faces[i+2]],Paint(0xffffff,1));
+                for(int k=i;k<i+3;k++){
+                    int j=faces[k];Point(Project(verts[j]),c,uv[j].x,uv[j].y,1);
+                }
+            }
+        }
+    }
+    static void Rig(Anvil prop,float x,float tx){
+        Rect(0,0,1080,1080,-720,Ink,2);
+        Rect(0,0,1080,92,-660,Ink);
+        Rect(0,92,1080,4,-640,Copper);
+        Box(P(0,0,-13.37f),14,7,.74f,Navy);
+        prop.Draw();
+        Box(P(0,0,-2.3f),56,5,1.4f,Paint(0x437184,2));
+        Box(P(0,0,-1.54f),54,2,.12f,Ink);
+        for(int i=-1;i<=1;i+=2){
+            Box(P(0,2*i,-1.3f),55,.6f,.5f,Copper);
+            Box(P(27*i,0,-.98f),2,5.7f,1.3f,Steel);
+            for(int k=-1;k<=1;k+=2)Drum(P(27*i,k*1.76f,-.19f),.39f,.19f,Ink,8);
+        }
+        for(int k=-24;k<=24;k++)
+            Box(P(k,-2.53f,-1.09f),.111f,k%4==0?.73f:.33f,.17f,Steel);
+        // Hardware sits below the test plane. Both coplanar optical
+        // footprints are shown exactly in the orthographic inset.
+        Box(P(tx,3.75f,-1.71f),2.6f,4.25f,.62f,Navy);
+        Drum(P(tx,3,-1.02f),2.32f,.42f,Steel);
+        Drum(P(tx,3,-.06f),2,.98f,Pad);
+        Box(P(x,0,-1.06f),5.5f,4.1f,.65f,Paint(0x9d693d));
+        Drum(P(x,0,-.42f),3.27f,.38f,Ink);
+        Drum(P(x,0,0),3,.42f,Head);
+        Drum(P(x,0,.07f),.57f,.07f,Copper,10);
+        Drum(P(x,0,.09f),.23f,.02f,Navy,8);
+    }
+
+    static void Circuit(Shot s,Results r){
+        Rect(796,105,270,274,276,Ink);
+        Rect(802,112,258,261,277,Navy);
+        V p=P(898,151,308),q=P(898,240,308),o=P(898,329,308);
+        void Wire(V a,V b,C c){
+            Line(a,b,9,Ink);Line(a+Z,b+Z,4,c);
+        }
+        // Upper branch is the geometric sensor. Lower input is the
+        // time switch. Only the bypass sends overlap directly to output.
+        C signal=r.lamps[0]?Brass:Dim,gate=r.lamps[1]?Mint:Dim;
+        Wire(P(769,168,281),P(819,151,281),signal);
+        Wire(P(819,151,281),P(898,151,281),signal);
+        Wire(P(820,151,281),P(820,329,281),signal);
+        if(s.mode==1)Wire(P(820,329,281),P(898,329,281),signal);
+        if(s.view>=6){
+            Wire(P(853,240,282),P(898,240,282),gate);
+            Wire(P(853,240,282),P(853,305,282),gate);
+            Rect(810,303,58,45,290,Edge);Rect(815,308,48,35,292,Ink);
+            V pivot=P(823,333,297);
+            Line(pivot,P(853,r.lamps[1]?333:315,297),6,gate);
+            Plate(pivot+Z,5,Steel);
+            Wire(P(867,329,293),P(898,329,293),r.lamps[2]?Warm:Dim);
+        }
+        void Lamp(V centre,int index,C colour){
+            Plate(centre,31,Ink);Plate(centre+Z,26,Steel);Plate(centre+2*Z,23,Ink);
+            bool on=r.lamps[index];
+            C c=on?colour:Dim;c.a=(10+2*index+(on?1:0))/255f;
+            Plate(centre+3*Z,19,c);
+            Plate(centre+4*Z-X*7-Y*7,4,on?White:Edge);
+        }
+        Lamp(p,0,Brass);Lamp(q,1,Mint);Lamp(o,2,Warm);
+    }
+
+    static void Clock(Shot s,Results r,int[] trials){
+        Rect(0,730,1080,350,24,Ink);
+        float t=s.timeMilli*.001f;
+        if(s.view==15){
+            for(int row=0;row<3;row++)for(int k=0;k<10;k++){
+                int n=10*row+k;
+                bool shown=k<s.trial || k==s.trial && s.timeMilli>=15000;
+                bool hit=trials[n]!=0;
+                V p=P(257+80*k,784+51*row,96);
+                Plate(p,17,shown?(hit?Mint:Warm):Dim);
+                if(!shown||!hit)Plate(p+Z,11,Ink);
+                if(k==s.trial&&s.id==50)Rect(p.x-22,p.y+20,44,3,98,White);
+            }
+        }else if(s.view>=9 && s.view<=14 || s.view==17){
+            Rect(217,781,760,17,44,Mint);
+            Rect(217,848,760,9,44,Dim);
+            if(s.view>=11&&s.view<=14 || s.id==60)Rect(407,838,380,29,52,Brass);
+            for(int k=0;k<5;k++){
+                float x=217+190*k;
+                Rect(x-1.5f,770,3,110,58,k==0||k==4?Ice:Edge);
+                if(k==0||k==4)Plate(P(x,852,70),11,Ice);
+            }
+            float at=217+760*(t-14);
+            Rect(at-2,756,4,126,80,White);
+            Plate(P(at,789,85),9,White);
+        }else{
+            for(int k=0;k<30;k++){
+                int bit=1<<k;
+                float x=201+28*k;
+                Rect(x,775,23,28,47,(r.masks[0]&bit)!=0?Brass:Dim);
+                if(s.view>=6){
+                    Rect(x,815,23,28,47,Sensor124.Open(k)?Mint:Dim);
+                    Rect(x,855,23,28,47,(r.masks[1]&bit)!=0?Warm:Dim);
+                }
+            }
+            float pointer=212.5f+28*t;
+            Rect(pointer-2,772,4,s.view>=6?117:36,52,White);
+        }
+    }
+}
+}

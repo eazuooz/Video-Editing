@@ -1,0 +1,78 @@
+using System;
+using static System.Math;
+
+namespace Yamyam124 {
+[Serializable] public sealed class Shot {
+    public int id,view,tick,last,timeMilli,xMilli,speed,trial,mode;
+}
+[Serializable] public sealed class Results {
+    public bool[] lamps;
+    public int[] masks=new int[3];
+    public double[] contact,visible,thin,metrics;
+    public int passCount;
+}
+public static class Sensor124 {
+    public const int Begin=12,End=18;
+    public static double X(double t,int speed){
+        double k=Floor(t);
+        double Key(double i)=>Max(-24,Min(24,(i-14.5)*speed));
+        return Key(k)+(Key(k+1)-Key(k))*(t-k);
+    }
+    public static bool Open(double t)=>t>=Begin&&t<End;
+    public static double Range(double x,double target)=>Sqrt((x-target)*(x-target)+9);
+    static double[] None()=>new double[]{-1,-1,0};
+
+    // Intersect the motion of the centre with the target expanded by the
+    // head radius. The trial clocks use half-open segments [k,k+1).
+    public static double[] Span(int speed,double target,double radius,int start,int stop){
+        double r=2+radius;
+        if(r<3)return None();
+        double half=Sqrt(r*r-9);
+        double first=-1,last=-1;
+        for(int k=start;k<stop;k++){
+            double x=X(k,speed),u=X(k+1,speed)-x;
+            double d=x-target;
+            if(u==0){
+                if(Abs(d)>half)continue;
+                if(first<0)first=k;
+                last=k+1;continue;
+            }
+            double a=Max(0,(-d-half)/u),b=Min(1,(-d+half)/u);
+            if(a>=1 || b<a)continue;
+            if(first<0)first=k+a;
+            last=k+b;
+        }
+        return first<0?None():new[]{first,last,last<stop?1.0:0.0};
+    }
+    public static Results Test(int speed,double target,double t,int mode,bool connected){
+        var r=new Results();
+        double x=X(t,speed),d=Range(x,target);
+        r.metrics=new[]{x,0.0,target,3.0,d,d-5};
+        for(int k=0;k<30;k++){
+            if(Range(X(k,speed),target)<=5){
+                r.masks[0]|=1<<k;
+                if(Open(k))r.masks[1]|=1<<k;
+            }
+            if(Open(k)&&Span(speed,target,3,k,k+1)[0]>=0)r.masks[2]|=1<<k;
+        }
+        r.contact=Span(speed,target,3,Begin,End);
+        r.visible=Span(speed,target,3,0,30);
+        r.thin=Span(speed,target,0,Begin,End);
+        bool overlap=d<=5,enabled=connected&&Open(t);
+        bool reached=r.contact[0]>=0&&t>=r.contact[0];
+        r.passCount=reached?1:0;
+        bool lit;
+        switch(mode){
+            case 0:lit=false;break;                            // open circuit
+            case 1:lit=overlap;break;                          // bypass
+            case 2:lit=enabled&&overlap;break;                 // instantaneous
+            case 3:lit=t==Floor(t)&&enabled&&overlap;break;    // integer samples
+            case 4:lit=r.thin[0]>=0&&t>=r.thin[0];break;
+            case 5:case 6:lit=reached;break;                   // latched once
+            default:throw new ArgumentException("Unknown circuit");
+        }
+        r.lamps=new[]{overlap,enabled,lit};
+        return r;
+    }
+}
+}

@@ -1,0 +1,70 @@
+Shader "Hidden/Yamyam/Rail124" {
+ Properties { _Palette ("Forged metal palette",2D)="white"{} }
+ SubShader {
+  Pass {
+   Cull Off ZWrite On ZTest LEqual Blend Off
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex Project124
+   #pragma fragment Bench124
+   #include "UnityCG.cginc"
+   sampler2D _Palette;
+   float4 _Lens, _Disks, _Trace;
+   struct V124 {float4 pos:SV_POSITION; float4 c:COLOR;float3 uv:TEXCOORD0;float2 pixel:TEXCOORD1;};
+   V124 Project124(float4 v:POSITION,float4 c:COLOR,float3 uv:TEXCOORD0){
+    float depth=.5+v.z/1800;
+    #if !defined(UNITY_REVERSED_Z)
+      depth=1-depth;
+    #endif
+    V124 o;
+    o.pos=float4(v.x/540-1,1-v.y/540,depth,1);o.uv=uv;o.c=c;o.pixel=v.xy;
+    return o;
+   }
+   float4 Meter124(float2 pixel){
+    // True overhead. The two input masks and the path are independent;
+    // the class channel also preserves the lens-shaped intersection.
+    float2 p=float2(pixel.x-_Lens.x,_Lens.y-pixel.y)/_Lens.z;
+    float da=distance(p,_Disks.xy),db=distance(p,_Disks.zw);
+    bool a=da<=3,b=db<=2;
+    float2 grid=abs(frac(p/2+.5)-.5)*2*_Lens.z;
+    float marks=1-smoothstep(.4,1,min(grid.x,grid.y));
+    float3 base=lerp(float3(.035,.10,.155),float3(.10,.215,.27),marks*.68);
+    if(abs(p.y)*_Lens.z<1.5)base=float3(.26,.43,.5);
+    float2 q=float2(clamp(p.x,_Trace.x,_Trace.y),0);
+    float path=distance(p,q);
+    // A visible stroke for the zero-radius control. Its model radius stays zero.
+    bool covered=_Trace.w>.5 && path<=max(_Trace.z,1.5/_Lens.z);
+    if(covered)base=lerp(base,float3(.97,.63,.16),.59);
+    float3 head=float3(1,.785,.135),pad=float3(.13,.61,1);
+    if(a)base=lerp(base,head,.89);
+    if(b)base=lerp(base,pad,.90);
+    if(a&&b)base=float3(.97,.985,.85);
+    if(covered&&b&&!a)base=float3(.34,.94,.78);
+    if(_Trace.w>.5 && abs(path-_Trace.z)*_Lens.z<1.8)base=float3(1,.69,.13);
+    if(abs(da-3)*_Lens.z<3.2)base=head;
+    if(abs(db-2)*_Lens.z<3.2)base=float3(.34,.81,1);
+    if(_Trace.w>.5 && _Trace.z==0 && path*_Lens.z<2.2)base=head;
+    if(min(da,db)*_Lens.z<5)base=float3(.035,.08,.13);
+    return float4(base,(40+(a?1:0)+(b?2:0)+(covered?4:0))/255.0);
+   }
+   float4 Bench124(V124 i):SV_Target {
+    if(i.uv.z>2.5)return Meter124(i.pixel);
+    if(i.uv.z>1.5){
+        float2 p=i.pixel/1080;
+        float g=cos(1.2*i.pixel.y+.03*i.pixel.x)*.006;
+        return float4(float3(.04,.103,.157)+g+.052*(1-saturate(2*distance(p,float2(.39,.25)))),0);
+    }
+    if(i.uv.z>.5){
+        float3 tint=tex2D(_Palette,i.uv.xy).rgb;
+        #ifndef UNITY_COLORSPACE_GAMMA
+        tint=LinearToGammaSpace(tint);
+        #endif
+        return float4(saturate(tint*i.c.rgb),i.c.a);
+    }
+    return i.c;
+   }
+   ENDCG
+  }
+ }
+ Fallback Off
+}

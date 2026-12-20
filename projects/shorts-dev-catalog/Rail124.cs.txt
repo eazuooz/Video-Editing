@@ -1,0 +1,157 @@
+using System;
+using System.Globalization;
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+using O=UnityEngine.Object;
+using V=UnityEngine.Vector3;
+using static UnityEngine.Mathf;
+
+namespace Yamyam124 {
+public static partial class Rail124 {
+    const string Root="D:/YamyamProduction/shorts-dev-catalog/v1/work/rail124-";
+    static string F(float value)=>value.ToString("R",CultureInfo.InvariantCulture);
+    [Serializable] sealed class Reading {
+        public int serial,id,tick,view,trial;
+        public Results result;
+        public float[] angles,oblique;
+        public int[] area=new int[48],lamps=new int[3],columns=new int[30];
+        public Meter[] meters;
+    }
+    [Serializable] sealed class Meter {
+        public float[] predicted,observed,trace;
+        public int[] counts;
+        public bool pass;
+    }
+    static void Pass(Material m,Action draw){
+        if(!m.SetPass(0))throw new InvalidOperationException("Check rail shader");
+        GL.Begin(GL.TRIANGLES);
+        try{draw();}finally{GL.End();}
+    }
+    static Meter Plan(Shot s,Results r,int j,Material mat){
+        bool pair=s.view==16;
+        float k=pair?13.5f:s.speed==16?34:26;
+        float cx=pair?270+j*540:540,cy=pair?582:588;
+        float x=(float)r.metrics[0],tx=(float)r.metrics[2];
+        float a=0,b=0,width=0,show=0;
+        double t=s.timeMilli/1000.0;
+        if(pair){
+            double start=j==0?0:12;
+            double end=j==0?t:Math.Min(18,t);
+            a=(float)Sensor124.X(start,1);b=(float)Sensor124.X(end,1);
+            width=3;show=1;
+        }else if(s.view==13 || s.view==14 || s.view==15 || s.id>=59){
+            a=-8;b=x;width=s.view==13?0:3;show=1;
+        }
+        mat.SetVector("_Lens",new Vector4(cx,cy,k,0));
+        mat.SetVector("_Disks",new Vector4(x,0,tx,3));
+        mat.SetVector("_Trace",new Vector4(a,b,width,show));
+        Pass(mat,()=>Rect(j*540,403,pair?540:1080,327,507,Ink,3));
+        var span=pair&&j==0?r.visible:r.contact;
+        return new Meter{predicted=new[]{cx+k*x,cy,3*k,cx+k*tx,cy-3*k,2*k},
+            trace=new[]{a,b,width,show},pass=span[0]>=0&&t>=span[0]};
+    }
+    static void Measure(Reading r,Texture2D raw){
+        var pixels=raw.GetPixelData<Color32>(0);
+        int Tag(int x,int y)=>pixels[x+(1079-y)*1080].a;
+        int n=r.meters.Length;
+        var counts=new int[2,5];var moments=new long[2,4];
+        for(int y=0;y<1080;y++)for(int x=0;x<1080;x++){
+            int tag=Tag(x,y);
+            if(tag>=r.area.Length)throw new InvalidDataException("Unexpected class");
+            r.area[tag]++;
+            if(y<403||y>=730)continue;
+            if(tag<40)throw new InvalidDataException("Missing overhead view");
+            int j=n==2?x/540:0;
+            int bits=tag-40;
+            for(int d=0;d<2;d++)if((bits&(1<<d))!=0){
+                counts[j,d]++;
+                moments[j,2*d]+=x;moments[j,2*d+1]+=y;
+            }
+            if((bits&3)==3)counts[j,2]++;
+            if((bits&4)!=0)counts[j,3]++;
+            if((bits&6)==6)counts[j,4]++;
+        }
+        for(int j=0;j<n;j++){
+            var m=r.meters[j];
+            m.counts=new int[5];m.observed=new float[6];
+            for(int k=0;k<5;k++)m.counts[k]=counts[j,k];
+            for(int d=0;d<2;d++){
+                int amount=counts[j,d];
+                if(amount==0)throw new InvalidDataException("Check disk crop");
+                m.observed[3*d]=.5f+(float)moments[j,2*d]/amount;
+                m.observed[3*d+1]=.5f+(float)moments[j,2*d+1]/amount;
+                m.observed[3*d+2]=Sqrt(amount/PI);
+            }
+        }
+        for(int j=0;j<3;j++)r.lamps[j]=Tag(898,151+89*j);
+    }
+    static Reading Render(Shot s,int serial,Material mat,Anvil prop,Texture2D raw,Texture2D png,string folder){
+        if(s.id<4 || s.id>60 || s.tick<0 || s.tick>s.last || s.view<1 || s.view>17)
+            throw new InvalidDataException("Unexpected clock");
+        var result=Sensor124.Test(s.speed,s.xMilli/1000.0,s.timeMilli/1000.0,s.mode,s.view>=6);
+        float x=(float)result.metrics[0],tx=(float)result.metrics[2];
+        V h=Project(P(x,0,0)),b=Project(P(tx,3,-.06f));
+        var r=new Reading{serial=serial,id=s.id,tick=s.tick,view=s.view,trial=s.trial,
+            result=result,angles=new[]{Yaw,Pitch},oblique=new[]{h.x,h.y,b.x,b.y},
+            meters=new Meter[s.view==16?2:1]};
+        if(s.view==15)for(int j=0;j<10;j++){
+            var one=Sensor124.Test(16,(-80+j*16)/10.0,15,5,true);
+            r.columns[j]=one.masks[1]!=0?1:0;
+            r.columns[j+10]=one.thin[0]>=0?1:0;
+            r.columns[j+20]=one.passCount;
+        }
+        GL.Clear(true,true,Ink);
+        GL.PushMatrix();
+        try{
+            Pass(mat,()=>{Rig(prop,x,tx);Circuit(s,result);Clock(s,result,r.columns);});
+            for(int j=0;j<r.meters.Length;j++)r.meters[j]=Plan(s,result,j,mat);
+            Rect rect=new Rect(0,0,1080,1080);
+            raw.ReadPixels(rect,0,0,false);
+            Measure(r,raw);
+            png.ReadPixels(rect,0,0,false);png.Apply(false,false);
+            File.WriteAllBytes(folder+"/"+serial.ToString("D5")+".png",png.EncodeToPNG());
+        }finally{GL.PopMatrix();}
+        return r;
+    }
+    public static void Run(){
+        string key=Environment.GetEnvironmentVariable("RAIL124_KEY");
+        if(key==null||!System.Text.RegularExpressions.Regex.IsMatch(key,"^[0-9a-f]{16}$"))
+            throw new ArgumentException("Missing rail identity");
+        string path=Root+key;
+        if(Directory.Exists(path))throw new IOException("Preserve the earlier pilot");
+        UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene,
+            UnityEditor.SceneManagement.NewSceneMode.Single);
+        var assets=File.ReadAllLines(path+".txt");
+        var shader=AssetDatabase.LoadAssetAtPath<Shader>("Assets/Editor/Rail124.shader");
+        var tex=AssetDatabase.LoadAssetAtPath<Texture2D>(assets[1]);
+        if(!shader||!shader.isSupported||ShaderUtil.ShaderHasError(shader)||!tex)
+            throw new InvalidDataException("Check palette and bench shader");
+        var prop=new Anvil(assets[0]);
+        var mat=new Material(shader);
+        mat.SetTexture("_Palette",tex);
+        var rt=new RenderTexture(1080,1080,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+        var raw=new Texture2D(1080,1080,TextureFormat.RGBA32,false,true);
+        var png=new Texture2D(1080,1080,TextureFormat.RGB24,false,true);
+        var prior=RenderTexture.active;bool srgb=GL.sRGBWrite;
+        try{
+            if(!rt.Create())throw new IOException("Missing rail target");
+            RenderTexture.active=rt;GL.sRGBWrite=false;
+            Directory.CreateDirectory(path);
+            File.WriteAllText(path+"/geometry.csv","mesh,lods,vertices,triangles,width,depth\n"+prop.geometry);
+            int serial=0;
+            using(var log=new StreamWriter(path+"/trace.jsonl")){
+                foreach(var line in File.ReadLines(path+".jsonl")){
+                    var s=JsonUtility.FromJson<Shot>(line);
+                    log.WriteLine(JsonUtility.ToJson(Render(s,serial++,mat,prop,raw,png,path)));
+                }
+            }
+            File.WriteAllText(path+"/done.txt",Application.unityVersion+" "+serial);
+        }finally{
+            RenderTexture.active=prior;GL.sRGBWrite=srgb;
+            rt.Release();O.DestroyImmediate(rt);O.DestroyImmediate(raw);O.DestroyImmediate(png);
+            O.DestroyImmediate(mat);
+        }
+    }
+}
+}

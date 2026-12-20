@@ -1,0 +1,346 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Collections.Generic;
+using Unity.Collections;
+using UnityEditor;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using P=UnityEngine.Vector2;
+using static UnityEngine.Mathf;
+
+namespace Yamyam123 {
+[Serializable] public sealed class Trace123 {
+    public int frame,id,tick,view,panel,triangles,crates,lit,visits;
+    public float width,radius,reach,distance,area,height;
+    public P position,wall,centrePixel,wallPixel,brush;
+    public Aperture123 aperture;
+    public V centre,right,up;
+    public Piece123[] features,footprints;
+    public P[] pixels;
+}
+public static class Gallery123 {
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+    static readonly int[] Tone={0,0x6eaefe,0x4ce1bd,0xffce56,0xff725d,0xfff7e3,0x345768,0x21595a};
+    const int Ink=0x0b2031,Blue=0x6eaefe,Mint=0x4ce1bd,Gold=0xffce56,Red=0xff725d,Paper=0xfff7e3;
+    static V[] box;
+    static int[] faces;
+    static Trace123 lens;
+    static Shot123 shot;
+    static V Pt(P p,float h=0)=>new V(p.x,h,p.y);
+    static P Pixel(V p){
+        V q=p-lens.centre;
+        return new P(540+1080*V.Dot(q,lens.right)/lens.width,270-1080*V.Dot(q,lens.up)/lens.width);
+    }
+
+    [Serializable] sealed class MeshReport {
+        public int points,triangles,parts;
+        public V original,normalised;
+        public string path;
+    }
+    public static void Load(string folder){
+        string path=File.ReadAllText(folder+".txt").Trim();
+        var asset=AssetDatabase.LoadAssetAtPath<GameObject>(path);
+        if(!asset)throw new InvalidDataException("No shared crate");
+        var verts=new List<V>();var ids=new List<int>();
+        var filters=asset.GetComponentsInChildren<MeshFilter>(true);
+        foreach(var filter in filters){
+            int offset=verts.Count;
+            using(var data=MeshUtility.AcquireReadOnlyMeshData(filter.sharedMesh)){
+                var mesh=data[0];
+                using(var points=new NativeArray<V>(mesh.vertexCount,Allocator.Temp)){
+                    mesh.GetVertices(points);
+                    foreach(V p in points)verts.Add(filter.transform.TransformPoint(p));
+                }
+                for(int i=0;i<mesh.subMeshCount;i++){
+                    var sub=mesh.GetSubMesh(i);
+                    if(sub.topology!=MeshTopology.Triangles)throw new InvalidDataException("Non-triangular crate");
+                    using(var index=new NativeArray<int>(sub.indexCount,Allocator.Temp)){
+                        mesh.GetIndices(index,i);
+                        foreach(int j in index)ids.Add(j+offset);
+                    }
+                }
+            }
+        }
+        Bounds b=new Bounds(verts.First(),V.zero);
+        foreach(V p in verts)b.Encapsulate(p);
+        float size=Max(b.size.x,Max(b.size.y,b.size.z));
+        if(size<.0001f || ids.Count==0)throw new InvalidDataException("Empty crate geometry");
+        V pivot=b.center-Y*b.extents.y;
+        box=verts.Select(p=>new V((p.x-pivot.x)/b.size.x,(p.y-pivot.y)/b.size.y,(p.z-pivot.z)/b.size.z)).ToArray();faces=ids.ToArray();
+        var report=new MeshReport{path=path,parts=filters.Length,points=verts.Count,triangles=ids.Count/3,
+            original=b.size,normalised=b.size/size};
+        File.WriteAllText(folder+"/mesh.json",JsonUtility.ToJson(report));
+    }
+
+    static Color Dye(int rgb,float s)=>new Color((rgb>>16)*s/255f,((rgb>>8)&255)*s/255f,(rgb&255)*s/255f,1);
+    static void Tri(V a,V b,V c,int rgb,float k=1){
+        lens.triangles++;
+        GL.Color(Dye(rgb,k));GL.Vertex(a);GL.Vertex(b);GL.Vertex(c);
+    }
+    static void Quad(V p,V a,V b,int color,float light=1){
+        Tri(p-a-b,p+a-b,p-a+b,color,light);Tri(p+a-b,p+a+b,p-a+b,color,light);
+    }
+    static void Block(V p,float w,float h,float d,int c){
+        V a=X*(w/2),b=Y*(h/2),e=Z*(d/2);
+        Quad(p+b,a,e,c);Quad(p-b,a,e,c,.45f);
+        foreach(int sign in new[]{-1,1}){
+            Quad(p+a*sign,b,e,c,.56f);Quad(p+e*sign,b,a,c,.71f);
+        }
+    }
+    static void Stroke(V a,V b,V normal,float thick,int color){
+        V t=V.Cross(normal,b-a).normalized*thick/2;
+        Quad((a+b)*.5f,(b-a)*.5f,t,color);
+    }
+    static void Disk(V p,V a,V b,int count,int rgb,float light=1){
+        V r=p+a;
+        for(int j=1;j<=count;j++){
+            float t=2*PI*j/count;
+            V s=p+a*Cos(t)+b*Sin(t);
+            Tri(p,r,s,rgb,light);r=s;
+        }
+    }
+    static void Wheel(V p,V a,V b,float radius,float height,int color,int count=24){
+        V axis=V.Cross(b,a).normalized;
+        V c=p+axis*height;
+        V r=a*radius;
+        for(int j=1;j<=count;j++){
+            float t=2*PI*j/count;
+            V s=(a*Cos(t)+b*Sin(t))*radius;
+            float light=.65f+.17f*Cos(t+2);
+            Tri(p+r,p+s,c+r,color,light);Tri(c+s,c+r,p+s,color,light);
+            Tri(c,c+r,c+s,color);r=s;
+        }
+    }
+    static void Stripe(P a,P b,float h,float w,int tint){
+        if((b-a).sqrMagnitude<1e-8f)return;
+        Stroke(Pt(a,h),Pt(b,h),Y,w,tint);
+    }
+    static void Circle(V at,float r,float w,int color,int steps=56){
+        V prev=at+X*r;
+        for(int i=1;i<=steps;i++){
+            float t=2*PI*i/steps;
+            V next=at+r*(X*Cos(t)+Z*Sin(t));
+            Stroke(prev,next,Y,w,color);prev=next;
+        }
+    }
+    static void Crate(P centre,float h){
+        V p=Pt(centre);
+        Block(p+Y*h*.08f,10,h*.16f,10,0x60402d);
+        V Vertex(int id){
+            V v=box[faces[id]];
+            return p+new V(v.x*9.78f,h*(v.y*.84f+.16f),v.z*9.78f);
+        }
+        for(int j=0;j<faces.Length;j+=3){
+            V a=Vertex(j),b=Vertex(j+1),c=Vertex(j+2);
+            V n=V.Cross(b-a,c-a).normalized;
+            float k=.49f+.48f*Abs(V.Dot(n,new V(-.31f,.87f,-.38f)));
+            Tri(a,b,c,(j/3)%7==0?0xd19b61:0xbc814c,k);
+        }
+        foreach(int sign in new[]{-1,1}){
+            Block(p+X*(sign*4.61f)+Y*h,.39f,.078f,9.52f,0xe5ac6b);
+            Block(p+Z*(sign*4.61f)+Y*h,9.52f,.078f,.39f,0xe5ac6b);
+        }
+        lens.crates++;
+    }
+    static void Walls(){
+        var all=new List<Piece123>();
+        foreach(var b in Sweep123.layout.walls){
+            for(float x=b.x;x<b.u;x+=10)for(float z=b.z;z<b.v;z+=10){
+                Crate(new P(x+5,z+5),lens.height);
+                all.Add(new Piece123{kind="crate",x=x,z=z,u=x+10,v=z+10});
+            }
+        }
+        lens.footprints=all.ToArray();
+    }
+    static void Dock(){
+        V p=Pt(Sweep123.Route("grid").points.Last().P2,.16f);
+        Disk(p,X*4.87f,Z*4.87f,36,Ink);
+        Circle(p+Y*.09f,4.43f,.57f,Gold);
+        Block(p+X*4.6f+Y*1.61f,2.17f,3.2f,8.4f,0x256677);
+        foreach(int sign in new[]{-1,1})
+            Block(p+X*3.45f+Z*(sign*2.05f)+Y*.83f,1.2f,1.5f,.78f,Gold);
+        Block(p+X*4.53f+Y*3.26f,1.05f,.21f,3.43f,Mint);
+        V q=p+Y*.231f;
+        Tri(q+Z*3.1f+X*.41f,q-X*2.02f,q+X*.86f,Gold);
+        Tri(q-Z*3.1f-X*.41f,q+X*2.02f,q-X*.86f,Gold);
+    }
+    static void Robot(){
+        V p=Pt(lens.position,.32f);
+        int edge=lens.distance<Sweep123.layout.radius-.0001f?Red:Gold;
+        if(!shot.brush){
+            Disk(p+Y*.55f,X*1.45f,Z*1.45f,24,Paper);
+            Disk(p+Y*.61f,X*.81f,Z*.81f,18,Ink);
+            return;
+        }
+        float angle=shot.heading*Deg2Rad;
+        V f=X*Cos(angle)+Z*Sin(angle),side=V.Cross(f,Y);
+        float r=Sweep123.layout.radius;
+        Disk(p-Y*.13f,X*r,Z*r,40,Ink);
+        Wheel(p,X,Z,r,.56f,0x102432,48);
+        Wheel(p+Y*.56f,X,Z,r-.106f,.36f,0xe1ece8,48);
+        V cap=p+Y*.94f;
+        Circle(cap,r-.14f,.28f,edge);
+        Circle(cap+Y*.014f,r-.43f,.084f,0x4f7588);
+        lens.radius=r;
+        // Recessed rotor on the forward edge. Even the flexible tips remain
+        // inside the collision ring while the brush turns.
+        V brush=cap+1.795f*f+Y*.065f;
+        Disk(brush,X*1.045f,Z*1.045f,24,Ink);
+        for(int k=0;k<7;k++){
+            float t=(shot.spin+k*360f/7)*Deg2Rad;
+            V ray=X*Cos(t)+Z*Sin(t),cross=V.Cross(ray,Y);
+            V end=brush+Y*.053f+ray*.944f;
+            Stroke(brush+Y*.053f,end,Y,.153f,Mint);
+            foreach(int j in new[]{-1,1})
+                Stroke(end-ray*.31f,end+cross*(j*.121f),Y,.064f,0x61d7d8);
+            lens.reach=Max(lens.reach,new P(end.x-p.x,end.z-p.z).magnitude+.13f);
+        }
+        lens.brush=new P(brush.x,brush.z);
+        Wheel(brush+Y*.10f,X,Z,.236f,.09f,Gold,18);
+        V sensor=cap-f*.91f;
+        Wheel(sensor,X,Z,.89f,.32f,0x285263,24);
+        Wheel(sensor+Y*.32f,X,Z,.68f,.073f,0x122733,24);
+        Disk(sensor+Y*.406f,X*.33f,Z*.33f,18,Mint);
+        for(int j=-1;j<=1;j++)
+            Disk(cap+Y*.052f+side*(j*.395f)-f*2.01f,X*.112f,Z*.112f,8,j<1?Mint:Ink);
+        foreach(int sign in new[]{-1,1}){
+            V a=cap+Y*.056f+side*(sign*1.65f)-f*.318f;
+            for(int k=0;k<3;k++)
+                Stroke(a+f*(k*.26f),a+f*(k*.26f)+side*(sign*.42f),Y,.095f,Ink);
+        }
+        if(shot.view==13 || shot.view==5){
+            // Footprint overlay, shown only on the plan and thin cutaway.
+            Circle(Pt(lens.position,7.18f),r-.132f,.264f,edge);
+            if(lens.distance<r-.0001f){
+                foreach(var wall in Sweep123.layout.walls){
+                    for(int j=-14;j<=14;j+=2){
+                        float t=j*.2f,z=lens.position.y+t;
+                        if(z<wall.z || z>wall.v)continue;
+                        float half=Sqrt(r*r-t*t),lo=Max(wall.x,lens.position.x-half),
+                              hi=Min(wall.u,lens.position.x+half);
+                        if(hi>lo)Stripe(new P(lo,z),new P(hi,z),7.21f,.18f,Red);
+                    }
+                }
+            }
+        }
+    }
+    static void Padding(float r){
+        for(int k=1;k>=0;k--){
+            float a=k==1?r:Min(3,r);
+            int tone=k==1?0xd7ac47:0x9f5148;
+            float y=.084f+(1-k)*.024f;
+            foreach(var b in Sweep123.layout.walls){
+                float l=b.x-a,t=Min(80,b.v+a),f=Max(0,b.z-a),q=b.u+a;
+                Quad(new V((l+q)/2,y,(f+t)/2),X*(q-l)*.5f,Z*(t-f)*.5f,tone);
+            }
+            foreach(float x in new[]{a*.5f,140-a*.5f})
+                Quad(new V(x,y,40),X*(a*.5f),Z*40,tone);
+            foreach(float z in new[]{a*.5f,80-a*.5f})
+                Quad(new V(70,y,z),X*70,Z*(a*.5f),tone);
+        }
+    }
+
+    static void Diagram(Piece123 o){
+        V a=Pt(o.A,.11f);
+        int tint=Tone[o.tint];float r=o.w;
+        switch(o.kind){
+            case "tile":
+                Quad(a,X*4.67f,Z*4.67f,tint);
+                lens.lit++;
+                if(o.group>0)lens.visits++;
+                break;
+            case "room":
+                Quad(Pt((o.A+o.B)*.5f,.045f),X*((o.u-o.x)*.5f-.11f),Z*((o.v-o.z)*.5f-.11f),tint);
+                lens.area+=(o.u-o.x)*(o.v-o.z);break;
+            case "padding":Padding(r);break;
+            case "trail":case "ray":
+                float h=.17f+.012f*o.group+(tint==Mint ? .014f : 0);
+                Stripe(o.A,o.B,h,r,tint);
+                Disk(Pt(o.B,h),X*(r/2),Z*(r/2),10,tint);break;
+            case "arrow":
+                Stripe(o.A,o.B,.21f,r,tint);
+                V f=(Pt(o.B)-Pt(o.A)).normalized,s=V.Cross(Y,f);
+                V point=Pt(o.B,.23f);
+                Tri(point,point-2.54f*f+1.48f*s,point-2.54f*f-1.48f*s,tint);break;
+            case "dash":
+                int count=CeilToInt(P.Distance(o.A,o.B)/3.64f);
+                float z=lens.panel==0?6.61f:.77f;
+                for(int j=0;j<count;j++)
+                    Stripe(P.Lerp(o.A,o.B,j/(float)count),P.Lerp(o.A,o.B,(j+.61f)/count),z,r,tint);
+                break;
+            case "gate":
+                Stripe(o.A,o.B,.32f,r,tint);
+                foreach(var p in new[]{o.A,o.B})Wheel(Pt(p,.31f),X,Z,.91f,1.48f,tint,12);
+                break;
+            case "node":
+                Wheel(a+Y*.14f,X,Z,r,.36f,tint,16);
+                lens.visits++;break;
+            case "turn":
+                V arm(float q)=>r*(X*Cos(q*Deg2Rad)+Z*Sin(q*Deg2Rad));
+                for(int j=0;j<16;j++){
+                    V p=Pt(o.A,6.77f);
+                    Stroke(p+arm(o.u+o.v*j/16),p+arm(o.u+o.v*(j+1)/16),Y,.75f,tint);
+                }
+                break;
+            case "gauge":
+                Stripe(o.A,o.B,7.42f,r,tint);
+                foreach(var p in new[]{o.A,o.B})Disk(Pt(p,7.47f),X*.274f,Z*.274f,16,Ink);
+                break;
+            case "mark":case "contact":
+                Circle(Pt(o.A,lens.panel==0?6.93f:1.84f),r,Min(.78f,r*.32f),tint);break;
+            default:throw new InvalidDataException(o.kind);
+        }
+    }
+    static void Cone(){
+        var m=lens.aperture;
+        if(m.state=="none")return;
+        if(shot.id==43 && shot.tick>0)return;
+        P a=m.apex,b=m.low,c=m.high;
+        if(m.state=="pivot"){
+            Tri(Pt(a,.18f),Pt(b,.18f),Pt(c,.18f),0x33977e);
+            Stripe(a,c,6.43f,.91f,Gold);
+            Stripe(a,b,6.42f,.79f,Paper);
+            Stripe(a,P.Lerp(a,b,shot.tick/60f),6.45f,1.19f,Mint);
+            Circle(Pt(a,6.51f),1.84f,.64f,Gold);
+            return;
+        }
+        float x=(float)m.section;
+        P section=new P(x,50);
+        if(shot.id>=39)Stripe(section,c,6.38f,.89f,Paper);
+        if(m.state!="closed"){
+            if(shot.id>=38)Tri(Pt(a,.24f),Pt(b,.24f),Pt(c,.24f),0x33977e);
+            Stripe(a,b,6.4f,.94f,Mint);
+            if(shot.id>=37)Stripe(a,c,6.42f,.88f,Gold);
+            if(shot.id>=39)Stripe(b,c,6.51f,1.7f,Mint);
+        }else{
+            P last=new P((float)(a.x+(80-a.y)/m.lo),80);
+            Stripe(a,last,6.42f,.92f,Gold);
+            Stripe(a,c,6.41f,.81f,Red);
+            Circle(Pt(last,6.52f),1.42f,.58f,Gold);
+            P test=new P(30,(float)(a.y+(30-a.x)*m.hi));
+            Circle(Pt(test,6.52f),1.47f,.58f,Red);
+        }
+        if(shot.id>=39)Disk(Pt(c,6.6f),X*1.17f,Z*1.17f,16,m.state=="closed"?Red:Paper);
+    }
+
+    public static void Scene(Shot123 current,Trace123 trace){
+        shot=current;lens=trace;
+        P p=Sweep123.At(shot.route,shot.arc);
+        lens.position=p;lens.wall=Sweep123.Closest(p);lens.distance=P.Distance(p,lens.wall);
+        lens.centrePixel=Pixel(Pt(p));lens.wallPixel=Pixel(Pt(lens.wall));
+        lens.aperture=Sweep123.Cone(shot);
+        lens.height=trace.panel==1 && shot.cutaway ? .36f : 6;
+        lens.features=shot.items;
+        lens.pixels=shot.items.Select(t=>Pixel(Pt(t.A))).ToArray();
+        Block(new V(70,-.89f,40),141.5f,1.6f,81.5f,0x456278);
+        Quad(new V(70,0,40),X*70,Z*40,0x173946);
+        for(int i=0;i<=14;i++){
+            Block(new V(10*i,.017f,.81f),.24f,.024f,1.62f,0x71949c);
+            Block(new V(10*i,.017f,79.19f),.24f,.024f,1.62f,0x71949c);
+        }
+        foreach(var o in shot.items)Diagram(o);
+        Walls();Dock();Cone();Robot();
+    }
+}
+}

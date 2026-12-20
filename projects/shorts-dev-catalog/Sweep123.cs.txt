@@ -1,0 +1,165 @@
+using System;
+using System.Linq;
+using System.IO;
+using UnityEngine;
+using P=UnityEngine.Vector2;
+using static UnityEngine.Mathf;
+
+namespace Yamyam123 {
+[Serializable] public sealed class Pt123 {
+    public float x,z;
+    public P P2=>new P(x,z);
+}
+[Serializable] public sealed class Route123 {
+    public string name;
+    public Pt123[] points;
+}
+[Serializable] public sealed class Piece123 {
+    public string kind;
+    public int index,tint,group;
+    public float x,z,u,v,w;
+    public P A=>new P(x,z);
+    public P B=>new P(u,v);
+}
+[Serializable] public sealed class Set123 {
+    public Route123[] routes;
+    public Piece123[] walls;
+    public float radius,extra,width,height;
+}
+[Serializable] public sealed class Shot123 {
+    public int id,tick,view,clock,reveal,seen,g,h;
+    public string route,phase,state;
+    public float arc,heading,spin,margin,fx,fz,width,pitch;
+    public double section;
+    public bool cutaway,brush;
+    public Piece123[] items;
+}
+[Serializable] public sealed class Measure123 {
+    public string name;
+    public int turns;
+    public float length,angle,minimum;
+    public float firstBody=-1,firstCentre=-1;
+    public P body,point;
+}
+[Serializable] public sealed class Aperture123 {
+    public string state;
+    public double section,lo,hi,gap;
+    public P apex,low,high;
+}
+public static class Sweep123 {
+    [Serializable] sealed class Test {
+        public Measure123[] routes;
+        public float width,height,radius;
+    }
+    public static Set123 layout;
+    public static Route123 Route(string name)=>layout.routes.Single(k=>k.name==name);
+    public static void Load(string folder){
+        layout=JsonUtility.FromJson<Set123>(File.ReadAllText(folder+".map"));
+        var result=new Test{width=layout.width,height=layout.height,radius=layout.radius,
+            routes=layout.routes.Select(Measure).ToArray()};
+        File.WriteAllText(folder+"/metrics.json",JsonUtility.ToJson(result));
+    }
+    public static P At(string name,float arc){
+        var a=Route(name).points;
+        for(int i=1;i<a.Length;i++){
+            P p=a[i-1].P2,q=a[i].P2;
+            float d=P.Distance(p,q);
+            if(arc<=d || i+1==a.Length)return P.Lerp(p,q,arc/d);
+            arc-=d;
+        }
+        throw new InvalidDataException("Missing route");
+    }
+    public static P Near(P p,Piece123 b)=>new P(Clamp(p.x,b.x,b.u),Clamp(p.y,b.z,b.v));
+    public static P Closest(P p){
+        var best=new P(0,p.y);
+        foreach(var q in new[]{new P(layout.width,p.y),new P(p.x,0),new P(p.x,layout.height)})
+            if((q-p).sqrMagnitude<(best-p).sqrMagnitude)best=q;
+        foreach(var b in layout.walls){
+            P q=Near(p,b);
+            if((q-p).sqrMagnitude<(best-p).sqrMagnitude)best=q;
+        }
+        return best;
+    }
+    // Clip a segment to a rectangular footprint. For a non-intersecting
+    // segment the closest pair includes an endpoint or a projected corner.
+    static bool Axis(float x,float dx,float lo,float hi,ref float a,ref float b){
+        if(dx==0)return x>=lo && x<=hi;
+        float u=(lo-x)/dx,v=(hi-x)/dx;
+        a=Max(a,Min(u,v));b=Min(b,Max(u,v));
+        return a<=b;
+    }
+    static Measure123 Measure(Route123 r){
+        var m=new Measure123{name=r.name,minimum=Single.PositiveInfinity};
+        P prior=P.zero;
+        for(int j=1;j<r.points.Length;j++){
+            P p=r.points[j-1].P2,q=r.points[j].P2,d=q-p;
+            if(j>1){
+                float angle=Abs(Atan2(prior.x*d.y-prior.y*d.x,P.Dot(prior,d)))*Rad2Deg;
+                if(angle>.001f)m.turns++;
+                m.angle+=angle;
+            }
+            prior=d;
+            m.minimum=Min(m.minimum,Min((p-Closest(p)).magnitude,(q-Closest(q)).magnitude));
+            foreach(var b in layout.walls){
+                float a=0,h=1;
+                bool crosses=Axis(p.x,d.x,b.x,b.u,ref a,ref h) &&
+                             Axis(p.y,d.y,b.z,b.v,ref a,ref h);
+                float nearest=0,gap=Single.PositiveInfinity;
+                float Gap(float t){
+                    P pos=p+d*t;
+                    return (pos-Near(pos,b)).magnitude;
+                }
+                void Probe(float t){
+                    t=Clamp01(t);
+                    float g=Gap(t);
+                    if(g<gap){nearest=t;gap=g;}
+                }
+                if(crosses){
+                    gap=0;nearest=a;
+                    float hit=m.length+d.magnitude*a;
+                    if(m.firstCentre<0 || m.firstCentre>hit){
+                        m.firstCentre=hit;m.point=p+d*a;
+                    }
+                }else{
+                    Probe(0);Probe(1);
+                    foreach(var corner in new[]{b.A,b.B,new P(b.x,b.v),new P(b.u,b.z)})
+                        Probe(P.Dot(corner-p,d)/d.sqrMagnitude);
+                }
+                m.minimum=Min(m.minimum,gap);
+                if(gap<=layout.radius){
+                    float lo=0,hi=nearest;
+                    for(int k=0;k<32;k++){
+                        float mid=(lo+hi)*.5f;
+                        if(Gap(mid)>layout.radius)lo=mid;else hi=mid;
+                    }
+                    float hit=m.length+d.magnitude*hi;
+                    if(m.firstBody<0 || m.firstBody>hit){
+                        m.firstBody=hit;m.body=p+d*hi;
+                    }
+                }
+            }
+            m.length+=d.magnitude;
+        }
+        return m;
+    }
+
+    public static Aperture123 Cone(Shot123 s){
+        if(s.section==0)return new Aperture123{state="none"};
+        var start=Route("point").points.First().P2;
+        var wall=layout.walls[0];
+        if(s.id==44){
+            P pivot=new P(wall.x,wall.v);
+            return new Aperture123{apex=pivot,section=wall.u,lo=0,hi=(layout.height-wall.v)/(wall.u-wall.x),
+                gap=layout.height-wall.v,state="pivot",low=wall.B,high=new P(wall.u,layout.height)};
+        }
+        double dx=s.section-start.x;
+        double lo=Math.Max((wall.v-start.y)/(double)(wall.x-start.x),(wall.v-start.y)/dx);
+        double hi=Math.Min((layout.height-start.y)/(double)(wall.x-start.x),(layout.height-start.y)/dx);
+        double diff=(hi-lo)*dx;
+        return new Aperture123{apex=start,section=s.section,lo=lo,hi=hi,gap=diff,
+            state=Math.Abs(diff)<1e-6?"touch":diff>0?"open":"closed",
+            low=new P((float)s.section,(float)(start.y+lo*dx)),
+            high=new P((float)s.section,(float)(start.y+hi*dx))};
+    }
+}
+}
