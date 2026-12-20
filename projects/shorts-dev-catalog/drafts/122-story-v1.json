@@ -1,0 +1,1742 @@
+{
+  "n": 122,
+  "code": "B76",
+  "status": "draft",
+  "version": 1,
+  "game": "트레인 시뮬레이터",
+  "clip": "MKi0sz3Nso4",
+  "title": "트레인 시뮬레이터처럼 달리면서 다음 풍경을 불러오려면? #게임개발 #인디게임 #로딩 #유니티 #트레인시뮬레이터",
+  "titleEn": "How can a game load scenery as the train moves? #GameDev #IndieDev #Loading #Unity #TrainSimulator",
+  "header": [
+    "트레인 시뮬레이터",
+    "달리는 동안 언제 불러올까?"
+  ],
+  "questions": {
+    "G1": "다음 역까지 다 불러 뒀을까?",
+    "D1": "작은 철도에서 확인해 볼까요?",
+    "D2": "숲과 마을을 언제 준비할까요?",
+    "D3": "노란 기차만 왜 늦을까요?",
+    "D4": "한 장에 쓸 수 있는 시간은?",
+    "D5": "여섯 그루를 한꺼번에 놓으면?",
+    "D6": "두 그루씩 나누면?",
+    "D7": "왜 첫 장만 늦을까요?",
+    "D8": "첫 장에만 필요한 일은?",
+    "D9": "앞에서 미리 해 두면?",
+    "D10": "숲을 언제 켜고 끌까요?",
+    "D11": "왜 자꾸 깜빡일까요?",
+    "D12": "끄는 선만 더 멀리 옮기면?",
+    "D13": "숲에 네 번 온다면?",
+    "D14": "같은 나무를 다시 쓰면?",
+    "G2": "고가 아래를 지날 때는?",
+    "D15": "마을이 보이기 전에 준비하려면?",
+    "D16": "여섯 채를 지을 시간이 될까요?",
+    "D17": "두 배로 빨리 달리면?",
+    "D18": "언제부터 시작해야 할까요?"
+  },
+  "lines": [
+    {
+      "id": 1,
+      "shot": "G1",
+      "ko": "트레인 시뮬레이터에서",
+      "en": "In Train Simulator,"
+    },
+    {
+      "id": 2,
+      "shot": "G1",
+      "ko": "고가가 다가오죠.",
+      "en": "The bridge is getting closer."
+    },
+    {
+      "id": 3,
+      "shot": "G1",
+      "ko": "다음 역까지 다 불러 뒀을까요?",
+      "en": "All loaded to the next station?"
+    },
+    {
+      "id": 4,
+      "shot": "D1",
+      "ko": "이 화면만으론 알 수 없죠.",
+      "en": "The view alone can’t tell us."
+    },
+    {
+      "id": 5,
+      "shot": "D1",
+      "ko": "작은 철도로 실험해 볼게요.",
+      "en": "Let’s test a model railway."
+    },
+    {
+      "id": 6,
+      "shot": "D2",
+      "ko": "숲을 지나면 마을이 나와요.",
+      "en": "The forest comes before the town."
+    },
+    {
+      "id": 7,
+      "shot": "D2",
+      "ko": "선로를 세 구역으로 나눴어요.",
+      "en": "I split the route into three sections."
+    },
+    {
+      "id": 8,
+      "shot": "D2",
+      "ko": "기차 바로 앞 구역부터 준비하죠.",
+      "en": "Get the next section ready first."
+    },
+    {
+      "id": 9,
+      "shot": "D2",
+      "ko": "이렇게 나눈 한 구역이 청크예요.",
+      "en": "One such section is a chunk."
+    },
+    {
+      "id": 10,
+      "shot": "D3",
+      "ko": "흰 선은 원래 속도로 움직여요.",
+      "en": "The white line keeps its speed."
+    },
+    {
+      "id": 11,
+      "shot": "D3",
+      "ko": "그런데 노란 기차만 잠깐 뒤처지죠.",
+      "en": "The yellow train falls behind."
+    },
+    {
+      "id": 12,
+      "shot": "D3",
+      "ko": "나무 여섯 그루 때문일까요?",
+      "en": "Could six trees cause that?"
+    },
+    {
+      "id": 13,
+      "shot": "D4",
+      "ko": "예를 들어 계산해 볼게요.",
+      "en": "Let’s use example times."
+    },
+    {
+      "id": 14,
+      "shot": "D4",
+      "ko": "일 초에 화면 예순 장을 그리려면,",
+      "en": "For 60 frames a second,"
+    },
+    {
+      "id": 15,
+      "shot": "D4",
+      "ko": "한 장에 쓸 시간은 약 십육 점 칠 밀리초예요.",
+      "en": "each gets about 16.7 ms."
+    },
+    {
+      "id": 16,
+      "shot": "D4",
+      "ko": "평소 기차를 그리는 데 십이 밀리초를 쓴다고 하죠.",
+      "en": "Say drawing the train takes 12 ms."
+    },
+    {
+      "id": 17,
+      "shot": "D5",
+      "ko": "여기에 나무를 한 그루 놓을 때마다",
+      "en": "Now add each tree"
+    },
+    {
+      "id": 18,
+      "shot": "D5",
+      "ko": "이 밀리초씩 더 든다면,",
+      "en": "at 2 ms each."
+    },
+    {
+      "id": 19,
+      "shot": "D5",
+      "ko": "여섯 그루를 한꺼번에 놓으면 총 이십사 밀리초.",
+      "en": "With all six, that’s 24 ms."
+    },
+    {
+      "id": 20,
+      "shot": "D5",
+      "ko": "그래서 다음 화면이 늦게 나와요.",
+      "en": "So the next frame is late."
+    },
+    {
+      "id": 21,
+      "shot": "D6",
+      "ko": "이번엔 숲에 닿기 전부터,",
+      "en": "This time start before the forest."
+    },
+    {
+      "id": 22,
+      "shot": "D6",
+      "ko": "한 장에 두 그루씩만 놓아요.",
+      "en": "Add two trees per frame."
+    },
+    {
+      "id": 23,
+      "shot": "D6",
+      "ko": "한 장에 십이 더하기 사, 십육 밀리초죠.",
+      "en": "Twelve plus four. 16 ms per frame."
+    },
+    {
+      "id": 24,
+      "shot": "D6",
+      "ko": "세 장이면 늦지 않고 여섯 그루를 다 놓죠.",
+      "en": "All six in three frames. On time."
+    },
+    {
+      "id": 25,
+      "shot": "D7",
+      "ko": "그런데 두 그루만 놓아도 첫 장은 늦네요.",
+      "en": "Just two, yet frame one is late."
+    },
+    {
+      "id": 26,
+      "shot": "D7",
+      "ko": "왜 다음 두 장은 제때 나올까요?",
+      "en": "Why are the next two on time?"
+    },
+    {
+      "id": 27,
+      "shot": "D8",
+      "ko": "이 나무를 이루는 삼각형들이 보이세요?",
+      "en": "See the tree’s triangles?"
+    },
+    {
+      "id": 28,
+      "shot": "D8",
+      "ko": "이 삼각형 묶음을 메시라고 해요.",
+      "en": "Together they form a mesh."
+    },
+    {
+      "id": 29,
+      "shot": "D8",
+      "ko": "두 그루를 놓는 십육 밀리초에",
+      "en": "Start with 16 ms for two trees."
+    },
+    {
+      "id": 30,
+      "shot": "D8",
+      "ko": "처음 한 번만 메시 준비에 칠 밀리초를 더 쓰면,",
+      "en": "Once, add 7 ms for the mesh."
+    },
+    {
+      "id": 31,
+      "shot": "D8",
+      "ko": "첫 장만 이십삼 밀리초가 돼요.",
+      "en": "Only frame one takes 23 ms."
+    },
+    {
+      "id": 32,
+      "shot": "D9",
+      "ko": "그럼 앞에서 팔 밀리초만 쓰던 장에",
+      "en": "Find an earlier 8 ms frame."
+    },
+    {
+      "id": 33,
+      "shot": "D9",
+      "ko": "메시를 미리 준비하면 십오 밀리초죠.",
+      "en": "Preload the mesh. Now it’s 15 ms."
+    },
+    {
+      "id": 34,
+      "shot": "D9",
+      "ko": "나무를 놓는 장은 이제 십육 밀리초.",
+      "en": "Planting still takes 16 ms a frame."
+    },
+    {
+      "id": 35,
+      "shot": "D9",
+      "ko": "같은 일을 미리 해서 끊김을 막았어요.",
+      "en": "Doing it early avoids a hitch."
+    },
+    {
+      "id": 36,
+      "shot": "D10",
+      "ko": "숲에 다가갔다가 물러나 볼게요.",
+      "en": "Let’s approach the forest and back up."
+    },
+    {
+      "id": 37,
+      "shot": "D10",
+      "ko": "숲 중심에서 십 미터 안이면 켜고,",
+      "en": "Trees on within 10 m of centre."
+    },
+    {
+      "id": 38,
+      "shot": "D10",
+      "ko": "그 선을 벗어나면 바로 꺼요.",
+      "en": "Hide them as soon as we leave."
+    },
+    {
+      "id": 39,
+      "shot": "D11",
+      "ko": "다시 아홉 미터, 십일 미터.",
+      "en": "Back to 9 metres, then 11."
+    },
+    {
+      "id": 40,
+      "shot": "D11",
+      "ko": "이 선을 조금씩 오갈 때마다",
+      "en": "Each time we cross that line,"
+    },
+    {
+      "id": 41,
+      "shot": "D11",
+      "ko": "숲이 깜빡여요. 벌써 여섯 번 바뀌었죠.",
+      "en": "the trees switch. Six times now."
+    },
+    {
+      "id": 42,
+      "shot": "D12",
+      "ko": "켜는 선은 십 미터에 그대로 두고,",
+      "en": "Keep the “on” line at 10 m."
+    },
+    {
+      "id": 43,
+      "shot": "D12",
+      "ko": "끄는 선만 더 멀리 옮길게요.",
+      "en": "Move the “off” line back."
+    },
+    {
+      "id": 44,
+      "shot": "D12",
+      "ko": "십이 미터를 넘어야 꺼져요.",
+      "en": "Hide trees only beyond 12 metres."
+    },
+    {
+      "id": 45,
+      "shot": "D12",
+      "ko": "십일 미터에선 남고, 십삼 미터에선 꺼져요.",
+      "en": "Still on at 11 m. Off at 13 m."
+    },
+    {
+      "id": 46,
+      "shot": "D13",
+      "ko": "꺼진 나무는 아예 없애도 될까요?",
+      "en": "Should we delete hidden trees?"
+    },
+    {
+      "id": 47,
+      "shot": "D13",
+      "ko": "숲을 네 번 찾는다고 하죠.",
+      "en": "Say we visit four times."
+    },
+    {
+      "id": 48,
+      "shot": "D13",
+      "ko": "올 때마다 여섯 그루를 새로 만들면,",
+      "en": "Make six new trees per visit."
+    },
+    {
+      "id": 49,
+      "shot": "D13",
+      "ko": "나무를 만드는 횟수는 스물네 번이에요.",
+      "en": "That’s 24 trees created."
+    },
+    {
+      "id": 50,
+      "shot": "D14",
+      "ko": "처음 여섯 그루를 숨겨 뒀다가,",
+      "en": "Keep the first six hidden."
+    },
+    {
+      "id": 51,
+      "shot": "D14",
+      "ko": "다시 쓸게요. 나무 번호가 똑같죠?",
+      "en": "Reuse them. Same numbers, see?"
+    },
+    {
+      "id": 52,
+      "shot": "D14",
+      "ko": "네 번 와도 만든 건 여섯 그루뿐이에요.",
+      "en": "Four visits. Only six trees made."
+    },
+    {
+      "id": 53,
+      "shot": "D14",
+      "ko": "대신 숨겨 둬도 메모리는 차지해요.",
+      "en": "Hidden trees still take up memory."
+    },
+    {
+      "id": 54,
+      "shot": "G2",
+      "ko": "저 고가 아래,",
+      "en": "Under that bridge,"
+    },
+    {
+      "id": 55,
+      "shot": "G2",
+      "ko": "그늘이 지죠.",
+      "en": "see the shade?"
+    },
+    {
+      "id": 56,
+      "shot": "D15",
+      "ko": "우리 모형에선 더 오래 가려 볼게요.",
+      "en": "Let’s block the view for longer."
+    },
+    {
+      "id": 57,
+      "shot": "D15",
+      "ko": "터널 출구에 가림막을 달고,",
+      "en": "Put a screen at the tunnel exit."
+    },
+    {
+      "id": 58,
+      "shot": "D15",
+      "ko": "집이 다 갖춰져야 마을을 보여 줍니다.",
+      "en": "Only show the village when ready."
+    },
+    {
+      "id": 59,
+      "shot": "D16",
+      "ko": "한 박자에 한 채씩, 모두 여섯 박자.",
+      "en": "One house per beat. Six beats in all."
+    },
+    {
+      "id": 60,
+      "shot": "D16",
+      "ko": "터널 안에서 여덟 박자를 쓴다면,",
+      "en": "With eight beats in the tunnel,"
+    },
+    {
+      "id": 61,
+      "shot": "D16",
+      "ko": "나올 때 여섯 채가 다 보이죠.",
+      "en": "all six are there at the exit."
+    },
+    {
+      "id": 62,
+      "shot": "D17",
+      "ko": "그런데 두 배로 빨리 달리면요?",
+      "en": "Now double the speed."
+    },
+    {
+      "id": 63,
+      "shot": "D17",
+      "ko": "네 박자 만에 나와 버려요.",
+      "en": "We’re out in four beats."
+    },
+    {
+      "id": 64,
+      "shot": "D17",
+      "ko": "두 채가 모자라서 마을이 안 보여요.",
+      "en": "Two houses short. No village yet."
+    },
+    {
+      "id": 65,
+      "shot": "D17",
+      "ko": "속도는 그대로 두고 더 일찍 시작하죠.",
+      "en": "Same speed. Start earlier."
+    },
+    {
+      "id": 66,
+      "shot": "D18",
+      "ko": "두 박자 먼저 시작해서 입구 전에 두 채,",
+      "en": "Start two beats early. Two built."
+    },
+    {
+      "id": 67,
+      "shot": "D18",
+      "ko": "터널 안에서 네 채. 여섯 채가 다 됐죠.",
+      "en": "Four inside. All six ready."
+    },
+    {
+      "id": 68,
+      "shot": "D18",
+      "ko": "달리는 시간이 다음 풍경을 불러올 시간인 거예요.",
+      "en": "Travel time can be loading time."
+    }
+  ],
+  "short": {
+    "I split the route into three sections.": "I split the route into three.",
+    "Let’s approach the forest and back up.": "Let’s move closer, then back up.",
+    "One house per beat. Six beats in all.": "One house per beat. Six beats."
+  },
+  "breaks": {
+    "15": "한 장에 쓸 시간은 약",
+    "16": "평소 기차를 그리는 데",
+    "19": "여섯 그루를 한꺼번에 놓으면",
+    "23": "한 장에 십이 더하기 사,",
+    "24": "세 장이면 늦지 않고",
+    "25": "그런데 두 그루만 놓아도",
+    "27": "이 나무를 이루는",
+    "30": "처음 한 번만 메시 준비에",
+    "33": "메시를 미리 준비하면",
+    "35": "같은 일을 미리 해서",
+    "41": "숲이 깜빡여요.",
+    "45": "십일 미터에선 남고,",
+    "49": "나무를 만드는 횟수는",
+    "52": "네 번 와도",
+    "58": "집이 다 갖춰져야",
+    "65": "속도는 그대로 두고",
+    "66": "두 박자 먼저 시작해서",
+    "67": "터널 안에서 네 채.",
+    "68": "달리는 시간이"
+  },
+  "reference": "94a492cf6c3847a37cf4d2845b03e8ec6bc59c16664b029f2edb0f6ab26ea7d3",
+  "listening": [
+    {
+      "start": 0,
+      "samples": 264000,
+      "pcm": "ddd76233f24a448a09686af5d946cc6555928c2c2f3a3b2c2830f06df44ee812"
+    },
+    {
+      "start": 11,
+      "samples": 264000,
+      "pcm": "72a725b30370250328a60134eb073bc1ecafaad014d7dec395da564a0bd68caa"
+    },
+    {
+      "start": 22,
+      "samples": 264000,
+      "pcm": "2ee63207c4b8b0495d4c7620e21ddb3975e2e56c96f701c8e90ef49f9c2b883e"
+    },
+    {
+      "start": 33,
+      "samples": 43919,
+      "pcm": "7ed0681908750fe969c36df790666b7d1669e3c945dccaa497fa1beea86c182f"
+    }
+  ],
+  "referenceMap": [
+    {
+      "seconds": [
+        0,
+        4.6
+      ],
+      "observed": "주변 구역이 노랑에서 초록으로 채워진다.",
+      "heard": "이동 중에 가까운 곳부터 읽는다는 설명.",
+      "ours": "G1과 D1~2에서 고가를 향하는 선로 위에 작은 기차의 다음 구역을 표시한다."
+    },
+    {
+      "seconds": [
+        4.6,
+        10
+      ],
+      "observed": "달리는 장면이 멎고 같은 구간이 매끄럽게 이어진다.",
+      "heard": "한 장에 몰린 배치 작업과 여러 장으로 나눈 작업을 대조한다.",
+      "ours": "D3~6에서 흰 선을 기준으로 지연부터 보여 준다. 모형의 24 ms 한 장과 16 ms 세 장을 비교한다."
+    },
+    {
+      "seconds": [
+        10,
+        15.5
+      ],
+      "observed": "같은 길에서 경고 막대가 다시 나온다.",
+      "heard": "처음 읽을 때 한꺼번에 드는 비용을 앞당긴다.",
+      "ours": "D7~9에서 첫 장만 23 ms인 이유를 묻는다. 나무 모양과 7 ms를 연결해 보이고 가벼운 장으로 옮긴다."
+    },
+    {
+      "seconds": [
+        15.5,
+        20.9
+      ],
+      "observed": "지도 가장자리의 녹색 칸이 나타났다 사라진다.",
+      "heard": "켜고 끄는 거리를 달리해 반복을 줄인다.",
+      "ours": "D10~12에서 같은 왕복을 보여 주고 11 m에서도 남는지 확인한다. 상태 변화가 6회에서 2회로 줄어든다."
+    },
+    {
+      "seconds": [
+        20.9,
+        26.8
+      ],
+      "observed": "녹색 구역과 누적 수를 보여 준다.",
+      "heard": "재사용으로 생성 수가 6670에서 904로 감소한 것은 참고작의 실험이다.",
+      "ours": "D13~14에서 방문마다 새 번호를 받은 나무와 같은 여섯 번호를 네 번 쓰는 나무를 비교한다. 숨기는 동안의 메모리도 설명한다."
+    },
+    {
+      "seconds": [
+        26.8,
+        30.2
+      ],
+      "observed": "인물이 좁은 통로를 지나간다.",
+      "heard": "나누기 어려운 큰 구역의 교체 시점을 고른다.",
+      "ours": "G2의 짧은 그늘 뒤 D15~16에서 모형에만 가림막을 달아 준비와 표시를 분리한다."
+    },
+    {
+      "seconds": [
+        30.2,
+        34.766667
+      ],
+      "observed": "인물이 통로를 빠져나온 뒤 문구와 짧은 리듬이 남는다.",
+      "heard": "이동 시간을 이용한다는 결론.",
+      "ours": "D17~18에서 두 배속 실패를 먼저 보고, 같은 속도로도 입구 전에 두 채를 준비하면 마을 전체가 보인다."
+    }
+  ],
+  "experiments": [
+    {
+      "shot": "D1",
+      "cues": [
+        4,
+        5
+      ],
+      "question": "작은 철도에서 확인해 볼까요?",
+      "change": "실황과 같은 선로 소실점에 독자 제작한 노란 모형 기차를 놓는다.",
+      "result": "위에서 보며 앞 구역과 지난 구역을 구분한다.",
+      "needs": "열차 앞과 뒤의 현재 구역, 다음 준비 위치와 실제 열차 좌표를 같은 화면에서 읽는다.",
+      "assets": "001/Tree_A_1.fbx",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "why": "열차 앞과 뒤의 현재 구역, 다음 준비 위치와 실제 열차 좌표를 같은 화면에서 읽는다. Unity의 고정 경로와 공용 나무를 쓴다. Unreal World Partition은 실제 구역 스트리밍에는 알맞지만 여기서는 교육용 시간 모형을 같은 경로에서 중단하고 반복해야 한다."
+    },
+    {
+      "shot": "D2",
+      "cues": [
+        6,
+        7,
+        8,
+        9
+      ],
+      "question": "숲과 마을을 언제 준비할까요?",
+      "change": "열차를 한 구역만 움직인다.",
+      "result": "준비된 숲, 다음 마을과 멀어진 후방의 색이 역할에 맞게 바뀐다.",
+      "needs": "열차 앞과 뒤의 현재 구역, 다음 준비 위치와 실제 열차 좌표를 같은 화면에서 읽는다.",
+      "assets": "001/Tree_A_1.fbx",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "why": "열차 앞과 뒤의 현재 구역, 다음 준비 위치와 실제 열차 좌표를 같은 화면에서 읽는다. Unity의 고정 경로와 공용 나무를 쓴다. Unreal World Partition은 실제 구역 스트리밍에는 알맞지만 여기서는 교육용 시간 모형을 같은 경로에서 중단하고 반복해야 한다."
+    },
+    {
+      "shot": "D3",
+      "cues": [
+        10,
+        11,
+        12
+      ],
+      "question": "노란 기차만 왜 늦을까요?",
+      "change": "여섯 나무의 배치를 한 박자에 몰아 넣는다.",
+      "result": "가정한 지연만큼 기차 위치 갱신이 늦고 기준선이 먼저 간다. 실제 렌더의 프레임을 누락하지 않는다.",
+      "needs": "열차 앞과 뒤의 현재 구역, 다음 준비 위치와 실제 열차 좌표를 같은 화면에서 읽는다.",
+      "assets": "001/Tree_A_1.fbx",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "why": "열차 앞과 뒤의 현재 구역, 다음 준비 위치와 실제 열차 좌표를 같은 화면에서 읽는다. Unity의 고정 경로와 공용 나무를 쓴다. Unreal World Partition은 실제 구역 스트리밍에는 알맞지만 여기서는 교육용 시간 모형을 같은 경로에서 중단하고 반복해야 한다."
+    },
+    {
+      "shot": "D4",
+      "cues": [
+        13,
+        14,
+        15,
+        16
+      ],
+      "question": "한 장에 쓸 수 있는 시간은?",
+      "change": "1초를 60등분하고 그중 하나를 크게 펼친다.",
+      "result": "16.67ms 위치의 흰 선과 평소 12ms 구간을 구별한다.",
+      "needs": "시간 눈금의 합, 배치 순서와 준비 완료가 일치해야 한다.",
+      "assets": "001/Tree_A_1.fbx",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "why": "시간 눈금의 합, 배치 순서와 준비 완료가 일치해야 한다. Unity에서 60분의 1초 눈금과 같은 나무 여섯 그루를 개별 제어한다. Unreal의 실시간 로딩 추적도 가능하지만 가정한 비용을 실측치와 섞지 않도록 고정된 순서를 촬영한다."
+    },
+    {
+      "shot": "D5",
+      "cues": [
+        17,
+        18,
+        19,
+        20
+      ],
+      "question": "여섯 그루를 한꺼번에 놓으면?",
+      "change": "같은 눈금에 그루당 2ms의 막대를 여섯 개 더한다.",
+      "result": "총 24ms가 마감선을 넘고 나무 여섯 개가 켜진다.",
+      "needs": "시간 눈금의 합, 배치 순서와 준비 완료가 일치해야 한다.",
+      "assets": "001/Tree_A_1.fbx",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "why": "시간 눈금의 합, 배치 순서와 준비 완료가 일치해야 한다. Unity에서 60분의 1초 눈금과 같은 나무 여섯 그루를 개별 제어한다. Unreal의 실시간 로딩 추적도 가능하지만 가정한 비용을 실측치와 섞지 않도록 고정된 순서를 촬영한다."
+    },
+    {
+      "shot": "D6",
+      "cues": [
+        21,
+        22,
+        23,
+        24
+      ],
+      "question": "두 그루씩 나누면?",
+      "change": "선로의 세 지점에서 두 그루씩 배치한다.",
+      "result": "한 장 16ms로 세 장에 2,4,6그루가 차오른다.",
+      "needs": "시간 눈금의 합, 배치 순서와 준비 완료가 일치해야 한다.",
+      "assets": "001/Tree_A_1.fbx",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "why": "시간 눈금의 합, 배치 순서와 준비 완료가 일치해야 한다. Unity에서 60분의 1초 눈금과 같은 나무 여섯 그루를 개별 제어한다. Unreal의 실시간 로딩 추적도 가능하지만 가정한 비용을 실측치와 섞지 않도록 고정된 순서를 촬영한다."
+    },
+    {
+      "shot": "D7",
+      "cues": [
+        25,
+        26
+      ],
+      "question": "왜 첫 장만 늦을까요?",
+      "change": "처음 쓰는 나무 모양을 준비하지 않은 조건을 추가한다.",
+      "result": "첫 막대만 마감선을 넘는다. 나머지 두 장을 유지한다.",
+      "needs": "시간 눈금의 합, 배치 순서와 준비 완료가 일치해야 한다.",
+      "assets": "001/Tree_A_1.fbx",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "why": "시간 눈금의 합, 배치 순서와 준비 완료가 일치해야 한다. Unity에서 60분의 1초 눈금과 같은 나무 여섯 그루를 개별 제어한다. Unreal의 실시간 로딩 추적도 가능하지만 가정한 비용을 실측치와 섞지 않도록 고정된 순서를 촬영한다."
+    },
+    {
+      "shot": "D8",
+      "cues": [
+        27,
+        28,
+        29,
+        30,
+        31
+      ],
+      "question": "첫 장에만 필요한 일은?",
+      "change": "첫 나무를 확대해 표면과 삼각망을 포개고 7ms 단계를 표시한다.",
+      "result": "12+4+7은 23ms다. 예시에서 이 단계만 분리할 수 없다고 가정한다.",
+      "needs": "시간 눈금의 합, 배치 순서와 준비 완료가 일치해야 한다.",
+      "assets": "001/Tree_A_1.fbx",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "why": "시간 눈금의 합, 배치 순서와 준비 완료가 일치해야 한다. Unity에서 60분의 1초 눈금과 같은 나무 여섯 그루를 개별 제어한다. Unreal의 실시간 로딩 추적도 가능하지만 가정한 비용을 실측치와 섞지 않도록 고정된 순서를 촬영한다."
+    },
+    {
+      "shot": "D9",
+      "cues": [
+        32,
+        33,
+        34,
+        35
+      ],
+      "question": "앞에서 미리 해 두면?",
+      "change": "동일한 7ms를 앞선 8ms 구간으로 옮긴다.",
+      "result": "15ms,16ms,16ms,16ms가 된다. 나무 모양은 같다.",
+      "needs": "시간 눈금의 합, 배치 순서와 준비 완료가 일치해야 한다.",
+      "assets": "001/Tree_A_1.fbx",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "why": "시간 눈금의 합, 배치 순서와 준비 완료가 일치해야 한다. Unity에서 60분의 1초 눈금과 같은 나무 여섯 그루를 개별 제어한다. Unreal의 실시간 로딩 추적도 가능하지만 가정한 비용을 실측치와 섞지 않도록 고정된 순서를 촬영한다."
+    },
+    {
+      "shot": "D10",
+      "cues": [
+        36,
+        37,
+        38
+      ],
+      "question": "숲을 언제 켜고 끌까요?",
+      "change": "숲 중심까지 10m의 거리를 기차의 앞부분으로 잰다.",
+      "result": "가까워질 때 한 줄에서 켜지고 떠나면 같은 줄 밖에서 꺼진다.",
+      "needs": "기차 앞에서 재는 거리, 경계 통과 수와 처음 생성한 나무의 번호를 대조한다.",
+      "assets": "001/Tree_A_1.fbx",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "why": "기차 앞에서 재는 거리, 경계 통과 수와 처음 생성한 나무의 번호를 대조한다. Unity 기존 메시와 같은 배열을 이용해 숨김과 재사용을 직접 검증한다. Unreal로 옮겨도 같은 실험이지만 대상 에셋과 거리 기준을 다시 맞춰야 한다."
+    },
+    {
+      "shot": "D11",
+      "cues": [
+        39,
+        40,
+        41
+      ],
+      "question": "왜 자꾸 깜빡일까요?",
+      "change": "기차 앞을 11,9,11,9,11,9,11,13m 순으로 움직인다.",
+      "result": "숲의 상태가 여섯 번 바뀐다. 현재 거리를 순간마다 표시한다.",
+      "needs": "기차 앞에서 재는 거리, 경계 통과 수와 처음 생성한 나무의 번호를 대조한다.",
+      "assets": "001/Tree_A_1.fbx",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "why": "기차 앞에서 재는 거리, 경계 통과 수와 처음 생성한 나무의 번호를 대조한다. Unity 기존 메시와 같은 배열을 이용해 숨김과 재사용을 직접 검증한다. Unreal로 옮겨도 같은 실험이지만 대상 에셋과 거리 기준을 다시 맞춰야 한다."
+    },
+    {
+      "shot": "D12",
+      "cues": [
+        42,
+        43,
+        44,
+        45
+      ],
+      "question": "끄는 선만 더 멀리 옮기면?",
+      "change": "같은 이동에 들어오는 10m, 나가는 12m를 따로 둔다.",
+      "result": "경계를 왕복해도 유지되고 13m에서 꺼진다. 두 번만 바뀐다.",
+      "needs": "기차 앞에서 재는 거리, 경계 통과 수와 처음 생성한 나무의 번호를 대조한다.",
+      "assets": "001/Tree_A_1.fbx",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "why": "기차 앞에서 재는 거리, 경계 통과 수와 처음 생성한 나무의 번호를 대조한다. Unity 기존 메시와 같은 배열을 이용해 숨김과 재사용을 직접 검증한다. Unreal로 옮겨도 같은 실험이지만 대상 에셋과 거리 기준을 다시 맞춰야 한다."
+    },
+    {
+      "shot": "D13",
+      "cues": [
+        46,
+        47,
+        48,
+        49
+      ],
+      "question": "숲에 네 번 온다면?",
+      "change": "열차가 지날 때마다 6개를 새로 발급한다.",
+      "result": "방문 네 번, 번호표 24개. 화면에는 동시에 6개 이하만 보인다.",
+      "needs": "기차 앞에서 재는 거리, 경계 통과 수와 처음 생성한 나무의 번호를 대조한다.",
+      "assets": "001/Tree_A_1.fbx",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "why": "기차 앞에서 재는 거리, 경계 통과 수와 처음 생성한 나무의 번호를 대조한다. Unity 기존 메시와 같은 배열을 이용해 숨김과 재사용을 직접 검증한다. Unreal로 옮겨도 같은 실험이지만 대상 에셋과 거리 기준을 다시 맞춰야 한다."
+    },
+    {
+      "shot": "D14",
+      "cues": [
+        50,
+        51,
+        52,
+        53
+      ],
+      "question": "같은 나무를 다시 쓰면?",
+      "change": "대기 공간에 처음 여섯 그루를 옮겼다가 같은 번호로 다시 놓는다.",
+      "result": "생성은 여섯 번, 재사용은 열여덟 번이고 대기 공간도 보인다.",
+      "needs": "기차 앞에서 재는 거리, 경계 통과 수와 처음 생성한 나무의 번호를 대조한다.",
+      "assets": "001/Tree_A_1.fbx",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "why": "기차 앞에서 재는 거리, 경계 통과 수와 처음 생성한 나무의 번호를 대조한다. Unity 기존 메시와 같은 배열을 이용해 숨김과 재사용을 직접 검증한다. Unreal로 옮겨도 같은 실험이지만 대상 에셋과 거리 기준을 다시 맞춰야 한다."
+    },
+    {
+      "shot": "D15",
+      "cues": [
+        56,
+        57,
+        58
+      ],
+      "question": "마을이 보이기 전에 준비하려면?",
+      "change": "운전석과 위쪽 시점으로 산의 터널과 마을을 연결한다.",
+      "result": "시야가 닫힐 때 무엇을 준비 중인지 관찰 시점에서만 확인한다.",
+      "needs": "터널 운전석에서 출구가 처음 드러나는 때와 실제 남은 작업 수를 관찰 카메라와 대조한다.",
+      "assets": "012/EA_Enviro_Lamp_01a.fbx",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "why": "터널 운전석에서 출구가 처음 드러나는 때와 실제 남은 작업 수를 관찰 카메라와 대조한다. Unity의 두 카메라와 공용 가로등을 한 좌표에 묶고 가림 여부와 박자를 잰다. Unreal의 레벨 전환보다 같은 구도를 사전 준비 시점만 바꿔 비교하기 쉽다."
+    },
+    {
+      "shot": "D16",
+      "cues": [
+        59,
+        60,
+        61
+      ],
+      "question": "여섯 채를 지을 시간이 될까요?",
+      "change": "터널을 통과하는 여덟 박자를 한 칸씩 기록한다.",
+      "result": "여섯 번째에 준비가 끝난다. 운전석에는 출구가 열린 뒤에만 완성된 마을이 보인다.",
+      "needs": "터널 운전석에서 출구가 처음 드러나는 때와 실제 남은 작업 수를 관찰 카메라와 대조한다.",
+      "assets": "012/EA_Enviro_Lamp_01a.fbx",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "why": "터널 운전석에서 출구가 처음 드러나는 때와 실제 남은 작업 수를 관찰 카메라와 대조한다. Unity의 두 카메라와 공용 가로등을 한 좌표에 묶고 가림 여부와 박자를 잰다. Unreal의 레벨 전환보다 같은 구도를 사전 준비 시점만 바꿔 비교하기 쉽다."
+    },
+    {
+      "shot": "D17",
+      "cues": [
+        62,
+        63,
+        64,
+        65
+      ],
+      "question": "두 배로 빨리 달리면?",
+      "change": "같은 길이의 터널을 네 박자에 지나간다.",
+      "result": "출구에서 두 단계가 모자란다. 출발을 앞당기는 지점을 별도로 표시한다.",
+      "needs": "터널 운전석에서 출구가 처음 드러나는 때와 실제 남은 작업 수를 관찰 카메라와 대조한다.",
+      "assets": "012/EA_Enviro_Lamp_01a.fbx",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "why": "터널 운전석에서 출구가 처음 드러나는 때와 실제 남은 작업 수를 관찰 카메라와 대조한다. Unity의 두 카메라와 공용 가로등을 한 좌표에 묶고 가림 여부와 박자를 잰다. Unreal의 레벨 전환보다 같은 구도를 사전 준비 시점만 바꿔 비교하기 쉽다."
+    },
+    {
+      "shot": "D18",
+      "cues": [
+        66,
+        67,
+        68
+      ],
+      "question": "언제부터 시작해야 할까요?",
+      "change": "먼저 준비를 시작한 뒤 출구 방향으로 운전석 카메라를 되돌린다.",
+      "result": "앞선 두 박자와 안쪽 네 박자 뒤 한 덩어리로 전환되는 마을을 보여 준다.",
+      "needs": "터널 운전석에서 출구가 처음 드러나는 때와 실제 남은 작업 수를 관찰 카메라와 대조한다.",
+      "assets": "012/EA_Enviro_Lamp_01a.fbx",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "why": "터널 운전석에서 출구가 처음 드러나는 때와 실제 남은 작업 수를 관찰 카메라와 대조한다. Unity의 두 카메라와 공용 가로등을 한 좌표에 묶고 가림 여부와 박자를 잰다. Unreal의 레벨 전환보다 같은 구도를 사전 준비 시점만 바꿔 비교하기 쉽다."
+    }
+  ],
+  "pending": [
+    "게임 후보의 연속 재생, 최종 자막 아래 조작판·포인터·고가의 가림, 표기와 사용 조건은 별도 확인한다. 54~55번은 짧은 그늘만 말하고 완전 차폐는 모형에서만 다룬다.",
+    "45번은 tick 54부터 13 m로 바뀐다. 두 언어의 십삼 미터 발화가 이 전환에 맞는지 점검한다. 61·63·68번 출구의 마지막 가림과 실제 공개 시점, 66번의 두 박자도 실제 음성에 맞춘다.",
+    "지도상의 작은 삼각형은 2배속 출구에서 왼쪽 집의 가장자리와 근접한다. 최종 크롭으로 집 수나 표식이 가려지면 보류한다. 60개 눈금과 가는 망의 개별 선을 세도록 요구하지 않는다.",
+    "새 엔진 촬영은 Y 방향을 따로 확인하고 중복 반전하지 않는다. 원본의 반복 표본은 연속 동작이나 발화 시간의 증거가 아니다.",
+    "전체 재생과 실제 목소리, 조작판과 포인터 가림, 45번의 십삼 미터, 61·63·66·68번 마을 표시 시점 및 게임 크레딧을 확인한다."
+  ],
+  "motion": {
+    "trace": "28e4e23e6854fa3c9159678c88a7de54b7232b64dd1955400716641912b57db2",
+    "frames": 168,
+    "samples": [
+      {
+        "sample": 0,
+        "id": 4,
+        "tick": 0,
+        "view": 1,
+        "ko": [
+          "모형 철도  ·  선로를 따라가면",
+          "지금 A  ·  다음은 숲"
+        ],
+        "en": [
+          "Model railway  ·  Follow the track",
+          "Now in A  ·  Next up is the forest"
+        ]
+      },
+      {
+        "sample": 5,
+        "id": 5,
+        "tick": 60,
+        "view": 1,
+        "ko": [
+          "모형 철도  ·  선로를 따라가면",
+          "지금 A  ·  다음은 숲"
+        ],
+        "en": [
+          "Model railway  ·  Follow the track",
+          "Now in A  ·  Next up is the forest"
+        ]
+      },
+      {
+        "sample": 8,
+        "id": 7,
+        "tick": 29,
+        "view": 2,
+        "ko": [
+          "필요한 구역부터 준비하기",
+          "지금 A  ·  다음은 숲"
+        ],
+        "en": [
+          "Prepare the nearby sections first",
+          "Now in A  ·  Next up is the forest"
+        ]
+      },
+      {
+        "sample": 9,
+        "id": 7,
+        "tick": 30,
+        "view": 2,
+        "ko": [
+          "필요한 구역부터 준비하기",
+          "지금 B  ·  다음은 마을"
+        ],
+        "en": [
+          "Prepare the nearby sections first",
+          "Now in B  ·  Next up is the village"
+        ]
+      },
+      {
+        "sample": 10,
+        "id": 7,
+        "tick": 60,
+        "view": 2,
+        "ko": [
+          "필요한 구역부터 준비하기",
+          "지금 B  ·  다음은 마을"
+        ],
+        "en": [
+          "Prepare the nearby sections first",
+          "Now in B  ·  Next up is the village"
+        ]
+      },
+      {
+        "sample": 12,
+        "id": 8,
+        "tick": 30,
+        "view": 2,
+        "ko": [
+          "필요한 구역부터 준비하기",
+          "지금 B  ·  다음은 마을"
+        ],
+        "en": [
+          "Prepare the nearby sections first",
+          "Now in B  ·  Next up is the village"
+        ]
+      },
+      {
+        "sample": 20,
+        "id": 11,
+        "tick": 14,
+        "view": 3,
+        "ko": [
+          "모형  ·  흰 선과 노란 기차 앞을 비교",
+          "흰 선보다 늦은 시간   0.3 ms"
+        ],
+        "en": [
+          "Model  ·  White line vs. train nose",
+          "Delay behind the line   0.3 ms"
+        ]
+      },
+      {
+        "sample": 22,
+        "id": 11,
+        "tick": 27,
+        "view": 3,
+        "ko": [
+          "모형  ·  흰 선과 노란 기차 앞을 비교",
+          "흰 선보다 늦은 시간   6.8 ms"
+        ],
+        "en": [
+          "Model  ·  White line vs. train nose",
+          "Delay behind the line   6.8 ms"
+        ]
+      },
+      {
+        "sample": 23,
+        "id": 11,
+        "tick": 28,
+        "view": 3,
+        "ko": [
+          "모형  ·  흰 선과 노란 기차 앞을 비교",
+          "흰 선보다 늦은 시간   0.0 ms"
+        ],
+        "en": [
+          "Model  ·  White line vs. train nose",
+          "Delay behind the line   0.0 ms"
+        ]
+      },
+      {
+        "sample": 24,
+        "id": 11,
+        "tick": 29,
+        "view": 3,
+        "ko": [
+          "모형  ·  흰 선과 노란 기차 앞을 비교",
+          "흰 선보다 늦은 시간   0.0 ms"
+        ],
+        "en": [
+          "Model  ·  White line vs. train nose",
+          "Delay behind the line   0.0 ms"
+        ]
+      },
+      {
+        "sample": 33,
+        "id": 16,
+        "tick": 30,
+        "view": 4,
+        "ko": [
+          "예시  ·  1초에 60장",
+          "평소 쓰는 시간  12 ms"
+        ],
+        "en": [
+          "Example  ·  60 frames in a second",
+          "Usual work  12 ms"
+        ]
+      },
+      {
+        "sample": 37,
+        "id": 18,
+        "tick": 30,
+        "view": 5,
+        "ko": [
+          "예시  ·  한 그루에 2 ms",
+          "나무 1 / 6     12 + 2 = 14 ms"
+        ],
+        "en": [
+          "Example  ·  2 ms per tree",
+          "Trees 1 / 6     12 + 2 = 14 ms"
+        ]
+      },
+      {
+        "sample": 39,
+        "id": 19,
+        "tick": 12,
+        "view": 5,
+        "ko": [
+          "예시  ·  한 그루에 2 ms",
+          "나무 2 / 6     12 + 4 = 16 ms"
+        ],
+        "en": [
+          "Example  ·  2 ms per tree",
+          "Trees 2 / 6     12 + 4 = 16 ms"
+        ]
+      },
+      {
+        "sample": 40,
+        "id": 19,
+        "tick": 24,
+        "view": 5,
+        "ko": [
+          "예시  ·  한 그루에 2 ms",
+          "나무 3 / 6     12 + 6 = 18 ms"
+        ],
+        "en": [
+          "Example  ·  2 ms per tree",
+          "Trees 3 / 6     12 + 6 = 18 ms"
+        ]
+      },
+      {
+        "sample": 44,
+        "id": 19,
+        "tick": 60,
+        "view": 5,
+        "ko": [
+          "예시  ·  한 그루에 2 ms",
+          "나무 6 / 6     12 + 12 = 24 ms"
+        ],
+        "en": [
+          "Example  ·  2 ms per tree",
+          "Trees 6 / 6     12 + 12 = 24 ms"
+        ]
+      },
+      {
+        "sample": 49,
+        "id": 22,
+        "tick": 30,
+        "view": 6,
+        "ko": [
+          "예시  ·  매번 두 그루씩",
+          "나무 4 / 6     12 + 4 = 16 ms"
+        ],
+        "en": [
+          "Example  ·  Two trees per frame",
+          "Trees 4 / 6     12 + 4 = 16 ms"
+        ]
+      },
+      {
+        "sample": 52,
+        "id": 23,
+        "tick": 30,
+        "view": 6,
+        "ko": [
+          "예시  ·  매번 두 그루씩",
+          "나무 6 / 6     12 + 4 = 16 ms"
+        ],
+        "en": [
+          "Example  ·  Two trees per frame",
+          "Trees 6 / 6     12 + 4 = 16 ms"
+        ]
+      },
+      {
+        "sample": 54,
+        "id": 24,
+        "tick": 30,
+        "view": 6,
+        "ko": [
+          "예시  ·  매번 두 그루씩",
+          "나무 6 / 6     12 + 4 = 16 ms"
+        ],
+        "en": [
+          "Example  ·  Two trees per frame",
+          "Trees 6 / 6     12 + 4 = 16 ms"
+        ]
+      },
+      {
+        "sample": 56,
+        "id": 25,
+        "tick": 30,
+        "view": 7,
+        "ko": [
+          "예시  ·  왜 첫 장만 늦을까?",
+          "두 그루씩   ·   1번째 장"
+        ],
+        "en": [
+          "Example  ·  Why is only frame one late?",
+          "Two trees each   ·   Frame 1"
+        ]
+      },
+      {
+        "sample": 58,
+        "id": 26,
+        "tick": 0,
+        "view": 7,
+        "ko": [
+          "예시  ·  왜 첫 장만 늦을까?",
+          "두 그루씩   ·   2번째 장"
+        ],
+        "en": [
+          "Example  ·  Why is only frame one late?",
+          "Two trees each   ·   Frame 2"
+        ]
+      },
+      {
+        "sample": 65,
+        "id": 28,
+        "tick": 30,
+        "view": 8,
+        "ko": [
+          "처음 한 번  ·  나무의 모양을 준비",
+          "삼각형으로 만든 나무 모양"
+        ],
+        "en": [
+          "Prepare the tree mesh once",
+          "Tree shape made of triangles"
+        ]
+      },
+      {
+        "sample": 66,
+        "id": 29,
+        "tick": 0,
+        "view": 8,
+        "ko": [
+          "처음 한 번  ·  나무의 모양을 준비",
+          "기본 12 + 두 그루 4 = 16 ms"
+        ],
+        "en": [
+          "Prepare the tree mesh once",
+          "Base 12 + two trees 4 = 16 ms"
+        ]
+      },
+      {
+        "sample": 69,
+        "id": 30,
+        "tick": 30,
+        "view": 8,
+        "ko": [
+          "처음 한 번  ·  나무의 모양을 준비",
+          "나무의 삼각망    12 + 4 + 7 = 23 ms"
+        ],
+        "en": [
+          "Prepare the tree mesh once",
+          "Tree mesh    12 + 4 + 7 = 23 ms"
+        ]
+      },
+      {
+        "sample": 70,
+        "id": 31,
+        "tick": 30,
+        "view": 8,
+        "ko": [
+          "처음 한 번  ·  나무의 모양을 준비",
+          "나무의 삼각망    12 + 4 + 7 = 23 ms"
+        ],
+        "en": [
+          "Prepare the tree mesh once",
+          "Tree mesh    12 + 4 + 7 = 23 ms"
+        ]
+      },
+      {
+        "sample": 71,
+        "id": 32,
+        "tick": 30,
+        "view": 9,
+        "ko": [
+          "예시  ·  같은 7 ms를 앞당기면",
+          "한가한 장   ·   8 + 7 = 15 ms"
+        ],
+        "en": [
+          "Example  ·  Move the same 7 ms earlier",
+          "Lighter frame   ·   8 + 7 = 15 ms"
+        ]
+      },
+      {
+        "sample": 73,
+        "id": 33,
+        "tick": 30,
+        "view": 9,
+        "ko": [
+          "예시  ·  같은 7 ms를 앞당기면",
+          "한가한 장   ·   8 + 7 = 15 ms"
+        ],
+        "en": [
+          "Example  ·  Move the same 7 ms earlier",
+          "Lighter frame   ·   8 + 7 = 15 ms"
+        ]
+      },
+      {
+        "sample": 80,
+        "id": 35,
+        "tick": 30,
+        "view": 9,
+        "ko": [
+          "예시  ·  같은 7 ms를 앞당기면",
+          "나무 6 / 6     12 + 4 = 16 ms"
+        ],
+        "en": [
+          "Example  ·  Move the same 7 ms earlier",
+          "Trees 6 / 6     12 + 4 = 16 ms"
+        ]
+      },
+      {
+        "sample": 82,
+        "id": 36,
+        "tick": 30,
+        "view": 10,
+        "ko": [
+          "10 m 안에서만 숲 켜기",
+          "숲 중심까지 11 m    꺼짐    전환 0회"
+        ],
+        "en": [
+          "Show the forest within 10 m",
+          "Centre 11 m away    Trees off    Changes 0"
+        ]
+      },
+      {
+        "sample": 83,
+        "id": 37,
+        "tick": 30,
+        "view": 10,
+        "ko": [
+          "10 m 안에서만 숲 켜기",
+          "숲 중심까지 9 m    켜짐    전환 1회"
+        ],
+        "en": [
+          "Show the forest within 10 m",
+          "Centre 9 m away    Trees on    Changes 1"
+        ]
+      },
+      {
+        "sample": 84,
+        "id": 38,
+        "tick": 30,
+        "view": 10,
+        "ko": [
+          "10 m 안에서만 숲 켜기",
+          "숲 중심까지 11 m    꺼짐    전환 2회"
+        ],
+        "en": [
+          "Show the forest within 10 m",
+          "Centre 11 m away    Trees off    Changes 2"
+        ]
+      },
+      {
+        "sample": 86,
+        "id": 39,
+        "tick": 30,
+        "view": 11,
+        "ko": [
+          "10 m 안에서만 숲 켜기",
+          "숲 중심까지 9 m    켜짐    전환 1회"
+        ],
+        "en": [
+          "Show the forest within 10 m",
+          "Centre 9 m away    Trees on    Changes 1"
+        ]
+      },
+      {
+        "sample": 92,
+        "id": 40,
+        "tick": 60,
+        "view": 11,
+        "ko": [
+          "10 m 안에서만 숲 켜기",
+          "숲 중심까지 11 m    꺼짐    전환 6회"
+        ],
+        "en": [
+          "Show the forest within 10 m",
+          "Centre 11 m away    Trees off    Changes 6"
+        ]
+      },
+      {
+        "sample": 95,
+        "id": 41,
+        "tick": 60,
+        "view": 11,
+        "ko": [
+          "10 m 안에서만 숲 켜기",
+          "숲 중심까지 13 m    꺼짐    전환 6회"
+        ],
+        "en": [
+          "Show the forest within 10 m",
+          "Centre 13 m away    Trees off    Changes 6"
+        ]
+      },
+      {
+        "sample": 106,
+        "id": 45,
+        "tick": 48,
+        "view": 12,
+        "ko": [
+          "10 m 안에서 켜고  ·  12 m 밖에서 끄기",
+          "숲 중심까지 11 m    켜짐    전환 1회"
+        ],
+        "en": [
+          "On at 10 m  ·  Off beyond 12 m",
+          "Centre 11 m away    Trees on    Changes 1"
+        ]
+      },
+      {
+        "sample": 107,
+        "id": 45,
+        "tick": 54,
+        "view": 12,
+        "ko": [
+          "10 m 안에서 켜고  ·  12 m 밖에서 끄기",
+          "숲 중심까지 13 m    꺼짐    전환 2회"
+        ],
+        "en": [
+          "On at 10 m  ·  Off beyond 12 m",
+          "Centre 13 m away    Trees off    Changes 2"
+        ]
+      },
+      {
+        "sample": 109,
+        "id": 45,
+        "tick": 60,
+        "view": 12,
+        "ko": [
+          "10 m 안에서 켜고  ·  12 m 밖에서 끄기",
+          "숲 중심까지 13 m    꺼짐    전환 2회"
+        ],
+        "en": [
+          "On at 10 m  ·  Off beyond 12 m",
+          "Centre 13 m away    Trees off    Changes 2"
+        ]
+      },
+      {
+        "sample": 110,
+        "id": 46,
+        "tick": 30,
+        "view": 13,
+        "ko": [
+          "1번째 방문  ·  매번 만들기",
+          "누적 생성 6    재사용 0"
+        ],
+        "en": [
+          "Visit 1  ·  New trees",
+          "Created 6    Reused 0"
+        ]
+      },
+      {
+        "sample": 113,
+        "id": 49,
+        "tick": 30,
+        "view": 13,
+        "ko": [
+          "4번째 방문  ·  매번 만들기",
+          "누적 생성 24    재사용 0"
+        ],
+        "en": [
+          "Visit 4  ·  New trees",
+          "Created 24    Reused 0"
+        ]
+      },
+      {
+        "sample": 116,
+        "id": 50,
+        "tick": 30,
+        "view": 14,
+        "ko": [
+          "1번째 방문  ·  다시 쓰기",
+          "누적 생성 6    재사용 0"
+        ],
+        "en": [
+          "Visit 1  ·  Reuse",
+          "Created 6    Reused 0"
+        ]
+      },
+      {
+        "sample": 118,
+        "id": 51,
+        "tick": 0,
+        "view": 14,
+        "ko": [
+          "2번째 방문  ·  다시 쓰기",
+          "누적 생성 6    재사용 6"
+        ],
+        "en": [
+          "Visit 2  ·  Reuse",
+          "Created 6    Reused 6"
+        ]
+      },
+      {
+        "sample": 124,
+        "id": 52,
+        "tick": 30,
+        "view": 14,
+        "ko": [
+          "4번째 방문  ·  다시 쓰기",
+          "누적 생성 6    재사용 18"
+        ],
+        "en": [
+          "Visit 4  ·  Reuse",
+          "Created 6    Reused 18"
+        ]
+      },
+      {
+        "sample": 127,
+        "id": 53,
+        "tick": 30,
+        "view": 14,
+        "ko": [
+          "4번째 방문  ·  다시 쓰기",
+          "누적 생성 6    재사용 18"
+        ],
+        "en": [
+          "Visit 4  ·  Reuse",
+          "Created 6    Reused 18"
+        ]
+      },
+      {
+        "sample": 129,
+        "id": 56,
+        "tick": 30,
+        "view": 15,
+        "ko": [
+          "운전석에서 본 선로",
+          "위에서 본 선로  ·  마을 자리"
+        ],
+        "en": [
+          "View from the cab",
+          "Overhead view  ·  Village site"
+        ]
+      },
+      {
+        "sample": 130,
+        "id": 57,
+        "tick": 30,
+        "view": 15,
+        "ko": [
+          "모형 터널  ·  출구 가림막",
+          "위에서 본 선로  ·  마을 자리"
+        ],
+        "en": [
+          "Model tunnel  ·  Exit screen",
+          "Overhead view  ·  Village site"
+        ]
+      },
+      {
+        "sample": 141,
+        "id": 60,
+        "tick": 36,
+        "view": 16,
+        "ko": [
+          "운전석  ·  속도 1×",
+          "터널 6/8    마을 6/6"
+        ],
+        "en": [
+          "Cab  ·  Speed 1×",
+          "Inside 6/8    Village 6/6"
+        ]
+      },
+      {
+        "sample": 143,
+        "id": 60,
+        "tick": 60,
+        "view": 16,
+        "ko": [
+          "운전석  ·  속도 1×",
+          "터널 8/8    마을 6/6"
+        ],
+        "en": [
+          "Cab  ·  Speed 1×",
+          "Inside 8/8    Village 6/6"
+        ]
+      },
+      {
+        "sample": 145,
+        "id": 61,
+        "tick": 30,
+        "view": 16,
+        "ko": [
+          "출구  ·  마을 전체 공개",
+          "터널 8/8    마을 6/6"
+        ],
+        "en": [
+          "Exit  ·  Entire village in view",
+          "Inside 8/8    Village 6/6"
+        ]
+      },
+      {
+        "sample": 146,
+        "id": 61,
+        "tick": 60,
+        "view": 16,
+        "ko": [
+          "출구  ·  마을 전체 공개",
+          "터널 8/8    마을 6/6"
+        ],
+        "en": [
+          "Exit  ·  Entire village in view",
+          "Inside 8/8    Village 6/6"
+        ]
+      },
+      {
+        "sample": 153,
+        "id": 63,
+        "tick": 30,
+        "view": 17,
+        "ko": [
+          "운전석  ·  속도 2×",
+          "터널 4/4    마을 4/6"
+        ],
+        "en": [
+          "Cab  ·  Speed 2×",
+          "Inside 4/4    Village 4/6"
+        ]
+      },
+      {
+        "sample": 154,
+        "id": 63,
+        "tick": 60,
+        "view": 17,
+        "ko": [
+          "2×   ·   두 채 부족해 마을은 숨김",
+          "터널 4/4    마을 4/6"
+        ],
+        "en": [
+          "2×   ·   Two short, village hidden",
+          "Inside 4/4    Village 4/6"
+        ]
+      },
+      {
+        "sample": 155,
+        "id": 64,
+        "tick": 30,
+        "view": 17,
+        "ko": [
+          "2×   ·   두 채 부족해 마을은 숨김",
+          "터널 4/4    마을 4/6"
+        ],
+        "en": [
+          "2×   ·   Two short, village hidden",
+          "Inside 4/4    Village 4/6"
+        ]
+      },
+      {
+        "sample": 157,
+        "id": 66,
+        "tick": 0,
+        "view": 18,
+        "ko": [
+          "운전석  ·  속도 2×",
+          "미리 0    터널 0/4    마을 0/6"
+        ],
+        "en": [
+          "Cab  ·  Speed 2×",
+          "Early 0    Inside 0/4    Village 0/6"
+        ]
+      },
+      {
+        "sample": 159,
+        "id": 66,
+        "tick": 60,
+        "view": 18,
+        "ko": [
+          "운전석  ·  속도 2×",
+          "미리 2    터널 0/4    마을 2/6"
+        ],
+        "en": [
+          "Cab  ·  Speed 2×",
+          "Early 2    Inside 0/4    Village 2/6"
+        ]
+      },
+      {
+        "sample": 164,
+        "id": 67,
+        "tick": 60,
+        "view": 18,
+        "ko": [
+          "운전석  ·  속도 2×",
+          "미리 2    터널 4/4    마을 6/6"
+        ],
+        "en": [
+          "Cab  ·  Speed 2×",
+          "Early 2    Inside 4/4    Village 6/6"
+        ]
+      },
+      {
+        "sample": 167,
+        "id": 68,
+        "tick": 60,
+        "view": 18,
+        "ko": [
+          "2×   ·   여섯 채 모두 공개",
+          "미리 2    터널 4/4    마을 6/6"
+        ],
+        "en": [
+          "2×   ·   All six houses in view",
+          "Early 2    Inside 4/4    Village 6/6"
+        ]
+      }
+    ],
+    "windows": {
+      "G1b": {
+        "cues": [
+          1,
+          2,
+          3
+        ],
+        "frames": [
+          3249,
+          3404
+        ],
+        "pts": [
+          3252249,
+          3407404
+        ],
+        "source": 155,
+        "output": 310,
+        "duration": 5.171833333333334,
+        "endpointErrorMs": -5.166667
+      },
+      "G2a": {
+        "cues": [
+          54,
+          55
+        ],
+        "frames": [
+          4442,
+          4522
+        ],
+        "pts": [
+          4446442,
+          4526522
+        ],
+        "source": 80,
+        "output": 160,
+        "duration": 2.6693333333333333,
+        "endpointErrorMs": -2.666667
+      }
+    },
+    "game": "c3fd5099da27009bb53a6b3a544db30913ab329094e37188fbd327abd8fd80ea",
+    "shade": {
+      "local": 65,
+      "output": 94,
+      "pts": 4493489,
+      "track": 8.09,
+      "upper": 133.8
+    },
+    "credit": {
+      "url": "https://www.youtube.com/watch?v=MKi0sz3Nso4",
+      "author": "Brunswick Steam Zocker",
+      "title": "Jettrain Christrains 480kmh",
+      "license": "Creative Commons Attribution license (reuse allowed)"
+    },
+    "clock": "Native pilot indices and candidate timestamps only. Speech not recorded."
+  },
+  "syncNotes": [
+    "G1b의 첫 세 줄은 310장, G2a 두 줄은 160장을 넘기지 않는다. 원본이 짧으면 문장을 다시 고친다. 게임 안 로딩 측정치로 단정하지 않는다.",
+    "두 번째 고가에서는 그늘과 선로가 동시에 보일 때 55번의 그늘이 들려야 한다. 고가 뒤편의 밝은 원경, 아래 조작판과 포인터를 자막과 구분한다.",
+    "11번의 흰 선과 기차 앞을 함께 비춘다. 시간은 가정이며 실제 영상을 멈춰 지연을 꾸미지 않는다. 25~26번은 계산 결과만 먼저 보이고 27~30번에 최초 메시 비용을 밝힌다.",
+    "45번에서 십일 미터와 십삼 미터를 온전한 발화 시각에 맞춘다. 54틱 직전의 11 m에는 나무가 남고 54틱부터 13 m에서는 사라져야 한다.",
+    "61번과 68번에서는 여섯 채가 준비된 뒤 가림막이 열려야 한다. 63번 출구에서는 네 채만 준비돼 마을이 보이지 않는다. 66번의 두 박자는 터널에 들어가기 전이다."
+  ],
+  "layout": {
+    "lines": 68,
+    "minKoreanSize": 49,
+    "maxEnglishChars": 35,
+    "explicitBreaks": 19,
+    "titleSizes": [
+      60,
+      51
+    ],
+    "minQuestionSize": 41,
+    "measuredSpeed": false,
+    "capturedFrames": false
+  },
+  "inputs": {
+    "trials/122-lead.json": "36728fd4795fd09f042e6792cebc95346b0eaf75c10a7d3c70e5cc5e294c1e91",
+    "trials/122-guide-review-v2.json": "d6e06d0eade429fd32da3625a900b969468bbeabaf76c80d2ddbb32d88eaff6c",
+    "trials/122-native-sample-review-v1.json": "42e2f8d78111e837f782fada1dc91f4f8f71e8803dd25923d151b70985ea1305",
+    "trials/122-train-clock-v1.json": "b18b367ece5aee5829c7c102f277f3042901a1dc90ab55e7d462e9da35cd376c",
+    "drafts/122-pilot.json": "a5b946713286c997d51393b5eb6d19727f9ee45e38f2b7211aeba833ebe63f9b",
+    "flight122.py": "f9487bfb5d28436bdafd2a67ce3490b57c264c3146142414573cd3ae512a6980",
+    "revision122.py": "bbac9034afed3caf9835c5f24a1d87de8090af58487c48b1dc7767436eaff911",
+    "score122.py": "47c643df10c9d21002f760c2edf6e8604d191fc7a7a4469dabc7402e3c89ae75",
+    "checks122.py": "51117c72dc3fdd4db218fec9a6fbed5380d16e6988195c26ca94fa900c5d5843",
+    "guide122.py": "7375aba3ad0c2957df84cd2442413f3ef32a9a0963ef5e81edf5977379911c75",
+    "platform122.py": "f78408873525754fcc8750ae179ad5d1a9d11356c4a669a5af1606027eae70f1",
+    "pilot122.py": "93a5f129c627eb7669145e95daf13d72c475009150b2192d579dc301cb68a711",
+    "compact_english.py": "938e6262d2d9426e8295c05c5f91114098e1cdaf48c71f09c856cd51ccb337ba",
+    "trials/110-132-english-v1.json": "862a6195992b67fdbb7412f526a70693f2c80e7eb56f8188ff7eb91c15aca1bb",
+    "catalog_edit.py": "443e958356e4c817b517ccf3f68af690107cf80737a7c61ee7d8378c0ca13e94"
+  },
+  "scriptLocked": false,
+  "voiceLocked": false,
+  "pilotAccepted": false,
+  "humanApproved": false,
+  "localReviewOnly": true,
+  "publicUseConfirmed": false,
+  "selected": false,
+  "uploaded": false,
+  "videoComplete": false
+}
