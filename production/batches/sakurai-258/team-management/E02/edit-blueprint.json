@@ -1,0 +1,727 @@
+{
+  "boardId": "E02",
+  "episode": "TM02",
+  "category": "team-management",
+  "title": "게임 개발 직군 | 주먹 한 번 뻗는 데 몇 명이 필요할까?",
+  "script": "narration.json",
+  "sourceReview": "source-review.json",
+  "status": "verified footage, voice and assembly pending",
+  "output": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 60,
+    "openingSec": 2,
+    "recapApproxSec": 10
+  },
+  "story": "팔 끝에 80이 뜨는 순간에서 출발해 같은 대전 게임을 만든다는 가정으로 직군의 일을 하나씩 살핀다. 우리 시연에 사양을 적용해 정지 시간, 피격 판정과 후속타를 확인한 뒤 출시 준비와 다직군 팀의 의사결정으로 돌아간다.",
+  "timing": "타임코드는 파일 기준 초, 끝 제외. Unity 60fps 기록 0번부터. 실제 게임은 정속 뒤 일시 정지, 공격 자세는 3회 정속 후 분할, 정지·판정 실험은 정속 뒤 느리게. 11장에서 7.8초만 현장음. 최종 정리 뒤 별도 10초 멤버십 카드.",
+  "minActionFrames": {
+    "10": 1200,
+    "11": 1200,
+    "12": 1200,
+    "13": 1200,
+    "14": 1200,
+    "15": 1200,
+    "16": 1260,
+    "17": 1200,
+    "18": 1200,
+    "19": 1200,
+    "20": 1200,
+    "21": 1200,
+    "22": 1200,
+    "23": 600,
+    "01": 1020,
+    "02": 1200,
+    "03": 1200,
+    "04": 1200,
+    "05": 1200,
+    "06": 1200,
+    "07": 1200,
+    "08": 1200,
+    "09": 1200
+  },
+  "nativeDecision": {
+    "dateKst": "2026-12-20",
+    "selected": "Unity",
+    "project": "unity/VideoEditing",
+    "scene": "Assets/VideoScenes/design-specifics-teaching-v2/DS04/12.unity",
+    "otherScene": "Assets/VideoScenes/design-specifics-teaching-v2/DS04/05.unity",
+    "runtime": "Assets/VideoScenes/design-specifics-teaching-v2/Ds0106Stage.cs",
+    "alternative": "두 선수가 맞닿은 시점, 멈춤과 재개 시각, 피격 영역과 후속 판정의 차이를 코드와 프레임으로 검증할 필요가 있다. 네이티브 캡처와 같은 프로젝트의 좌우 접촉 로그를 함께 볼 수 있는 Unity를 골랐다. Unreal 애니메이션 샘플의 전신 모션만으로 같은 숫자를 추정하지 않는다. 암즈의 실제 그래픽과 사운드는 녹화된 장면, 조직과 규칙은 자체 도식으로 나눈다.",
+    "pilot": "DS04/12와 DS04/05 두 녹화본의 SHA와 2,040프레임 로그를 읽었다. Hand.L의 타격 위치를 고르는 코드, 정지 설정과 고정 시각의 후속 판정 구현을 확인했다.",
+    "stop": {
+      "question": "같은 타격에서 멈춤 시간을 바꾸면?",
+      "change": "멈춤 설정 0.12초와 0.32초.",
+      "observe": "102번에 명중. 후속 동작은 왼쪽 109번, 오른쪽 121번."
+    },
+    "box": {
+      "question": "피격 영역을 시각적 흔들림에 연결하면?",
+      "change": "효과를 강조한 왼쪽의 피격 영역 이동과 오른쪽 외형만 이동. 같은 지점에서 0.08초 뒤 재검사.",
+      "observe": "102번 1:1, 106번 1:2의 누적 명중. 두 번째 동작 대신 프로그램으로 겹침 재검사."
+    }
+  },
+  "validation": [
+    "실제 대전 녹화와 교육용 유니티 실험·가상의 팀 운영 사례 명확히 구분.",
+    "작은 화면에서 숫자와 장비 표시, 짧은 정지와 긴 정지, 피격 영역을 확인. 자막 하단 190px 보존.",
+    "사운드 원본은 3.6~11.4초 표본만 청취. 최종 내레이션과의 동시 청취는 본편 제작 뒤 필요.",
+    "사전 검증 완료. 23개 장면, 한영 112쌍, 영상 4개·원음 1개의 파일과 해시, 모의 경계 741개 및 미디어 조합 29개를 확인했다. 실제 녹화본을 모의 시계에서 자막 시작과 장면 끝으로 나눠 135회 1920×1080 RGB·하단 190px 여백 검사. 11장의 음원은 468프레임에 배치된다. 375px 폭 28개 시안에서 경기 시간과 타격 수치를 구분하고 초상과 이름이 함께 남도록 조정했다. 정지 시간 눈금 및 106번 후속 판정 확대를 적용한 뒤 10개를 다시 보았다. 실제 녹음과 완성본 검수는 별도다."
+  ],
+  "scenes": [
+    {
+      "id": "01",
+      "question": "어떤 직군이 한 번의 명중을 만드나?",
+      "caption": "주먹 한 번에 몇 명이 필요할까",
+      "anchor": "팔십이라는",
+      "route": "cut",
+      "clips": [
+        {
+          "media": "fight",
+          "startSec": 8.5,
+          "endSec": 10.75,
+          "use": "1x"
+        },
+        {
+          "media": "fight",
+          "startSec": 10.5,
+          "endSec": 10.516666666666667,
+          "use": "freeze"
+        },
+        {
+          "media": "fight",
+          "startSec": 10.2,
+          "endSec": 10.216666666666667,
+          "use": "freeze"
+        },
+        {
+          "media": "fight",
+          "startSec": 10.7,
+          "endSec": 10.716666666666667,
+          "use": "freeze"
+        }
+      ],
+      "board": "공방을 먼저 재생하고 숫자 80을 멈춘 뒤 팔·빛·숫자를 짚는다."
+    },
+    {
+      "id": "02",
+      "question": "팀이 하나만 먼저 지킨다면?",
+      "caption": "디렉터가 고르는 한 가지",
+      "anchor": "가려지면",
+      "route": "cut",
+      "clips": [
+        {
+          "media": "fight",
+          "startSec": 13.3,
+          "endSec": 20,
+          "use": "1x"
+        },
+        {
+          "media": "fight",
+          "startSec": 13.3,
+          "endSec": 13.316666666666668,
+          "use": "freeze"
+        },
+        {
+          "media": "fight",
+          "startSec": 19.6,
+          "endSec": 19.616666666666667,
+          "use": "freeze"
+        }
+      ],
+      "board": "평평한 무대에서 높이가 다른 무대로 바뀌는 동안 시야라는 같은 기준을 적용한다."
+    },
+    {
+      "id": "03",
+      "question": "실행할 규칙으로 어떻게 바꿀까?",
+      "caption": "기획자가 쓰는 규칙",
+      "anchor": "사양서",
+      "route": "diagram",
+      "clips": [
+        {
+          "media": "stop",
+          "startSec": 1.7,
+          "endSec": 1.7166666666666666,
+          "use": "freeze"
+        },
+        {
+          "media": "box",
+          "startSec": 1.7666666666666666,
+          "endSec": 1.7833333333333334,
+          "use": "freeze"
+        }
+      ],
+      "board": "가상 규칙을 첫 명중·동작 정지·후속 판정 세 항목으로 적는다."
+    },
+    {
+      "id": "04",
+      "question": "언제 다시 움직이나?",
+      "caption": "기획과 프로그래밍 사이",
+      "anchor": "왼쪽은 짧게",
+      "route": "stop",
+      "clips": [
+        {
+          "media": "stop",
+          "startSec": 0.85,
+          "endSec": 2.75,
+          "use": "1x"
+        },
+        {
+          "media": "stop",
+          "startSec": 1.5,
+          "endSec": 1.5166666666666666,
+          "use": "freeze"
+        },
+        {
+          "media": "stop",
+          "startSec": 1.9,
+          "endSec": 1.9166666666666665,
+          "use": "freeze"
+        },
+        {
+          "media": "stop",
+          "startSec": 2.1,
+          "endSec": 2.1166666666666667,
+          "use": "freeze"
+        }
+      ],
+      "board": "짧은 정지와 긴 정지의 차이를 같은 시작점에서 세 번 본 뒤 두 값을 남긴다."
+    },
+    {
+      "id": "05",
+      "question": "타이머와 동작은 어떻게 맞추나?",
+      "caption": "프로그래머가 조립하는 순간",
+      "anchor": "느리게",
+      "route": "stop",
+      "clips": [
+        {
+          "media": "stop",
+          "startSec": 1.4,
+          "endSec": 2.4,
+          "use": "0.2x"
+        },
+        {
+          "media": "stop",
+          "startSec": 1.5,
+          "endSec": 1.5166666666666666,
+          "use": "freeze"
+        },
+        {
+          "media": "stop",
+          "startSec": 1.9,
+          "endSec": 1.9166666666666665,
+          "use": "freeze"
+        },
+        {
+          "media": "stop",
+          "startSec": 2.1,
+          "endSec": 2.1166666666666667,
+          "use": "freeze"
+        }
+      ],
+      "board": "102번 명중 뒤 109와 121번에서 달라지는 상태를 0.2배속 및 막대로 비교한다."
+    },
+    {
+      "id": "06",
+      "question": "모델러가 나눠 만드는 물체는?",
+      "caption": "돌려 볼 수 있는 물체",
+      "anchor": "폴리곤",
+      "route": "cut",
+      "clips": [
+        {
+          "media": "setup",
+          "startSec": 20.25,
+          "endSec": 20.266666666666666,
+          "use": "freeze"
+        },
+        {
+          "media": "fight",
+          "startSec": 25.35,
+          "endSec": 29.5,
+          "use": "1x"
+        },
+        {
+          "media": "fight",
+          "startSec": 26.15,
+          "endSec": 26.166666666666664,
+          "use": "freeze"
+        },
+        {
+          "media": "fight",
+          "startSec": 28.6,
+          "endSec": 28.616666666666667,
+          "use": "freeze"
+        }
+      ],
+      "board": "등에서 보이는 머리와 장비, 입체로 달라지는 경기장 바닥을 확인한다."
+    },
+    {
+      "id": "07",
+      "question": "작아져도 남겨야 할 특징은?",
+      "caption": "한 장면 안에 담는 그림",
+      "anchor": "이름 위로",
+      "route": "cut",
+      "clips": [
+        {
+          "media": "setup",
+          "startSec": 5.7,
+          "endSec": 5.716666666666667,
+          "use": "freeze"
+        },
+        {
+          "media": "setup",
+          "startSec": 1.2,
+          "endSec": 1.2166666666666666,
+          "use": "freeze"
+        },
+        {
+          "media": "fight",
+          "startSec": 9.5,
+          "endSec": 9.516666666666667,
+          "use": "freeze"
+        }
+      ],
+      "board": "대전 소개와 작은 초상 표시의 크기를 비교한다. 그림 제작 방식은 가상 의뢰로 설명한다."
+    },
+    {
+      "id": "08",
+      "question": "이 공격이 어떻게 예고되나?",
+      "caption": "자세와 움직임",
+      "anchor": "몸을 크게",
+      "route": "cut",
+      "clips": [
+        {
+          "media": "fight",
+          "startSec": 9.5,
+          "endSec": 11,
+          "use": "1x"
+        },
+        {
+          "media": "fight",
+          "startSec": 9.6,
+          "endSec": 9.616666666666667,
+          "use": "freeze"
+        },
+        {
+          "media": "fight",
+          "startSec": 10.3,
+          "endSec": 10.316666666666668,
+          "use": "freeze"
+        },
+        {
+          "media": "fight",
+          "startSec": 10.7,
+          "endSec": 10.716666666666667,
+          "use": "freeze"
+        }
+      ],
+      "board": "같은 공격을 세 번 정상 속도로 본 뒤 준비·뻗기·피격 자세를 가로로 비교한다."
+    },
+    {
+      "id": "09",
+      "question": "팔을 펼칠 때 어느 관절이 따라오나?",
+      "caption": "팔을 움직이기 위한 뼈대",
+      "anchor": "왼손 뼈",
+      "route": "stop",
+      "clips": [
+        {
+          "media": "stop",
+          "startSec": 1.5,
+          "endSec": 1.5166666666666666,
+          "use": "freeze"
+        },
+        {
+          "media": "stop",
+          "startSec": 1.7,
+          "endSec": 1.7166666666666666,
+          "use": "freeze"
+        },
+        {
+          "media": "stop",
+          "startSec": 1.45,
+          "endSec": 1.95,
+          "use": "0.2x"
+        }
+      ],
+      "board": "연결관계는 어깨–팔꿈치–손목으로 그리고, 본 시연에 쓰인 왼손의 실측 선택을 확대한다."
+    },
+    {
+      "id": "10",
+      "question": "어디에 빛이 보였나?",
+      "caption": "닿은 순간을 알리는 빛",
+      "anchor": "불꽃",
+      "route": "cut",
+      "clips": [
+        {
+          "media": "fight",
+          "startSec": 23.4,
+          "endSec": 25.3,
+          "use": "1x"
+        },
+        {
+          "media": "fight",
+          "startSec": 24.5,
+          "endSec": 24.516666666666666,
+          "use": "freeze"
+        },
+        {
+          "media": "fight",
+          "startSec": 26.15,
+          "endSec": 26.166666666666664,
+          "use": "freeze"
+        },
+        {
+          "media": "fight",
+          "startSec": 24.25,
+          "endSec": 24.95,
+          "use": "0.2x"
+        }
+      ],
+      "board": "교전 한 차례 후 빛이 퍼지는 구간을 감속하고 다음 공격 시야와 연결한다."
+    },
+    {
+      "id": "11",
+      "question": "세 가지 소리가 한꺼번에 들리나?",
+      "caption": "음악과 효과음",
+      "anchor": "노랫가락",
+      "route": "cut",
+      "clips": [
+        {
+          "media": "fight",
+          "startSec": 3.6,
+          "endSec": 11.4,
+          "use": "1x"
+        },
+        {
+          "media": "fight",
+          "startSec": 5.6,
+          "endSec": 5.616666666666666,
+          "use": "freeze"
+        },
+        {
+          "media": "fight",
+          "startSec": 10.5,
+          "endSec": 10.516666666666667,
+          "use": "freeze"
+        },
+        {
+          "media": "fightAudio",
+          "startSec": 3.6,
+          "endSec": 11.4,
+          "use": "1x"
+        }
+      ],
+      "board": "이 구간에만 직접 들은 대전 원음을 함께 사용한다. 음원 분리와 보컬 추출 없이 음악·충돌·외침의 역할을 구분한다."
+    },
+    {
+      "id": "12",
+      "question": "기합을 고를 때 어떤 기준이 필요할까?",
+      "caption": "녹음실에서 경기장까지",
+      "anchor": "녹음 감독",
+      "route": "diagram",
+      "clips": [
+        {
+          "media": "fight",
+          "startSec": 10.3,
+          "endSec": 10.316666666666668,
+          "use": "freeze"
+        },
+        {
+          "media": "fight",
+          "startSec": 12.2,
+          "endSec": 12.216666666666667,
+          "use": "freeze"
+        }
+      ],
+      "board": "녹음 예시라는 점을 표시하고 길고 짧은 두 가상 기합 길이를 동작 기준선에 맞춘다."
+    },
+    {
+      "id": "13",
+      "question": "손마다 어떤 장비를 골랐나?",
+      "caption": "어느 손에 고른 걸까",
+      "anchor": "가운데 칸",
+      "route": "cut",
+      "clips": [
+        {
+          "media": "setup",
+          "startSec": 21.15,
+          "endSec": 24.5,
+          "use": "1x"
+        },
+        {
+          "media": "setup",
+          "startSec": 21.45,
+          "endSec": 21.466666666666665,
+          "use": "freeze"
+        },
+        {
+          "media": "setup",
+          "startSec": 23.9,
+          "endSec": 23.916666666666664,
+          "use": "freeze"
+        },
+        {
+          "media": "setup",
+          "startSec": 25.2,
+          "endSec": 25.216666666666665,
+          "use": "freeze"
+        }
+      ],
+      "board": "선택 표시가 위에서 가운데와 아래로 바뀌는 것부터 플레이 직전의 실제 장비까지 대조한다."
+    },
+    {
+      "id": "14",
+      "question": "같은 장비가 보이지 않는다면?",
+      "caption": "같은 게임을 켰는데",
+      "anchor": "같은 버전",
+      "route": "diagram",
+      "clips": [
+        {
+          "media": "setup",
+          "startSec": 21.45,
+          "endSec": 21.466666666666665,
+          "use": "freeze"
+        },
+        {
+          "media": "setup",
+          "startSec": 23.9,
+          "endSec": 23.916666666666664,
+          "use": "freeze"
+        }
+      ],
+      "board": "ARMS의 장비 조합 두 가지는 예시로, 옛 버전과 새 버전은 가상 재현도에만 표시한다."
+    },
+    {
+      "id": "15",
+      "question": "누가 먼저 기계를 쓰면 좋을까?",
+      "caption": "장비 한 대를 둘이 기다린다면",
+      "anchor": "먼저 시험하고",
+      "route": "diagram",
+      "clips": [
+        {
+          "media": "box",
+          "startSec": 1.7666666666666666,
+          "endSec": 1.7833333333333334,
+          "use": "freeze"
+        },
+        {
+          "media": "setup",
+          "startSec": 25.2,
+          "endSec": 25.216666666666665,
+          "use": "freeze"
+        }
+      ],
+      "board": "테스트와 촬영이 겹치는 일정에서 먼저 시험한 뒤 촬영하는 일정으로 바꾼다."
+    },
+    {
+      "id": "16",
+      "question": "느리다는 의견은 어디로 돌아갈까?",
+      "caption": "테스트할 때 던질 첫 질문",
+      "anchor": "반격할 기회",
+      "route": "stop",
+      "clips": [
+        {
+          "media": "stop",
+          "startSec": 1.9,
+          "endSec": 1.9166666666666665,
+          "use": "freeze"
+        },
+        {
+          "media": "stop",
+          "startSec": 1.4,
+          "endSec": 2.35,
+          "use": "0.25x"
+        },
+        {
+          "media": "stop",
+          "startSec": 2.1,
+          "endSec": 2.1166666666666667,
+          "use": "freeze"
+        }
+      ],
+      "board": "같은 접촉을 0.25배로 보여 주고 조정·재시험을 한 뒤 다음 공격이 빗나간 질문으로 전환한다."
+    },
+    {
+      "id": "17",
+      "question": "왜 두 번째 공격만 빗나갔을까?",
+      "caption": "같은 자리에 한 번 더",
+      "anchor": "공격을 받는 영역",
+      "route": "box",
+      "clips": [
+        {
+          "media": "box",
+          "startSec": 1.7666666666666666,
+          "endSec": 1.7833333333333334,
+          "use": "freeze"
+        },
+        {
+          "media": "box",
+          "startSec": 1,
+          "endSec": 2.8,
+          "use": "1x"
+        },
+        {
+          "media": "box",
+          "startSec": 1.7666666666666666,
+          "endSec": 1.7833333333333334,
+          "use": "freeze"
+        }
+      ],
+      "board": "피격 판정까지 흔드는 경우와 외형만 흔드는 경우. 양쪽 세 번 같은 속도로 본 뒤 측정한 누적 명중 수를 비교한다."
+    },
+    {
+      "id": "18",
+      "question": "다른 사람도 재현하려면?",
+      "caption": "고칠 수 있게 보고하기",
+      "anchor": "영 점 영 팔",
+      "route": "box",
+      "clips": [
+        {
+          "media": "box",
+          "startSec": 1.54,
+          "endSec": 2.14,
+          "use": "0.1x"
+        },
+        {
+          "media": "box",
+          "startSec": 1.7666666666666666,
+          "endSec": 1.7833333333333334,
+          "use": "freeze"
+        }
+      ],
+      "board": "0.1배속 후 0.08초 재검사, 예상 2와 실제 1을 보고서로 바꾼다. 우측은 재검증 조건."
+    },
+    {
+      "id": "19",
+      "question": "새 선수의 특징을 어디부터 보여 줄까?",
+      "caption": "촬영팀이 기다린 한 장면",
+      "anchor": "조금 앞에서",
+      "route": "cut",
+      "clips": [
+        {
+          "media": "fight",
+          "startSec": 10.3,
+          "endSec": 10.316666666666668,
+          "use": "freeze"
+        },
+        {
+          "media": "fight",
+          "startSec": 9.5,
+          "endSec": 12.3,
+          "use": "1x"
+        },
+        {
+          "media": "fight",
+          "startSec": 9.6,
+          "endSec": 9.616666666666667,
+          "use": "freeze"
+        },
+        {
+          "media": "fight",
+          "startSec": 10.7,
+          "endSec": 10.716666666666667,
+          "use": "freeze"
+        }
+      ],
+      "board": "이미 뻗은 팔부터 본 다음 같은 장면을 앞에서부터 틀어 구도와 시작 지점의 차이를 설명한다."
+    },
+    {
+      "id": "20",
+      "question": "완성한 장면을 어떻게 알릴까?",
+      "caption": "누구에게 어떻게 알릴까",
+      "anchor": "홍보 담당자",
+      "route": "diagram",
+      "clips": [
+        {
+          "media": "setup",
+          "startSec": 1.2,
+          "endSec": 1.2166666666666666,
+          "use": "freeze"
+        },
+        {
+          "media": "setup",
+          "startSec": 5.7,
+          "endSec": 5.716666666666667,
+          "use": "freeze"
+        }
+      ],
+      "board": "소개 화면과 함께 홍보·영업·프로듀서의 질문을 나란히 놓는다."
+    },
+    {
+      "id": "21",
+      "question": "한 캐릭터를 담당하는 팀엔 누가 있나?",
+      "caption": "직군과 팀은 어떻게 다를까",
+      "anchor": "캐릭터팀",
+      "route": "diagram",
+      "clips": [
+        {
+          "media": "setup",
+          "startSec": 20.25,
+          "endSec": 20.266666666666666,
+          "use": "freeze"
+        },
+        {
+          "media": "fight",
+          "startSec": 19.6,
+          "endSec": 19.616666666666667,
+          "use": "freeze"
+        }
+      ],
+      "board": "선수와 경기장의 같은 목표 아래 직무를 묶는다. 담당 대상과 하는 일을 분리한다."
+    },
+    {
+      "id": "22",
+      "question": "최종 판단은 무엇을 보고 할까?",
+      "caption": "마지막에 다시 보는 것",
+      "anchor": "다음 공격",
+      "route": "cut",
+      "clips": [
+        {
+          "media": "fight",
+          "startSec": 17.6,
+          "endSec": 17.616666666666667,
+          "use": "freeze"
+        },
+        {
+          "media": "fight",
+          "startSec": 19.25,
+          "endSec": 26.75,
+          "use": "1x"
+        },
+        {
+          "media": "fight",
+          "startSec": 24.5,
+          "endSec": 24.516666666666666,
+          "use": "freeze"
+        },
+        {
+          "media": "fight",
+          "startSec": 26.15,
+          "endSec": 26.166666666666664,
+          "use": "freeze"
+        }
+      ],
+      "board": "높은 바닥과 다음 공격을 연속 관찰한 뒤 두 팀의 결정을 같은 질문으로 조인다."
+    },
+    {
+      "id": "23",
+      "question": "서로 다른 직군이 지킬 것은?",
+      "caption": "한 대를 함께 만드는 법",
+      "anchor": "함께 정하세요",
+      "route": "recap",
+      "clips": [
+        {
+          "media": "fight",
+          "startSec": 10.5,
+          "endSec": 10.516666666666667,
+          "use": "freeze"
+        },
+        {
+          "media": "box",
+          "startSec": 1.7666666666666666,
+          "endSec": 1.7833333333333334,
+          "use": "freeze"
+        }
+      ],
+      "board": "실황과 자체 판정 비교를 한 화면에 둔다. 10초 정리."
+    }
+  ]
+}

@@ -156,13 +156,26 @@ def before_after(grab, after):
 
 
 def rewind(grab, i):
-    start = cue("06", 2, .14)
+    # At 0.5x it takes 96 frames to reach the breath at 12.30 s.
+    start = max(0, cue("06", 4, .42)-96)
     if start <= i < start+180:
         f = Frame("작은 피크민을 다시 보세요", "피크민 4  ·  0.5배속 확대")
         src = grab("pikmin", 11.5 + ((i-start)//2)/60)
         f.pic(339, 181, 1242, 660, src, CAVE)
         return f.im
-    return before_after(grab, i >= start+180)
+    if i < cue("06", 6, .65):
+        return before_after(grab, i >= start+180)
+    f = Frame("오른쪽의 작은 잎을 보세요", "피크민 4  ·  같은 위치 확대")
+    for j,(t,label,c) in enumerate(((12.3,"입김 앞에 보이던 동료",G),
+                                    (12.5,"0.2초 뒤",Y))):
+        x=85+j*899
+        f.pic(x,230,850,479,grab("pikmin",t),(1030,200,1660,555))
+        # Mark the leaf and body, without guessing an attack result.
+        cx=x+(612 if not j else 558)
+        f.dot(cx,404,BG,79,True)
+        f.dot(cx,404,c,72,True)
+        f.text(x+425,782,label,46,c)
+    return f.im
 
 
 def scale_tradeoff(grab, i):
@@ -173,7 +186,11 @@ def scale_tradeoff(grab, i):
     f.pic(90, 226, 884, 497, src, (0, 0, 1920, 1080))
     f.text(532, 798, "주변까지 한눈에", 45, G)
     if i >= cue("07", 2, .2):
-        f.pic(1054, 226, 776, 497, src, (985, 187, 1660, 619))
+        crop=(985,187,1660,619)
+        box=tuple(round(90+p*884/1920 if j%2==0 else 226+p*497/1080) for j,p in enumerate(crop))
+        f.d.rectangle(box,outline=Y,width=6)
+        f.arrow(box[2]+12,(box[1]+box[3])//2,1042,(box[1]+box[3])//2,Y,7)
+        f.pic(1054, 226, 776, 497, src, crop)
         f.text(1442, 798, "작은 잎을 크게", 45, Y)
     return f.im
 
