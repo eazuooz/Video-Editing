@@ -1,0 +1,372 @@
+{
+  "episode": "TM07",
+  "boardId": "E07",
+  "title": "끝이 없는 버그 테스트 | 테스트도 안 했나? 두 명만 붙여도 19만 가지가 넘습니다",
+  "script": "narration.json",
+  "sourceReview": "source-review.json",
+  "status": "script and native footage checked, narration and final assembly pending",
+  "output": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 60,
+    "openingSec": 2,
+    "recapApproxSec": 10
+  },
+  "minActionFrames": {
+    "10": 930,
+    "11": 810,
+    "12": 780,
+    "13": 1050,
+    "14": 870,
+    "15": 930,
+    "16": 540,
+    "01": 780,
+    "02": 780,
+    "03": 840,
+    "04": 810,
+    "05": 840,
+    "06": 810,
+    "07": 810,
+    "08": 1080,
+    "09": 1020
+  },
+  "story": "잠긴 문에서 출발해 버그 테스트의 목적과 파이터 선택 수, 서로 곱해지는 조건, 찾기와 따라 하기의 차이를 살핀다. 잡기·복귀·지형·스피릿을 사이에 두고 시간 계산과 문 상태 복구, 수정 후 새로 생긴 검증과 출시 판단으로 돌아온다.",
+  "timing": "60fps, 끝 프레임 제외. 07의 잡기는 1배속 뒤 1/3배속과 자세 비교, 09 착지와 14 불러오기는 원속 세 차례와 감속 비교. 1배속 실황에만 동기 원음을 사용하고 11의 보컬 음악은 제외한다.",
+  "nativeDecision": {
+    "dateKst": "2026-12-20",
+    "selected": "Unity",
+    "project": "unity/VideoEditing",
+    "scene": "Assets/VideoScenes/design-specifics-teaching-v2/DS16/05.unity",
+    "sceneSha256": "80d0d56ce8435158e02f64edbb2c4ef6fa3eee44f600f761f3816c1ee76c16ef",
+    "version": "6000.6.0f1",
+    "evidence": "D:/YamyamProduction/design-specifics-18-teaching-v2/unity-captures/native-render-ds03-18-20261211/DS16/05/render-telemetry.jsonl",
+    "alternative": "언리얼 Game Animation Sample의 착지와 관절 제어는 자세를 보여 주는 데 적합하다. 이 편은 같은 저장 내용이 다른 결과를 낳는 순간, 복귀 전에 환경이 달라지는 순간이 핵심이다. Unity DS16/05와 07의 직렬화·복귀 조건 코드, 60프레임 위치 기록과 양쪽 화면이 함께 남아 있어 두 시연에 Unity를 선택했다. 상용 게임 동작은 실제 발췌다.",
+    "pilot": "같은 파일을 불러온 1020번에 문이 갈리고 1380번에는 한쪽만 통과했다. 복귀 시연은 1080번 높이 0과 1.35 사이에 수면 0.90이 있다.",
+    "gate": {
+      "question": "열쇠 한 개를 쓰고 문을 연 사람의 진행이 보존될까?",
+      "change": "저장값을 읽은 후 왼쪽만 열림 여부를 열쇠 유무로 덮는다.",
+      "observe": "열쇠를 얻기 전, 소모 직후, 복원 후의 서로 다른 상태와 통과를 비교한다."
+    },
+    "wet": {
+      "question": "기술을 마친 뒤 출발 좌표만 믿어도 될까?",
+      "scene": "Assets/VideoScenes/design-specifics-teaching-v2/DS16/07.unity",
+      "evidence": "D:/YamyamProduction/design-specifics-18-teaching-v2/unity-captures/native-render-ds03-18-20261211/DS16/07/render-telemetry.jsonl",
+      "change": "시작 지점과 수면 위 발판으로 복귀하는 두 경우를 대비한다.",
+      "observe": "수위가 오르기 전과 복귀 시의 몸통 높이, 빨갛게 표시한 왼쪽과 오른쪽 발판."
+    }
+  },
+  "routes": {
+    "cut": "실제 정상 플레이로 조건이 만나는 순간 관찰",
+    "diagram": "공식 인원·수정 기록과 가상 경우의 수를 구분하는 도식",
+    "gate": "Unity 열쇠와 저장 복원",
+    "wet": "Unity 수면 상승과 두 복귀 위치",
+    "recap": "조합과 회귀 테스트"
+  },
+  "scenes": [
+    {
+      "id": "01",
+      "question": "같은 문을 두 번 열어 봐도 놓치기 쉬운 순간은 언제일까?",
+      "caption": "어제 열었던 문이 왜 잠겼지?",
+      "anchor": "열쇠",
+      "route": "gate",
+      "clips": [
+        {
+          "media": "gate",
+          "startSec": 4.5,
+          "endSec": 12
+        },
+        {
+          "media": "gate",
+          "startSec": 16,
+          "endSec": 18.5
+        }
+      ],
+      "board": "열쇠를 줍고 사용하는 4.5~12초 구간에서 왼쪽만 크게 보여 준 뒤, 16~18.5초 불러오기에서 문이 닫히는 장면을 보여 준다. 직접 만든 오류 사례다."
+    },
+    {
+      "id": "02",
+      "question": "재미를 확인할 때와 버그를 찾을 때 어떤 질문을 할까?",
+      "caption": "해 볼 수 있는 경우를 다 해 봤을까",
+      "anchor": "약속",
+      "route": "cut",
+      "clips": [
+        {
+          "media": "peach",
+          "startSec": 21.5,
+          "endSec": 28.7
+        }
+      ],
+      "board": "피치와 러플레가 떨어져 있다가 다시 접근해 공격하는 실제 공방을 온전히 보여 준다. 원작 사례에 쓰인 게임이지만 정상 플레이를 별도 확보했다. 재미와 오작동의 질문을 구별한다."
+    },
+    {
+      "id": "03",
+      "question": "공식 소개의 인원과 동작을 따로 구별할 때의 수는 왜 다를까?",
+      "caption": "둘이 맞붙는 데 몇 가지일까",
+      "anchor": "포켓몬",
+      "route": "diagram",
+      "clips": [
+        {
+          "media": "peach",
+          "startSec": 23,
+          "endSec": 23.1
+        }
+      ],
+      "board": "공식 소개의 기본 74명과 추가 콘텐츠 12명. 포켓몬 트레이너 1명 대신 포켓몬 세 마리, 호무라와 히카리 한 조 대신 두 명으로 세는 단위를 분리한다. 에코 파이터는 이미 포함한다."
+    },
+    {
+      "id": "04",
+      "question": "같은 캐릭터끼리 싸우거나 두 자리를 바꾼 대전까지 넣으면 몇 가지일까?",
+      "caption": "같은 상대도 자리를 바꿔 본다",
+      "anchor": "칠천",
+      "route": "diagram",
+      "clips": [
+        {
+          "media": "peach",
+          "startSec": 23,
+          "endSec": 23.1
+        },
+        {
+          "media": "peach",
+          "startSec": 27.5,
+          "endSec": 27.6
+        }
+      ],
+      "board": "피치·러플레 두 형태로 2×2 표를 만든 다음 전체 89×89로 바꾼다. 좌우 진영이 아닌 플레이어 슬롯이며 같은 선택과 자리 변경을 따로 센다."
+    },
+    {
+      "id": "05",
+      "question": "기술과 타이밍과 아이템이 서로 얽히면 얼마나 불어날까?",
+      "caption": "한 번의 공격이 경우를 늘린다",
+      "anchor": "십구만",
+      "route": "diagram",
+      "clips": [
+        {
+          "media": "peach",
+          "startSec": 24,
+          "endSec": 24.1
+        },
+        {
+          "media": "peach",
+          "startSec": 26,
+          "endSec": 26.1
+        },
+        {
+          "media": "peach",
+          "startSec": 27.5,
+          "endSec": 27.6
+        }
+      ],
+      "board": "가상의 축소 검사표. 각자 기술 2개, 상대 입력 3시점, 특정 아이템 유무 2가지까지 독립적으로 조합한다. 7,921 × 2 × 2 × 3 × 2는 190,104다. 게임의 공식 테스트 수나 버그 건수가 아니다."
+    },
+    {
+      "id": "06",
+      "question": "몇 초짜리 영상으로 쉽게 따라 하는 버그가 왜 늦게 발견될까?",
+      "caption": "찾기 전과 찾은 뒤의 차이",
+      "anchor": "조합",
+      "route": "cut",
+      "clips": [
+        {
+          "media": "spirit",
+          "startSec": 50,
+          "endSec": 59
+        }
+      ],
+      "board": "금속처럼 보이는 소닉과 시크가 발판에서 움직이는 실황. 최대 8명 통상전과 이 스피릿 배틀을 혼동하지 않는다. 발판과 세 번째 참여는 서로 다른 추가 조건이다."
+    },
+    {
+      "id": "07",
+      "question": "특수 동작과 잡기가 같은 순간에 시작하면 누구의 위치를 따를까?",
+      "caption": "두 사람을 한꺼번에 움직이는 기술",
+      "anchor": "잡기",
+      "route": "cut",
+      "clips": [
+        {
+          "media": "thrower",
+          "startSec": 8.6,
+          "endSec": 13.1
+        }
+      ],
+      "board": "스트리트 파이터 6 장기에프가 류를 잡고 뛰어올라 내려찍는다. 1배속 뒤 9.7~12.1초 감속과 9.9·10.5·11.5초 동작 비교. 정상 실황을 다른 게임에서 발생한 기술 오류로 소개하지 않는다."
+    },
+    {
+      "id": "08",
+      "question": "잠시 다른 장면에 갔다가 돌아올 곳의 조건이 달라졌다면?",
+      "caption": "기술이 끝났는데 바닥이 바뀐다",
+      "anchor": "수면",
+      "route": "wet",
+      "clips": [
+        {
+          "media": "wet",
+          "startSec": 3,
+          "endSec": 19.5
+        }
+      ],
+      "board": "원위치와 현재 발판 조건을 분리한 Unity 시연 3~19.5초. 수위는 9~12초 상승하고 14~18초 복귀한다. 실제 게임의 필살기 영상이나 실제 충돌 처리로 말하지 않는다."
+    },
+    {
+      "id": "09",
+      "question": "복귀 위치는 출발할 때와 돌아올 때 중 언제 검사해야 할까?",
+      "caption": "같은 좌표에 돌아오면 충분할까",
+      "anchor": "노란 점",
+      "route": "wet",
+      "clips": [
+        {
+          "media": "wet",
+          "startSec": 16,
+          "endSec": 19.05
+        },
+        {
+          "media": "wet",
+          "startSec": 3,
+          "endSec": 3.1
+        }
+      ],
+      "board": "출발 때 노란 표시 위치와 도착점을 구분한다. 마지막 3초를 원속 3회 보고, 17~18.5초를 1/3배속으로 확인한 다음 착지 높이를 물 높이와 나란히 둔다."
+    },
+    {
+      "id": "10",
+      "question": "멀쩡하던 땅을 뚫게 되는 조건은 무엇이었을까?",
+      "caption": "지형을 바꾸는 기술까지 더하면",
+      "anchor": "블록",
+      "route": "diagram",
+      "clips": [
+        {
+          "media": "spirit",
+          "startSec": 51,
+          "endSec": 51.1
+        },
+        {
+          "media": "spirit",
+          "startSec": 58,
+          "endSec": 58.1
+        }
+      ],
+      "board": "스매시브라더스 스테이지 만들기와 V자 지형 충돌을 별도 기하 도식으로 설명한다. 닌텐도 9.0.1 공식 기록의 특정 위치 블록과 상대가 이를 부순 조건을 다른 도식으로 재구성한다. 실제 오류 실황 표기 금지."
+    },
+    {
+      "id": "11",
+      "question": "같은 캐릭터가 성장하고 능력을 얻은 뒤에도 같은 동작이면 충분할까?",
+      "caption": "스킬을 얻은 다음에도 괜찮을까",
+      "anchor": "스피릿",
+      "route": "cut",
+      "clips": [
+        {
+          "media": "spirit",
+          "startSec": 72,
+          "endSec": 81
+        }
+      ],
+      "board": "금속 소닉과 시크의 체력제 대전 72~81초. 가사가 있는 음악은 무음 처리한다. 실제 적용된 장비나 버프를 화면에서 역산하지 않고 공식 스피릿 소개와 별도 대조한다."
+    },
+    {
+      "id": "12",
+      "question": "작은 가정으로 만든 조합만 한 번씩 실행하면 몇 시간일까?",
+      "caption": "한 번에 삼십 초만 잡아도",
+      "anchor": "천오백",
+      "route": "diagram",
+      "clips": [
+        {
+          "media": "peach",
+          "startSec": 23,
+          "endSec": 23.1
+        },
+        {
+          "media": "thrower",
+          "startSec": 10.5,
+          "endSec": 10.55
+        }
+      ],
+      "board": "앞의 190,104개 가상 조합을 각 30초로 환산한다. 5,703,120초, 1,584시간 12분. 시간을 합한 단순 가정으로 실제 팀 규모·테스트 노동시간·출시일과 분리한다."
+    },
+    {
+      "id": "13",
+      "question": "불러오기 직후 한쪽만 문이 다시 잠기는 이유는 무엇일까?",
+      "caption": "열쇠를 썼으니 문은 닫혀야 할까",
+      "anchor": "불러올",
+      "route": "gate",
+      "clips": [
+        {
+          "media": "gate",
+          "startSec": 5,
+          "endSec": 12
+        },
+        {
+          "media": "gate",
+          "startSec": 15,
+          "endSec": 23.5
+        }
+      ],
+      "board": "DS16/05 양쪽 열쇠 획득과 열린 문을 확인한다. 15~23.5초에 같은 저장 내용을 복원하지만 왼쪽만 문 열림을 열쇠 소유 여부로 다시 덮는 실제 로직. 19초 이동 요청과 23초 막힘·통과를 확인한다."
+    },
+    {
+      "id": "14",
+      "question": "이미 열었던 문만 확인했다면 어떤 다른 조건을 놓칠까?",
+      "caption": "고친 다음 다시 생기는 일",
+      "anchor": "회귀",
+      "route": "gate",
+      "clips": [
+        {
+          "media": "gate",
+          "startSec": 4.5,
+          "endSec": 4.6
+        },
+        {
+          "media": "gate",
+          "startSec": 16,
+          "endSec": 17.95
+        },
+        {
+          "media": "gate",
+          "startSec": 23,
+          "endSec": 23.1
+        }
+      ],
+      "board": "16~17.95초 불러오기 1배속 3회와 16.75~17.25초 1/4배속 뒤 문 세 개를 놓는다. 열쇠가 없는 시점은 4.5초 관찰, 아직 열지 않은 저장 파일은 새로 확인해야 할 조건이다."
+    },
+    {
+      "id": "15",
+      "question": "전부 다 해 볼 수 없다면 끝까지 무엇을 지킬까?",
+      "caption": "어느 정도면 내보낼 수 있을까",
+      "anchor": "진행",
+      "route": "diagram",
+      "clips": [
+        {
+          "media": "gate",
+          "startSec": 17.5,
+          "endSec": 17.6
+        },
+        {
+          "media": "gate",
+          "startSec": 23,
+          "endSec": 23.1
+        },
+        {
+          "media": "wet",
+          "startSec": 19,
+          "endSec": 19.1
+        }
+      ],
+      "board": "상태 조합의 한계와 공개 판단을 연결한다. 잠긴 문에 갇히는 상황과 수면 아래로 돌아오는 위험을 구분하고, 생명·사회 기반 시설은 더 높은 안전 책임을 고려해야 한다는 관점만 짧게 소개한다."
+    },
+    {
+      "id": "16",
+      "question": "왜 테스트는 끝이 없어 보일까?",
+      "caption": "한 번 지나간 길도 다시 보는 이유",
+      "anchor": "조합",
+      "route": "recap",
+      "clips": [
+        {
+          "media": "peach",
+          "startSec": 23,
+          "endSec": 23.05
+        },
+        {
+          "media": "gate",
+          "startSec": 23,
+          "endSec": 23.1
+        }
+      ],
+      "board": "피치와 러플레의 공방, 열린 문과 잠긴 문 두 결과를 함께 두고 새 조건과 회귀 검증을 연결한다."
+    }
+  ]
+}
