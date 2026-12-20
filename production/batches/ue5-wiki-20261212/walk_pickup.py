@@ -38,6 +38,34 @@ def sample(lo,hi,name):
     tmp.replace(out)
     save(FIXED/(name+'.json'),dict(inspection=report,first=lo,last=hi,frames=count))
     print(now(),name,count/60,flush=True)
+def bridge():
+    # Exact last shot of 6.1 and the first three untouched shots of 6.2.
+    # Use each recorded mix up to the frame boundary, without AAC padding.
+    first=read(PATH/'timeline.json')[-1]
+    head=read(WORK/'6.2/timeline.json')[:3]
+    rows=[first,*head];parts=[part(30)]
+    assert read(parts[0]/'receipt.json')==read(dest('6.1')/'verification.json')['scenes'][-1]
+    for row in head:
+        found=[p for p in (HOME/'6.2/reels').glob('%02d-*'%row['scene']) if (p/'receipt.json').exists()]
+        assert len(found)==1
+        parts.extend(found)
+    manifest=FIXED/'bridge.ffconcat'
+    for p,row in zip(parts,rows,strict=True):
+        proof=read(p/'receipt.json')
+        assert proof['frames']==row['frames'] and proof['captioned']==sha(p/'captioned.mp4')
+    save(manifest,'ffconcat version 1.0\n'+''.join("file '"+(p/'captioned.mp4').as_posix()+"'\nduration %.10f\n"%(row['frames']/60) for row,p in zip(rows,parts)))
+    count=sum(r['frames'] for r in rows)
+    tmp=FIXED/'bridge.tmp.mp4';out=REVIEW/'course-preflight/bridge.mp4'
+    graph=(f"[1:a]atrim=start_sample={first['start']*800}:end_sample={(first['start']+first['frames'])*800},asetpts=PTS-STARTPTS[a];"
+           f"[2:a]atrim=end_sample={(count-first['frames'])*800},asetpts=PTS-STARTPTS[b];[a][b]concat=n=2:v=0:a=1[audio]")
+    r.edit61.run(['ffmpeg','-nostdin','-v','error','-y','-copyts','-f','concat','-safe','0','-i',manifest,
+        '-i',PATH/'mix.wav','-i',WORK/'6.2/mix.wav','-filter_complex',graph,'-map','0:v','-map','[audio]',
+        '-c:v','copy','-c:a','aac','-b:a','192k','-movflags','+faststart',tmp])
+    assert r.inspect_piece(tmp,count)
+    data=r.edit61.inspect(tmp,count)
+    tmp.replace(out)
+    save(FIXED/'bridge.json',dict(inspection=data,joinFrame=first['frames'],frames=count))
+    print(now(),'bridge',count/60,first['frames']/60,flush=True)
 def finalize():
     old=dest('6.1')
     if (old/'verification.json').exists() and read(old/'verification.json').get('nativeInset'):return
@@ -90,5 +118,6 @@ if __name__=='__main__':
     with hold('native-inset'):
         if sys.argv[1:]==['--run']:finalize()
         elif sys.argv[1:]==['--nodes']:sample(15,19,'walk-61')
+        elif sys.argv[1:]==['--bridge']:bridge()
         elif sys.argv[1:]==['--intro']:sample(1,4,'intro-61')
         else:raise ValueError(sys.argv[1:])

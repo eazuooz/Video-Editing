@@ -52,7 +52,7 @@ if(waiting){
  await page.waitForFunction(k=>document.querySelector('#notice').textContent.includes(k)&&getComputedStyle(document.querySelector('#stage')).display==='none',{},waiting);
  results.waiting=waiting;
 }
-for (const name of ['walk-61','intro-61']){
+for (const name of ['walk-61','intro-61','bridge']){
  await page.goto(url+'review/course-preflight/'+name+'.mp4');
  await page.waitForFunction(()=>document.querySelector('video')?.readyState>=1);
  await page.evaluate(async()=>{const v=document.querySelector('video');v.muted=true;await v.play();v.pause();if(v.videoWidth!==1920||v.videoHeight!==1080)throw Error('bad sample size')})
