@@ -31,13 +31,46 @@ const results=await page.evaluate(async()=>{
  const rows=Array.from(document.querySelectorAll('.row'));
  if(rows.length!==10)throw Error('wrong number of lessons');
  const keys=rows.map(a=>a.querySelector('.num').innerText);
- const all=[], subtitles=[];
+ const all=[], subtitles=[],review=[];
+ const snapshot=(await (await fetch('/status.json',{cache:'no-store'})).json()).rows;
  for(const el of rows){
    const btn=el.querySelector('button');if(!btn)continue;
    const key=el.querySelector('.num').innerText;
    const v=document.querySelector('video');
    btn.click();v.muted=true;
    await v.play();v.pause();
+   const row=snapshot.find(r=>r.k===key);
+   const jump=document.querySelector('#jump'),options=Array.from(jump.options);
+   if(options.length!==row.n||row.list.length!==row.n||options.some((opt,i)=>
+      Math.abs(Number(opt.value)-row.list[i][0])>.00001||!opt.textContent.endsWith(row.list[i][1])))
+     throw Error('Scene list mismatch in '+key);
+   const selectIndex=options.length-1;
+   const last=Number(options[selectIndex].value);
+   await new Promise((ok,no)=>{
+     const timer=setTimeout(()=>no(Error('Scene seek stalled '+key)),5000);
+     v.addEventListener('seeked',()=>{clearTimeout(timer);ok()},{once:true});
+     jump.selectedIndex=selectIndex;jump.dispatchEvent(new Event('change'));
+   });
+   v.pause();
+   if(Math.abs(v.currentTime-last)>.25)throw Error('Wrong scene '+key);
+   const links=Array.from(document.querySelectorAll('#assets a'));
+   if(!links.some(a=>a.hash==='#lab-'+key))throw Error('Missing guide link '+key);
+   const listen=links.find(a=>a.pathname.endsWith('/listen.html'));
+   let speech=0;
+   if(key!=='6.1'){
+     if(!listen)throw Error('Missing audio review '+key);
+     const resp=await fetch(listen.href);
+     if(!resp.ok)throw Error('Broken '+listen.href);
+     const doc=new DOMParser().parseFromString(await resp.text(),'text/html');
+     const buttons=Array.from(doc.querySelectorAll('article button'));
+     speech=buttons.length;
+     if(speech!==row.n||doc.querySelector('video')?.getAttribute('src')!==key+'.captioned.mp4'
+       ||buttons.some((button,i)=>{
+         const time=button.getAttribute('onclick')?.match(/currentTime=([\d.]+)/);
+         return !time||Math.abs(Number(time[1])-row.list[i][0])>.02;
+       }))throw Error('Audio review timeline mismatch '+key);
+   }
+   review.push({key,scenes:options.length,speech,last});
    for(const link of document.querySelectorAll('#assets a')){
      const pathname=new URL(link.href).pathname;
      if(pathname.endsWith('.mp4')){
@@ -55,7 +88,9 @@ const results=await page.evaluate(async()=>{
  }
  const first=document.querySelector('.row button');first.click();
  await document.querySelector('video').play();document.querySelector('video').pause();
- return {keys,all,subtitles,book:document.querySelector('#book').textContent,production:document.querySelector('#runLabel').textContent,
+ const hidden=document.querySelector('#production').hidden;
+ if(all.length===20&&!hidden)throw Error('Production switch remained visible after completion');
+ return {keys,all,subtitles,review,book:document.querySelector('#book').textContent,production:hidden?'검수 대기':document.querySelector('#runLabel').textContent,
      sections:[...document.querySelectorAll('#table h2')].map(h=>h.textContent),
      titleRows:rows.map((row,i)=>keys[i]+' '+row.querySelector('strong').textContent)};
 });
@@ -66,11 +101,11 @@ if(results.book!==manifest.bookTitle||JSON.stringify(results.sections)!==JSON.st
 // Exercise the real media-ended event, including the end of the ready run.
 // A missing episode must never jump ahead to the next available export.
 results.continuations=[];
-const course=['5.4','6.1','6.2','6.3','6.4','7.1','7.2','7.3','7.4'];
+const course=['2.3','5.4','6.1','6.2','6.3','6.4','7.1','7.2','7.3','7.4'];
 const playable=new Set(results.all.map(entry=>entry[0]));
 for(const [i,k] of course.entries()){
  if(!playable.has(k))continue;
- const next=playable.has(course[i+1])?course[i+1]:null;
+ const next=k!=='2.3'&&playable.has(course[i+1])?course[i+1]:null;
  await page.evaluate(async key=>{
    const v=document.querySelector('video');
    document.getElementById('row-'+key).querySelector('button').click();
@@ -102,6 +137,8 @@ const guide=await page.evaluate(()=>({lessons:document.querySelectorAll('section
 if(expected.some((n,i)=>n.topic!==guide.titles[i]))throw Error('Guide titles out of order');
 if(guide.lessons!==10||guide.steps!==319||!guide.hasCorrection||guide.overflow)throw Error(JSON.stringify(guide));
 results.guide=guide;
+if(await page.evaluate(keys=>keys.some(key=>!document.getElementById('lab-'+key)),results.keys))
+ throw Error('Missing lesson anchor in guide');
 const latest=await page.evaluate(async()=>(await (await fetch('/status.json',{cache:'no-store'})).json()).rows);
 const files=[...results.all.map(r=>r[1]),...results.subtitles].sort();
 const required=latest.filter(r=>r.ready).flatMap(({k})=>['clean.mp4','captioned.mp4','ko.srt','en.srt'].map(ext=>k+'.'+ext)).sort();

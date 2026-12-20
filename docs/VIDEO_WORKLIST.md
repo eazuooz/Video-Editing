@@ -3,12 +3,12 @@
 
 [현재 검수표 및 재생](http://127.0.0.1:9395/) · [로컬 파일](file:///D:/YamyamProduction/ue5-wiki/v1/course.html) · [21개 위키 노트 대조](file:///D:/YamyamProduction/ue5-wiki/v1/index.html#audit) · [제작 기록](../production/batches/ue5-wiki-20261212/CHECKPOINT.md)
 
-2026-12-21 기준 **8/10편**이 사용자 검수 대기다. 자막본과 무자막본은 1080p60이다. 3.4, 4.2, 4.3, 5.2는 기존 강의와 대조만 했다. 제작 중인 편의 최신 상태는 검수표에서 확인할 수 있다. 게시와 예약은 하지 않는다.
+2026-12-21 기준 **9/10편**이 사용자 검수 대기다. 자막본과 무자막본은 1080p60이다. 3.4, 4.2, 4.3, 5.2는 기존 강의와 대조만 했다. 제작 중인 편의 최신 상태는 검수표에서 확인할 수 있다. 게시와 예약은 하지 않는다.
 
 | 장 | 위키 목차 | 제작 상태 | 로컬 파일 |
 | --- | --- | --- | --- |
-| 2장 레벨과 액터 | [2.3 퀵셀 브리지와 마켓플레이스, Fab과 게임 패키징](file:///D:/YamyamProduction/ue5-wiki/v1/course.html#2.3) | 제작 대기 | — |
-| 5장 애니메이션 | [5.4 블루프린트를 사용한 애니메이션](file:///D:/YamyamProduction/ue5-wiki/v1/course.html#5.4) | 내레이션 제작 중 | — |
+| 2장 레벨과 액터 | [2.3 퀵셀 브리지와 마켓플레이스, Fab과 게임 패키징](file:///D:/YamyamProduction/ue5-wiki/v1/course.html#2.3) | 내레이션 제작 중 | — |
+| 5장 애니메이션 | [5.4 블루프린트를 사용한 애니메이션](file:///D:/YamyamProduction/ue5-wiki/v1/course.html#5.4) | 검수 대기 · 7:00 | [자막본](file:///D:/YamyamProduction/ue5-wiki/v1/review/5.4-assembly/5.4.captioned.mp4) · [무자막본](file:///D:/YamyamProduction/ue5-wiki/v1/review/5.4-assembly/5.4.clean.mp4) · [한글](file:///D:/YamyamProduction/ue5-wiki/v1/review/5.4-assembly/5.4.ko.srt) · [영문](file:///D:/YamyamProduction/ue5-wiki/v1/review/5.4-assembly/5.4.en.srt) |
 | 6장 블루프린트 | [6.1 블루프린트를 사용합시다](file:///D:/YamyamProduction/ue5-wiki/v1/course.html#6.1) | 검수 대기 · 5:23 | [자막본](file:///D:/YamyamProduction/ue5-wiki/v1/review/6.1-assembly/6.1.captioned.mp4) · [무자막본](file:///D:/YamyamProduction/ue5-wiki/v1/review/6.1-assembly/6.1.clean.mp4) · [한글](file:///D:/YamyamProduction/ue5-wiki/v1/review/6.1-assembly/6.1.ko.srt) · [영문](file:///D:/YamyamProduction/ue5-wiki/v1/review/6.1-assembly/6.1.en.srt) |
 | 6장 블루프린트 | [6.2 액터 조작하기](file:///D:/YamyamProduction/ue5-wiki/v1/course.html#6.2) | 검수 대기 · 5:24 | [자막본](file:///D:/YamyamProduction/ue5-wiki/v1/review/6.2-assembly/6.2.captioned.mp4) · [무자막본](file:///D:/YamyamProduction/ue5-wiki/v1/review/6.2-assembly/6.2.clean.mp4) · [한글](file:///D:/YamyamProduction/ue5-wiki/v1/review/6.2-assembly/6.2.ko.srt) · [영문](file:///D:/YamyamProduction/ue5-wiki/v1/review/6.2-assembly/6.2.en.srt) |
 | 6장 블루프린트 | [6.3 HUD와 위젯](file:///D:/YamyamProduction/ue5-wiki/v1/course.html#6.3) | 검수 대기 · 4:23 | [자막본](file:///D:/YamyamProduction/ue5-wiki/v1/review/6.3-assembly/6.3.captioned.mp4) · [무자막본](file:///D:/YamyamProduction/ue5-wiki/v1/review/6.3-assembly/6.3.clean.mp4) · [한글](file:///D:/YamyamProduction/ue5-wiki/v1/review/6.3-assembly/6.3.ko.srt) · [영문](file:///D:/YamyamProduction/ue5-wiki/v1/review/6.3-assembly/6.3.en.srt) |
