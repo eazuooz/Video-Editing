@@ -97,6 +97,9 @@ def inspect_piece(path,count):
 def piece(key,row,scene,mod,code,folder):
     n=row['scene'];count=row['frames']
     path,total,digest=source(key,scene)
+    if (key,n)==('7.2',19) and hasattr(mod,'fall_frames'):
+        # A linked/unlinked comparison in the graph uses the pre-chase take.
+        code=code+[source(key,dict(asset=18))[2]]
     fingerprint=hashlib.sha256(json.dumps([row,scene,digest,code],sort_keys=True,ensure_ascii=False).encode()).hexdigest()[:16]
     root=folder/'reels'/(f'{n:02}-'+fingerprint)
     if (root/'receipt.json').exists():

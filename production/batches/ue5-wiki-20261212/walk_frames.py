@@ -153,6 +153,12 @@ def stage(key,n,pic,focus,ref=False):
 
 # Each row is a spoken action and the target in the authentic source image.
 def layout(key,n,scene):
+    if (key,n)==('7.2',19):
+        # Cue 2 singles out the white execution pin. Cue 3 describes the drop.
+        cues=scene['_cues']
+        return [(0,'Event Tick → Add Force','흰색 실행선 확인',(764,140,833,236)),
+                (cues[1][0]/60/scene['_duration'],'실행선만 분리','파란 선과 노란 선은 그대로',(785,153,827,224)),
+                (cues[2][0]/60/scene['_duration'],'중력은 유지','구가 어디까지 움직이는지 보세요',())]
     if key=='6.1':
         if n in (2,3,4):
             return {2:[(0,'Event BeginPlay','레벨을 시작하는 순간',(39,44,198,108)),(.38,'Print String','문장을 한 번 출력',(341,44,591,196)),(.69,'실행선','실행 직전에 멈춰 보기',(168,70,367,105))],
@@ -189,6 +195,19 @@ def reveal(key,n,src,beat,idx):
     _,title,note,focus=beat
     ident=key,n,idx
     other=False
+    if (key,n)==('7.2',19) and idx:
+        # Reconstruct the unlinked graph in the same dock as scene 16.
+        # Restore only the grid under the white path. Leave the lower data
+        # wires intact, including the yellow vector that feeds Force.
+        assert src.size==(1570,547)
+        src=src.copy()
+        src.paste(src.crop((166,52,1245,76)),(166,84))
+        src.paste(src.crop((151,77,165,83)),(151,85))
+        src.paste(src.crop((1246,92,1261,98)),(1246,100))
+        d=ImageDraw.Draw(src)
+        for x,y in [(145,88),(1266,103)]:
+            d.rectangle((x-6,y-6,x+6,y+6),fill='#191A1A')
+            d.polygon([(x-5,y-6),(x-1,y-6),(x+5,y),(x-1,y+6),(x-5,y+6)],outline=ivory,width=1)
     if ident in six.REFERENCES:
         name,r=six.REFERENCES[ident];src=get(name);focus=wh(r);other=True
         if key=='6.3' and name=='6.4-09.png':src=src.crop((0,0,1450,src.height))
@@ -229,6 +248,65 @@ def trigger_route(im,t):
             ln(guide,[(x,y),(a,b)],ink,stroke)
             ln(guide,head,ink,stroke)
     im.paste(Image.blend(im,guide,ramp(t,0,.13)*(1-ramp(t,2.8,3.12))))
+
+def jump_view(pic,n,f):
+    # The second shadow travels through the bottom 166 pixels. Remove sky
+    # instead of covering the landing area with the subtitle strip.
+    im=Image.new('RGB',(W,H),DARK)
+    im.paste(pic,(0,EDGE-H))
+    if n!=7 or not 50<f<110:return im
+    # Screen-space pointers during the first jump only. The projected gap
+    # between a foot and a cast shadow is not a measurement of jump height.
+    keys=[(50,748,736),(60,708,800),(70,636,843),(80,680,860),
+          (90,715,855),(100,714,808),(105,714,767),(110,714,705)]
+    a,b=next((a,b) for a,b in zip(keys,keys[1:]) if a[0]<=f<=b[0])
+    u=(f-a[0])/(b[0]-a[0])
+    overlay=im.copy()
+    for axis,word,color,anchor,tip,side in [
+            (1,'발',GOLD,1250,1045,1),(2,'그림자',GREEN,625,797,-1)]:
+        y=round(a[axis]+(b[axis]-a[axis])*u)+EDGE-H
+        x=round(anchor+(tip-anchor)*ramp(f,50,59))
+        for ink,width in [('#112529',13),(color,6)]:
+            ln(overlay,[(anchor,y),(x,y)],ink,width)
+            if abs(x-anchor)>24:
+                ln(overlay,[(x+side*18,y-15),(x,y),(x+side*18,y+15)],ink,width)
+        half=50 if axis==1 else 86
+        cx=anchor+side*half
+        box(overlay,(cx-half,y-35,cx+half,y+35),'#102427',9)
+        tx(overlay,(cx,y),word,38,color,'mm')
+    return Image.blend(im,overlay,ramp(f,50,56)*(1-ramp(f,101,110)))
+
+def force_view(pic,n,f):
+    # Match MeadowMode::Stage 0. Physics starts at 36 and horizontal Chase
+    # at 113. The camera pans during the fall. The arrows show directions
+    # of forces, not the screen velocity, their magnitudes or a net force.
+    im=Image.new('RGB',(W,H),DARK)
+    im.paste(pic,(0,EDGE-H))
+    if n!=20 or f<36:return im
+    # Centres in the original UE take, including the small bounce on impact.
+    points=[(36,1197,310),(44,1197,333),(52,1196,390),(60,1196,475),
+            (68,1196,587),(74,1197,686),(80,1201,663),(90,1208,667),
+            (100,1217,677),(113,1233,671),(130,1250,666),(150,1255,659),
+            (170,1239,655),(190,1192,652),(200,1152,652),(210,1103,654),
+            (220,1042,655),(231,960,660)]
+    a,b=next((a,b) for a,b in zip(points,points[1:]) if a[0]<=min(231,f)<=b[0])
+    p=min(1,(f-a[0])/(b[0]-a[0]))
+    x,y=[round(a[i]+p*(b[i]-a[i])) for i in (1,2)]
+    y+=EDGE-H
+    for t0,dx,dy,col in [(36,0,237,GOLD),(113,-240,0,GREEN)]:
+        q=ramp(f,t0,t0+13)
+        if q<.03:continue
+        u,v=x+round(dx*q),y+round(dy*q)
+        tip=[(u-20,v-22),(u,v),(u+20,v-22)] if dy else [(u+22,v-20),(u,v),(u+22,v+20)]
+        for ink,stroke in [('#12202A',15),(col,8)]:
+            ln(im,[(x,y),(u,v)],ink,stroke)
+            if q>.16:ln(im,tip,ink,stroke)
+        if q>.92:
+            cx,cy,half,word=(x,y+284,63,'중력') if dy else (x-157,y-216,128,'플레이어 쪽')
+            box(im,(cx-half,cy-34,cx+half,cy+34),'#102427',9)
+            tx(im,(cx,cy),word,36,col,'mm')
+    ImageDraw.Draw(im).ellipse((x-10,y-10,x+10,y+10),fill=ivory,outline='#12202A',width=3)
+    return im
 
 def live(key,n,scene,u,pic):
     f=scene['_frame']
@@ -279,6 +357,23 @@ def live(key,n,scene,u,pic):
             label='구역에 들어간 횟수';note=f'{count}회'
     if key.startswith('7'):
         k=seven.movie_state(key,n,f)
+        if key=='7.1':
+            im=jump_view(pic,n,f)
+            if n==7:
+                label='스페이스 바'
+                note=('달리기','첫 번째 점프','착지','한 번 더 확인하기','착지')[k]
+        if key=='7.2':
+            im=force_view(pic,n,f)
+            if n==20:
+                if f<36 and _prior is not None:
+                    graph=_prior.copy()
+                    tip=drag(graph,(226,318),(1511,335),ramp(f,16,29),ivory)
+                    pointer(graph,tip,(f-29)/6)
+                    footer(graph,key,n,'Event Tick → Add Force','실행선 다시 연결','화면 재구성')
+                    footer(im,key,n,'중력 방향','','UE 5.8  실습 재현')
+                    return Image.blend(graph,im,ramp(f,31,36))
+                label='중력 방향' if f<113 else 'Add Force'
+                note='플레이어 위치 − 구 위치' if f>=113 else ''
         if key=='7.3' and k:
             cx=960+324*(k-2);marker(im,(cx-148,33,cx+148,114))
         if key=='7.4':
@@ -307,8 +402,28 @@ def drag(im,a,b,q,color):
     for cx,cy in (a,b):
         ImageDraw.Draw(im).ellipse((cx-13,cy-13,cx+13,cy+13),outline=color,width=4)
     return points[-1]
+@lru_cache(1)
+def fall_frames():
+    from course_render import Motion,source
+    path,total,_=source('7.2',dict(asset=18))
+    video=Motion(path,total)
+    try:
+        # End on frame 112, before the first call to Chase in the UE take.
+        return [video.get(f).crop((310,150,1810,1050)).resize((460,276),Image.Resampling.BILINEAR)
+                for f in range(20,113)]
+    finally:video.video.close()
+
 def teaching(key,n,t,u,j,im,xy,src):
     D=ImageDraw.Draw(im)
+    if (key,n,j)==('7.2',19,2):
+        start=_row['cues'][2][0]
+        q=max(0,min(1,(t*60-start)/max(1,_row['frames']-1-start)))
+        preview=fall_frames()
+        box(im,(949,628,1694,910),'#0E2125',6,GREEN,2)
+        im.paste(preview[round(q*(len(preview)-1))],(1230,631))
+        tx(im,(1089,735),'UE 실습 재현',29,GREEN,'mm')
+        tx(im,(1089,793),'추적을 켜기 전',33,ivory,'mm')
+        return None
     if key=='6.1':
         if n==5 and 1.2<t<4.1:
             box(im,(78,41,591,187),'#141718',6,'#63686D',2)
@@ -452,6 +567,7 @@ def times(key,n,scene,row):
         for i,j in {5:[(1.1,4.16)],6:[(.1,2.4)],8:[(4.88,6.2)],10:[(2,5.1)],11:[(dur*.46,dur*.5)],14:[(1.23,1.45)],16:[(dur*.40,dur*.44)],17:[(.1,3.6)],18:[(dur*.36,dur*.73)],19:[(0,dur*.38)],22:[(1.85,1.93),(3.85,3.96),(8.47,8.58),(10.47,10.58)],25:[(.3,dur*.5)]}[n]:
             updates.update(range(round(i*60),min(length,round(j*60)),2))
     if (key,n) in [('6.2',8),('5.4',13)]:updates.update(range(0,length,2))
+    if (key,n)==('7.2',19):updates.update(range(row['cues'][2][0],length,2))
     if (key,n) in walk_traces.WORLD:updates.update(range(0,length,2))
     for start,dt,_,_ in walk_traces.windows(key,n,row):
         updates.update(range(max(0,int(start*60)-1),min(length,math.ceil((start+dt)*60)+3),2))
