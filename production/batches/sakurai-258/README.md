@@ -47,6 +47,7 @@
 ## 자체 검수와 재생
 
 - 출력이 이미 있으면 재합성하지 않고 inspect_take.py --work 뒤에 해당 take 폴더를 준다. 이 검사는 두 MP4의 전체 디코드, 자막 문구와 프레임 경계, 파일 지문, AAC 일치와 발화별 싱크를 대조한다. qa/captioned.jpg에서 각 장면의 첫·중간·마지막 자막을 모바일 크기로 보고, qa/delivery-audit.json의 inspect 구간과 컷 전후를 직접 확인한다. 촬영이나 등록을 대신하지 않는다.
+- A09부터는 모든 자막 구간의 중앙 프레임도 qa/cues-01.jpg부터 15개씩 저장한다. qa/delivery-audit.json의 cuePages에서 각 장의 자막 번호 범위를 확인한다. 각 표본 아래에 자막 번호, 장면 번호, 시각, 0부터 세는 프레임 번호가 있다. 대사가 가리키는 물체나 결과가 보이는지 확인한다. 집거나 떨어뜨리는 순간처럼 짧은 변화는 발화 첫 프레임과 실제 동작 직전·직후도 별도로 비교한다.
 - 시청 검수와 문서 작성이 끝난 경우에만 state.json의 delivered에 편 번호별로 folder(해당 take의 배치 기준 상대 경로), episode(WE01 등), receipt(결과 receipt.json의 SHA-256)를 남긴다. /queue#A01 같은 행에서 자막본·무자막본과 한영 자막이 열리는지 확인한다. 검수 전 파일과 업로드 상태는 이 경로에서 추정하지 않는다.
 - A03과 A06은 각각 D:/YamyamProduction/sakurai-258/we03-v1, we06-v1에 격리 사본을 이미 준비했다. [코너](work-ethic/A03/RUN-UNITY.md)는 we03-v3 촬영을 corner로 등록했다. [낚시](work-ethic/A06/RUN-UNITY.md)는 we06-v1 촬영을 river로 등록했다. 두 시연은 합성 뒤 실제 발화 기준으로 다시 본다. 원본 프로젝트는 열거나 변경하지 않는다.
 

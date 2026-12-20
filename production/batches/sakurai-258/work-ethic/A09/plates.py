@@ -209,7 +209,11 @@ def passage(t, grab):
             f.line(x+82, 659, x+82, 585, G, 13)
             f.line(x, 761, x, y, G, 7)
         f.dot(x, y, color, 22)
-    f.note("열린 상태를 기억해야 다시 지나갈 수 있습니다." if step >= 1 else "두 인물에게 동시에 앞으로 가라고 했습니다.")
+    if step >= 1:
+        f.text(508, 823, "열쇠만 확인", 43, R)
+        f.text(1412, 823, "문을 열었다는 기록도 확인", 43, G)
+    else:
+        f.note("두 사람 모두 열쇠를 썼어요. 앞으로 갈 수 있을까요?")
     return f
 
 
@@ -230,9 +234,9 @@ def reload_test(t, grab):
         if stamp >= 17:
             f.line(x, 779, x+840, 779, color, 8)
     if stamp >= 19:
-        f.note("열린 상태를 기억해야 다시 지나갈 수 있습니다.")
+        f.note("같은 입력을 줘도 오른쪽만 지나가요.")
     elif stamp >= 17:
-        f.note("저장 파일을 불러온 순간")
+        f.note("다시 불러왔어요. 두 사람 모두 열쇠는 없어요.")
     else:
         f.note("두 문 모두 열쇠를 한 번 썼습니다.")
     return f

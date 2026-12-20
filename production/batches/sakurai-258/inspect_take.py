@@ -5,7 +5,7 @@ import re
 import subprocess
 
 import av
-from PIL import Image
+from PIL import Image, ImageDraw
 
 from inventory import HERE, load, save
 from inspect_design import audio_hash, check, readcues, sha
@@ -28,21 +28,49 @@ def decode(movie, *, check_picture=False):
 
 
 def contact_sheet(movie, clock, target):
-    """Sample at caption centers, not around the silent gaps."""
-    sheet = Image.new('RGB', (375*3, 211*len(clock['scenes'])))
+    """Keep the three scene landmarks and sample every spoken cue at mobile size."""
+    width, height, gap = 375, 211, 22
+    cues = clock['cues']
+    assert cues and all(a['endFrameExclusive'] <= b['startFrame'] for a, b in zip(cues, cues[1:]))
+    by_scene = {}
+    for index, cue in enumerate(cues):
+        by_scene.setdefault(cue['scene'], []).append(index)
+    summary = Image.new('RGB', (3*width, height*len(clock['scenes'])))
+    tiles = {}
+    for row, scene in enumerate(clock['scenes']):
+        group = by_scene[scene['id']]
+        for col, index in enumerate((group[0], group[len(group)//2], group[-1])):
+            tiles.setdefault(index, []).append((col*width, row*height))
+
+    pages = []
     with av.open(str(movie)) as reader:
         stream = reader.streams.video[0]
         stream.thread_count = 2
-        for row, scene in enumerate(clock['scenes']):
-            cues = [c for c in clock['cues'] if c['scene']==scene['id']]
-            for col, cue in enumerate((cues[0], cues[len(cues)//2], cues[-1])):
-                i = (cue['startFrame'] + cue['endFrameExclusive']) // 2
-                reader.seek(int(i/60/stream.time_base), stream=stream)
-                frame = next(x for x in reader.decode(stream) if round(x.time*60) >= i)
-                assert round(frame.time*60) == i
-                image = frame.to_image().resize((375,211),Image.Resampling.LANCZOS)
-                sheet.paste(image, (375*col,211*row))
-    sheet.save(target, quality=95)
+        assert stream.average_rate == 60
+        for index, cue in enumerate(cues):
+            slot = index % 15
+            if not slot:
+                count = min(len(cues)-index, 15)
+                page = Image.new('RGB', (3*width, (height+gap)*((count+2)//3)), '#17231e')
+                labels = ImageDraw.Draw(page)
+            i = (cue['startFrame'] + cue['endFrameExclusive']) // 2
+            assert cue['startFrame'] <= i < cue['endFrameExclusive']
+            reader.seek(int(i/60/stream.time_base), stream=stream)
+            frame = next(x for x in reader.decode(stream) if round(x.time*60) >= i)
+            assert round(frame.time*60) == i
+            image = frame.to_image().resize((width,height), Image.Resampling.LANCZOS)
+            for position in tiles.get(index, ()):
+                summary.paste(image, position)
+            x, y = (slot % 3)*width, (slot // 3)*(height+gap)
+            page.paste(image, (x,y))
+            tag = f"{index+1:03d}    Scene {cue['scene']}    {i//3600:02d}:{i%3600/60:05.2f}    f{i}"
+            labels.text((x+8, y+height+4), tag, fill='#d4f8ed')
+            if slot == count-1:
+                name = f'cues-{len(pages)+1:02d}.jpg'
+                page.save(target.with_name(name), quality=95)
+                pages.append(dict(file=name, first=index+2-count, last=index+1))
+    summary.save(target, quality=95)
+    return pages
 
 
 def inspect(work):
@@ -69,8 +97,8 @@ def inspect(work):
     result = check(record,folder,work/'audio/narration-balanced.wav')
     qa = work/'qa'
     qa.mkdir(exist_ok=True)
-    contact_sheet(movie,clock,qa/'captioned.jpg')
-    result.update(receipt=sha(folder/'receipt.json'),decodedBoth=True,
+    pages = contact_sheet(movie,clock,qa/'captioned.jpg')
+    result.update(cuePages=pages,receipt=sha(folder/'receipt.json'),decodedBoth=True,
                   darkPictureSeconds=dark,stage='pending-editorial-review')
     save(qa/'delivery-audit.json',result)
     print(ep,result['frames'],result['cues'],'check by ear:',result['inspect'])
