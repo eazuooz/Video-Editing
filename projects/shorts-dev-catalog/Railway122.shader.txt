@@ -1,0 +1,28 @@
+Shader "Hidden/Yamyam/Railway122" {
+ SubShader {
+  Pass {
+   ZWrite On ZTest LEqual Blend Off Cull Off
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex Project
+   #pragma fragment Paint
+   #include "UnityCG.cginc"
+   float _Perspective;
+   struct Pixel122 { float4 pos:SV_POSITION; float4 color:COLOR; };
+   Pixel122 Project(float4 p:POSITION,float4 c:COLOR){
+    Pixel122 o;
+    float w=lerp(1,p.z,_Perspective);
+    float d=(170-p.z)/(170-.14)*lerp(1,.14,_Perspective);
+    #if !defined(UNITY_REVERSED_Z)
+     d=w-d;
+    #endif
+    o.pos=float4(p.xy,d,w);
+    o.color=c;
+    return o;
+   }
+   // Alpha contains the visible object number, including depth occlusion.
+   float4 Paint(Pixel122 i):SV_Target { return i.color; }
+   ENDCG
+  }
+ }
+}

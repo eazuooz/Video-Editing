@@ -1,0 +1,76 @@
+using System;
+using System.Security.Cryptography;
+
+namespace Yamyam121 {
+[Serializable] public sealed class Shot {
+    public int id,view,tick,last,used,focus;
+    public bool small,large,corrected;
+    public float taken,seated,back,lift,branch;
+    public int[] colours,prizes,groups;
+}
+
+[Serializable] public sealed class Tally {
+    public int used,accepted,rejected;
+    public int[] groups=new int[5],layers=new int[4],boundary=new int[8];
+    public string field;
+    public static Tally Read(byte[] heights,int used){
+        if(heights.Length!=10000)throw new ArgumentException("Check the number of sockets");
+        var t=new Tally{used=used};
+        for(int k=0;k<10000;k++){
+            int h=heights[k];
+            if(h>4)throw new ArgumentException("More than four tickets in one socket");
+            t.groups[k/2000]+=h;
+            t.accepted+=h;
+            for(int j=0;j<h;j++)t.layers[j]++;
+        }
+        t.rejected=used-t.accepted;
+        int n=0;
+        foreach(int k in new[]{0,1999,2000,2767,2768,7999,8000,9999})
+            t.boundary[n++]=heights[k];
+        using(var sha=SHA256.Create())
+            t.field=BitConverter.ToString(sha.ComputeHash(heights)).Replace("-","").ToLowerInvariant();
+        return t;
+    }
+}
+public static class Counter121 {
+    public const int Hidden=0,Ready=1,Seated=2,Loading=3,Moving=4,Returning=5,Inside=6;
+    public static readonly int[] Probes={29999,30000,32767};
+    public static bool Accept(int k,bool corrected)=>!corrected||k<30000;
+    public static byte[] Deal(int used,bool corrected){
+        if(used<0||used>32768)throw new ArgumentOutOfRangeException();
+        var h=new byte[10000];
+        // Visit every possible input once. No random sequence or estimate.
+        for(int k=0;k<used;k++)if(Accept(k,corrected))h[k%10000]++;
+        return h;
+    }
+    public static void Seat(int n,bool mini,out float x,out float y){
+        x=mini?736+122*(n%3):366+259*(n%3);
+        y=mini?691-147*(n/3):738-172*(n/3);
+    }
+    public static int Location(Shot s,int n,out float x,out float y){
+        Seat(n,s.view==17,out float tx,out float ty);
+        float back=s.back-(n-6);
+        if(n>=6&&back>0){
+            if(back>=1){x=153;y=306;return Inside;}
+            if(back<=.5f){x=tx+(187-tx)*2*back;y=ty+(388-ty)*2*back;}
+            else{x=187-34*(back*2-1);y=388-82*(back*2-1);}
+            return Returning;
+        }
+        float f=s.seated-n;
+        if(f>=1){x=tx;y=ty;return Seated;}
+        float queue=290+100*n;
+        if(f>0){
+            x=queue+(tx-queue)*(float)(.5-.5*Math.Cos(f*Math.PI));
+            y=187+(ty-187)*f;
+            return Moving;
+        }
+        f=s.taken-n;
+        if(f>=1){x=queue;y=187;return Ready;}
+        x=153;y=306;
+        if(f<=0)return Hidden;
+        if(f<.68f)x+=(queue-153)*f/.68f;
+        else{x=queue;y-=119*(f-.68f)/.32f;}
+        return Loading;
+    }
+}
+}

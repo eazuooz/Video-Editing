@@ -1,0 +1,295 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Collections.Generic;
+using Unity.Collections;
+using UnityEditor;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using Q=UnityEngine.Quaternion;
+using static UnityEngine.Mathf;
+
+namespace Yamyam120 {
+[Serializable] public sealed class Part120 {
+    public string kind;
+    public int index,n,group,tint;
+    public float x,y,z,w,d,m;
+    public V Centre=>new V(x,y,z);
+}
+[Serializable] public sealed class Measure120 {
+    public string kind;
+    public int index,n,group,tint,triangles;
+    public V centre,low,high,top,bottom;
+    public float px,py,area;
+}
+public static class TokenRack120 {
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+    const int Ink=0x122132,Brass=0xffcb78,Shadow=0x081723,Deck=0x1d4250;
+    static readonly int[] Tones={0,0xffd246,0x48e5bf,0xe4ab73,0xecf4eb,0xff795f,0x405a71,0x7aaee2};
+    static V[] sack;
+    static int[] faces;
+    static Measure120 track;
+    static V low,high;
+
+    [Serializable] sealed class MeshReport {
+        public int points,triangles,parts;
+        public V original,normalised;
+        public string path;
+    }
+    public static void Load(string folder){
+        string path=File.ReadAllText(folder+".txt").Trim();
+        var asset=AssetDatabase.LoadAssetAtPath<GameObject>(path);
+        if(!asset)throw new InvalidDataException("No shared bag");
+        var verts=new List<V>();var ids=new List<int>();
+        var filters=asset.GetComponentsInChildren<MeshFilter>(true);
+        foreach(var filter in filters){
+            int offset=verts.Count;
+            using(var data=MeshUtility.AcquireReadOnlyMeshData(filter.sharedMesh)){
+                var mesh=data[0];
+                using(var points=new NativeArray<V>(mesh.vertexCount,Allocator.Temp)){
+                    mesh.GetVertices(points);
+                    foreach(V p in points)verts.Add(filter.transform.TransformPoint(p));
+                }
+                for(int i=0;i<mesh.subMeshCount;i++){
+                    var sub=mesh.GetSubMesh(i);
+                    if(sub.topology!=MeshTopology.Triangles)throw new InvalidDataException("Non-triangular bag");
+                    using(var index=new NativeArray<int>(sub.indexCount,Allocator.Temp)){
+                        mesh.GetIndices(index,i);
+                        foreach(int j in index)ids.Add(j+offset);
+                    }
+                }
+            }
+        }
+        Bounds b=new Bounds(verts.First(),V.zero);
+        foreach(V p in verts)b.Encapsulate(p);
+        float size=Max(b.size.x,Max(b.size.y,b.size.z));
+        if(size<.0001f || ids.Count==0)throw new InvalidDataException("Empty bag geometry");
+        V pivot=b.center-Y*b.extents.y;
+        sack=verts.Select(p=>(p-pivot)/size).ToArray();faces=ids.ToArray();
+        var report=new MeshReport{path=path,parts=filters.Length,points=verts.Count,triangles=ids.Count/3,
+            original=b.size,normalised=b.size/size};
+        File.WriteAllText(folder+"/mesh.json",JsonUtility.ToJson(report));
+    }
+
+    static Color Dye(int rgb,float s)=>new Color((rgb>>16)*s/255f,((rgb>>8)&255)*s/255f,(rgb&255)*s/255f,1);
+    static void Tri(V a,V b,V c,int rgb,float k=1){
+        if(track!=null){
+            track.triangles++;
+            low=V.Min(low,V.Min(a,V.Min(b,c)));high=V.Max(high,V.Max(a,V.Max(b,c)));
+        }
+        GL.Color(Dye(rgb,k));GL.Vertex(a);GL.Vertex(b);GL.Vertex(c);
+    }
+    static void Quad(V p,V a,V b,int color,float light=1){
+        Tri(p-a-b,p+a-b,p-a+b,color,light);Tri(p+a-b,p+a+b,p-a+b,color,light);
+    }
+    static void Block(V p,float w,float h,float d,int c){
+        V a=X*(w/2),b=Y*(h/2),e=Z*(d/2);
+        Quad(p+b,a,e,c);Quad(p-b,a,e,c,.45f);
+        foreach(int sign in new[]{-1,1}){
+            Quad(p+a*sign,b,e,c,.56f);Quad(p+e*sign,b,a,c,.71f);
+        }
+    }
+    static void Stroke(V a,V b,V normal,float thick,int color){
+        V t=V.Cross(normal,b-a).normalized*thick/2;
+        Quad((a+b)*.5f,(b-a)*.5f,t,color);
+    }
+    static void Disk(V p,V a,V b,int count,int rgb,float light=1){
+        V r=p+a;
+        for(int j=1;j<=count;j++){
+            float t=2*PI*j/count;
+            V s=p+a*Cos(t)+b*Sin(t);
+            Tri(p,r,s,rgb,light);r=s;
+        }
+    }
+    static void Wheel(V p,V a,V b,float radius,float height,int color,int count=24){
+        V axis=V.Cross(b,a).normalized;
+        V c=p+axis*height;
+        V r=a*radius;
+        for(int j=1;j<=count;j++){
+            float t=2*PI*j/count;
+            V s=(a*Cos(t)+b*Sin(t))*radius;
+            float light=.65f+.17f*Cos(t+2);
+            Tri(p+r,p+s,c+r,color,light);Tri(c+s,c+r,p+s,color,light);
+            Tri(c,c+r,c+s,color);r=s;
+        }
+    }
+    static void Glyph(V p,V x,V z,float width,int n){
+        // A seven-segment engraving on the actual face, never screen text.
+        track.top=p+z;track.bottom=p-z;
+        int[] bits={0,6,91,79,102,109,125,7};
+        V[] v={p-x+z,p+x+z,p+x,p+x-z,p-x-z,p-x,p-x+z,p-x,p+x};
+        V normal=V.Cross(z,x).normalized;
+        for(int k=0;k<7;k++)if((bits[n]&(1<<k))!=0){
+            int t=k==6?7:k;
+            V shift=n==1?-x:V.zero;
+            V d=(v[t+1]-v[t]).normalized*.35f*width;
+            Stroke(v[t]-d+shift,v[t+1]+d+shift,normal,width,Ink);
+        }
+    }
+    static void Medallion(Part120 o,int color){
+        V p=o.Centre;float w=o.w;
+        Q q=Q.AngleAxis(-25-52*o.m,X);
+        V n=q*Y,b=q*Z;
+        V at=p+n*.06f;
+        Disk(new V(p.x,.082f,p.z-.02f),X*w*.50f,Z*w*.452f,20,Shadow);
+        Wheel(p-n*.064f,X,b,w*.50f,.116f,0x9c5937);
+        Wheel(p+n*.052f,X,b,w*.484f,.018f,color);
+        Disk(at+n*.013f,X*w*.421f,b*w*.421f,24,Ink);
+        int face=o.tint==1?0xffdf6b:o.tint==2?0x80f6d5:o.tint==6?0x76604b:0xf5d5a2;
+        Disk(at+n*.016f,X*w*.386f,b*w*.386f,24,face);
+        if(o.tint!=6)Glyph(at+n*.020f,X*w*.127f,b*w*.249f,w*.081f,o.n);
+        else Disk(at+n*.021f,X*w*.12f,b*w*.12f,16,Brass);
+    }
+    static void Pouch(Part120 o){
+        V p=o.Centre;float w=o.w;
+        Disk(p+Y*.018f,X*w*.48f,Z*w*.42f,28,Shadow);
+        Q q=Q.Euler(0,-19+24*o.m,0);
+        V P(int i)=>p+q*(sack[faces[i]]*w);
+        for(int j=0;j<faces.Length;j+=3){
+            V a=P(j),b=P(j+1),c=P(j+2);
+            V normal=V.Cross(b-a,c-a).normalized;
+            float y=(a.y+b.y+c.y)/(3*w);
+            float k=.55f+.43f*Abs(V.Dot(normal,new V(-.4f,.79f,-.47f)));
+            int tone=y>.68f && y<.74f?0x774228:y>.74f?0xffbf71:0xd48748;
+            Tri(a,b,c,tone,k);
+        }
+    }
+    static void Button(Part120 o,int color){
+        V p=o.Centre;
+        float w=o.w;
+        var axis=Q.AngleAxis(-17,X);V z=axis*Z,n=axis*Y;
+        Disk(new V(p.x,.013f,p.z-.02f),X*w*.53f,Z*w*.48f,20,Shadow);
+        Wheel(p,X,z,w/2,.055f,color);
+        p+=n*.061f;
+        Disk(p,X*w*.391f,z*w*.391f,24,Ink);
+        p+=n*.004f;
+        if(o.kind=="success"){
+            for(int i=0;i<10;i++){
+                V Star(int j){
+                    float t=j*PI/5;
+                    return p+(X*Sin(t)+z*Cos(t))*w*(j%2==0?.355f:.176f);
+                }
+                Tri(p,Star(i),Star(i+1),color);
+            }
+        }else if(o.kind=="miss"){
+            foreach(int sign in new[]{-1,1}){
+                V r=(X+z*sign)*w*.215f;
+                Stroke(p-r,p+r,n,.103f*w,color);
+            }
+        }else{
+            V[] path={p-X*w*.17f+z*w*.1f,p-X*w*.17f+z*w*.2f,p+z*w*.25f,
+                p+X*w*.17f+z*w*.2f,p+X*w*.17f+z*w*.10f,p-z*w*.034f,p-z*w*.10f};
+            for(int j=0;j+1<path.Length;j++)Stroke(path[j],path[j+1],n,w*.079f,color);
+            Disk(p-z*w*.244f,X*w*.056f,z*w*.056f,8,color);
+        }
+    }
+    static void Bead(Part120 o,int tint){
+        V p=o.Centre;
+        float w=o.w;
+        int count=w<.20f?8:18;
+        Disk(p-Y*.010f,X*w*.5f,Z*w*.5f,count,Ink);
+        Wheel(p,X,Z,w*.454f,w*.218f,tint,count);
+        Disk(p+Y*(.22f*w)-X*(.109f*w)+Z*(.14f*w),X*w*.121f,Z*w*.095f,8,0xffffff,.93f);
+    }
+    static void Arrow(V p,float w,V d,int tint){
+        V r=V.Cross(Y,d).normalized;
+        Tri(p+d*w*.6f,p-d*w*.36f+r*w*.52f,p-d*w*.36f-r*w*.52f,tint);
+    }
+    public static void Desk(){
+        GL.Color(Color.white);
+        Block(-Y*.23f,12,.28f,8,0x592f21);
+        Block(-Y*.048f,10.6f,.088f,6.8f,0x14303e);
+        for(int j=-2;j<=2;j++){
+            Block(Z*(j*1.2f)-Y*.006f,10,.011f,1.19f,j%2==0?0x143645:0x163847);
+        }
+        foreach(int dir in new[]{-1,1}){
+            Block(X*4.245f*dir,.043f,.016f,5,0xab8156);
+            for(int j=-8;j<=8;j++)
+                Block(X*4.157f*dir+Z*(j*.25f),j%4==0?.12f:.047f,.014f,.018f,0xa4a698);
+        }
+    }
+    public static Measure120 Draw(Part120 o){
+        V p=o.Centre;float w=o.w,d=o.d;
+        int tint=Tones[o.tint];
+        low=V.one*100;high=-low;
+        track=new Measure120{kind=o.kind,group=o.group,n=o.n,index=o.index,tint=o.tint,centre=p};
+        switch(o.kind){
+            case "ledger":
+                Block(p,w,.115f,.36f,0x854b30);
+                Block(p+Y*.063f,w-.036f,.039f,.313f,Deck);
+                for(int j=0;j<7;j++){
+                    V stud=p+X*((j-3)*.218f)+Y*.086f;
+                    Wheel(stud,X,Z,.084f,.038f,j<o.n?tint:Shadow,12);
+                }
+                Block(p-X*(w*.5f-.057f)+Y*.146f,.105f,.061f,.378f,Brass);
+                V latch=p+X*(w*.5f-.061f)+Y*.145f;
+                V end=latch+Q.AngleAxis(68*o.m,X)*(-Z*.315f);
+                Stroke(latch,end,X,.065f,Brass);
+                Block(end,.169f,.079f,.074f,Brass);
+                break;
+            case "shelf":
+                Block(p,w,.10f,d,0x74472e);
+                Block(p+Y*.054f,w-.083f,.016f,d-.070f,Deck);
+                Block(p-Z*(d*.5f)+Y*.048f,w,.046f,.053f,tint);
+                foreach(int sign in new[]{-1,1}){
+                    V b=p+X*sign*(w*.5f-.08f);
+                    Block(b+Y*.076f,.085f,.044f,d*.94f,Brass);
+                    foreach(int j in new[]{-1,1})
+                        Block(b+Y*.137f+Z*(j*.204f),.073f,.112f,.068f,Brass);
+                    Block(b+Y*.205f,.074f,.035f,.475f,Brass);
+                }
+                break;
+            case "pouch":Pouch(o);break;
+            case "token":Medallion(o,tint);break;
+            case "socket":
+                Disk(p+Y*.012f,X*w*.5f,Z*w*.5f,24,0x507080);
+                Disk(p+Y*.016f,X*w*.447f,Z*w*.447f,24,Shadow);
+                break;
+            case "pin":case "bead":Bead(o,tint);break;
+            case "success":case "query":case "miss":Button(o,tint);break;
+            case "bar":Block(p,w,.035f,d,tint);break;
+            case "pointer":Arrow(p,w,-Z,tint);break;
+            case "ruler":
+                for(int j=-1;j<=1;j+=2){
+                    Block(p+Z*(d*.5f*j),w,.028f,.025f,tint);
+                    Block(p+X*(w*.5f*j),.022f,.028f,d,tint);
+                }
+                break;
+            case "bend":
+                for(int j=0;j<12;j++){
+                    V Point(int i)=>p+Z*(d*.5f*Cos(i*PI/12))+X*(w*.62f*Sin(i*PI/12));
+                    Stroke(Point(j),Point(j+1),Y,.065f,tint);
+                }
+                Arrow(p-Z*d*.5f,.203f,-X,tint);break;
+            case "target":
+                Wheel(p,X,Z,w*.5f,.056f,0xab704b,40);
+                for(int j=5;j>=1;j--){
+                    V a=p+Y*(.098f-j*.006f);
+                    Disk(a,X*w*(.09f*j),Z*w*(.09f*j),40,j%2==1?tint:0xffe3b0);
+                }
+                break;
+            case "matrix":
+                Block(p,w,.094f,d,0x213e56);
+                for(int j=0;j<=10;j++){
+                    float offset=(j-5)*w/10;
+                    float thick=j%5==0?.023f:.012f;
+                    Block(p+X*offset+Y*.056f,thick,.017f,d,0x709094);
+                    Block(p+Z*offset+Y*.056f,w,.017f,thick,0x709094);
+                }
+                track.area=w*d;
+                break;
+            case "cell":case "area":
+                Block(p,w,.043f,d,tint);
+                if(o.kind=="cell"){
+                    Block(p+Y*.023f,w*.89f,.009f,d*.89f,tint==Tones[2]?0x34c5af:0xe8ad43);
+                }
+                track.area=(high.x-low.x)*(high.z-low.z);
+                break;
+            default:throw new InvalidDataException(o.kind);
+        }
+        track.low=low;track.high=high;
+        var result=track;track=null;
+        return result;
+    }
+}
+}

@@ -1,0 +1,765 @@
+{
+  "n": 122,
+  "title": "트레인 시뮬레이터처럼 달리는 동안 다음 풍경을 준비하려면? #게임개발 #인디게임 #로딩 #유니티 #트레인시뮬레이터",
+  "game": "트레인 시뮬레이터",
+  "clip": "MKi0sz3Nso4",
+  "lines": [
+    {
+      "id": 1,
+      "shot": "G1",
+      "ko": "트레인 시뮬레이터에서",
+      "en": "In Train Simulator,"
+    },
+    {
+      "id": 2,
+      "shot": "G1",
+      "ko": "선로 옆 풍경이 계속 바뀌죠.",
+      "en": "the scenery keeps changing."
+    },
+    {
+      "id": 3,
+      "shot": "G1",
+      "ko": "다음 역까지 전부 불러놓은 걸까요?",
+      "en": "Is the whole route already loaded?"
+    },
+    {
+      "id": 4,
+      "shot": "D1",
+      "ko": "화면만 봐선 알 수 없어요.",
+      "en": "We can't tell just by watching."
+    },
+    {
+      "id": 5,
+      "shot": "D1",
+      "ko": "그래서 작은 철도를 만들었습니다.",
+      "en": "So I built a model railway."
+    },
+    {
+      "id": 6,
+      "shot": "D2",
+      "ko": "앞에는 숲, 그다음은 마을이에요.",
+      "en": "A forest, then a village."
+    },
+    {
+      "id": 7,
+      "shot": "D2",
+      "ko": "기차 옆을 한 칸씩 나누고,",
+      "en": "I divided the route into sections"
+    },
+    {
+      "id": 8,
+      "shot": "D2",
+      "ko": "지금 필요한 칸부터 준비할게요.",
+      "en": "and prepared the nearest ones first."
+    },
+    {
+      "id": 9,
+      "shot": "D2",
+      "ko": "이런 구역을 청크라고 해요.",
+      "en": "Each section is called a chunk."
+    },
+    {
+      "id": 10,
+      "shot": "D3",
+      "ko": "그런데 숲에 들어가는 순간,",
+      "en": "But as we reach the woods,"
+    },
+    {
+      "id": 11,
+      "shot": "D3",
+      "ko": "기차가 한 번 툭 끊깁니다.",
+      "en": "the train seems to stutter."
+    },
+    {
+      "id": 12,
+      "shot": "D3",
+      "ko": "나무 여섯 그루 때문일까요?",
+      "en": "How can six trees do that?"
+    },
+    {
+      "id": 13,
+      "shot": "D4",
+      "ko": "시간을 가정해서 계산해 볼게요.",
+      "en": "Let's try some example timings."
+    },
+    {
+      "id": 14,
+      "shot": "D4",
+      "ko": "일 초에 화면을 예순 장 보여주려면,",
+      "en": "At sixty frames per second,"
+    },
+    {
+      "id": 15,
+      "shot": "D4",
+      "ko": "한 장에 약 십육 점 칠 밀리초예요.",
+      "en": "each frame gets about 16.7 ms."
+    },
+    {
+      "id": 16,
+      "shot": "D4",
+      "ko": "평소에 십이 밀리초를 쓴다고 하죠.",
+      "en": "Suppose we already use 12 ms."
+    },
+    {
+      "id": 17,
+      "shot": "D5",
+      "ko": "여기에 나무 한 그루 놓는 데",
+      "en": "If placing each tree"
+    },
+    {
+      "id": 18,
+      "shot": "D5",
+      "ko": "이 밀리초씩 걸린다면,",
+      "en": "takes another 2 ms,"
+    },
+    {
+      "id": 19,
+      "shot": "D5",
+      "ko": "여섯 그루까지 이십사 밀리초.",
+      "en": "all six bring us to 24 ms."
+    },
+    {
+      "id": 20,
+      "shot": "D5",
+      "ko": "다음 화면이 제때 못 나와요.",
+      "en": "The next frame misses its deadline."
+    },
+    {
+      "id": 21,
+      "shot": "D6",
+      "ko": "이번엔 숲에 닿기 전에 시작합니다.",
+      "en": "Let's start before the forest."
+    },
+    {
+      "id": 22,
+      "shot": "D6",
+      "ko": "한 장마다 두 그루씩만 놓아요.",
+      "en": "Place just two trees per frame."
+    },
+    {
+      "id": 23,
+      "shot": "D6",
+      "ko": "열여섯 밀리초씩 세 번이면,",
+      "en": "Three frames at 16 ms each,"
+    },
+    {
+      "id": 24,
+      "shot": "D6",
+      "ko": "여섯 그루가 다 준비돼요.",
+      "en": "and all six trees are ready."
+    },
+    {
+      "id": 25,
+      "shot": "D7",
+      "ko": "첫 나무에서 또 끊길 수도 있어요.",
+      "en": "The first tree may still stall us."
+    },
+    {
+      "id": 26,
+      "shot": "D7",
+      "ko": "뭘 빼먹었을까요?",
+      "en": "What did we miss?"
+    },
+    {
+      "id": 27,
+      "shot": "D8",
+      "ko": "나무의 입체 모양을 담은 데이터,",
+      "en": "The data describing the tree's shape"
+    },
+    {
+      "id": 28,
+      "shot": "D8",
+      "ko": "메시도 처음엔 준비해야 하죠.",
+      "en": "is a mesh. It needs preparing too."
+    },
+    {
+      "id": 29,
+      "shot": "D8",
+      "ko": "이 단계만 한 번에",
+      "en": "Suppose this step needs"
+    },
+    {
+      "id": 30,
+      "shot": "D8",
+      "ko": "칠 밀리초가 더 든다면,",
+      "en": "7 ms in one go."
+    },
+    {
+      "id": 31,
+      "shot": "D8",
+      "ko": "첫 장만 이십삼 밀리초가 돼요.",
+      "en": "The first frame now takes 23 ms."
+    },
+    {
+      "id": 32,
+      "shot": "D9",
+      "ko": "그래서 좀 한가한 앞 구간에서",
+      "en": "So during a quieter stretch,"
+    },
+    {
+      "id": 33,
+      "shot": "D9",
+      "ko": "메시부터 미리 준비해요.",
+      "en": "we get the mesh ready early."
+    },
+    {
+      "id": 34,
+      "shot": "D9",
+      "ko": "일을 없앤 게 아니라,",
+      "en": "The work still happens."
+    },
+    {
+      "id": 35,
+      "shot": "D9",
+      "ko": "언제 할지 바꾼 거예요.",
+      "en": "We've changed when we do it."
+    },
+    {
+      "id": 36,
+      "shot": "D10",
+      "ko": "이번엔 기차를 조금 후진해 볼게요.",
+      "en": "Now back up a little."
+    },
+    {
+      "id": 37,
+      "shot": "D10",
+      "ko": "숲까지 열 미터 안이면 켜고,",
+      "en": "Show the forest within ten metres."
+    },
+    {
+      "id": 38,
+      "shot": "D10",
+      "ko": "멀어지면 바로 끄도록 했어요.",
+      "en": "Hide it as soon as we leave."
+    },
+    {
+      "id": 39,
+      "shot": "D11",
+      "ko": "아홉 미터, 십일 미터.",
+      "en": "Nine metres. Eleven metres."
+    },
+    {
+      "id": 40,
+      "shot": "D11",
+      "ko": "이 근처를 왔다 갔다 하니까,",
+      "en": "As we move back and forth,"
+    },
+    {
+      "id": 41,
+      "shot": "D11",
+      "ko": "숲이 자꾸 켜졌다 꺼지죠.",
+      "en": "the forest keeps blinking."
+    },
+    {
+      "id": 42,
+      "shot": "D12",
+      "ko": "켜는 곳은 열 미터 그대로 두고,",
+      "en": "Still turn it on at ten metres,"
+    },
+    {
+      "id": 43,
+      "shot": "D12",
+      "ko": "끄는 곳만 뒤로 물려 볼게요.",
+      "en": "but move the other line back."
+    },
+    {
+      "id": 44,
+      "shot": "D12",
+      "ko": "십이 미터를 넘어야 꺼집니다.",
+      "en": "Hide it only beyond twelve."
+    },
+    {
+      "id": 45,
+      "shot": "D12",
+      "ko": "이제 살짝 물러나도 숲이 남아요.",
+      "en": "A small retreat keeps it in view."
+    },
+    {
+      "id": 46,
+      "shot": "D13",
+      "ko": "멀어진 나무는 어떻게 할까요?",
+      "en": "What about the trees we passed?"
+    },
+    {
+      "id": 47,
+      "shot": "D13",
+      "ko": "숲을 네 번 지나면서",
+      "en": "Build six trees on each of four visits,"
+    },
+    {
+      "id": 48,
+      "shot": "D13",
+      "ko": "여섯 그루씩 새로 만들면,",
+      "en": "and over the whole trip"
+    },
+    {
+      "id": 49,
+      "shot": "D13",
+      "ko": "만드는 횟수는 스물네 번이에요.",
+      "en": "we create 24 trees."
+    },
+    {
+      "id": 50,
+      "shot": "D14",
+      "ko": "처음 여섯 그루를 숨겨 뒀다가,",
+      "en": "Instead, keep the first six hidden."
+    },
+    {
+      "id": 51,
+      "shot": "D14",
+      "ko": "다음에 다시 꺼내 쓰면 어떨까요?",
+      "en": "What if we bring them back?"
+    },
+    {
+      "id": 52,
+      "shot": "D14",
+      "ko": "만드는 건 여섯 번으로 끝나요.",
+      "en": "We only create six."
+    },
+    {
+      "id": 53,
+      "shot": "D14",
+      "ko": "대신 보관할 메모리가 필요하죠.",
+      "en": "Keeping them costs memory."
+    },
+    {
+      "id": 54,
+      "shot": "G2",
+      "ko": "여기서 선로 위를 보세요.",
+      "en": "Look above the tracks here."
+    },
+    {
+      "id": 55,
+      "shot": "G2",
+      "ko": "잠깐 시야가 가려지죠.",
+      "en": "Part of the view disappears."
+    },
+    {
+      "id": 56,
+      "shot": "D15",
+      "ko": "이 시간을 더 길게 쓰려면,",
+      "en": "To give ourselves more time,"
+    },
+    {
+      "id": 57,
+      "shot": "D15",
+      "ko": "우리 철도엔 터널을 놓아 볼게요.",
+      "en": "let's add a tunnel to our model."
+    },
+    {
+      "id": 58,
+      "shot": "D15",
+      "ko": "출구 밖 마을은 통째로 바꿔야 해요.",
+      "en": "The next village changes as one unit."
+    },
+    {
+      "id": 59,
+      "shot": "D16",
+      "ko": "마을을 준비하는 데 여섯 박자.",
+      "en": "It takes six beats to prepare."
+    },
+    {
+      "id": 60,
+      "shot": "D16",
+      "ko": "터널 안에서 여덟 박자를 보낸다면,",
+      "en": "With eight beats inside the tunnel,"
+    },
+    {
+      "id": 61,
+      "shot": "D16",
+      "ko": "출구가 보일 땐 이미 완성이죠.",
+      "en": "it's ready before we see the exit."
+    },
+    {
+      "id": 62,
+      "shot": "D17",
+      "ko": "그런데 두 배로 빨리 달리면요?",
+      "en": "What if we double our speed?"
+    },
+    {
+      "id": 63,
+      "shot": "D17",
+      "ko": "네 박자 만에 밖이 보여요.",
+      "en": "The exit appears after four beats."
+    },
+    {
+      "id": 64,
+      "shot": "D17",
+      "ko": "두 박자가 모자라죠.",
+      "en": "We're two beats short."
+    },
+    {
+      "id": 65,
+      "shot": "D17",
+      "ko": "그만큼 앞에서 준비를 시작해야 해요.",
+      "en": "We need to start two beats earlier."
+    },
+    {
+      "id": 66,
+      "shot": "D18",
+      "ko": "로딩 화면이 안 보일 때도,",
+      "en": "Even without a loading screen,"
+    },
+    {
+      "id": 67,
+      "shot": "D18",
+      "ko": "게임은 우리가 달리는 동안",
+      "en": "a game can use the time we travel"
+    },
+    {
+      "id": 68,
+      "shot": "D18",
+      "ko": "다음 풍경을 준비할 수 있습니다.",
+      "en": "to prepare the next view."
+    }
+  ],
+  "policy": "script-demo-engine-choice-v1",
+  "refmap": {
+    "B76": [
+      "0~4.6초 · G1, D1~2. 제자리에서 주변 칸이 채워지는 시점과 짧은 효과음을 기차와 옆 구역의 확대 지도에 대응시킨다. 축척과 앞뒤 구역을 유지한다.",
+      "4.6~10초 · D3~6. 한꺼번에 나타나는 물체와 끊김을 먼저 보여 준 뒤 같은 구간에서 분산해 놓는다. 원작의 시간 측정을 전용하지 않고 예시 수치를 명시한다.",
+      "10~15.5초 · D7~9. 첫 메시 준비를 나눌 수 없는 사례로 가정한다. 삼각형과 시간 막대를 함께 옮기고 모든 엔진의 공통 제약으로 설명하지 않는다.",
+      "15.5~20.9초 · D10~12. 꺼짐이 반복되는 경계에 맞춰 움직임을 작게 왕복한다. 먼 쪽에 선 하나만 추가한 뒤 여섯 번과 두 번을 비교한다.",
+      "20.9~26.8초 · D13~14. 매번 만들거나 숨겨 뒀던 물체를 다시 쓰는 두 조건을 같은 화면에서 비교한다. 참고 영상의 6,670→904는 원작 실험에만 해당한다. 여기서는 네 번에 24→6회와 메모리 비용을 설명한다.",
+      "26.8~30.2초 · G2, D15~16. 좁은 통로에서 시야를 닫는 전환을 교량과 직접 만든 터널로 설명한다. 한 덩어리로 보이는 마을도 준비와 공개를 구별한다.",
+      "30.2~34.83초 · D17~18. 원작의 걷는 동안 준비한다는 결말에 맞춰 속도를 두 배로 바꾸고 도착 전에 필요한 선행 시간을 비교한다. 홍보 멘트는 사용하지 않는다."
+    ]
+  },
+  "status": "draft",
+  "experiments": [
+    {
+      "shot": "D1",
+      "cues": [
+        4,
+        5
+      ],
+      "question": "게임 화면에서 어떤 단서를 볼까?",
+      "change": "실황과 같은 선로 소실점에 독자 제작한 노란 모형 기차를 놓는다.",
+      "result": "위에서 보며 앞 구역과 지난 구역을 구분한다.",
+      "needs": "열차 앞과 뒤의 현재 구역, 다음 준비 위치와 실제 열차 좌표를 같은 화면에서 읽는다.",
+      "assets": "001/Tree_A_1.fbx",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "why": "열차 앞과 뒤의 현재 구역, 다음 준비 위치와 실제 열차 좌표를 같은 화면에서 읽는다. Unity의 고정 경로와 공용 나무를 쓴다. Unreal World Partition은 실제 구역 스트리밍에는 알맞지만 여기서는 교육용 시간 모형을 같은 경로에서 중단하고 반복해야 한다."
+    },
+    {
+      "shot": "D2",
+      "cues": [
+        6,
+        7,
+        8,
+        9
+      ],
+      "question": "한 번에 어디까지 준비할까?",
+      "change": "열차를 한 구역만 움직인다.",
+      "result": "준비된 숲, 다음 마을과 멀어진 후방의 색이 역할에 맞게 바뀐다.",
+      "needs": "열차 앞과 뒤의 현재 구역, 다음 준비 위치와 실제 열차 좌표를 같은 화면에서 읽는다.",
+      "assets": "001/Tree_A_1.fbx",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "why": "열차 앞과 뒤의 현재 구역, 다음 준비 위치와 실제 열차 좌표를 같은 화면에서 읽는다. Unity의 고정 경로와 공용 나무를 쓴다. Unreal World Partition은 실제 구역 스트리밍에는 알맞지만 여기서는 교육용 시간 모형을 같은 경로에서 중단하고 반복해야 한다."
+    },
+    {
+      "shot": "D3",
+      "cues": [
+        10,
+        11,
+        12
+      ],
+      "question": "왜 숲에서 한 번 끊길까?",
+      "change": "여섯 나무의 배치를 한 박자에 몰아 넣는다.",
+      "result": "가정한 지연만큼 기차 위치 갱신이 늦고 기준선이 먼저 간다. 실제 렌더의 프레임을 누락하지 않는다.",
+      "needs": "열차 앞과 뒤의 현재 구역, 다음 준비 위치와 실제 열차 좌표를 같은 화면에서 읽는다.",
+      "assets": "001/Tree_A_1.fbx",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "why": "열차 앞과 뒤의 현재 구역, 다음 준비 위치와 실제 열차 좌표를 같은 화면에서 읽는다. Unity의 고정 경로와 공용 나무를 쓴다. Unreal World Partition은 실제 구역 스트리밍에는 알맞지만 여기서는 교육용 시간 모형을 같은 경로에서 중단하고 반복해야 한다."
+    },
+    {
+      "shot": "D4",
+      "cues": [
+        13,
+        14,
+        15,
+        16
+      ],
+      "question": "한 장에 쓸 시간은 얼마일까?",
+      "change": "1초를 60등분하고 그중 하나를 크게 펼친다.",
+      "result": "16.67ms 위치의 흰 선과 평소 12ms 구간을 구별한다.",
+      "needs": "시간 눈금의 합, 배치 순서와 준비 완료가 일치해야 한다.",
+      "assets": "001/Tree_A_1.fbx",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "why": "시간 눈금의 합, 배치 순서와 준비 완료가 일치해야 한다. Unity에서 60분의 1초 눈금과 같은 나무 여섯 그루를 개별 제어한다. Unreal의 실시간 로딩 추적도 가능하지만 가정한 비용을 실측치와 섞지 않도록 고정된 순서를 촬영한다."
+    },
+    {
+      "shot": "D5",
+      "cues": [
+        17,
+        18,
+        19,
+        20
+      ],
+      "question": "여섯 그루를 한꺼번에 놓으면?",
+      "change": "같은 눈금에 그루당 2ms의 막대를 여섯 개 더한다.",
+      "result": "총 24ms가 마감선을 넘고 나무 여섯 개가 켜진다.",
+      "needs": "시간 눈금의 합, 배치 순서와 준비 완료가 일치해야 한다.",
+      "assets": "001/Tree_A_1.fbx",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "why": "시간 눈금의 합, 배치 순서와 준비 완료가 일치해야 한다. Unity에서 60분의 1초 눈금과 같은 나무 여섯 그루를 개별 제어한다. Unreal의 실시간 로딩 추적도 가능하지만 가정한 비용을 실측치와 섞지 않도록 고정된 순서를 촬영한다."
+    },
+    {
+      "shot": "D6",
+      "cues": [
+        21,
+        22,
+        23,
+        24
+      ],
+      "question": "두 그루씩 나누면?",
+      "change": "선로의 세 지점에서 두 그루씩 배치한다.",
+      "result": "한 장 16ms로 세 장에 2,4,6그루가 차오른다.",
+      "needs": "시간 눈금의 합, 배치 순서와 준비 완료가 일치해야 한다.",
+      "assets": "001/Tree_A_1.fbx",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "why": "시간 눈금의 합, 배치 순서와 준비 완료가 일치해야 한다. Unity에서 60분의 1초 눈금과 같은 나무 여섯 그루를 개별 제어한다. Unreal의 실시간 로딩 추적도 가능하지만 가정한 비용을 실측치와 섞지 않도록 고정된 순서를 촬영한다."
+    },
+    {
+      "shot": "D7",
+      "cues": [
+        25,
+        26
+      ],
+      "question": "왜 첫 장만 늦을까?",
+      "change": "처음 쓰는 나무 모양을 준비하지 않은 조건을 추가한다.",
+      "result": "첫 막대만 마감선을 넘는다. 나머지 두 장을 유지한다.",
+      "needs": "시간 눈금의 합, 배치 순서와 준비 완료가 일치해야 한다.",
+      "assets": "001/Tree_A_1.fbx",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "why": "시간 눈금의 합, 배치 순서와 준비 완료가 일치해야 한다. Unity에서 60분의 1초 눈금과 같은 나무 여섯 그루를 개별 제어한다. Unreal의 실시간 로딩 추적도 가능하지만 가정한 비용을 실측치와 섞지 않도록 고정된 순서를 촬영한다."
+    },
+    {
+      "shot": "D8",
+      "cues": [
+        27,
+        28,
+        29,
+        30,
+        31
+      ],
+      "question": "첫 사용 단계의 크기는?",
+      "change": "첫 나무를 확대해 표면과 삼각망을 포개고 7ms 단계를 표시한다.",
+      "result": "12+4+7은 23ms다. 예시에서 이 단계만 분리할 수 없다고 가정한다.",
+      "needs": "시간 눈금의 합, 배치 순서와 준비 완료가 일치해야 한다.",
+      "assets": "001/Tree_A_1.fbx",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "why": "시간 눈금의 합, 배치 순서와 준비 완료가 일치해야 한다. Unity에서 60분의 1초 눈금과 같은 나무 여섯 그루를 개별 제어한다. Unreal의 실시간 로딩 추적도 가능하지만 가정한 비용을 실측치와 섞지 않도록 고정된 순서를 촬영한다."
+    },
+    {
+      "shot": "D9",
+      "cues": [
+        32,
+        33,
+        34,
+        35
+      ],
+      "question": "언제 먼저 읽을까?",
+      "change": "동일한 7ms를 앞선 8ms 구간으로 옮긴다.",
+      "result": "15ms,16ms,16ms,16ms가 된다. 나무 모양은 같다.",
+      "needs": "시간 눈금의 합, 배치 순서와 준비 완료가 일치해야 한다.",
+      "assets": "001/Tree_A_1.fbx",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "why": "시간 눈금의 합, 배치 순서와 준비 완료가 일치해야 한다. Unity에서 60분의 1초 눈금과 같은 나무 여섯 그루를 개별 제어한다. Unreal의 실시간 로딩 추적도 가능하지만 가정한 비용을 실측치와 섞지 않도록 고정된 순서를 촬영한다."
+    },
+    {
+      "shot": "D10",
+      "cues": [
+        36,
+        37,
+        38
+      ],
+      "question": "경계를 한 줄로 쓰면?",
+      "change": "숲 중심까지 10m의 거리를 기차의 앞부분으로 잰다.",
+      "result": "가까워질 때 한 줄에서 켜지고 떠나면 같은 줄 밖에서 꺼진다.",
+      "needs": "기차 앞에서 재는 거리, 경계 통과 수와 처음 생성한 나무의 번호를 대조한다.",
+      "assets": "001/Tree_A_1.fbx",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "why": "기차 앞에서 재는 거리, 경계 통과 수와 처음 생성한 나무의 번호를 대조한다. Unity 기존 메시와 같은 배열을 이용해 숨김과 재사용을 직접 검증한다. Unreal로 옮겨도 같은 실험이지만 대상 에셋과 거리 기준을 다시 맞춰야 한다."
+    },
+    {
+      "shot": "D11",
+      "cues": [
+        39,
+        40,
+        41
+      ],
+      "question": "얼마나 반복될까?",
+      "change": "기차 앞을 11,9,11,9,11,9,11,13m 순으로 움직인다.",
+      "result": "숲의 상태가 여섯 번 바뀐다. 현재 거리를 순간마다 표시한다.",
+      "needs": "기차 앞에서 재는 거리, 경계 통과 수와 처음 생성한 나무의 번호를 대조한다.",
+      "assets": "001/Tree_A_1.fbx",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "why": "기차 앞에서 재는 거리, 경계 통과 수와 처음 생성한 나무의 번호를 대조한다. Unity 기존 메시와 같은 배열을 이용해 숨김과 재사용을 직접 검증한다. Unreal로 옮겨도 같은 실험이지만 대상 에셋과 거리 기준을 다시 맞춰야 한다."
+    },
+    {
+      "shot": "D12",
+      "cues": [
+        42,
+        43,
+        44,
+        45
+      ],
+      "question": "끊는 지점을 미루면?",
+      "change": "같은 이동에 들어오는 10m, 나가는 12m를 따로 둔다.",
+      "result": "경계를 왕복해도 유지되고 13m에서 꺼진다. 두 번만 바뀐다.",
+      "needs": "기차 앞에서 재는 거리, 경계 통과 수와 처음 생성한 나무의 번호를 대조한다.",
+      "assets": "001/Tree_A_1.fbx",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "why": "기차 앞에서 재는 거리, 경계 통과 수와 처음 생성한 나무의 번호를 대조한다. Unity 기존 메시와 같은 배열을 이용해 숨김과 재사용을 직접 검증한다. Unreal로 옮겨도 같은 실험이지만 대상 에셋과 거리 기준을 다시 맞춰야 한다."
+    },
+    {
+      "shot": "D13",
+      "cues": [
+        46,
+        47,
+        48,
+        49
+      ],
+      "question": "그때마다 새로 만들면?",
+      "change": "열차가 지날 때마다 6개를 새로 발급한다.",
+      "result": "방문 네 번, 번호표 24개. 화면에는 동시에 6개 이하만 보인다.",
+      "needs": "기차 앞에서 재는 거리, 경계 통과 수와 처음 생성한 나무의 번호를 대조한다.",
+      "assets": "001/Tree_A_1.fbx",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "why": "기차 앞에서 재는 거리, 경계 통과 수와 처음 생성한 나무의 번호를 대조한다. Unity 기존 메시와 같은 배열을 이용해 숨김과 재사용을 직접 검증한다. Unreal로 옮겨도 같은 실험이지만 대상 에셋과 거리 기준을 다시 맞춰야 한다."
+    },
+    {
+      "shot": "D14",
+      "cues": [
+        50,
+        51,
+        52,
+        53
+      ],
+      "question": "나무를 보관하면?",
+      "change": "대기 공간에 처음 여섯 그루를 옮겼다가 같은 번호로 다시 놓는다.",
+      "result": "생성은 여섯 번, 재사용은 열여덟 번이고 대기 공간도 보인다.",
+      "needs": "기차 앞에서 재는 거리, 경계 통과 수와 처음 생성한 나무의 번호를 대조한다.",
+      "assets": "001/Tree_A_1.fbx",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "why": "기차 앞에서 재는 거리, 경계 통과 수와 처음 생성한 나무의 번호를 대조한다. Unity 기존 메시와 같은 배열을 이용해 숨김과 재사용을 직접 검증한다. Unreal로 옮겨도 같은 실험이지만 대상 에셋과 거리 기준을 다시 맞춰야 한다."
+    },
+    {
+      "shot": "D15",
+      "cues": [
+        56,
+        57,
+        58
+      ],
+      "question": "한 덩어리로 바꾸는 마을은?",
+      "change": "운전석과 위쪽 시점으로 산의 터널과 마을을 연결한다.",
+      "result": "시야가 닫힐 때 무엇을 준비 중인지 관찰 시점에서만 확인한다.",
+      "needs": "터널 운전석에서 출구가 처음 드러나는 때와 실제 남은 작업 수를 관찰 카메라와 대조한다.",
+      "assets": "012/EA_Enviro_Lamp_01a.fbx",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "why": "터널 운전석에서 출구가 처음 드러나는 때와 실제 남은 작업 수를 관찰 카메라와 대조한다. Unity의 두 카메라와 공용 가로등을 한 좌표에 묶고 가림 여부와 박자를 잰다. Unreal의 레벨 전환보다 같은 구도를 사전 준비 시점만 바꿔 비교하기 쉽다."
+    },
+    {
+      "shot": "D16",
+      "cues": [
+        59,
+        60,
+        61
+      ],
+      "question": "준비할 시간이 충분할까?",
+      "change": "터널을 통과하는 여덟 박자를 한 칸씩 기록한다.",
+      "result": "여섯 번째에 준비가 끝난다. 운전석에는 출구가 열린 뒤에만 완성된 마을이 보인다.",
+      "needs": "터널 운전석에서 출구가 처음 드러나는 때와 실제 남은 작업 수를 관찰 카메라와 대조한다.",
+      "assets": "012/EA_Enviro_Lamp_01a.fbx",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "why": "터널 운전석에서 출구가 처음 드러나는 때와 실제 남은 작업 수를 관찰 카메라와 대조한다. Unity의 두 카메라와 공용 가로등을 한 좌표에 묶고 가림 여부와 박자를 잰다. Unreal의 레벨 전환보다 같은 구도를 사전 준비 시점만 바꿔 비교하기 쉽다."
+    },
+    {
+      "shot": "D17",
+      "cues": [
+        62,
+        63,
+        64,
+        65
+      ],
+      "question": "두 배로 달리면?",
+      "change": "같은 길이의 터널을 네 박자에 지나간다.",
+      "result": "출구에서 두 단계가 모자란다. 출발을 앞당기는 지점을 별도로 표시한다.",
+      "needs": "터널 운전석에서 출구가 처음 드러나는 때와 실제 남은 작업 수를 관찰 카메라와 대조한다.",
+      "assets": "012/EA_Enviro_Lamp_01a.fbx",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "why": "터널 운전석에서 출구가 처음 드러나는 때와 실제 남은 작업 수를 관찰 카메라와 대조한다. Unity의 두 카메라와 공용 가로등을 한 좌표에 묶고 가림 여부와 박자를 잰다. Unreal의 레벨 전환보다 같은 구도를 사전 준비 시점만 바꿔 비교하기 쉽다."
+    },
+    {
+      "shot": "D18",
+      "cues": [
+        66,
+        67,
+        68
+      ],
+      "question": "결국 언제 준비할까?",
+      "change": "먼저 준비를 시작한 뒤 출구 방향으로 운전석 카메라를 되돌린다.",
+      "result": "앞선 두 박자와 안쪽 네 박자 뒤 한 덩어리로 전환되는 마을을 보여 준다.",
+      "needs": "터널 운전석에서 출구가 처음 드러나는 때와 실제 남은 작업 수를 관찰 카메라와 대조한다.",
+      "assets": "012/EA_Enviro_Lamp_01a.fbx",
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "why": "터널 운전석에서 출구가 처음 드러나는 때와 실제 남은 작업 수를 관찰 카메라와 대조한다. Unity의 두 카메라와 공용 가로등을 한 좌표에 묶고 가림 여부와 박자를 잰다. Unreal의 레벨 전환보다 같은 구도를 사전 준비 시점만 바꿔 비교하기 쉽다."
+    }
+  ],
+  "docs": [
+    "https://dev.epicgames.com/documentation/en-us/unreal-engine/world-partition-in-unreal-engine",
+    "https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Pool.ObjectPool_1.html",
+    "https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Application-backgroundLoadingPriority.html",
+    "https://docs.unity3d.com/6000.0/Documentation/ScriptReference/SceneManagement.SceneManager.LoadSceneAsync.html"
+  ],
+  "candidateFile": "trials/122-lead.json",
+  "study": "36728fd4795fd09f042e6792cebc95346b0eaf75c10a7d3c70e5cc5e294c1e91",
+  "gameCandidates": {
+    "G1": {
+      "clip": "MKi0sz3Nso4",
+      "confirmed": false,
+      "observe": "전방을 향해 주행하면서 선로 주변 지형이 차례로 변하는 구간을 본다."
+    },
+    "G2": {
+      "clip": "MKi0sz3Nso4",
+      "confirmed": false,
+      "observe": "앞의 가림막과 그늘을 통과해 하늘이 다시 보이는지 확인한다. 이 구간에서 게임이 실제로 로드했다는 주장은 하지 않는다."
+    }
+  },
+  "assetSelection": {
+    "active": [
+      "unity/VideoEditing/Assets/ThirdParty/YamyamAssetLibrary/001-cartoon-city-massive-pack/CityMassivePack/3d Models/Nature and Park/Tree_A_1.fbx",
+      "unity/VideoEditing/Assets/ThirdParty/YamyamAssetLibrary/012-harboria-victorian-art-deco-stylized-low-poly-town-pack-2000-prefabs/EmaceArt/Harboria/Meshes/World/EA_Enviro_Lamp_01a.fbx"
+    ],
+    "inputs": [
+      "unity/VideoEditing/Assets/ThirdParty/YamyamAssetLibrary/001-cartoon-city-massive-pack/CityMassivePack/3d Models/Nature and Park/Tree_A_1.fbx",
+      "unity/VideoEditing/Assets/ThirdParty/YamyamAssetLibrary/001-cartoon-city-massive-pack/CityMassivePack/3d Models/Nature and Park/Tree_A_1.fbx.meta",
+      "unity/VideoEditing/Assets/ThirdParty/YamyamAssetLibrary/012-harboria-victorian-art-deco-stylized-low-poly-town-pack-2000-prefabs/EmaceArt/Harboria/Meshes/World/EA_Enviro_Lamp_01a.fbx",
+      "unity/VideoEditing/Assets/ThirdParty/YamyamAssetLibrary/012-harboria-victorian-art-deco-stylized-low-poly-town-pack-2000-prefabs/EmaceArt/Harboria/Meshes/World/EA_Enviro_Lamp_01a.fbx.meta"
+    ],
+    "choiceEvidence": "공용 나무 여섯 그루와 역 가로등의 실루엣을 이정표로 삼는다. 열차, 선로와 터널은 직접 만든다."
+  },
+  "notes": [
+    "시간 비용과 작업 수는 자체 실험 가정이다. 실제 지연이나 특정 게임의 저장 장치와 내부 시스템을 추정하지 않는다.",
+    "구역을 숨겨서 다시 쓰는 것과 메모리를 해제하는 동작을 구분한다. 메시 사례는 한 단계로 가정하고 화면에 남긴다."
+  ]
+}

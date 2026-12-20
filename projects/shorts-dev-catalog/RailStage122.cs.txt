@@ -1,0 +1,245 @@
+using System;
+using System.IO;
+using System.Linq;
+using UnityEngine;
+using UnityEditor;
+using Unity.Collections;
+using V=UnityEngine.Vector3;
+using static UnityEngine.Mathf;
+
+namespace Yamyam122 {
+public static partial class Railway122 {
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+    static V eye,forward,right,up;
+    static float scale;
+    static bool ortho;
+    static Prop tree,lamp;
+    static V Site(int i)=>new V(-4+4*(i%3),0,3.4f+(i/3)*2.7f);
+    static Color Ink(int rgb,int id=0,float gain=1){
+        return new Color((rgb>>16)*gain/255,((rgb>>8)&255)*gain/255,(rgb&255)*gain/255,id/255f);
+    }
+    static void Camera(V at,V target,float width=0){
+        eye=at;forward=(target-eye).normalized;right=V.Cross(Y,forward).normalized;
+        up=V.Cross(forward,right);
+        ortho=width>0;scale=ortho?1080/width:560;
+    }
+    static void Vertex(V p){
+        V d=p-eye;
+        GL.Vertex3(V.Dot(d,right)*scale/540,V.Dot(d,up)*scale/270,V.Dot(d,forward));
+    }
+    static void Triangle(V a,V b,V c,Color tint){
+        GL.Color(tint);Vertex(a);Vertex(b);Vertex(c);
+    }
+    static void Face(V p,V u,V v,Color tint){
+        Triangle(p-u-v,p+u-v,p+u+v,tint);
+        Triangle(p+u+v,p-u+v,p-u-v,tint);
+    }
+    static void Box(V p,float w,float h,float d,int rgb,int id=0){
+        V a=X*(w/2),b=Y*(h/2),c=Z*(d/2);
+        Face(p+b,a,c,Ink(rgb,id,1.09f));Face(p-b,a,c,Ink(rgb,id,.69f));
+        Face(p+a,b,c,Ink(rgb,id,.91f));Face(p-a,b,c,Ink(rgb,id,.84f));
+        Face(p+c,a,b,Ink(rgb,id,.79f));Face(p-c,a,b,Ink(rgb,id));
+    }
+    static void Shadow(V center,float x,float z){
+        V Dir(int i)=>X*(x*Cos(PI*i/8))+Z*(z*Sin(PI*i/8));
+        center+=Y*.032f;
+        for(int i=0;i<16;i++)Triangle(center,center+Dir(i),center+Dir(i+1),Ink(0x599079));
+    }
+    // Two pixel-wide ribbons on the actual triangle edges of the tree.
+    static void Edge(V a,V b){
+        V n=V.Cross(b-a,forward).normalized*1.15f/scale;
+        Face((a+b)*.5f-forward*.015f,(b-a)*.5f,n,Ink(0xffe889,6));
+    }
+    sealed class Prop {
+        public readonly Mesh mesh;
+        public readonly string info;
+        readonly V[] points;
+        readonly int[][] faces;
+        readonly bool light;
+        public Prop(string path,bool isLamp){
+            light=isLamp;
+            mesh=AssetDatabase.LoadAssetAtPath<GameObject>(path).GetComponentsInChildren<MeshFilter>(true)
+                 .Select(f=>f.sharedMesh).Where(m=>m).OrderByDescending(m=>m.vertexCount).First();
+            using(var source=MeshUtility.AcquireReadOnlyMeshData(mesh)){
+                var data=source[0];
+                using(var p=new NativeArray<V>(data.vertexCount,Allocator.Temp)){
+                    data.GetVertices(p);points=p.ToArray();
+                }
+                faces=new int[data.subMeshCount][];
+                for(int j=0;j<faces.Length;j++){
+                    var sub=data.GetSubMesh(j);
+                    if(sub.topology!=MeshTopology.Triangles)throw new InvalidDataException(mesh.name);
+                    using(var t=new NativeArray<int>(sub.indexCount,Allocator.Temp)){
+                        data.GetIndices(t,j);faces[j]=t.ToArray();
+                    }
+                }
+            }
+            var bounds=mesh.bounds;
+            V[] axes=new[]{Y,X,Z}.OrderByDescending(a=>V.Dot(a,bounds.size)).ToArray();
+            float h=V.Dot(axes[0],bounds.size);
+            if(h<=0 || points.Length<3 || faces.Length==0)throw new InvalidDataException(mesh.name);
+            for(int i=0;i<points.Length;i++){
+                V p=points[i]-bounds.center;
+                points[i]=new V(V.Dot(p,axes[1]),V.Dot(p,axes[0])+h/2,V.Dot(p,axes[2]))*((light?3:3.6f)/h);
+            }
+            info=path+" | "+mesh.name+" | "+points.Length+" | "+faces.Sum(f=>f.Length)/3+" | "+bounds.size.ToString("R");
+        }
+        public void Draw(V p,int id,bool wire=false){
+            foreach(var inds in faces)for(int i=0;i<inds.Length;i+=3){
+                V a=points[inds[i]],b=points[inds[i+1]],c=points[inds[i+2]];
+                float h=(a.y+b.y+c.y)/3;
+                int rgb=light?(h>2.3f?0xffcf67:0x26384b):
+                    h<1.1f?0x915230:(id%2==0?0x18825d:0x3d9555);
+                float gain=.70f+.56f*Abs(V.Dot(V.Cross(b-a,c-a).normalized,new V(.39f,.75f,-.53f)));
+                Triangle(p+a,p+b,p+c,Ink(rgb,id,gain));
+                if(wire){Edge(p+a,p+b);Edge(p+b,p+c);Edge(p+c,p+a);}
+            }
+        }
+    }
+    static void Track(Shot s,State q){
+        Box(new V(1,-.45f,0),115,.8f,56,0x71b59a);
+        if(s.view<=14){
+            for(int j=-1;j<=1;j++){
+                int delta=j-(q.zone[0]-'B');
+                int rgb=s.view<=2?(delta<0?0x93a297:delta==0?0xdacc80:delta==1?0x85c794:0x80aca1):
+                    (j==0?0x99ca86:0x72b596);
+                Box(X*(12*j)-Y*.2f,11.95f,.4f,16,rgb);
+            }
+        }
+        Box(Y*.055f,100,.11f,2.82f,0x64748b,7);
+        for(int j=-50;j<68;j++)Box(X*(.64f*j)+Y*.135f,.26f,.105f,2.33f,0x654535,7);
+        foreach(int z in new[]{-1,1}){
+            Box(new V(0,.215f,.74f*z),98,.14f,.13f,0xc8d9e7,7);
+            Box(new V(0,.29f,.74f*z),98,.035f,.18f,0xf6f4ea,7);
+        }
+        // Station lamps stand on the far side to keep the measuring point clear.
+        for(int j=-4;j<=7;j++){
+            if(s.view>=15 && j>=0 && j<=2)continue;
+            V p=new V(j*7+1,0,2.05f);
+            lamp.Draw(p,3);
+            Box(p+Y*2.58f,.23f,.31f,.23f,0xffe782,3);
+        }
+        for(int i=0;i<22;i++){
+            float x=-43+i*4;
+            float h=3+1.7f*Sin(i*2.18f);
+            Box(new V(x,h/2,14+i%4),4,h,3,0x517f84);
+            Box(new V(x,h*.27f,11.5f),2.7f,h*.54f,3,0x579b7e);
+        }
+    }
+    static void Train(float nose){
+        const int navy=0x213549,red=0xe85839,gold=0xffc12b;
+        V p=X*nose;
+        Box(p+new V(-2,.95f,0),4,.31f,2,navy,1);
+        Box(p+new V(-2,1.55f,0),3.95f,.94f,1.94f,gold,1);
+        Box(p+new V(-2,1.27f,0),3.97f,.14f,1.97f,red,1);
+        Box(p+new V(-2.78f,2.45f,0),2,1,1.9f,gold,1);
+        Box(p+new V(-2.78f,3,0),2.24f,.19f,2.1f,0x234462,1);
+        Box(p+new V(-2.78f,3.14f,0),1.75f,.12f,1.76f,0x315675,1);
+        Box(p+new V(-2.76f,2.49f,0),1.69f,.64f,1.96f,0x244f6b,1);
+        Box(p+new V(-2.76f,2.49f,0),.12f,.64f,1.99f,gold,1);
+        Box(p+new V(-1.76f,2.49f,0),.07f,.64f,1.6f,0x8ddbea,1);
+        Box(p+new V(-.85f,2.27f,0),.33f,.64f,.42f,navy,1);
+        Box(p+new V(-.85f,2.6f,0),.54f,.13f,.61f,red,1);
+        for(int j=0;j<5;j++)Box(p+new V(-.39f-.19f*j,1.68f,0),.1f,.39f,1.97f,navy,1);
+        Box(p+new V(-4.23f,.96f,0),.65f,.2f,.44f,navy,1);
+        Box(p+new V(-6.2f,1.34f,0),3.5f,.91f,1.94f,red,1);
+        Box(p+new V(-6.2f,1.83f,0),3.6f,.18f,2.04f,gold,1);
+        Box(p+new V(-6.2f,1.94f,0),3.21f,.13f,1.61f,0x7a4134,1);
+        foreach(int side in new[]{1,-1}){
+            Box(p+new V(-.04f,1.7f,.65f*side),.08f,.27f,.25f,0xffface,1);
+            foreach(float x in new[]{-.72f,-2.02f,-3.3f,-5,-7.36f}){
+                V hub=p+new V(x,.66f,side*.91f);
+                V Spin(float a)=>X*Cos(a-nose/.35f)+Y*Sin(a-nose/.35f);
+                for(int j=0;j<16;j++){
+                    V a=Spin(j*PI/8),b=Spin((j+1)*PI/8);
+                    Face(hub+.18f*(a+b),.18f*(b-a),Z*.12f,Ink(navy,1));
+                    V u=hub+Z*(.12f*side);
+                    Triangle(u,u+.36f*a,u+.36f*b,Ink(navy,1));
+                    u+=Z*(side*.014f);
+                    Triangle(u,u+.24f*a,u+.24f*b,Ink(j%4==0?gold:red,1));
+                }
+            }
+        }
+    }
+    static void House(int i,bool tunnel){
+        int id=16+i;
+        V p=new V((tunnel?20:7.8f)+3.3f*(i%3),0,i<3?3.7f:-3.7f);
+        int rgb=i%2==0?0xe46b47:0x396086;
+        Shadow(p,1.95f,1.9f);
+        Box(p+Y*1.33f,2.8f,2.66f,2.7f,0xffe3b2,id);
+        for(int j=-1;j<=1;j+=2){
+            Box(p+new V(j*1.41f,1.45f,0),.08f,1.04f,1.1f,0x2b6281,id);
+            Box(p+new V(j*1.46f,1.45f,0),.04f,.12f,1.1f,0xffdf91,id);
+            Box(p+new V(0,1.13f,j*1.37f),1.13f,2.25f,.09f,0x35657c,id);
+            V a=p+Y*2.59f+Z*(j*1.4f);
+            Triangle(a-X*1.45f,a+X*1.45f,a+Y,Ink(0xffce90,id));
+            Face(p+new V(j*.83f,3.07f,0),new V(j*.83f,-.57f,0),Z*1.66f,Ink(rgb,id,j>0?1.09f:.93f));
+        }
+        Box(p+new V(-.7f,3.41f,.8f),.4f,1.09f,.43f,0x8c4c48,id);
+    }
+    static void Tunnel(bool cut){
+        // The observation camera removes roof and near wall only. A real
+        // opaque end panel prevents seeing the houses down a straight bore.
+        Box(new V(8,2.55f,3.45f),16,5.2f,1.7f,0x394865,5);
+        Box(new V(8,3.4f,6.3f),15,6.8f,4.4f,0x537278,5);
+        Box(new V(8,4.3f,9),10,8.6f,3,0x5a837e,5);
+        Box(new V(8,.2f,-2.75f),16,.4f,.37f,0xffab46,5);
+        if(cut)return;
+        Box(new V(8,2.6f,-4.6f),16,5.3f,4,0x364663,5);
+        Box(new V(8,5.5f,0),16,2.6f,12,0x30425c,5);
+        Box(new V(8,7.8f,0),11,2.4f,11,0x516f73,5);
+        for(int j=0;j<=7;j++){
+            float x=j*2;
+            Box(new V(x,4,0),.37f,.54f,5.2f,0x6884a1,5);
+            Box(new V(x,3.70f,0),.24f,.06f,1.4f,0xffe88c,5);
+            foreach(int side in new[]{-1,1}){
+                Box(new V(x,2,side*2.48f),.4f,4,.28f,0x70869d,5);
+                Box(new V(x+1,1.04f,side*2.31f),1.77f,.18f,.1f,0xffb638,5);
+                Box(new V(x,2.64f,side*2.31f),.3f,.6f,.1f,0xddfcff,5);
+            }
+        }
+        Box(new V(16,2.3f,0),.2f,4.9f,5.4f,0x213149,8);
+        for(int j=-5;j<=5;j++){
+            float y=1.9f+j*.4f;
+            Box(new V(15.87f,y,0),.07f,.045f,5.2f,0x486380,8);
+        }
+        foreach(int side in new[]{-1,1})
+            Face(new V(15.79f,1.97f,.53f*side),new V(0,-.36f,.53f*side),Y*.107f,Ink(0xffc047,8));
+    }
+    static Reading Photograph(Shot s,State q,Stand stand,int frame,int j,Material mat){
+        bool passage=s.view>=15,map=j==1,detail=map && s.view==8;
+        V p=X*q.front;
+        if(detail)Camera(new V(2,2,-8),Y*1.46f,9.8f);
+        else if(map){
+            V target=X*(passage?9:s.view<=2?-2:-4);
+            Camera(target+Y*53-Z*29,target,passage?43:s.view<=2?40:36);
+        } else if(passage)Camera(p+Y*1.91f,p+X+Y*1.84f);
+        else if(s.view==1)Camera(p+new V(-11,5,-5),p+new V(-1,1.27f,0));
+        else Camera(p+new V(3.6f,5.6f,-9.25f),p+new V(-1.3f,1.24f,1));
+        float ProjectX(float x)=>540+V.Dot(x*X-eye,right)*scale;
+        var log=new Reading{frame=frame,id=s.id,tick=s.tick,index=s.index,view=s.view,panel=j,mode=s.mode,state=q,
+            kind=detail?"mesh":map?"map":passage?"cab":"train",visible=new int[22],
+            marks=map&&!detail?new[]{q.front,q.reference,0,-10,-12,-6,6,16,-8}.Select(ProjectX).ToArray():Array.Empty<float>()};
+        mat.SetFloat("_Perspective",ortho?0:1);
+        if(!mat.SetPass(0))throw new InvalidOperationException("Missing railway pass");
+        GL.Begin(GL.TRIANGLES);
+        try{
+            if(detail){
+                tree.Draw(V.zero,10,true);
+            } else {
+                Track(s,q);
+                if(passage && s.id>=57)Tunnel(map);
+                if(!passage || map)Train(q.front);
+                for(int i=0;i<q.trees;i++){
+                    V spot=s.view==13 || s.view==14?stand.Position(i):Site(i);
+                    Shadow(spot+X*.35f,1.4f,.89f);
+                    tree.Draw(spot,10+i);
+                }
+                int houses=passage?(map?q.completed:q.completed==6?6:0):q.showNext?6:0;
+                for(int i=0;i<houses;i++)House(i,passage);
+            }
+        }finally{GL.End();}
+        return log;
+    }
+}
+}

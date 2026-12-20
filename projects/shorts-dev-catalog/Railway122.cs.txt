@@ -1,0 +1,74 @@
+using System;
+using System.IO;
+using UnityEngine;
+using UnityEditor;
+using O=UnityEngine.Object;
+
+namespace Yamyam122 {
+public static partial class Railway122 {
+    public static void Run(){
+        string key=Environment.GetEnvironmentVariable("RAILWAY122_KEY");
+        if(key==null || !System.Text.RegularExpressions.Regex.IsMatch(key,"^[0-9a-f]{16}$"))
+            throw new InvalidDataException("Missing railway key");
+        string folder="D:/YamyamProduction/shorts-dev-catalog/v1/work/railway122-"+key;
+        if(Directory.Exists(folder))throw new IOException("Preserve earlier capture");
+        UnityEditor.SceneManagement.EditorSceneManager.NewScene(
+            UnityEditor.SceneManagement.NewSceneSetup.EmptyScene,UnityEditor.SceneManagement.NewSceneMode.Single);
+        Shader shader=AssetDatabase.LoadAssetAtPath<Shader>("Assets/Editor/Railway122.shader");
+        if(!shader || !shader.isSupported || ShaderUtil.ShaderHasError(shader))
+            throw new InvalidOperationException("Missing railway shader");
+        string[] props=File.ReadAllLines(folder+".txt");
+        if(props.Length!=2 || !props[0].EndsWith("/Tree_A_1.fbx") || !props[1].EndsWith("/EA_Enviro_Lamp_01a.fbx"))
+            throw new InvalidDataException("Wrong props");
+        tree=new Prop(props[0],false);
+        lamp=new Prop(props[1],true);
+        Directory.CreateDirectory(folder);
+        File.WriteAllLines(folder+"/geometry.txt",new[]{tree.info,lamp.info});
+        var saved=RenderTexture.active;
+        bool gamma=GL.sRGBWrite;
+        var mat=new Material(shader);
+        var rt=new RenderTexture(1080,540,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+        var scan=new Texture2D(1080,540,TextureFormat.RGBA32,false,true);
+        var png=new Texture2D(1080,1080,TextureFormat.RGB24,false,true);
+        var rect=new Rect(0,0,1080,540);
+        int frame=0;
+        try{
+            if(!rt.Create())throw new IOException("Railway target");
+            using(var stand=new Stand())
+            using(var log=new StreamWriter(folder+"/trace.jsonl")){
+                foreach(string line in File.ReadLines(folder+".jsonl")){
+                    Shot s=JsonUtility.FromJson<Shot>(line);
+                    if(s==null || s.view<1 || s.view>18 || s.tick<0 || s.tick>60)
+                        throw new InvalidDataException("Railway pose");
+                    State q=Evaluate(s,stand);
+                    for(int j=0;j<2;j++){
+                        RenderTexture.active=rt;GL.sRGBWrite=false;
+                        GL.Clear(true,true,Ink(j==1?0x17304a:0x96d7ed));
+                        GL.PushMatrix();
+                        Reading measure;
+                        try{
+                            GL.Viewport(rect);
+                            measure=Photograph(s,q,stand,frame,j,mat);
+                        }finally{GL.PopMatrix();}
+                        scan.ReadPixels(rect,0,0,false);
+                        var data=scan.GetPixelData<Color32>(0);
+                        for(int k=0;k<data.Length;k++)measure.visible[data[k].a]++;
+                        log.WriteLine(JsonUtility.ToJson(measure));
+                        png.ReadPixels(rect,0,j==0?540:0,false);
+                    }
+                    png.Apply(false,false);
+                    using(var dest=new FileStream(folder+$"/{frame:D5}.png",FileMode.CreateNew,FileAccess.Write)){
+                        var bytes=png.EncodeToPNG();dest.Write(bytes,0,bytes.Length);
+                    }
+                    frame++;
+                }
+            }
+            if(frame==0)throw new InvalidDataException("Empty railway pilot");
+            File.WriteAllText(folder+"/done.txt",Application.unityVersion+" "+frame);
+        }finally{
+            RenderTexture.active=saved;GL.sRGBWrite=gamma;rt.Release();
+            O.DestroyImmediate(rt);O.DestroyImmediate(scan);O.DestroyImmediate(png);O.DestroyImmediate(mat);
+        }
+    }
+}
+}

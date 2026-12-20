@@ -1,0 +1,106 @@
+using System;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using O=UnityEngine.Object;
+
+namespace Yamyam120 {
+public static class TokenLab120 {
+    [Serializable] sealed class Exposure {
+        public int id,view,tick,panel;
+        public Part120[] items;
+    }
+    [Serializable] sealed class Trace {
+        public int frame,id,view,tick,panel;
+        public V centre,right,up;
+        public float width;
+        public Measure120[] draws;
+    }
+
+    static Trace Draw(Material mat,int frame,Exposure s){
+        var rotation=Quaternion.Euler(s.panel==0?48:87,0,0);
+        var lens=new Trace{frame=frame,id=s.id,view=s.view,tick=s.tick,panel=s.panel,
+            width=8.8f,centre=V.up*.217f,right=rotation*V.right,up=rotation*V.up};
+        V forward=rotation*V.forward;
+        float half=lens.width/2;
+        GL.Viewport(new Rect(0,(1-s.panel)*540,1080,540));
+        GL.LoadProjectionMatrix(Matrix4x4.Ortho(-half,half,-half/2,half/2,.01f,100));
+        GL.modelview=Matrix4x4.Scale(new V(1,1,-1))*Matrix4x4.TRS(
+            lens.centre-20*forward,rotation,V.one).inverse;
+        if(!mat.SetPass(0))throw new InvalidDataException("Missing material pass");
+        GL.Begin(GL.TRIANGLES);
+        try{
+            TokenRack120.Desk();
+            lens.draws=s.items.Select(TokenRack120.Draw).ToArray();
+        }finally{GL.End();}
+        foreach(var d in lens.draws){
+            V offset=d.centre-lens.centre;
+            d.px=540+1080*V.Dot(offset,lens.right)/lens.width;
+            d.py=270-1080*V.Dot(offset,lens.up)/lens.width;
+            if(d.triangles<1 || d.px<=0 || d.px>=1080 || d.py<=0 || d.py>=540)
+                throw new InvalidDataException("Outside bench "+frame+" "+d.kind);
+        }
+        return lens;
+    }
+
+    static void Sample(string folder,Material mat){
+        var old=RenderTexture.active;
+        bool gamma=GL.sRGBWrite;
+        var rt=new RenderTexture(1080,1080,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+        var pic=new Texture2D(1080,1080,TextureFormat.RGB24,false,true);
+        int frame=0;
+        try{
+            if(!rt.Create())throw new IOException("No capture target");
+            using(var trace=new StreamWriter(folder+"/trace.jsonl"))
+            using(var input=new StreamReader(folder+".jsonl")){
+                while(input.Peek()>=0){
+                    var first=JsonUtility.FromJson<Exposure>(input.ReadLine());
+                    var second=JsonUtility.FromJson<Exposure>(input.ReadLine());
+                    if(first.panel!=0 || second.panel!=1 || first.id!=second.id ||
+                       first.tick!=second.tick || first.view!=second.view)
+                        throw new InvalidDataException("Unmatched views");
+                    RenderTexture.active=rt;GL.sRGBWrite=false;
+                    GL.Viewport(new Rect(0,0,1080,1080));
+                    GL.Clear(true,true,new Color(.03f,.08f,.14f,1));GL.PushMatrix();
+                    try{
+                        trace.WriteLine(JsonUtility.ToJson(Draw(mat,frame,first)));
+                        trace.WriteLine(JsonUtility.ToJson(Draw(mat,frame,second)));
+                    }finally{
+                        GL.Viewport(new Rect(0,0,1080,1080));GL.PopMatrix();
+                    }
+                    pic.ReadPixels(new Rect(0,0,1080,1080),0,0,false);
+                    using(var f=File.Open(folder+$"/{frame:D5}.png",FileMode.CreateNew,FileAccess.Write)){
+                        byte[] data=pic.EncodeToPNG();
+                        f.Write(data,0,data.Length);
+                    }
+                    frame++;
+                }
+            }
+        }finally{
+            RenderTexture.active=old;GL.sRGBWrite=gamma;rt.Release();
+            O.DestroyImmediate(rt);O.DestroyImmediate(pic);
+        }
+        if(frame==0)throw new InvalidDataException("No recorded exposures");
+        File.WriteAllText(folder+"/done.txt",Application.unityVersion+" "+frame);
+    }
+
+    public static void Run(){
+        string key=Environment.GetEnvironmentVariable("TOKEN120_KEY");
+        if(key==null || !System.Text.RegularExpressions.Regex.IsMatch(key,"^[a-f0-9]{16}$"))
+            throw new InvalidDataException("No token study key");
+        string folder="D:/YamyamProduction/shorts-dev-catalog/v1/work/token120-"+key;
+        if(Directory.Exists(folder))throw new IOException("Preserve previous study");
+        UnityEditor.SceneManagement.EditorSceneManager.NewScene(
+            UnityEditor.SceneManagement.NewSceneSetup.EmptyScene,UnityEditor.SceneManagement.NewSceneMode.Single);
+        var shader=AssetDatabase.LoadAssetAtPath<Shader>("Assets/Editor/DevSpatial.shader");
+        if(!shader || !shader.isSupported || ShaderUtil.ShaderHasError(shader))
+            throw new InvalidDataException("Inspect the shared shader");
+        Directory.CreateDirectory(folder);
+        TokenRack120.Load(folder);
+        var mat=new Material(shader);
+        try{Sample(folder,mat);}finally{O.DestroyImmediate(mat);}
+    }
+}
+}

@@ -1,0 +1,147 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+using O=UnityEngine.Object;
+
+namespace Yamyam122 {
+public static partial class Railway122 {
+    [Serializable] sealed class Shot {
+        public int id,tick,view,index,hidden,early;
+        public string mode;
+        public float route,ms;
+        public bool stow;
+    }
+    [Serializable] sealed class State {
+        public float front=-4,reference,lateMs;
+        public int trees,placed,mesh,total,changes,created,reused,stored,completed,missing;
+        public int @base;
+        public bool late,active,covered,showNext;
+        public string zone;
+        public int[] ids=Array.Empty<int>();
+    }
+    [Serializable] sealed class Reading {
+        public int frame,id,view,tick,panel,index;
+        public string mode,kind;
+        public State state;
+        public int[] visible;
+        public float[] marks;
+    }
+    // Keep the actual tree instances alive between sampled visits. Their
+    // integer serials restart at zero for each comparison. The presentation
+    // labels use serial + 1. No tree or mesh is written back into the project.
+    sealed class Stand : IDisposable {
+        sealed class Unit {
+            public GameObject obj;
+            public int serial;
+        }
+        readonly Stack<Unit> waiting=new Stack<Unit>();
+        readonly List<Unit> visible=new List<Unit>();
+        int visit=-1,created,reused;
+        bool pooling;
+        int[] ids;
+        void Leave(){
+            for(int i=visible.Count-1;i>=0;i--){
+                var u=visible[i];
+                if(pooling){
+                    u.obj.SetActive(false);
+                    u.obj.transform.position=new Vector3(i,-40,0);
+                    waiting.Push(u);
+                } else O.DestroyImmediate(u.obj);
+            }
+            visible.Clear();
+        }
+        void Arrive(){
+            for(int i=0;i<6;i++){
+                Unit u;
+                if(waiting.Count>0){
+                    u=waiting.Pop();
+                    if(!u.obj || u.obj.activeSelf)throw new InvalidOperationException("Invalid pooled tree");
+                    u.obj.SetActive(true);reused++;
+                } else {
+                    u=new Unit{serial=created++,obj=new GameObject("122 tree "+created)};
+                    u.obj.AddComponent<MeshFilter>().sharedMesh=tree.mesh;
+                }
+                u.obj.transform.position=Site(i);
+                visible.Add(u);
+            }
+            ids=visible.Select(u=>u.serial).ToArray();
+        }
+        public Vector3 Position(int i){
+            var u=visible[i];
+            if(!u.obj.activeSelf || u.obj.GetComponent<MeshFilter>().sharedMesh!=tree.mesh)
+                throw new InvalidOperationException("Wrong active tree mesh");
+            return u.obj.transform.position;
+        }
+        public void Seek(Shot s,State q){
+            bool reuse=s.view==14;
+            if(pooling!=reuse || s.index<visit || (s.index==visit && !s.stow && visible.Count==0)){
+                Dispose();visit=-1;created=reused=0;pooling=reuse;
+            }
+            while(visit<s.index){Leave();Arrive();visit++;}
+            if(s.stow)Leave();
+            q.ids=ids;q.trees=visible.Count;q.stored=waiting.Count;q.created=created;q.reused=reused;
+            if(visible.Count+waiting.Count!=6 || waiting.Any(u=>u.obj.activeSelf))
+                throw new InvalidOperationException("Incorrect tree storage");
+        }
+        public void Dispose(){
+            foreach(var u in visible.Concat(waiting))if(u.obj)O.DestroyImmediate(u.obj);
+            visible.Clear();waiting.Clear();
+        }
+    }
+    static readonly int[] probe={11,9,11,9,11,9,11,13};
+    static State Evaluate(Shot s,Stand stand){
+        var q=new State();
+        int v=s.view,k=s.index;
+        // A didactic work model. Never sleep, skip output or time the editor.
+        if(v<=2){
+            q.front=s.route;q.trees=q.front>=-10?6:0;q.showNext=q.front>=-6;
+        } else if(v==3){
+            if(s.ms>=1000f/60 && s.ms<24)q.lateMs=s.ms-1000f/60;
+            q.front=-6+(s.ms-q.lateMs)*.24f;
+            q.trees=s.ms<24?0:6;q.@base=12;q.placed=6;
+        } else if(v<=5){
+            q.@base=s.id>=16?12:0;
+            q.trees=q.placed=k;
+        } else if(v<=9){
+            int frame=v==9?k-1:k;
+            q.front=-9+frame*3;
+            q.@base=frame<0?8:12;
+            q.mesh=k==0 && v>=7?7:0;
+            for(int t=0;t<=frame;t++)
+                for(int j=0;j<2 && q.trees<6;j++){
+                    q.trees++;
+                    if(t==frame)q.placed++;
+                }
+        } else if(v<=12){
+            int off=v==12?12:10;
+            for(int t=0;t<=k;t++){
+                q.front=-probe[t];
+                float gap=Mathf.Abs(q.front);
+                bool was=q.active;
+                if(gap<=10)q.active=true;
+                else if(gap>off)q.active=false;
+                if(was!=q.active)q.changes++;
+            }
+            q.trees=q.active?6:0;
+        } else if(v<=14){
+            stand.Seek(s,q);
+            q.front=q.stored>0?7:-3+s.tick*.1f;
+        } else {
+            q.front=(k-.5f)*16/s.hidden;
+            q.covered=q.front>=0 && q.front<16;
+            for(int beat=1-s.early;beat<=k && beat<=s.hidden;beat++)
+                if(q.completed<6)q.completed++;
+            if(q.front>=16){
+                q.showNext=q.completed==6;
+                q.missing=6-q.completed;
+            }
+        }
+        q.reference=q.front+.24f*q.lateMs;
+        q.zone=q.front<-6?"A":q.front<6?"B":"C";
+        q.total=q.@base+2*q.placed+q.mesh;
+        q.late=q.total*60>1000;
+        return q;
+    }
+}
+}

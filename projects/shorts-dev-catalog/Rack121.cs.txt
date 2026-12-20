@@ -1,0 +1,230 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Unity.Collections;
+using UnityEditor;
+using UnityEngine;
+using C=UnityEngine.Color;
+using U=UnityEngine.Vector2;
+using V=UnityEngine.Vector3;
+using static UnityEngine.Mathf;
+
+namespace Yamyam121 {
+public static partial class Marble121 {
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+    static C Paint(int rgb,int id=0)=>new C(((rgb>>16)&255)/255f,((rgb>>8)&255)/255f,(rgb&255)/255f,id/255f);
+    static C Tone(C c,float k)=>new C(c.r*k,c.g*k,c.b*k,c.a);
+    static readonly C Ink=Paint(0x0a1826), Wood=Paint(0x865239), Brass=Paint(0xedbc65),
+        Dark=Paint(0x0d2738),Pale=Paint(0xffefcd),Steel=Paint(0x35576a);
+    static V P(float x,float y,float z)=>new V(x,y,z);
+    static void Point(V p,C c,float x=0,float y=0,float mode=0){
+        GL.MultiTexCoord3(0,x,y,mode);GL.Color(c);GL.Vertex3(p.x,p.y,p.z);
+    }
+    static void Quad(V a,V b,V c,V d,C colour){
+        Point(a,colour);Point(b,colour);Point(c,colour);
+        Point(a,colour);Point(c,colour);Point(d,colour);
+    }
+    static void Rect(float x,float y,float w,float h,float z,C c){
+        V a=P(x,y,z);
+        Quad(a,a+w*X,a+w*X+h*Y,a+h*Y,c);
+    }
+    static void Block(float x,float y,float w,float h,float z,C c){
+        V a=P(x,y,z),b=a+w*X,d=a+h*Y,e=b+h*Y;
+        V slope=P(6,8,-6);
+        Quad(a,b,e,d,c);
+        Quad(d,e,e+slope,d+slope,Tone(c,.52f));
+        Quad(b,e,e+slope,b+slope,Tone(c,.68f));
+    }
+    static void Rail(V a,V b,float width,C c){
+        V u=(b-a);V n=new V(-u.y,u.x,0).normalized*(width*.5f);
+        Quad(a-n,b-n,b+n,a+n,c);
+    }
+    static void Disc(V p,float r,C c,int sides=36){
+        V a=X;
+        for(int i=1;i<=sides;i++){
+            V b=Cos(i*PI*2/sides)*X+Sin(i*PI*2/sides)*Y;
+            Point(p,c);Point(p+a*r,c);Point(p+b*r,c);a=b;
+        }
+    }
+    static void Sphere(V centre,float r,C colour){
+        void Vertex(float x,float y)=>Point(centre+(x*X+y*Y)*r,colour,x,y,r);
+        Disc(centre+P(6,8,-9),r,Ink);
+        Vertex(-1,-1);Vertex(1,-1);Vertex(1,1);
+        Vertex(-1,-1);Vertex(1,1);Vertex(-1,1);
+    }
+
+    sealed class Barrel {
+        readonly V[] verts;
+        readonly U[] uv;
+        readonly int[] faces;
+        public readonly string geometry;
+        public Barrel(string path){
+            var prefab=AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if(!prefab)throw new InvalidDataException(path);
+            var filters=prefab.GetComponentsInChildren<MeshFilter>(true);
+            var node=filters.Single(m=>m.name.EndsWith("_LOD0"));
+            var mesh=node.sharedMesh;
+            var list=new List<int>();
+            using(var data=MeshUtility.AcquireReadOnlyMeshData(mesh)){
+                var read=data[0];
+                using(var vs=new NativeArray<V>(read.vertexCount,Allocator.Temp))
+                using(var us=new NativeArray<U>(read.vertexCount,Allocator.Temp)){
+                    read.GetVertices(vs);read.GetUVs(0,us);
+                    verts=vs.ToArray();uv=us.ToArray();
+                }
+                for(int q=0;q<read.subMeshCount;q++){
+                    using(var index=new NativeArray<int>(read.GetSubMesh(q).indexCount,Allocator.Temp)){
+                        read.GetIndices(index,q,true);list.AddRange(index.ToArray());
+                    }
+                }
+            }
+            faces=list.ToArray();
+            var b=mesh.bounds;
+            if(verts.Length<200 || b.size.y<Max(b.size.x,b.size.z))throw new InvalidDataException("Check barrel LOD");
+            var tilt=Quaternion.Euler(18,25,0);
+            for(int i=0;i<verts.Length;i++){
+                V q=tilt*(verts[i]-b.center)/b.size.y;
+                verts[i]=new V(q.x,-q.y,q.z);
+            }
+            geometry=string.Join(",",node.name,filters.Length,verts.Length,faces.Length/3,
+                                 F(b.size.x/b.size.y),F(b.size.z/b.size.y));
+        }
+        public void Draw(V center,float size){
+            Disc(center+P(4,27,-160),size*.51f,Ink);
+            V light=new V(-.45f,-.78f,.7f).normalized;
+            for(int i=0;i<faces.Length;i+=3){
+                V a=verts[faces[i]],b=verts[faces[i+1]],c=verts[faces[i+2]];
+                V n=V.Cross(b-a,c-a).normalized;
+                if(n.z<0)n=-n;
+                var colour=Tone(Paint(0xffffff,1),.68f+.44f*Max(0,V.Dot(n,light)));
+                for(int k=i;k<i+3;k++){
+                    int q=faces[k];
+                    Point(center+verts[q]*size,colour,uv[q].x,uv[q].y,1);
+                }
+            }
+        }
+    }
+    static void Cabinet(Shot s,Barrel barrel){
+        void Surface(float a,float b)=>Point(P(a,b,-700),Ink,a,b,2);
+        Surface(0,0);Surface(1080,0);Surface(1080,1080);
+        Surface(0,0);Surface(1080,1080);Surface(0,1080);
+        Rect(0,0,1080,94,-500,Ink);
+        Rect(0,881,1080,199,-500,Ink);
+        Rect(0,94,1080,3,-490,Brass);
+        Rect(0,878,1080,3,-490,Brass);
+        if(!s.large){
+            Block(230,109,818,156,-320,Wood);
+            Rect(239,118,800,138,-305,Dark);
+            for(int n=0;n<8;n++){
+                V socket=P(290+100*n,187,-285);
+                Disc(socket,47,Steel);Disc(socket+Z,44,Ink);
+            }
+            barrel.Draw(P(131,208,-148),170);
+            Disc(P(153,306,-33),46,Brass);
+            Disc(P(153,306,-32),37,Ink);
+        }else if(s.view==8||s.view==10){
+            barrel.Draw(P(866,322,-165),274);
+        }else barrel.Draw(P(990,153,-153),81);
+    }
+    static void Sockets(Shot s,Reading read){
+        bool compact=s.view==17;
+        float r=compact?38:45;
+        int rows=compact?2:3;
+        for(int k=0;k<3;k++){
+            Counter121.Seat(k,compact,out float x,out float y);
+            C c=Paint(s.prizes[k],2+k);
+            float half=compact?53:107,top=compact?435:302;
+            Block(x-half,top,half*2,852-top,-278,Tone(c,.79f));
+            Rect(x-half+8,top+8,half*2-16,top==435?308:474,-259,Dark);
+            for(int j=0;j<rows;j++){
+                int number=k+3*j;
+                Counter121.Seat(number,compact,out float xx,out float yy);
+                read.sockets[2*number]=xx;read.sockets[2*number+1]=yy;
+                V centre=P(xx,yy,-225);
+                Disc(centre,r+15,Steel);
+                Disc(centre+2*Z,r+11,c);
+                Disc(centre+4*Z,r+6,Ink);
+            }
+            Rect(x-half+5,compact?756:790,2*half-10,compact?90:57,-221,c);
+            for(int bolt=-1;bolt<=1;bolt+=2)
+                Disc(P(x+bolt*(half-16),top+17,-210),5,Brass,12);
+        }
+        if(s.view==15 && s.id>=56){
+            V a=P(625,394,-130),b=P(187,388,-130),c=P(153,306,-130);
+            Rail(a,b,34,Brass);Rail(b,c,34,Brass);
+            Rail(a+Z,b+Z,22,Ink);Rail(b+Z,c+Z,22,Ink);
+            Disc(b+2*Z,19,Brass);Disc(b+3*Z,13,Ink);
+        }
+        for(int n=0;n<8;n++){
+            int state=Counter121.Location(s,n,out float x,out float y);
+            read.positions[2*n]=x;read.positions[2*n+1]=y;
+            read.states[n]=state;
+            if(state==Counter121.Hidden || state==Counter121.Inside)continue;
+            float z=state==Counter121.Moving || state==Counter121.Returning || state==Counter121.Loading?116:0;
+            if(s.view==6 && (n==2 || n==5)){
+                Disc(P(x,y,-40),r+13,Pale);
+                Disc(P(x,y,-35),r+8,Paint(s.prizes[2]));
+            }
+            Sphere(P(x,y,z),r,Paint(s.colours[n],20+n));
+        }
+    }
+    static void Shelf(float x,float y,float w,int height,C c){
+        for(int k=0;k<height;k++)Block(x,y-k*32,w,25,-195+10*k,Tone(c,.68f+.105f*k));
+    }
+    static void Table(Shot s,byte[] h,Reading read){
+        Block(27,180,637,637,-312,Wood);Rect(36,188,620,620,-290,Brass);
+        Rect(41,193,610,610,-282,Ink);
+        for(int i=0;i<10000;i++){
+            int x=46+i%100*6,y=198+i/100*6;
+            int band=s.view==8?(s.id==34&&i<100?1:0):i/2000;
+            int rgb=s.view==8?(band==1?0xffd173:0x54828c):s.groups[band];
+            int count=h[i];
+            C c=Paint(rgb,48+5*band+count);
+            float value=s.view<=10?1:.25f+count*.185f;
+            if(count==4)value=1.13f;
+            if(s.focus>=0&&band!=s.focus)value*=.66f;
+            Rect(x,y,5,5,-238+count,Tone(c,value));
+        }
+        if(s.view==8){
+            for(int j=0;j<10;j++)Block(703+j*34,635,26,38,-182,s.id==34?Brass:Steel);
+        }else if(s.view==10){
+            Rail(P(715,651,-185),P(1002,651,-185),7,Pale);
+            for(int j=0;j<=12;j++)Rect(713+24*j,635,5,31,-174,Pale);
+            Sphere(P(715,651,0),26,Paint(0xfbad53,30));
+            Sphere(P(1002,651,0),26,Paint(0x5aa4f9,31));
+        }else if(s.view==12){
+            for(int k=0;k<2;k++){
+                int id=2767+k;
+                float x=725+k*164;
+                Shelf(x,564,108,h[id],Paint(s.groups[1],36+k));
+                Rect(x-5,602,126,8,-152,Brass);
+            }
+        }else if(s.view==16 && s.id>=60 && s.id<=61){
+            for(int k=0;k<3;k++){
+                float y=300+177*k,offset=k==0?-46:46;
+                Rail(P(720,y,-143),P(965,y+offset,-143),12,Steel);
+                V p=P(720+245*s.branch,y+offset*s.branch,0);
+                Sphere(p,27,Paint(k==0?0x65ecbd:0xff815a,30+k));
+                read.routes[2*k]=p.x;read.routes[2*k+1]=p.y;
+            }
+        }else if(s.view!=17){
+            for(int j=0;j<5;j++){
+                float y=293+j*120;
+                C c=Paint(s.groups[j],36+j);
+                int lo=j*2000;
+                int[] layers=new int[4];
+                for(int i=lo;i<lo+2000;i++)for(int k=0;k<h[i];k++)layers[k]++;
+                Rect(697,y+20,331,5,-253,Steel);
+                if(s.view==9)Block(700,y,320,15,-217,c);
+                for(int k=0;k<4;k++)if(layers[k]>0){
+                    float dx=s.focus==j?s.lift:0;
+                    float level=y-16*k-12*dx;
+                    Block(700-12*dx,level,320*layers[k]/2000f,10,-207+k*6,
+                          Tone(c,.67f+.115f*k));
+                }
+                for(int k=0;k<4;k++)read.strata[j*4+k]=layers[k];
+            }
+        }
+    }
+}
+}

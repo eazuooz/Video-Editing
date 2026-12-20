@@ -1,0 +1,129 @@
+using System;
+using System.Globalization;
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+using O=UnityEngine.Object;
+
+namespace Yamyam121 {
+public static partial class Marble121 {
+    const string Root="D:/YamyamProduction/shorts-dev-catalog/v1/work/marble121-";
+    static string F(float n)=>n.ToString("R",CultureInfo.InvariantCulture);
+    [Serializable] sealed class Reading {
+        public int serial,id,tick,view;
+        public int[] states=new int[8],seated=new int[3],areas=new int[96],bands=new int[5],
+                     edge=new int[2],strata=new int[20],destinations=new int[3];
+        public float[] positions=new float[16],centres=new float[16],sockets=new float[18],routes=new float[6];
+        public Tally dealt,observed;
+    }
+
+    static Reading Render(int serial,Shot s,Material mat,Barrel barrel,Texture2D raw,Texture2D png,string path){
+        var read=new Reading{serial=serial,id=s.id,tick=s.tick,view=s.view};
+        if(s.id<4||s.id>67||s.tick<0||s.tick>s.last||s.colours.Length!=8||s.groups.Length!=5)
+            throw new InvalidDataException("Bad marble cue");
+        var heights=Counter121.Deal(s.used,s.corrected);
+        read.dealt=Tally.Read(heights,s.used);
+        GL.Clear(true,true,Ink);
+        GL.PushMatrix();
+        try{
+            mat.SetFloat("_Numbers",s.id>=10?1:0);
+            if(!mat.SetPass(0))throw new InvalidOperationException("Check marble pass");
+            GL.Begin(GL.TRIANGLES);
+            try{
+                Cabinet(s,barrel);
+                if(s.large)Table(s,heights,read);
+                if(s.small)Sockets(s,read);
+            }finally{GL.End();}
+            var rect=new Rect(0,0,1080,1080);
+            raw.ReadPixels(rect,0,0,false);
+            var pixels=raw.GetPixelData<Color32>(0);
+            int Read(int x,int y)=>pixels[x+(1079-y)*1080].a;
+            int[] sums=new int[16];
+            for(int i=0;i<pixels.Length;i++){
+                int tag=pixels[i].a;
+                if(tag>=read.areas.Length)throw new InvalidDataException("Unexpected class");
+                read.areas[tag]++;
+                if(tag>=20 && tag<28){
+                    int p=(tag-20)*2;
+                    sums[p]+=i%1080;sums[p+1]+=1079-i/1080;
+                }
+            }
+            if(s.small){
+                for(int n=0;n<8;n++){
+                    if(read.states[n]==Counter121.Hidden || read.states[n]==Counter121.Inside)continue;
+                    int x=Mathf.RoundToInt(read.positions[n*2]),y=Mathf.RoundToInt(read.positions[n*2+1]);
+                    if(Read(x,y)!=20+n)throw new InvalidDataException("Hidden number "+n);
+                    for(int k=2*n;k<2*n+2;k++)
+                        read.centres[k]=.5f+(float)sums[k]/read.areas[20+n];
+                    int a=(int)read.sockets[2*n],b=(int)read.sockets[2*n+1];
+                    if(read.states[n]==Counter121.Seated && Read(a,b)==20+n)
+                        read.seated[n%3]++;
+                }
+            }
+            var visible=new byte[10000];
+            if(s.large){
+                for(int q=0;q<10000;q++){
+                    // Each cell has a 5 by 5 face and a 1 px gutter. Read
+                    // central pixels after depth testing and before any labels.
+                    int tag=Read(48+(q%100)*6,200+(q/100)*6)-48;
+                    if(tag<0||tag>=25)throw new InvalidDataException("Hidden reward slot "+q);
+                    int target=s.view==8?(s.id==34 && q<100?1:0):q/2000;
+                    if(tag/5!=target)throw new InvalidDataException("Misplaced band "+q);
+                    visible[q]=(byte)(tag%5);
+                    read.bands[tag/5]++;
+                }
+                for(int k=0;k<3;k++){
+                    int n=Counter121.Probes[k];
+                    read.destinations[k]=Counter121.Accept(n,s.corrected)?n%10000:-1;
+                }
+                if(s.view==12)for(int k=0;k<2;k++)for(int level=0;level<4;level++)
+                    if(Read(779+164*k,576-32*level)==36+k)read.edge[k]++;
+            }
+            read.observed=Tally.Read(visible,s.used);
+            png.ReadPixels(rect,0,0,false);png.Apply(false,false);
+            File.WriteAllBytes(path+"/"+serial.ToString("D5")+".png",png.EncodeToPNG());
+        }finally{GL.PopMatrix();}
+        return read;
+    }
+    public static void Run(){
+        string key=Environment.GetEnvironmentVariable("MARBLE121_KEY");
+        if(key==null || !System.Text.RegularExpressions.Regex.IsMatch(key,"^[0-9a-f]{16}$"))
+            throw new ArgumentException("Missing marble identity");
+        string path=Root+key;
+        if(Directory.Exists(path))throw new IOException("Preserve the earlier pilot");
+        UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene,
+            UnityEditor.SceneManagement.NewSceneMode.Single);
+        var assets=File.ReadAllLines(path+".txt");
+        var shader=AssetDatabase.LoadAssetAtPath<Shader>("Assets/Editor/Marble121.shader");
+        var palette=AssetDatabase.LoadAssetAtPath<Texture2D>(assets[1]);
+        if(!shader || !shader.isSupported || ShaderUtil.ShaderHasError(shader) || !palette)
+            throw new InvalidDataException("Check cabinet shader and colours");
+        var barrel=new Barrel(assets[0]);
+        var mat=new Material(shader);
+        mat.SetTexture("_Palette",palette);
+        var rt=new RenderTexture(1080,1080,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+        var raw=new Texture2D(1080,1080,TextureFormat.RGBA32,false,true);
+        var png=new Texture2D(1080,1080,TextureFormat.RGB24,false,true);
+        var old=RenderTexture.active;bool srgb=GL.sRGBWrite;
+        try{
+            if(!rt.Create())throw new IOException("No marble target");
+            RenderTexture.active=rt;GL.sRGBWrite=false;
+            Directory.CreateDirectory(path);
+            File.WriteAllText(path+"/geometry.csv","mesh,lods,vertices,triangles,width,depth\n"+barrel.geometry);
+            int serial=0;
+            using(var file=new StreamWriter(path+"/trace.jsonl")){
+                foreach(var line in File.ReadLines(path+".jsonl")){
+                    var shot=JsonUtility.FromJson<Shot>(line);
+                    var reading=Render(serial++,shot,mat,barrel,raw,png,path);
+                    file.WriteLine(JsonUtility.ToJson(reading));
+                }
+            }
+            File.WriteAllText(path+"/done.txt",Application.unityVersion+" "+serial);
+        } finally {
+            RenderTexture.active=old;GL.sRGBWrite=srgb;
+            rt.Release();O.DestroyImmediate(rt);O.DestroyImmediate(raw);O.DestroyImmediate(png);
+            O.DestroyImmediate(mat);
+        }
+    }
+}
+}
