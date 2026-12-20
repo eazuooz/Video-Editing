@@ -1,0 +1,118 @@
+Shader "Yamyam/ReedWind116" {
+ Properties { _Wind ("Linear wind field", 2D) = "black" {} }
+ SubShader {
+  Cull Off ZTest LEqual ZWrite On Blend Off
+  CGINCLUDE
+  #include "UnityCG.cginc"
+  sampler2D _Wind;
+  float _Shift, _Mode, _Lamp, _Amount, _Fixed, _Surface, _Grid, _Slot;
+  float wave(float x,float row) {
+      return tex2Dlod(_Wind,float4((x-_Shift)/8.0+0.5/256.0,(row+.5)/8.0,0,0)).r;
+  }
+  float lamp(float x,float z) {
+      float2 d=float2(x-_Lamp,z)/1.5;
+      float q=saturate(1-dot(d,d));
+      return q*q;
+  }
+  struct Input116 {
+      float4 p:POSITION;
+      float2 root:TEXCOORD0;
+      float2 secondary:TEXCOORD1;
+  };
+  float4 deform(Input116 v) {
+      float x=v.root.x, z=v.root.y, row=v.secondary.x;
+      float q=wave(x,row);
+      if(_Mode==1)q=lamp(x,z);
+      if(_Mode==2)q=_Amount;
+      if(_Mode==3)q=wave(0,0);
+      if(_Mode==4)q=wave(frac((x*37+row*103)*19/256.0)*8,0);
+      float3 p=v.p.xyz;
+      // Mode 5 is the deliberately expensive control. Its mesh already
+      // contains the final positions, including each stem's world origin.
+      if(_Mode!=5){
+          p.x+=x+.40*q*lerp(1.0,p.y*p.y,_Fixed);
+          p.z+=z;
+      }
+      return float4(p,q);
+  }
+  ENDCG
+
+  Pass {
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex blade
+   #pragma fragment paint
+   struct Ribbon {float4 p:SV_POSITION; float4 value:TEXCOORD0; float2 tint:TEXCOORD1;};
+   Ribbon blade(Input116 v) {
+       float4 pt=deform(v);
+       Ribbon o;
+       o.p=UnityObjectToClipPos(float4(pt.xyz,1));
+       o.value=float4(pt.y,pt.w,v.secondary.x,v.secondary.y);
+       o.tint=v.root;
+       return o;
+   }
+   float4 paint(Ribbon i):SV_Target {
+       float height=i.value.x;
+       float light=i.value.y;
+       float edge=abs(2*i.value.w-1);
+       float3 base=lerp(float3(.03,.21,.22),float3(.20,.72,.45),height);
+       float3 tip=lerp(float3(.28,.86,.48),float3(.87,.99,.34),light);
+       float3 color=lerp(base,tip,smoothstep(.30,1.,height));
+       float distanceFade=lerp(1.,.69,saturate(i.value.z/7.));
+       color*=distanceFade*(.91+.14*frac(dot(i.tint,float2(2.813,.513))));
+       color*=1.-.22*edge;
+       color+=float3(.07,.12,.07)*(1.-smoothstep(.025,.09,edge));
+       return float4(color,1);
+   }
+   ENDCG
+  }
+
+  // Separate, non-editorial float target. The same vertex operation is
+  // sampled once for every mesh index, independently of clipping or overlap.
+  Pass {
+   ZTest Always ZWrite Off
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex probe
+   #pragma fragment measure
+   struct Result {float4 p:SV_POSITION; float4 data:TEXCOORD0; float size:PSIZE;};
+   Result probe(Input116 v,uint id:SV_VertexID) {
+       Result o;
+       o.p=float4((_Slot+id+.5)/2048.-1.,0,.5,1);
+       o.data=deform(v);o.size=1.;
+       return o;
+   }
+   float4 measure(Result i):SV_Target {return i.data;}
+   ENDCG
+  }
+
+  Pass {
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex ground
+   #pragma fragment soil
+   struct Floor116 {float4 p:SV_POSITION;float3 world:TEXCOORD0;};
+   Floor116 ground(float4 p:POSITION){
+       Floor116 o;o.p=UnityObjectToClipPos(p);o.world=p.xyz;return o;
+   }
+   float4 soil(Floor116 i):SV_Target {
+       float x=i.world.x;
+       float z=_Surface==4 ? 0 : i.world.z;
+       float row=clamp(floor(z*4+.5),0.,7.);
+       float q=_Surface==2 ? lamp(x,z) : wave(x,row);
+       float3 col=lerp(float3(.046,.105,.152),float3(.12,.235,.227),q);
+       if(_Surface==2)col+=float3(.83,.64,.20)*q;
+       if(_Surface==3 || _Surface==4)
+           col=lerp(float3(.09,.139,.22),float3(.96,.98,.87),q);
+       if(_Grid>0){
+           float2 uv=float2(x*2,z*4);
+           float2 dist=abs(frac(uv)-.5)/max(fwidth(uv),float2(.0001,.0001));
+           float frame=1.-smoothstep(.8,1.8,min(dist.x,dist.y));
+           col=lerp(col,float3(.11,.36,.42),frame*.85);
+       }
+       return float4(col,1);
+   }
+   ENDCG
+  }
+ }
+}

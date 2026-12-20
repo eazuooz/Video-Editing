@@ -1,0 +1,228 @@
+using System;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using O=UnityEngine.Object;
+using static UnityEngine.Mathf;
+
+namespace Yamyam117 {
+public static partial class Exposure117 {
+    [Serializable] sealed class Shot {
+        public int id,view,tick,clock;
+        public float phase;
+        public bool road,following,uniform;
+        public Lane[] lanes;
+    }
+    [Serializable] sealed class Lane {
+        public int fps,frame,shutter,turns;
+    }
+    [Serializable] sealed class Trace {
+        public int frame,id,view,tick,lane,count;
+        public float seconds,center,step,sweep,arc,star,post,wheel,carTravel,postTravel,filterTravel;
+        public float[] angles,edgeXY,tipXY,nextXY,zoomEdges,wheelAngles,starXs,postXs;
+        public float[] topMass,spotAlpha,spotLuma,postAlpha,postLuma,tipAlpha;
+        public int toyPixels;
+    }
+    static Trace Measure(int frame,Shot s,int lane){
+        var l=s.lanes[lane];
+        var t=new Trace{frame=frame,id=s.id,tick=s.tick,lane=lane,view=s.view,
+                        seconds=l.shutter/(360f*l.fps),count=l.shutter>0?33:1};
+        float Delta(int j)=>(j+.5f)/t.count-.5f;
+        var steps=Enumerable.Range(0,t.count);
+        if(!s.road){
+            t.step=360f*l.turns/l.fps;
+            t.center=l.frame*t.step;
+            t.sweep=t.seconds*360*l.turns;
+            t.arc=160*t.sweep*Deg2Rad;
+            t.angles=steps.Select(j=>t.center+Delta(j)*t.sweep).ToArray();
+            float[] Tip(float offset,bool detail=false){
+                V p=new V(270,detail?1550:270,0)+Polar((detail?0:t.center)+offset)*(detail?1280:160);
+                return new[]{p.x,p.y};
+            }
+            t.edgeXY=Tip(-t.sweep/2).Concat(Tip(t.sweep/2)).ToArray();
+            t.tipXY=Tip(0);t.nextXY=Tip(t.step);
+            t.zoomEdges=Tip(-t.sweep/2,true).Concat(Tip(t.sweep/2,true)).ToArray();
+        } else {
+            // Compute signed travel by projecting both exposure boundaries.
+            // The intentionally wrong case moves all layers at the post velocity.
+            float camera=s.following?12:0;
+            float ScreenX(float speed,float time)=>540+80*(speed-camera)*time;
+            float Travel(float speed)=>ScreenX(speed,t.seconds/2)-ScreenX(speed,-t.seconds/2);
+            t.star=ScreenX(12,(l.frame-10)/(float)l.fps);
+            t.post=540+Repeat(64-l.frame*camera*80/l.fps+144,288)-144;
+            t.carTravel=Travel(12);t.postTravel=Travel(0);
+            t.filterTravel=s.uniform?t.postTravel:t.carTravel;
+            t.starXs=steps.Select(j=>t.star+Delta(j)*t.filterTravel).ToArray();
+            t.postXs=steps.Select(j=>t.post+Delta(j)*t.postTravel).ToArray();
+            t.wheel=(l.frame-10)*24f/l.fps;
+            t.wheelAngles=steps.Select(j=>t.wheel+(s.uniform?0:Delta(j)*t.seconds*24)).ToArray();
+        }
+        return t;
+    }
+    static Material mat;
+    sealed class Target : IDisposable {
+        public readonly RenderTexture sample,sum,display;
+        public readonly Texture2D data,rgb;
+        public readonly int h;
+        public Target(int height){
+            h=height;
+            RenderTexture New(int depth,RenderTextureFormat format){
+                var rt=new RenderTexture(1080,height,depth,format,RenderTextureReadWrite.Linear);
+                rt.filterMode=FilterMode.Point;
+                if(!rt.Create())throw new IOException("Linear exposure target");
+                return rt;
+            }
+            sample=New(24,RenderTextureFormat.ARGBFloat);
+            sum=New(0,RenderTextureFormat.ARGBFloat);
+            display=New(0,RenderTextureFormat.ARGB32);
+            data=new Texture2D(1080,h,TextureFormat.RGBAFloat,false,true);
+            rgb=new Texture2D(1080,h,TextureFormat.RGBA32,false,true);
+        }
+        public void Dispose(){
+            foreach(var rt in new[]{sample,sum,display}){rt.Release();O.DestroyImmediate(rt);}
+            O.DestroyImmediate(data);O.DestroyImmediate(rgb);
+        }
+        void View(Rect box,Action draw){
+            GL.Viewport(box);
+            if(!mat.SetPass(0))throw new InvalidOperationException("Exposure geometry");
+            GL.Begin(GL.TRIANGLES);
+            try{draw();}finally{GL.End();}
+        }
+        public void Integrate(Shot s,Trace[] traces){
+            int n=traces.Max(t=>t.count);
+            var full=new Rect(0,0,1080,h);
+            RenderTexture.active=sum;GL.sRGBWrite=false;
+            GL.Clear(true,true,Color.clear);
+            mat.SetFloat("_Weight",1f/n);
+            for(int k=0;k<n;k++){
+                RenderTexture.active=sample;GL.sRGBWrite=false;
+                GL.Clear(true,true,Color.clear);
+                GL.PushMatrix();
+                try{
+                    var t=traces[0];
+                    if(s.road){
+                        View(full,()=>Road(t.starXs[k],t.postXs[k],t.wheelAngles[k]));
+                    } else {
+                        View(new Rect(0,540,1080,540),()=>Back(t.center));
+                        for(int j=0;j<2;j++){
+                            Trace lane=traces[j];
+                            // Both views are sampled at the identical midpoint. A
+                            // zero shutter is the same frozen pose in every pass.
+                            float angle=lane.angles[lane.count==1?0:k];
+                            View(new Rect(540*j,540,540,540),()=>Rotor(angle,s.lanes[j].fps,false));
+                            View(new Rect(540*j,0,540,540),()=>Rotor(angle-lane.center,s.lanes[j].fps,true));
+                        }
+                    }
+                } finally {GL.Viewport(full);GL.PopMatrix();}
+                Graphics.Blit(sample,sum,mat,1);
+            }
+            RenderTexture.active=sum;data.ReadPixels(full,0,0,false);
+            Graphics.Blit(sum,display,mat,2);
+            RenderTexture.active=display;rgb.ReadPixels(full,0,0,false);
+            foreach(Trace t in traces)Inspect(t);
+        }
+        void Inspect(Trace t){
+            var raw=data.GetPixelData<Color>(0);
+            Color At(int x,int y)=>raw[(h-1-y)*1080+x];
+            float[] Cut(float x,int y,int r,bool luma){
+                var a=new float[r*2];
+                for(int i=0;i<a.Length;i++){
+                    var c=At(RoundToInt(x)-r+i,y);
+                    a[i]=luma?.2126f*c.r+.7152f*c.g+.0722f*c.b:c.a;
+                }
+                return a;
+            }
+            if(h==540){
+                t.spotAlpha=Cut(t.star,310,58,false);
+                t.spotLuma=Cut(t.star,310,58,true);
+                t.tipAlpha=Cut(t.star,286,58,false);
+                t.postAlpha=Cut(t.post,99,42,false);
+                t.postLuma=Cut(t.post,99,42,true);
+                return;
+            }
+            float x0=t.lane*540;
+            t.spotAlpha=Cut(x0+270,810,160,false);
+            t.spotLuma=Cut(x0+270,810,160,true);
+            double sx=0,sy=0,weight=0;
+            for(int y=90;y<450;y++)for(int x=90;x<450;x++){
+                var a=At((int)x0+x,y).a;
+                sx+=a*(x+.5);sy+=a*(y+.5);weight+=a;
+            }
+            t.topMass=new[]{(float)weight,(float)(sx/Max(.01f,(float)weight)),(float)(sy/Max(.01f,(float)weight))};
+            for(int y=136;y<278;y++)for(int x=470;x<610;x++){
+                var c=At(x,y);
+                if(c.r>.18f || c.g>.18f)t.toyPixels++;
+            }
+        }
+        // Nearest-neighbour inspection of the actual integrated sensor samples.
+        // No second blur or temporal resampling is applied to the enlarged view.
+        public void Composite(Texture2D result,Shot s,Trace t){
+            var src=rgb.GetPixelData<Color32>(0);
+            var dest=result.GetPixelData<Color32>(0);
+            if(!s.road){src.CopyTo(dest);return;}
+            bool triple=s.view==16;
+            int main=triple?(s.id==66?0:s.id==67?1:2):0;
+            if(t.lane==main)Unity.Collections.NativeArray<Color32>.Copy(src,0,dest,540*1080,540*1080);
+            for(int a=0;a<2;a++){
+                int x=RoundToInt(a==0?t.star:t.post),y=a==0?310:99;
+                int w=triple?360:540,height=triple?270:540,zoom=triple?3:5;
+                int left=triple?t.lane*360:a*540;
+                int bottom=triple?(1-a)*270:0;
+                for(int j=0;j<height;j++)for(int i=0;i<w;i++){
+                    int u=x+(i-w/2+540)/zoom-540/zoom;
+                    int v=540-y+(j-height/2+540)/zoom-540/zoom;
+                    dest[(bottom+j)*1080+left+i]=src[v*1080+u];
+                }
+            }
+        }
+    }
+    public static void Run(){
+        string key=Environment.GetEnvironmentVariable("EXPOSURE117_KEY");
+        if(key==null || !System.Text.RegularExpressions.Regex.IsMatch(key,"^[0-9a-f]{16}$"))
+            throw new InvalidDataException("Missing exposure key");
+        string folder="D:/YamyamProduction/shorts-dev-catalog/v1/work/exposure117-"+key;
+        if(Directory.Exists(folder))throw new IOException("Preserve the previous capture");
+        UnityEditor.SceneManagement.EditorSceneManager.NewScene(
+            UnityEditor.SceneManagement.NewSceneSetup.EmptyScene,UnityEditor.SceneManagement.NewSceneMode.Single);
+        Shader shader=AssetDatabase.LoadAssetAtPath<Shader>("Assets/Editor/Exposure117.shader");
+        if(!shader || !shader.isSupported || ShaderUtil.ShaderHasError(shader) ||
+            !SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.ARGBFloat))
+            throw new InvalidOperationException("Missing linear sensor");
+        Directory.CreateDirectory(folder);
+        Load(folder);
+        var saved=RenderTexture.active;
+        bool gamma=GL.sRGBWrite;
+        mat=new Material(shader);
+        var png=new Texture2D(1080,1080,TextureFormat.RGBA32,false,true);
+        int frame=0;
+        try {
+            using(var mill=new Target(1080))
+            using(var car=new Target(540))
+            using(var log=new StreamWriter(folder+"/trace.jsonl")){
+                foreach(string line in File.ReadLines(folder+".jsonl")){
+                    var s=JsonUtility.FromJson<Shot>(line);
+                    if(s==null || s.view<1 || s.view>16 || s.lanes.Length!=(s.road?(s.view==16?3:1):2))
+                        throw new InvalidDataException("Invalid exposure pose");
+                    var traces=Enumerable.Range(0,s.lanes.Length).Select(j=>Measure(frame,s,j)).ToArray();
+                    if(s.road){
+                        foreach(var lane in traces){car.Integrate(s,new[]{lane});car.Composite(png,s,lane);}
+                    } else {mill.Integrate(s,traces);mill.Composite(png,s,traces[0]);}
+                    foreach(var lane in traces)log.WriteLine(JsonUtility.ToJson(lane));
+                    png.Apply(false,false);
+                    using(var dest=new FileStream(folder+$"/{frame:D5}.png",FileMode.CreateNew,FileAccess.Write)){
+                        var bytes=png.EncodeToPNG();dest.Write(bytes,0,bytes.Length);
+                    }
+                    frame++;
+                }
+            }
+            if(frame==0)throw new InvalidDataException("Empty pilot");
+            File.WriteAllText(folder+"/done.txt",Application.unityVersion+" "+frame);
+        } finally {
+            RenderTexture.active=saved;GL.sRGBWrite=gamma;
+            O.DestroyImmediate(png);O.DestroyImmediate(mat);
+        }
+    }
+}
+}

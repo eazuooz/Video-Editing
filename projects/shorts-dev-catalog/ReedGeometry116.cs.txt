@@ -1,0 +1,240 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Collections.Generic;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+
+namespace Yamyam116 {
+[Serializable] public sealed class Lens116 {
+    public float[] eye,forward,right,up;
+    public float width,tanX,near,far;
+    public static V Point(float[] a,int i=0)=>new V(a[i],a[i+1],a[i+2]);
+    public V Local(V p){
+        V delta=p-Point(eye);
+        return new V(V.Dot(delta,Point(right)),V.Dot(delta,Point(up)),V.Dot(delta,Point(forward)));
+    }
+    public float[] XY(V p,int panel){
+        V t=Local(p);
+        if(t.z<near || t.z>far)return Array.Empty<float>();
+        float w=width>0?width:2*t.z*tanX;
+        return new[]{540+1080*t.x/w,270+panel*540-1080*t.y/w};
+    }
+    public void Apply(int panel){
+        GL.Viewport(new Rect(0,(1-panel)*540,1080,540));
+        var rotation=Quaternion.LookRotation(Point(forward),Point(up));
+        var projection=width>0?Matrix4x4.Ortho(-width/2,width/2,-width/4,width/4,near,far):
+            Matrix4x4.Perspective(2*Mathf.Atan(tanX/2)*Mathf.Rad2Deg,2,near,far);
+        GL.LoadProjectionMatrix(projection);
+        GL.modelview=Matrix4x4.Scale(new V(1,1,-1))*Matrix4x4.TRS(Point(eye),rotation,V.one).inverse;
+    }
+    public bool Retain(V low,V high,out bool partialBox,out bool behind){
+        // Test all eight corners against the six planes. A box can be partly
+        // outside, then entirely outside, before all points are behind the eye.
+        bool[] inside=new bool[6];
+        partialBox=false;behind=true;
+        for(int k=0;k<8;k++){
+            V a=Local(new V((k&1)==0?low.x:high.x,(k&2)==0?low.y:high.y,(k&4)==0?low.z:high.z));
+            float half=width>0?width/2:a.z*tanX;
+            float[] d={a.z-near,far-a.z,half+a.x,half-a.x,half/2+a.y,half/2-a.y};
+            if(a.z>=0)behind=false;
+            for(int j=0;j<6;j++){
+                if(d[j]>=-1e-6f)inside[j]=true;
+                else partialBox=true;
+            }
+        }
+        bool keep=inside.All(x=>x);
+        if(!keep)partialBox=false;
+        return keep;
+    }
+}
+
+[Serializable] public sealed class Shot116 {
+    public int id,tick,view;
+    public float shift,lampX,amount,halfWidth;
+    public float @fixed;
+    public string[] modes;
+    public string modeStage;
+    public bool field,close,grid,showTexture;
+    public int[] segments,active,submit,indices;
+    public float[] roots,probeX,referenceXYZ,templateXYZ,updatedXYZ,areaBoxes;
+    public Lens116 top,bottom;
+    public bool Pair=>view==8 || view==9 || view==14;
+}
+
+[Serializable] public sealed class Record116 {
+    public int frame,id,tick,view,panel,vertices,uploads,groups,blades,triangles;
+    public string kind;
+    public int[] batches,counts,partialBoxes,behind;
+    public float[] anchor,prop;
+}
+
+public sealed class Geometry116 : IDisposable {
+    public sealed class Part {
+        public Mesh mesh;
+        public int plot,blades,triangles;
+        public int[] roots;
+    }
+    readonly Dictionary<string,Part> cache=new Dictionary<string,Part>();
+    readonly Material wind;
+    readonly Texture2D pattern;
+    readonly Texture2D readout;
+    readonly RenderTexture target;
+
+    public Geometry116(Shader shader,string folder){
+        wind=new Material(shader);
+        byte[] data=File.ReadAllBytes(folder+".f32");
+        if(data.Length!=256*8*4 || !SystemInfo.SupportsTextureFormat(TextureFormat.RFloat)
+            || !SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.ARGBFloat))
+            throw new InvalidDataException("Need linear single-channel and float survey targets");
+        pattern=new Texture2D(256,8,TextureFormat.RFloat,false,true);
+        pattern.filterMode=FilterMode.Bilinear;pattern.wrapMode=TextureWrapMode.Repeat;
+        pattern.LoadRawTextureData(data);pattern.Apply(false,true);
+        wind.SetTexture("_Wind",pattern);
+        target=new RenderTexture(4096,1,0,RenderTextureFormat.ARGBFloat,RenderTextureReadWrite.Linear);
+        if(!target.Create())throw new InvalidOperationException("Wind probe target");
+        readout=new Texture2D(4096,1,TextureFormat.RGBAFloat,false,true);
+    }
+    public void Configure(Shot116 s,int panel){
+        int mode;
+        switch(s.modes[panel]){
+            case "wind":mode=s.modeStage=="individual"?5:0;break;
+            case "lamp":mode=1;break;
+            case "straight":case "slide":case "bend":mode=2;break;
+            case "uniform":mode=3;break;
+            case "independent":mode=4;break;
+            default:throw new InvalidDataException("Unknown bend mode");
+        }
+        wind.SetFloat("_Mode",mode);wind.SetFloat("_Lamp",s.lampX);
+        wind.SetFloat("_Shift",s.shift);wind.SetFloat("_Amount",s.amount);
+        wind.SetFloat("_Fixed",s.@fixed);
+    }
+
+    Part Build(Shot116 s,int plot,int steps,int[] selected,string tag){
+        // One immutable combined mesh per root layout. D10 uses the same strip
+        // template for all roots. Only its explicit CPU control updates vertices.
+        if(cache.TryGetValue(tag,out Part old)){
+            if(!old.roots.SequenceEqual(selected))throw new InvalidDataException("Layout key collision");
+            return old;
+        }
+        int size=2*(steps+1);
+        V[] pos=new V[selected.Length*size];
+        Vector2[] uv=new Vector2[pos.Length],logical=new Vector2[pos.Length];
+        int[] tris=new int[selected.Length*6*steps];
+        for(int j=0;j<selected.Length;j++){
+            V root=Lens116.Point(s.roots,3*selected[j]);
+            for(int k=0;k<size;k++){
+                int u=j*size+k;
+                pos[u]=s.view==10?Lens116.Point(s.templateXYZ,3*k):
+                    new V((k%2==0?-1:1)*s.halfWidth,(k/2)/(float)steps,0);
+                uv[u]=new Vector2(root.x,root.y);
+                logical[u]=new Vector2(root.z,k%2);
+            }
+            int[] face={0,2,1,1,2,3};
+            for(int i=0;i<steps*6;i++)
+                tris[j*steps*6+i]=j*size+(s.view==10?s.indices[i]:face[i%6]+2*(i/6));
+        }
+        var mesh=new Mesh{name=tag};
+        if(s.modeStage=="individual")mesh.MarkDynamic();
+        mesh.vertices=pos;mesh.uv=uv;mesh.uv2=logical;mesh.subMeshCount=2;
+        mesh.SetIndices(tris,MeshTopology.Triangles,0,false);
+        mesh.SetIndices(Enumerable.Range(0,pos.Length).ToArray(),MeshTopology.Points,1,false);
+        mesh.bounds=new Bounds(V.zero,V.one*40);
+        var part=new Part{mesh=mesh,plot=plot,blades=selected.Length,roots=selected,
+                          triangles=(int)mesh.GetIndexCount(0)/3};
+        cache.Add(tag,part);return part;
+    }
+
+    public List<Part> Prepare(Shot116 s,Record116 rec){
+        var list=new List<Part>();
+        int panel=rec.panel;
+        if(s.field){
+            rec.kind=panel==0?"field":"area-map";
+            rec.partialBoxes=new int[4];rec.behind=new int[4];
+            for(int j=0;j<4;j++){
+                V first=Lens116.Point(s.roots,j*64*3);
+                V low=new V(first.x-.04f,0,first.y-.04f);
+                V high=low+new V(2.23f,1,1.83f);
+                if(V.Distance(low,Lens116.Point(s.areaBoxes,j*6))>.0001f ||
+                   V.Distance(high,Lens116.Point(s.areaBoxes,j*6+3))>.0001f)
+                    throw new InvalidDataException("Plot envelope changed");
+                bool visible=s.top.Retain(low,high,out bool partialBox,out bool behind);
+                rec.partialBoxes[j]=partialBox?1:0;rec.behind[j]=behind?1:0;
+                bool keep=s.active[j]==1 && visible;
+                if(keep!=(s.submit[j]==1))throw new InvalidDataException("Plot visibility mismatch");
+                if(keep && panel==0)list.Add(Build(s,j,s.segments[j],
+                    Enumerable.Range(j*64,64).ToArray(),"plot-"+j+"-"+s.segments[j]));
+            }
+        }else{
+            rec.partialBoxes=rec.behind=Array.Empty<int>();
+            bool map=panel==1 && !s.close && !s.Pair && s.view!=7;
+            rec.kind=map?"wind-map":s.close?"close":s.Pair && panel==1?"pair":"lane";
+            if(!map){
+                int[] selected=rec.kind=="pair"?new[]{0,4}:Enumerable.Range(0,s.roots.Length/3).ToArray();
+                string tag=rec.kind+"-"+selected.Length+"-"+s.modeStage;
+                var part=Build(s,-1,4,selected,tag);
+                if(s.modeStage=="individual"){
+                    if(s.updatedXYZ.Length!=3*part.mesh.vertexCount)
+                        throw new InvalidDataException("Missing updated vertices");
+                    var positions=new V[part.mesh.vertexCount];
+                    for(int k=0;k<positions.Length;k++)positions[k]=Lens116.Point(s.updatedXYZ,3*k);
+                    part.mesh.vertices=positions;
+                    rec.uploads=positions.Length;
+                }
+                list.Add(part);
+            }
+        }
+        rec.groups=list.Count;rec.batches=list.Select(x=>x.plot).ToArray();
+        rec.counts=list.Select(x=>x.triangles).ToArray();
+        rec.triangles=rec.counts.Sum();rec.blades=list.Sum(x=>x.blades);
+        rec.vertices=list.Sum(x=>x.mesh.vertexCount);
+        return list;
+    }
+    void Begin(int index){
+        if(!wind.SetPass(index))throw new InvalidOperationException("Reed shader pass "+index);
+    }
+    public void Ground(int style,bool grid,V a,V b,V c,V d){
+        wind.SetFloat("_Surface",style);wind.SetFloat("_Grid",grid?1:0);Begin(2);
+        GL.Begin(GL.TRIANGLES);
+        GL.Vertex(a);GL.Vertex(b);GL.Vertex(c);GL.Vertex(a);GL.Vertex(c);GL.Vertex(d);
+        GL.End();
+    }
+    public void Blades(List<Part> parts){
+        foreach(var part in parts){
+            Begin(0);
+            Graphics.DrawMeshNow(part.mesh,Matrix4x4.identity,0);
+        }
+    }
+    public void Measure(List<Part> parts,BinaryWriter stream){
+        if(parts.Count==0)return;
+        int cursor=0;
+        RenderTexture old=RenderTexture.active;
+        GL.PushMatrix();
+        try {
+            RenderTexture.active=target;GL.Viewport(new Rect(0,0,4096,1));
+            GL.sRGBWrite=false;GL.Clear(false,true,Color.clear);
+            GL.LoadProjectionMatrix(Matrix4x4.identity);GL.modelview=Matrix4x4.identity;
+            foreach(var part in parts){
+                wind.SetFloat("_Slot",cursor);Begin(1);
+                Graphics.DrawMeshNow(part.mesh,Matrix4x4.identity,1);
+                cursor+=part.mesh.vertexCount;
+            }
+            if(cursor>4096)throw new InvalidDataException("Too many probes");
+            readout.ReadPixels(new Rect(0,0,cursor,1),0,0,false);
+            var values=readout.GetRawTextureData<Color>();
+            for(int j=0;j<cursor;j++){
+                Color v=values[j];
+                stream.Write(v.r);stream.Write(v.g);stream.Write(v.b);stream.Write(v.a);
+            }
+        } finally {
+            RenderTexture.active=old;GL.PopMatrix();GL.Viewport(new Rect(0,0,1080,1080));
+        }
+    }
+    public void Dispose(){
+        foreach(var part in cache.Values)UnityEngine.Object.DestroyImmediate(part.mesh);
+        target.Release();
+        foreach(UnityEngine.Object obj in new UnityEngine.Object[]{wind,pattern,readout,target})
+            UnityEngine.Object.DestroyImmediate(obj);
+    }
+}
+}

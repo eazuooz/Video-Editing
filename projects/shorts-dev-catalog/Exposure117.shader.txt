@@ -1,0 +1,57 @@
+Shader "Hidden/Yamyam/Exposure117" {
+ Properties { _MainTex ("Linear sample", 2D) = "black" {} }
+ SubShader {
+  CGINCLUDE
+  #include "UnityCG.cginc"
+  sampler2D _MainTex;
+  float _Weight;
+  struct Pixel117 { float4 pos:SV_POSITION; float4 value:COLOR; };
+  Pixel117 Side117(float4 p:POSITION,float4 c:COLOR){
+   Pixel117 o;
+   float z=.5+p.z/1600;
+   #if !defined(UNITY_REVERSED_Z)
+    z=1-z;
+   #endif
+   o.pos=float4(p.xy,z,1);
+   o.value=c;
+   return o;
+  }
+  float4 Sample117(Pixel117 i):SV_Target {
+   // Only the target contributes to alpha. It follows the same depth test
+   // and exposure as linear RGB, before text, clocks and arrows are added.
+   return float4(GammaToLinearSpace(saturate(i.value.rgb)),i.value.a);
+  }
+  float4 Average117(v2f_img i):SV_Target {
+   return tex2D(_MainTex,i.uv)*_Weight;
+  }
+  float4 Display117(v2f_img i):SV_Target {
+   return float4(LinearToGammaSpace(tex2D(_MainTex,i.uv).rgb),1);
+  }
+  ENDCG
+  Pass {
+   ZWrite On ZTest LEqual Blend Off Cull Off
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex Side117
+   #pragma fragment Sample117
+   ENDCG
+  }
+  Pass {
+   ZWrite Off ZTest Always Cull Off Blend One One
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex vert_img
+   #pragma fragment Average117
+   ENDCG
+  }
+  Pass {
+   ZWrite Off ZTest Always Cull Off Blend Off
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex vert_img
+   #pragma fragment Display117
+   ENDCG
+  }
+ }
+ Fallback Off
+}

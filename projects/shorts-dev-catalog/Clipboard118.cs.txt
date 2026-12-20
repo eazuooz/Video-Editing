@@ -1,0 +1,144 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Unity.Collections;
+using UnityEditor;
+using UnityEngine;
+using C=UnityEngine.Color;
+using U=UnityEngine.Vector2;
+using V=UnityEngine.Vector3;
+using static UnityEngine.Mathf;
+
+namespace Yamyam118 {
+public static partial class Desk118 {
+    sealed class Clipboard {
+        readonly V[] verts;
+        readonly U[] uv;
+        readonly int[] indices;
+        public readonly string geometry;
+        public Clipboard(string asset){
+            var source=AssetDatabase.LoadAssetAtPath<GameObject>(asset);
+            if(!source)throw new InvalidDataException(asset);
+            var mesh=source.GetComponentsInChildren<MeshFilter>(true).Single().sharedMesh;
+            var faces=new List<int>();
+            // Read the imported editor mesh without changing Read/Write settings.
+            using(var data=MeshUtility.AcquireReadOnlyMeshData(mesh)){
+                var m=data[0];
+                using(var vs=new NativeArray<V>(m.vertexCount,Allocator.Temp))
+                using(var us=new NativeArray<U>(m.vertexCount,Allocator.Temp)){
+                    m.GetVertices(vs);m.GetUVs(0,us);
+                    verts=vs.ToArray();uv=us.ToArray();
+                }
+                for(int j=0;j<m.subMeshCount;j++){
+                    using(var ix=new NativeArray<int>(m.GetSubMesh(j).indexCount,Allocator.Temp)){
+                        m.GetIndices(ix,j,true);faces.AddRange(ix.ToArray());
+                    }
+                }
+            }
+            indices=faces.ToArray();
+            var b=mesh.bounds;
+            var dims=Enumerable.Range(0,3).OrderBy(i=>b.size[i]).ToArray();
+            int d=dims[0],x=dims[1],y=dims[2];
+            float side=b.size[x],length=b.size[y]/side,depth=b.size[d]/side;
+            if(!(length>1.36f && length<1.4f && depth>.11f && depth<.14f))
+                throw new InvalidDataException("Check clipboard shape");
+            // The back plane contains all four outside corners. Use the
+            // narrow central metal clip to choose the top edge after import.
+            int sign=0;float top=0;
+            foreach(var point in verts){
+                var q=point-b.center;
+                if(Abs(q[x])>.49f*side && Abs(q[y])>.49f*b.size[y] && Abs(q[d])>.49f*b.size[d])
+                    sign+=(int)Sign(-q[d]);
+                if(Abs(q[x])<.24f*side && Abs(q[y])>.40f*b.size[y])top+=Sign(q[y]);
+            }
+            if(sign==0 || Abs(top)<1)throw new InvalidDataException("Check clipboard axes");
+            for(int k=0;k<verts.Length;k++){
+                V q=verts[k]-b.center;
+                verts[k]=new V(q[x],-Sign(top)*q[y],Sign(sign)*q[d]+b.size[d]*.5f)*(466/side);
+            }
+            geometry=string.Join(",",verts.Length,indices.Length/3,mesh.subMeshCount,
+                                 F(length),F(depth),x,y,d,Sign(sign),Sign(top));
+        }
+        public void Draw(int j){
+            V shift=new V(Centre(j),0,-23);
+            V light=new V(-.39f,-.63f,.7f).normalized;
+            for(int i=0;i<indices.Length;i+=3){
+                V a=verts[indices[i]],b=verts[indices[i+1]],c=verts[indices[i+2]];
+                V n=V.Cross(b-a,c-a).normalized;
+                if(n.z<0)n=-n;
+                C shade=Tag(C.white*(.81f+.23f*Max(0,V.Dot(n,light))),1+j);
+                for(int k=i;k<i+3;k++){
+                    int l=indices[k];
+                    Emit(Screen(verts[l]+shift),shade,uv[l].x,uv[l].y,1);
+                }
+            }
+        }
+    }
+    static void Tube(V a,V b,float ra,float rb,C paint,int tag){
+        V axis=(b-a).normalized;
+        V u=V.Cross(axis,Abs(axis.y)>.95f?X:Y).normalized;
+        V v=V.Cross(axis,u);
+        V last=u;
+        for(int k=1;k<=12;k++){
+            V now=u*Cos(k*PI/6)+v*Sin(k*PI/6);
+            C colour=Tag(paint*(.70f+.3f*Max(0,V.Dot(last,new V(-.3f,-.6f,.7f)))),tag);
+            V aa=Screen(a+last*ra),bb=Screen(a+now*ra),cc=Screen(b+now*rb),dd=Screen(b+last*rb);
+            Face(aa,bb,cc,colour);Face(aa,cc,dd,colour);
+            Face(aa,bb,Screen(a),colour);Face(dd,cc,Screen(b),colour);
+            last=now;
+        }
+    }
+    static void Pen(V tip,C paint){
+        V d=new V(.8f,.16f,1).normalized;
+        Tube(tip,tip+d*14,1.8f,6,Navy,5);
+        Tube(tip+d*14,tip+d*42,6,13,Gold,5);
+        Tube(tip+d*42,tip+d*63,13,15,Navy,5);
+        Tube(tip+d*63,tip+d*178,15,15,paint,5);
+        Tube(tip+d*166,tip+d*172,15.8f,15.8f,Gold,5);
+        Tube(tip+d*178,tip+d*191,15,10,Navy,5);
+    }
+    static void Worktop(Shot s,Clipboard clip){
+        Quad(Pix(0,0,-600),Pix(1080,0,-600),Pix(1080,1080,-600),Pix(0,1080,-600),
+             Tag(White,0),4,0,0,1080,1080);
+        for(int j=0;j<2;j++){
+            float x=Centre(j);
+            Box(x-228,51,476,610,Tag(new C(.275f,.145f,.096f),0),-580);
+            clip.Draw(j);
+            float z=42+Pile(s,j);
+            // At this lens the board is 466 units wide. Only the new
+            // inserted square sheet carries a live 128 by 128 texture.
+            for(int k=0;k<= (j==1?s.stack:0);k++){
+                V origin=new V(x-200-k*1.6f,-190,36+k*3);
+                V a=Screen(origin),b=Screen(origin+400*X),c=Screen(origin+400*X+422*Y),d=Screen(origin+422*Y);
+                Quad(a,b,c,d,Tag(k%2==0?Ivory:new C(.8f,.84f,.83f),0));
+            }
+            V top=new V(x-192,18-192,z);
+            Quad(Screen(top),Screen(top+384*X),Screen(top+384*X+384*Y),Screen(top+384*Y),
+                 Tag(White,3+j),j+2);
+            Tube(new V(x-95,-289,24),new V(x+95,-289,24),9,9,Gold,0);
+            Tube(new V(x-83,-289,28),new V(x+83,-289,28),6,6,Navy,0);
+        }
+        // A small paper ruler between desks gives the stack some depth.
+        Tube(new V(539,-275,1),new V(539,252,1),8,8,Navy,0);
+        for(int k=-12;k<=12;k++)Tube(new V(539,20*k,1),new V(539,20*k+2,1),8.4f,8.4f,Gold,0);
+    }
+    static void Carry(Shot s,Stroke118[] ink){
+        int[] cur=ink[0].report.cursor;
+        if(cur[0]>=0 || s.view==5){
+            float x=s.view==5?s.x:cur[0],y=s.view==5?s.y:cur[1];
+            V p=Paper(s,0,x,y);
+            Pen(p+Z*1.2f,Blue);
+        }
+        if(s.flight>=0 && s.flight<1){
+            float t=s.flight;
+            V center=V.Lerp(new V(266,18,50),new V(814,18,50+Pile(s,1)),t);
+            center.z+=228*Sin(t*PI);
+            float size=384-194*Sin(t*PI);
+            V u=Quaternion.AngleAxis(29*Sin(t*PI),Y)*X*size*.5f;
+            V v=Y*size*.5f;
+            Quad(Screen(center-u-v),Screen(center+u-v),Screen(center+u+v),Screen(center-u+v),
+                 Tag(White,6),2);
+        }
+    }
+}
+}

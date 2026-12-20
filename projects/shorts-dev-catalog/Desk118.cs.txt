@@ -1,0 +1,168 @@
+using System;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEngine;
+using C=UnityEngine.Color;
+using V=UnityEngine.Vector3;
+using O=UnityEngine.Object;
+using static UnityEngine.Mathf;
+
+namespace Yamyam118 {
+public static partial class Desk118 {
+    const string Root="D:/YamyamProduction/shorts-dev-catalog/v1/work/desk118-";
+    static string F(float x)=>x.ToString("R",CultureInfo.InvariantCulture);
+    [Serializable] public sealed class Shot {
+        public int view,id,tick,last,stack,lens;
+        public float t,x,y,flight;
+        public Input[] boards;
+    }
+    [Serializable] sealed class Reading {
+        public int serial,id,tick,view,diff;
+        public Receipt[] boards;
+        public string[] readback;
+        public int[] classes,foreground;
+        public float[] pins,detail;
+    }
+    static readonly C Navy=new C(.041f,.096f,.178f),Blue=new C(.067f,.32f,.643f),
+        Ice=new C(.13f,.74f,.99f),Gold=new C(1,.70f,.25f),Green=new C(.25f,.92f,.68f),
+        Coral=new C(1,.38f,.26f),White=C.white,Ivory=new C(.96f,.96f,.92f);
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+    static readonly float Sn=Sin(22*Deg2Rad),Cs=Cos(22*Deg2Rad);
+    static C Fade(C c,float a){c.a=a;return c;}
+    static C Tag(C c,int id)=>Fade(c,id/255f);
+    static float Centre(int j)=>j==0?266:814;
+    static float Pile(Shot s,int j)=>j==1?3*s.stack:0;
+    static V Pix(float x,float y,float z=0)=>new V(x,y,z);
+    static V Screen(V p)=>Pix(p.x,333+p.y*Cs-p.z*Sn,p.y*Sn+p.z*Cs);
+    static V Paper(Shot s,int j,float x,float y)=>new V(Centre(j)+(x-63.5f)*3,18+(y-63.5f)*3,42+Pile(s,j));
+    static V Cell(Shot s,int j,float x,float y)=>Screen(Paper(s,j,x,y));
+    static void Emit(V p,C colour,float u=0,float v=0,int material=0){
+        GL.MultiTexCoord3(0,u,v,material);GL.Color(colour);
+        GL.Vertex3(p.x,p.y,p.z);
+    }
+    static void Face(V a,V b,V c,C colour){Emit(a,colour);Emit(b,colour);Emit(c,colour);}
+    static void Quad(V a,V b,V c,V d,C colour,int slot=0,float x0=0,float y0=0,float x1=1,float y1=1){
+        Emit(a,colour,x0,y0,slot);Emit(b,colour,x1,y0,slot);Emit(c,colour,x1,y1,slot);
+        Emit(a,colour,x0,y0,slot);Emit(c,colour,x1,y1,slot);Emit(d,colour,x0,y1,slot);
+    }
+    static void Box(float x,float y,float w,float h,C colour,float depth=0){
+        V a=Pix(x,y,depth);
+        Quad(a,a+w*X,a+w*X+h*Y,a+h*Y,colour);
+    }
+    static void Pass(Material mat,int pass,Action draw){
+        if(!mat.SetPass(pass))throw new InvalidOperationException("Check desk shader");
+        GL.Begin(GL.TRIANGLES);
+        try{draw();}finally{GL.End();}
+    }
+    static int[] Areas(Texture2D raw){
+        var src=raw.GetPixelData<Color32>(0);
+        var counts=new int[7];
+        for(int i=0;i<src.Length;i++){
+            int tag=src[i].a;
+            if(tag>=counts.Length)throw new InvalidDataException("Unexpected desk class");
+            counts[tag]++;
+        }
+        return counts;
+    }
+    static string ReadCanvas(Texture2D raw,Shot s,int j){
+        // Before drawing the pen and guides, sample all 16,384 *projected*
+        // cell centres from the 3-D desk, not from the backing texture.
+        var src=raw.GetPixelData<Color32>(0);
+        var bytes=new byte[65536];
+        for(int y=0;y<128;y++)for(int x=0;x<128;x++){
+            V p=Cell(s,j,x,y);
+            Color32 c=src[FloorToInt(p.x)+1080*(1079-FloorToInt(p.y))];
+            int index=4*(x+128*y);
+            if(c.a!=3+j)throw new InvalidDataException("Occluded paper at "+j+" "+x+" "+y);
+            bytes[index]=c.r;bytes[index+1]=c.g;bytes[index+2]=c.b;
+            // All strokes and their background in this trial are opaque.
+            bytes[index+3]=255;
+        }
+        return Stroke118.Digest(bytes);
+    }
+    static Reading Frame(Shot s,int serial,Clipboard clip,Material mat,Texture2D[] textures,Texture2D raw,
+                         Texture2D png,string path){
+        var ink=s.boards.Select(b=>new Stroke118(b)).ToArray();
+        if(ink.Length!=2 || s.id<3 || s.id>65 || s.last<=0 || s.tick<0 || s.tick>s.last)
+            throw new InvalidDataException("Bad pen sample");
+        var info=new Reading{serial=serial,id=s.id,view=s.view,tick=s.tick,diff=ink[0].Difference(ink[1]),
+            boards=ink.Select(b=>b.report).ToArray(),pins=new float[12],detail=new float[s.lens<0?0:8]};
+        for(int j=0;j<2;j++){
+            textures[j].LoadRawTextureData(ink[j].pixels);textures[j].Apply(false,false);
+            V a=Cell(s,j,0,0),b=Cell(s,j,64,12),c=Cell(s,j,127,127);
+            Array.Copy(new[]{a.x,a.y,b.x,b.y,c.x,c.y},0,info.pins,j*6,6);
+            if(s.lens>=0){
+                var l=Lenses[s.lens];
+                V d=Macro(s,j,l.x,l.y),e=Macro(s,j,l.x+1,l.y+1);
+                Array.Copy(new[]{d.x,d.y,e.x,e.y},0,info.detail,j*4,4);
+            }
+        }
+        var rect=new Rect(0,0,1080,1080);
+        GL.Clear(true,true,Tag(Navy,0));
+        GL.PushMatrix();
+        try{
+            Pass(mat,0,()=>Worktop(s,clip));
+            raw.ReadPixels(rect,0,0,false);
+            info.classes=Areas(raw);
+            info.readback=new[]{ReadCanvas(raw,s,0),ReadCanvas(raw,s,1)};
+            Pass(mat,0,()=>Carry(s,ink));
+            raw.ReadPixels(rect,0,0,false);
+            info.foreground=Areas(raw);
+            Pass(mat,1,()=>Guide(s,ink,info.diff));
+            png.ReadPixels(rect,0,0,false);
+            png.Apply(false,false);
+            File.WriteAllBytes(path+"/"+serial.ToString("D5")+".png",png.EncodeToPNG());
+        }finally{GL.PopMatrix();}
+        return info;
+    }
+    public static void Run(){
+        string key=Environment.GetEnvironmentVariable("DESK118_KEY");
+        if(key==null || !System.Text.RegularExpressions.Regex.IsMatch(key,"^[0-9a-f]{16}$"))
+            throw new ArgumentException("Missing desk identity");
+        string path=Root+key;
+        if(Directory.Exists(path))throw new IOException("Preserve the earlier pilot");
+        UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene,
+            UnityEditor.SceneManagement.NewSceneMode.Single);
+        string[] assets=File.ReadAllLines(path+".txt");
+        var shader=AssetDatabase.LoadAssetAtPath<Shader>("Assets/Editor/Desk118.shader");
+        var atlas=AssetDatabase.LoadAssetAtPath<Texture2D>(assets[1]);
+        if(!atlas || !shader || !shader.isSupported || ShaderUtil.ShaderHasError(shader))
+            throw new InvalidDataException("Check clipboard and paper shader");
+        var clip=new Clipboard(assets[0]);
+        var material=new Material(shader);
+        material.SetTexture("_Atlas",atlas);
+        var textures=new Texture2D[2];
+        for(int j=0;j<2;j++){
+            textures[j]=new Texture2D(128,128,TextureFormat.RGBA32,false,true);
+            textures[j].filterMode=FilterMode.Point;textures[j].wrapMode=TextureWrapMode.Clamp;
+            material.SetTexture(j==0?"_LeftInk":"_RightInk",textures[j]);
+        }
+        var rt=new RenderTexture(1080,1080,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+        var raw=new Texture2D(1080,1080,TextureFormat.RGBA32,false,true);
+        var png=new Texture2D(1080,1080,TextureFormat.RGB24,false,true);
+        var previous=RenderTexture.active;bool srgb=GL.sRGBWrite;
+        try{
+            if(!rt.Create())throw new IOException("Missing desk target");
+            RenderTexture.active=rt;GL.sRGBWrite=false;
+            Directory.CreateDirectory(path);
+            File.WriteAllText(path+"/geometry.csv","vertices,triangles,parts,aspect,depth,x,y,z,front,top\n"+clip.geometry);
+            int serial=0;
+            using(var file=new StreamWriter(path+"/trace.jsonl")){
+                foreach(var line in File.ReadLines(path+".jsonl")){
+                    var s=JsonUtility.FromJson<Shot>(line);
+                    var row=Frame(s,serial++,clip,material,textures,raw,png,path);
+                    file.WriteLine(JsonUtility.ToJson(row));
+                }
+            }
+            File.WriteAllText(path+"/done.txt",Application.unityVersion+" "+serial);
+        } finally {
+            RenderTexture.active=previous;GL.sRGBWrite=srgb;
+            rt.Release();O.DestroyImmediate(rt);O.DestroyImmediate(raw);O.DestroyImmediate(png);
+            foreach(var t in textures)O.DestroyImmediate(t);
+            O.DestroyImmediate(material);
+        }
+    }
+}
+}

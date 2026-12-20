@@ -1,0 +1,175 @@
+using System.IO;
+using System.Linq;
+using UnityEngine;
+using UnityEditor;
+using Unity.Collections;
+using V=UnityEngine.Vector3;
+using static UnityEngine.Mathf;
+
+namespace Yamyam117 {
+public static partial class Exposure117 {
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+    static float half;
+    static Color Tint(int hex,bool mask=false,float gain=1){
+        return new Color((hex>>16)*gain/255,((hex>>8)&255)*gain/255,(hex&255)*gain/255,mask?1:0);
+    }
+    // Native coordinates use pixel edges and y increasing down the image.
+    static void P(V p){GL.Vertex3(p.x/half-1,1-p.y/270,p.z);}
+    static void Tri(V a,V b,V c,Color color){GL.Color(color);P(a);P(b);P(c);}
+    static void Plane(V p,V u,V v,Color color){
+        Tri(p-u-v,p+u-v,p+u+v,color);Tri(p+u+v,p-u+v,p-u-v,color);
+    }
+    static void RectAt(float x,float y,float z,float w,float h,int color,bool mask=false){
+        Plane(new V(x,y,z),X*w*.5f,Y*h*.5f,Tint(color,mask));
+    }
+    static V Polar(float angle)=>new V(Sin(angle*Deg2Rad),-Cos(angle*Deg2Rad),0);
+    static V Turn(V v,float angle){
+        V n=Polar(angle);return v.x*new V(-n.y,n.x,0)-v.y*n+v.z*Z;
+    }
+    static void Disk(V p,float radius,int color,bool mask=false,int n=36){
+        for(int i=0;i<n;i++)Tri(p,p+radius*Polar(360f*i/n),p+radius*Polar(360f*(i+1)/n),Tint(color,mask));
+    }
+    sealed class Toy {
+        public V[] points;
+        public int[] tris;
+        public bool stick;
+        public string info;
+        public Toy(Mesh mesh){
+            if(mesh.subMeshCount!=1)throw new InvalidDataException("Toy submeshes");
+            using(var data=MeshUtility.AcquireReadOnlyMeshData(mesh)){
+                var m=data[0];
+                using(var p=new NativeArray<V>(m.vertexCount,Allocator.Temp))
+                using(var t=new NativeArray<int>(m.GetSubMesh(0).indexCount,Allocator.Temp)){
+                    m.GetVertices(p);m.GetIndices(t,0);
+                    points=p.ToArray();tris=t.ToArray();
+                }
+            }
+            var b=mesh.bounds;
+            V[] dirs=new[]{X,Y,Z}.OrderByDescending(v=>V.Dot(v,b.size)).ToArray();
+            float length=V.Dot(dirs[0],b.size);
+            stick=length>6*V.Dot(dirs[1],b.size);
+            if(length<=0 || (!stick && V.Dot(dirs[2],b.size)>.38f*length))
+                throw new InvalidDataException("Windmill dimensions");
+            info=mesh.name+" "+points.Length+" "+tris.Length+" "+b.size.ToString("R")+" "+stick;
+            for(int i=0;i<points.Length;i++){
+                V a=(points[i]-b.center)*((stick?292:138)/length);
+                points[i]=new V(V.Dot(a,dirs[1]),V.Dot(a,dirs[0]),V.Dot(a,dirs[2]));
+            }
+        }
+        public void Draw(float angle){
+            V origin=new V(540,stick?353:207,stick?5:32);
+            for(int i=0;i<tris.Length;i+=3){
+                V At(int j)=>origin+Turn(points[tris[j]],stick?0:angle);
+                V a=At(i),b=At(i+1),c=At(i+2);
+                V normal=V.Cross(b-a,c-a).normalized;
+                V p=points[tris[i]]+points[tris[i+1]]+points[tris[i+2]];
+                int rgb=stick?0xcf8653:p.x*p.y>0?0x48d9c8:0xff8466;
+                Tri(a,b,c,Tint(rgb,false,.65f+.47f*Abs(V.Dot(normal,new V(.35f,.55f,.76f)))));
+            }
+        }
+    }
+    static Toy[] toy;
+    static void Load(string folder){
+        string path=File.ReadAllText(folder+".txt").Trim();
+        toy=AssetDatabase.LoadAssetAtPath<GameObject>(path).GetComponentsInChildren<MeshFilter>(true)
+            .Select(f=>new Toy(f.sharedMesh)).ToArray();
+        if(toy.Length!=2 || toy.Count(t=>t.stick)!=1)throw new InvalidDataException("Expected handle and pinwheel");
+        File.WriteAllLines(folder+"/toy.txt",toy.Select(t=>t.info));
+    }
+    static void Back(float angle){
+        half=540;
+        RectAt(540,270,-160,1080,540,0x102236);
+        RectAt(540,493,-120,1080,94,0x142d41);
+        RectAt(540,490,1,69,24,0x95533c);
+        foreach(var piece in toy)piece.Draw(angle);
+        Disk(new V(540,207,70),10,0xffda6a);
+    }
+    static void Rotor(float angle,int ticks,bool close){
+        half=270;
+        float k=close?8:1;
+        // Rotate the detail camera by the nominal centre angle once. It
+        // remains stationary throughout this exposure, with 8x magnification.
+        V c=new V(270,270+(close?1280:0),0);
+        if(close){
+            RectAt(270,270,-150,540,540,0x102236);
+            for(int i=0;i<9;i++)RectAt(30+i*60,270,-120,1,540,0x1a394f);
+        } else {
+            RectAt(270,434,-65,32,148,0x34617c);
+            RectAt(270,500,-64,138,23,0x417693);
+            Disk(c-Z*57,202,0x254258,false,96);
+            Disk(c-Z*53,194,0x102536,false,96);
+            for(int i=0;i<ticks;i++){
+                V n=Polar(360f*i/ticks),w=new V(-n.y,n.x,0);
+                Plane(c+n*185-Z*43,n*7,w*(i%3==0?3:2),Tint(i%3==0?0xbbebdf:0x638c9c));
+            }
+        }
+        for(int i=0;i<4;i++){
+            V n=Polar(angle+90*i),w=new V(-n.y,n.x,0);
+            V root=c+n*(19*k),tip=c+n*(149*k);
+            V a=root-w*8*k,b=root+w*8*k,d=tip-w*15*k,e=tip+w*15*k;
+            V crease=tip+Z*8;
+            int rgb=i%2==0?0x39abbd:0xe87665;
+            Tri(a,b,crease,Tint(rgb,false,.78f));Tri(a,d,crease,Tint(rgb));
+            Tri(crease,e,b,Tint(rgb,false,.64f));
+            Plane(c+n*(142*k)+Z*12,w*15*k,n*4*k,Tint(0xdaf5ec));
+            if(i==0){
+                Plane(c+n*(153*k)+Z*14,w*5*k,n*7*k,Tint(0x407a8e));
+                Disk(c+n*(160*k)+Z*18,7.5f*k,0x102536);
+                Disk(c+n*(160*k)+Z*20,4*k,0xffdc31,true,64);
+            }
+        }
+        if(!close){Disk(c+Z*32,34,0x22394e);Disk(c+Z*38,22,0x73e0cd);Disk(c+Z*44,10,0x21445d);}
+    }
+    static void Wheel(float x,float angle){
+        V p=new V(x,388,55);
+        Disk(p,40,0x101725);Disk(p+Z*2,30,0x607d92);Disk(p+Z*4,25,0x1d354b);
+        for(int j=0;j<5;j++){
+            V n=Polar(angle*Rad2Deg+72*j);
+            Plane(p+n*15+Z*6,n*10,new V(-n.y,n.x,0)*3,Tint(0xb8e8e4));
+        }
+        Disk(p+Z*9,8,0xe4b27d);
+    }
+    static void Car(float x,float spin){
+        // An original compact racer. The star belongs to the chassis, not the rolling wheels.
+        RectAt(x,385,5,349,37,0x132734);
+        RectAt(x,320,11,354,104,0x23618b);
+        RectAt(x,277,13,354,18,0x40999f);
+        RectAt(x,369,16,355,19,0xd65249);
+        RectAt(x,352,19,352,7,0xfc8964);
+        RectAt(x-37,223,7,142,91,0x319eac);
+        Tri(new V(x+34,177,7),new V(x+131,268,7),new V(x+34,268,7),Tint(0x319eac));
+        Tri(new V(x-108,177,7),new V(x-165,268,7),new V(x-108,268,7),Tint(0x319eac));
+        RectAt(x-38,224,16,120,67,0x19314b);
+        RectAt(x-43,224,22,10,67,0x398599);
+        Tri(new V(x+36,196,15),new V(x+106,257,15),new V(x+36,257,15),Tint(0x18334f));
+        RectAt(x+165,294,26,24,19,0xffdda5);RectAt(x-165,300,26,24,18,0xff8465);
+        Wheel(x-113,spin);Wheel(x+113,spin);
+        V c=new V(x,310,39);
+        Disk(c-Z*3,42,0x132847);
+        for(int i=0;i<10;i++){
+            V Tip(int j)=>c+Polar(36*j)*(j%2==0?35:15);
+            Tri(c,Tip(i),Tip(i+1),Tint(0xffd743,true));
+        }
+    }
+    static void Road(float x,float post,float spin){
+        half=540;
+        RectAt(540,270,-260,1080,540,0x365970);
+        RectAt(540,273,-230,1080,155,0x407979);
+        RectAt(540,445,-203,1080,190,0x263449);
+        RectAt(540,357,-178,1080,12,0xc4dfd7);
+        for(int i=-3;i<=3;i++){
+            float u=post+288*i;
+            RectAt(u+68,176,-190,98,147,0x29495e);
+            RectAt(u-45,211,-188,92,124,0x26495c);
+            for(int j=-1;j<=1;j++)RectAt(u+68+24*j,134,-184,13,25,0xecbb86);
+            RectAt(u+62,484,-73,160,11,0xe8e7d4);
+            RectAt(u,207,-90,22,282,0x123249);
+            RectAt(u,99,-85,16,66,0xffbb63,true);
+            RectAt(u,173,-81,18,29,0xaddbda);
+            RectAt(u,339,-79,38,22,0x3a5467);
+        }
+        RectAt(540,244,-62,1080,20,0x5c8197);
+        Car(x,spin);
+    }
+}
+}

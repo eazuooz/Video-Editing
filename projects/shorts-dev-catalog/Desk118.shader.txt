@@ -1,0 +1,66 @@
+Shader "Hidden/Yamyam/Desk118" {
+ Properties {
+  _Atlas ("Clipboard atlas",2D)="white"{}
+  _LeftInk ("First sheet",2D)="white"{}
+  _RightInk ("Second sheet",2D)="white"{}
+ }
+ SubShader {
+  CGINCLUDE
+  #include "UnityCG.cginc"
+  sampler2D _Atlas,_LeftInk,_RightInk;
+  struct Out118 {float4 pos:SV_POSITION;float4 tint:COLOR;float3 uv:TEXCOORD0;};
+  Out118 Project118(float4 p:POSITION,float4 tint:COLOR,float3 uv:TEXCOORD0){
+    Out118 o;
+    float d=.5+p.z/2600;
+    #if !defined(UNITY_REVERSED_Z)
+     d=1-d;
+    #endif
+    o.pos=float4(p.x/540-1,1-p.y/540,d,1);
+    o.tint=tint;o.uv=uv;
+    return o;
+  }
+  float4 Desk118(Out118 i):SV_Target{
+    float4 c=i.tint;
+    if(i.uv.z>3.5){
+      // A walnut tabletop with fine grain and darker board joints.
+      float2 p=i.uv.xy;
+      float f=p.y+.8*sin(.013*p.x)+.33*sin(.027*p.x+.04*p.y);
+      float grain=sin(.71*f+1.8*sin(f*.12));
+      float plank=frac(p.y/82);
+      float seam=smoothstep(.003,.025,min(plank,1-plank));
+      float light=saturate(.95-.00031*length(p-float2(500,300)));
+      c.rgb=lerp(float3(.23,.128,.095),float3(.70,.438,.257),light*.91+.041*grain+.04*sin(.16*f));
+      c.rgb*=.66+.34*seam;
+    } else if(i.uv.z>1.5){
+      // The texture starts at row zero. UV.y grows down the desk by design.
+      float2 uv=(floor(clamp(i.uv.xy,0,.999999)*128)+.5)/128;
+      c.rgb=i.uv.z>2.5?tex2Dlod(_RightInk,float4(uv,0,0)).rgb:tex2Dlod(_LeftInk,float4(uv,0,0)).rgb;
+    } else if(i.uv.z>.5){
+      float3 paint=tex2D(_Atlas,i.uv.xy).rgb;
+      #ifndef UNITY_COLORSPACE_GAMMA
+        paint=LinearToGammaSpace(paint);
+      #endif
+      c.rgb=saturate(c.rgb*paint);
+    }
+    return c;
+  }
+  ENDCG
+  Pass {
+   Cull Off ZTest LEqual ZWrite On Blend Off
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex Project118
+   #pragma fragment Desk118
+   ENDCG
+  }
+  Pass {
+   Cull Off ZTest Always ZWrite Off Blend SrcAlpha OneMinusSrcAlpha
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex Project118
+   #pragma fragment Desk118
+   ENDCG
+  }
+ }
+ Fallback Off
+}

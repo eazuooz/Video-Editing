@@ -1,0 +1,219 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Unity.Collections;
+using UnityEditor;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+
+namespace Yamyam116 {
+public static class ReedLab116 {
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+    static readonly int[] palette={0x62e5cf,0x8bcaed,0xf3b256,0xec8896};
+    static V[] prop;
+    static int[] faces;
+    static Material solid;
+    [Serializable] sealed class Asset {
+        public string file;
+        public int meshes,vertices,triangles;
+        public float height,width;
+    }
+    static void Load(string folder){
+        string path=File.ReadAllLines(folder+".txt").Single();
+        GameObject root=AssetDatabase.LoadAssetAtPath<GameObject>(path);
+        if(!root)throw new InvalidDataException("Missing reed reference");
+        var verts=new List<V>();
+        var tris=new List<int>();
+        var filters=root.GetComponentsInChildren<MeshFilter>(true);
+        foreach(var filter in filters){
+            int start=verts.Count;
+            using(var data=MeshUtility.AcquireReadOnlyMeshData(filter.sharedMesh)){
+                var m=data[0];
+                using(var points=new NativeArray<V>(m.vertexCount,Allocator.Temp)){
+                    m.GetVertices(points);
+                    foreach(V p in points)verts.Add(filter.transform.TransformPoint(p));
+                }
+                for(int j=0;j<m.subMeshCount;j++){
+                    var sub=m.GetSubMesh(j);
+                    if(sub.topology!=MeshTopology.Triangles)throw new InvalidDataException("Reference topology");
+                    using(var indices=new NativeArray<int>(sub.indexCount,Allocator.Temp)){
+                        m.GetIndices(indices,j);
+                        foreach(int k in indices)tris.Add(start+k);
+                    }
+                }
+            }
+        }
+        if(verts.Count==0 || tris.Count<3)throw new InvalidDataException("No imported reeds");
+        Bounds bounds=new Bounds(verts[0],V.zero);
+        foreach(V p in verts)bounds.Encapsulate(p);
+        V centre=bounds.center-Y*bounds.size.y*.5f;
+        float radius=verts.Max(p=>new Vector2(p.x-centre.x,p.z-centre.z).magnitude);
+        float size=Mathf.Min(1.03f/bounds.size.y,.29f/radius);
+        prop=verts.Select(p=>(p-centre)*size).ToArray();faces=tris.ToArray();
+        var asset=new Asset{file=path,meshes=filters.Length,vertices=verts.Count,
+            triangles=tris.Count/3,height=bounds.size.y*size,width=2*radius*size};
+        File.WriteAllText(folder+"/prop.json",JsonUtility.ToJson(asset));
+    }
+    static Color ColorOf(int rgb,float k=1){
+        return new Color((rgb>>16)*k/255f,((rgb>>8)&255)*k/255f,(rgb&255)*k/255f,1);
+    }
+    static void Quad(V p,V u,V v,int rgb){
+        GL.Color(ColorOf(rgb));
+        GL.Vertex(p-u-v);GL.Vertex(p-u+v);GL.Vertex(p+u-v);
+        GL.Vertex(p+u-v);GL.Vertex(p-u+v);GL.Vertex(p+u+v);
+    }
+    static void Line(V a,V b,float width,int color){
+        V side=V.Cross(Y,b-a).normalized*(width*.5f);
+        Quad((a+b)*.5f,(b-a)*.5f,side,color);
+    }
+    static void Ring(V p,float radius,float width,int color){
+        for(int j=0;j<40;j++){
+            float a=j*Mathf.PI/20,b=(j+1)*Mathf.PI/20;
+            V start=new V(Mathf.Cos(a),0,Mathf.Sin(a));
+            V end=new V(Mathf.Cos(b),0,Mathf.Sin(b));
+            Line(p+radius*start,p+radius*end,width,color);
+        }
+    }
+    static void Reference(V p){
+        // A separate editorial tint makes the static shared FBX distinguishable
+        // from the measured, four-section experimental strips.
+        Ring(p+Y*.006f,.306f,.03f,0x81a5ce);
+        for(int k=0;k<faces.Length;k+=3){
+            V a=prop[faces[k]],b=prop[faces[k+1]],c=prop[faces[k+2]];
+            V n=V.Cross(b-a,c-a).normalized;
+            float light=.62f+.42f*Mathf.Abs(V.Dot(n,new V(-.5f,.8f,-.34f)));
+            GL.Color(ColorOf(0x82a4db,light));
+            GL.Vertex(p+a);GL.Vertex(p+b);GL.Vertex(p+c);
+        }
+    }
+    static void Plots(Shot116 s,bool diagram){
+        for(int j=0;j<4;j++){
+            if(s.active[j]==0 || (!diagram && s.submit[j]==0))continue;
+            int color=s.submit[j]!=0?palette[j]:0x435465;
+            V low=Lens116.Point(s.areaBoxes,j*6),high=Lens116.Point(s.areaBoxes,j*6+3);
+            V a=new V(low.x,.002f,low.z),b=new V(high.x,.002f,low.z);
+            V c=new V(high.x,.002f,high.z),d=new V(low.x,.002f,high.z);
+            float w=diagram && s.id>=50?.068f:.018f;
+            Line(a,b,w,color);Line(b,c,w,color);Line(c,d,w,color);Line(d,a,w,color);
+            if(!diagram)continue;
+            for(int i=0;i<64;i++){
+                V pos=Lens116.Point(s.roots,3*(64*j+i));
+                Quad(new V(pos.x,.012f,pos.y),X*.056f,Z*.056f,color);
+            }
+        }
+    }
+    static void Ground(Shot116 s,Record116 rec,Geometry116 geo){
+        bool overhead=rec.kind=="wind-map" || rec.kind=="area-map";
+        bool front=rec.panel==1 && (s.Pair || s.close);
+        if(!front){
+            int style=s.view==2?2:overhead && !s.field?3:1;
+            geo.Ground(style,overhead && s.grid,new V(-20,-.013f,-12),new V(-20,-.013f,18),
+                       new V(20,-.013f,18),new V(20,-.013f,-12));
+        }
+        if(rec.kind=="pair"){
+            geo.Ground(4,false,new V(-.62f,-.19f,.01f),new V(-.62f,-.06f,.01f),
+                       new V(2.98f,-.06f,.01f),new V(2.98f,-.19f,.01f));
+        }
+        if(!solid.SetPass(0))throw new InvalidOperationException("Reference shader");
+        GL.Begin(GL.TRIANGLES);
+        try {
+            if(s.field)Plots(s,overhead);
+            else {
+                if(rec.panel==0)Reference(Lens116.Point(s.referenceXYZ));
+                if(overhead){
+                    for(int j=0;j<s.roots.Length;j+=3){
+                        V a=new V(s.roots[j],.002f,s.roots[j+1]);
+                        Quad(a,X*.032f,Z*.032f,0x092035);
+                        Quad(a+Y*.004f,X*.015f,Z*.015f,0x5cefd9);
+                    }
+                    if(s.view==2)Ring(new V(s.lampX,.008f,0),1.5f,.028f,0xffcb61);
+                }else if(front){
+                    Quad(new V(1,-.025f,.012f),2.4f*X,Y*.008f,0x54768e);
+                }else{
+                    for(int j=0;j<s.roots.Length;j+=3){
+                        V a=new V(s.roots[j],.002f,s.roots[j+1]);
+                        Line(a-X*.05f,a+Z*.15f+X*.128f,.062f,0x102d32);
+                    }
+                    foreach(float x in s.probeX)
+                        Ring(X*x+Y*.014f,s.close?.09f:.154f,s.close?.017f:.028f,0x78dac4);
+                }
+            }
+        } finally {GL.End();}
+    }
+    static Record116 Header(Shot116 s,int frame,int panel){
+        var cam=panel==0?s.top:s.bottom;
+        float[] propXY=panel==0 && !s.field?cam.XY(Lens116.Point(s.referenceXYZ),panel):Array.Empty<float>();
+        float[] anchors=s.field?Array.Empty<float>():s.probeX.SelectMany(x=>cam.XY(X*x,panel)).ToArray();
+        return new Record116{frame=frame,id=s.id,view=s.view,tick=s.tick,panel=panel,
+                   prop=propXY,anchor=anchors};
+    }
+    static Shader ShaderFile(string name){
+        var shader=AssetDatabase.LoadAssetAtPath<Shader>("Assets/Editor/"+name+".shader");
+        if(!shader || !shader.isSupported || ShaderUtil.ShaderHasError(shader))
+            throw new InvalidDataException("Check shader "+name);
+        return shader;
+    }
+    public static void Run(){
+        string key=Environment.GetEnvironmentVariable("REED116_KEY");
+        if(key==null || !System.Text.RegularExpressions.Regex.IsMatch(key,"^[a-f0-9]{16}$"))
+            throw new InvalidDataException("Missing reed key");
+        string folder="D:/YamyamProduction/shorts-dev-catalog/v1/work/reed116-"+key;
+        if(Directory.Exists(folder))throw new IOException("Preserve earlier study");
+        UnityEditor.SceneManagement.EditorSceneManager.NewScene(
+            UnityEditor.SceneManagement.NewSceneSetup.EmptyScene,UnityEditor.SceneManagement.NewSceneMode.Single);
+        var shader=ShaderFile("ReedWind116");
+        solid=new Material(ShaderFile("DevSpatial"));
+        Directory.CreateDirectory(folder);
+        Load(folder);
+        var original=RenderTexture.active;
+        bool gamma=GL.sRGBWrite;
+        var target=new RenderTexture(1080,1080,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+        var image=new Texture2D(1080,1080,TextureFormat.RGB24,false,true);
+        int frame=0;
+        try {
+            if(!target.Create())throw new IOException("Reed target");
+            using(var geo=new Geometry116(shader,folder))
+            using(var trace=new StreamWriter(folder+"/trace.jsonl"))
+            using(var output=new BinaryWriter(File.Open(folder+"/corners.f32",FileMode.CreateNew,FileAccess.Write))){
+                foreach(string line in File.ReadLines(folder+".jsonl")){
+                    Shot116 s=JsonUtility.FromJson<Shot116>(line);
+                    if(s==null || s.view<1 || s.view>14 || s.tick<0 || s.modes.Length!=2)
+                        throw new InvalidDataException("Unknown reed pose");
+                    var records=new[]{Header(s,frame,0),Header(s,frame,1)};
+                    var lists=new[]{geo.Prepare(s,records[0]),geo.Prepare(s,records[1])};
+                    for(int j=0;j<2;j++){
+                        geo.Configure(s,j);
+                        geo.Measure(lists[j],output);
+                    }
+                    RenderTexture.active=target;GL.sRGBWrite=false;
+                    GL.Viewport(new Rect(0,0,1080,1080));GL.Clear(true,true,ColorOf(0x102134));
+                    GL.PushMatrix();
+                    try {
+                        for(int j=0;j<2;j++){
+                            var cam=j==0?s.top:s.bottom;
+                            cam.Apply(j);
+                            geo.Configure(s,j);
+                            Ground(s,records[j],geo);
+                            geo.Blades(lists[j]);
+                            trace.WriteLine(JsonUtility.ToJson(records[j]));
+                        }
+                    } finally {
+                        GL.Viewport(new Rect(0,0,1080,1080));GL.PopMatrix();
+                    }
+                    image.ReadPixels(new Rect(0,0,1080,1080),0,0,false);
+                    using(var file=File.Open(folder+$"/{frame:D5}.png",FileMode.CreateNew,FileAccess.Write)){
+                        byte[] bytes=image.EncodeToPNG();file.Write(bytes,0,bytes.Length);
+                    }
+                    frame++;
+                }
+            }
+        } finally {
+            RenderTexture.active=original;GL.sRGBWrite=gamma;target.Release();
+            foreach(var obj in new UnityEngine.Object[]{solid,image,target})UnityEngine.Object.DestroyImmediate(obj);
+        }
+        if(frame==0)throw new InvalidDataException("Empty reed capture");
+        File.WriteAllText(folder+"/done.txt",Application.unityVersion+" "+frame);
+    }
+}
+}

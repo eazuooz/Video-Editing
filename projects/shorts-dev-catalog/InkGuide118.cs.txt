@@ -1,0 +1,335 @@
+using V=UnityEngine.Vector3;
+using C=UnityEngine.Color;
+using U=UnityEngine.Vector4;
+using static UnityEngine.Mathf;
+
+namespace Yamyam118 {
+public static partial class Desk118 {
+    static readonly U[] Lenses={new U(49,30,50,31),new U(11,10.5f,5,4),
+        new U(64,28,48,38),new U(64,12,11,7)};
+    static float Zoom(U l)=>Min(436/l.z,254/l.w);
+    static V Macro(Shot s,int j,float x,float y){
+        U l=Lenses[s.lens];float k=Zoom(l);
+        return Pix(Centre(j)+(x-l.x)*k,836+(y-l.y)*k);
+    }
+    static void Bar(V a,V b,float w,C c){
+        V n=new V(a.y-b.y,b.x-a.x,0).normalized*w*.5f;
+        Quad(a-n,b-n,b+n,a+n,c);
+    }
+    static void Arrow(V a,V b,C colour,float w=5){
+        V d=b-a;d.z=0;
+        if(d.magnitude<3)return;
+        V axis=d.normalized;
+        V n=new V(-axis.y,axis.x,0);
+        float r=Min(w*2,d.magnitude*.3f);
+        Bar(a,b-1.3f*r*axis,w,colour);
+        Face(b,b-2*r*axis+n*r,b-2*r*axis-n*r,colour);
+    }
+    static void Ring(V p,float outer,float inner,C colour){
+        V a=X;
+        for(int k=1;k<=28;k++){
+            V b=Cos(k*PI/14)*X+Sin(k*PI/14)*Y;
+            Quad(p+a*inner,p+a*outer,p+b*outer,p+b*inner,colour);
+            a=b;
+        }
+    }
+    static void Pin(V p,C c,float size=9){
+        Ring(p,size+3,0,Navy);Ring(p,size,0,c);
+    }
+    static void Dash(V a,V b,C c,float size=4){
+        int count=Max(1,RoundToInt((a-b).magnitude/14));
+        for(int i=0;i<count;i++)Bar(V.Lerp(a,b,(float)i/count),V.Lerp(a,b,(i+.62f)/count),size,c);
+    }
+    static void Border(V p,float w,float h,float line,C c){
+        V a=p-X*w*.5f-Y*h*.5f,b=a+w*X,d=a+h*Y,e=b+h*Y;
+        Bar(a,b,line,c);Bar(b,e,line,c);Bar(e,d,line,c);Bar(d,a,line,c);
+    }
+    // A small stroke alphabet for units, channel names, and hexadecimal tags.
+    static string Glyph(char c){
+        switch(c){
+        case '0':case 'O':return "13971";
+        case '1':return "428 79";
+        case '2':return "136479";
+        case '3':return "1397 46";
+        case '4':return "146 39";
+        case '5':case 'S':return "314697";
+        case '6':return "317964";
+        case '7':return "138";
+        case '8':return "13971 46";
+        case 'B':return "2178 45";
+        case '9':return "93146";
+        case 'A':return "7139 46";
+        case 'C':return "3179";
+        case 'D':return "712697";
+        case 'E':return "3179 45";
+        case 'F':return "713 45";
+        case 'G':return "317965";
+        case 'H':return "17 39 46";
+        case 'I':return "13 28 79";
+        case 'J':return "13974";
+        case 'K':return "17 349";
+        case 'L':return "179";
+        case 'M':return "71539";
+        case 'N':return "7193";
+        case 'P':return "71364";
+        case 'R':return "71364 59";
+        case 'T':return "13 28";
+        case 'U':return "1793";
+        case 'V':return "183";
+        case 'W':return "17593";
+        case 'X':return "19 37";
+        case 'Y':return "153 58";
+        case 'Z':return "1379";
+        case '+':return "46 28";
+        case '-':return "46";
+        case '/':return "73";
+        case '>':return "167";
+        default:return "";
+        }
+    }
+    static void Label(float centre,float y,string label,C colour,float h=34){
+        float step=h*.83f;
+        float x=centre-step*label.Length*.5f+h*.11f;
+        foreach(char c in label){
+            V? previous=null;
+            V P(float a,float b)=>Pix(x+h*.585f*a,y+h*b);
+            void Segment(V a,V b){
+                V e=(b-a).normalized*h*.046f;
+                Bar(a-e,b+e,.117f*h,colour);
+            }
+            foreach(char k in Glyph(c)){
+                if(k==' '){previous=null;continue;}
+                int n=k-'1';
+                V q=P((n%3)*.5f,(n/3)*.5f);
+                if(previous.HasValue)Segment(previous.Value,q);
+                previous=q;
+            }
+            if(c=='.')Ring(P(.36f,.93f),h*.08f,0,colour);
+            if(c=='='){Segment(P(0,.34f),P(1,.34f));Segment(P(0,.7f),P(1,.7f));}
+            if(c=='B'){
+                Segment(P(.5f,0),P(1,.25f));Segment(P(.5f,.5f),P(1,.25f));
+                Segment(P(.5f,.5f),P(1,.75f));Segment(P(.5f,1),P(1,.75f));
+            }
+            x+=step;
+        }
+    }
+    static void Badge(float cx,float y,string label,C fill,float h=32){
+        float w=label.Length*h*.83f+30;
+        Box(cx-w*.5f,y-10,w,h+20,fill);Label(cx,y,label,Navy,h);
+    }
+    static void Image(V mid,float w,float h,int j,float u0=0,float v0=0,float u1=1,float v1=1,float alpha=1){
+        V a=mid-w*.5f*X-h*.5f*Y;
+        Quad(a,a+w*X,a+w*X+h*Y,a+h*Y,Fade(White,alpha),j+2,u0,v0,u1,v1);
+    }
+    static void Loupe(Shot s,int j){
+        U l=Lenses[s.lens];float k=Zoom(l),w=l.z*k,h=l.w*k;
+        V m=Macro(s,j,l.x,l.y);
+        Image(m,w,h,j,(l.x+.5f-l.z/2)/128,(l.y+.5f-l.w/2)/128,
+              (l.x+.5f+l.z/2)/128,(l.y+.5f+l.w/2)/128);
+        Border(m,w+3,h+3,4,j==0?Ice:Gold);
+        if(s.lens==1 || s.lens==3){
+            for(int x=1;x<l.z;x++)Bar(m+X*(x-l.z/2)*k-Y*h*.5f,m+X*(x-l.z/2)*k+Y*h*.5f,2,Fade(Navy,.52f));
+            for(int y=1;y<l.w;y++)Bar(m+Y*(y-l.w/2)*k-X*w*.5f,m+Y*(y-l.w/2)*k+X*w*.5f,2,Fade(Navy,.52f));
+        }
+    }
+    static void DottedPath(Shot s,int j){
+        V last=V.zero;
+        for(int i=0;i<8;i++){
+            V p=Cell(s,j,Stroke118.Path[i,0],Stroke118.Path[i,1]);
+            if(i>0)Dash(last,p,Coral,3);
+            last=p;
+        }
+    }
+    static void Channel(float x,float w,string key,int value,C colour,bool active){
+        Box(x-w*.5f,778,w,163,active?Ivory:new C(.12f,.21f,.29f));
+        Box(x-w*.5f,778,w,15,active?colour:new C(.19f,.28f,.35f));
+        if(active){
+            Label(x,810,key,Navy,32);Label(x,869,value.ToString(),Navy,40);
+        }
+    }
+    static void Transmit(Shot s,Stroke118[] inks){
+        if(s.view==1){
+            for(int i=0;i<6;i++){
+                float x=114+i*170;
+                if(i<s.stack){
+                    Box(x-57,770,132,156,Gold);
+                    Box(x-66,773,132,132,White);
+                    var d=inks[1].data;
+                    for(int n=0;n<=i;n++){
+                        int k=n*6;
+                        V end=Pix(x-66+(d[k]+.5f)*132/128,773+(d[k+1]+.5f)*132/128);
+                        if(n>0){
+                            V start=Pix(x-66+(d[k-6]+.5f)*132/128,773+(d[k-5]+.5f)*132/128);
+                            Bar(start,end,3.1f,Blue);
+                        }
+                        Ring(end,2,0,Blue);
+                    }
+                    Label(x,960,(i+1).ToString(),White);
+                } else Border(Pix(x,839),132,132,3,Fade(Ice,.46f));
+            }
+            Label(540,689,s.stack+" X 65536 B",Ivory,39);return;
+        }
+        if(s.view==2){
+            V start=Cell(s,0,0,0);
+            Pin(start,Coral);
+            if(s.id==7){
+                for(int j=0;j<2;j++)for(int k=0;k<=128;k+=16){
+                    Bar(Cell(s,j,k-.5f,-.5f),Cell(s,j,k-.5f,127.5f),2,Fade(Navy,.21f));
+                    Bar(Cell(s,j,-.5f,k-.5f),Cell(s,j,127.5f,k-.5f),2,Fade(Navy,.21f));
+                }
+            }
+            Image(Pix(232,849),256,256,0,0,0,8f/128,8f/128);
+            for(int k=0;k<=8;k++){
+                Box(104+32*k,721,2,256,Fade(Navy,.57f));
+                Box(104,721+32*k,256,2,Fade(Navy,.57f));
+            }
+            Pin(Pix(120,737),Coral);
+            Label(232,1002,"0  0",Gold);
+            Label(733,770,"128 X 128",White,50);
+            Label(733,888,"= 16384",Green,52);
+            return;
+        }
+        if(s.view==3){
+            int[] rgba={17,82,164,255}; C[] cols={Coral,Green,Ice,Gold};
+            for(int k=0;k<4;k++)Channel(211+219*k,178,"RGBA"[k].ToString(),rgba[k],cols[k],k<3||s.id>=9);
+            Label(540,674,s.id<=9?"RGBA 8":s.id==10?"1 X 4 B":"128 X 128 X 4",White,41);
+            if(s.id>=11)Label(540,982,"RAW 65536 B",Gold,40);
+            return;
+        }
+        if(s.view==4){
+            Image(Pix(215,858),266,266,0);
+            int area=16384-inks[0].report.ink;
+            Label(680,734,"RAW 65536 B",White,42);
+            Label(680,838,area+" / 16384",Ivory,35);
+            if(s.id>=15){
+                Arrow(Pix(381,951),Pix(620,951),Ice);
+                Badge(798,933,"+ 6 B",Gold,40);
+            }
+            return;
+        }
+        if(s.view==6){
+            var bytes=inks[0].report.last;
+            int n=s.id==21?2:s.id==22?5:6;
+            C[] colors={Ice,Ice,Coral,Green,Ice,Gold};
+            for(int k=0;k<6;k++)Channel(110+k*172,147,"XYRGBW"[k].ToString(),bytes[k],colors[k],k<n);
+            Label(540,683,n+" B",Gold,45);
+            if(s.id==24)Label(540,986,"2 + 3 + 1 = 6 B",White);
+            return;
+        }
+        if(s.view==7){
+            int n=inks[1].data.Length/6;
+            Label(540,679,n+" / 20",White,38);
+            for(int k=0;k<20;k++){
+                V p=Pix(82+k*48,835);
+                Ring(p,17,0,k<n?Ice:Fade(White,.21f));
+                if(k==n-1)Ring(p,24,20,Gold);
+            }
+            if(s.id==25)Pin(Pix(82+48*s.t,835),Gold,13);
+            Label(540,935,n+" X 6 B = "+(6*n)+" B",Gold,37);
+        }
+    }
+    static void Experiment(Shot s,Stroke118[] inks,int diff){
+        for(int j=0;j<2;j++){
+            var b=inks[j];
+            if(s.lens>=0)Loupe(s,j);
+            if(s.view==5){
+                V origin=Cell(s,j,0,0),corner=Cell(s,j,s.x,0),end=Cell(s,j,s.x,s.y);
+                Arrow(origin,corner,Coral,4);Arrow(corner,end,Gold,4);Pin(origin,Coral,6);
+                Ring(end,16,12,Ice);
+                if(s.id>=20)Border(Macro(s,j,64,12),3*Zoom(Lenses[3]),3*Zoom(Lenses[3]),5,Coral);
+            }
+            if(s.view==8 || s.view==9){
+                DottedPath(s,j);
+                for(int i=0;i<b.data.Length;i+=6){
+                    V p=Cell(s,j,b.data[i],b.data[i+1]);
+                    Ring(p,4,0,Gold);
+                }
+                V apex=Macro(s,j,32,42);
+                // Clip the ideal path to the loupe. X=32..61.33 stays
+                // inside the crop and both stems meet at the true corner.
+                Dash(apex,Macro(s,j,61,14.8125f),Coral,4);
+                Dash(apex,Macro(s,j,34.4f,44.925f),Coral,4);
+                Ring(apex,18,13,Coral);
+                Ring(Cell(s,j,32,42),17,12,Coral);
+                Label(Centre(j),660,s.boards[j].rate+" / S",j==0?Ice:Gold);
+                Label(Centre(j),989,b.report.bytes+" B",Ivory,36);
+            }
+            if(s.view>=10 && s.view<=12){
+                Ring(Cell(s,j,11,10.5f),18,13,j==0?Ice:Gold);
+                if(s.view==10){
+                    if(s.id>=41)Dash(Macro(s,j,10,10),Macro(s,j,12,11),Coral,4);
+                    if(s.id>=42)Ring(Macro(s,j,11,10.5f),13,8,Coral);
+                    Label(Centre(j),661,j==0?"10  10":"12  11",j==0?Ice:Gold);
+                } else {
+                    Label(Centre(j),661,j==0 && s.view==11?"10":"11",j==0?Ice:Gold);
+                    if(s.view==11 && s.id>=45)
+                        Border(Macro(s,j,11,j==0?10:11),64,64,4,Coral);
+                }
+                Label(Centre(j)-197,788,"10",Ivory,27);
+                Label(Centre(j)-197,851,"11",Ivory,27);
+            }
+            if(s.view==13){
+                Label(Centre(j),660,s.boards[j].count+" / 20",j==0?Ice:Gold);
+                if(s.id>=54 && j==1)Ring(Macro(s,j,64,16),19,14,Gold);
+                if(s.id>=55 && b.report.bytes>=78){
+                    Border(Macro(s,j,64,28),56,145,4,j==0?Coral:Green);
+                    Ring(Cell(s,j,64,28),42,38,j==0?Coral:Green);
+                }
+            }
+        }
+        if(s.view==5){
+            Label(540,663,"X "+RoundToInt(s.x)+"   Y "+RoundToInt(s.y),Gold);
+            if(s.id>=20)Label(540,989,"3 X 3",White);
+        }
+        if(s.view==10)Label(540,989,s.id>=43?"Y = 10.5":"X = 11",White);
+        if(s.view==11 || s.view==12){
+            Label(540,987,"DIFF = "+diff, diff==0?Green:Coral);
+            if(s.view==12 && s.id>=50){
+                float amount=s.id==50?s.t:1;
+                float cx=Lerp(814,266,amount);
+                var l=Lenses[1];
+                Image(Pix(cx,836),l.z*Zoom(l),l.w*Zoom(l),1,
+                    9f/128,9f/128,14f/128,13f/128,.65f);
+                Border(Pix(cx,836),l.z*Zoom(l),l.w*Zoom(l),4,Green);
+            }
+        }
+        if(s.view==13){
+            if(s.id==54)Label(540,990,"12   X 64   Y 16",Gold);
+            else if(s.id>=55)Label(540,990,"DIFF = "+diff,Coral);
+        }
+        if(s.view==14){
+            string tag=inks[0].report.content.Substring(0,8).ToUpperInvariant()+"...";
+            Label(540,683,s.id>=58?"SHA256  "+tag:"RAW",Gold,35);
+            Label(540,1020,"12   X 64   Y 16",Ivory,28);
+            for(int j=0;j<2;j++){
+                var r=inks[j].report;
+                bool reveal=j==0 || s.id>=60;
+                Badge(Centre(j),775,reveal?(r.hit?"HIT":"RAW"):"SHA256",j==0?Ice:Gold);
+                if(reveal)Label(Centre(j),857,r.imageBytes+" B",Ivory,40);
+                if(s.id>=61)Label(Centre(j),946,"+ "+r.laterBytes+" B",Green,38);
+            }
+        }
+        if(s.view==15){
+            Label(540,675,s.id<65?"12 + 8":"DIFF = "+diff,Gold,37);
+            for(int j=0;j<2;j++){
+                float k=s.id==65?Clamp01(4*s.t-3):0;
+                float x=Lerp(Centre(j),540,k);
+                Image(Pix(x,895),258,258,j,0,0,1,1,j==1?.87f:1);
+                Border(Pix(x,895),263,263,4,j==0?Ice:Gold);
+            }
+        }
+    }
+    static void Guide(Shot s,Stroke118[] ink,int diff){
+        Box(0,638,1080,442,Navy);
+        Box(0,638,540,6,Ice);Box(540,638,540,6,Gold);
+        for(int j=0;j<2;j++){
+            float x=Centre(j);
+            Box(x-83,565,166,49,j==0?Ice:Gold);
+            int n=s.boards[j].count;
+            Label(x,574,(j==0?"A ":"B ")+n,Navy,30);
+        }
+        if(s.view<=4 || s.view==6 || s.view==7)Transmit(s,ink);
+        else Experiment(s,ink,diff);
+    }
+}
+}
