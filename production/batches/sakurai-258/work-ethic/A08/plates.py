@@ -38,7 +38,7 @@ def take_start(s):
 
 def audio_windows(scene):
     # The Slime Rancher 2 playthrough has a separate host. Do not use their voice.
-    specs = {"03": ("spellsAudio", 1, 10), "05": ("pikminAudio", 7.5, 17.5)}
+    specs = {"03": ("spellsAudio", 1, 10), "05": ("pikminAudio", 7.5, 15.5)}
     if scene not in specs:
         return ()
     key, a, b = specs[scene]
@@ -68,6 +68,9 @@ def zoom_slot(f, src, x, y):
 
 def ranch(grab, i):
     t = i - take_start("01")
+    # One cut on "울타리": skip only the approach, keeping both changes at 1x.
+    if t >= 430:
+        t += 156
     n = 180 + min(809, max(t, 0))
     src = grab("slime", n/60)
     if t < 810:
@@ -129,14 +132,14 @@ def two_ideas(grab, i):
 
 def cave(grab, i):
     t = i - take_start("05")
-    src = grab("pikmin", 7.5 + min(599, max(t, 0))/60)
-    if t < 600:
+    if t < 480:
+        src = grab("pikmin", 7.5 + max(t, 0)/60)
         f = plate(src, "피크민 4", status(t, 600))
         for j, text in enumerate(("와치", "초록색 원", "작은 잎들")):
             c = Y if j == (0 if t < 141 else 1 if t < 269 else 2) else M
             f.text(1682, 385+j*146, text, 50, c)
         return f.im
-    return before_after(grab, False)
+    return before_after(grab, i >= cue("05", 6, .75))
 
 
 def before_after(grab, after):
