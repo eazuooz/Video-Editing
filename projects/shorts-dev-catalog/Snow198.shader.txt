@@ -1,0 +1,50 @@
+Shader "Hidden/Yamyam/Snow198" {
+ SubShader {
+  CGINCLUDE
+  #include "UnityCG.cginc"
+  float4 _View198, _Pitch198;
+  struct Corner198 { float4 position; float4 paint; };
+  StructuredBuffer<Corner198> _Vertices198;
+  struct Surface198 {
+   float4 clipPos:SV_POSITION;
+   float4 paint:TEXCOORD0;
+   float3 world:TEXCOORD1;
+  };
+  Surface198 Geometry198(uint id:SV_VertexID){
+   Corner198 v=_Vertices198[id];
+   float3 p=v.position.xyz;
+   float2 delta=p.xz-_View198.xy;
+   float h=delta.y*_Pitch198.x+p.y*_Pitch198.y;
+   float depth=.5+(p.y*_Pitch198.x-delta.y*_Pitch198.y)*_Pitch198.w;
+   float w=1;
+   #if !defined(UNITY_REVERSED_Z)
+    depth=1-depth;
+   #endif
+   Surface198 o;
+   o.clipPos=float4((2/_View198.z)*float2(delta.x,_Pitch198.z*h),depth*w,w);
+   o.paint=v.paint;
+   o.world=p;
+   return o;
+  }
+  float4 Paint198(Surface198 s):SV_Target {
+   int tag=(int)round(s.paint.w);
+   float3 c=s.paint.rgb;
+   if(tag==1 || tag==2 || tag==3){
+    float2 p=s.world.xz;
+    c+=.011*sin(p.x*37.1+sin(20*p.y))*sin(p.y*37.7);
+    c+=.019*sin(13*p.y+2*sin(8*p.x));
+   }
+   return float4(saturate(c),tag/255.);
+  }
+  ENDCG
+  Pass {
+   Cull Off ZWrite On ZTest LEqual Blend Off
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex Geometry198
+   #pragma fragment Paint198
+   ENDCG
+  }
+ }
+ Fallback Off
+}

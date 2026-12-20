@@ -1,0 +1,121 @@
+using System;
+using System.IO;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using static Yamyam196.Wash196;
+
+namespace Yamyam196 {
+public static class Scene196 {
+    [Serializable] public class State {
+        public int[] cells=new int[1600];
+        public int blue,orange,wall,floor,overlap,repeatClears,applied;
+        public int x,v,rx=1,rv=1,degrees,face,active,jetX=-1,jetSurface=-1;
+        public float gap;
+    }
+    // Only the stamp parameters travel in the score. Build an independent
+    // two-plane map in the editor, including unsampled ticks between poses.
+    public static State Evaluate(Pilot196.Pose p){
+        var s=new State();
+        if(p.run>=3){
+            s.gap=80-Math.Min(60,Math.Min(p.clock,Math.Max(0,150-p.clock)))/3f;
+            return s;
+        }
+        int[] op=p.ops??Array.Empty<int>();
+        if(op.Length%8!=0 || op.Length<8*p.repeat)throw new InvalidDataException("Brush list");
+        int w=200/p.cell,h=100/p.cell;
+        for(int n=0;n<op.Length;n+=8){
+            int t=op[n],side=op[n+1],ink=op[n+2];
+            s.applied++;s.face=side;s.x=op[n+3];s.v=op[n+4];
+            s.rx=op[n+5];s.rv=op[n+6];s.degrees=op[n+7];
+            bool last=n+8==op.Length,again=n>=op.Length-p.repeat*8;
+            double a=s.degrees*Math.PI/180,c=Math.Cos(a),q=Math.Sin(a);
+            if(t>p.clock || side<0 || side>1 || ink<0 || ink>2 || s.rx<1 || s.rv<1)
+                throw new InvalidDataException("Brush parameters");
+            if(last){
+                if(ink==0 && (again || p.clock-t<3)){
+                    s.jetSurface=side;s.jetX=s.x;
+                }
+                if(ink!=0 && p.clock-t<=8)s.active=1;
+            }
+            for(int i=0;i<w*h;i++){
+                double dx=(i%w+.5)*p.cell-s.x,dv=(i/w+.5)*p.cell-s.v;
+                double u=(dx*c+dv*q)/s.rx,v=(dv*c-dx*q)/s.rv;
+                bool hit=ink==0?Math.Abs(dx)<=s.rx && Math.Abs(dv)<=s.rv:u*u+v*v<=1+1e-12;
+                if(!hit)continue;
+                int k=side*w*h+i;
+                bool covered=s.cells[k]!=0;
+                if(last && covered)s.overlap++;
+                if(again && covered)s.repeatClears++;
+                s.cells[k]=ink;
+                if(p.view==12 && last && covered && t==90)s.cells[k]+=4;
+            }
+        }
+        for(int k=0;k<w*h*2;k++){
+            int ink=s.cells[k]&3;
+            if(ink==0)continue;
+            if(ink==1)s.blue++;else s.orange++;
+            if(k<w*h)s.floor++;else s.wall++;
+        }
+        return s;
+    }
+
+    static readonly V X=V.right,U=new V(0,.8f,.6f),D=new V(0,.6f,-.8f);
+    static V At(float x,float y,float d)=>new V(100,0,90)+X*((x-540)/4)+U*((540-y)/4)+D*d;
+    static void Plate(float x,float y,float w,float h,float d,int rgb,int tag){
+        Patch(At(x,y,d),X*(w/8),U*(h/8),rgb,tag);
+    }
+    static void Brick(float x,float y,float w,float h,float d,int rgb,int tag){
+        Slab(At(x,y,d),X*(w/8),U*(h/8),D*2,rgb,tag);
+    }
+    static void Rail(){
+        Plate(540,540,1100,1100,-195,0x13263b,1);
+        Brick(540,472,922,604,-140,0x233d57,2);
+        for(int side=0;side<2;side++){
+            float x=side==0?105:975;
+            Brick(x,472,47,596,-111,0x32b2af,2);
+            for(int j=0;j<7;j++)Brick(x,199+j*91,22,22,-100,0x91e2cb,2);
+        }
+        Brick(93,875,109,15,6,0x46b3ba,2);
+        Package(At(94,835,70),-16,3);
+    }
+    static void Yard(Pilot196.Pose p,State s){
+        // Same physical width and height. Each fragment fetches its own face
+        // and its own local coordinates, not a pixel of the projected square.
+        Patch(new V(100,0,50),100*X,50*V.forward,0xffffff,4);
+        Patch(new V(100,50,100),100*X,50*V.up,0xffffff,7);
+        Plate(540,183,800,24,-14,0xffbd54,2);
+        Plate(540,770,800,26,61,0x67c3b9,2);
+        if(s.jetX>=0){
+            float x=140+s.jetX*4;
+            bool wall=s.jetSurface==1;
+            float y=wall?173:780;
+            Brick(x,y,64,26,120,0xffb62b,17);
+            Brick(x,y+(wall?16:-16),39,13,125,0x4bbde6,17);
+            Plate(x,y,37,10,129,0x313650,17);
+        }
+        // One linear ruler. The first comparison counts just the wall.
+        int cells=(200/p.cell)*(100/p.cell)*(p.view<=5?1:2);
+        float blue=800f*s.blue/cells,orange=800f*s.orange/cells;
+        Plate(593,850,826,74,5,0x34526a,2);
+        Plate(593,850,800,46,8,0xd9e4df,2);
+        if(blue>0)Plate(193+blue/2,850,blue,46,10,0x2377e9,15);
+        if(orange>0)Plate(193+blue+orange/2,850,orange,46,10,0xf57427,16);
+        for(int k=0;k<=10;k++)Plate(193+k*80,889,5,15,10,0xf9e4ba,2);
+    }
+    static void Field(){
+        Plate(540,384,826,418,-25,0x18304c,2);
+        Plate(540,384,800,400,-15,0xffffff,21);
+        Plate(540,688,800,160,-15,0xffffff,23);
+        Plate(540,832,804,34,20,0xffffff,28);
+        // White pointers show the center line sampled by the lower strip.
+        for(int x=116;x<=964;x+=848)Plate(x,384,42,8,55,0xfff9e0,2);
+    }
+    public static State Draw(Pilot196.Pose p){
+        State s=Evaluate(p);
+        Panel(s,p);
+        Rail();
+        if(p.run>=3)Field();else Yard(p,s);
+        return s;
+    }
+}
+}

@@ -1,0 +1,140 @@
+using System;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using static UnityEngine.Mathf;
+using static Yamyam198.Snow198;
+
+namespace Yamyam198 {
+public static class Scene198 {
+    [Serializable]
+    public class Reading {
+        public int center,left,rightExclusive,marked,first,depth,snowHeight,sampleColumn,ground;
+        public bool sampleInside;
+    }
+    static readonly V X=V.right, Y=V.up, Z=V.forward;
+    static readonly float S=Sin(68*Deg2Rad), C=Cos(68*Deg2Rad);
+    static bool wide;
+    static float scale,xOrigin;
+    static float At(int x) => (x-xOrigin)*scale;
+    static int Sole(int x,int z) {
+        int dx=Max(0,Abs(x-7)-4), hx=Max(0,Abs(x+10)-1);
+        int r2=Min(dx*dx,hx*hx)+z*z;
+        return r2>36 ? 0 : Min(80,(40-r2)*5);
+    }
+    static int Center(string c,int t) {
+        return c=="return" ? 2*Min(t,300-t)-60 : c=="walk" ? 2*t-60 : 0;
+    }
+    static int Depth(string c,int t,int x,int z) {
+        if(c=="lift")return 0;
+        int edge=Center(c,t);
+        if(x<edge-200 || x>=edge+200 || c=="return" && t>150 && x<40)return 0;
+        int amount=0;
+        int count=c=="walk"||c=="return"?4:1;
+        for(int i=0;i<count && 30+30*i<=t;i++)
+            amount=Max(amount,Sole(x-60*i,z-(i%2==0?-12:12)));
+        return Max(0,amount-(c=="fill"?Max(0,t-60):0));
+    }
+    static Reading Measure(string c,int t) {
+        int mid=Center(c,t);
+        bool seen=mid-200<=6 && 6<mid+200;
+        var m=new Reading {center=mid,left=mid-200,rightExclusive=mid+200,
+            depth=Depth(c,t,6,-12),sampleInside=seen,sampleColumn=seen?(206-mid)/2:-1};
+        for(int x=-16;x<=196;x+=2)for(int z=-18;z<=18;z+=2)
+            if(Depth(c,t,x,z)>0){m.marked++;if(x<=16)m.first++;}
+        m.snowHeight=120-m.depth;
+        return m;
+    }
+    // Rectangular markers facing the viewer. H is the vertical coordinate in the studio.
+    static V Point(float x,float h,float lift=0) => new V(x,h*C+lift*S,h*S-lift*C);
+    static void Bar(float x,float h,float w,float a,int color,int tag,float lift=1){
+        Patch(Point(x,h,lift),X*(w*.5f),new V(0,C,S)*(a*.5f),color,tag);
+    }
+    static void Pointer(float x,float h,int tag) {
+        Fan(Point(x,h,1.75f),Point(x-.067f,h+.103f,1.75f),Point(x+.067f,h+.103f,1.75f),0xff4779,tag);
+    }
+    static V Surface(int x,int z,int d=0) => new V(At(x),-d*scale*.1f,.672f/S+z*scale);
+    static void Boot(int t,int step,bool hovering) {
+        int dt=t-(step+1)*30;
+        if(dt < -24 || dt > 24)return;
+        float u=dt/24f;
+        int sx=step*60,sz=step%2==0?-12:12;
+        V p=Surface(sx,sz);
+        float f=scale;
+        float k=Max(0,(Abs(dt)-4)/20f);
+        float sink=hovering?0:8*Clamp01((dt+1)/1f)*(1-k);
+        float lift=(hovering?7:0)+13*k;
+        float slide=Sign(u)*k*k*(wide?33:35);
+        V baseP=p+f*(slide*X+(lift-sink)*Y);
+        // Shadow follows the hovering boot, but never writes a height.
+        if(hovering){
+            float radius=1-.37f*k;
+            Block(p+f*(slide*X+.12f*Y),new V(32,.12f,14)*radius*f,0x98acc7,11);
+        }
+        Block(baseP+Y*1.6f*f,new V(31,3,13)*f,0x443647,10);
+        Block(baseP+Y*5*f,new V(29,6,12)*f,0xff8a39,10);
+        Block(baseP+Y*5*f+X*13*f,new V(5,5,11)*f,0xffc451,10);
+        Block(baseP+(13*Y-7*X)*f,new V(14,14,12)*f,0xe65a2e,10);
+        Block(baseP+(20*Y-7*X)*f,new V(16,3,14)*f,0x632e38,10);
+        for(int j=0;j<3;j++)Block(baseP+(8.4f*Y+(j*3+1)*X)*f,new V(1,.9f,11)*f,0xffefcd,10);
+    }
+    static void Snowfield(Pilot198.Pose p,Reading m){
+        int t=p.clock;
+        int span=wide?206:84;
+        int range=wide?70:28;
+        int begin=(int)xOrigin-span;
+        // Geometry is lowered in world space. The margin stays level beyond the tracks.
+        for(int x=begin;x<=begin+span*2;x+=2) {
+            bool blank=x<m.left || x>=m.rightExclusive;
+            for(int z=-range;z<=range;z+=2) {
+                int d=Depth(p.caseName,t,x,z);
+                V a=Surface(x,z,d);
+                int tag=blank?3:d>0?2:1;
+                int ink=blank?0x637da1:d>=60?0x21558c:d>0?0x679ed2:0xe9f6ff;
+                float u=(p.view==6||p.view==7)? .924f:1.001f;
+                Patch(a,X*(scale*u),Z*(scale*u),ink,tag);
+                if(d>0) {
+                    foreach(int q in signs){
+                        float h=(d-Depth(p.caseName,t,x+q*2,z))*.05f*scale;
+                        if(h>0)Patch(a+q*X*scale+Y*h,Y*h,Z*scale,0x507aad,2);
+                        h=(d-Depth(p.caseName,t,x,z+q*2))*.05f*scale;
+                        if(h>0)Patch(a+q*Z*scale+Y*h,Y*h,X*scale,0x7097c2,2);
+                    }
+                }
+            }
+        }
+        Package(new V(-1.73f,.098f,1.08f),14,5);
+        Package(new V(1.73f,.098f,1.08f),-14,6);
+        if(p.view<=4 || p.view==7 || p.view==9 || p.view==10) {
+            Boot(t,0,p.caseName=="lift");
+            if(wide)for(int j=1;j<4;j++)Boot(t,j,false);
+        }
+        if(wide && p.view>=13 && At(m.left)>=-2.07f && At(m.left)<=2.07f)
+            Bar(At(m.left),.659f,.031f,1.42f,0xffb219,9);
+        Pointer(At(6),1.375f,7);
+    }
+    static readonly int[] signs={-1,1};
+    public static V Probe(Reading a,int j) {
+        if(j==0)return Point(At(6),-1.338f,1);
+        if(j==1)return Point(At(6),-1.16f,1);
+        return Point(At(6),-1.22f+a.snowHeight*.0065f+.072f,1.75f);
+    }
+    public static Reading Draw(Pilot198.Pose p) {
+        wide=p.view>=9 && p.view<=16;
+        scale=wide? .010f:.024f;
+        xOrigin=wide?90:0;
+        var m=Measure(p.caseName,p.clock);
+        Snowfield(p,m);
+        Bar(0,-1.34f,4.16f,.24f,0x99603e,12);
+        Bar(0,-1.47f,4.16f,.055f,0x603d34,12);
+        int span=wide?206:84;
+        for(int x=(int)xOrigin-span;x<=(int)xOrigin+span;x+=2) {
+            int d=Depth(p.caseName,p.clock,x,-12);
+            float h=(120-d)*.0065f;
+            Bar(At(x),-1.22f+h*.5f,2*scale,h,d>0?0x70d3eb:0xd2e9fd,13);
+        }
+        for(int j=-20;j<21;j++)Bar(j*.1f,-.426f,.055f,.014f,0x8daabc,14);
+        Pointer(At(6),-1.22f+m.snowHeight*.0065f,8);
+        return m;
+    }
+}
+}

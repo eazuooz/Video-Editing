@@ -1,0 +1,142 @@
+using System;
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace Yamyam197 {
+public static class Pilot197 {
+    [Serializable]
+    public class Pose {
+        public int id,view,tick,clock,width,eyeCm;
+        public bool rider,fixedView,whole,duplicate,plan,wrong,caliper;
+    }
+
+    [Serializable]
+    public class Reading {
+        public Pose pose;
+        public int frame, orientation, crates;
+        public float seconds;
+        public Scene197.Reading state;
+        public int[] left=new int[48],right=new int[48],top=new int[48],bottom=new int[48];
+        public int target;
+        public int[] markTags,markRgb;
+        public int[] pixels = new int[48];
+        public int[] safe = new int[48];
+        public int[] clear = new int[48];
+    }
+
+    const int Size=1080;
+    const int Margin=150;
+
+    static Reading Capture(Pose pose,int index,RenderTexture target,Texture2D photo){
+        if(pose==null || pose.view<1 || pose.view>18 || pose.id/3!=pose.view ||
+            pose.tick<0 || pose.tick>60 || pose.clock<0 || pose.clock>96 ||
+            pose.width<0 || pose.width>200 || Mathf.Abs(pose.eyeCm)>120)
+            throw new InvalidDataException("Invalid trolley trial");
+        RenderTexture.active=target;
+        GL.sRGBWrite=false;
+        var record=new Reading{pose=pose,frame=index,orientation=Gate197.Orientation};
+        GL.PushMatrix();
+        try{
+            GL.Viewport(new Rect(0,0,Size,Size));
+            Gate197.Begin(pose.clock/60f);
+            record.seconds=Gate197.TimeSeconds;
+            record.state=Scene197.Draw(pose);
+            Gate197.End();
+            record.crates=Gate197.Crates;
+        }finally{GL.PopMatrix();}
+        for(int tag=0;tag<48;tag++){
+            record.left[tag]=record.top[tag]=Size;
+            record.right[tag]=record.bottom[tag]=-1;
+        }
+        photo.ReadPixels(new Rect(0,0,Size,Size),0,0,false);
+        var data=photo.GetPixelData<Color32>(0);
+        Color32 At(float x,float y){
+            int u=Mathf.FloorToInt(x),v=Mathf.FloorToInt(y);
+            if(u<28||u>=1052||v<150||v>=930)throw new InvalidDataException("Gate probe outside frame");
+            return data[(1079-v)*Size+u];
+        }
+        var s=record.state;
+        record.target=pose.plan?At(424,523).a:At(s.beacon[0],s.beacon[1]).a;
+        int n=s.marks.Length/3;
+        record.markTags=new int[n];record.markRgb=new int[n];
+        for(int j=0;j<n;j++){
+            var lamp=At(s.marks[3*j],s.marks[3*j+1]);
+            record.markTags[j]=lamp.a;
+            record.markRgb[j]=(lamp.r<<16)+(lamp.g<<8)+lamp.b;
+        }
+        for(int i=0;i<data.Length;++i) {
+            int tag=data[i].a;
+            if(tag>=record.pixels.Length)throw new InvalidDataException("Bad gate mask "+tag);
+            record.pixels[tag]++;
+            int x=i%Size,y=Size-1-i/Size;
+            if(x<record.left[tag])record.left[tag]=x;
+            if(x>record.right[tag])record.right[tag]=x;
+            if(y<record.top[tag])record.top[tag]=y;
+            if(y>record.bottom[tag])record.bottom[tag]=y;
+            if(i>=Margin*Size && i<(Size-Margin)*Size && x>=28 && x<Size-28){
+                record.safe[tag]++;
+                bool plaque=y>=606 && y<674;
+                if(!plaque)record.clear[tag]++;
+            }
+            var color=data[i];
+            color.a=255;
+            data[i]=color;
+        }
+        photo.Apply(false,false);
+        return record;
+    }
+
+    public static void Run() {
+        string key=Environment.GetEnvironmentVariable("GATE197_KEY");
+        if(key==null || !System.Text.RegularExpressions.Regex.IsMatch(key,"^[0-9a-f]{16}$"))
+            throw new InvalidDataException("Missing gate key");
+        string folder="D:/YamyamProduction/shorts-dev-catalog/v1/work/gate197-"+key;
+        if(Directory.Exists(folder))throw new IOException("Inspect existing gate capture");
+        string[] props=File.ReadAllLines(folder+".txt");
+        if(props.Length!=1 || !props[0].StartsWith("Assets/ThirdParty/YamyamAssetLibrary/")
+            || !props[0].EndsWith("/Box_1.fbx"))throw new InvalidDataException("Wrong gate asset");
+        UnityEditor.SceneManagement.EditorSceneManager.NewScene(
+            UnityEditor.SceneManagement.NewSceneSetup.EmptyScene,UnityEditor.SceneManagement.NewSceneMode.Single);
+        Shader shader=AssetDatabase.LoadAssetAtPath<Shader>("Assets/Editor/Gate197.shader");
+        if(!shader || !shader.isSupported || ShaderUtil.ShaderHasError(shader))
+            throw new InvalidOperationException("Ink shader unavailable");
+        Directory.CreateDirectory(folder);
+        var saved=RenderTexture.active;
+        bool gamma=GL.sRGBWrite;
+        var material=new Material(shader);
+        var rt=new RenderTexture(Size,Size,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+        var photo=new Texture2D(Size,Size,TextureFormat.RGBA32,false,true);
+        int frame=0;
+        try {
+            if(!rt.Create())throw new IOException("Ink camera target unavailable");
+            RenderTexture.active=rt;
+            GL.sRGBWrite=false;
+            Gate197.Open(material,props[0]);
+            File.WriteAllLines(folder+"/geometry.txt",new[]{Gate197.Geometry});
+            using(var trace=new StreamWriter(folder+"/trace.jsonl")){
+                foreach(string line in File.ReadLines(folder+".jsonl")) {
+                    var record=Capture(JsonUtility.FromJson<Pose>(line),frame,rt,photo);
+                    using(var file=new FileStream(folder+$"/{frame:D5}.png",FileMode.CreateNew,FileAccess.Write)){
+                        var bytes=photo.EncodeToPNG();
+                        file.Write(bytes,0,bytes.Length);
+                    }
+                    trace.WriteLine(JsonUtility.ToJson(record));
+                    frame++;
+                }
+            }
+            if(frame==0)throw new InvalidDataException("No frames");
+            File.WriteAllText(folder+"/done.txt",Application.unityVersion+" "+frame);
+        } finally {
+            RenderTexture.active=saved;
+            GL.sRGBWrite=gamma;
+            Gate197.Close();
+            rt.Release();
+            Object.DestroyImmediate(rt);
+            Object.DestroyImmediate(photo);
+            Object.DestroyImmediate(material);
+        }
+    }
+}
+}

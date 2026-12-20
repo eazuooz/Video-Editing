@@ -1,0 +1,69 @@
+Shader "Hidden/Yamyam/Gate197" {
+ SubShader {
+  Pass {
+   Cull Off ZWrite On ZTest LEqual Blend Off
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex Project197
+   #pragma fragment Paint197
+   #include "UnityCG.cginc"
+   float4 _View197,_Film197,_Across197,_Up197,_Origin197,_Crop197,_Clip197;
+   float4 _Source197,_Forward197;
+   struct Corner197 { float4 position; float4 paint; };
+   StructuredBuffer<Corner197> _Vertices197;
+   struct Surface197 {
+    float4 pos:SV_POSITION;
+    float4 paint:TEXCOORD0;
+    float3 view:TEXCOORD1;
+    float3 world:TEXCOORD2;
+   };
+   Surface197 Project197(uint id:SV_VertexID){
+    Corner197 c=_Vertices197[id];
+    float3 v=c.position.xyz-_Origin197.xyz;
+    float x=dot(v,_Across197.xyz),y=dot(v,_Up197.xyz);
+    float d=dot(v,cross(_Across197.xyz,_Up197.xyz));
+    bool lens=_Film197.y>.5 && _Film197.y<2.5;
+    float w=lens?d:1;
+    float depth=lens?.02:.5-.041*d;
+    #if !defined(UNITY_REVERSED_Z)
+      depth=w-depth;
+    #endif
+    Surface197 o;
+    o.pos=float4(((_View197.z-540)*w+x*_View197.y)/540,
+      _View197.w*((540-_Film197.x)*w+y*_View197.y)/540,depth,w);
+    o.paint=c.paint;
+    o.view=float3(x,y,w);
+    o.world=c.position.xyz;
+    return o;
+   }
+   float4 Paint197(Surface197 i):SV_Target {
+    float2 local=i.view.xy/i.view.z;
+    float2 pixel=float2(_View197.z,_Film197.x)+float2(local.x,-local.y)*_View197.y;
+    clip(min(pixel.x-_Crop197.x,_Crop197.y-pixel.x));
+    clip(min(pixel.y-_Crop197.z,_Crop197.w-pixel.y));
+    int mode=(int)round(_Film197.y);
+    float side=dot(float4(i.world,1),_Clip197);
+    if(mode==2){
+     // One directed exit. The destination camera only sees points beyond
+     // the snowfield gate, even with the entrance crop deliberately removed.
+     clip(side);
+     if(_Source197.w<.5){
+      float3 ray=_Forward197.xyz+float3(_Forward197.z*local.x,local.y,-_Forward197.x*local.x);
+      if(ray.z<=0)discard;
+      float2 hit=_Source197.xy-ray.xy*(_Source197.z/ray.z);
+      clip(min(1-abs(hit.x),1.5-abs(hit.y)));
+     }
+    }
+    // Two drawings of one body. Both clips use the room's outward normal.
+    if(mode==3 && _Film197.z<.5)clip(side);
+    float3 rgb=i.paint.rgb;
+    int tag=(int)round(i.paint.w);
+    if(tag==5)rgb=lerp(rgb,float3(.09,.29,.57),saturate((pixel.y-604)/-500));
+    if(tag==1)rgb+=.025*cos(40*i.world.x+2*sin(5*i.world.y));
+    return float4(saturate(rgb),i.paint.w/255.0);
+   }
+   ENDCG
+  }
+ }
+ Fallback Off
+}

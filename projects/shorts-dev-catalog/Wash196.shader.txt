@@ -1,0 +1,132 @@
+Shader "Hidden/Yamyam/Wash196" {
+ SubShader {
+  CGINCLUDE
+  #include "UnityCG.cginc"
+  float4 _View196, _Pitch196;
+  struct Corner196 { float4 position; float4 paint; };
+  StructuredBuffer<Corner196> _Vertices196;
+  struct Surface196 {
+   float4 clipPos:SV_POSITION;
+   float4 paint:TEXCOORD0;
+   float3 world:TEXCOORD1;
+  };
+  Surface196 Geometry196(uint id:SV_VertexID){
+   Corner196 v=_Vertices196[id];
+   float3 p=v.position.xyz;
+   float2 delta=p.xz-_View196.xy;
+   float h=delta.y*_Pitch196.x+p.y*_Pitch196.y;
+   float depth=.5+(p.y*_Pitch196.x-delta.y*_Pitch196.y)*_Pitch196.w;
+   #if !defined(UNITY_REVERSED_Z)
+    depth=1-depth;
+   #endif
+   Surface196 o;
+   o.clipPos=float4((2/_View196.z)*float2(delta.x,_Pitch196.z*h),depth,1);
+   o.paint=v.paint;
+   o.world=p;
+   return o;
+  }
+  StructuredBuffer<int> _Cells196;
+  float4 _Plate196, _Jet196, _Brush196, _Angle196;
+
+  float4 Yard196(float3 p,int baseTag){
+   int cell=(int)round(_Plate196.x);
+   int view=(int)round(_Plate196.y);
+   int side=baseTag==4?0:1;
+   int w=200/cell,h=100/cell;
+   float2 uv=float2(p.x,side==0?p.z:p.y);
+   float2 grid=uv/cell;
+   int2 q=clamp((int2)floor(grid),int2(0,0),int2(w-1,h-1));
+   int saved=_Cells196[(side*h+q.y)*w+q.x];
+   int ink=saved&3,tag=baseTag+ink;
+   float2 f=frac(grid);
+   float edge=min(min(f.x,1-f.x),min(f.y,1-f.y));
+   float3 blank=side==0?float3(.74,.84,.83):float3(.96,.91,.78);
+   float3 c=ink==0?blank:ink==1?float3(.12,.42,.90):float3(.99,.42,.105);
+   c*=.94+.06*saturate(uv.y/100);
+   if(edge<.036)c*=.71;
+   if(view==5 && length(f-.5)<.095)c=ink==0?float3(.13,.2,.25):float3(1,1,1);
+   // Show the true rotated footprint while preserving the sampled color tag.
+   if(_Angle196.w>.5 && abs(_Angle196.z-side)<.1){
+    float2 d=uv-_Brush196.xy;
+    float2 b=float2(dot(d,_Angle196.xy),dot(d,float2(-_Angle196.y,_Angle196.x)));
+    float border=abs(length(b/_Brush196.zw)-1)*min(_Brush196.z,_Brush196.w);
+    if(border<1.25)c=border<.77?float3(1,.98,.94):float3(.16,.16,.23);
+   }
+   if(saved>=4 && edge<.14){tag=20;c=float3(1,.84,.13);}
+   if(abs(_Jet196.y-side)<.1){
+    float d=abs(uv.x-_Jet196.x);
+    // Two streams leave the newly cleared centers readable during the sweep.
+    if(d<4.91 && d>1.2){
+     float flow=frac(uv.y/14+_Jet196.z*.19);
+     c=lerp(float3(.04,.64,.97),float3(.9,1,1),saturate(flow*flow+.18));
+     if(d>4.2)c=float3(.07,.37,.8);
+     tag=14;
+    }
+   }
+   return float4(saturate(c),tag/255.);
+  }
+  float Weight196(float2 d){
+   return max(0,10-length(d)/5);
+  }
+  float3 Fields196(float2 uv){
+   float stepX=_Jet196.w;
+   float x=uv.x-100,y=uv.y-50;
+   float halfGap=_Plate196.w>.5?stepX:stepX*.5;
+   return float3(Weight196(float2(x+halfGap,y)),Weight196(float2(x-halfGap,y)),
+                 _Plate196.w>.5?Weight196(float2(x,y)):0);
+  }
+  float Level196(float3 weights){
+   return _Plate196.z<3.5?max(weights.x,weights.y):weights.x+weights.y+weights.z;
+  }
+  float4 Field196(float3 p,int tag){
+   float2 pixel=float2(540+4*(p.x-100),540-4*((p.z-90)*.6+p.y*.8));
+   float x=(pixel.x-140)*.25;
+   float3 c=float3(.095,.19,.30);
+   if(tag==21){
+    float2 uv=float2(x,50+(384-pixel.y)*.25);
+    // Align the two central pixel rows with the one-centimetre samples on
+    // the ruler. Otherwise an exactly tangent bridge can land between rows.
+    if(abs(pixel.y-384)<.65)uv=float2(floor(x+.5),50);
+    float3 weights=Fields196(uv);
+    float v=Level196(weights);
+    float s=saturate(v*.1);
+    c=lerp(c,float3(.11,.39,.82),_Plate196.y==7?s:0);
+    if(v>=5.99998){
+     tag=22;
+     c=lerp(float3(.11,.53,.94),float3(.47,.97,.99),saturate((v-6)*.25));
+     if(v<6.22)c=float3(.93,1,.96);
+    }
+    if(abs(pixel.y-384)<1.6 && frac(pixel.x/17)<.5)c=lerp(c,float3(1,1,1),.44);
+   } else if(tag==23){
+    float3 w=Fields196(float2(x,50));
+    float v=Level196(w);
+    float level=(768-pixel.y)/16;
+    if(level<=v){
+     tag=_Plate196.z>3.5?26:w.x>=w.y?24:25;
+     c=tag==26?float3(.21,.84,.76):tag==24?float3(.16,.55,1):float3(.51,.54,.99);
+    }
+    if(abs(level-6)<.19){tag=27;c=float3(1,.795,.28);}
+   } else {
+    float v=Level196(Fields196(float2(floor(x+.5),50)));
+    if(v>=5.99998){tag=29;c=float3(.27,.86,1);}
+   }
+   return float4(c,tag/255.);
+  }
+  float4 Paint196(Surface196 s):SV_Target {
+   int tag=(int)round(s.paint.w);
+   if(tag==4 || tag==7)return Yard196(s.world,tag);
+   if(tag==21 || tag==23 || tag==28)return Field196(s.world,tag);
+   return float4(saturate(s.paint.rgb),tag/255.);
+  }
+  ENDCG
+  Pass {
+   Cull Off ZWrite On ZTest LEqual Blend Off
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex Geometry196
+   #pragma fragment Paint196
+   ENDCG
+  }
+ }
+ Fallback Off
+}

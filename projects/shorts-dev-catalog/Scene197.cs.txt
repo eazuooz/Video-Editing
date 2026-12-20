@@ -1,0 +1,267 @@
+using System;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using static UnityEngine.Mathf;
+using static Yamyam197.Gate197;
+
+namespace Yamyam197 {
+public static class Scene197 {
+    [Serializable] public class Reading {
+        public float[] position,forward,up,velocity,a,b,sourceEye,virtualEye,virtualLook,virtualUp,riderEye;
+        public bool handoff,stopped,fits;
+        public string owner;
+        public int centre,clearance;
+        public int[] counts=new int[2],lengths=new int[2];
+        public float[] beacon,predicted,marks;
+    }
+
+    const int Ink=0x102844,White=0xfff8d9,Gold=0xffcc39,Mint=0x71fcec,Red=0xff5045;
+    static readonly V X=V.right,Y=V.up,Z=V.forward,O=V.zero;
+    static readonly V A=1.5f*Y,B=new V(8,3,5);
+    static readonly float C=Sqrt(.75f),H=Sqrt(.96f);
+    static readonly V R=-Z,U=-.5f*X+C*Y,N=C*X+.5f*Y;
+    static V Turn(V vector)=>R*vector.x+U*vector.y+N*vector.z;
+    static V Move(V point)=>B+Turn(point-A);
+    static V Snow(float x,float y,float z)=>B+R*x+U*y+N*z;
+    static float[] Pack(V v)=>new[]{v.x,v.y,v.z};
+    static V source,farEye,look,farLook;
+    static float zoom;
+    static V Projection(V target){
+        V delta=target-farEye;
+        float z=V.Dot(delta,farLook);
+        return new V(540+432*V.Dot(delta,V.Cross(U,farLook))/z,380-432*V.Dot(delta,U)/z,z);
+    }
+    static Reading Evaluate(Pilot197.Pose p){
+        int requested=5*(p.clock-48);
+        int gap=p.width/2-70;
+        bool stop=gap<0&&requested>=-60;
+        int k=stop?-60:requested;
+        bool next=k>=0;
+        V a=A+new V(.4f,0,k/100f),b=Move(a);
+        V head=a+.75f*Y;
+        source=p.rider?head:A+new V(p.eyeCm/100f,0,-3);
+        look=p.rider?Z:(A-source).normalized;
+        farEye=Move(p.fixedView?A-3*Z:source);
+        farLook=Turn(p.fixedView?Z:look);
+        var r=new Reading{
+            centre=k,owner=next?"B":"A",stopped=stop,fits=gap>=0,handoff=next&&k==0,
+            clearance=gap,a=Pack(a),b=Pack(b),position=Pack(next?b:a),
+            forward=Pack(next?N:Z),up=Pack(next?U:Y),velocity=Pack(stop?O:3*(next?N:Z)),
+            riderEye=Pack(next?Move(head):head),sourceEye=Pack(source),virtualEye=Pack(farEye),
+            virtualUp=Pack(U),virtualLook=Pack(farLook),
+            beacon=Pack(Projection(p.rider?Snow(.4f,.75f,6):Snow(0,0,3))),
+            predicted=Pack(1.5f*(p.wrong?Z:N)),marks=new float[p.duplicate?36:18]
+        };
+        r.lengths[0]=Clamp(60-k,0,120);r.lengths[1]=120-r.lengths[0];
+        zoom=p.duplicate?174:Min(240,315/(.6f+Abs(k)*.01f));
+        for(int i=0;i<r.marks.Length/3;i++){
+            int zcm=k+50-(i%6)*20;
+            if(i<6)r.counts[zcm>=0?1:0]++;
+            bool exit=p.duplicate?i>=6:zcm>=0;
+            float x=p.duplicate?(exit?805:275):(exit?589:491);
+            float y=p.duplicate?803:(exit?866:799);
+            r.marks[i*3]=x+zoom*zcm*.01f*(exit?C:1);
+            r.marks[i*3+1]=y+zoom*(.062f-(exit?.005f*H*zcm:0));
+            r.marks[i*3+2]=zoom*.078f;
+        }
+        return r;
+    }
+
+    static void Disc(V p,V a,V b,int rgb,int tag,int sides=28){
+        V last=a;
+        for(int n=1;n<=sides;n++){
+            V now=Cos(2*PI*n/sides)*a+Sin(2*PI*n/sides)*b;
+            Fan(p,p+last,p+now,rgb,tag);last=now;
+        }
+    }
+    static void Rod(V a,V b,V normal,float width,int rgb,int tag){
+        V across=V.Cross(normal,b-a).normalized*(width/2);
+        Surface(a-across,b-across,b+across,a+across,rgb,tag);
+    }
+    static void Snowfield(Pilot197.Pose p){
+        Aperture(source,look,p.whole||source.z>=0);
+        Axial(N,B);
+        View(540,380,432,farEye,V.Cross(U,farLook),U,28,1052,156,604,2);
+        Patch(Snow(0,0,21),48*R,26*U,0xd5f5ff,5);
+        for(int i=-5;i<=5;i++){
+            V basePoint=Snow(3*i,-2,16);
+            V peak=basePoint+U*(5+2*Cos(i*3));
+            Fan(basePoint-5*R,basePoint+5*R,peak,0xa6cded,6);
+            Fan(peak,peak-2*R-2.1f*U,peak+1.6f*R-1.7f*U,0xf6ffff,6);
+        }
+        Patch(Snow(0,-.53f,8),24*R,9*N,0xd0eff7,6);
+        foreach(int side in new[]{-1,1}){
+            for(int i=0;i<=4;i++){
+                V foot=Snow(side*(1.46f+.42f*i),-.51f,2+2*i);
+                float scale=.86f+.19f*i;
+                for(int layer=0;layer<3;layer++){
+                    V v=foot+U*(.34f*layer*scale);
+                    float w=(.6f-.1f*layer)*scale;
+                    Fan(v-w*R,v+w*R,v+scale*U,0x176477,6);
+                    v+=.21f*scale*U-.02f*N;
+                    Fan(v-.85f*w*R,v+.85f*w*R,v+.82f*scale*U,0xf5ffff,6);
+                }
+            }
+            Patch(Snow(.4f+side*.24f,-.22f,5),.041f*R,5*N,0x225071,7);
+        }
+        for(int k=0;k<20;k++)Patch(Snow(.4f,-.24f,.5f*k+.15f),.42f*R,.067f*N,0x6788a3,7);
+        void Lamp(V q,float size,int color,int tag){
+            Patch(q-.41f*U+.04f*N,.045f*R,.43f*U,Ink,7);
+            Disc(q+.016f*N,(size+.04f)*R,(size+.04f)*U,Ink,7);
+            Disc(q,size*R,size*U,color,tag);
+            Disc(q+.3f*size*(U+R)-.008f*N,.17f*size*R,.17f*size*U,White,tag);
+        }
+        Lamp(Snow(0,0,3),.26f,Red,8);
+        Lamp(Snow(.4f,.75f,6),.31f,Gold,9);
+        Lamp(Snow(3.2f,.15f,3),.26f,0xff9029,10);
+        // A magenta calibration target inside the virtual eye's near room.
+        // Exit-plane clipping must remove it even in the uncropped view.
+        Patch(Snow(0,.20f,-.9f),.15f*R,.15f*U,0xff00ff,11);
+        Flush();
+    }
+    static void Glasshouse(){
+        View(540,380,432,source,V.Cross(Y,look),Y,28,1052,156,604,1);
+        for(int side=-1;side<=1;side+=2){
+            Patch(A+side*5*X,4*X,8*Y,0x21705e,1);
+            Patch(A+4*side*Y,1*X,2.5f*Y,0x21705e,1);
+            Patch(A+side*1.086f*X-.01f*Z,.086f*X,1.65f*Y,0xe69644,4);
+            Patch(A+1.54f*side*Y-.01f*Z,1.17f*X,.04f*Y,0xffcf73,4);
+            Patch(A+side*1.021f*X-.02f*Z,.021f*X,1.53f*Y,0xffe88a,4);
+            for(int k=0;k<5;k++){
+                Patch(A+side*(1.28f+k*.65f)*X-.025f*Z,.026f*X,4*Y,0x114e4e,1);
+                Patch(A+(k-2)*.74f*Y+side*3.9f*X-.026f*Z,2.65f*X,.022f*Y,0x389280,1);
+                V root=A+(side*(1.58f+.59f*k))*X-1.35f*Y-.09f*Z;
+                float h=1.6f+.45f*Cos(k*7);
+                Rod(root,root+Y*h,Z,.045f,0xadcb5c,2);
+                for(int j=0;j<5;j++){
+                    V baseLeaf=root+Y*(h*j/5);
+                    V tip=baseLeaf+.31f*X*(j%2==0?1:-1)+.34f*Y;
+                    V mid=(baseLeaf+tip)/2;
+                    Fan(baseLeaf,tip,mid+.13f*Y,0x9bdd67,2);
+                    Fan(tip,baseLeaf,mid-.115f*Y,0x439e5f,2);
+                }
+            }
+        }
+        Cargo(A-2.04f*X-.86f*Y-.53f*Z,X,Z,3,.71f);
+        Flush();
+    }
+
+    static void Plan(Pilot197.Pose p,Reading r){
+        // Real top-down projection of one half second's velocity.
+        View(424,523,151,B+.4f*R,X,Z);
+        Patch(B-1.2f*Y,7*X,4*Z,0x204059,12);
+        for(int side=-1;side<=1;side+=2)
+            Patch(B+R*(.4f+.28f*side)+2.1f*N,.045f*R,2.1f*N,0xcbe7ed,12);
+        for(int k=0;k<=8;k++)Patch(B+.4f*R+k*.44f*N-.03f*Y,.49f*R,.05f*N,0x7799ae,12);
+        V center=B+.4f*R;
+        V dir=p.wrong?Z:N;
+        V point=center+1.5f*dir;
+        int color=p.wrong?Red:Mint;
+        V v=dir.y*Y+new V(dir.x,0,dir.z);
+        V wing=V.Cross(Y,v).normalized*.22f;
+        Rod(center+2*Y,point-.23f*v+2*Y,Y,.16f,color,13);
+        Fan(point+2*Y,point-.4f*v-wing+2*Y,point-.4f*v+wing+2*Y,color,13);
+        Disc(center+2.1f*Y,.13f*X,.13f*Z,Gold,13);
+        Flush();
+    }
+
+    static V Px(float x,float y,float d)=>new V(x-540,540-y,-d);
+    static void Bar(float x,float y,float w,float h,int color,int tag,float d){
+        Patch(Px(x,y,d),w*.5f*X,h*.5f*Y,color,tag);
+    }
+    static void Clearance(Pilot197.Pose p){
+        // Front elevation at the same 144 px/m as the stationary door.
+        View(540,540,1,O,X,Y);
+        float half=p.width*.72f;
+        if(half<144){
+            for(int side=-1;side<=1;side+=2){
+                float x=540+side*(144+half)/2;
+                Bar(x,435,144-half,48,0x993a35,15,8);
+                Bar(x,435,144-half,9,Red,15,8.2f);
+            }
+        }
+        float cx=540+.4f*144;
+        Bar(cx,434,.6f*144,26,Mint,14,8.4f);
+        Bar(cx,433,6,40,Ink,14,8.5f);
+        if(half<100.8f){
+            float start=Max(half,14.4f);
+            Bar(540+(100.8f+start)/2,434,100.8f-start,26,Red,15,8.6f);
+        }
+        for(int side=-1;side<=1;side+=2)
+            Bar(540+side*half,434,5,78,White,14,8.8f);
+        Flush();
+    }
+    static void Side(Pilot197.Pose p,Reading r,int j){
+        bool snow=j==1;
+        V o=snow?B+.4f*R:A+.4f*X;
+        V across=snow?X:Z,up=snow?H*Y+.20f*Z:H*Y-.20f*X;
+        V forward=snow?N:Z,rise=snow?U:Y,lat=snow?R:X;
+        float x=p.duplicate?(snow?805:275):(snow?589:491);
+        float y=p.duplicate?803:(snow?866:799);
+        int left=snow?545:28,right=snow?1052:535;
+        View(x,y,zoom,o,across,up,left,right,675,922);
+        int rail=21+j,gate=23+j,body=25+j;
+        float start=snow?(p.duplicate?-1.26f:0):-4;
+        float finish=snow?4:(p.duplicate?1.26f:0);
+        V track=o-.183f*rise+(start+finish)*.5f*forward;
+        Patch(track,(finish-start)*.5f*forward,.36f*lat,0x7798ae,rail);
+        Patch(track+.36f*lat,(finish-start)*.5f*forward,.026f*rise,0x2e5371,rail);
+        for(int m=-12;m<13;m++){
+            float z=m*.29f;
+            if(z<start||z>finish)continue;
+            Patch(o+z*forward+.38f*lat-.187f*rise,.021f*forward,.028f*rise,White,rail);
+        }
+        Patch(o-.44f*lat,.95f*rise,.056f*forward,snow?0x7dacfc:0xffb45a,gate);
+        Patch(o-.43f*lat,.95f*rise,.018f*forward,White,gate);
+        Flush();
+        if(!p.duplicate && r.lengths[j]==0)return;
+        Axial(snow?N:-Z,snow?B:A);
+        View(x,y,zoom,o,across,up,left,right,675,922,3,p.duplicate);
+        V centre=o+forward*(r.centre*.01f);
+        void Cuboid(V center,float halfLength,float height,float width,int color){
+            V a=halfLength*forward,b=height*rise,c=width*lat;
+            Patch(center+c,a,b,color,body);
+            Patch(center-c,a,b,Ink,body);
+            Patch(center+b,a,c,White,body);
+            Patch(center-b,a,c,Ink,body);
+            Patch(center-a,b,c,0xcd6040,body);
+            Patch(center+a,b,c,0xffb438,body);
+        }
+        Cuboid(centre,.60f,.115f,.30f,0xc66134);
+        Cuboid(centre+.06f*rise,.52f,.077f,.245f,0xe7a453);
+        Cuboid(centre+.284f*lat,.58f,.088f,.021f,Ink);
+        for(int sign=-1;sign<=1;sign+=2){
+            V hub=centre+.385f*sign*forward-.095f*rise;
+            Disc(hub+.29f*lat,.088f*forward,.088f*rise,Ink,body);
+            Disc(hub+.30f*lat,.042f*forward,.042f*rise,0xacc5d5,body);
+        }
+        Flush();
+    }
+
+    static void Details(Pilot197.Pose p,Reading r){
+        View(540,540,1,O,X,Y,28,1052,675,922);
+        for(int i=0;i<r.marks.Length/3;i++){
+            float x=r.marks[3*i],y=r.marks[3*i+1],size=r.marks[3*i+2];
+            V a=Px(x,y,8);
+            Disc(a,size*X,size*Y,i%6<3?Gold:Mint,27+i);
+        }
+        Flush();
+    }
+
+    public static Reading Draw(Pilot197.Pose p){
+        Reading r=Evaluate(p);
+        if(p.plan)Plan(p,r);
+        else {
+            Snowfield(p);
+            if(!p.whole && source.z<0)Glasshouse();
+            if(p.caliper)Clearance(p);
+        }
+        View(540,540,1,O,X,Y,28,1052,675,922);
+        Bar(281.5f,798.5f,507,247,0x134637,20,-9);
+        Bar(798.5f,798.5f,507,247,0x21456f,20,-9);
+        Flush();
+        Side(p,r,0);Side(p,r,1);Details(p,r);
+        return r;
+    }
+}
+}
