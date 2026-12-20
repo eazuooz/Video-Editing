@@ -181,7 +181,7 @@ def impact(f,grab):
     return a.im
 
 def shake(f,grab):
-    return replay(grab(46.5+(f/60-61.68)*.75),'흔들림 비교 0.75×','Unity')
+    return replay(grab(min(3049/60,46.5+(f/60-61.68)*.75)),'흔들림 비교 0.75×','Unity')
 
 def hunter(f,grab):
     t=f/60

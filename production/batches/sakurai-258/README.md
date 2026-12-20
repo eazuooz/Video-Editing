@@ -13,3 +13,17 @@
 ## 디자인 세부
 
 기존 9356과 기존 파일은 보존한다. `inspect_design.py`는 전체 제출본·한영 자막의 지문과 발화 구간, 채널 간 오디오 동일성을 검증한다. `repair.py`는 보완한 부분만 다시 인코딩하고 키프레임에서 연결한다. 보완판은 별도 9357에서 검토한다. 작업용 루트는 D:/YamyamProduction/sakurai-258/quality-20261220이다. 저장소 루트에서 scripts/Invoke-ProductionJob.ps1에 Project sakurai-258, Version quality-20261220, Command ./qwen3-tts/.venv/Scripts/python.exe, ArgumentList 배열을 넘긴다. 기존 제출본과 현재 검수본의 기준일을 혼동하지 않는다.
+
+## 2026-12-20 인계
+
+- D는 [자체 검수와 보완](../../planning/sakurai-progress/quality-20261220/README.md)이 끝났다. 9357은 `review_local.py`가 제공한다. 포트가 비었을 때만 다시 시작한다. 대기열은 `/queue`에서 볼 수 있다. `verify.py --final --hash`는 9355·9357 서버 실행 중에 비교한다.
+- 다음 실제 작업은 **작업 태도 A01**이다. [한영 발화 초안](work-ethic/A01/narration.json), [장면 계획](work-ethic/A01/edit-blueprint.json), [시연 검토](work-ethic/A01/mobile-pilot.md), [한영 자막 대조](work-ethic/A01/subtitle-pairs.json)를 먼저 읽는다. 음성은 `state.json`의 activeVoice.folder 아래 stage.json과 voice/chunks 및 실제 프로세스를 함께 확인한다. 현재 생성 중인 음성을 덮어쓰지 않는다. 끝나면 ASR과 실제 음성을 듣고 오독·끊김을 수정한 뒤 승인한 음성의 길이로 편집한다.
+- 명령은 저장소 루트에서 D 드라이브 작업 래퍼를 사용한다. 아래 예는 자료·대사·장면별 엔진과 자막을 검사한다.
+
+```powershell
+& ./scripts/Invoke-ProductionJob.ps1 -Project sakurai-258 -Version quality-20261220 -Command ./qwen3-tts/.venv/Scripts/python.exe -ArgumentList @('-B','-X','utf8','-u','production/batches/sakurai-258/check_scenes.py','A01','A02','A03')
+```
+
+- 위 인수의 파일명을 `prepare_voice.py`로 바꾸고 편 번호 인수를 빼면 현재 편의 대본·참조 음성으로 생성 전 검사만 한다. 중단된 음성 작업을 재개할 때에는 같은 폴더에 활성 작업이 없는지 먼저 본다. 대본과 장면 계획을 재확인한 경우에만 `--after-design`과 검사 출력의 전체 지문을 두 인수로 준다. 이 실행은 생성 후 인식 대조까지 하고, 청취 판정은 별도로 남긴다.
+- A01·A02는 폴더별 `plates.py`에서 실제 파일과 장면을 합성한다. `render(scene, localFrame / frameCount, grab)`에 전달하는 grab은 매체 키와 시작 기준 초를 받아 원본 해상도의 RGB 프레임을 돌려준다. 프레임률은 매체별로 다르다. `audio_windows`에 있는 게임 소리도 동일 시점에 맞춘다. A01의 도입부는 `preview.py`에 첫 음성 확인본을 사용한 호흡별 타이밍이 있다. 본편 작업 때 `opening`에 발화 길이 비율을 일괄 적용하면 도입 동작이 빨라진다. 1배속을 지키고 정상 속도에서 독서·빈백 전환을 다시 대조한다. A02의 시연은 [확인한 버튼 프레임](work-ethic/A02/mobile-pilot.md)을 지킨다. A03은 [Unity 촬영 안내](work-ethic/A03/RUN-UNITY.md)에 따라 실제 촬영과 표본 검수가 남았다. 각 편마다 엔진을 독립적으로 선정한다.
+- 기존 D 보완본 16편의 자막본과 무자막본만 약 14.06GiB를 쓴다. 새 편마다 여유 공간, 예상 최종본과 렌더 중간물의 최대 크기를 함께 확인한다. 저장 공간이 모자라면 촬영·원본·검수본을 지우거나 C로 우회하지 않는다. 남은 대본과 그림 구성 등 계속 가능한 작업을 진행하며 필요한 공간을 알린다.

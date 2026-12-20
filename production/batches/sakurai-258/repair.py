@@ -122,9 +122,22 @@ def combine_audio(e,work,cuts,total):
         lst=OLD/e/'audio/ambient-list.txt'
         if e=='DS05':lst=LOCAL/e/'assembly/ambient-list.txt'
         chunks=[]
-        for line in lst.read_text('utf8').splitlines():
+        lines=lst.read_text('utf8').splitlines()
+        # Some old game WAVs stop up to six frames before their cut.
+        # Keep each next cue at its edit timestamp instead of accumulating drift.
+        segments=[None]*len(lines)
+        if e in {'DS15','DS16','DS17','DS18'}:
+            segments=r.load(OLD/e/'edit.json')['segments'][1:-1]
+        for line,seg in zip(lines,segments,strict=True):
             part,sr=sf.read(line[6:-1],dtype='int16')
             assert sr==48000
+            if seg is not None:
+                gap=800*seg['frames']-len(part)
+                if gap:
+                    assert seg['kind']=='game' and 0<gap<=4800,(e,seg,gap)
+                    fade=min(len(part),480)
+                    part[-fade:]=(part[-fade:]*np.linspace(1,0,fade)[:,None]).astype('int16')
+                    part=np.pad(part,((0,gap),(0,0)))
             chunks.append(part)
         track=np.concatenate(chunks);del chunks
     assert sr==48000 and len(track)==(total-720)*800,(len(track),total)

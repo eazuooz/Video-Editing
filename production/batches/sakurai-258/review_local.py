@@ -4,7 +4,8 @@ import collection_review as old
 from inventory import load,HERE
 from urllib.parse import urlsplit
 from http.server import ThreadingHTTPServer
-import json,html
+import json,html,re
+PILOT=BASE.parent/'we01-pilot/review/intro-v2/WE01-intro.mp4'
 LABELS={
 'exchange':'달려들기부터 반격까지','jump':'점프의 위치·속도·가속도','horizontal':'같은 높이, 다른 착지점',
 'backward':'이동과 발사 방향','mario_run':'착지 직후의 움직임','shake':'멈춤과 흔들림',
@@ -38,7 +39,6 @@ def cards():
     return data
 def queuepage():
     state=load(HERE/'state.json');items=load(HERE/'queue.json')
-    job=load(BASE/'job.json') if (BASE/'job.json').is_file() else {}
     out=[]
     for row in items:
         code=row['id'];draft=HERE/state['draftRoot'].get(row['category'],row['category'])/code
@@ -50,7 +50,22 @@ def queuepage():
                 pick=board.get('nativeDecision',{})
                 if isinstance(pick,dict):engine=pick.get('selected','')
                 status='대본·콘티'
+        status=state.get('prepared',{}).get(code,status)
+        live=state.get('activeVoice',{})
+        if live.get('code')==code:
+            stage=HERE/live['folder']/'stage.json'
+            if stage.is_file():
+                current=load(stage)
+                if current.get('code')==code:
+                    n=len(list((stage.parent/'voice/chunks').glob('*-scene.wav')))
+                    total=len(load(draft/'narration.json')['scenes'])
+                    status={'synthesis':f'음성 생성 {n}/{total}',
+                            'transcribing':'음성 인식 대조 중',
+                            'review-asr-differences-and-listen':'발음 확인 대기'}.get(current['stage'],status)
         if code in state['delivered']:status='검수 대기'
+        status=html.escape(status)
+        if code=='A01' and PILOT.is_file():
+            status+='<br><a href="/WE01-intro.mp4">도입 시안 · 16.6초</a>'
         out.append(f'<tr><td>{row["order"]}</td><td>{code}</td><td><a target="_blank" rel="noopener" href="{html.escape(row["source"],quote=True)}">{html.escape(title)}</a></td><td>{html.escape(str(engine))}</td><td>{status}</td></tr>')
     count=sum(ready('DS%02d'%n) for n in PLAN)
     return f"""<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>얌얌코딩 · 다음 제작 순서</title>
@@ -75,8 +90,34 @@ def player():
     s=s.replace("seen.has(d.id)","seen.has(d.id+d.stage)").replace("seen.has(items[current]?.id)","seen.has(items[current]?.id+items[current]?.stage)").replace("let k=items[current].id;","let k=items[current].id+items[current].stage;").replace("seen.size","items.filter(d=>seen.has(d.id+d.stage)).length")
     return s.replace('/*CATALOG*/[]',json.dumps(cards(),ensure_ascii=False).replace('</','<\\/'))
 class Review(old.Review):
+    def send_pilot(self):
+        size=PILOT.stat().st_size
+        start,end=0,size-1
+        request=self.headers.get('Range')
+        if request:
+            match=re.fullmatch(r'bytes=([0-9]*)-([0-9]*)',request)
+            if not match or not any(match.groups()):return self.send_error(416)
+            if match[1]:
+                start=int(match[1])
+                if match[2]:end=min(end,int(match[2]))
+            else:start=max(0,size-int(match[2]))
+            if not 0<=start<=end:return self.send_error(416)
+        self.send_response(206 if request else 200)
+        self.send_header('Content-Type','video/mp4')
+        self.send_header('Accept-Ranges','bytes')
+        if request:self.send_header('Content-Range',f'bytes {start}-{end}/{size}')
+        self.send_header('Content-Length',str(end-start+1))
+        self.end_headers()
+        if self.command=='GET':
+            try:
+                with PILOT.open('rb') as stream:
+                    stream.seek(start)
+                    self.wfile.write(stream.read(end-start+1))
+            except (ConnectionResetError,ConnectionAbortedError,BrokenPipeError):pass
     def do_GET(self):
         path=urlsplit(self.path).path
+        if path=='/WE01-intro.mp4' and PILOT.is_file():
+            return self.send_pilot()
         if path not in ('/','/index.html','/index.json','/queue'):return super().do_GET()
         body=(queuepage() if path=='/queue' else json.dumps(cards(),ensure_ascii=False) if path=='/index.json' else player()).encode()
         self.send_response(200)
