@@ -224,6 +224,15 @@ def reveal(key,n,src,beat,idx):
     return im,r,title,note
 
 def frame_index(key,n,scene,u,total):
+    if key=='7.3' and n in (9,12,18,19):
+        # Pause only for the boundary diagrams. Resume at the same camera
+        # position, and reserve the uninterrupted run for scene 20.
+        marks={9:[(0,60),(.25,108),(1,108)],
+               12:[(0,108),(.33,150),(1,193)],
+               18:[(0,194),(.20,230),(.37,254),(1,254)],
+               19:[(0,254),(.23,288),(.55,328),(1,377)]}[n]
+        for (a,start),(b,end) in zip(marks,marks[1:]):
+            if u<=b:return round(start+(end-start)*(u-a)/(b-a))
     if key=='6.1':
         count=_row['frames']
         return min(total-1,max(1,round(u*(count-1))+(0 if n==1 else min(95,total-count))))
@@ -308,8 +317,51 @@ def force_view(pic,n,f):
     ImageDraw.Draw(im).ellipse((x-10,y-10,x+10,y+10),fill=ivory,outline='#12202A',width=3)
     return im
 
+def collision_view(im,key,n,u,f):
+    # A freeze-frame sketch of the hypothetical remaining blocker is NOT
+    # a second physics test. The UE take really does disable collision.
+    if n==9:
+        if f<108:return footer(im,key,n,'Hit','구에 닿는 순간을 보세요','UE 5.8  실습 재현')
+        d=ImageDraw.Draw(im)
+        end=-90+round(360*ramp(u,.25,.46))
+        for ink,w in [('#22222B',13),(GOLD,7)]:
+            d.arc((636,519,810,693),-90,end,fill=ink,width=w)
+        if u>.42:
+            x=round(819+108*ramp(u,.42,.54))
+            for ink,w in [('#22222B',12),(GOLD,6)]:ln(im,[(819,605),(x,605)],ink,w)
+        if u>.54:
+            box(im,(921,562,1139,648),'#102427',9)
+            tx(im,(1030,605),'충돌 경계',36,GOLD,'mm')
+        return footer(im,key,n,'숨기기만 하면?','구가 보이지 않아도 여전히 부딪힘','정지 화면  ·  원리 설명')
+    if n==12:
+        marker(im,(490,33,784,114))
+        note='충돌을 끈 자리로 통과' if u<.45 else 'Tick에서 계속 힘을 주는지 확인'
+        return footer(im,key,n,'Hit',note,'UE 5.8  실습 재현')
+    phase=0 if f<230 else 1 if f<288 else 2
+    kind='UE 5.8  실습 재현'
+    if phase:
+        x=960+324*(phase-1)
+        marker(im,(x-148,33,x+148,114))
+    if phase==1:
+        # Follow the cone's original footprint while the camera moves.
+        # This dashed guide marks the location, not the engine's collider.
+        x=round(1201-48*(f-230)/58)
+        d=ImageDraw.Draw(im)
+        if n==18 and f==254:kind='정지 화면  ·  원리 설명'
+        limit=int(360*(ramp(u,.2,.47) if n==18 else 1))
+        for a in range(0,limit,20):
+            for ink,w in [('#12202A',12),(GREEN,6)]:
+                d.arc((x-121,650,x+121,731),a,min(limit,a+14),fill=ink,width=w)
+        if n==18 and u>.48:
+            box(im,(x-204,765,x+204,844),'#102427',9)
+            tx(im,(x,804),'원뿔이 있던 자리',36,GREEN,'mm')
+    title,note=[('원뿔에 접근','겹치기 전'),('Begin Overlap','원뿔은 숨고 감지는 계속됨'),
+                ('End Overlap','빠져나오면 원뿔이 다시 보임')][phase]
+    return footer(im,key,n,title,note,kind)
+
 def live(key,n,scene,u,pic):
     f=scene['_frame']
+    if key=='7.3' and n in (9,12,18,19):return collision_view(pic.copy(),key,n,u,f)
     if key=='5.4':
         # The 720p reference stays at native size next to its state machine.
         src=gaps.movie(n,scene,u,pic)

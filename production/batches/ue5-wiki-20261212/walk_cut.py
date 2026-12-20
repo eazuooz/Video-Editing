@@ -10,6 +10,12 @@ r.TAKES['6.1']=['6.1-24']
 def current(key):
     obj=titled(key,lesson(key),catalog())
     if key=='6.2':obj['scenes'][13].update(ko=repair.KO,en=repair.EN)
+    if key=='7.3':
+        # The original setup references remain in the guide. In the film,
+        # follow the same UE encounter through Hit, Begin and End Overlap.
+        for n in (9,12,18,19):
+            scene=obj['scenes'][n-1]
+            scene.update(guideAsset=scene['asset'],asset=17)
     return obj
 def voice_items(key):
     takes=plan(key)
