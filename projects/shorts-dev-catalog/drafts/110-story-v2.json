@@ -1,0 +1,693 @@
+{
+  "n": 110,
+  "code": "B58",
+  "status": "draft",
+  "version": 2,
+  "game": "마인크래프트",
+  "clip": "n-K89JlUang",
+  "title": "마인크래프트 절벽 틈, 허공에 빛줄기가 보이는 이유 #게임개발 #인디게임 #셰이더 #레이마칭 #마인크래프트",
+  "titleEn": "Minecraft: Why can you see a sunbeam in midair? #GameDev #IndieDev #Shaders #RayMarching #Minecraft",
+  "header": [
+    "마인크래프트 절벽 틈,",
+    "허공에 빛줄기가 보이는 이유"
+  ],
+  "questions": {
+    "G1": "빛이 부딪힌 곳은 어디일까요?",
+    "D1": "창에서 나무통까지 길이 보이나요?",
+    "D2": "먼지만 더하면?",
+    "D3": "화소 한 점을 어떻게 그릴까요?",
+    "D4": "어느 칸에 햇빛이 닿을까요?",
+    "D5": "얼마나 눈까지 올까요?",
+    "D6": "같은 먼지, 달라진 그림자",
+    "G2": "해가 화면 밖으로 나간다면?",
+    "D7": "창만 볼까요, 먼지도 볼까요?",
+    "D8": "창이 안 보이는데 빛은 왜 남을까요?",
+    "D9": "화소마다 다 계산해야 할까요?",
+    "D10": "판자가 있는데 그림자는 어디로?",
+    "D11": "그늘 안에 점을 찍으면?",
+    "D12": "이번엔 판자를 빼면?"
+  },
+  "lines": [
+    {
+      "id": 1,
+      "shot": "G1",
+      "ko": "절벽 틈의 주황빛,",
+      "en": "Orange light in that gap…"
+    },
+    {
+      "id": 2,
+      "shot": "G1",
+      "ko": "왜 허공에 보일까요?",
+      "en": "Why can we see it in midair?"
+    },
+    {
+      "id": 3,
+      "shot": "D1",
+      "ko": "먼지 없는 다락을 만들어 봤어요.",
+      "en": "Here's our dust-free attic."
+    },
+    {
+      "id": 4,
+      "shot": "D1",
+      "ko": "햇빛이 닿는 나무통 옆면은 밝죠.",
+      "en": "Sunlight hits the barrel's side."
+    },
+    {
+      "id": 5,
+      "shot": "D1",
+      "ko": "그런데 창에서 통까지, 빛이 지난 길도 보이나요?",
+      "en": "Can you see how it got there?"
+    },
+    {
+      "id": 6,
+      "shot": "D2",
+      "ko": "여기에 먼지만 조금 띄워 보죠.",
+      "en": "Now add just a little dust."
+    },
+    {
+      "id": 7,
+      "shot": "D2",
+      "ko": "아까는 안 보이던 빛줄기가 생겼죠?",
+      "en": "See the beam appear?"
+    },
+    {
+      "id": 8,
+      "shot": "D2",
+      "ko": "먼지가 햇빛을 흩뜨려요. 이게 빛의 산란이에요.",
+      "en": "Dust makes sunlight scatter."
+    },
+    {
+      "id": 9,
+      "shot": "D2",
+      "ko": "그중 눈 쪽으로 흩어진 빛이 우리에게 보이는 거죠.",
+      "en": "Some reaches our eyes."
+    },
+    {
+      "id": 10,
+      "shot": "D3",
+      "ko": "게임에선 이걸 어떻게 그릴까요?",
+      "en": "How would a game draw that?"
+    },
+    {
+      "id": 11,
+      "shot": "D3",
+      "ko": "화면의 작은 점 하나를 화소라고 해요.",
+      "en": "Each dot on screen is a pixel."
+    },
+    {
+      "id": 12,
+      "shot": "D3",
+      "ko": "방을 위에서 내려다볼까요?",
+      "en": "Look down from above."
+    },
+    {
+      "id": 13,
+      "shot": "D3",
+      "ko": "파란 선은 카메라에서 이 화소를 지나는 시선이에요.",
+      "en": "Blue is the ray through our pixel."
+    },
+    {
+      "id": 14,
+      "shot": "D3",
+      "ko": "벽까지 육 미터를 반 미터씩, 열두 칸으로 나눠요.",
+      "en": "Split six meters into 12 steps."
+    },
+    {
+      "id": 15,
+      "shot": "D4",
+      "ko": "각 칸의 가운데에서 해 쪽으로 선을 그어 봐요.",
+      "en": "Trace toward the sun at each center."
+    },
+    {
+      "id": 16,
+      "shot": "D4",
+      "ko": "처음 세 곳은 벽에 막히죠.",
+      "en": "The wall blocks the first three."
+    },
+    {
+      "id": 17,
+      "shot": "D4",
+      "ko": "네 번째 선은 창으로 빠져나가요.",
+      "en": "The fourth clears the window."
+    },
+    {
+      "id": 18,
+      "shot": "D4",
+      "ko": "이렇게 햇빛이 닿는 곳만 노랗게 찍으면 여섯 곳이에요.",
+      "en": "Six points get sunlight."
+    },
+    {
+      "id": 19,
+      "shot": "D5",
+      "ko": "창을 지난 햇빛은 먼지를 지나며 약해져요.",
+      "en": "Dust dims light on the way in."
+    },
+    {
+      "id": 20,
+      "shot": "D5",
+      "ko": "이 점에서 눈 쪽으로 흩어진 빛도,",
+      "en": "Some scatters our way."
+    },
+    {
+      "id": 21,
+      "shot": "D5",
+      "ko": "오는 길에 일부가 또 흩어지죠.",
+      "en": "More scatters before it gets here."
+    },
+    {
+      "id": 22,
+      "shot": "D5",
+      "ko": "여섯 곳에서 우리 눈까지 온 빛만 더해 봐요.",
+      "en": "Add light from all six points."
+    },
+    {
+      "id": 23,
+      "shot": "D5",
+      "ko": "이렇게 시선을 따라 한 칸씩 살피는 게 레이 마칭이에요.",
+      "en": "Stepping like this is ray marching."
+    },
+    {
+      "id": 24,
+      "shot": "D5",
+      "ko": "벽에서 우리 눈까지 온 빛도 더하면, 한 화소의 밝기가 나와요.",
+      "en": "Add wall light for one pixel."
+    },
+    {
+      "id": 25,
+      "shot": "D6",
+      "ko": "이제 창 가운데에 판자를 끼워 볼게요.",
+      "en": "Slide a plank across the window."
+    },
+    {
+      "id": 26,
+      "shot": "D6",
+      "ko": "가운데 여섯 곳 모두 판자에 막혔죠.",
+      "en": "It blocks all six rays."
+    },
+    {
+      "id": 27,
+      "shot": "D6",
+      "ko": "위아래로는 여전히 햇빛이 들어요.",
+      "en": "Light gets in above and below."
+    },
+    {
+      "id": 28,
+      "shot": "D6",
+      "ko": "창을 둘로 나누니 빛줄기도 갈라졌죠.",
+      "en": "See the beam split in two?"
+    },
+    {
+      "id": 29,
+      "shot": "D6",
+      "ko": "사이에 낀 어두운 띠가 판자 그림자예요.",
+      "en": "The dark strip is its shadow."
+    },
+    {
+      "id": 30,
+      "shot": "G2",
+      "ko": "마인크래프트 영상에선",
+      "en": "In this Minecraft clip,"
+    },
+    {
+      "id": 31,
+      "shot": "G2",
+      "ko": "산 옆에 해가 보이죠?",
+      "en": "see the sun near the peak?"
+    },
+    {
+      "id": 32,
+      "shot": "G2",
+      "ko": "해가 화면 밖으로 나가면요?",
+      "en": "What if the sun goes off screen?"
+    },
+    {
+      "id": 33,
+      "shot": "D7",
+      "ko": "다락의 밝은 창으로 비교해 볼게요.",
+      "en": "Try it with our attic window."
+    },
+    {
+      "id": 34,
+      "shot": "D7",
+      "ko": "왼쪽은 화면에 보이는 창틈만 하얗게 칠해요.",
+      "en": "Left, only the window stays white."
+    },
+    {
+      "id": 35,
+      "shot": "D7",
+      "ko": "한 점에서 해 쪽으로 흰 부분의 밝기를 더해요.",
+      "en": "Sum brightness toward the sun."
+    },
+    {
+      "id": 36,
+      "shot": "D7",
+      "ko": "오른쪽은 아까처럼 먼지에 햇빛이 닿는지 따져요.",
+      "en": "Right, check which dust is lit."
+    },
+    {
+      "id": 37,
+      "shot": "D8",
+      "ko": "양쪽 카메라를 같이 오른쪽으로 돌려 보죠.",
+      "en": "Turn both cameras to the right."
+    },
+    {
+      "id": 38,
+      "shot": "D8",
+      "ko": "창이 화면에서 완전히 빠졌어요.",
+      "en": "The window is out of view."
+    },
+    {
+      "id": 39,
+      "shot": "D8",
+      "ko": "왼쪽은 더할 흰 점이 없어 줄기도 사라져요.",
+      "en": "No white on the left. No beam."
+    },
+    {
+      "id": 40,
+      "shot": "D8",
+      "ko": "오른쪽은 왜 남아 있죠?",
+      "en": "Why is it still on the right?"
+    },
+    {
+      "id": 41,
+      "shot": "D8",
+      "ko": "창이 안 보여도 그 창을 지난 햇빛은",
+      "en": "Light still enters that window"
+    },
+    {
+      "id": 42,
+      "shot": "D8",
+      "ko": "눈앞의 먼지에 계속 닿거든요.",
+      "en": "and hits the dust we see."
+    },
+    {
+      "id": 43,
+      "shot": "D9",
+      "ko": "그런데 화면에 화소가 백만 개라면요?",
+      "en": "Imagine one million pixels."
+    },
+    {
+      "id": 44,
+      "shot": "D9",
+      "ko": "한 점에 열두 번씩만 따져도 천이백만 번이에요.",
+      "en": "12 checks each. 12 million checks."
+    },
+    {
+      "id": 45,
+      "shot": "D9",
+      "ko": "그래서 시야를 가로, 세로, 깊이로 나눠요.",
+      "en": "Split the view into 3D cells."
+    },
+    {
+      "id": 46,
+      "shot": "D9",
+      "ko": "깊이별로 그때까지 더한 빛을 적어 두면,",
+      "en": "Store light so far at each depth."
+    },
+    {
+      "id": 47,
+      "shot": "D9",
+      "ko": "이웃한 화소들이 그 값을 같이 쓸 수 있죠.",
+      "en": "Nearby pixels share those values."
+    },
+    {
+      "id": 48,
+      "shot": "D10",
+      "ko": "그런데 칸이 너무 크면요?",
+      "en": "What if the cells are too big?"
+    },
+    {
+      "id": 49,
+      "shot": "D10",
+      "ko": "판자는 그대로 두고 세로로 여덟 줄만 써요.",
+      "en": "Plank in place. Just eight rows."
+    },
+    {
+      "id": 50,
+      "shot": "D10",
+      "ko": "그늘이 밝은 두 줄 사이에 쏙 들어갔죠?",
+      "en": "Two lit rows miss the shadow."
+    },
+    {
+      "id": 51,
+      "shot": "D10",
+      "ko": "위아래 밝은 값만 섞으니 그늘이 사라져요.",
+      "en": "Blend the two. The stripe is gone."
+    },
+    {
+      "id": 52,
+      "shot": "D11",
+      "ko": "이번엔 세로만 예순네 줄로 늘려 볼게요.",
+      "en": "Use 64 rows. Same width and depth."
+    },
+    {
+      "id": 53,
+      "shot": "D11",
+      "ko": "이젠 그늘 안에도 점이 찍히죠.",
+      "en": "Now we sample the shadow too."
+    },
+    {
+      "id": 54,
+      "shot": "D11",
+      "ko": "어두운 띠가 다시 나타나요.",
+      "en": "The dark stripe is back."
+    },
+    {
+      "id": 55,
+      "shot": "D11",
+      "ko": "대신 계산할 칸은 여덟 배가 됐어요.",
+      "en": "That takes eight times the cells."
+    },
+    {
+      "id": 56,
+      "shot": "D12",
+      "ko": "칸 수는 그대로 두고 판자만 뺄게요.",
+      "en": "Same grid. Remove only the plank."
+    },
+    {
+      "id": 57,
+      "shot": "D12",
+      "ko": "이번엔 아까와 달리 그 자리에 정말 햇빛이 들어요.",
+      "en": "Now sunlight really gets through."
+    },
+    {
+      "id": 58,
+      "shot": "D12",
+      "ko": "다락의 먼지가 햇빛을 우리 눈 쪽으로 흩뜨려서,",
+      "en": "Dust scatters sunlight toward us."
+    },
+    {
+      "id": 59,
+      "shot": "D12",
+      "ko": "빛이 지난 길까지 보인 거예요.",
+      "en": "That's why we see the beam."
+    }
+  ],
+  "short": {
+    "Orange light in that gap…": "Orange light…",
+    "Why can we see it in midair?": "Why in midair?",
+    "Here's our dust-free attic.": "An attic. No dust.",
+    "Sunlight hits the barrel's side.": "A sunlit barrel.",
+    "Can you see how it got there?": "See the light's path?",
+    "Now add just a little dust.": "Add dust.",
+    "See the beam appear?": "See the beam?",
+    "Dust makes sunlight scatter.": "Dust scatters light.",
+    "Some reaches our eyes.": "Some reaches us.",
+    "How would a game draw that?": "How do we draw it?",
+    "Each dot on screen is a pixel.": "A dot is a pixel.",
+    "Look down from above.": "From above…",
+    "Blue is the ray through our pixel.": "Blue is our view ray.",
+    "Split six meters into 12 steps.": "6 m. 12 steps.",
+    "Trace toward the sun at each center.": "Trace toward the sun.",
+    "The wall blocks the first three.": "Three hit the wall.",
+    "The fourth clears the window.": "Ray four gets through.",
+    "Six points get sunlight.": "Six are lit.",
+    "Dust dims light on the way in.": "Dust dims the sunlight.",
+    "Some scatters our way.": "Some heads our way.",
+    "More scatters before it gets here.": "Some scatters again.",
+    "Add light from all six points.": "Sum all six shares.",
+    "Stepping like this is ray marching.": "This is ray marching.",
+    "Add wall light for one pixel.": "Add the wall's light.",
+    "Slide a plank across the window.": "Slide in a plank.",
+    "It blocks all six rays.": "All six blocked.",
+    "Light gets in above and below.": "Lit above and below.",
+    "See the beam split in two?": "Two beams.",
+    "The dark strip is its shadow.": "The plank's shadow.",
+    "In this Minecraft clip,": "In Minecraft,",
+    "see the sun near the peak?": "See the sun?",
+    "What if the sun goes off screen?": "If it goes off screen?",
+    "Try it with our attic window.": "Back to the attic.",
+    "Left, only the window stays white.": "Left, a white window.",
+    "Sum brightness toward the sun.": "Sum toward the sun.",
+    "Right, check which dust is lit.": "Right, test the dust.",
+    "Turn both cameras to the right.": "Pan both right.",
+    "The window is out of view.": "Window gone.",
+    "No white on the left. No beam.": "Left, no beam.",
+    "Why is it still on the right?": "Why on the right?",
+    "Light still enters that window": "Light gets through",
+    "and hits the dust we see.": "and lights the dust.",
+    "Imagine one million pixels.": "A million pixels.",
+    "12 checks each. 12 million checks.": "12 each. 12 million.",
+    "Split the view into 3D cells.": "A 3D grid.",
+    "Store light so far at each depth.": "Store running totals.",
+    "Nearby pixels share those values.": "Nearby pixels share.",
+    "What if the cells are too big?": "Too coarse?",
+    "Plank in place. Just eight rows.": "Plank in. Eight rows.",
+    "Two lit rows miss the shadow.": "Both miss the shade.",
+    "Blend the two. The stripe is gone.": "Blend. No stripe.",
+    "Use 64 rows. Same width and depth.": "Now 64 rows.",
+    "Now we sample the shadow too.": "We catch the shade.",
+    "The dark stripe is back.": "It's back.",
+    "That takes eight times the cells.": "Eight times the cells.",
+    "Same grid. Remove only the plank.": "Pull the plank out.",
+    "Now sunlight really gets through.": "Now the gap is lit.",
+    "Dust scatters sunlight toward us.": "Dust scatters light to us.",
+    "That's why we see the beam.": "We see its path."
+  },
+  "breaks": {
+    "13": "파란 선은 카메라에서",
+    "15": "각 칸의 가운데에서",
+    "19": "창을 지난 햇빛은",
+    "22": "여섯 곳에서",
+    "23": "이렇게 시선을 따라",
+    "35": "한 점에서 해 쪽으로",
+    "36": "오른쪽은 아까처럼",
+    "39": "왼쪽은 더할 흰 점이 없어",
+    "45": "그래서 시야를",
+    "47": "이웃한 화소들이",
+    "50": "그늘이 밝은 두 줄 사이에",
+    "52": "이번엔 세로만",
+    "57": "이번엔 아까와 달리"
+  },
+  "reference": {
+    "url": "https://www.youtube.com/shorts/J8X7_iSKYw8",
+    "survey": "7a67533de2ba82829b1011810b1bac0d124d9e5b2caf365dc0e150d005ac0b11",
+    "source": "8acf82efd4f0bf511fa1fd6786bc78a5f775bf3315aa6d35d90d9c63dd0ec1ec",
+    "sheet": "1238744dc2afb875b5f93f679343d4ac06abae98d23df747217443b653e3e784",
+    "transcript": "49fc9ded821c9a7f9f0176e9ef5a1f2b642ed96ca9eaa98b9a753a22988881bf",
+    "audio": "2d8098df881cef6012b3ef941eeb1e7f901b91d3eccaddc44b6ec765db443df0",
+    "basis": "기존 자동 전사와 시간표, 64장 표본을 다시 대조했다. 음원 전 구간 청취와 전사 교정은 trials/110-lead.json의 기록을 따랐다. 이번에는 음원이나 영상을 재생하지 않았다. 1초대의 빛줄기와 32초대의 성긴 간격은 자막과 앞뒤 내용으로 구별했다. 원작 화면과 소리는 분석에만 쓴다.",
+    "videoSeconds": 35.733333,
+    "audioSeconds": 35.781958,
+    "cueTimeBasis": "아래 초는 참고 음원의 발화 범위다. 새 영상의 컷 시각은 아직 정하지 않았다."
+  },
+  "referenceMap": [
+    {
+      "seconds": [
+        0,
+        2.96
+      ],
+      "shots": [
+        "G1",
+        "D1",
+        "D2"
+      ],
+      "point": "밝아진 물체와 공중에 생긴 줄기를 구별한다. 우리 다락에서는 먼지만 바꾼다."
+    },
+    {
+      "seconds": [
+        3.44,
+        6.62
+      ],
+      "shots": [
+        "D2",
+        "D3"
+      ],
+      "point": "입자에서 카메라 쪽으로 온 빛으로 시작해, 한 화소를 얻으려면 시선의 여러 곳을 살펴야 하는 이유를 붙인다."
+    },
+    {
+      "seconds": [
+        6.98,
+        10.2
+      ],
+      "shots": [
+        "D3"
+      ],
+      "point": "한 시선에서 멈출 표면과 한 칸의 길이를 먼저 정한다. 창까지 가는 빛의 길과 눈으로 오는 길을 분리한다."
+    },
+    {
+      "seconds": [
+        10.5,
+        12.16
+      ],
+      "shots": [
+        "D4"
+      ],
+      "point": "각 점에서 해를 향해 벽과 창의 가림을 검사한다. 가운데 여섯 곳은 자체 배치에서 계산했다."
+    },
+    {
+      "seconds": [
+        12.6,
+        17.62
+      ],
+      "shots": [
+        "D5",
+        "D6"
+      ],
+      "point": "가려진 지점의 직사광 몫은 0이다. 나머지 지점에서 눈까지 온 양을 더하고 창 모양을 바꿔 빛줄기의 모양도 바뀌는지 확인한다."
+    },
+    {
+      "seconds": [
+        18.06,
+        21.24
+      ],
+      "shots": [
+        "G2",
+        "D7"
+      ],
+      "point": "화면 안 밝은 부분을 모으는 방법을 하나 정하고 그 입력을 흑백으로 보인다. 녹화된 게임의 방식은 추정하지 않는다."
+    },
+    {
+      "seconds": [
+        21.66,
+        24.96
+      ],
+      "shots": [
+        "D8"
+      ],
+      "point": "밝은 입력이 화면 밖으로 완전히 잘릴 때 생기는 차이를 같은 각도에서 비교한다. 해만 가려지면 사라진다는 일반화는 피한다."
+    },
+    {
+      "seconds": [
+        25.3,
+        31.16
+      ],
+      "shots": [
+        "D9"
+      ],
+      "point": "화소마다 여러 번 검사하는 계산량을 가정으로 보여 준 뒤 공간에 쌓은 값을 여러 화소가 읽도록 한다."
+    },
+    {
+      "seconds": [
+        31.4,
+        34.44
+      ],
+      "shots": [
+        "D10",
+        "D11",
+        "D12"
+      ],
+      "point": "간격에 따른 품질 차이는 얇은 그늘이 잡히는지로, 계산량의 차이는 채울 칸 수로 나타낸다. 판자만 치워 원인을 다시 대조한다."
+    }
+  ],
+  "pending": [
+    "Check the corrected upright V2 pilot before choosing the lines. Markers are tested on source sheets only.",
+    "Preserve both 60 Hz gameplay clocks. The sun remains inside the frame during G2. Cue 32 is a question, not a claim about these shaders.",
+    "Check the real bilingual captions after speech, including the checks per pixel at 43–44. Do not extend a shot to fit a subtitle."
+  ],
+  "motion": {
+    "insertBits": [
+      [
+        0,
+        504
+      ],
+      [
+        5,
+        496
+      ],
+      [
+        15,
+        480
+      ],
+      [
+        25,
+        448
+      ],
+      [
+        35,
+        384
+      ],
+      [
+        45,
+        256
+      ],
+      [
+        55,
+        0
+      ]
+    ],
+    "removeBits": [
+      [
+        0,
+        0
+      ],
+      [
+        6,
+        256
+      ],
+      [
+        16,
+        384
+      ],
+      [
+        26,
+        448
+      ],
+      [
+        36,
+        480
+      ],
+      [
+        46,
+        496
+      ],
+      [
+        56,
+        504
+      ]
+    ],
+    "windowVisible": [
+      [
+        0,
+        true
+      ],
+      [
+        57,
+        false
+      ]
+    ],
+    "rows": [
+      [
+        0,
+        8
+      ],
+      [
+        30,
+        64
+      ]
+    ]
+  },
+  "syncNotes": [
+    "25번과 56번은 같은 판자를 넣고 빼는 반대 동작이다. 가운데 여섯 점의 소등과 점등을 확인한다.",
+    "37번에서 창 화소가 사라지는 첫 시점은 57이다. 화면 밖이라고 설명하는 38번에 창이 보이면 안 된다.",
+    "52번의 30부터 64행이다. 예순네 줄을 가리키는 발화와 화면 전환이 맞아야 한다. 55번 여덟 배는 칸 수에 한정한다.",
+    "51번에는 실제 그늘이 남아 있어도 계산이 놓친다. 57번은 판자가 빠져 가림이 풀린다. 결론은 다락에서 먼지 때문에 길이 보인다는 것이다."
+  ],
+  "layout": {
+    "lines": 59,
+    "minKoreanSize": 49,
+    "maxEnglishChars": 36,
+    "explicitBreaks": 13,
+    "measuredSpeed": false,
+    "capturedFrames": false
+  },
+  "inputs": {
+    "drafts/110-story-v1.json": "36a894e57b94a54346b6df7b246d3648447e583b9c2caa420e5c24368807544c",
+    "drafts/110-pilot.json": "f1f67afcaf6b94b46ff52fd6fd67d4f2730b0eb1868fd351e89dd0128a26a72b",
+    "trials/110-observation-v1.json": "3ac410c8f3eaedd861b29dc556e04545f23bfbbb826bbf6168cdffe3ed617098",
+    "trials/110-gameview-v1.json": "ee0ab02c3cb38a763604ce2f73cbb61fcf70cc3591fed7aa63d20245513d92de",
+    "catalog_edit.py": "443e958356e4c817b517ccf3f68af690107cf80737a7c61ee7d8378c0ca13e94",
+    "lock110.py": "2b20a9da9e39f77673bdfd581d85769e7c4223700fb8e0d4c7a0dc570f51b551",
+    "flight110.py": "d2ed44734d34a94043181ec1b96fcd98858120be58b69d96a2fa0d082740e3b5",
+    "gameview110.py": "ce86ffdedbce908674f869c637fd49d7c744ad0c7d2d8f7fe4ce8bd993f9e6be"
+  },
+  "scriptLocked": false,
+  "voiceLocked": false,
+  "pilotAccepted": false,
+  "humanApproved": false,
+  "localReviewOnly": true,
+  "publicUseConfirmed": false,
+  "selected": false,
+  "uploaded": false,
+  "videoComplete": false
+}
