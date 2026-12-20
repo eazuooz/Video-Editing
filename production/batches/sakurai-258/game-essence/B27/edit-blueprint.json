@@ -1,0 +1,268 @@
+{
+  "episode": "GE27",
+  "boardId": "B27",
+  "title": "플레이어 행동을 평가하는 법 | 똑같이 골인했는데 왜 3천 점이나 차이 날까?",
+  "script": "narration.json",
+  "sourceReview": "source-review.json",
+  "status": "script and native footage checked, narration and final assembly pending",
+  "output": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 60,
+    "openingSec": 2,
+    "recapApproxSec": 10
+  },
+  "minActionFrames": {
+    "10": 1050,
+    "11": 810,
+    "12": 540,
+    "01": 660,
+    "02": 660,
+    "03": 840,
+    "04": 780,
+    "05": 720,
+    "06": 690,
+    "07": 810,
+    "08": 630,
+    "09": 720
+  },
+  "story": "깃대를 잡은 높이의 차이로 묻는다. 반대로 열쇠 한 개와 저장으로 잃은 물약의 책임을 따져 본다. 연속 성공, 공격 전 빈틈, 거리별 판정과 부위 파괴를 차례로 보고 보석 운반차의 예외로 넓힌다.",
+  "timing": "60fps 오른쪽 끝 제외. 첫 골인의 원속 두 컷은 같은 시점에 시작하되 실제 도착은 0.45초 차이가 난다. 높이는 각자 첫 접촉 장면을 멈춰 대조한다. 04 불러오기·06 양팔 공격·10 추격 가속은 같은 사건을 1배속으로 세 번 본 뒤 감속·정지한다. 추가 보상 점수는 실제값과 가상 설계를 구분한다.",
+  "nativeDecision": {
+    "dateKst": "2026-12-20",
+    "selected": "Unity",
+    "project": "unity/VideoEditing",
+    "scene": "Assets/VideoScenes/design-specifics-teaching-v2/DS13/09.unity",
+    "sceneSha256": "afafdfefb293891ae2ab5d1804b161cfc90514c71f0935f58b6e3eae5e3e2fcf",
+    "version": "6000.6.0f1",
+    "evidence": "D:/YamyamProduction/design-specifics-18-teaching-v2/unity-captures/native-render-ds03-18-20261211/DS13/09/render-telemetry.jsonl",
+    "alternative": "언리얼 Game Animation Sample은 손뼉의 무게 이동을 보여 주기 좋다. 다만 이 편의 두 비교 대상은 저장된 아이템의 종류와 차량 간격이다. 실제 프레임별 오브젝트와 수치가 기록된 Unity DS13/09와 DS14/02를 고른다. 동키콩의 타격 자세는 게임의 공식 소개 영상, 판정 수치는 별도 기술표로 확인한다.",
+    "pilot": "물약 저장 시연 1680프레임 중 840번에 왼쪽만 바뀐다. 추격은 1440프레임 중 360~450번에 가속한 쪽의 간격만 0.90 줄었다. 두 장면은 녹화 실측을 쓰며 가상의 문과 부위 파괴의 조건은 화면에 별도 표시한다.",
+    "save": {
+      "question": "같은 물약을 받았는데 불러오기 결과가 달라진 이유는?",
+      "change": "왼쪽은 보상을 저장하지 않고 재추첨한다. 오른쪽은 확정한 물건을 복원한다.",
+      "observe": "839·840번에서 왼쪽에만 빨간 보석이 보인다. 내용을 가린 채 상자와 물건만 비교한다."
+    },
+    "car": {
+      "scene": "Assets/VideoScenes/design-specifics-teaching-v2/DS14/02.unity",
+      "evidence": "D:/YamyamProduction/design-specifics-18-teaching-v2/unity-captures/native-render-ds03-18-20261211/DS14/02/render-telemetry.jsonl",
+      "question": "추격 기회는 점수 없이도 만들 수 있을까?",
+      "change": "오른쪽 뒤차의 일회 가속 외에는 같게 둔다.",
+      "observe": "차량 중심 사이의 측정 거리 3.30과 2.40. 가상 보상으로 제안한 바퀴 파손은 시연 결과로 사용하지 않는다."
+    }
+  },
+  "routes": {
+    "cut": "게임에서 관찰한 높이와 연속 동작",
+    "diagram": "규칙 제안 또는 공개 기술표의 수치",
+    "save": "Unity 물건 저장 여부",
+    "car": "Unity 추격 거리와 가상 규칙",
+    "recap": "보상이 붙은 행동과 책임질 실수"
+  },
+  "scenes": [
+    {
+      "id": "01",
+      "question": "같은 깃대에 도착해도 왜 점수가 갈릴까?",
+      "caption": "골인했는데 3천 점 차이",
+      "anchor": "삼천 점",
+      "route": "cut",
+      "clips": [
+        {
+          "media": "nes",
+          "startSec": 130.5,
+          "endSec": 136.3
+        },
+        {
+          "media": "nes",
+          "startSec": 190.5,
+          "endSec": 196.3
+        }
+      ],
+      "board": "초대 슈퍼 마리오브라더스 1-2와 1-3의 골인 구간을 1배속으로 병렬 재생한다. 각각 133.86초와 194.30초에 마리오가 닿은 높이와 깃대 옆 숫자를 확대한다. 시간 보너스는 제외한다."
+    },
+    {
+      "id": "02",
+      "question": "한 번의 실수에 모험 전체를 걸어도 될까?",
+      "caption": "선택을 되돌릴 수 없다면",
+      "anchor": "열쇠",
+      "route": "diagram",
+      "clips": [
+        {
+          "media": "save",
+          "startSec": 4,
+          "endSec": 4.05
+        }
+      ],
+      "board": "직접 촬영한 보라색 물약을 소재로 한 가상 던전이다. 문을 연 상태, 마지막 열쇠, 해독제가 있는 방과 돌아올 수 있는 우회로를 차례로 보여 준다."
+    },
+    {
+      "id": "03",
+      "question": "게임을 불러왔을 뿐인데 약속한 보상이 바뀐다면?",
+      "caption": "플레이어가 한 일이 달라졌나",
+      "anchor": "같은 물약",
+      "route": "save",
+      "clips": [
+        {
+          "media": "save",
+          "startSec": 2,
+          "endSec": 6.75
+        },
+        {
+          "media": "save",
+          "startSec": 12.5,
+          "endSec": 15.5
+        }
+      ],
+      "board": "양쪽 120~404번에서 첫 물약을 관찰한다. 실제 6.75~12.5초 대기를 편집으로 덜고 저장 결과를 설명한다. 750~929번 불러오기를 정상 속도로 재생한다. 열쇠 상황은 앞뒤의 가정이다."
+    },
+    {
+      "id": "04",
+      "question": "보상을 다시 뽑았을 때 누가 대가를 치르나?",
+      "caption": "판단 바깥에서 생긴 손해",
+      "anchor": "다시 뽑",
+      "route": "save",
+      "clips": [
+        {
+          "media": "save",
+          "startSec": 13,
+          "endSec": 15
+        }
+      ],
+      "board": "불러오기 780~899번 1배속 3회 뒤 825~856번 1/4배속. 839와 840에서 왼쪽만 바뀐다. 외부에 표시한 우회 소요 시간은 예시임을 밝힌다."
+    },
+    {
+      "id": "05",
+      "question": "보너스는 실제로 어떤 행동 직후에 붙었을까?",
+      "caption": "한 번에 얼마를 더 해냈을까",
+      "anchor": "등껍질",
+      "route": "cut",
+      "clips": [
+        {
+          "media": "nes",
+          "startSec": 90.8,
+          "endSec": 95.3
+        }
+      ],
+      "board": "1-2 지하에서 엉금엉금을 밟고 등껍질로 다음 적을 맞히는 장면. 92.75·93.085·93.45초의 상단 점수와 93.45초의 500 두 개를 확대한 뒤 지하 코인 수 13이 유지된 구간에서만 차를 구한다."
+    },
+    {
+      "id": "06",
+      "question": "같은 공격이라도 얼마나 먼저 결심해야 할까?",
+      "caption": "맞히기 더 어려운 한 방",
+      "anchor": "동키콩",
+      "route": "cut",
+      "clips": [
+        {
+          "media": "dk",
+          "startSec": 5.45,
+          "endSec": 6.65
+        }
+      ],
+      "board": "슈퍼 스매시브라더스 얼티밋의 동키콩 공식 소개 중 구른 다음 일어서서 손뼉을 치는 부분만 1배속 세 차례 재생한다. 이어 1/4배속과 준비·접촉·후속 동작을 같은 화면에 둔다. 최초 구르기는 약공격으로 취급하지 않는다."
+    },
+    {
+      "id": "07",
+      "question": "준비 시간이 긴 기술을 맞히면 무엇을 더 줄까?",
+      "caption": "먼저 읽은 만큼 돌려주기",
+      "anchor": "스물두",
+      "route": "diagram",
+      "clips": [
+        {
+          "media": "dk",
+          "startSec": 5.73,
+          "endSec": 5.8
+        },
+        {
+          "media": "dk",
+          "startSec": 6.17,
+          "endSec": 6.3
+        }
+      ],
+      "board": "공식 영상은 옆 스매시 자세만 참조. 약공격 첫 타 5, 모으지 않은 옆 스매시 22의 최초 판정 시점을 기술표 기준으로 그린다. 편집된 홍보 영상에서 프레임을 역산하지 않는다."
+    },
+    {
+      "id": "08",
+      "question": "거리까지 맞춘 행동에는 어떤 차이를 둘까?",
+      "caption": "같은 공격도 맞는 자리가 다르다",
+      "anchor": "손 쪽",
+      "route": "diagram",
+      "clips": [
+        {
+          "media": "dk",
+          "startSec": 6.38,
+          "endSec": 6.55
+        }
+      ],
+      "board": "손과 팔의 위치가 보이는 정지를 확대한다. 공식 영상이 가린 충돌 영역은 그리지 않고 기술표의 모으기·배율 적용 전 수치와 해부상 위치를 연결한다. 녹화 속 실제 누적값으로 말하지 않는다."
+    },
+    {
+      "id": "09",
+      "question": "정확히 맞혔을 때 다음 행동까지 달라지면 어떨까?",
+      "caption": "점수보다 쓸모 있는 보상",
+      "anchor": "바퀴",
+      "route": "car",
+      "clips": [
+        {
+          "media": "car",
+          "startSec": 5.2,
+          "endSec": 5.25
+        }
+      ],
+      "board": "Unity DS14/02의 차 한 대를 멈춘 자료 화면에 차체와 바퀴 위치만 짚는다. 운반차와 부위 파괴는 가상의 설계로 표시한다. 실제 차를 물리적으로 파손했다고 설명하지 않는다."
+    },
+    {
+      "id": "10",
+      "question": "추격하는 쪽에 한 번의 가속을 더 주면 간격은 얼마나 줄까?",
+      "caption": "좁혀진 거리가 주는 기회",
+      "anchor": "노란 차",
+      "route": "car",
+      "clips": [
+        {
+          "media": "car",
+          "startSec": 5,
+          "endSec": 8.5
+        }
+      ],
+      "board": "방금 이야기한 바퀴 구상과 분리해 실제 촬영은 추격차 가속 한 번임을 먼저 명시한다. 300~509번 1배속 3회 뒤 변화 360~449번을 1/3배속으로 재생하고 측정 간격을 표시한다."
+    },
+    {
+      "id": "11",
+      "question": "항상 예상한 만큼만 보상을 주면 어떻게 될까?",
+      "caption": "예외 하나가 만드는 새 목표",
+      "anchor": "천 점",
+      "route": "diagram",
+      "clips": [
+        {
+          "media": "car",
+          "startSec": 5.2,
+          "endSec": 5.25
+        },
+        {
+          "media": "save",
+          "startSec": 14.5,
+          "endSec": 14.55
+        }
+      ],
+      "board": "독립적인 추가 규칙 제안. 실제 자동차 그림과 보석 소품을 가져오고 기본 운반차와 내구도가 높고 달아나는 특수 운반차를 구별한다. 3초와 점수는 기획 예시다."
+    },
+    {
+      "id": "12",
+      "question": "무엇을 플레이어의 몫으로 판단할까?",
+      "caption": "점수를 붙이기 전의 질문",
+      "anchor": "손해",
+      "route": "recap",
+      "clips": [
+        {
+          "media": "nes",
+          "startSec": 133.84,
+          "endSec": 133.95
+        },
+        {
+          "media": "save",
+          "startSec": 14.5,
+          "endSec": 14.55
+        }
+      ],
+      "board": "깃대 높은 점프와 다시 뽑힌 보석을 마지막에 연결한다. 첫 장면의 질문에 답하고 점수와 불이익을 검토할 두 가지를 남긴다."
+    }
+  ]
+}

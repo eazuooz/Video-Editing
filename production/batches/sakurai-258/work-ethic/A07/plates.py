@@ -137,7 +137,16 @@ def doors(f,grab,stamp,marks=False):
 
 def compare(scene,i,grab):
     actual=scene=="04"
-    stamp=i if actual else i+240
+    # The first green bar is one second into the five-second replay.
+    lead = 0 if actual else max(0, min(cue(scene,3,.34)-60, round(60*REFERENCE_SECONDS[scene])-300))
+    if i < lead:
+        f=Frame("어디를 보면 될까요?", "Unity  ·  재생 전")
+        doors(f,grab,240,True)
+        for x in (497,1397):
+            f.arrow(x,780,x,709,Y,8)
+        f.note("발밑의 막대가 초록색으로 바뀌는 순간을 보세요.")
+        return f
+    stamp=i if actual else i-lead+240
     end=585 if actual else 540
     f=Frame("문을 연 뒤, 누가 먼저 걸어갈까요?" if actual else "입력 허용 표시를 보면 몇 초 차이일까?",
             "Unity  ·  "+("1배속" if stamp<end else "같은 시점 비교"))
@@ -151,7 +160,7 @@ def compare(scene,i,grab):
         doors(f,grab,480,True)
         for x,msg in [(497,"처음 초록색   8초 · 480프레임"),(1397,"처음 초록색   5초 · 300프레임")]:
             f.text(x,739,msg,36,G)
-        f.note("차이   180프레임   ÷   초당 60프레임   =   3초" if i>=cue("05",4,.6) else "오른쪽이 먼저 움직입니다.")
+        f.note("차이   180프레임   ÷   초당 60프레임   =   3초" if i>=cue("05",6,.72) else "오른쪽이 먼저 움직입니다.")
     return f
 
 
