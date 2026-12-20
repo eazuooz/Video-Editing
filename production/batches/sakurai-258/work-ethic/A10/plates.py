@@ -238,7 +238,8 @@ def pointer(f,x0,y0,x1,y1,c):
 
 def readers(i,grab):
     # One reaction per person, both anchored to the very same image.
-    replay=max(255,min(cue("11",4,.50),length("11")-312-60))
+    # Leave at least 1.8 s to compare the two marks on the same frozen frame.
+    replay=max(255,min(cue("11",4,.50),length("11")-312-108))
     if i<255 or replay<=i<replay+312:
         first=i<255
         stamp=58.8+i/60 if first else 60.95+(i-replay)*.30/60
