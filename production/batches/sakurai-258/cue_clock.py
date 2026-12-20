@@ -108,6 +108,15 @@ def intro(voice):
     return samples, timing["intervals"]
 
 
+def figures(unit):
+    """Use the same numerals on a graph and in its caption, retaining the TTS spelling."""
+    display = unit["ko"]
+    for spoken, written in sorted(unit.get("figures", {}).items(), key=lambda pair: -len(pair[0])):
+        assert spoken in display and any(ch.isdigit() for ch in written)
+        display = display.replace(spoken, written)
+    return display
+
+
 def align(text, units, proof, duration):
     """Use the D read-back's measured word intervals, preserving authored cue breaks."""
     words = []
@@ -123,10 +132,12 @@ def align(text, units, proof, duration):
             a = min(a, prev["timestamp"][0])
             b = max(b, prev["timestamp"][1])
         words.append({"text": word, "timestamp": [a, b]})
-    starts, ends, audit = captions.align_characters(text, words, duration, {}, .93)
+    assert captions.normalized(text) == ''.join(captions.normalized(u["ko"]) for u in units)
+    shown = [figures(unit) for unit in units]
+    starts, ends, audit = captions.align_characters(" ".join(shown), words, duration, {}, .93)
     bounds, cursor = [], 0
-    for unit in units:
-        nxt = cursor + len(captions.normalized(unit["ko"]))
+    for unit, label in zip(units, shown, strict=True):
+        nxt = cursor + len(captions.normalized(label))
         if nxt <= cursor or nxt > len(ends):
             raise ValueError(f"Unalignable cue: {unit['ko']}")
         bounds.append((starts[cursor], ends[nxt-1]))
@@ -214,8 +225,15 @@ def build(voice, stem, script, blocks, gap, script_dir, pilot=None, first=None):
         for (a, b), unit in zip(intervals, units, strict=True):
             if not start <= a < b <= voice_end or rows and a < rows[-1]["endFrameExclusive"]:
                 raise ValueError(f"{sid}: collapsed or overlapping caption {a}–{b}")
+            # Keep the exact input for ASR alignment. An unspoken interjection
+            # can be dropped from display only on the take checked by ear.
+            display = figures(unit)
+            if lead := unit.get("omitLead"):
+                assert lead["chunkSha256"] == scene["chunkSha256"]
+                assert display.startswith(lead["prefix"]) and lead["prefix"] in ("자, ", "자. ")
+                display = display.removeprefix(lead["prefix"])
             rows.append(dict(cue=len(rows)+1, scene=sid, startFrame=a, endFrameExclusive=b,
-                             ko=unit["ko"], en=unit["en"]))
+                             ko=display, en=unit["en"]))
 
     edited = np.concatenate(pieces)
     assert len(edited) == position
@@ -245,7 +263,7 @@ def main():
     for block in blocks:
         for cue in block["cues"]:
             for lang in ("ko", "en"):
-                captions.geometry(cue[lang], font)
+                captions.geometry(figures(cue) if lang=="ko" else cue[lang], font)
     stem = "sakurai-" + episode.lower()
     work = work_folder(stem, args.work)
     if work is None:

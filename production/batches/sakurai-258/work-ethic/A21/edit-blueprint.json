@@ -1,0 +1,286 @@
+{
+  "episode": "WE21",
+  "boardId": "A21",
+  "title": "아이디어가 떠오르지 않을 때 | 말도 안 되는 답을 지우면 아까운 이유",
+  "script": "narration.json",
+  "sourceReview": "source-review.json",
+  "status": "script, sources, plate samples and subtitle layout checked, voice and assembly pending",
+  "output": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 60,
+    "openingSec": 2,
+    "recapApproxSec": 10
+  },
+  "story": "출발점이 잠기는 장면에서 한 줄짜리 질문을 만든다. 물을 삼킨다는 허술한 답에서도 물을 뿜는 이동 기술을 떠올린다. 레이맨의 두 장면은 발판의 높이와 탄성을 각각 생각하게 해 준다. 다 적은 뒤 조건을 좁혀 우리 게임의 두 복귀 위치를 비교하고, 다음 방에 쓸 후보를 남긴다.",
+  "timing": "시간은 모두 0부터 센 로컬 초. 끝 제외. 실황 원속 04와 06에만 같은 구간의 소리를 쓴다. 01에서 한쪽만 보이고 08에서 사용할 고정 발판, 09에서 양쪽 착지를 공개한다. 10의 표시는 실제 Unity 단위이며 11은 높은 물을 상정한 그림이다. 정리 약 10초, 별도 채널 안내 무대사.",
+  "minActionFrames": {
+    "01": 660,
+    "02": 480,
+    "03": 600,
+    "04": 690,
+    "05": 540,
+    "06": 630,
+    "07": 540,
+    "08": 570,
+    "09": 660,
+    "10": 645,
+    "11": 540,
+    "12": 600
+  },
+  "nativeDecision": {
+    "dateKst": "2026-12-20",
+    "selected": "Unity",
+    "project": "unity/VideoEditing",
+    "scene": "Assets/VideoScenes/design-specifics-teaching-v2/DS16/07.unity",
+    "runtime": "Assets/VideoScenes/design-specifics-teaching-v2/Ds1318Stage.cs",
+    "alternative": "착지 자세와 무게중심을 세밀하게 검토하는 문제라면 Unreal Game Animation Sample의 전신 동작이 적합하다. 여기서는 같은 물 높이에서 다른 두 착지 위치를 시험한다. 시간·양쪽 캐릭터 높이·수면 높이가 함께 남는 기존 Unity 촬영을 선택했다. 탄성 발판 감각은 실제 레이맨 장면을, 미구현 후보는 별도 그림을 사용한다.",
+    "pilot": "1920×1080 60fps 28초. 1680개 기록의 시간축과 1080~1679번의 두 최종 좌표를 확인했다. 왼쪽 지면 0, 수면 0.9, 오른쪽 발판 1.35. 0.45는 높이 차이다. 후방 위치를 미리 지정한 두 안의 비교로 제한한다.",
+    "rise": {
+      "question": "처음의 바닥을 여전히 사용할 수 있나?",
+      "change": "같은 방의 한쪽을 보여 주며 9~12초의 수면 상승을 본다.",
+      "observe": "노란 점이 있던 출발점이 수면 아래로 들어간다."
+    },
+    "choose": {
+      "question": "이 방에서 무엇을 바꿀 필요가 있나?",
+      "change": "물을 그대로 두고 수위가 멈춘 뒤 보이는 기존 발판을 표시한다.",
+      "observe": "발판의 윗면이 물 밖에 남는다."
+    },
+    "returnTest": {
+      "question": "같은 수위에서 두 위치로 돌아오면 어떻게 되나?",
+      "change": "11.5~19.5초를 양쪽 같은 크기, 원속으로 나란히 본다.",
+      "observe": "왼쪽은 잠기고 오른쪽은 발판에 선다. 걸을 수 있는지나 자동 탐색은 별도 문제다."
+    }
+  },
+  "validation": [
+    "문제 설정, 아이디어 확장, 조건으로 선택, 독립 검증 순서. 실패 후보도 지우지 않는다.",
+    "04·06 레이맨 24fps FHD 원속. 제안 도식과 실험을 시각적으로 구분한다. 모의 수치는 Unity 수치와 라벨을 구분한다.",
+    "시간표·정지 그림·도식에 들어가는 모든 미디어를 clips에 등록한다. y=890 아래 190픽셀에 자막을 둔다."
+  ],
+  "scenes": [
+    {
+      "id": "01",
+      "question": "어디에 내려놓을까?",
+      "caption": "출발점이 잠기는 순간",
+      "anchor": "출발한 자리",
+      "route": "rise",
+      "clips": [
+        {
+          "media": "landing",
+          "startSec": 3,
+          "endSec": 12.8,
+          "use": "1x"
+        },
+        {
+          "media": "landing",
+          "startSec": 12.5,
+          "endSec": 12.5166667,
+          "use": "freeze"
+        }
+      ],
+      "board": "왼쪽 구간을 확대 없이 분리한다. 떠오른 뒤에 물이 차는 동안 노란 출발점이 사라지는 장면을 본다. 착지는 뒤에 공개한다."
+    },
+    {
+      "id": "02",
+      "question": "막힌 조건을 한 문장으로 적는다면?",
+      "caption": "목표를 한 장면으로",
+      "anchor": "발을 디딜 곳",
+      "route": "diagram",
+      "clips": [
+        {
+          "media": "landing",
+          "startSec": 7.5,
+          "endSec": 7.5166667,
+          "use": "freeze"
+        },
+        {
+          "media": "landing",
+          "startSec": 12.5,
+          "endSec": 12.5166667,
+          "use": "freeze"
+        }
+      ],
+      "board": "공중 위치가 같은 두 장면으로 수면의 변화를 짚는다. 막연한 목표에서 물과 착지라는 질문으로 바꾼다."
+    },
+    {
+      "id": "03",
+      "question": "문제의 어느 부분을 먼저 바꿀까?",
+      "caption": "물에 관한 후보",
+      "anchor": "마셔 버리면",
+      "route": "diagram",
+      "clips": [],
+      "board": "배수·얼음·물 마시기 세 그림을 차례로 제시한다. 마지막에서 물 분사 이동으로 가지를 친다."
+    },
+    {
+      "id": "04",
+      "question": "중간에 설 자리가 있다면?",
+      "caption": "나무판과 철창",
+      "anchor": "나무판",
+      "route": "cut",
+      "clips": [
+        {
+          "media": "ray",
+          "startSec": 3.5,
+          "endSec": 7.75,
+          "use": "1x"
+        },
+        {
+          "media": "ray",
+          "startSec": 5.875,
+          "endSec": 5.9166667,
+          "use": "freeze"
+        },
+        {
+          "media": "ray",
+          "startSec": 6.541666666666667,
+          "endSec": 6.5833333,
+          "use": "freeze"
+        }
+      ],
+      "board": "점프와 철창이 깨지는 순간을 원속으로 두고, 나무판 위와 철창이 열리는 순간을 비교한다."
+    },
+    {
+      "id": "05",
+      "question": "같은 판자를 세 방식으로 쓴다면?",
+      "caption": "낮게, 높게, 물에 띄우기",
+      "anchor": "물에 뜨게",
+      "route": "diagram",
+      "clips": [],
+      "board": "같은 수면 변화로 낮은 고정판, 높은 고정판, 떠 있는 판자를 비교한다."
+    },
+    {
+      "id": "06",
+      "question": "발판의 역할까지 바꾸면?",
+      "caption": "파란 물체가 부푸는 순간",
+      "anchor": "파란 물체",
+      "route": "cut",
+      "clips": [
+        {
+          "media": "ray",
+          "startSec": 77,
+          "endSec": 81.5,
+          "use": "1x"
+        },
+        {
+          "media": "ray",
+          "startSec": 78.25,
+          "endSec": 78.2916667,
+          "use": "freeze"
+        },
+        {
+          "media": "ray",
+          "startSec": 79.375,
+          "endSec": 79.4166667,
+          "use": "freeze"
+        }
+      ],
+      "board": "푸른 물체가 커지고 멀리 이동하는 장면을 본다. 앞뒤 소스 프레임을 비교한다."
+    },
+    {
+      "id": "07",
+      "question": "어떤 말을 남겨야 했을까?",
+      "caption": "엉뚱한 답과 다음 답",
+      "anchor": "물을 뿜고",
+      "route": "diagram",
+      "clips": [],
+      "board": "말이 안 되는 초기안과 그 아래에 붙은 새 안을 선으로 잇는다."
+    },
+    {
+      "id": "08",
+      "question": "지금 필요한 것은?",
+      "caption": "멈춘 수면과 높은 발판",
+      "anchor": "바로 걸어야",
+      "route": "choose",
+      "clips": [
+        {
+          "media": "landing",
+          "startSec": 7.5,
+          "endSec": 12.5,
+          "use": "1x"
+        },
+        {
+          "media": "landing",
+          "startSec": 12.5,
+          "endSec": 12.5166667,
+          "use": "freeze"
+        }
+      ],
+      "board": "원속으로 물이 올라온 뒤 발판이 남는 위치를 표시하고 후보를 한 가지로 좁힌다."
+    },
+    {
+      "id": "09",
+      "question": "내려놓을 위치만 바꿔 보자",
+      "caption": "원래 자리와 뒤쪽 발판",
+      "anchor": "양쪽에 물은",
+      "route": "returnTest",
+      "clips": [
+        {
+          "media": "landing",
+          "startSec": 11.5,
+          "endSec": 19.5,
+          "use": "1x"
+        },
+        {
+          "media": "landing",
+          "startSec": 18.5,
+          "endSec": 18.5166667,
+          "use": "freeze"
+        }
+      ],
+      "board": "같은 시간의 두 촬영 영역을 동기화한다. 18.5초의 착지 결과를 비교하며 추측과 결과를 분리한다."
+    },
+    {
+      "id": "10",
+      "question": "여유는 얼마나 남나?",
+      "caption": "발판과 수면의 높이 차",
+      "anchor": "영 점 사오",
+      "route": "diagram",
+      "clips": [
+        {
+          "media": "landing",
+          "startSec": 18.5,
+          "endSec": 18.5166667,
+          "use": "freeze"
+        }
+      ],
+      "board": "오른쪽 착지 화면 옆에 동일한 시점의 측정 기록으로 별도 높이 눈금을 그린다."
+    },
+    {
+      "id": "11",
+      "question": "다음 방에서는 무엇을 시험할까?",
+      "caption": "달라지는 수위",
+      "anchor": "물에 뜨는 판자",
+      "route": "diagram",
+      "clips": [],
+      "board": "계속 높아지는 물을 가정하여 고정판과 부표를 그림으로 비교한다. 실제 시뮬레이션처럼 표기하지 않는다."
+    },
+    {
+      "id": "12",
+      "question": "막혔을 때의 첫 행동은?",
+      "caption": "한 줄, 여러 답, 첫 시험",
+      "anchor": "한 번 더",
+      "route": "recap",
+      "clips": [
+        {
+          "media": "landing",
+          "startSec": 12.5,
+          "endSec": 12.5166667,
+          "use": "freeze"
+        },
+        {
+          "media": "landing",
+          "startSec": 18.5,
+          "endSec": 18.5166667,
+          "use": "freeze"
+        }
+      ],
+      "board": "첫 문제와 채택한 후보를 가운데 두 갈래의 화살표로 연결한다."
+    }
+  ],
+  "checks": [
+    "check_scenes.py, cue_clock.py --check · 12장면·원본 2종·한영 자막 57쌍, SHA 확인. 음성 대기.",
+    "probe_scenes.py A21 · 모의 길이에서 장면 경계 378개·영상 연결 8쌍 확인. 정지 화면도 초 단위로 기록했다.",
+    "실제 영상과 모의 자막 시계로 대사 첫 프레임 57개·장면 끝 12개를 재생성해 1920×1080 RGB와 하단 자막 공간 190픽셀 확보 확인.",
+    "375px 축소 표본에서 출발점 위치, 철창과 발판, 착지 후 두 위치의 표시선과 수면 높이를 확인했다. 04·06 원속 음향은 255·270프레임. 최종 음성 및 영상 동기·청취·판독은 조립 후 진행."
+  ]
+}

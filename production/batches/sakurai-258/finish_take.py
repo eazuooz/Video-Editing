@@ -16,6 +16,7 @@ def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('--code',required=True)
     parser.add_argument('--wait-pid',type=int)
+    parser.add_argument('--listened',help='SHA-256 of the ASR report after listening to every flagged take')
     args=parser.parse_args()
     state=load(HERE/'state.json')
     voice=state['activeVoice']
@@ -44,12 +45,19 @@ def main():
                 raise RuntimeError('Voice is incomplete')
             if load(HERE/'state.json')['activeVoice']!=voice:
                 raise ValueError('Selected take changed')
-            asr=load(folder/'voice'/(name+'.asr-review.json'))
+            report=folder/'voice'/(name+'.asr-review.json')
+            asr=load(report)
             if not asr['complete']:raise ValueError('ASR incomplete')
             check=[r['scene'] for r in asr['scenes'] if r['similarity']<.93 or not r['acousticChecks']['endingHeuristicPassed']]
             if check:
-                note('inspect-voice',scenes=check)
-                return
+                from inspect_design import sha
+                digest=sha(report)
+                if not args.listened:
+                    note('inspect-voice',scenes=check,reportSha256=digest)
+                    return
+                if args.listened!=digest or args.wait_pid:
+                    raise ValueError('Listen to this completed take before resuming')
+                save(folder/'voice-listening.json',dict(code=code,scenes=check,reportSha256=digest))
             common=['--code',code,'--work',str(folder)]
             for stage,file,flags in [('timing','cue_clock.py',[]),('encoding','lesson_video.py',['--render'])]:
                 note(stage)

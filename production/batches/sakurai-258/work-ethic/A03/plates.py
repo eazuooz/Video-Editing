@@ -338,11 +338,21 @@ def runup(i,t,c,N,grab):
     # lead-in frames, then let viewers read the clocks at the held entry.
     if N<810:
         raise ValueError("WE03/10 needs at least 13.5 seconds for both clocks and the turn.")
-    if i<450:return unity(grab,360+i)
+    def entering(n):
+        frame=unity(grab,n)
+        # Both clocks now show 108 km/h. Guide the eye to the actual
+        # readouts while the viewer is comparing them, including on mobile.
+        first=max(360,round(c[2]*FPS))
+        if first<=i<round(c[3]*FPS):
+            x=1340+round(286*smooth((i-first+1)/18))
+            for y in (207,531):
+                frame.line(1340,y,x,y,G,8)
+        return frame
+    if i<450:return entering(360+i)
     # The 90 native hold frames end at 809. Extend only the still.
     resume=min(N-360,max(450,round(c[2]*FPS)+90))
-    if i<resume:return unity(grab,809)
-    if i<resume+240:return unity(grab,810+i-resume)
+    if i<resume:return entering(809)
+    if i<resume+240:return entering(810+i-resume)
     f=course("연습 쪽이 더 느리다면?")
     road(f)
     f.text(212,301,"전체 주행",47)
