@@ -122,6 +122,8 @@ def compose(c,n,base):
 # Only shorten a matching, reviewed English phrase. A pickup with a new
 # translation keeps its new text and gets its own speed check.
 SHORT = {
+    'The camera sits just outside the air.': 'Camera just outside the air.',
+    'adds up point by point.': 'adds up in steps.',
     'Just after liftoff, the sky was blue.': 'Blue sky just after liftoff.',
     'Higher up, why is the sky so dark overhead?': 'Why so dark overhead now?',
     'One camera. Two colors.': 'One view, two colors.',

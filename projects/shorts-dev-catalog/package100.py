@@ -7,7 +7,7 @@ import urllib.parse
 from html.parser import HTMLParser
 from pathlib import Path
 from PIL import Image
-import edit100_v2 as e
+import edit100_v3 as e
 import verify100 as verify
 import timing100 as clock
 from series import D, O, P, Q, read, refs, reserve, sha, source, store
@@ -67,7 +67,7 @@ def check_master():
     encoded=verify.validate_encoded()
     qa=e.qa
     gate=read(e.GATE)
-    assembly=read(P/'trials/100-assembly-source-v2.json')
+    assembly=read(P/'trials/100-assembly-source-v3.json')
     assert gate['reviewed']==assembly['reviewed']==list(range(1,71))
     assert assembly['plan']==e.h and assembly['voice']==gate['voice']==e.pins['voice']
     assert assembly['voiceGate']==sha(e.GATE) and gate['listened'] and gate['acceptedRaw'] and not gate['holds']
@@ -79,8 +79,8 @@ def check_master():
         if key!='grid':assert e.pins[key]==evidence['sha256']
     grid=read(ROOT/assembly['grid']['path'])
     assert assembly['patch']==e.pins['patch'] and assembly['cropSource']==sha(P/'framing100.py')
-    assert assembly['gridSource']==sha(P/'teach100.py')
-    assert grid['driver']==sha(P/'review100_v2.py') and all(sha(qa/k)==v for k,v in grid['sheets'].items())
+    assert assembly['gridSource']==sha(P/'assist100.py')
+    assert grid['driver']==sha(P/'review100_v3.py') and all(sha(qa/k)==v for k,v in grid['sheets'].items())
     assert {i for i,f in grid['samples']}==set(range(1,71))
     assert [row['source'] for row in read(qa/'levels.json')['items']]==[c['sha256'] for c in e.cues]
     frames=e.timeline['frames']

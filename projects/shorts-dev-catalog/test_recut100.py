@@ -4,7 +4,7 @@ import unittest
 from unittest.mock import patch
 from pathlib import Path
 from series import Q, D, P, read, sha
-import edit100_v2 as cut
+import edit100_v3 as cut
 import package100 as pack
 
 
@@ -37,7 +37,7 @@ class Revision(unittest.TestCase):
 
     def test_exact_regions_and_pairing(self):
         patches={n:'d'+str(n//2) for n in cut.patch_frames}
-        with patch.object(cut,'sha',side_effect=lambda p:'d'+str(int(p.stem)//2)):
+        with patch.object(cut.recrop,'sha',side_effect=lambda p:'d'+str(int(p.stem)//2)):
             index=cut.apply_patch_files(self.game,Path('test'),patches)
         original=read(Q/'100/rush100-c770ba2407a006b3.json')
         self.assertEqual(len(index),1632)

@@ -5,13 +5,13 @@ import wave
 import hashlib
 from PIL import Image
 import package100 as packet
-import edit100_v2 as edit
+import edit100_v3 as edit
 import dashboard
 from series import R, P, Q, read, reserve, sha
 
 ROOT = Q/'100'
 VIEWER = P/'trials/100-viewer-check.json'
-ASSEMBLY = P/'trials/100-assembly-source-v2.json'
+ASSEMBLY = P/'trials/100-assembly-source-v3.json'
 CHECKS = ('viewer-question-and-answer', 'demonstration-counterexample', 'final-output-and-regression')
 
 
