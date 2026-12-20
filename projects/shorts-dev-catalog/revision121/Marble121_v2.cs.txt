@@ -1,0 +1,53 @@
+using System;
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+using O=UnityEngine.Object;
+
+namespace Yamyam121 {
+public static partial class Marble121 {
+    // Same partial class, scene, render pass, tag tests and readback as the
+    // original pilot. A separate entry keeps both staged versions usable.
+    public static void RunV2(){
+        string key=Environment.GetEnvironmentVariable("MARBLE121_V2_KEY");
+        if(key==null || !System.Text.RegularExpressions.Regex.IsMatch(key,"^[0-9a-f]{16}$"))
+            throw new ArgumentException("Missing marble identity");
+        string path=Root+"v2-"+key;
+        if(Directory.Exists(path))throw new IOException("Preserve the earlier pilot");
+        UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene,
+            UnityEditor.SceneManagement.NewSceneMode.Single);
+        var assets=File.ReadAllLines(path+".txt");
+        var shader=AssetDatabase.LoadAssetAtPath<Shader>("Assets/Editor/Marble121_v2.shader");
+        var palette=AssetDatabase.LoadAssetAtPath<Texture2D>(assets[1]);
+        if(!shader || !shader.isSupported || ShaderUtil.ShaderHasError(shader) || !palette)
+            throw new InvalidDataException("Check cabinet shader and colours");
+        var barrel=new Barrel(assets[0]);
+        var mat=new Material(shader);
+        mat.SetTexture("_Palette",palette);
+        var rt=new RenderTexture(1080,1080,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+        var raw=new Texture2D(1080,1080,TextureFormat.RGBA32,false,true);
+        var png=new Texture2D(1080,1080,TextureFormat.RGB24,false,true);
+        var old=RenderTexture.active;bool srgb=GL.sRGBWrite;
+        try{
+            if(!rt.Create())throw new IOException("No marble target");
+            RenderTexture.active=rt;GL.sRGBWrite=false;
+            GL.Viewport(new Rect(0,0,1080,1080));
+            Directory.CreateDirectory(path);
+            File.WriteAllText(path+"/geometry.csv","mesh,lods,vertices,triangles,width,depth\n"+barrel.geometry);
+            int serial=0;
+            using(var file=new StreamWriter(path+"/trace.jsonl")){
+                foreach(var line in File.ReadLines(path+".jsonl")){
+                    var shot=JsonUtility.FromJson<Shot>(line);
+                    var reading=Render(serial++,shot,mat,barrel,raw,png,path);
+                    file.WriteLine(JsonUtility.ToJson(reading));
+                }
+            }
+            File.WriteAllText(path+"/done.txt",Application.unityVersion+" "+serial);
+        } finally {
+            RenderTexture.active=old;GL.sRGBWrite=srgb;
+            rt.Release();O.DestroyImmediate(rt);O.DestroyImmediate(raw);O.DestroyImmediate(png);
+            O.DestroyImmediate(mat);
+        }
+    }
+}
+}

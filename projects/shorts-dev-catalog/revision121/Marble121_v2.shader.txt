@@ -1,0 +1,93 @@
+Shader "Hidden/Yamyam/Marble121_v2" {
+ Properties { _Palette ("Barrel colours",2D)="white"{} }
+ SubShader {
+  Pass {
+   Cull Off ZWrite On ZTest LEqual Blend Off
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex Table121
+   #pragma fragment Surface121
+   #include "UnityCG.cginc"
+   sampler2D _Palette;
+   float _Numbers;
+   struct V121 { float4 p:SV_POSITION; float3 uv:TEXCOORD0; float4 c:COLOR; float depth:TEXCOORD1; };
+   float Depth121(float z){
+    float d=.5+z/2000;
+    #if !defined(UNITY_REVERSED_Z)
+      d=1-d;
+    #endif
+    return d;
+   }
+   V121 Table121(float4 p:POSITION,float4 c:COLOR,float3 uv:TEXCOORD0){
+    V121 v;
+    // GL into this render texture uses top-origin shot coordinates.
+    // Keep ReadPixels and the PNG on the same top-left grid.
+    v.p=float4(p.x/540-1,p.y/540-1,Depth121(p.z),1);
+    v.uv=uv;v.c=c;v.depth=p.z;
+    return v;
+   }
+   float Bar121(float2 p,float2 start,float2 end){
+    float2 d=end-start;
+    float2 q=p-start;
+    return length(q-d*saturate(dot(q,d)/dot(d,d)));
+   }
+   float Numeral121(float2 p,int n){
+    // Seven segments on the white inset. Numbers never rotate out of view.
+    const int glyphs[8]={63,6,91,79,102,109,125,7};
+    int mask=glyphs[clamp(n,0,7)];
+    float d=2;
+    float2 a=float2(-.22,-.39),b=float2(.22,-.39),c=float2(.22,0);
+    float2 e=float2(.22,.39),f=float2(-.22,.39),g=float2(-.22,0);
+    if(n==1)p.x+=.18;
+    if(mask&1)d=min(d,Bar121(p,a,b));
+    if(mask&2)d=min(d,Bar121(p,b,c));
+    if(mask&4)d=min(d,Bar121(p,c,e));
+    if(mask&8)d=min(d,Bar121(p,e,f));
+    if(mask&16)d=min(d,Bar121(p,f,g));
+    if(mask&32)d=min(d,Bar121(p,g,a));
+    if(mask&64)d=min(d,Bar121(p,g,c));
+    return 1-smoothstep(.065,.090,d);
+   }
+   float4 Surface121(V121 i,out float depth:SV_Depth):SV_Target{
+    depth=Depth121(i.depth);
+    if(i.uv.z>2){
+     // Exact orthographic ray/sphere intersection. UV is local XY / radius.
+     float2 p=i.uv.xy;
+     float r2=dot(p,p);
+     clip(1-r2);
+     float z=sqrt(saturate(1-r2));
+     depth=Depth121(i.depth+i.uv.z*z);
+     float3 n=float3(p,z);
+     float3 light=normalize(float3(-.55,-.75,1));
+     float nl=saturate(dot(n,light));
+     float rim=pow(1-z,3);
+     float shine=pow(saturate(dot(n,normalize(float3(-.51,-.54,.71)))),60);
+     float3 colour=i.c.rgb*(.62+.46*nl)+float3(.12,.16,.2)*rim+shine*.73;
+     int id=(int)round(i.c.a*255)-20;
+     if(id>=0 && id<8 && _Numbers>.5){
+       float3 plate=lerp(float3(.996,.978,.89),float3(.02,.06,.115),Numeral121(p,id));
+       colour=lerp(plate,colour,smoothstep(.336,.364,r2));
+     }
+     return float4(saturate(colour),i.c.a);
+    }
+    if(i.uv.z>1.5){
+     float2 p=i.uv.xy;
+     float grain=sin(p.x*.49+1.2*sin(p.x*.018+p.y*.021));
+     float board=.8+.2*smoothstep(.006,.028,abs(frac(p.x/123)-.5));
+     float halo=saturate(1-length((p-float2(512,485))*.00135));
+     return float4((float3(.084,.16,.20)+halo*float3(.046,.067,.066)+grain*.009)*board,0);
+    }
+    if(i.uv.z>.5){
+     float3 paint=tex2D(_Palette,i.uv.xy).rgb;
+     #ifndef UNITY_COLORSPACE_GAMMA
+       paint=LinearToGammaSpace(paint);
+     #endif
+     return float4(saturate(i.c.rgb*paint),i.c.a);
+    }
+    return i.c;
+   }
+   ENDCG
+  }
+ }
+ Fallback Off
+}
