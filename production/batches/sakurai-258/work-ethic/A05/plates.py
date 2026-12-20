@@ -33,7 +33,10 @@ def ease(t, begin, duration):
 def playback(scene):
     """Full-speed sections only. Holds and slow analysis use narration and bed."""
     if scene == "01":
-        return 0., 8.5, 19.5
+        # Let the audience choose before the fourth blue reaches the row.
+        # Line four names the colour. The first burst is at 16.45s in the capture.
+        release = min(REFERENCE_SECONDS[scene]-5.2, max(1.25, cue(scene,4,.34)-1.03))
+        return release, 15.42, 19.20
     if scene == "04":
         return 0., 14., 18.5
     if scene == "10":
@@ -94,10 +97,17 @@ def overview(f, grab, stamp, left=False, queue=False):
 
 
 def opening(t, grab):
-    if t < 11:
+    release,held,end=playback("01")
+    stamp = held+min(0,t-.8)+max(0,t-release)
+    if stamp < end:
         f=Frame("","")
-        overview(f,grab,t+8.5,left=t<3.1)
-        if t>=9.65:
+        overview(f,grab,stamp,left=t<release)
+        if t<release:
+            if t>=.8:
+                box(f,(562,267,671,450),Y)
+            f.text(1769,325,"어떤 색이",46,G)
+            f.text(1769,399,"먼저?",53,Y)
+        elif stamp>=18.05:
             f.text(1771,307,"두 번",53,Y)
             f.text(1771,394,"터졌다",48)
         return f
@@ -223,15 +233,17 @@ def grid(f,grab,stamp,x,y,w=585):
 def landing(t,grab):
     f=Frame("색을 확인하는 시점은 언제일까?", "Unity  ·  우리 팀의 낙하 예시")
     length=REFERENCE_SECONDS["06"]
-    start=min(max(0.,cue("06",5,.55)-7.2),max(0.,length-7.8))
-    if t<start+7.8:
-        stamp=1.8+max(0.,t-start)
+    # Grid y is stable at 9.0s. Cue five says the movement has ended.
+    # Retain at least 1.8s for the two-position comparison.
+    contact=min(length-2.4,max(3.8,cue("06",5,.55)))
+    if t<contact+.6:
+        stamp=max(2.5,9.+t-contact)
         grid(f,grab,stamp,558,507,729)
         f.text(1420,344,"떨어지는 중",51,M if stamp>=9 else G)
         f.arrow(1420,436,1420,585,GRID,6)
         f.text(1420,682,"멈춘 뒤",54,Y if stamp>=9 else M)
         if stamp>=9:
-            f.line(784,782,910,782,Y,7)
+            f.line(708,777,814,777,Y,7)
     else:
         for x,stamp,label in ((528,7.0,"낙하 중"),(1392,9.4,"멈춘 뒤 검사")):
             f.text(x,239,label,49,G if stamp==7 else Y)
