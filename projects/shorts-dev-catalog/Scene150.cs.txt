@@ -1,0 +1,232 @@
+using System;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using static UnityEngine.Mathf;
+using static Yamyam150.Dock150;
+
+namespace Yamyam150 {
+// Original dry-bench assembly. The rig prescribes yaw, or constrains translation
+// to parallel tracks, or withdraws supports. No collision solver or buoyancy.
+public static class Scene150 {
+    const int Slide=1, Turn=2, Drop=3;
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+    static readonly int[] Paint={0xffc527,0xff7041,0x339dff};
+    const int Sea=0x3af3c4, Paper=0xfff6da, Alarm=0xff5672;
+    [Serializable]
+    public class Reading {
+        public int mode,links,locked,mass,focus;
+        public bool held;
+        public float tips,height,distance;
+        public float[] x=new float[3],y=new float[3],z=new float[3],angle=new float[3];
+        public V At(int n)=>new V(x[n],y[n],z[n]);
+    }
+
+    static int Body(int edges,int start){
+        int set=1<<start;
+        for(int pass=0;pass<2;pass++){
+            if((edges&1)!=0 && (set&3)!=0)set|=3;
+            if((edges&2)!=0 && (set&6)!=0)set|=6;
+            if((edges&4)!=0 && (set&5)!=0)set|=5;
+        }
+        return set;
+    }
+    static Reading Solve(Pilot150.Pose p,bool lower){
+        int i=p.id;
+        var r=new Reading();
+        r.mode=i>=30?Drop:(i>=12 && i<21?Turn:Slide);
+        r.links=i>=30 || (lower && i>=8)?3:0;
+        if((!lower && i>=41 && i<=47) || i>=51)r.links &= ~2;
+        if(lower && i>=49)r.links|=4;
+        r.held=i>=39 || (lower && i>=31);
+        if(r.held)r.locked=Body(r.links,0);
+        if(i>=5 && i<=9 && r.links==0)
+            r.tips=i==5?p.tick/60f:(i==9?1-p.tick/60f:1);
+        if(lower){
+            if(i==8 || i==37)r.focus=3;
+            if(i==31 || i==32 || i==38 || i==56)r.focus=8;
+            if(i==36 || i==54)r.focus=16;
+            if(i==49 || i==50 || i==55)r.focus=4;
+        } else if(i==40)r.focus=2;
+        float time=p.clock/60f;
+        r.height=r.mode==Drop?Lerp(1.85f,.4f,p.clock/10f):1.85f;
+        for(int n=0;n<3;n++){
+            int group=Body(r.links,n);
+            int count=0, sum=0;
+            for(int m=0;m<3;m++)if((group&(1<<m))!=0){ count++;sum+=m; }
+            if(n==0)r.mass=count;
+            float t=(group&r.locked)!=0?0:time;
+            float centre=(float)sum/count;
+            bool driven=(group&1)!=0;
+            float a=driven && r.mode==Turn?PI*t:0;
+            r.angle[n]=a;
+            r.x[n]=centre+(n-centre)*Cos(a);
+            r.z[n]=driven && r.mode==Slide?3*t/count:(n-centre)*Sin(a);
+            r.y[n]=r.mode==Drop?2-4.905f*t*t:2;
+            if(r.y[n]-.15f<r.height-.0001f)
+                throw new InvalidOperationException("Support intersects a pontoon");
+        }
+        r.distance=V.Distance(r.At(0),r.At(2));
+        return r;
+    }
+
+    static void Disc(V p,V u,V v,float radius,int rgb,int tag,int steps=36){
+        for(int n=0;n<steps;n++){
+            float a=2*PI*n/steps,b=2*PI*(n+1)/steps;
+            Fan(p,p+radius*(Cos(a)*u+Sin(a)*v),p+radius*(Cos(b)*u+Sin(b)*v),rgb,tag);
+        }
+    }
+    static void Deck(Reading r,int tag){
+        // Guide rails are printed below the cargo. No fence crosses a weld.
+        // Ink under a clear cover. Even the highest markings are below
+        // the y=1.85 bearing surface of the stationary or rotating table.
+        V origin=1.84f*Y;
+        Patch(X+origin,4*X,3*Z,0x153049,1);
+        for(int n=-8;n<=8;n++)
+            Patch(n*.5f*X+origin+.0005f*Y,.004f*X,3*Z,0x26405a,1);
+        if(r.mode==Turn){
+            V centre=X+origin+.001f*Y;
+            Disc(centre,X,Z,1.58f,0x3d637a,1,88);
+            Disc(centre+.001f*Y,X,Z,1.54f,0x1b374f,1,88);
+            for(int n=0;n<72;n++){
+                float a=n*PI/36;
+                V u=Cos(a)*X+Sin(a)*Z,v=-Sin(a)*X+Cos(a)*Z;
+                float length=n%9==0?.12f:.05f;
+                Patch(centre+.002f*Y+(1.54f-length)*u,u*length,.012f*v,0x769bac,1);
+                if(n%2==0)Disc(centre+.003f*Y+u,X,Z,.025f,0x7ba7be,1,10);
+            }
+            // Quarter-turn gauge at right. Large pointer compares yellow vs blue headings.
+            V end=origin+2.91f*X+.002f*Y;
+            for(int n=0;n<=9;n++){
+                float a=n*PI/18;
+                Disc(end+.49f*(-Sin(a)*X+Cos(a)*Z),X,Z,.025f,Paper,tag+20,12);
+            }
+            float angle=r.angle[0]-r.angle[2];
+            V dir=-Sin(angle)*X+Cos(angle)*Z;
+            Patch(end+.24f*dir+.001f*Y,.24f*dir,.025f*(Cos(angle)*X+Sin(angle)*Z),
+                  Paint[0],tag+21);
+            Disc(end+.49f*dir+.002f*Y,X,Z,.067f,Paint[0],tag+21,16);
+        } else {
+            for(int n=0;n<3;n++){
+                V p=origin+n*X+.75f*Z;
+                Patch(p+.001f*Y,.404f*X,1.28f*Z,0x244660,1);
+                for(int j=-1;j<=1;j+=2)
+                    Patch(p+.002f*Y+.410f*j*X,.013f*X,1.28f*Z,0x638899,1);
+                for(int k=-1;k<9;k++)
+                    Patch(p+.002f*Y+(.25f*k-.75f)*Z,.36f*X,.006f*Z,0x355972,1);
+                Patch(p+.003f*Y-.75f*Z,.4f*X,.017f*Z,Paper,1);
+            }
+            Ruler(origin-.72f*X+.003f*Y,Z,Y,r.z[0],tag,Paint[0]);
+        }
+    }
+    static void Ruler(V p,V axis,V normal,float length,int tag,int color){
+        Patch(p+.75f*axis,.014f*X,.75f*axis,0x96b4c4,tag+20);
+        for(int n=0;n<=6;n++)
+            Patch(p+n*.25f*axis,(n%2==0?.115f:.058f)*X,.013f*axis,Paper,tag+20);
+        V end=p+length*axis;
+        if(length>0)
+            Patch(p+.002f*normal+length*.5f*axis,.028f*X,.5f*length*axis,color,tag+21);
+        Patch(end+.003f*normal,.17f*X,.035f*axis,color,tag+21);
+    }
+
+    static void Stand(Reading r,int tag){
+        Patch(X+1.4f*Y+1.35f*Z,4*X,3*Y,0x17344d,1);
+        for(int k=-3;k<=7;k++)
+            Patch(k*.5f*X+1.4f*Y+1.34f*Z,.005f*X,3*Y,0x29506b,1);
+        for(int k=0;k<=10;k++)
+            Patch(X+k*.25f*Y+1.34f*Z,4*X,.005f*Y,0x29506b,1);
+        Block(X+.22f*Y,new V(4,.12f,.43f),0x46687b,1);
+        for(int n=0;n<3;n++){
+            float h=r.height-.10f-.28f;
+            V foot=n*X+.28f*Y;
+            Block(foot+h*.5f*Y,new V(.17f,h,.17f),0x63849a,tag+15+n);
+            Block(foot+(h+.05f)*Y,new V(.52f,.10f,.35f),0x98b9cc,tag+15+n);
+            Patch(foot+(h+.05f)*Y-.176f*Z,.19f*X,.022f*Y,0x1b3546,tag+15+n);
+        }
+        if(r.held){
+            int color=(r.focus&8)!=0?Paper:0xff8272;
+            Block(-.63f*X+1.2f*Y,new V(.24f,1.84f,.29f),color,tag+14);
+            Block(-.435f*X+2*Y,new V(.15f,.21f,.22f),color,tag+14);
+            for(int k=0;k<5;k++){
+                V c=-.63f*X+(.51f+.32f*k)*Y-.146f*Z;
+                Patch(c,.11f*X+.04f*Y,.041f*Y,0x552f39,tag+14);
+            }
+        }
+        Ruler(2.72f*X+2*Y,-Y,-Z,2-r.y[2],tag,Paint[2]);
+    }
+    static void Pontoon(Reading r,int n,int tag){
+        float a=r.angle[n];
+        V u=Cos(a)*X+Sin(a)*Z,v=-Sin(a)*X+Cos(a)*Z;
+        V p=r.At(n);
+        int paint=Paint[n];
+        int edge=n==2 && (r.focus&16)!=0?Paper:0x0a1e36;
+        int id=tag+n;
+        Box(p-.11f*Y,new V(.66f,.08f,.50f),u,v,edge,id);
+        Box(p+.04f*Y,new V(.72f,.22f,.54f),u,v,paint,id);
+        Patch(p+.011f*Y-.271f*v,.31f*u,.020f*Y,edge,id);
+        V lid=p+.151f*Y;
+        Patch(lid,.337f*u,.249f*v,edge,id);
+        Patch(lid+.001f*Y,.314f*u,.226f*v,paint,id);
+        for(int side=-1;side<=1;side+=2)
+            Disc(lid+.003f*Y+.326f*side*u,u,v,.019f,Paper,id,10);
+        Cargo(p+.244f*Y-.155f*u,u,v,tag+3+n);
+        V c=lid+.003f*Y+.151f*u;
+        Patch(c,.145f*u,.207f*v,0x0b293d,id);
+        c+=.001f*Y;
+        Fan(c+.178f*v,c-.137f*v-.125f*u,c-.137f*v+.125f*u,Paper,tag+6+n);
+    }
+    static void Joints(Reading r,int tag){
+        for(int n=0;n<2;n++){
+            int bit=1<<n;
+            if((r.links&bit)!=0){
+                V a=r.At(n),b=r.At(n+1),u=(b-a).normalized;
+                V v=V.Cross(u,Y);
+                int color=(r.focus&bit)!=0?Paper:Sea;
+                V q=(a+b)*.5f+.036f*Y;
+                Box(q,new V(.28f,.17f,.22f),u,v,color,tag+9+n);
+                Patch(q+.086f*Y,.023f*u,.104f*v,0x19646d,tag+9+n);
+                Patch(q-.111f*v,.023f*u,.084f*Y,0x19646d,tag+9+n);
+            } else if(r.tips>0){
+                float size=.14f*r.tips;
+                for(int m=0;m<2;m++){
+                    V c=r.At(n+m)+(m==0?1:-1)*(.36f+size*.5f)*X;
+                    Block(c,new V(size,.12f,.18f),m==0?0xdbe7f3:0x748c9d,tag+18+n);
+                }
+            }
+        }
+        if((r.links&4)!=0){
+            // Rear cross-member clears the middle crate. Its legs are only on the ends.
+            int c=(r.focus&4)!=0?Paper:Sea;
+            for(int m=0;m<2;m++)
+                Block(new V(.14f+2*m,1.975f,.61f),new V(.14f,.13f,.68f),c,tag+11+m);
+            Block(new V(1.14f,1.975f,1.02f),new V(2.14f,.13f,.14f),c,tag+13);
+        }
+        if(r.mode==Drop && (r.links&2)==0){
+            // Red seams mark the removed joint. They stay on its two free ends.
+            for(int n=1;n<=2;n++)
+                Patch(r.At(n)+(n==1?1:-1)*.361f*X+.04f*Y,.21f*Z,.102f*Y,Alarm,tag+n);
+            V gap=new V(1.5f,2,0);
+            Patch(gap,.086f*(X+Y),.023f*(X-Y),Alarm,tag+22);
+            Patch(gap,.086f*(X-Y),.023f*(X+Y),Alarm,tag+22);
+        }
+    }
+    public static Reading[] Draw(Pilot150.Pose pose){
+        var rows=new Reading[2];
+        for(int panel=0;panel<2;panel++){
+            int tag=2+panel*23;
+            float mid=345+390*panel;
+            var r=rows[panel]=Solve(pose,panel==1);
+            if(r.mode==Drop){
+                View(mid,154,1.365f,0,.8660254037844386f,.5f);
+                Stand(r,tag);
+            } else {
+                View(mid,r.mode==Turn?130:163,2,r.mode==Turn?0:.75f,0,1);
+                Deck(r,tag);
+            }
+            Joints(r,tag);
+            for(int n=0;n<3;n++)Pontoon(r,n,tag);
+            Flush();
+        }
+        return rows;
+    }
+}
+}

@@ -1,0 +1,158 @@
+using System;
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace Yamyam149 {
+public static class Pilot149 {
+    [Serializable]
+    public class Pose {
+        public int id, view, tick, clock;
+    }
+
+    [Serializable]
+    public class Reading {
+        public Pose pose;
+        public string cells, rgb, card;
+        public int[] paints=new int[4], switches=new int[2];
+        public int[] digits=new int[8];
+        public int frame, orientation, parcels;
+        public float cx, cz, span, elevation, seconds;
+        public Scene149.Reading state;
+        public int[] left=new int[32],right=new int[32],top=new int[32],bottom=new int[32];
+        public int[] pixels = new int[32];
+        public int[] safe = new int[32];
+    }
+
+    const int Size=1080;
+    const int Margin=150;
+
+    static Reading Capture(Pose pose, int index, RenderTexture target, Texture2D photo) {
+        if (pose==null || pose.view<1 || pose.view>18 || pose.tick<0 || pose.tick>60
+            || pose.id<3 || pose.id>58 || pose.id==51 || pose.id==52
+            || (pose.id-(pose.id>52?2:0))/3!=pose.view
+            || pose.clock!=(pose.id-3-(pose.id>52?2:0))*60+pose.tick)
+            throw new InvalidDataException("Invalid card pose");
+        RenderTexture.active=target;
+        GL.sRGBWrite=false;
+        Scene149.Reading state;
+        GL.PushMatrix();
+        try {
+            GL.Viewport(new Rect(0,0,Size,Size));
+            Card149.Begin(pose.clock/60f);
+            state=Scene149.Draw(pose);
+            Card149.End();
+        } finally {
+            GL.PopMatrix();
+        }
+        var record=new Reading {
+            pose=pose, frame=index, orientation=Card149.Orientation,
+            parcels=Card149.Parcels, state=state, card=Convert.ToBase64String(Scene149.LastCard),
+            cx=Card149.Cx, cz=Card149.Cz, span=Card149.Span, elevation=Card149.Elevation,
+            seconds=Card149.TimeSeconds
+        };
+        for(int tag=0;tag<32;tag++){
+            record.left[tag]=record.top[tag]=Size;
+            record.right[tag]=record.bottom[tag]=-1;
+        }
+        photo.ReadPixels(new Rect(0,0,Size,Size),0,0,false);
+        var data=photo.GetPixelData<Color32>(0);
+        // Sample the actual centre of every projected grid cell before removing IDs.
+        byte[] cells=new byte[1024], rgb=new byte[3*1024];
+        for(int k=0;k<1024;k++){
+            Color32 c=data[(Size-1-186-16*(k/32))*Size+454+16*(k%32)];
+            cells[k]=c.a;
+            rgb[3*k]=c.r; rgb[3*k+1]=c.g; rgb[3*k+2]=c.b;
+        }
+        record.cells=Convert.ToBase64String(cells);
+        record.rgb=Convert.ToBase64String(rgb);
+        Color32 Sample(int x,int y) => data[(Size-1-y)*Size+x];
+        int ColorAt(int x,int y){
+            var c=Sample(x,y);
+            return (c.r<<16)|(c.g<<8)|c.b;
+        }
+        // A zero has a hollow centre and white left edge. A one has a white centre.
+        int Bit(int x){
+            if(Sample(x,751).a==10)return 1;
+            if(Sample(x,751).a==0 && Sample(x-9,751).a==9)return 0;
+            return -1;
+        }
+        for(int k=0;k<4;k++){
+            int x=467+k*157;
+            record.paints[k]=ColorAt(x-36,751);
+            record.digits[2*k]=Bit(x+6);
+            record.digits[2*k+1]=Bit(state.bits==1?x+25:x+42);
+        }
+        for(int k=0;k<2;k++)record.switches[k]=ColorAt(128+170*k+35,760);
+        for(int i=0;i<data.Length;++i) {
+            int tag=data[i].a;
+            if(tag>=record.pixels.Length)throw new InvalidDataException("Bad parcel mask "+tag);
+            record.pixels[tag]++;
+            int x=i%Size,y=Size-1-i/Size;
+            if(x<record.left[tag])record.left[tag]=x;
+            if(x>record.right[tag])record.right[tag]=x;
+            if(y<record.top[tag])record.top[tag]=y;
+            if(y>record.bottom[tag])record.bottom[tag]=y;
+            if(i>=Margin*Size && i<(Size-Margin)*Size && x>=28 && x<Size-28)
+                record.safe[tag]++;
+            var color=data[i];
+            color.a=255;
+            data[i]=color;
+        }
+        photo.Apply(false,false);
+        return record;
+    }
+
+    public static void Run() {
+        string key=Environment.GetEnvironmentVariable("CARD149_KEY");
+        if(key==null || !System.Text.RegularExpressions.Regex.IsMatch(key,"^[0-9a-f]{16}$"))
+            throw new InvalidDataException("Missing card key");
+        string folder="D:/YamyamProduction/shorts-dev-catalog/v1/work/card149-"+key;
+        if(Directory.Exists(folder))throw new IOException("Inspect existing card capture");
+        string[] props=File.ReadAllLines(folder+".txt");
+        if(props.Length!=1 || !props[0].StartsWith("Assets/ThirdParty/YamyamAssetLibrary/")
+            || !props[0].EndsWith("/Box_1.fbx"))throw new InvalidDataException("Wrong parcel asset");
+        UnityEditor.SceneManagement.EditorSceneManager.NewScene(
+            UnityEditor.SceneManagement.NewSceneSetup.EmptyScene,UnityEditor.SceneManagement.NewSceneMode.Single);
+        Shader shader=AssetDatabase.LoadAssetAtPath<Shader>("Assets/Editor/Card149.shader");
+        if(!shader || !shader.isSupported || ShaderUtil.ShaderHasError(shader))
+            throw new InvalidOperationException("Card shader unavailable");
+        Directory.CreateDirectory(folder);
+        var saved=RenderTexture.active;
+        bool gamma=GL.sRGBWrite;
+        var material=new Material(shader);
+        var rt=new RenderTexture(Size,Size,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+        var photo=new Texture2D(Size,Size,TextureFormat.RGBA32,false,true);
+        int frame=0;
+        try {
+            if(!rt.Create())throw new IOException("Card camera target unavailable");
+            RenderTexture.active=rt;
+            GL.sRGBWrite=false;
+            Card149.Open(material,props[0]);
+            File.WriteAllLines(folder+"/geometry.txt",new[]{Card149.Geometry});
+            using(var trace=new StreamWriter(folder+"/trace.jsonl")){
+                foreach(string line in File.ReadLines(folder+".jsonl")) {
+                    var record=Capture(JsonUtility.FromJson<Pose>(line),frame,rt,photo);
+                    using(var file=new FileStream(folder+$"/{frame:D5}.png",FileMode.CreateNew,FileAccess.Write)){
+                        var bytes=photo.EncodeToPNG();
+                        file.Write(bytes,0,bytes.Length);
+                    }
+                    trace.WriteLine(JsonUtility.ToJson(record));
+                    frame++;
+                }
+            }
+            if(frame==0)throw new InvalidDataException("No frames");
+            File.WriteAllText(folder+"/done.txt",Application.unityVersion+" "+frame);
+        } finally {
+            RenderTexture.active=saved;
+            GL.sRGBWrite=gamma;
+            Card149.Close();
+            rt.Release();
+            Object.DestroyImmediate(rt);
+            Object.DestroyImmediate(photo);
+            Object.DestroyImmediate(material);
+        }
+    }
+}
+}

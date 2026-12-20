@@ -1,0 +1,255 @@
+using System;
+using System.IO;
+using UnityEngine;
+using static UnityEngine.Mathf;
+using V=UnityEngine.Vector3;
+using F=Yamyam148.Plaza148;
+using Pose=Yamyam148.Pilot148.Pose;
+
+namespace Yamyam148 {
+// One simulated lane, drawn twice. Observation never advances the experiment.
+// X points right, Z toward the far curb. The orthographic elevation has sine 4/5.
+public static class Scene148 {
+    [Serializable]
+    public sealed class Reading {
+        public int[] groups,relations=new int[18],visible=new int[12],rules=new int[2],locks=new int[2];
+        public int want,x,travel,blocked,coincident;
+        public float wheelRadians;
+    }
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+    static readonly V Eye=.8f*Y-.6f*Z,Up=.6f*Y+.8f*Z;
+    static readonly int[] Paint={0x389dff,0xffbd30,0xff5793,0xee8b37,0x6beaf9,0x66eb80};
+    static readonly int[] FixedX={0,508,650,350,852,680};
+    static readonly int[] CentreY={72,-63,72,-60,-78,-88};
+    static readonly int[] Traits={7,7,7,1,7,1};
+    const int Night=0x0c1b2a,Steel=0x8aa3b4,Ice=0xf8f5dc,Emerald=0x58f8b4,
+              Coral=0xff705c,Lock=0xffdd55,Crimson=0xf94551;
+    static int Base(int j)=>345+390*j;
+    static int Tag(int j,int id)=>15*j+id;
+    static int Pos(Reading r,int k)=>k==0?r.x:FixedX[k];
+
+    static Reading Simulate(Pose p){
+        bool split=p.mode==1 || p.mode==2;
+        int g=split?2:1;
+        Reading s=new Reading{groups=new[]{g,g,1,1,3,2}};
+        for(int viewer=0;viewer<3;viewer++)for(int item=0;item<6;item++){
+            bool shared=(s.groups[viewer]&s.groups[item])!=0;
+            // Bit 0 draws, bit 1 blocks and bit 2 permits a lock.
+            int allowed=shared?7:(p.mode==1?6:0);
+            s.relations[viewer*6+item]=viewer==item?-1:allowed&Traits[item];
+        }
+        for(int j=0;j<2;j++){
+            int v=p.viewers[j],k=p.targets[j];
+            if(v<0 || v>=3 || k<0 || k>=6 || v==k)throw new InvalidDataException("Bad inspection pair");
+            for(int a=0;a<6;a++)s.visible[j*6+a]=s.relations[v*6+a]&1;
+            s.rules[j]=s.relations[v*6+k];
+            s.locks[j]=p.aim==1 && (s.rules[j]&4)!=0 ? 1:0;
+        }
+        // A constant forward command, analytically clipped to the first
+        // encounter of the two bumpers in the near lane. No other lane crosses it.
+        s.want=350+4*p.clock;
+        int stop=FixedX[2]-2*54;
+        s.blocked=(s.relations[2]&2)!=0 && s.want>=stop?1:0;
+        s.x=s.blocked!=0?stop:s.want;
+        s.coincident=s.x==FixedX[2]?1:0;
+        s.travel=s.x-350;
+        s.wheelRadians=-s.travel/14f;
+        return s;
+    }
+    static V Floor(float x,float y)=>new V(x-540,0,(540-y)/.8f);
+    static V Screen(float x,float y,float depth)=>(x-540)*X+(540-y)*Up+depth*Eye;
+    static void Panel(float x,float y,float width,float height,int colour,int tag=0,float depth=-470){
+        F.Patch(Screen(x,y,depth),X*(width/2),Up*(height/2),colour,tag);
+    }
+    static void Stroke(float a,float b,float c,float d,float width,int rgb,int tag,float depth){
+        V edge=(c-a)*X-(d-b)*Up;
+        F.Patch(Screen((a+c)*.5f,(b+d)*.5f,depth),edge*.5f,
+                V.Cross(Eye,edge).normalized*(width*.5f),rgb,tag);
+    }
+    static void Halo(int x,int y,float inner,float outer,int color,int tag,float depth){
+        V centre=Screen(x,y,depth),u=X;
+        for(int i=1;i<=40;i++){
+            float a=PI*i/20;
+            V v=Cos(a)*X+Sin(a)*Up;
+            F.Surface(centre+u*outer,centre+v*outer,centre+v*inner,centre+u*inner,color,tag);
+            u=v;
+        }
+    }
+    static void Wheel(V hub,float spin,int tag){
+        V u=X,edge=8*Z;
+        for(int k=1;k<=24;k++){
+            float a=PI*k/12;
+            V v=Cos(a)*X+Sin(a)*Y;
+            F.Surface(hub+14*u-edge,hub+14*v-edge,hub+14*v+edge,hub+14*u+edge,
+                      k%2==0?0x1b2632:0x314152,tag);
+            F.Fan(hub+edge,hub+edge+14*u,hub+edge+14*v,0x223444,tag);
+            V front=hub-edge;
+            F.Surface(front+14*u,front+14*v,front+9*v,front+9*u,Night,tag);
+            F.Fan(front,front+9*u,front+9*v,0xaabdc6,tag);
+            u=v;
+        }
+        V radius=Cos(spin)*X+Sin(spin)*Y;
+        F.Patch(hub-edge-.1f*Z+3*radius,5*radius,2*V.Cross(Z,radius),Night,tag);
+    }
+    static void Rover(V p,int a,int tag,float spin){
+        int tint=Paint[a],sign=a==0?1:-1;
+        V front=X*sign;
+        F.Patch(p+.05f*Y,51*X,30*Z,0x101e2a,tag);
+        F.Block(p+14*Y,new V(108,13,44),Steel,tag);
+        F.Block(p+24*Y,new V(98,22,49),tint,tag);
+        for(int i=-1;i<=1;i+=2){
+            Wheel(p+14*Y+i*31*X-28*Z,spin,tag);
+            Wheel(p+14*Y+i*31*X+28*Z,spin,tag);
+            F.Block(p+front*48+i*16*Z+28*Y,new V(5,11,9),Ice,tag);
+        }
+        F.Block(p+Y*38-front*5,new V(60,12,42),Night,tag);
+        F.Block(p+Y*48-front*8,new V(53,11,39),tint,tag);
+        // Direction and identity cues also work when the vehicle colours look similar.
+        V top=p+Y*54-front*8;
+        if(a==0)F.Fan(top+12*front,top-9*front+10*Z,top-9*front-10*Z,Ice,tag);
+        if(a==1)F.Patch(top,9*X,9*Z,Night,tag);
+        if(a==2)F.Circle(top,5,12,Ice,tag,24);
+        for(int k=0;k<3;k++)
+            F.Patch(p-front*(36+4*k)+35.2f*Y,1.1f*X,12*Z,Night,tag);
+    }
+    static void Pad(V p,int tag){
+        F.Block(p+4*Y,new V(92,8,64),0x9b5429,tag);
+        F.Patch(p+8.2f*Y,42*X,28*Z,Paint[3],tag);
+        for(int i=-1;i<=1;i++)F.Patch(p+8.4f*Y+i*26*X,5*X,10*X+25*Z,Night,tag);
+    }
+    static void Beacon(V p,int tag){
+        F.Cylinder(p,34,12,0x425e77,tag,24);
+        F.Cylinder(p+12*Y,25,8,Paint[4],tag,24);
+        F.Cylinder(p+20*Y,13,58,0x1a3c54,tag,16);
+        F.Cylinder(p+65*Y,23,10,Steel,tag,24);
+        F.Cylinder(p+75*Y,17,21,Paint[4],tag,24);
+        F.Circle(p+97*Y,6,10,Ice,tag,20);
+        F.Circle(p+88*Y,28,31,Paint[4],tag,36);
+    }
+    static void Flag(V p,int tag){
+        p-=24*X;
+        F.Cylinder(p,16,7,0x416879,tag,16);
+        F.Cylinder(p+7*Y,4,99,Ice,tag,16);
+        V c=p+82*Y;
+        F.Fan(c+19*Y,c+67*X-3*Z,c-25*Y,Paint[5],tag);
+        F.Cylinder(p+106*Y,6,6,Paint[5],tag,12);
+    }
+
+    static void Ground(int baseY){
+        // Rails and the inspection board are fixed in the picture. Road marks
+        // are real patches on the ground and are occluded by passing vehicles.
+        Panel(654,baseY,768,362,0x658090,0,-460);
+        Panel(654,baseY,758,350,0x365065,0,-450);
+        V centre=Floor(654,baseY);
+        F.Patch(centre-.5f*Y,376*X,213*Z,0x254052,0);
+        for(int n=-3;n<=3;n++)F.Patch(centre+n*102*X+105*Z,1.3f*X,104*Z,0x375668,0);
+        F.Patch(Floor(654,baseY+68),376*X,83*Z,0x405264,0);
+        for(int i=-1;i<=1;i+=2){
+            F.Patch(Floor(654,baseY+68+60*i)+.1f*Y,375*X,2*Z,Steel,0);
+        }
+        for(int x=300;x<=1010;x+=54)
+            F.Patch(Floor(x,baseY+82)+.1f*Y,14*X,2.7f*Z,0x8ba2a6,0);
+        for(int k=-1;k<=1;k+=2){
+            F.Patch(Floor(596,baseY+68+46*k)+.2f*Y,3*X,13*Z,Ice,0);
+        }
+        F.Patch(Floor(650,baseY+68)+.2f*Y,2*X,70*Z,0x7a90a2,0);
+        F.Package(Floor(979,baseY-54)+24*Y,-15,baseY==345?7:22);
+    }
+    static void Focus(int x,int y,int item,int tag){
+        int w=item<=2?62:item==3?56:49,h=item<=2?50:item==3?39:54;
+        for(int dx=-1;dx<=1;dx+=2)for(int dy=-1;dy<=1;dy+=2){
+            Panel(x+dx*(w-8),y+dy*h,20,5,Ice,tag,405);
+            Panel(x+dx*w,y+dy*(h-8),5,20,Ice,tag,405);
+        }
+    }
+    static void Reticle(int x,int y,int tag){
+        Halo(x,y,24,33,Night,tag,409);
+        Halo(x,y,26,31,Lock,tag,410);
+        for(int k=-1;k<=1;k+=2){
+            Panel(x+k*30,y,18,5,Lock,tag,411);
+            Panel(x,y+k*30,5,18,Lock,tag,411);
+        }
+        Panel(x,y,8,8,Lock,tag,411);
+    }
+    static void Board(Pose p,Reading r,int j){
+        int y=Base(j),group=r.groups[p.viewers[j]],stamp=Tag(j,15);
+        Panel(150,y,232,362,Night,stamp,390);
+        Panel(150,y-133,220,66,group==1?0x1f4356:0x503967,stamp,391);
+        Panel(150,y-44,214,2,Steel,stamp,391);
+        // A rejected input must be distinguishable from never trying.
+        if(p.aim!=0)Panel(150,y+146,184,8,r.locks[j]!=0?Lock:Coral,31,392);
+        for(int i=0;i<3;i++){
+            int cy=y-16+i*62,tag=Tag(j,i+8);
+            Halo(75,cy,0,24,0x203847,stamp,392);
+            if((r.rules[j]&(1<<i))!=0){
+                Stroke(60,cy,71,cy+11,8,Emerald,tag,393);
+                Stroke(68,cy+12,90,cy-11,8,Emerald,tag,393);
+            } else {
+                Stroke(63,cy-12,87,cy+12,7,Coral,tag,393);
+                Stroke(63,cy+12,87,cy-12,7,Coral,tag,393);
+            }
+        }
+    }
+    static void Show(Pose p,Reading r,int j){
+        int y=Base(j);
+        Ground(y);
+        for(int k=0;k<6;k++){
+            if(r.visible[6*j+k]==0)continue;
+            V centre=Floor(Pos(r,k),y+(k==1||k>=3?-54:82));
+            int tag=Tag(j,k+1);
+            if(k<3)Rover(centre,k,tag,k==0?r.wheelRadians:0);
+            if(k==3)Pad(centre,tag);
+            if(k==4)Beacon(centre,tag);
+            if(k==5)Flag(centre,tag);
+        }
+        int item=p.targets[j],x=Pos(r,item),cy=y+CentreY[item];
+        if(r.visible[6*j+item]!=0)Focus(x,cy,item,Tag(j,11));
+        if(r.locks[j]!=0)Reticle(x,cy,Tag(j,12));
+        if(r.blocked!=0){
+            int tag=Tag(j,13);
+            for(int n=0;n<3;n++)Panel(596,y+30+26*n,8,17,Crimson,tag,420);
+        }
+        if(p.drive!=0 && j==0){
+            // Commanded travel in amber. The blue tracker only follows actual movement.
+            int tag=Tag(j,14);
+            Panel(650,y+151,604,4,Steel,tag,401);
+            Panel(r.want,y+151,9,23,Lock,tag,402);
+            Panel(r.x,y+139,20,10,Paint[0],tag,403);
+        }
+        Board(p,r,j);
+    }
+    public static Reading Draw(Pose p){
+        F.View(0,0,1080,Atan2(.8f,.6f)*Rad2Deg);
+        Panel(540,540,1080,1080,Night,0,-510);
+        Reading s=Simulate(p);
+        Show(p,s,0);
+        Show(p,s,1);
+        return s;
+    }
+    // Read visible RGB as well as the surface ID before exporting opaque PNGs.
+    public static void Measure(Pilot148.Reading log,Unity.Collections.NativeArray<Color32> image){
+        for(int n=0;n<image.Length;n++){
+            var c=image[n];
+            int tag=c.a;
+            if(tag==0)continue;
+            int actual=(c.r<<16)|(c.g<<8)|c.b;
+            if(tag==31){
+                int viewer=n/1080<540?1:0;
+                if(actual!=(log.state.locks[viewer]!=0?Lock:Coral))log.badIndicators++;
+                if(actual==Lock)log.colours[tag]++;
+                continue;
+            }
+            int j=(tag-1)/15,k=tag-15*j;
+            if(k<=6 && actual==Paint[k-1])log.colours[tag]++;
+            if(k>=8 && k<=10){
+                int want=(log.state.rules[j]&(1<<(k-8)))!=0?Emerald:Coral;
+                if(actual!=want)log.badIndicators++;
+                else log.colours[tag]++;
+            }
+            if(k==12 && actual==Lock)log.colours[tag]++;
+            if(k==13 && actual==Crimson)log.colours[tag]++;
+            if(k==14 && actual==Paint[0])log.colours[tag]++;
+        }
+    }
+}
+}

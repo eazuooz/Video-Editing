@@ -1,0 +1,42 @@
+Shader "Hidden/Yamyam/Clock147" {
+ SubShader {
+  CGINCLUDE
+  #include "UnityCG.cginc"
+  // _View147 = centre X, centre Z, horizontal metres, scenario seconds.
+  // _Pitch147 = sin(elevation), cos(elevation), readback Y sign, depth scale.
+  float4 _View147, _Pitch147;
+
+  struct Surface147 { float4 clipPos:SV_POSITION; float4 paint:TEXCOORD0; };
+  struct Corner147 { float4 position; float4 paint; };
+  Surface147 Project147(float3 world, float4 paint) {
+   float2 delta=world.xz-_View147.xy;
+   float h=delta.y*_Pitch147.x+world.y*_Pitch147.y;
+   float depth=.5+(world.y*_Pitch147.x-delta.y*_Pitch147.y)*_Pitch147.w;
+   #if !defined(UNITY_REVERSED_Z)
+    depth=1-depth;
+   #endif
+   Surface147 o;
+   o.clipPos=float4((2/_View147.z)*float2(delta.x,_Pitch147.z*h),depth,1);
+   o.paint=float4(saturate(paint.rgb),paint.a*(1.0/255));
+   return o;
+  }
+  float4 Paint147(Surface147 i):SV_Target { return i.paint; }
+  ENDCG
+
+  Pass {
+   Cull Off ZWrite On ZTest LEqual Blend Off
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex Geometry147
+   #pragma fragment Paint147
+   StructuredBuffer<Corner147> _Vertices147;
+   Surface147 Geometry147(uint vertex:SV_VertexID){
+    Corner147 v=_Vertices147[vertex];
+    return Project147(v.position.xyz,v.paint);
+   }
+   ENDCG
+  }
+
+ }
+ Fallback Off
+}

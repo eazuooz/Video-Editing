@@ -1,0 +1,42 @@
+Shader "Hidden/Yamyam/Card149" {
+ SubShader {
+  CGINCLUDE
+  #include "UnityCG.cginc"
+  // _View149 = centre X, centre Z, horizontal world units, scenario seconds.
+  // _Pitch149 = sin(elevation), cos(elevation), readback Y sign, depth scale.
+  float4 _View149, _Pitch149;
+
+  struct Surface149 { float4 clipPos:SV_POSITION; float4 paint:TEXCOORD0; };
+  struct Corner149 { float4 position; float4 paint; };
+  Surface149 Project149(float3 world, float4 paint) {
+   float2 delta=world.xz-_View149.xy;
+   float h=delta.y*_Pitch149.x+world.y*_Pitch149.y;
+   float depth=.5+(world.y*_Pitch149.x-delta.y*_Pitch149.y)*_Pitch149.w;
+   #if !defined(UNITY_REVERSED_Z)
+    depth=1-depth;
+   #endif
+   Surface149 o;
+   o.clipPos=float4((2/_View149.z)*float2(delta.x,_Pitch149.z*h),depth,1);
+   o.paint=float4(saturate(paint.rgb),paint.a*(1.0/255));
+   return o;
+  }
+  float4 Paint149(Surface149 i):SV_Target { return i.paint; }
+  ENDCG
+
+  Pass {
+   Cull Off ZWrite On ZTest LEqual Blend Off
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex Geometry149
+   #pragma fragment Paint149
+   StructuredBuffer<Corner149> _Vertices149;
+   Surface149 Geometry149(uint vertex:SV_VertexID){
+    Corner149 v=_Vertices149[vertex];
+    return Project149(v.position.xyz,v.paint);
+   }
+   ENDCG
+  }
+
+ }
+ Fallback Off
+}

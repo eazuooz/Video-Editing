@@ -1,0 +1,84 @@
+using System;
+using V = UnityEngine.Vector3;
+using static UnityEngine.Mathf;
+using static Yamyam147.Clock147;
+
+namespace Yamyam147 {
+public static class Scene147 {
+    const int Night=0x122539, Deck=0x203f56, Cy=0x61daff, Jade=0x65ebc5, Gold=0xffc358, Red=0xff7464;
+    static readonly V X=V.right, Y=V.up, Z=V.forward;
+    static float Rail(int lane) => lane==0 ? 256f : -190f;
+    public static V Lamp(int lane,int i) =>
+        new V(-429f+i*34f+(i>=1?14:0)+(i>=11?14:0)+(i>=21?14:0),6,Rail(lane)-163);
+
+    [Serializable]
+    public class Reading {
+        public int ticks,cell,tenths,raised,turn,reach,hit;
+    }
+
+    // Independent integer clock. In the frame-rate comparison only the observation is held.
+    static Reading Sample(Pilot147.Pose p,int lane) {
+        int t;
+        if(lane==1)t=p.clock/3;
+        else if(p.view==14)t=(p.clock/2*2)/3;
+        else t=1+(p.clock>=60?10:0)+(p.clock>=120?10:0)+(p.clock>=180?4:0);
+        int steps=Clamp(t-1,0,20);
+        return new Reading { ticks=Min(25,t),cell=steps/10,tenths=steps%10,
+            raised=t>0?1:0,turn=t%20,reach=Clamp(t-21,0,4),hit=t>=25?1:0 };
+    }
+
+    static void Lane(int lane,Reading s){
+        float z=Rail(lane);
+        int mark=2+lane*8;
+        Block(new V(0,-20,z-46),new V(970,32,338),Night,1);
+        Block(new V(0,-9,z-10),new V(956,16,212),Deck,1);
+        Package(new V(-416,40,z),-12,mark);
+        // Two gaps of 180 units, bounded by three equally spaced cross ties.
+        for(int i=0;i<3;i++){
+            float x=-242+i*180;
+            Block(new V(x,1,z),new V(12,4,194),0x58829b,1);
+            Block(new V(x,5,z-102),new V(28,6,12),s.cell>=i?Gold:0x607c8a,mark+1);
+        }
+        for(int i=-1;i<=1;i+=2)
+            Block(new V(-62,5,z+43*i),new V(534,7,7),0x8cacc1,1);
+        for(int i=0;i<25;i++){
+            int ink=i==0?Gold:i<=20?Cy:Jade;
+            bool on=i<s.ticks;
+            Block(Lamp(lane,i)-Y*4,new V(26,8,44),on?ink:0x3e5269,on?mark+2:mark+3);
+        }
+
+        var hub=new V(-242+s.cell*180+s.tenths*18,0,z);
+        int tint=lane==0?Gold:Cy;
+        for(int i=-1;i<=1;i+=2)for(int j=-1;j<=1;j+=2){
+            V foot=hub+X*(i*41)+Z*(j*42);
+            Cylinder(foot+Y*8,21,21,0x091a2c,mark+4,18);
+            float turn=(s.cell*10+s.tenths)*.88f;
+            V axis=X*Cos(turn)+Z*Sin(turn);
+            Line(foot+Y*30-axis*14,foot+Y*30+axis*14,7,tint,mark+4);
+        }
+        Cylinder(hub+Y*20,53,32,tint,mark+4,32);
+        Circle(hub+Y*53,32,43,0x142c42,mark+4,32);
+        V pivot=hub+Y*(s.raised==0?31:71);
+        float length=57+34*s.reach;
+        Block(pivot+X*length*.5f,new V(length,21,24),0xe4edf3,mark+5);
+        Block(pivot+X*length,new V(24,44,72),Gold,mark+5);
+        Cylinder(pivot-Y*4,17,25,Night,mark+4,20);
+        // 118 + 57 + 4*34 + half-head 12 = 323. The target face starts at 323.
+        V target=new V(383,0,z);
+        int light=s.hit==1?Jade:Red;
+        Cylinder(target,60,80,Red,mark+6,56);
+        Circle(target+Y*81,0,47,Night,mark+6,36);
+        float angle=2*PI*s.turn/20f;
+        Line(target+Y*83,target+Y*83+36*(X*Sin(angle)+Z*Cos(angle)),10,light,mark+7);
+        if(s.hit==1)Circle(target+Y*85,38,52,Jade,18+lane,56);
+    }
+
+    public static Reading[] Draw(Pilot147.Pose p){
+        View(0,0,1080,55);
+        var pair=new[]{Sample(p,0),Sample(p,1)};
+        Lane(0,pair[0]);
+        Lane(1,pair[1]);
+        return pair;
+    }
+}
+}
