@@ -62,6 +62,34 @@ const manifest=JSON.parse(fs.readFileSync(path.join(__dirname,'batch.json'),'utf
 const expected=manifest.notes.filter(n=>manifest.policy.activeSelection.includes(n.key));
 const groups=[...new Set(expected.map(n=>manifest.chapters[n.key.split('.')[0]]))];
 if(results.book!==manifest.bookTitle||JSON.stringify(results.sections)!==JSON.stringify(groups)||expected.some((n,i)=>n.topic!==results.titleRows[i]))throw Error('Book or section title mismatch');
+// Exercise the real media-ended event, including the end of the ready run.
+// A missing episode must never jump ahead to the next available export.
+results.continuations=[];
+const course=['5.4','6.1','6.2','6.3','6.4','7.1','7.2','7.3','7.4'];
+const playable=new Set(results.all.map(entry=>entry[0]));
+for(const [i,k] of course.entries()){
+ if(!playable.has(k))continue;
+ const next=playable.has(course[i+1])?course[i+1]:null;
+ await page.evaluate(async key=>{
+   const v=document.querySelector('video');
+   document.getElementById('row-'+key).querySelector('button').click();
+   v.muted=true;
+   await v.play();
+   v.currentTime=v.duration-.18;
+ },k);
+ await page.waitForFunction((from,to)=>{
+   const v=document.querySelector('video');
+   if(!to)return v.ended&&v.currentSrc.includes('/'+from+'.captioned.mp4');
+   return v.currentSrc.includes('/'+to+'.captioned.mp4')&&v.readyState>=2&&!v.paused&&v.currentTime>0;
+ },{timeout:12000},k,next);
+ await page.evaluate(()=>document.querySelector('video').pause());
+ results.continuations.push([k,next]);
+}
+await page.evaluate(async()=>{
+ document.querySelector('.row button').click();
+ const v=document.querySelector('video');
+ await v.play();v.pause();
+});
 await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:base+'/review/course-desktop.jpg',quality:90});
 await page.setViewport({width:375,height:812,isMobile:true,deviceScaleFactor:1});
 await page.screenshot({path:base+'/review/course-mobile.jpg',quality:93});
