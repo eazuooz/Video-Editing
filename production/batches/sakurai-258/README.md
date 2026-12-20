@@ -17,7 +17,7 @@
 ## 2026-12-20 인계
 
 - D는 [자체 검수와 보완](../../planning/sakurai-progress/quality-20261220/README.md)이 끝났다. 9357은 `review_local.py`가 제공한다. 포트가 비었을 때만 다시 시작한다. 대기열은 `/queue`에서 볼 수 있다. `verify.py --final --hash`는 9355·9357 서버 실행 중에 비교한다.
-- 다음 실제 작업은 **작업 태도 A01**이다. [한영 발화 초안](work-ethic/A01/narration.json), [장면 계획](work-ethic/A01/edit-blueprint.json), [시연 검토](work-ethic/A01/mobile-pilot.md), [한영 자막 대조](work-ethic/A01/subtitle-pairs.json)를 먼저 읽는다. 음성은 `state.json`의 activeVoice.folder 아래 stage.json과 voice/chunks 및 실제 프로세스를 함께 확인한다. 현재 생성 중인 음성을 덮어쓰지 않는다. 끝나면 ASR과 실제 음성을 듣고 오독·끊김을 수정한 뒤 승인한 음성의 길이로 편집한다.
+- 현재 편은 [작업표](state.json)의 next에서 확인한다. draftRoot 아래 해당 편의 대본, 장면 계획, 시연 기록과 한영 자막을 먼저 읽는다. 음성은 `state.json`의 activeVoice.folder 아래 stage.json과 voice/chunks 및 실제 프로세스를 함께 확인한다. 현재 생성 중인 음성을 덮어쓰지 않는다. 끝나면 ASR과 실제 음성을 듣고 오독·끊김을 수정한 뒤 승인한 음성의 길이로 편집한다.
 - 명령은 저장소 루트에서 D 드라이브 작업 래퍼를 사용한다. 아래 예는 자료·대사·장면별 엔진과 자막을 검사한다.
 
 ```powershell
@@ -32,7 +32,7 @@
 
 [기존 제작 근거](existing.json)는 새로 만들 192편과 별도로 고정한 66개 주제의 기록이다. 공개 목록에서 확인한 43개 주제에는 튜토리얼 두 편을 하나로 센 C10이 들어간다. C13·19·23·24 및 G18은 과거 업로드 기록과 마스터 지문을 대조했다. 이 다섯 편은 현재 공개 여부를 미확인으로 두고 정리에서 제외했다. D 18편의 근거는 9357 검수 파일 및 검증표다. 새 결과는 state.json의 delivered에 별도로 누적한다.
 
-1. check_scenes.py에 편 번호를 주고 대본, 시연 선택과 출처, 자막 대응을 검사한다. cue_clock.py --code A01 --check로 발화 전 자막을 확인한다. A03의 코너와 A06의 낚시는 별도 Unity 촬영이 필요하다.
+1. check_scenes.py에 편 번호를 주고 대본, 시연 선택과 출처, 자막 대응을 검사한다. cue_clock.py --code A01 --check로 발화 전 자막을 확인한다. A03의 코너와 A06의 낚시는 별도 Unity 촬영이 필요하다. 콘티 최상위 minActionFrames에 장면 번호와 최소 재생 프레임 수를 적는다. 예를 들어 01 장면에서 60fps 시연을 7초 온전히 보여 줄 때는 `{"01":420}`이다. probe_scenes.py에 편 번호를 주면 발화 길이 83%·100%·120%에서 각 자막 진입과 직전·중간·마지막의 화면 크기와 자료 범위를 점검한다. 이 검사에는 빈 입력 프레임을 쓰므로 실제 시연 샘플과 합성 후 검수는 별도로 진행한다.
 2. 준비한 한 편의 대본 지문과 take 폴더를 확인하고 state.json의 next·activeVoice가 일치할 때 음성을 만든다. 해당 prepare_voice.py가 돌고 있으면 finish_take.py --code A01 --wait-pid 뒤에 그 프로세스 번호를 준다. 이미 음성 대조가 끝났으면 --wait-pid를 생략한다. 이 절차는 한 편의 음성과 화면을 순서대로 처리하고 종료한다.
 3. assembly.json에 inspect-voice가 뜨면 표시된 구간을 들으며 인식 결과와 대조한다. 발음이나 의미가 달라지면 해당 구간을 고치고 다시 검사한다. timing.log와 encoding.log에서 합성 오류를 추적한다. 출력은 해당 take의 output/WE01 아래에 있다. 기존 결과는 덮어쓰지 않는다.
 4. 대사와 움직임을 맞추고 장면 끝의 여유 프레임, 색 대비, 음성 크기, 자막 줄바꿈, 게임음과 음악을 검수한다. 최종본과 실제 재생 링크를 검증한 뒤에만 작업표에 검수본으로 올린다.

@@ -138,7 +138,7 @@ def sword(f,grab,highlight):
         color=Y if j==highlight else M
         f.line(left,564,left+420,564,color,6)
         f.text(left+210,626,label,43,color)
-    f.note("무기 공격을 네 자세로 나눠 본 예시")
+    f.note("사양  ·  동작과 판정이 언제 일어날지 정한 약속")
     return f
 
 
@@ -155,7 +155,7 @@ def glove(f,x,y,scale=1):
 def punch_pair(f,x,y,fist,hurt,scale=1):
     contact=x+138*scale
     center=x+184*scale
-    if hurt:
+    if hurt and not fist:
         center+=26*scale
     f.d.ellipse((center-46*scale,y-46*scale,center+46*scale,y+46*scale),fill=BLUE)
     f.dot(center-20*scale,y-9*scale,BG,5)
@@ -191,20 +191,20 @@ def mismatch(u,hit):
         cx=473+388*j
         color=Y if j==2 else M
         f.text(cx,224,label,39,color)
-        if j==2:
+        if j==2 and hit(2,.24):
             f.d.rectangle((cx-191,286,cx+184,785),outline=Y,width=4)
         if j==min(3,int(4*u)):
             f.line(cx-115,268,cx+115,268,G,6)
         for h in (0,1):
             y=385+279*h
-            old=h==1 and j==2
-            if old and not hit(2,.24):continue
-            punch_pair(f,cx-52,y,j>=3,j>=3 or old,.85)
-            word="먼저 피격" if old else "접촉" if j==3 else "대기"
+            old=h==1 and j==2 and hit(2,.24)
+            late = h==1 and j==3 and hit(2,.24)
+            punch_pair(f,cx-52,y,j>=3,(j>=3 and not late) or old,.85)
+            word="먼저 피격" if old else "뒤늦은 접촉" if late else "접촉" if j==3 else "대기"
             f.text(cx,y+88,word,36,R if old else WHITE)
     f.text(92,390,"함께 수정",40,G,"l")
     f.text(92,665,"동작만 수정",36,R,"l")
-    f.note("판정을 옮기지 않으면 닿기 전에 상대가 반응합니다." if hit(3,.37) else "노란 칸에서 상대가 어떻게 반응하는지 보세요.")
+    f.note("판정을 옮기지 않으면 닿기 전에 상대가 반응합니다." if hit(3,.37) else "세 번째 칸에서 상대가 어떻게 반응하는지 보세요.")
     return f
 
 def downstream(u,hit):

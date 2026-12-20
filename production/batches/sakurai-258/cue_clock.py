@@ -38,6 +38,17 @@ MIN_ACTION = {"WE01": {"14": 600}, "WE02": {"01": 600, "06": 600, "07": 394},
               "WE09": {"01": 510, "05": 660, "07": 660, "08": 360}}
 
 
+def minimum_frames(folder, script):
+    """New boards own their hold times. Preserve the first nine approved edit clocks."""
+    board = load(folder / "edit-blueprint.json")
+    limits = board.get("minActionFrames", MIN_ACTION.get(script["episode"], {}))
+    known = {s["id"] for s in script["scenes"]}
+    for sid, frames in limits.items():
+        if sid not in known or type(frames) is not int or frames <= 0:
+            raise ValueError(("Invalid minActionFrames", script["episode"], sid, frames))
+    return limits
+
+
 def work_folder(stem, selected):
     """Never pick a voice folder by modification time during parallel preparation."""
     base = (BATCH / "local" / stem).resolve()
@@ -129,6 +140,7 @@ def stamp(rows, lang):
 
 
 def build(voice, stem, script, blocks, gap, script_dir, pilot=None, first=None):
+    limits = minimum_frames(script_dir, script)
     episode = script['episode']
     timing = load(voice / (stem + ".timing.json"))
     wav = voice / (stem + ".wav")
@@ -178,7 +190,7 @@ def build(voice, stem, script, blocks, gap, script_dir, pilot=None, first=None):
         pieces.append(sound)
         position += len(sound)
         voice_end = BRAND + round(position / spf)
-        minimum = MIN_ACTION.get(episode, {}).get(sid, 0)
+        minimum = limits.get(sid, 0)
         extra = max(0, minimum - (voice_end - start))
         if extra:
             # Extend the moving plate, not its last still. Do not change cue offsets.
@@ -233,7 +245,7 @@ def main():
     work = work_folder(stem, args.work)
     if work is None:
         if args.check:
-            print("Text and geometry checked; no take yet. Minimum action frames:", MIN_ACTION.get(episode, {}))
+            print("Text and geometry checked; no take yet. Minimum action frames:", minimum_frames(folder, script))
             return
         raise FileNotFoundError(f"Awaiting {stem} voice manifest")
     manifest = load(work / "tts-manifest.json")

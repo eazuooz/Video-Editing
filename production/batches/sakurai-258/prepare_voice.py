@@ -70,4 +70,7 @@ if __name__=='__main__':
                 time.sleep(30)
             if job['status']!='rendered':raise RuntimeError(job)
             if load(HERE/'state.json')['next']!=code or setup()[2]!=identifier:raise RuntimeError('Recheck changed inputs')
+            # Confirm the selected demonstration can be assembled before the long voice pass.
+            subprocess.run([sys.executable, '-B', '-X', 'utf8', str(HERE/'probe_scenes.py'), code],
+                           check=True, cwd=ROOT, creationflags=subprocess.BELOW_NORMAL_PRIORITY_CLASS)
             voice(code,manifest,identifier,sys.argv[2])
