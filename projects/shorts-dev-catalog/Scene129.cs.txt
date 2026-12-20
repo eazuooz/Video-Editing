@@ -1,0 +1,125 @@
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using static UnityEngine.Mathf;
+using G=Yamyam129.Glide129;
+
+namespace Yamyam129 {
+public static class Scene129 {
+    public static V Focus {get;private set;}
+    public static int Highlight {get;private set;}
+    const int Gold=0xffc349, Blue=0x60cafd, Lime=0xbdfd94, Coral=0xff7866;
+    const int Cream=0xfff2d0, Trail=0x6eb8b8, Steel=0x387088;
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+
+    static void Chart(Pilot129.Pose row){
+        int v=row.view;
+        if(v>=17 && v<=19)G.View(0,0,15.8f);
+        else if(v==12)G.View(.45f,.45f,6.4f);
+        else if(v==3)G.View(2.85f,2,15.3f);
+        else if(v==10 || v==11)G.View(.4f,4.3f,15.4f,69);
+        else if(v<=3 || v==20)G.View(0,1.95f,9.6f,73);
+        else if(v==13 || v==15)G.View(-.2f,0,2.25f);
+        else G.View(0,.52f,v==8 || v==9?3.3f:2.55f);
+        // Fixed in world space within each comparison. The same bank is used
+        // for both outcomes, including the common-goal control.
+        G.Shore(G.Cx-G.Span*.449f,G.Cz-G.Span*.103f,G.Span*.117f);
+    }
+    static void Grid(Pilot129.Pose p){
+        V origin=.024f*Y;
+        for(int i=-6;i<=6;i+=2){
+            if(p.view!=17){
+                G.Line(origin+i*X-5.55f*Z,origin+i*X+5.55f*Z,.026f,Steel);
+                G.Line(origin+i*Z-6.15f*X,origin+i*Z+6.15f*X,.026f,Steel);
+            }
+        }
+        if(p.view==17)return;
+        int begin=p.id<53?0:-2, end=p.id<53?2:4;
+        V c=origin+.013f*Y;
+        int shade=p.id<53?Gold:Blue;
+        for(int i=begin;i<=end;i+=2){
+            G.Line(c+begin*X+i*Z,c+end*X+i*Z,.058f,shade);
+            G.Line(c+begin*Z+i*X,c+end*Z+i*X,.058f,shade);
+        }
+        if(p.id>=52)G.Ring(c+.009f*Y,2,.067f,Lime);
+    }
+
+    static void Proposals(Pilot129.Pose p,V a){
+        if(p.view==12){
+            // A single world scale for all four requested accelerations.
+            const float m=.52f;
+            G.Ring(a,2,.019f,Trail);
+            G.Arrow(a,a-X*m,.062f,Coral);
+            G.Arrow(a,a+(1.2f*X-.4f*Z)*m,.062f,Gold);
+            if(p.id==35){
+                G.Arrow(a,a-Z*2*m,.063f,Blue);
+                G.Arrow(a,a+Z*2.5f*m,.063f,Lime);
+            }
+        } else {
+            G.Arrow(a,a-.52f*X,.031f,Coral);
+            if(p.view==13)G.Arrow(a,a+.52f*X,.031f,Lime);
+        }
+    }
+    public static void Draw(Pilot129.Pose p){
+        Chart(p);
+        int n=p.xs.Length,v=p.view;
+        bool grid=n==49, forces=v==12 || v==13 || v==15;
+        float size=grid? .73f:n==2? .282f:v==3? .77f:v==12? .46f:.61f;
+        float stroke=G.Span*.0047f;
+        V Centre(int i)=>new V(p.xs[i],0,p.zs[i]);
+        Highlight=p.focus;
+        Focus=Centre(Highlight)+.43f*size*Y;
+        if(grid)Grid(p);
+        if(v==11){
+            V anchor=4*X+9*Z;
+            G.Ring(anchor,.38f,.071f,Gold);
+            G.Box(anchor+.24f*Y,new V(.055f,.48f,.055f),Cream);
+            G.Arrow(anchor+.5f*Y,anchor+.5f*Y+X*.73f,.18f,Gold);
+        }
+        if(forces)Proposals(p,Centre(p.focus)+.1f*size*Y);
+        if(v==3)G.Ring(Centre(p.focus),2,.054f,Gold);
+        if(n==2 && !forces){
+            V a=Centre(0),b=Centre(1);
+            G.Line(a,b,.014f,Cream);
+            foreach(V point in new[]{a,b})G.Line(point-.076f*Z,point+.076f*Z,.018f,Cream);
+        }
+        for(int i=0;i<n;i++){
+            V a=Centre(i),u=new V(p.vx[i],0,p.vz[i]);
+            bool focus=i==Highlight;
+            bool turned=Atan2(u.x,u.z)*Rad2Deg>1;
+            int tint=focus?Gold:Cream;
+            if(v==1 || v==2 || v==20 || v==3){
+                if(i<2)tint=Coral;
+                if(i>=2 && turned)tint=Lime;
+                if(i>=2 && turned)G.Ring(a,size*.87f,stroke,Lime);
+            }
+            if(grid){
+                bool candidate=p.phase[i]>0;
+                bool close=p.phase[i]==3;
+                bool same=a.x>=0 && a.x<2 && a.z>=0 && a.z<2;
+                if(!focus){
+                    if(v==17)G.Line(Centre(p.focus),a,.019f,Steel);
+                    if(v==18)tint=(p.id<53?same:candidate)?Blue:0x93bfc4;
+                    if(v==19)tint=close?Lime:candidate?Blue:0x69959f;
+                    if(v==19 && close)G.Ring(a+.076f*Y,.585f,.068f,Lime);
+                    if(p.id==52 && close && !same)G.Ring(a+.076f*Y,.585f,.064f,Coral);
+                }else G.Ring(a+.082f*Y,.63f,.087f,Gold);
+            }else if(!forces){
+                V past=a;
+                for(int h=n+i;h<p.historyX.Length;h+=n){
+                    V pt=new V(p.historyX[h],0,p.historyZ[h]);
+                    if((pt-past).sqrMagnitude>1e-9f)
+                        G.Line(past,pt,stroke,focus?Gold:Trail);
+                    past=pt;
+                }
+                if(v!=10 && v!=11){
+                    V front=u.normalized*size;
+                    G.Arrow(a+.41f*front,a+1.03f*front,stroke*1.7f,focus?Gold:Cream);
+                }
+            }
+            // The shadow follows the point but is never used as a heading.
+            G.Disc(a+size*(.038f*Y-.13f*Z+.05f*X),size*.188f,0x0c3345);
+            G.Tern(a+size*.43f*Y,u,i,size,tint,focus,p.wing/60f);
+        }
+    }
+}
+}

@@ -1,0 +1,331 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Unity.Collections;
+using UnityEditor;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using V4=UnityEngine.Vector4;
+using static UnityEngine.Mathf;
+
+namespace Yamyam129 {
+// Orthographic estuary in metres. The caller owns both the linear target and material.
+// Visible surface IDs occupy alpha until Pilot129 extracts the masks.
+public static class Glide129 {
+    public static int Orientation { get; private set; }
+    public static int Count { get; private set; }
+    public static int Rocks { get; private set; }
+    public static int Shapes { get; private set; }
+    public static float Cx { get; private set; }
+    public static float Cz { get; private set; }
+    public static float Span { get; private set; }
+    public static float Elevation { get; private set; }
+    public static float TimeSeconds { get; private set; }
+    public static string Geometry { get; private set; }
+
+    const int Size=1080;
+    static readonly Rect Frame=new Rect(0,0,Size,Size);
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+    static float sine,cosine;
+    static Material material;
+    static RenderTexture canvas;
+    static bool begun;
+    struct Vertex {
+        public V4 position,paint;
+        public Vertex(V p,V4 c){
+            position=new V4(p.x,p.y,p.z,0);paint=c;
+        }
+    }
+    static readonly List<Vertex> mesh=new List<Vertex>(65536);
+    static ComputeBuffer dynamicMesh;
+    static Reef reef;
+
+    static V4 Ink(int rgb,int tag,float gain=1){
+        return new V4(((rgb>>16)&255)*gain/255,((rgb>>8)&255)*gain/255,(rgb&255)*gain/255,tag);
+    }
+    static void Tri(V a,V b,V c,V4 paint){
+        mesh.Add(new Vertex(a,paint));mesh.Add(new Vertex(b,paint));mesh.Add(new Vertex(c,paint));
+    }
+    static void Quad(V a,V b,V c,V d,V4 paint){
+        Tri(a,b,c,paint);Tri(c,d,a,paint);
+    }
+    static void Face(V p,V u,V v,V4 paint){
+        Quad(p-u-v,p+u-v,p+u+v,p-u+v,paint);
+    }
+    static void Block(V center,V fullSize,int rgb,int tag){
+        V a=X*(fullSize.x*.5f),b=Y*(fullSize.y*.5f),c=Z*(fullSize.z*.5f);
+        Face(center+b,a,c,Ink(rgb,tag));Face(center-b,a,c,Ink(rgb,tag,.54f));
+        Face(center+a,b,c,Ink(rgb,tag,.68f));Face(center-a,b,c,Ink(rgb,tag,.9f));
+        Face(center+c,a,b,Ink(rgb,tag,.83f));Face(center-c,a,b,Ink(rgb,tag,.74f));
+    }
+    static V Radial(int i,int n){
+        float angle=2*PI*i/n;
+        return new V(Cos(angle),0,Sin(angle));
+    }
+    static void Round(V basePoint,float radius,float height,int rgb,int tag,int n){
+        V h=height*Y,a=X;
+        for(int i=1;i<=n;i++){
+            V b=Radial(i,n);
+            V left=basePoint+a*radius,right=basePoint+b*radius;
+            Quad(left,right,right+h,left+h,Ink(rgb,tag,.74f-.18f*a.x));
+            Tri(basePoint+h,left+h,right+h,Ink(rgb,tag));
+            a=b;
+        }
+    }
+    static void Circle(V p,float inner,float outer,int rgb,int tag,int n){
+        V a=X;V4 paint=Ink(rgb,tag);
+        for(int i=1;i<=n;i++){
+            V b=Radial(i,n);
+            if(inner<=0)Tri(p,p+outer*a,p+outer*b,paint);
+            else Quad(p+inner*a,p+outer*a,p+outer*b,p+inner*b,paint);
+            a=b;
+        }
+    }
+    static int Sides(float r)=>Clamp(CeilToInt(2*PI*r*Size/(5*Span)),12,192);
+
+    // All public widths and dimensions are full widths in metres. The measured
+    // ring radius lies halfway across its stroke. Dots have no hidden offsets.
+    public static void Box(V center,V fullSize,int rgb){
+        Shapes++;
+        if(fullSize.x>0 && fullSize.y>0 && fullSize.z>0)Block(center,fullSize,rgb,8);
+    }
+    public static void Disc(V p,float radius,int rgb){
+        Shapes++;
+        if(radius>0)Circle(p,0,radius,rgb,9,Sides(radius));
+    }
+    public static void Ring(V p,float radius,float width,int rgb){
+        Shapes++;
+        if(width>0 && radius>0)
+            Circle(p,radius-width*.5f,radius+width*.5f,rgb,10,Sides(radius+width*.5f));
+    }
+    static V Across(V d){
+        V s=new V(d.z,0,-d.x);
+        return s.sqrMagnitude<1e-10f?X:s.normalized;
+    }
+    public static void Line(V a,V b,float width,int rgb){
+        Shapes++;
+        V offset=Across(b-a)*(.5f*width);
+        if(width>0)Quad(a-offset,a+offset,b+offset,b-offset,Ink(rgb,11));
+    }
+    public static void Arrow(V a,V b,float width,int rgb){
+        Shapes++;
+        V d=b-a;
+        if(width<=0 || d.sqrMagnitude<1e-10f)return;
+        V tail=Across(d)*(.5f*width);
+        V basePoint=b-d.normalized*Min(width*3.5f,.45f*d.magnitude);
+        V4 paint=Ink(rgb,12);
+        Quad(a-tail,a+tail,basePoint+tail,basePoint-tail,paint);
+        Tri(basePoint-3*tail,basePoint+3*tail,b,paint);
+    }
+    public static void Dot(V p,float radius,int rgb){
+        Shapes++;
+        if(radius>0)Circle(p,0,radius,rgb,13,Sides(radius));
+    }
+
+    public static void View(float cx,float cz,float span,float elevation=90f){
+        if(!(span>0 && elevation>0 && elevation<=90))throw new InvalidDataException("Estuary projection");
+        Cx=cx;Cz=cz;Span=span;Elevation=elevation;
+        sine=Sin(elevation*Deg2Rad);cosine=elevation==90?0:Cos(elevation*Deg2Rad);
+    }
+    public static Vector2 Project(V p){
+        return new Vector2(.5f+(p.x-Cx)/Span,.5f-((p.z-Cz)*sine+p.y*cosine)/Span)*Size;
+    }
+
+
+    sealed class Reef {
+        readonly V[] points;
+        readonly int[] faces;
+        public Reef(string path){
+            var asset=AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if(!asset)throw new FileNotFoundException("Estuary reef",path);
+            var all=new List<V>();
+            var indices=new List<int>();
+            var names=new List<string>();
+            foreach(var filter in asset.GetComponentsInChildren<MeshFilter>(true)){
+                Mesh source=filter.sharedMesh;
+                if(!source)continue;
+                int offset=all.Count;
+                names.Add(source.name);
+                using(var read=MeshUtility.AcquireReadOnlyMeshData(source)){
+                    var data=read[0];
+                    using(var vertices=new NativeArray<V>(data.vertexCount,Allocator.Temp)){
+                        data.GetVertices(vertices);
+                        for(int i=0;i<vertices.Length;i++)
+                            all.Add(filter.transform.TransformPoint(vertices[i]));
+                    }
+                    for(int i=0;i<data.subMeshCount;i++){
+                        var sub=data.GetSubMesh(i);
+                        if(sub.topology!=MeshTopology.Triangles)throw new InvalidDataException(source.name);
+                        using(var t=new NativeArray<int>(sub.indexCount,Allocator.Temp)){
+                            data.GetIndices(t,i);
+                            for(int j=0;j<t.Length;j++)indices.Add(t[j]+offset);
+                        }
+                    }
+                }
+            }
+            points=all.ToArray();faces=indices.ToArray();
+            if(points.Length<3 || faces.Length<3)throw new InvalidDataException("Empty reef");
+            Bounds bounds=new Bounds(points[0],V.zero);
+            foreach(var v in points)bounds.Encapsulate(v);
+            var dims=bounds.size;
+            if(Min(dims.x,Min(dims.y,dims.z))<=0)throw new InvalidDataException("Flat reef");
+            Geometry=path+" | "+string.Join("+",names)+" | "+points.Length+" | "+faces.Length/3+
+                " | "+dims.ToString("R");
+            for(int i=0;i<points.Length;i++)
+                points[i]=(points[i]-bounds.center)/Max(dims.x,Max(dims.y,dims.z));
+        }
+        public void Place(V p,float size,float yaw) {
+            var rot=Quaternion.AngleAxis(yaw,Y);
+            V VertexAt(int k)=>p+size*(rot*points[faces[k]]);
+            for(int i=0;i<faces.Length;i+=3){
+                V a=VertexAt(i), b=VertexAt(i+1), c=VertexAt(i+2);
+                V n=V.Cross(b-a,c-a).normalized;
+                float shade=.66f+.23f*n.y+.14f*n.z-.15f*n.x;
+                Tri(a,b,c,Ink(n.y>.55f?0xc59264:0x9c5c42,14,shade));
+            }
+            Rocks++;
+        }
+    }
+    public static void Shore(float x,float z,float size){
+        var p=new V(x,-.1f*size,z);
+        reef.Place(p,size,24);
+        reef.Place(p+size*(.25f*X+.35f*Z),.51f*size,-22);
+        reef.Place(p-size*(.17f*X+.55f*Z),.36f*size,13);
+    }
+
+    // Depth separates wings and bodies from the plan-view measurements below.
+    // Each wing has independently rotated upper and outer segments. Its
+    // primaries follow the wrist on both the upstroke and downstroke.
+    static void Body(V p,V side,V forward,float width,float height,float length,int rgb,int tag){
+        V Point(float lat,float lon)=>p+height*Sin(lat)*Y+
+            Cos(lat)*(width*Cos(lon)*side+length*Sin(lon)*forward);
+        for(int a=0;a<6;a++)for(int b=0;b<12;b++){
+            float lat=(a-3)*PI/6,lon=b*PI/6,step=PI/6;
+            float gain=.75f+.25f*Sin(lat+.26f)-.1f*Cos(lon);
+            Quad(Point(lat,lon),Point(lat,lon+step),Point(lat+step,lon+step),
+                 Point(lat+step,lon),Ink(rgb,tag,gain));
+        }
+    }
+    public static void Tern(V p,V heading,int number,float length,int rgb,bool focus,float seconds){
+        int id=focus?1:2;
+        float beat=seconds*2*PI*2.3f+number*1.39f;
+        V f=heading.normalized,side=Across(f);
+        V c=p+Y*(.044f*Sin(beat)*length);
+        V At(float a,float b,float h)=>c+length*(a*side+b*f+h*Y);
+        const int Coal=0x132537;
+        for(int s=-1;s<=1;s+=2){
+            float rot=.62f*Sin(beat), flex=.42f*Sin(beat-1.04f);
+            V root=At(.092f*s,.075f,.025f);
+            V upper=length*.32f*(side*s*Cos(rot)+Y*Sin(rot));
+            V outer=length*.34f*(side*s*Cos(flex)+Y*Sin(flex));
+            V wrist=root+upper+.055f*f*length;
+            V tip=wrist+outer-.19f*f*length;
+            V baseEnd=root-.27f*f*length;
+            V wristEnd=wrist-.238f*f*length;
+            float shade=.82f+.15f*Cos(rot)+.1f*Sin(rot)*s;
+            Quad(root,wrist,wristEnd,baseEnd,Ink(rgb,3,shade));
+            Tri(At(0,.015f,0),root,baseEnd,Ink(rgb,3,shade));
+            Tri(wrist,wristEnd,tip,Ink(0xe7f4f6,4,shade));
+            for(int k=0;k<5;k++){
+                float t=k/5f;
+                V start=V.Lerp(wristEnd,wrist,t);
+                V end=V.Lerp(wristEnd,wrist,t+.2f);
+                V barb=V.Lerp(wristEnd,tip,.22f+.78f*t)-f*length*(.14f-.09f*t);
+                Tri(start,end,barb,Ink(k>2?Coal:rgb,4,.78f+t*.21f));
+            }
+            Tri(At(0,-.20f,0),At(.155f*s,-.46f,.02f),At(0,-.37f,0),Ink(rgb,5));
+        }
+        Body(c,side,f,.123f*length,.13f*length,.308f*length,rgb,id);
+        V head=At(0,.237f,.06f);
+        Body(head,side,f,.107f*length,.105f*length,.112f*length,0xfff4d5,6);
+        Body(head+.047f*Y*length,side,f,.099f*length,.071f*length,.089f*length,Coal,6);
+        V beak=At(0,.464f,.046f);
+        for(int s=-1;s<=1;s+=2){
+            Tri(At(0,.32f,.112f),At(.061f*s,.313f,.035f),beak,Ink(0xff8b39,7,s<0?1:.82f));
+            Body(At(.068f*s,.292f,.11f),side,f,.018f*length,.02f*length,.018f*length,0xffe7b5,6);
+        }
+        Count++;
+    }
+
+    static void Clear(){
+        if(!canvas || RenderTexture.active!=canvas)
+            throw new InvalidOperationException("Estuary target changed");
+        GL.sRGBWrite=false;
+        GL.Viewport(Frame);
+        GL.Clear(true,true,new Color(.047f,.105f,.169f,0));
+    }
+    static void SetCamera(){
+        float depth=.45f/Max(32,Span/(2*sine)+8);
+        material.SetVector("_View129",new V4(Cx,Cz,Span,TimeSeconds));
+        material.SetVector("_Pitch129",new V4(sine,cosine,Orientation,depth));
+    }
+    static void Draw(int pass,int vertices,int count=1){
+        if(!material.SetPass(pass))throw new InvalidOperationException("Estuary pass "+pass);
+        Graphics.DrawProceduralNow(MeshTopology.Triangles,vertices,count);
+    }
+    static void DrawMarks(){
+        if(mesh.Count==0)return;
+        if(dynamicMesh==null || dynamicMesh.count<mesh.Count){
+            dynamicMesh?.Release();
+            dynamicMesh=new ComputeBuffer(NextPowerOfTwo(mesh.Count),32);
+        }
+        dynamicMesh.SetData(mesh,0,0,mesh.Count);
+        material.SetBuffer("_Vertices129",dynamicMesh);
+        Draw(1,mesh.Count);
+    }
+    static void Probe(){
+        // Clip-space rendering bypasses the camera's render-target Y correction.
+        // Read two coloured fiducials through the actual overlay pass and camera.
+        View(0,0,2);
+        Face(.5f*Z,.14f*X,.14f*Z,Ink(0xff0000,9));
+        Face(-.5f*Z,.14f*X,.14f*Z,Ink(0x0000ff,10));
+        var scan=new Texture2D(Size,Size,TextureFormat.RGBA32,false,true);
+        try{
+            foreach(int sign in new[]{1,-1}){
+                Orientation=sign;
+                Clear();SetCamera();DrawMarks();
+                scan.ReadPixels(Frame,0,0,false);
+                var pixels=scan.GetPixelData<Color32>(0);
+                Color32 top=pixels[810*Size+540],bottom=pixels[270*Size+540];
+                if(top.r>250 && top.a==9 && bottom.b>250 && bottom.a==10)return;
+            }
+            throw new InvalidDataException("Estuary axes or object masks unavailable");
+        }finally{
+            UnityEngine.Object.DestroyImmediate(scan);
+            mesh.Clear();
+        }
+    }
+
+    public static void Open(Material mat,string rockPath){
+        if(material || !mat || mat.passCount<2)throw new InvalidOperationException("Estuary material");
+        canvas=RenderTexture.active;
+        if(!canvas || canvas.width!=Size || canvas.height!=Size || canvas.depth<16 ||
+           canvas.sRGB || canvas.antiAliasing!=1)throw new InvalidOperationException("Estuary target");
+        material=mat;
+        reef=new Reef(rockPath);
+        mesh.Clear();
+        Probe();
+    }
+    public static void Begin(float timeSeconds){
+        if(!material || begun)throw new InvalidOperationException("Estuary frame already open or unprepared");
+        Clear();
+        Count=Rocks=Shapes=0;
+        TimeSeconds=timeSeconds;
+        Span=0;
+        mesh.Clear();begun=true;
+    }
+    public static void End(){
+        if(!begun || !(Span>0))throw new InvalidOperationException("Missing estuary frame or View");
+        SetCamera();
+        Draw(0,3);
+        DrawMarks();
+        begun=false;
+    }
+    public static void Close(){
+        dynamicMesh?.Release();
+        dynamicMesh=null;
+        material=null;canvas=null;reef=null;begun=false;
+        mesh.Clear();
+    }
+}
+}
