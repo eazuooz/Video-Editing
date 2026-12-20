@@ -1,0 +1,133 @@
+Shader "Hidden/Yamyam/Harbor127" {
+ SubShader {
+  CGINCLUDE
+  #include "UnityCG.cginc"
+  // _View127 = centre X, centre Z, horizontal metres, scenario seconds.
+  // _Pitch127 = sin(elevation), cos(elevation), readback Y sign, depth scale.
+  float4 _View127, _Pitch127;
+  float _Dock127;
+  struct Surface127 { float4 clipPos:SV_POSITION; float4 paint:TEXCOORD0; };
+  struct Corner127 { float4 position; float4 paint; };
+  Surface127 Project127(float3 world, float4 paint) {
+   float2 delta=world.xz-_View127.xy;
+   float h=delta.y*_Pitch127.x+world.y*_Pitch127.y;
+   float depth=.5+(world.y*_Pitch127.x-delta.y*_Pitch127.y)*_Pitch127.w;
+   #if !defined(UNITY_REVERSED_Z)
+    depth=1-depth;
+   #endif
+   Surface127 o;
+   o.clipPos=float4((2/_View127.z)*float2(delta.x,_Pitch127.z*h),depth,1);
+   o.paint=float4(saturate(paint.rgb),paint.a*(1.0/255));
+   return o;
+  }
+  float4 Paint127(Surface127 i):SV_Target { return i.paint; }
+  ENDCG
+
+  // Water lies on y=0. The inverse projection anchors the wave field and
+  // pier reflections to the same world positions through cuts and zooms.
+  Pass {
+   Cull Off ZTest Always ZWrite Off Blend Off
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex SeaVertex127
+   #pragma fragment SeaPixel127
+   struct Sea127 { float4 clipPos:SV_POSITION; float2 metres:TEXCOORD0; };
+   Sea127 SeaVertex127(uint k:SV_VertexID){
+    float2 ndc=k==0 ? float2(-1,-1) : k==1 ? float2(3,-1) : float2(-1,3);
+    Sea127 o;
+    o.clipPos=float4(ndc.x,ndc.y*_Pitch127.z,.5,1);
+    o.metres=_View127.xy+.5*_View127.z*float2(ndc.x,ndc.y/_Pitch127.x);
+    return o;
+   }
+   float4 SeaPixel127(Sea127 i):SV_Target {
+    float2 p=i.metres;
+    float t=_View127.w;
+    float swell=sin(dot(p,float2(.31,.57))-.67*t);
+    float drift=sin(dot(p,float2(-.15,.13))+.84*t);
+    float chop=sin(.84*p.x+1.71*p.y+.45*drift+1.21*t);
+    float facet=sin(3.6*p.y+.58*p.x+.51*swell+1.3*chop-2.17*t);
+    float glint=sin(6.1*p.y-.76*p.x+.87*chop+2.24*t);
+    float deep=saturate(.51+.16*drift+.09*swell+.04*chop+.058*facet);
+    float3 water=lerp(float3(.031,.103,.18),float3(.063,.345,.406),deep);
+    float distant=saturate(2.1-16*fwidth(p.y));
+    float shimmer=smoothstep(1.68,1.99,facet+glint)*distant;
+    water+=float3(.091,.152,.147)*shimmer;
+    // Both piers are 4.35 m wide. Bollards and lamp spacing repeat at 5 / 10 m.
+    float dx=40.65-abs(p.x-40);
+    float inside=smoothstep(-1,1,min(p.y,50-p.y))*_Dock127;
+    float edge=exp2(-1.43*abs(dx))*inside;
+    water*=1-.53*edge;
+    float rim=1-smoothstep(.01,.32,abs(dx-.13-.062*facet));
+    water+=float3(.18,.34,.32)*rim*inside*(.52+.23*glint);
+    float dz=abs(frac((p.y-4.04+.12*chop)*.1+.5)-.5)*10;
+    float reflection=exp2(-3.8*dz)*edge*saturate(.55+.32*glint+.29*facet);
+    water+=float3(.74,.44,.16)*reflection;
+    return float4(water,1.0/255);
+   }
+   ENDCG
+  }
+
+  Pass {
+   Cull Off ZWrite On ZTest LEqual Blend Off
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex Geometry127
+   #pragma fragment Paint127
+   StructuredBuffer<Corner127> _Vertices127;
+   Surface127 Geometry127(uint vertex:SV_VertexID){
+    Corner127 v=_Vertices127[vertex];
+    return Project127(v.position.xyz,v.paint);
+   }
+   ENDCG
+  }
+
+  Pass {
+   Cull Off ZWrite On ZTest LEqual Blend Off
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex Launch127
+   #pragma fragment Paint127
+   struct Vessel127 {
+    float4 originSize;
+    float4 headingWakeLamp;
+    float4 tint;
+    float4 beacon;
+   };
+   StructuredBuffer<Vessel127> _Fleet127;
+   StructuredBuffer<Corner127> _Launch127;
+   Surface127 Launch127(uint vertex:SV_VertexID,uint vessel:SV_InstanceID){
+    Corner127 v=_Launch127[vertex];
+    Vessel127 ship=_Fleet127[vessel];
+    float3 p=v.position.xyz;
+    float4 paint=v.paint;
+    float4 action=ship.headingWakeLamp;
+    if(paint.a==4){
+     paint.rgb*=ship.tint.rgb;
+     // Spill stays on the cabin roof and retains the roof material's mask.
+     if(p.y>.59)paint.rgb=lerp(paint.rgb,ship.beacon.rgb,.56*action.w);
+    }
+    if(paint.a==6){
+     if(action.w>.5){
+      paint.rgb*=ship.beacon.rgb;
+      if(p.y>.8495)paint.rgb=lerp(paint.rgb,float3(1,.995,.909),.72);
+     }else{
+      paint=float4(.083,.157,.226,5);
+     }
+    }
+    if(paint.a==7){
+     // No wake at rest. The stern attachment itself stays fixed.
+     float behind=max(0,-p.z-.72);
+     float sway=sin(_View127.w*6.3+ship.originSize.x*.76+ship.originSize.z*.54);
+     p.x+=.09*sway*behind;
+     p.z+=behind*(1-action.z);
+     p.xz*=saturate(action.z*4);
+    }
+    float2 rotated=float2(p.x*action.x+p.z*action.y,p.z*action.x-p.x*action.y);
+    float3 world=ship.originSize.xyz+float3(rotated.x,p.y,rotated.y)*ship.originSize.w;
+    return Project127(world,paint);
+   }
+   ENDCG
+  }
+ }
+ Fallback Off
+}

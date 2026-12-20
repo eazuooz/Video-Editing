@@ -1,0 +1,123 @@
+using System;
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace Yamyam127 {
+public static class Pilot127 {
+    [Serializable]
+    public class Pose {
+        public int id, view, tick, clock;
+    }
+
+    [Serializable]
+    public class Reading {
+        public Pose pose;
+        public int frame, orientation, boats, lit, marks;
+        public float cx, cz, span, elevation, seconds;
+        public bool dock;
+        public int ships, lights, candidates, hits, allTests, localTests, accepted, equalLists, packedTests;
+        public int yellowStop, tealStop;
+        public float[] bars;
+        public int[] pixels = new int[16];
+        public int[] safe = new int[16];
+    }
+
+    const int Size=1080;
+    const int Margin=150;
+
+    static Reading Capture(Pose pose, int index, RenderTexture target, Texture2D photo) {
+        if (pose==null || pose.view<1 || pose.view>22 || pose.tick<0 || pose.tick>60
+            || pose.clock<0 || pose.clock>11)
+            throw new InvalidDataException("Invalid harbour pose");
+        RenderTexture.active=target;
+        GL.sRGBWrite=false;
+        GL.PushMatrix();
+        try {
+            GL.Viewport(new Rect(0,0,Size,Size));
+            Harbor127.Begin(pose.clock/60f);
+            Scene127.Draw(pose.id,pose.view,pose.tick,pose.clock);
+            Harbor127.End();
+        } finally {
+            GL.PopMatrix();
+        }
+        var record=new Reading {
+            pose=pose, frame=index, orientation=Harbor127.Orientation,
+            boats=Harbor127.Count, lit=Harbor127.Lit, marks=Harbor127.Shapes,
+            cx=Harbor127.Cx, cz=Harbor127.Cz, span=Harbor127.Span, elevation=Harbor127.Elevation,
+            dock=Harbor127.Dock, seconds=Harbor127.TimeSeconds,
+            ships=Scene127.Boats, lights=Scene127.Lights, candidates=Scene127.Candidates,
+            hits=Scene127.Hits, allTests=Scene127.AllTests, localTests=Scene127.LocalTests,
+            accepted=Scene127.Accepted, equalLists=Scene127.EqualLists, packedTests=Scene127.PackedTests,
+            yellowStop=Scene127.YellowStop, tealStop=Scene127.TealStop, bars=Scene127.Bars
+        };
+        photo.ReadPixels(new Rect(0,0,Size,Size),0,0,false);
+        var data=photo.GetPixelData<Color32>(0);
+        for(int i=0;i<data.Length;++i) {
+            int tag=data[i].a;
+            if(tag>=record.pixels.Length)throw new InvalidDataException("Bad harbour mask "+tag);
+            record.pixels[tag]++;
+            int x=i%Size;
+            if(i>=Margin*Size && i<(Size-Margin)*Size && x>=28 && x<Size-28)
+                record.safe[tag]++;
+            var color=data[i];
+            color.a=255;
+            data[i]=color;
+        }
+        photo.Apply(false,false);
+        return record;
+    }
+
+    public static void Run() {
+        string key=Environment.GetEnvironmentVariable("HARBOR127_KEY");
+        if(key==null || !System.Text.RegularExpressions.Regex.IsMatch(key,"^[0-9a-f]{16}$"))
+            throw new InvalidDataException("Missing harbour key");
+        string folder="D:/YamyamProduction/shorts-dev-catalog/v1/work/harbor127-"+key;
+        if(Directory.Exists(folder))throw new IOException("Inspect existing harbour capture");
+        string[] props=File.ReadAllLines(folder+".txt");
+        if(props.Length!=1 || !props[0].StartsWith("Assets/ThirdParty/YamyamAssetLibrary/")
+            || !props[0].EndsWith("/Box_1.fbx"))throw new InvalidDataException("Wrong dock asset");
+        UnityEditor.SceneManagement.EditorSceneManager.NewScene(
+            UnityEditor.SceneManagement.NewSceneSetup.EmptyScene,UnityEditor.SceneManagement.NewSceneMode.Single);
+        Shader shader=AssetDatabase.LoadAssetAtPath<Shader>("Assets/Editor/Harbor127.shader");
+        if(!shader || !shader.isSupported || ShaderUtil.ShaderHasError(shader))
+            throw new InvalidOperationException("Harbour shader unavailable");
+        Directory.CreateDirectory(folder);
+        var saved=RenderTexture.active;
+        bool gamma=GL.sRGBWrite;
+        var material=new Material(shader);
+        var rt=new RenderTexture(Size,Size,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+        var photo=new Texture2D(Size,Size,TextureFormat.RGBA32,false,true);
+        int frame=0;
+        try {
+            if(!rt.Create())throw new IOException("Harbour camera target unavailable");
+            RenderTexture.active=rt;
+            GL.sRGBWrite=false;
+            Harbor127.Open(material,props[0]);
+            File.WriteAllLines(folder+"/geometry.txt",new[]{Harbor127.Geometry});
+            using(var trace=new StreamWriter(folder+"/trace.jsonl")){
+                foreach(string line in File.ReadLines(folder+".jsonl")) {
+                    var record=Capture(JsonUtility.FromJson<Pose>(line),frame,rt,photo);
+                    using(var file=new FileStream(folder+$"/{frame:D5}.png",FileMode.CreateNew,FileAccess.Write)){
+                        var bytes=photo.EncodeToPNG();
+                        file.Write(bytes,0,bytes.Length);
+                    }
+                    trace.WriteLine(JsonUtility.ToJson(record));
+                    frame++;
+                }
+            }
+            if(frame==0)throw new InvalidDataException("No frames");
+            File.WriteAllText(folder+"/done.txt",Application.unityVersion+" "+frame);
+        } finally {
+            RenderTexture.active=saved;
+            GL.sRGBWrite=gamma;
+            Harbor127.Close();
+            rt.Release();
+            Object.DestroyImmediate(rt);
+            Object.DestroyImmediate(photo);
+            Object.DestroyImmediate(material);
+        }
+    }
+}
+}

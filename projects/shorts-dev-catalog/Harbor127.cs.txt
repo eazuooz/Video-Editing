@@ -1,0 +1,385 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Unity.Collections;
+using UnityEditor;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using V4=UnityEngine.Vector4;
+using static UnityEngine.Mathf;
+
+namespace Yamyam127 {
+// Orthographic harbour in metres. The caller owns both the linear target and material.
+// Visible surface IDs occupy alpha until Pilot127 extracts the masks.
+public static class Harbor127 {
+    public static int Orientation { get; private set; }
+    public static int Count { get; private set; }
+    public static int Lit { get; private set; }
+    public static int Shapes { get; private set; }
+    public static float Cx { get; private set; }
+    public static float Cz { get; private set; }
+    public static float Span { get; private set; }
+    public static float Elevation { get; private set; }
+    public static float TimeSeconds { get; private set; }
+    public static bool Dock { get; private set; }
+    public static string Geometry { get; private set; }
+
+    const int Size=1080;
+    static readonly Rect Frame=new Rect(0,0,Size,Size);
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+    static float sine,cosine;
+    static Material material;
+    static RenderTexture canvas;
+    static bool water,begun;
+    struct Vertex {
+        public V4 position,paint;
+        public Vertex(V p,V4 c){
+            position=new V4(p.x,p.y,p.z,1);paint=c;
+        }
+    }
+    struct Vessel {
+        public V4 originSize,headingWakeLamp,tint,beacon;
+    }
+    // The same pooled triangle writer builds the two static meshes once and
+    // collects the measurement overlays for each frame.
+    static readonly List<Vertex> mesh=new List<Vertex>(16384);
+    static readonly Vessel[] fleet=new Vessel[1000];
+    static ComputeBuffer docks,boat,instances,dynamicMesh;
+
+    static V4 Ink(int rgb,int tag,float gain=1){
+        return new V4(((rgb>>16)&255)*gain/255,((rgb>>8)&255)*gain/255,(rgb&255)*gain/255,tag);
+    }
+    static void Tri(V a,V b,V c,V4 paint){
+        mesh.Add(new Vertex(a,paint));mesh.Add(new Vertex(b,paint));mesh.Add(new Vertex(c,paint));
+    }
+    static void Quad(V a,V b,V c,V d,V4 paint){
+        Tri(a,b,c,paint);Tri(c,d,a,paint);
+    }
+    static void Face(V p,V u,V v,V4 paint){
+        Quad(p-u-v,p+u-v,p+u+v,p-u+v,paint);
+    }
+    static void Block(V center,V fullSize,int rgb,int tag){
+        V a=X*(fullSize.x*.5f),b=Y*(fullSize.y*.5f),c=Z*(fullSize.z*.5f);
+        Face(center+b,a,c,Ink(rgb,tag));Face(center-b,a,c,Ink(rgb,tag,.54f));
+        Face(center+a,b,c,Ink(rgb,tag,.68f));Face(center-a,b,c,Ink(rgb,tag,.9f));
+        Face(center+c,a,b,Ink(rgb,tag,.83f));Face(center-c,a,b,Ink(rgb,tag,.74f));
+    }
+    static V Radial(int i,int n){
+        float angle=2*PI*i/n;
+        return new V(Cos(angle),0,Sin(angle));
+    }
+    static void Round(V basePoint,float radius,float height,int rgb,int tag,int n){
+        V h=height*Y,a=X;
+        for(int i=1;i<=n;i++){
+            V b=Radial(i,n);
+            V left=basePoint+a*radius,right=basePoint+b*radius;
+            Quad(left,right,right+h,left+h,Ink(rgb,tag,.74f-.18f*a.x));
+            Tri(basePoint+h,left+h,right+h,Ink(rgb,tag));
+            a=b;
+        }
+    }
+    static void Circle(V p,float inner,float outer,int rgb,int tag,int n){
+        V a=X;V4 paint=Ink(rgb,tag);
+        for(int i=1;i<=n;i++){
+            V b=Radial(i,n);
+            if(inner<=0)Tri(p,p+outer*a,p+outer*b,paint);
+            else Quad(p+inner*a,p+outer*a,p+outer*b,p+inner*b,paint);
+            a=b;
+        }
+    }
+    static int Sides(float r)=>Clamp(CeilToInt(2*PI*r*Size/(5*Span)),12,192);
+
+    // All public widths and dimensions are full widths in metres. The measured
+    // ring radius lies halfway across its stroke. Dots have no hidden offsets.
+    public static void Box(V center,V fullSize,int rgb){
+        Shapes++;
+        if(fullSize.x>0 && fullSize.y>0 && fullSize.z>0)Block(center,fullSize,rgb,8);
+    }
+    public static void Disc(V p,float radius,int rgb){
+        Shapes++;
+        if(radius>0)Circle(p,0,radius,rgb,9,Sides(radius));
+    }
+    public static void Ring(V p,float radius,float width,int rgb){
+        Shapes++;
+        if(width>0 && radius>0)
+            Circle(p,radius-width*.5f,radius+width*.5f,rgb,10,Sides(radius+width*.5f));
+    }
+    static V Across(V d){
+        V s=new V(d.z,0,-d.x);
+        return s.sqrMagnitude<1e-10f?X:s.normalized;
+    }
+    public static void Line(V a,V b,float width,int rgb){
+        Shapes++;
+        V offset=Across(b-a)*(.5f*width);
+        if(width>0)Quad(a-offset,a+offset,b+offset,b-offset,Ink(rgb,11));
+    }
+    public static void Arrow(V a,V b,float width,int rgb){
+        Shapes++;
+        V d=b-a;
+        if(width<=0 || d.sqrMagnitude<1e-10f)return;
+        V tail=Across(d)*(.5f*width);
+        V basePoint=b-d.normalized*Min(width*3.5f,.45f*d.magnitude);
+        V4 paint=Ink(rgb,12);
+        Quad(a-tail,a+tail,basePoint+tail,basePoint-tail,paint);
+        Tri(basePoint-3*tail,basePoint+3*tail,b,paint);
+    }
+    public static void Dot(V p,float radius,int rgb){
+        Shapes++;
+        if(radius>0)Circle(p,0,radius,rgb,13,Sides(radius));
+    }
+
+    // Positive yaw turns the bow from +Z toward +X. Only this table changes
+    // when one thousand launches, wakes and lights move together.
+    public static void Boat(V p,int rgb,bool lamp=false,float yaw=0,float size=1,
+                            float wake=1,int lampRgb=0xffe086){
+        if(Count>=fleet.Length || size<=0)throw new InvalidDataException("Invalid boat count or size");
+        float angle=yaw*Deg2Rad;
+        fleet[Count++]=new Vessel {
+            originSize=new V4(p.x,p.y,p.z,size),
+            headingWakeLamp=new V4(Cos(angle),Sin(angle),Max(0,wake),lamp?1:0),
+            tint=Ink(rgb,4),beacon=Ink(lampRgb,6)
+        };
+        if(lamp)Lit++;
+    }
+    public static void Harbor(bool dock=true){
+        water=true; Dock=dock;
+    }
+    public static void View(float cx,float cz,float span,float elevation=90f){
+        if(!(span>0 && elevation>0 && elevation<=90))throw new InvalidDataException("Harbour projection");
+        Cx=cx;Cz=cz;Span=span;Elevation=elevation;
+        sine=Sin(elevation*Deg2Rad);cosine=elevation==90?0:Cos(elevation*Deg2Rad);
+    }
+    public static Vector2 Project(V p){
+        return new Vector2(.5f+(p.x-Cx)/Span,.5f-((p.z-Cz)*sine+p.y*cosine)/Span)*Size;
+    }
+
+    // Launch, 0.86 m beam and 1.44 m overall. Tag 4 receives the scenario's
+    // hull colour. The ribbed wheelhouse and navigation light stay distinct.
+    static void BuildLaunch(){
+        V[] contour={
+            new V(-.29f,0,-.72f),new V(-.43f,0,-.55f),new V(-.43f,0,.21f),
+            new V(-.29f,0,.52f),new V(0,0,.72f),new V(.29f,0,.52f),
+            new V(.43f,0,.21f),new V(.43f,0,-.55f),new V(.29f,0,-.72f)
+        };
+        for(int i=0;i<contour.Length;i++){
+            V a=contour[i],b=contour[(i+1)%contour.Length];
+            V c=.96f*a+.13f*Y,d=.96f*b+.13f*Y,e=a+.27f*Y,f=b+.27f*Y;
+            float gain=.74f-.16f*a.x;
+            Quad(a*.8f,b*.8f,d,c,Ink(0x1c3549,5,gain));
+            Quad(c,d,f,e,Ink(0xffffff,4,gain));
+            V g=.89f*a+.294f*Y,h=.89f*b+.294f*Y;
+            Quad(e,f,h,g,Ink(0xfff5da,5,.98f));
+            Tri(g,h,.294f*Y,Ink(0xffffff,4));
+        }
+        // Tinted windshield, sun visor, stern steps, and a bow chevron.
+        Block(.348f*Y,new V(.51f,.11f,.62f),0xffffff,4);
+        Block(.473f*Y,new V(.45f,.14f,.52f),0x193349,5);
+        Block(.484f*Y+.262f*Z,new V(.398f,.089f,.009f),0x81ccda,5);
+        Block(.47f*Y,new V(.038f,.14f,.55f),0xf8e7ca,5);
+        Block(.561f*Y,new V(.56f,.05f,.64f),0x26374a,5);
+        Block(.604f*Y,new V(.52f,.04f,.58f),0xffffff,4);
+        for(int sign=-1;sign<=1;sign+=2){
+            V p=sign*.16f*X;
+            Block(p-.459f*Z+.31f*Y,new V(.119f,.035f,.184f),0x1b3b50,5);
+            Block(p-.48f*Z+.335f*Y,new V(.09f,.016f,.036f),0xd8e5e7,5);
+            V tip=.298f*Y+.541f*Z,edge=.298f*Y+.364f*Z+.191f*sign*X;
+            Quad(tip,edge,edge-.062f*Z,tip-.064f*Z,Ink(0xfff1d8,5));
+            // Wake length is driven by the caller's speed factor in the shader.
+            V s=sign*X;
+            Quad(.32f*s-.43f*Z+.012f*Y,.421f*s-.39f*Z+.012f*Y,
+                 .603f*s-1.20f*Z+.012f*Y,.55f*s-.98f*Z+.012f*Y,Ink(0x4fa4ad,7));
+            Tri(.29f*s-.62f*Z+.014f*Y,.414f*s-.43f*Z+.014f*Y,
+                .505f*s-1.08f*Z+.014f*Y,Ink(0xc4e9e1,7));
+            Tri(.053f*s-.70f*Z+.01f*Y,.24f*s-.70f*Z+.01f*Y,
+                .15f*s-1.21f*Z+.01f*Y,Ink(0x5aa0ac,7));
+        }
+        Round(.624f*Y,.211f,.045f,0x182633,5,16);
+        Round(.669f*Y,.125f,.141f,0x456275,5,12);
+        // 6 is written only on illuminated instances. The cap spans y=.81..85.
+        Round(.81f*Y,.18f,.039f,0xffffff,6,16);
+        Circle(.85f*Y,0,.104f,0xffffff,6,16);
+    }
+
+    // Read the selected warehouse prop without changing the imported FBX or
+    // requesting read/write access in its importer.
+    sealed class Cargo {
+        readonly V[] points;
+        readonly int[][] faces;
+        public Cargo(string path){
+            var model=AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if(!model)throw new FileNotFoundException("Harbour cargo",path);
+            Mesh source=model.GetComponentsInChildren<MeshFilter>(true)
+                .Select(f=>f.sharedMesh).Where(m=>m).OrderByDescending(m=>m.vertexCount).First();
+            using(var read=MeshUtility.AcquireReadOnlyMeshData(source)){
+                var data=read[0];
+                using(var p=new NativeArray<V>(data.vertexCount,Allocator.Temp)){
+                    data.GetVertices(p);points=p.ToArray();
+                }
+                faces=new int[data.subMeshCount][];
+                for(int i=0;i<faces.Length;i++){
+                    var sub=data.GetSubMesh(i);
+                    if(sub.topology!=MeshTopology.Triangles)throw new InvalidDataException(source.name);
+                    using(var t=new NativeArray<int>(sub.indexCount,Allocator.Temp)){
+                        data.GetIndices(t,i);faces[i]=t.ToArray();
+                    }
+                }
+            }
+            Bounds bounds=source.bounds;
+            float span=Max(bounds.size.x,Max(bounds.size.y,bounds.size.z));
+            int triangles=faces.Sum(indices=>indices.Length)/3;
+            if(span<=0 || triangles<1 || points.Length<3)throw new InvalidDataException(source.name);
+            for(int i=0;i<points.Length;i++)
+                points[i]=(points[i]-bounds.center+.5f*bounds.size.y*Y)/span;
+            Geometry=path+" | "+source.name+" | "+points.Length+" | "+triangles+" | "+bounds.size.ToString("R");
+        }
+        public void Place(V p,float width,int rgb){
+            V light=new V(-.48f,.8f,-.35f);
+            foreach(int[] indices in faces)for(int i=0;i<indices.Length;i+=3){
+                V a=points[indices[i]],b=points[indices[i+1]],c=points[indices[i+2]];
+                V normal=V.Cross(b-a,c-a).normalized;
+                float gain=.56f+.56f*Abs(V.Dot(normal,light));
+                Tri(p+a*width,p+b*width,p+c*width,Ink(rgb,3,gain));
+            }
+        }
+    }
+    static void BuildDocks(Cargo cargo){
+        // No cross-pier in the test area. The inside faces stay 65 cm beyond
+        // either edge of the 80 by 50 metre rectangle of measured centres.
+        for(int side=-1;side<=1;side+=2){
+            float edge=40+side*40.65f;
+            V u=side*X;
+            V Point(float x,float y,float z)=>new V(edge,y,z)+x*u;
+            Block(Point(2.175f,.04f,25),new V(4.35f,.34f,50),0x344353,2);
+            for(int board=0;board<100;board++){
+                int color=board%5==0?0xb88864:board%3==0?0xa57f62:0xb28b6d;
+                Block(Point(2.31f,.245f,.25f+board*.5f),new V(4.02f,.07f,.475f),color,2);
+            }
+            Block(Point(.184f,.234f,25),new V(.232f,.092f,50),0x243748,2);
+            for(int j=0;j<50;j++){
+                float z=j+.5f;
+                Face(Point(.36f,.284f,z),.042f*X,.37f*Z,Ink(0xffda90,2));
+                if(j%2==0)Block(Point(.102f,.18f,z),new V(.202f,.34f,.62f),0x182736,2);
+            }
+            for(int j=0;j<10;j++){
+                float z=j*5+2.5f;
+                V bollard=Point(.72f,.281f,z);
+                Round(bollard,.23f,.09f,0x3c4d58,2,10);
+                Round(bollard+.09f*Y,.12f,.26f,0x25333f,2,10);
+                Round(bollard+.35f*Y,.17f,.08f,0xffb554,2,10);
+                if((j&1)!=0)continue;
+                // Fixed amber harbour lamps have the dock mask, never the
+                // decision-lamp mask used for the timing experiment.
+                V post=Point(1.14f,.281f,z+1.54f);
+                Round(post,.18f,.23f,0x364655,2,10);
+                Round(post+.23f*Y,.07f,1.21f,0x364655,2,8);
+                Round(post+1.44f*Y,.232f,.28f,0xffc167,2,10);
+                Round(post+1.72f*Y,.157f,.014f,0xffebaf,2,10);
+                V box=Point(2.96f,.281f,z);
+                Face(box+.08f*X+.14f*Z,.84f*X,.85f*Z,Ink(0x745444,2));
+                cargo.Place(box,1.52f,(j+side)%3==0?0x69adb5:0xff9c4f);
+                cargo.Place(Point(2.39f,.281f,z+1.58f),1.02f,0xeac078);
+            }
+        }
+    }
+
+    static void Freeze(ref ComputeBuffer destination){
+        destination=new ComputeBuffer(mesh.Count,32);
+        destination.SetData(mesh);
+        mesh.Clear();
+    }
+    static void Clear(){
+        if(!canvas || RenderTexture.active!=canvas)
+            throw new InvalidOperationException("Harbour target changed");
+        GL.sRGBWrite=false;
+        GL.Viewport(Frame);
+        GL.Clear(true,true,new Color(.047f,.105f,.169f,0));
+    }
+    static void SetCamera(){
+        float depth=.45f/Max(32,Span/(2*sine)+8);
+        material.SetVector("_View127",new V4(Cx,Cz,Span,TimeSeconds));
+        material.SetVector("_Pitch127",new V4(sine,cosine,Orientation,depth));
+        material.SetFloat("_Dock127",Dock?1:0);
+    }
+    static void Draw(int pass,int vertices,int count=1){
+        if(!material.SetPass(pass))throw new InvalidOperationException("Harbour pass "+pass);
+        Graphics.DrawProceduralNow(MeshTopology.Triangles,vertices,count);
+    }
+    static void DrawMarks(){
+        if(mesh.Count==0)return;
+        if(dynamicMesh==null || dynamicMesh.count<mesh.Count){
+            dynamicMesh?.Release();
+            dynamicMesh=new ComputeBuffer(NextPowerOfTwo(mesh.Count),32);
+        }
+        dynamicMesh.SetData(mesh,0,0,mesh.Count);
+        material.SetBuffer("_Vertices127",dynamicMesh);
+        Draw(1,mesh.Count);
+    }
+    static void Probe(){
+        // Clip-space rendering bypasses the camera's render-target Y correction.
+        // Read two coloured fiducials through the actual overlay pass and camera.
+        View(0,0,2);
+        Face(.5f*Z,.14f*X,.14f*Z,Ink(0xff0000,9));
+        Face(-.5f*Z,.14f*X,.14f*Z,Ink(0x0000ff,10));
+        var scan=new Texture2D(Size,Size,TextureFormat.RGBA32,false,true);
+        try{
+            foreach(int sign in new[]{1,-1}){
+                Orientation=sign;
+                Clear();SetCamera();DrawMarks();
+                scan.ReadPixels(Frame,0,0,false);
+                var pixels=scan.GetPixelData<Color32>(0);
+                Color32 top=pixels[810*Size+540],bottom=pixels[270*Size+540];
+                if(top.r>250 && top.a==9 && bottom.b>250 && bottom.a==10)return;
+            }
+            throw new InvalidDataException("Harbour axes or object masks unavailable");
+        }finally{
+            UnityEngine.Object.DestroyImmediate(scan);
+            mesh.Clear();
+        }
+    }
+    public static void Open(Material mat,string boxAssetPath){
+        if(material || !mat || mat.passCount<3)throw new InvalidOperationException("Harbour material");
+        canvas=RenderTexture.active;
+        if(!canvas || canvas.width!=Size || canvas.height!=Size || canvas.depth<16 ||
+           canvas.sRGB || canvas.antiAliasing!=1)throw new InvalidOperationException("Harbour target");
+        material=mat;
+        mesh.Clear();
+        BuildDocks(new Cargo(boxAssetPath));Freeze(ref docks);
+        BuildLaunch();Freeze(ref boat);
+        instances=new ComputeBuffer(fleet.Length,64);
+        material.SetBuffer("_Launch127",boat);
+        material.SetBuffer("_Fleet127",instances);
+        Probe();
+    }
+    public static void Begin(float timeSeconds){
+        if(!material || begun)throw new InvalidOperationException("Harbour frame already open or unprepared");
+        Clear();
+        Count=Lit=Shapes=0;
+        water=Dock=false;
+        TimeSeconds=timeSeconds;
+        Span=0;
+        mesh.Clear();begun=true;
+    }
+    public static void End(){
+        if(!begun || !(Span>0))throw new InvalidOperationException("Missing harbour frame or View");
+        SetCamera();
+        if(water)Draw(0,3);
+        if(Dock){
+            material.SetBuffer("_Vertices127",docks);
+            Draw(1,docks.count);
+        }
+        if(Count>0){
+            instances.SetData(fleet,0,0,Count);
+            Draw(2,boat.count,Count);
+        }
+        DrawMarks();
+        begun=false;
+    }
+    public static void Close(){
+        docks?.Release();boat?.Release();instances?.Release();dynamicMesh?.Release();
+        docks=boat=instances=dynamicMesh=null;
+        material=null;canvas=null;begun=false;
+        mesh.Clear();
+    }
+}
+}

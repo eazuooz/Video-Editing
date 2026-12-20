@@ -1,0 +1,500 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using static UnityEngine.Mathf;
+using static Yamyam127.Harbor127;
+using V = UnityEngine.Vector3;
+
+namespace Yamyam127 {
+public static class Scene127 {
+    const int Cols=40, Rows=25, N=Cols*Rows, Hero=12*Cols+20, Period=6;
+    const float Radius=4;
+    const int Gold=0xffcf43, Teal=0x22dfc5, Coral=0xff785c, Orange=0xff9744,
+        Ice=0xa3d8f1, White=0xf7f7df, Navy=0x08202e, Blue=0x4386a4,
+        Dim=0x38677e, Rail=0x568ca3, Panel=0x102e40, Glass=0x205067;
+    static readonly int[] Palette={0xffce43,0x48e6cd,0xfe9270,0x93b7ff,0xcb9bff,0xa6ec65};
+    static readonly int[] Groups=new int[Period];
+    static readonly bool[] Matched=new bool[N];
+    static readonly HashSet<int> Nearby=new HashSet<int>(),Related=new HashSet<int>();
+    static readonly V[] Fleet=new V[N];
+    public static int Boats{get;private set;}
+    public static int Lights{get;private set;}
+    public static int Candidates=>Nearby.Count;
+    public static int Hits=>Related.Count;
+    public static int AllTests{get;private set;}
+    public static int LocalTests{get;private set;}
+    public static int Accepted{get;private set;}
+    public static int EqualLists{get;private set;}
+    public static int PackedTests{get;private set;}
+    public static int YellowStop{get;private set;}
+    public static int TealStop{get;private set;}
+    public static float[] Bars{get;private set;}
+
+    // Recalculate the two directed lists for every boat, once, at the same
+    // immutable positions. Sailing shots translate copies, never these points.
+    static Scene127(){
+        var cells=new Dictionary<Vector2Int,List<int>>();
+        var packed=new Dictionary<Vector2Int,int>();
+        for(int i=0;i<N;i++){
+            Fleet[i]=P(1+2*(i%Cols),1+2*(i/Cols));
+            Groups[i%Period]++;
+            var box=Cell(Fleet[i]);
+            if(!cells.TryGetValue(box,out var entries))cells.Add(box,entries=new List<int>());
+            entries.Add(i);
+            var other=Cell(Packed(i));
+            packed.TryGetValue(other,out int size);
+            packed[other]=size+1;
+        }
+        foreach(int count in packed.Values)PackedTests+=count*(count-1);
+        var full=new List<int>();
+        var local=new List<int>();
+        for(int i=0;i<N;i++){
+            full.Clear();local.Clear();
+            var cell=Cell(Fleet[i]);
+            for(int j=0;j<N;j++){
+                if(j==i)continue;
+                AllTests++;
+                if(Close(i,j))full.Add(j);
+            }
+            for(int x=-1;x<=1;x++)for(int z=-1;z<=1;z++){
+                if(!cells.TryGetValue(cell+new Vector2Int(x,z),out var entries))continue;
+                foreach(int j in entries){
+                    if(i==j)continue;
+                    if(i==Hero)Nearby.Add(j);
+                    LocalTests++;
+                    if(Close(i,j))local.Add(j);
+                }
+            }
+            local.Sort();
+            Accepted+=local.Count;
+            bool same=local.Count==full.Count;
+            for(int j=0;same&&j<local.Count;j++)same=local[j]==full[j];
+            if(same)EqualLists++;
+            Matched[i]=same;
+            if(i==Hero)Related.UnionWith(local);
+        }
+    }
+    static V P(float x,float z,float y=0)=>new V(x,y,z);
+    static V Raise(V p,float y)=>P(p.x,p.z,y);
+    static V Packed(int i)=>P(Radius*((i%Cols)+.5f)/Cols,Radius*((i/Cols)+.5f)/Rows);
+    static Vector2Int Cell(V p)=>new Vector2Int(FloorToInt(p.x/Radius),FloorToInt(p.z/Radius));
+    static bool Close(int i,int j)=>(Fleet[i]-Fleet[j]).sqrMagnitude<=Radius*Radius;
+    static void BeginView(float x,float z,float span,float angle=90,bool dock=false){
+        View(x,z,span,angle);
+        Harbor(dock);
+    }
+    static void Ship(V p,int rgb,bool lit=false,float yaw=0,float size=1,float wake=0,int bulb=Gold){
+        Boat(p,rgb,lit,yaw,size,wake,bulb);
+        Boats++;
+        if(lit)Lights++;
+    }
+    // All navigation overlays use the same horizontal metric as the geometry.
+    static void Tile(float x,float z,float width,float height,int color,float y=.03f){
+        Box(P(x,z,y),new V(width,.012f,height),color);
+    }
+    static void Stroke(float x,float z,float xx,float zz,float width,int color,float y=.08f){
+        if(x!=xx || z!=zz)Line(P(x,z,y),P(xx,zz,y),width,color);
+    }
+    static void Frame(float x,float z,float w,float h,float thick,int color,float y=.09f){
+        float l=x-w/2,r=x+w/2,b=z-h/2,t=z+h/2;
+        Stroke(l,b,l,t,thick,color,y);Stroke(r,b,r,t,thick,color,y);
+        Stroke(l,b,r,b,thick,color,y);Stroke(l,t,r,t,thick,color,y);
+    }
+    static void Cross(V p,float r,float w,int c){
+        V a=P(r,r),b=P(-r,r);
+        Line(p-a,p+a,w,c);Line(p-b,p+b,w,c);
+    }
+    static void Gauge(V p,V q,float width,int color,float mark){
+        if((p-q).sqrMagnitude<.0001f)return;
+        V n=Vector3.Cross(V.up,(q-p).normalized)*mark;
+        Line(p,q,width,color);
+        Line(p-n,p+n,width,color);Line(q-n,q+n,width,color);
+    }
+
+    static void Sailing(int v,int clock){
+        bool chart=v==17 || v==18, together=v==17;
+        BeginView(40,chart?15:25,chart?103:96,chart?62:(v==22?72:57),true);
+        int group=clock%Period;
+        float step=chart?.52f:.58f;
+        float movement=(clock-(chart?2.5f:5.5f))*step;
+        for(int i=0;i<N;i++){
+            bool lit=together?clock==0:i%Period==group;
+            int light=together?Gold:Palette[i%Period];
+            V p=Fleet[i]+P(0,movement);
+            Ship(p,lit?light:Dim,lit,0,1,.58f,light);
+            // Halo at water level leaves the lamp itself intact for readback.
+            if(lit)Ring(Raise(p,.055f),.77f,.135f,light);
+        }
+        if(chart)Histogram(v,clock);
+    }
+    static void Arrival(float t){
+        BeginView(40,25,Lerp(99,94,t),Lerp(65,90,t),true);
+        for(int i=0;i<N;i++)Ship(Fleet[i],i==Hero?Gold:Ice);
+        for(int a=-1;a<=1;a+=2)for(int b=-1;b<=1;b+=2){
+            V p=P(40+a*40,25+b*25,.65f);
+            Line(p,p-P(a*4.2f,0),.32f,Gold);
+            Line(p,p-P(0,b*4.2f),.32f,Gold);
+        }
+        for(int i=0;i<=Cols;i++)Stroke(2*i,51,2*i,51+(i%5==0?1.9f:.78f),.16f,Ice);
+        for(int i=0;i<=Rows;i++)Stroke(81,2*i,81+(i%5==0?1.55f:.65f),2*i,.16f,Ice,1.7f);
+    }
+    static void Focus(int id,float t){
+        BeginView(41,25,18);
+        V hero=Fleet[Hero];
+        float r=id==7?0:id==8?Radius*t:Radius;
+        for(int i=0;i<N;i++){
+            V p=Fleet[i],d=p-hero;
+            if(Abs(d.x)>8 || Abs(d.z)>4)continue;
+            bool hit=i!=Hero && d.sqrMagnitude<=r*r;
+            Ship(p,i==Hero?Gold:hit?Teal:Dim);
+            if(i==Hero || hit)Dot(Raise(p,1.12f),.145f,i==Hero?Gold:Teal);
+        }
+        Ring(Raise(hero,.11f),.84f,.078f,Gold);
+        if(r>.05f){
+            Ring(Raise(hero,.12f),r,.078f,Gold);
+            Gauge(Raise(hero,1),Raise(hero,1)+P(r,0),.067f,White,.16f);
+        }
+        if(id==9){
+            foreach(int i in Related)Ring(Raise(Fleet[i],.16f),.72f,.058f,Teal);
+        }
+    }
+    static void Far(int id,float t){
+        BeginView(40,25,95,90,true);
+        int far=0;
+        for(int i=1;i<N;i++)
+            if((Fleet[i]-Fleet[Hero]).sqrMagnitude>(Fleet[far]-Fleet[Hero]).sqrMagnitude)far=i;
+        for(int i=0;i<N;i++)Ship(Fleet[i],i==Hero?Gold:i==far?Coral:Dim);
+        V a=Raise(Fleet[Hero],1.5f),b=Raise(Fleet[far],1.5f);
+        V end=V.Lerp(a,b,id==10?t:1);
+        Ring(a,Radius,.32f,Gold);
+        Ring(a,1.45f,.27f,Gold);Ring(b,1.5f,.27f,Coral);
+        if((end-a).magnitude>.1f){
+            Line(a,end,.59f,Navy);
+            Line(Raise(a,1.55f),Raise(end,1.55f),.28f,White);
+            V dir=(b-a).normalized,off=Vector3.Cross(dir,V.up)*.70f;
+            for(float step=4;step<(end-a).magnitude;step+=4){
+                V p=Raise(a+dir*step,1.6f);
+                Line(p-off,p+off,.26f,White);
+            }
+            Dot(Raise(end,1.7f),.49f,Gold);
+        }
+        if(id==11){
+            V p=Raise(b+P(0,4),2);
+            Disc(p,1.7f,Navy);Cross(Raise(p,2.1f),1.02f,.46f,Coral);
+        }
+    }
+    static void Search(int id,float t){
+        bool local=id>=36;
+        BeginView(40,25,95,90,true);
+        int subject=(id==12 || id==38)?Hero:Min(N-1,FloorToInt(t*N));
+        V p=Fleet[subject];
+        if(local)Grid(0,0,20,13,1,.105f,Rail);
+        for(int i=0;i<N;i++){
+            int color;
+            if(!local)color=id==12 && i>=t*N?Dim:Orange;
+            else if(id==38)color=Matched[i]?Teal:Coral;
+            else color=i<=subject?Teal:Dim;
+            if(i==subject && id!=38)color=Gold;
+            Ship(Fleet[i],color);
+        }
+        if(id==38){
+            // One dot for each matched list, independent of total cardinality.
+            for(int i=0;i<N;i++)Dot(Raise(Fleet[i],1),.28f,Matched[i]?Teal:Coral);
+            Stroke(0,53,80,53,.52f,Dim);
+            Stroke(0,53,80*t,53,.57f,Teal,.11f);
+        }else if(local){
+            var c=Cell(p);
+            Frame(4*c.x+2,4*c.y+2,12,12,.4f,Orange,1.25f);
+            Ring(Raise(p,1.31f),4,.32f,Gold);
+        }else{
+            Ring(Raise(p,1.35f),1.1f,.35f,Gold);
+            for(int k=0;k<4;k++){
+                int j=(subject+1+((int)(t*997)+239*k)%999)%N;
+                if(id==12 && j>=t*N)continue;
+                Line(Raise(p,1.1f),Raise(Fleet[j],1.1f),.16f,Ice);
+            }
+        }
+    }
+    static void Pair(int id,float t){
+        BeginView(42,25,5.4f);
+        V a=Fleet[Hero],b=Fleet[Hero+1];
+        Ship(a,Gold);Ship(b,Teal);
+        int color=id==17?Teal:Gold;
+        if(id==15){
+            Gauge(Raise(a,1),Raise(b,1),.036f,White,.13f);
+            Ring(Raise(a,.08f),.82f,.044f,Gold);Ring(Raise(b,.08f),.82f,.044f,Teal);
+        }else{
+            V start=Raise(id==16?a:b,1.2f),finish=Raise(id==16?b:a,1.2f);
+            Ring(Raise(start,.08f),.82f,.053f,color);
+            V dir=(finish-start).normalized;
+            V u=start+dir*.29f,w=V.Lerp(u,finish-dir*.29f,.27f+.73f*t);
+            Line(Raise(u,1),Raise(w,1),.16f,Navy);
+            Arrow(u,w,.078f,color);
+        }
+    }
+
+    // Brackets indicate instrumentation boundaries. Their common widths
+    // describe the stages only, never a measurement of elapsed time.
+    static void Stages(int id,int view,float t){
+        BeginView(0,0,24);
+        int first=view==7?1:0;
+        for(int k=first;k<3;k++){
+            float x=view==7?(k==1?-6:6):(k-1)*8;
+            bool on=id==41 || (k==0 && id==40) || (k==1 && (id==19 || id==39)) || (k==2 && id==20);
+            int c=on?(k==0?Orange:k==1?Teal:Gold):Rail;
+            Tile(x,0,6.8f,9,on?Glass:Panel);
+            for(int side=-1;side<=1;side+=2){
+                float edge=x+side*3.23f;
+                Stroke(edge,-4,edge,4,.16f,c);
+                for(int s=-1;s<=1;s+=2)Stroke(edge,4*s,edge-.71f*side,4*s,.16f,c);
+            }
+            if(k==0){
+                Frame(x,0,4,4,.11f,c);
+                Stroke(x,-2,x,2,.1f,c);Stroke(x-2,0,x+2,0,.1f,c);
+                for(int m=0;m<4;m++)Dot(P(x+(m%2==0?-1:1),m<2?-1:1,.14f),.33f,c);
+            }else if(k==1){
+                Ring(P(x,0,.12f),1.96f,.12f,c);
+                Dot(P(x,0,.16f),.35f,on?Gold:Ice);
+                Dot(P(x+1.2f,.6f,.16f),.24f,c);Dot(P(x-.9f,-1,.16f),.24f,c);
+                Dot(P(x-1.84f,1.8f,.16f),.24f,on?Orange:Dim);
+                if(on)Line(P(x,0,.12f),P(x+1.96f*Cos(t*2*PI),1.96f*Sin(t*2*PI),.12f),.09f,Ice);
+            }else{
+                Ring(P(x,0,.12f),2.06f,.1f,c);
+                Arrow(P(x-1,-1.5f,.15f),P(x+1.02f,1.53f,.15f),.33f,c);
+                Dot(P(x-1,-1.5f,.16f),.25f,c);
+            }
+            Arrow(P(x-2.52f,-3.27f,.14f),P(x+2.52f,-3.27f,.14f),.12f,c);
+        }
+    }
+    static void Grid(float x,float z,int cols,int rows,float t,float width,int color){
+        for(int i=0;i<=cols;i++){
+            float u=x+Radius*i;
+            Stroke(u,z,u,z+Radius*rows*t,width,color);
+        }
+        for(int j=0;j<=rows;j++){
+            float v=z+Radius*j;
+            Stroke(x,v,x+Radius*cols*t,v,width,color);
+        }
+    }
+    static void Window(int id,float t){
+        BeginView(42,26,20.5f);
+        bool filter=id>=33;
+        V p=Fleet[Hero];
+        if(filter)Tile(42,26,12,12,Panel);
+        Grid(36,20,3,3,id==21?0:id==22?t:1,.082f,filter?Rail:Ice);
+        if(filter)Frame(42,26,12,12,.1f,Orange,.1f);
+        for(int i=0;i<N;i++){
+            if(i!=Hero && !Nearby.Contains(i))continue;
+            bool hit=Related.Contains(i);
+            int color=i==Hero?Gold:!filter?Dim:id!=35?Orange:hit?Teal:Dim;
+            Ship(Fleet[i],color);
+            if(i==Hero || (id==35 && hit)){
+                Ring(Raise(Fleet[i],.11f),.8f,.066f,color);
+                Dot(Raise(Fleet[i],1),.12f,color);
+            }
+        }
+        Ring(Raise(p,.14f),Radius,.094f,Gold);
+        if(id==23){
+            Gauge(P(40,32.64f,.2f),P(44,32.64f,.2f),.092f,White,.24f);
+            Gauge(Raise(p,1.2f),Raise(p,1.2f)+P(4,0),.076f,Gold,.18f);
+        }
+        if(id==34){
+            V q=Raise(Fleet[Hero+2*Cols+2],1.2f);
+            Gauge(Raise(p,1.2f),q,.088f,White,.17f);
+            Cross(Raise(q,1.3f),.42f,.13f,Coral);
+        }
+    }
+    // The magnifier applies the same factor to both coordinates about the
+    // boundary. Dots represent centres, not tiny hulls touching each other.
+    static void Border(int id,float t){
+        BeginView(5,2,23);
+        bool corner=id>=27;
+        for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){
+            bool home=i==0 && j==0,side=i*j==0;
+            bool included=home || (corner && side) || id==29 || (id==28 && i==1 && j==1);
+            int tint=home?0x66532c:!included?Panel:side?0x17675f:0x346876;
+            Tile(4*i+2,4*j+2,4,4,tint);
+            if(included)Frame(4*i+2,4*j+2,3.72f,3.72f,.084f,home?Gold:side?Teal:Ice,.065f);
+        }
+        Grid(-4,-4,3,3,1,.055f,Rail);
+        float z=corner?4:2;
+        V pivot=P(4,z,.35f),offset=P(.1f,corner?.1f:0);
+        Dot(pivot-offset,.081f,Gold);Dot(pivot+offset,.081f,Teal);
+        Ring(Raise(pivot,.2f),.74f,.084f,White);
+        V zoom=P(12.2f,2,.22f);
+        V dir=(zoom-pivot).normalized;
+        Line(Raise(pivot+dir*.74f,.13f),Raise(zoom,.13f),.078f,White);
+        Disc(zoom,3.18f,Navy);
+        Ring(Raise(zoom,.27f),3.18f,.1f,White);
+        Stroke(zoom.x,-1.18f,zoom.x,5.18f,.112f,Ice,.34f);
+        if(corner)Stroke(zoom.x-3.18f,2,zoom.x+3.18f,2,.112f,Ice,.34f);
+        float mag=id==24?Lerp(6,10,t):10;
+        V a=Raise(zoom-offset*mag,.48f),b=Raise(zoom+offset*mag,.48f);
+        if(id==26 || id==28 || id==29)Gauge(Raise(a,.42f),Raise(b,.42f),.11f,White,.36f);
+        Dot(a,.39f,Gold);Dot(b,.39f,Teal);
+    }
+    static void Corners(int id,float t){
+        BeginView(2,2,31);
+        const float lo=-.12f,hi=4.12f;
+        V p=P(1,1);
+        if(id==31)p=V.Lerp(p,P(lo,lo),t);
+        if(id==32){
+            V[] path={P(lo,lo),P(hi,lo),P(hi,hi),P(lo,hi),P(lo,lo)};
+            int k=Min(3,FloorToInt(t*4));
+            p=V.Lerp(path[k],path[k+1],t*4-k);
+        }
+        var box=Cell(p);
+        float x=4*box.x+2,z=4*box.y+2;
+        Tile(x,z,12,12,Glass);
+        Tile(x,z,4,4,0x226962,.055f);
+        Grid(-8,-8,5,5,1,.12f,Ice);
+        Frame(x,z,12,12,.18f,Teal,.14f);
+        float theta=id==30?2*PI*t:0;
+        Ring(Raise(p,.21f),Radius,.17f,Gold);
+        Gauge(Raise(p,.27f),Raise(p,.27f)+P(Radius*Cos(theta),Radius*Sin(theta)),.12f,White,.26f);
+        Dot(Raise(p,.35f),.41f,Gold);
+    }
+    static void PackedCell(int id,float t){
+        BeginView(2,2,id==42?Lerp(10,6.8f,t):6.8f);
+        Tile(2,2,4,4,Navy);
+        for(int edge=0;edge<=4;edge+=4){
+            Stroke(-1,edge,5,edge,.027f,Rail);
+            Stroke(edge,-.36f,edge,4.36f,.027f,Rail);
+        }
+        Frame(2,2,4,4,.039f,Gold,.16f);
+        int subject=id==44?Min(N-1,FloorToInt(t*N)):Hero;
+        for(int i=0;i<N;i++)
+            Dot(Raise(Packed(i),.12f),.035f,i==subject?Gold:id==42?Ice:Orange);
+        Ring(Raise(Packed(subject),.22f),.104f,.024f,White);
+    }
+
+    static void SixFrames(int clock){
+        BeginView(0,0,26,68);
+        float x=(clock-2.5f)*4;
+        for(int k=0;k<Period;k++){
+            float q=(k-2.5f)*4;
+            Frame(q,1.8f,3.84f,5.2f,.1f,k==clock?White:Rail);
+            Ring(P(q,-3.3f,.16f),.59f,.13f,k==0?Gold:Rail);
+            if(k==0)Dot(P(q,-3.3f,.18f),.33f,Gold);
+            if(k<5)Stroke(q+.75f,-3.3f,q+3.25f,-3.3f,.09f,k<clock?Teal:Rail);
+            if(k<clock)Arrow(P(q-1.1f,1.8f,.15f),P(q+1.1f,1.8f,.15f),.2f,Teal);
+        }
+        Ship(P(x,1.8f),Teal,clock==0,90,2.1f,.71f);
+        Arrow(P(x,-6.1f,.19f),P(x,-4.41f,.19f),.24f,White);
+    }
+    // D17/18 record completed bins only. D19 shows both completed runs.
+    // Expose counts rather than projected heights. Never draw a stub for 0.
+    static void Histogram(int v,int clock){
+        const float baseline=-20;
+        Tile(40,-12.4f,83,20,Navy);
+        int shift=v==17?0:Period;
+        for(int k=0;k<Period;k++){
+            float x=10+12*k,h=Bars[shift+k]*(15f/N);
+            if(h>0)Tile(x,baseline+h/2,8.4f,h,v==17?Gold:Palette[k],.16f);
+            if(k==clock)Frame(x,-12.5f,10,17,.33f,White,.25f);
+            else if(k>clock)Frame(x,-12.5f,10,17,.18f,Dim,.11f);
+        }
+        Stroke(3,baseline,77,baseline,.26f,Ice,.21f);
+    }
+    static void Peaks(int id,int clock){
+        BeginView(0,0,108);
+        Tile(0,0,102,69,Navy);
+        const float baseZ=-27,scale=50f/N;
+        for(int mark=0;mark<=N;mark+=250){
+            float z=baseZ+mark*scale;
+            Stroke(-48,z,48,z,.31f,mark==0?Ice:Dim);
+            Stroke(-48,z,-46.6f,z,.65f,Ice,.11f);
+        }
+        Stroke(0,-31,0,33,.26f,Rail,.12f);
+        for(int side=0;side<2;side++){
+            float x=side==0?-26:26;
+            float total=0,peak=0;
+            for(int k=0;k<Period;k++){
+                float count=Bars[side*Period+k];
+                int color=side==0?Gold:Palette[k];
+                float u=x+7.2f*(k-2.5f);
+                float h=count*scale,length=count*(40f/N);
+                if(count>0){
+                    Tile(u,baseZ+h/2,4.9f,h,color,.15f);
+                    // Same unit length on top, all six frames end to end.
+                    Tile(x-20+total+length/2,30,length,3.1f,color,.15f);
+                }
+                total+=length;
+                peak=Max(peak,h);
+                Dot(P(u,baseZ-3.4f,.2f),k==clock?1.34f:.65f,k==clock?White:Rail);
+            }
+            if(id==57)Frame(x,30,41.6f,4.9f,.37f,White,.23f);
+            else{
+                float high=baseZ+peak;
+                Stroke(x-21,high,x+21,high,.5f,White,.29f);
+                Stroke(x-21,high-1,x-21,high+1,.47f,White,.29f);
+                Stroke(x+21,high-1,x+21,high+1,.47f,White,.29f);
+            }
+        }
+    }
+    static void Gates(int clock){
+        BeginView(0,0,25,78);
+        YellowStop=clock>=Period?1:0;
+        TealStop=clock>=1?1:0;
+        Stroke(0,-8,0,8,.11f,Ice);
+        // Fixed command diagrams: the barrier is common to both lanes. The
+        // target-speed symbol changes, no braking trajectory is assumed.
+        for(int lane=0;lane<2;lane++){
+            float x=lane==0?-6.25f:6.25f;
+            int color=lane==0?Gold:Teal;
+            bool stop=(lane==0?YellowStop:TealStop)!=0;
+            Ship(P(x,-2.66f),color,false,0,2.8f);
+            for(int side=-1;side<=1;side+=2){
+                float edge=x+side*3.68f;
+                for(int i=0;i<5;i++)Stroke(edge,-4.6f+2*i,edge,-3.56f+2*i,.086f,Ice);
+                Box(P(edge,4.9f,.39f),new V(.62f,.73f,1.2f),Rail);
+                Dot(P(edge,4.9f,.8f),.2f,clock==0?Teal:Coral);
+            }
+            if(clock>=1){
+                for(int j=-4;j<=4;j++)
+                    Box(P(x+j*.78f,4.9f,.42f),new V(.78f,.42f,.81f),j%2==0?Coral:White);
+            }
+            if(stop){
+                Disc(P(x,1.85f,.1f),1.52f,Navy);
+                Ring(P(x,1.85f,.14f),1.46f,.18f,Coral);
+                Tile(x,1.85f,1.41f,1.41f,White,.25f);
+            }else Arrow(P(x,.08f,.15f),P(x,3.56f,.15f),.45f,color);
+            // Seven marks are elapsed frames 0..6, not distance ticks.
+            for(int k=0;k<=Period;k++){
+                float u=x+(k-3)*1.34f;
+                bool due=lane==1 || k%Period==0;
+                Ring(P(u,-6.5f,.11f),.34f,.079f,due?color:Rail);
+                if(due && k<=clock)Dot(P(u,-6.5f,.21f),.22f,color);
+                if(k==clock)Arrow(P(u,-8.06f,.21f),P(u,-7.09f,.21f),.18f,White);
+            }
+        }
+    }
+
+    public static void Draw(int id,int view,int tick,int clock){
+        Boats=Lights=YellowStop=TealStop=0;
+        Bars=new float[2*Period];
+        for(int k=0;k<Period;k++){
+            if(view==19 || (view==17 && k<=clock))Bars[k]=k==0?N:0;
+            if(view==19 || (view==18 && k<=clock))Bars[Period+k]=Groups[k];
+        }
+        float t=tick/60f;
+        switch(view){
+            case 1: case 17: case 18: case 22: Sailing(view,clock);break;
+            case 2: Arrival(id==5?t:1);break;
+            case 3: Focus(id,t);break;
+            case 4: Far(id,t);break;
+            case 5: case 13: Search(id,t);break;
+            case 6: Pair(id,t);break;
+            case 7: case 14: Stages(id,view,t);break;
+            case 8: case 12: Window(id,t);break;
+            case 9: case 10: Border(id,t);break;
+            case 11: Corners(id,t);break;
+            case 15: PackedCell(id,t);break;
+            case 16: SixFrames(clock);break;
+            case 19: Peaks(id,clock);break;
+            case 20: case 21: Gates(clock);break;
+            default: throw new ArgumentOutOfRangeException(nameof(view));
+        }
+    }
+}
+}
