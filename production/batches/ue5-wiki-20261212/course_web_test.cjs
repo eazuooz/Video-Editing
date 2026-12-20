@@ -57,7 +57,7 @@ const results=await page.evaluate(async()=>{
    if(!links.some(a=>a.hash==='#lab-'+key))throw Error('Missing guide link '+key);
    const listen=links.find(a=>a.pathname.endsWith('/listen.html'));
    let speech=0;
-   if(key!=='6.1'){
+   {
      if(!listen)throw Error('Missing audio review '+key);
      const resp=await fetch(listen.href);
      if(!resp.ok)throw Error('Broken '+listen.href);
@@ -65,6 +65,8 @@ const results=await page.evaluate(async()=>{
      const buttons=Array.from(doc.querySelectorAll('article button'));
      speech=buttons.length;
      if(speech!==row.n||doc.querySelector('video')?.getAttribute('src')!==key+'.captioned.mp4'
+       ||doc.querySelector('header a')?.getAttribute('href')!=='../../course.html#'+key
+       ||doc.querySelectorAll('article p[lang=en]').length!==row.n
        ||buttons.some((button,i)=>{
          const time=button.getAttribute('onclick')?.match(/currentTime=([\d.]+)/);
          return !time||Math.abs(Number(time[1])-row.list[i][0])>.02;
@@ -143,6 +145,20 @@ const latest=await page.evaluate(async()=>(await (await fetch('/status.json',{ca
 const files=[...results.all.map(r=>r[1]),...results.subtitles].sort();
 const required=latest.filter(r=>r.ready).flatMap(({k})=>['clean.mp4','captioned.mp4','ko.srt','en.srt'].map(ext=>k+'.'+ext)).sort();
 if(JSON.stringify(files)!==JSON.stringify(required))throw Error('Review inventory changed or missing an export. Recheck '+required.filter(f=>!files.includes(f)));
+for(const {key,last} of results.review){
+ await page.goto(url+'review/'+key+'-assembly/listen.html');
+ await page.waitForFunction(()=>document.querySelector('video')?.readyState>=1);
+ await page.evaluate(()=>{document.querySelector('video').muted=true;document.querySelector('article:last-of-type button').click()});
+ await page.waitForFunction(t=>{
+   const v=document.querySelector('video');
+   const card=document.querySelector('article:last-of-type[aria-current]')?.getBoundingClientRect();
+   return !v.paused&&!v.seeking&&v.currentTime>=t-.01&&card&&card.top<innerHeight
+      &&card.top>=document.getElementById('player').getBoundingClientRect().bottom-1;
+ },{timeout:6000},last);
+ const overflow=await page.evaluate(()=>{document.querySelector('video').pause();return document.documentElement.scrollWidth-innerWidth});
+ if(overflow)throw Error('Listening page overflow '+key);
+ if(key==='6.1')await page.screenshot({path:base+'/review/listen-mobile.jpg',quality:93});
+}
 const waiting=latest.find(r=>!r.ready)?.k;
 if(waiting){
  await page.goto(url+'course.html#'+waiting);

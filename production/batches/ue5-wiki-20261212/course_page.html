@@ -101,7 +101,7 @@ function loadRow(r,play){
  for(const [ext,t] of [['captioned.mp4','자막본'],['clean.mp4','무자막본'],['ko.srt','한국어'],['en.srt','영어']]){
  let target=link(url+ext+(location.protocol==='http:'?'?edit=guided3':''),t);if(ext.endsWith('srt'))target.download=r.k+'.'+ext;else target.onclick=e=>{e.preventDefault();let t=video.currentTime;video.src=target.href;video.currentTime=t;video.play().catch(()=>{})};a.append(target)}
  a.append(link('review/course-preflight/guide.html#lab-'+r.k,'장면별 대본'));
- if(r.k!=='6.1')a.append(link(url.slice(0,-4)+'listen.html','발음·자막 확인'));
+ a.append(link(url.slice(0,-4)+'listen.html','발음·자막 확인'));
  const detail={'6.1':'도입과 복습에는 공의 이동을 더한 비교 시연이 들어갑니다.','5.4':'상태 전환 도해에 원래 크기의 720p 위키 영상을 넣었습니다.','2.3':'패키지 실행 과정은 에디터 화면과 폴더 구조도로 설명합니다.'};
  if(detail[r.k])$('desc').textContent+=' '+detail[r.k];
  video.src=a.firstChild.href;const sel=$('jump');sel.replaceChildren(...r.list.map(([time,s],i)=>new Option(String(i+1)+'. '+s,time)));

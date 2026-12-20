@@ -9,6 +9,7 @@ from course_scope import ALL, BASE, dest, now, read, rootcheck, save, sha, plan
 from course_titles import catalog
 from course_finish import sealed
 from course_check import rate
+from course_listen import write_listening
 from walk_cut import current, lines, voice_items
 from walk_control import boundary
 import course_render
@@ -91,6 +92,7 @@ def inspect(key):
                                repetition=repeated.group() if repeated else None))
     assert {s['source'] for s in moving if s['kind'] == 'UE5.8 C++'} == {
         name + '.mp4' for name in course_render.TAKES.get(key, [])}
+    write_listening(path, actual, rows, asr)
     return dict(title=script['videoTitle'], chapter=script['chapter'], frames=frames, scenes=len(rows),
                 cues=count, shortestMs=qa['shortestMs'], meter=meter, visuals=dict(kinds),
                 motion=moving, compareByEar=listen, files=hashes, checked=now(), humanApproval=False)

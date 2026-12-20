@@ -1,7 +1,8 @@
 """Evidence for a local human review. Never changes a YouTube or wiki account."""
 from course_scope import *
 import qa61 as qa
-import difflib, html
+import difflib
+from course_listen import write_listening
 from pronounce import speech
 from walk_control import boundary
 def setup(key,folder):
@@ -59,8 +60,6 @@ def finish(key,folder=None):
     result=read(folder/'asr.json')
     assert len(result['items'])==len(rows)==len(plan(key)) and result['sourceSha256']==decoded['sha256']
     notes=[];points=[];issues=[]
-    base='<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{font:16px/1.65 Malgun Gothic,sans-serif;max-width:900px;margin:2em auto;padding:0 4%;word-break:keep-all}video{width:100%;max-height:52vh;position:sticky;top:0;background:#092824}button{padding:.7em;font-weight:bold;color:#03574b}article{border-top:1px solid #aed1c7;padding:1em 0}small{color:#435450}</style>'
-    base+=f'<title>{html.escape(script["title"])} 검수</title><h1>{html.escape(script["title"])}</h1><p>장면별 청취와 자막 검수</p><p>자동 전사에서는 영어 노드 이름과 숫자가 다르게 표기될 수 있습니다. 구간을 눌러 직접 확인하세요.</p><video controls playsinline id="v" src="{key}.captioned.mp4"></video>'
     for item,row,scene,level in zip(result['items'],rows,script['scenes'],decoded['audio']['scenes'],strict=True):
         assert row['scene']==item['scene']
         i=row['scene'];match=round(rate(key,item),3);t=row['start']/60
@@ -71,9 +70,7 @@ def finish(key,folder=None):
         if flags:notes.append(dict(scene=i,seconds=round(t,3),flags=flags,match=match))
         points.append(dict(number=i,start=round(t,3),end=round((row['start']+row['frames'])/60,3),
              label=scene['label'],reference=proof['scenes'][i-1]['source'],evidence=proof['scenes'][i-1]['type']))
-        base+=f"""<article><button onclick="let v=document.getElementById('v');v.currentTime={t};v.play()">{int(t//60)}:{int(t%60):02}　{html.escape(scene['label'])}</button>
-        <p>{html.escape(scene['ko'])}</p><small>자동 전사　{html.escape(item['recognized'])}</small></article>"""
-    save(folder/'listen.html',base+'</html>')
+    write_listening(folder,read(folder/'script.json') if (folder/'script.json').exists() else script,rows,result)
     save(folder/'learning.json',dict(outcome=lesson(key)['outcome'],opening=rows[0]['cues'][0][1],recap=lesson(key)['scenes'][-1]['ko'],
         points=points,listening=notes,learnerTest='not performed',manualReview='pending',upload=False))
     if issues:
