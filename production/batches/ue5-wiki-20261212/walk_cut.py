@@ -4,6 +4,7 @@ import course_render as r, course_check as qc,course_sound as sound
 import walk_frames as frames,walk_voice as repair
 import shutil,traceback
 from course_titles import catalog,titled
+from walk_control import boundary
 HOME=WORK/'continuous'
 r.TAKES['6.1']=['6.1-24']
 def current(key):
@@ -38,6 +39,7 @@ def make_reels(key,job,rows,scenes,prefix=False):
     pieces=[]
     code=[sha(HERE/(x+'.py')) for x in ['walk_frames','walk_traces','course_render','visuals6','visuals7','visuals_gap','visual61','opening']]
     for row,scene in zip(rows,scenes,strict=True):
+        boundary()
         if prefix and (repair.complete() or room()<2.6 or storage()<4):break
         n=row['scene']
         if prefix:
@@ -69,8 +71,10 @@ def produce_walk(key):
         proof=read(output/'verification.json')
         if proof.get('followAlong'):return output
         raise RuntimeError('Existing independent version retained')
+    boundary()
     rows=get_rows(key,job);script=current(key)
     pieces=make_reels(key,job,rows,script['scenes'])
+    boundary()
     update(key,'두 영상과 한영 자막 연결')
     staged=job/('complete-'+str(time.time_ns()))
     r.mux(key,rows,pieces,job,staged)
@@ -108,6 +112,7 @@ def rework(key):
             except BaseException:
                 note(key,'asr','failed','재녹음 대조 기록 확인 필요')
                 raise
+        boundary()
         archive=HOME/(key+'-first-edit')
         assert not archive.exists()
         for retry in range(90):

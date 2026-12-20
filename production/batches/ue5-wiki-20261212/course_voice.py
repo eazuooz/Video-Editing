@@ -1,6 +1,11 @@
 """Single GPU voice queue, serialized with the channel's own resource guard."""
 from course_scope import *
 import psutil, traceback
+from walk_control import boundary
+
+def before_take():
+    boundary(voice=True)
+
 def busy():
     if storage()<5:return 'D 드라이브 공간 대기'
     if (ROOT/'shared/output/GPU_HANDOFF.json').exists():return '기존 GPU 작업 종료 대기'
@@ -11,6 +16,7 @@ def busy():
     return ''
 def worker(key):
     assert key in NEW
+    before_take()
     # The short correction has its own GPU guard. Give it the first idle
     # window after a lesson, without blocking any later work if it exited.
     if (WORK/'continuous'/'enable.json').is_file():
@@ -34,8 +40,10 @@ def worker(key):
             print(str(ex),flush=True);sys.exit(75)
         raise
     if room()<8:sys.exit(75)
+    before_take()
     q.load_tts_dependencies()
-    q.render_chunks(jobs,batch_size=1,force_scenes={it.key.split('-')[0] for it in jobs if it.path.exists()})
+    q.render_chunks(jobs,batch_size=1,before_batch=before_take,
+                    force_scenes={it.key.split('-')[0] for it in jobs if it.path.exists()})
 def main():
     with hold('voice'):
         failures={key:0 for key in NEW}

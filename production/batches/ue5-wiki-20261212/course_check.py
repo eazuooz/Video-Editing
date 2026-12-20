@@ -3,6 +3,7 @@ from course_scope import *
 import qa61 as qa
 import difflib, html
 from pronounce import speech
+from walk_control import boundary
 def setup(key,folder):
     qa.D=folder; qa.V=folder/f'{key}.captioned.mp4'; qa.U=folder/f'{key}.clean.mp4'
     proof=read(folder/'verification.json')
@@ -10,6 +11,7 @@ def setup(key,folder):
     for f,info in proof['files'].items():assert sha(folder/f)==info['sha256']
     return proof,read(folder/'timeline.json')
 def check(key,folder,test=False):
+    if not test:boundary()
     proof,rows=setup(key,folder)
     size=sum(len(row['cues']) for row in rows)
     times=qa.timeline_check(rows,proof,key,len(rows) if test else len(plan(key)),size)
@@ -44,6 +46,7 @@ def rate(key,s):
     a,b=map(norm,[s['expected'],s['recognized']])
     return max(s['ratio'],difflib.SequenceMatcher(None,a,b,autojunk=False).ratio())
 def finish(key,folder=None):
+    boundary()
     if folder is None:folder=dest(key)
     proof,rows=setup(key,folder)
     script=lesson(key);takes=plan(key)

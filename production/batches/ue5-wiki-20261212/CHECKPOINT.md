@@ -1,5 +1,15 @@
 # 언리얼 엔진 5 강의 대조와 제작
 
+## 자동진행 재개 시 먼저 확인
+
+이 채팅의 활성 목표와 [로컬 검수표](http://127.0.0.1:9395/course.html)의 제작 스위치가 모두 켜져 있어야 다음 작업이 시작된다. 검수표의 영상 재생은 독립적이다. 목표를 일시정지하면 마지막 활성 확인 후 최대 60초 이내에 새 단계 진입을 막는다. 검수표에서 제작 일시정지를 누르면 즉시 다음 단계 진입을 막는다. 이미 시작된 녹음 한 장면, 편집 한 장면, 영상 연결, 디코드 검사, 음성 대조는 각각 안전하게 끝낸다. 대기 중에는 GPU 사용권을 반납하며, 음성은 완료 로그와 WAV를, 편집은 장면별 해시를 재사용한다.
+
+- 활성 목표를 이어가는 턴마다 먼저 목표 상태를 확인하고 활성 신호를 유지한다. 이 채팅에서 저장한 functions.exec 도우미는 `await eval(load('uePulse'))()` 한 번 또는 `await eval(load('ueWatch'))(20)`으로 약 6분간 18초마다 확인한다. 긴 확인은 첫 줄 `// @exec: {"yield_time_ms":1}`로 시작해 다른 작업을 병행하고 종료 전에 다음 구간을 이어간다. 이미 확인 중인 작업을 중복 실행하지 않는다.
+- 도우미가 없는 새 세션에서는 이 채팅의 goals.get_goal 결과가 해당 언리얼 목표이고 active일 때만 D:/YamyamProduction/ue5-wiki/v1/work/course/chat-goal.txt에 ASCII로 active를 원자적으로 갱신한다. 목표가 중지되거나 확인되지 않으면 갱신하지 않는다. 예약이나 PC 자체 타이머로 이 파일을 갱신하지 않는다. 사용자가 검수표에서 잠근 local-run.json은 자동 변경하지 않는다.
+- 실행 중인 course_portal, walk_control, course_voice, course_finish, walk_voice, walk_cut과 산출물을 먼저 확인한다. 로컬 제어는 walk_control.py --run이 127.0.0.1:9396에서 담당한다. 기존 9395 검수표에서만 요청을 허용한다. 기존 작업과 동일하게 Invoke-ProductionJob.ps1의 ue5-wiki v1 환경을 사용한다. walk_control_test.py --browser는 격리된 임시 경로로만 일시정지와 재개를 검사한다. course_web_test.cjs로 실제 검수표와 재생을 확인한다.
+
+2026-12-20 23시 43분 기준 6.1과 6.3은 검수 대기다. 6.2의 14번 음성을 재녹음해 8.8초 전체를 청취했다. 기존 반복이 사라졌으며 10을 입력하는 위치와 세 자막 구간을 확인했다. 1~13장면을 재사용해 34장면의 수정 편집을 진행하고 있다. 6.4는 음성 생성에 진입했다. 7.1~7.4, 5.4, 2.3은 후속 순서다. 로컬 제어, 활성 신호 만료, GPU 반환, 버튼 왕복, 모바일 폭, 위키 목차, 검수 가능 두 편의 두 영상과 한영 자막을 검사했다.
+
 [위키](https://www.yamyamcoding.com/d23338ca-ef97-4836-aebf-e763323a18e5) · [재생목록](https://www.youtube.com/playlist?list=PLWKwcHKTXy5QnZCqnrARipotYlkLU4m5-) · [검수표와 장면별 대본](file:///D:/YamyamProduction/ue5-wiki/v1/index.html) · [실습 촬영 현황](file:///D:/YamyamProduction/ue5-wiki/v1/review/capture-progress.html)
 
 ## 어디서 이어질까

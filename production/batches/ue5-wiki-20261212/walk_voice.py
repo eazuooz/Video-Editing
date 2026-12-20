@@ -1,6 +1,6 @@
 """One targeted replacement take for 6.2. Keep the original take and receipts."""
 from course_scope import *
-from course_voice import busy
+from course_voice import busy,before_take
 from pronounce import speech
 
 KO="방금 연결한 칸 바로 아래에 10을 입력해 보세요. 이건 공이 1초 동안 갈 거리예요. 그럼 한 프레임마다 10센티미터씩 움직이는 걸까요?"
@@ -12,6 +12,7 @@ PROOF=TAKE.with_suffix('.json')
 def complete():
     return wav_ok(TAKE) and PROOF.is_file() and read(PROOF).get('sha256')==sha(TAKE)
 def once():
+    before_take()
     sys.path.insert(0,str(ROOT/'qwen3-tts'))
     import render_narration as q
     from gpu_handoff_guard import schedule_gpu_handoff
@@ -22,7 +23,7 @@ def once():
     if room()<8:sys.exit(75)
     q.CHUNK_DIR=FIX
     q.load_tts_dependencies()
-    q.render_chunks([q.RenderItem(TAKE.stem,SPOKEN,TAKE)],batch_size=1,force_scenes={'14'})
+    q.render_chunks([q.RenderItem(TAKE.stem,SPOKEN,TAKE)],batch_size=1,force_scenes={'14'},before_batch=before_take)
     assert wav_ok(TAKE)
     save(PROOF,dict(scene=14,sha256=sha(TAKE),spoken=SPOKEN,at=now()))
 def run():

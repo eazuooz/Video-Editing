@@ -12,6 +12,7 @@ import argparse
 import json
 import re
 import shutil
+from collections.abc import Callable
 from datetime import datetime, timezone
 from dataclasses import dataclass
 from pathlib import Path
@@ -304,7 +305,13 @@ def needs_render(path: Path) -> bool:
     return not _passes_quality(_tail_ratio(wav, sr), _tail_decay_ms(wav, sr))
 
 
-def render_chunks(items: list[RenderItem], batch_size: int, force_scenes: set[str] | None = None) -> None:
+def render_chunks(
+    items: list[RenderItem],
+    batch_size: int,
+    force_scenes: set[str] | None = None,
+    *,
+    before_batch: Callable[[], None] | None = None,
+) -> None:
     if INFERENCE_DEVICE.startswith("cuda") and not torch.cuda.is_available():
         raise RuntimeError("CUDA GPU is required for local Qwen3-TTS inference.")
     if not REFERENCE.exists():
@@ -366,6 +373,8 @@ def render_chunks(items: list[RenderItem], batch_size: int, force_scenes: set[st
         return wavs[0], sr
 
     for index in range(0, len(pending), batch_size):
+        if before_batch is not None:
+            before_batch()
         batch = pending[index : index + batch_size]
         wavs, sample_rate = model.generate_voice_clone(
             text=[item.text for item in batch],

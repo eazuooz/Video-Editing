@@ -5,9 +5,28 @@ const base='D:/YamyamProduction/ue5-wiki/v1',url='http://127.0.0.1:9395/';
 const browser=await puppeteer.launch({headless:true,executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',args:['--disable-gpu','--disable-background-networking','--mute-audio'],userDataDir:fs.mkdtempSync(path.join(base,'temp','course-'))});
 try{
 const page=await browser.newPage(), errors=[];
+// A temporary test server gives these buttons a disposable queue. Never
+// exercise a pause/play round trip against the running lecture production.
+const sandbox=process.env.UE_TEST_SWITCH;
+if(sandbox){
+ if(!/^\d{4,5}$/.test(sandbox)||sandbox==='9396')throw Error('Expected an isolated port');
+ await page.evaluateOnNewDocument(port=>{
+   const original=window.fetch.bind(window);
+   window.fetch=(url,opts)=>original(typeof url==='string'?url.replace('http://127.0.0.1:9396/','http://127.0.0.1:'+port+'/'):url,opts);
+ },sandbox);
+}
 page.on('pageerror',e=>errors.push(String(e)));page.on('response',r=>{if(r.status()>=400 && !r.url().endsWith('/favicon.ico'))errors.push([r.status(),r.url()])});
 await page.setViewport({width:1280,height:880});await page.goto(url);
 await page.waitForSelector('.row button',{timeout:5000});
+if(await page.evaluate(()=>document.querySelectorAll('.row button').length<10)){
+ await page.waitForFunction(()=>['제작 일시정지','제작 이어가기'].includes(document.querySelector('#runText')?.textContent),{timeout:8000});
+ if(sandbox){
+   for(const next of ['제작 이어가기','제작 일시정지']){
+     await page.click('#runButton');
+     await page.waitForFunction(t=>document.querySelector('#runText').textContent===t,{timeout:6000},next);
+   }
+ }
+}
 const results=await page.evaluate(async()=>{
  const rows=Array.from(document.querySelectorAll('.row'));
  if(rows.length!==10)throw Error('wrong number of lessons');
@@ -35,7 +54,7 @@ const results=await page.evaluate(async()=>{
  }
  const first=document.querySelector('.row button');first.click();
  await document.querySelector('video').play();document.querySelector('video').pause();
- return {keys,all,book:document.querySelector('#book').textContent,
+ return {keys,all,book:document.querySelector('#book').textContent,production:document.querySelector('#runLabel').textContent,
      sections:[...document.querySelectorAll('#table h2')].map(h=>h.textContent),
      titleRows:rows.map((row,i)=>keys[i]+' '+row.querySelector('strong').textContent)};
 });
@@ -69,6 +88,7 @@ await page.goto(url+'index.html#ep-6.2');await page.waitForSelector('#screen can
 await page.evaluate(async()=>{const vid=document.querySelector('#screen video');await vid.play();vid.pause();if(!vid.videoWidth)throw Error('no lab video')});
 results.errors=errors;
 if(results.overflow||errors.length||!results.all.length)throw Error(JSON.stringify(results));
-fs.writeFileSync(path.join(base,'review/course-web.json'),JSON.stringify(results,null,2));console.log(JSON.stringify(results));
+if(!sandbox)fs.writeFileSync(path.join(base,'review/course-web.json'),JSON.stringify(results,null,2));
+console.log(JSON.stringify(results));
 }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})
