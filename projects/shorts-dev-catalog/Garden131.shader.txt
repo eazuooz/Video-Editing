@@ -1,0 +1,71 @@
+Shader "Hidden/Yamyam/Garden131" {
+ SubShader {
+  CGINCLUDE
+  #include "UnityCG.cginc"
+  // _View131 = centre X, centre Z, horizontal span, unused.
+  // _Pitch131 = sin(elevation), cos(elevation), readback Y sign, depth scale.
+  float4 _View131, _Pitch131;
+
+  struct Surface131 { float4 clipPos:SV_POSITION; float4 paint:TEXCOORD0; };
+  struct Corner131 { float4 position; float4 paint; };
+  Surface131 Project131(float3 world, float4 paint) {
+   float2 delta=world.xz-_View131.xy;
+   float h=delta.y*_Pitch131.x+world.y*_Pitch131.y;
+   float depth=.5+(world.y*_Pitch131.x-delta.y*_Pitch131.y)*_Pitch131.w;
+   #if !defined(UNITY_REVERSED_Z)
+    depth=1-depth;
+   #endif
+   Surface131 o;
+   o.clipPos=float4((2/_View131.z)*float2(delta.x,_Pitch131.z*h),depth,1);
+   o.paint=float4(saturate(paint.rgb),paint.a*(1.0/255));
+   return o;
+  }
+  float4 Paint131(Surface131 i):SV_Target { return i.paint; }
+  ENDCG
+
+  // A low-contrast tiled conservatory floor. No candidate information
+  // lives in this pass. All teaching geometry uses the depth-tested pass.
+  Pass {
+   Cull Off ZTest Always ZWrite Off Blend Off
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex FloorVertex131
+   #pragma fragment FloorPixel131
+   struct Floor131 { float4 clipPos:SV_POSITION; float2 uv:TEXCOORD0; };
+   Floor131 FloorVertex131(uint k:SV_VertexID) {
+    float2 ndc=k==0 ? float2(-1,-1) : k==1 ? float2(3,-1) : float2(-1,3);
+    Floor131 o;
+    o.clipPos=float4(ndc.x,ndc.y*_Pitch131.z,.5,1);
+    o.uv=ndc;
+    return o;
+   }
+   float4 FloorPixel131(Floor131 i):SV_Target {
+    float2 d=i.uv;
+    float2 p=d*float2(4.2,4.2/_Pitch131.x);
+    float2 edge=.5-abs(frac(p+.5)-.5);
+    float grout=smoothstep(.002,.017,min(edge.x,edge.y));
+    float canopy=.5+.5*cos(6.7*p.x-2.8*p.y);
+    float v=saturate(.91-dot(d,d)*.45);
+    float3 stone=lerp(float3(.039,.112,.134),float3(.092,.233,.225),v);
+    return float4(stone*(.925+.075*grout+.038*canopy),0);
+   }
+   ENDCG
+  }
+
+  Pass {
+   Cull Off ZWrite On ZTest LEqual Blend Off
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex Geometry131
+   #pragma fragment Paint131
+   StructuredBuffer<Corner131> _Vertices131;
+   Surface131 Geometry131(uint vertex:SV_VertexID){
+    Corner131 v=_Vertices131[vertex];
+    return Project131(v.position.xyz,v.paint);
+   }
+   ENDCG
+  }
+
+ }
+ Fallback Off
+}

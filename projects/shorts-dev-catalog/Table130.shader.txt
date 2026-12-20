@@ -1,0 +1,42 @@
+Shader "Hidden/Yamyam/Table130" {
+ SubShader {
+  CGINCLUDE
+  #include "UnityCG.cginc"
+  // _View130 = centre X, centre Z, horizontal metres, scenario seconds.
+  // _Pitch130 = sin(elevation), cos(elevation), readback Y sign, depth scale.
+  float4 _View130, _Pitch130;
+
+  struct Surface130 { float4 clipPos:SV_POSITION; float4 paint:TEXCOORD0; };
+  struct Corner130 { float4 position; float4 paint; };
+  Surface130 Project130(float3 world, float4 paint) {
+   float2 delta=world.xz-_View130.xy;
+   float h=delta.y*_Pitch130.x+world.y*_Pitch130.y;
+   float depth=.5+(world.y*_Pitch130.x-delta.y*_Pitch130.y)*_Pitch130.w;
+   #if !defined(UNITY_REVERSED_Z)
+    depth=1-depth;
+   #endif
+   Surface130 o;
+   o.clipPos=float4((2/_View130.z)*float2(delta.x,_Pitch130.z*h),depth,1);
+   o.paint=float4(saturate(paint.rgb),paint.a*(1.0/255));
+   return o;
+  }
+  float4 Paint130(Surface130 i):SV_Target { return i.paint; }
+  ENDCG
+
+  Pass {
+   Cull Off ZWrite On ZTest LEqual Blend Off
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex Geometry130
+   #pragma fragment Paint130
+   StructuredBuffer<Corner130> _Vertices130;
+   Surface130 Geometry130(uint vertex:SV_VertexID){
+    Corner130 v=_Vertices130[vertex];
+    return Project130(v.position.xyz,v.paint);
+   }
+   ENDCG
+  }
+
+ }
+ Fallback Off
+}

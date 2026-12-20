@@ -1,0 +1,216 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Unity.Collections;
+using UnityEditor;
+using UnityEngine;
+using V = UnityEngine.Vector3;
+using P = UnityEngine.Vector2;
+using V4 = UnityEngine.Vector4;
+using static UnityEngine.Mathf;
+
+namespace Yamyam132 {
+// One orthographic view, with a second pass for plate numbers and the order rail.
+static class Canvas132 {
+    public const int Orange=0xff9742, Mint=0x40e8cf, Paper=0xfff9e7, Gold=0xffdc5e,
+                     Slate=0x526b84, Navy=0x0b1929, Pearl=0x9eb4c9, Coral=0xff5b61;
+    public static int Orientation {get;private set;}
+    public static string Geometry {get;private set;}
+    public static readonly V X=V.right,Y=V.up,Z=V.forward;
+    static readonly V Key=new V(-.45f,.78f,-.44f).normalized;
+    static readonly float C=Cos(56*Deg2Rad), S=Sin(56*Deg2Rad);
+    static readonly Rect Screen=new Rect(0,0,1080,1080);
+    struct Vertex {
+        public V4 p,color;
+        public Vertex(V v,V4 paint){p=new V4(v.x,v.y,v.z,0);color=paint;}
+    }
+    static readonly List<Vertex> world=new List<Vertex>(65536),hud=new List<Vertex>(16384);
+    static readonly List<V> prop=new List<V>();
+    static readonly List<int> faces=new List<int>();
+    static Material material;
+    static ComputeBuffer actors,marks;
+
+    public static V Project(V p){
+        return new V(426+75*p.x,500-75*(S*p.z+C*p.y),p.y*S-p.z*C);
+    }
+    static V4 ColorOf(int rgb,int tag,float gain=1){
+        return new V4(((rgb>>16)&255)*gain/255,((rgb>>8)&255)*gain/255,(rgb&255)*gain/255,tag);
+    }
+    static void Tri(List<Vertex> mesh,V a,V b,V c,V4 color){
+        mesh.Add(new Vertex(a,color));mesh.Add(new Vertex(b,color));mesh.Add(new Vertex(c,color));
+    }
+    static void Quad(List<Vertex> mesh,V a,V b,V c,V d,V4 color){
+        Tri(mesh,a,b,c,color);Tri(mesh,a,c,d,color);
+    }
+    static float Shade(V n){
+        return .63f+.42f*Max(0,V.Dot(Key,n))+.075f*Max(0,n.y);
+    }
+    public static void Block(V p,V forward,float width,float height,float length,int rgb,int tag){
+        V x=new V(forward.z,0,-forward.x)*(.5f*width), y=Y*(.5f*height), z=forward*(.5f*length);
+        void Face(V n,V u,V v){
+            V a=p+n;
+            Quad(world,Project(a-u-v),Project(a+u-v),Project(a+u+v),Project(a-u+v),
+                 ColorOf(rgb,tag,Shade(n.normalized)));
+        }
+        Face(x,y,z);Face(-x,y,z);Face(y,x,z);Face(-y,x,z);Face(z,x,y);Face(-z,x,y);
+    }
+    // A closed, tapered solid about any axis. Used for drive pods, piston and bells.
+    public static void Tube(V a,V b,float ra,float rb,int rgb,int tag,int sides=16,bool glow=false){
+        V d=(b-a).normalized;
+        if(d.sqrMagnitude<.9f)throw new InvalidDataException("Zero piston length");
+        V u=V.Cross(d,Abs(d.y)>.88f?Z:Y).normalized,v=V.Cross(d,u);
+        var capA=ColorOf(rgb,tag,glow?1:Shade(-d));
+        var capB=ColorOf(rgb,tag,glow?1:Shade(d));
+        V prev=u;
+        for(int i=1;i<=sides;i++){
+            float angle=i*2*PI/sides;
+            V next=u*Cos(angle)+v*Sin(angle);
+            V a0=Project(a+prev*ra),a1=Project(a+next*ra);
+            V b0=Project(b+prev*rb),b1=Project(b+next*rb);
+            Tri(world,Project(a),a0,a1,capA);
+            Tri(world,Project(b),b0,b1,capB);
+            Quad(world,a0,a1,b1,b0,ColorOf(rgb,tag,glow?1:Shade((prev+next).normalized)));
+            prev=next;
+        }
+    }
+    public static void Rim(V center,float r,float width,int rgb,int tag,int sides=48){
+        V a=center+(r-width)*X,b=center+r*X;
+        var color=ColorOf(rgb,tag);
+        for(int i=1;i<=sides;i++){
+            float t=2*PI*i/sides;
+            V n=Cos(t)*X+Sin(t)*Z,c=center+(r-width)*n,d=center+r*n;
+            Quad(world,Project(a),Project(b),Project(d),Project(c),color);
+            a=c;b=d;
+        }
+    }
+    public static void Rect(float x,float y,float w,float h,int rgb,int tag=11){
+        if(w<=0 || h<=0)return;
+        Quad(hud,new V(x,y),new V(x+w,y),new V(x+w,y+h),new V(x,y+h),ColorOf(rgb,tag));
+    }
+    public static void Dot(P p,float radius,int rgb,int tag=11){
+        V center=new V(p.x,p.y),a=center+radius*X;
+        for(int i=1;i<=32;i++){
+            float k=i*PI/16;
+            V b=center+radius*(X*Cos(k)+Y*Sin(k));
+            Tri(hud,center,a,b,ColorOf(rgb,tag));
+            a=b;
+        }
+    }
+    public static void Stroke(P a,P b,float width,int rgb,int tag=11){
+        P v=(b-a).normalized,n=new P(-v.y,v.x)*(.5f*width);
+        Quad(hud,a-n,a+n,b+n,b-n,ColorOf(rgb,tag));
+    }
+    static readonly int[] segments={63,6,91,79,102,109,125,7,127,111};
+    // Seven-segment numerals remain upright on a moving head, including at the near rim.
+    public static void Number(int value,float x,float y,float h,int rgb,int tag=14){
+        if(value<0 || value>999)throw new InvalidDataException("Unexpected meter number");
+        float w=h*.57f,d=h*.154f;
+        int n=value>99?3:value>9?2:1;
+        for(int j=0;j<n;j++){
+            int digit=value%10;value/=10;
+            float cx=x+(n-1-2*j)*h*.407f-(digit==1?w*.34f:0);
+            int bits=segments[digit];
+            float u=cx-w*.5f,v=y-h*.5f;
+            void H(int mask,float y0){if((bits&mask)!=0)Rect(u,y0,w,d,rgb,tag);}
+            void B(int mask,float x0,float y0){if((bits&mask)!=0)Rect(x0,y0,d,h*.5f,rgb,tag);}
+            H(1,v);B(2,u+w-d,v);B(4,u+w-d,y);H(8,y+h*.5f-d);
+            B(16,u,y);B(32,u,v);H(64,y-d*.5f);
+        }
+    }
+
+    static void LoadPillar(string path){
+        var asset=AssetDatabase.LoadAssetAtPath<GameObject>(path);
+        if(!asset)throw new FileNotFoundException("Missing ring light",path);
+        prop.Clear();faces.Clear();
+        foreach(var filter in asset.GetComponentsInChildren<MeshFilter>(true)){
+            Mesh m=filter.sharedMesh;
+            if(!m)continue;
+            int offset=prop.Count;
+            using(var read=MeshUtility.AcquireReadOnlyMeshData(m)){
+                var data=read[0];
+                using(var points=new NativeArray<V>(data.vertexCount,Allocator.Temp)){
+                    data.GetVertices(points);
+                    for(int i=0;i<points.Length;i++)prop.Add(filter.transform.TransformPoint(points[i]));
+                }
+                for(int j=0;j<data.subMeshCount;j++){
+                    var sub=data.GetSubMesh(j);
+                    if(sub.topology!=MeshTopology.Triangles)throw new InvalidDataException("Pillar topology");
+                    using(var tri=new NativeArray<int>(sub.indexCount,Allocator.Temp)){
+                        data.GetIndices(tri,j);
+                        for(int k=0;k<tri.Length;k++)faces.Add(offset+tri[k]);
+                    }
+                }
+            }
+        }
+        if(prop.Count<3 || faces.Count<3)throw new InvalidDataException("Empty ring light");
+        Bounds bounds=new Bounds(prop[0],V.zero);
+        foreach(V p in prop)bounds.Encapsulate(p);
+        V size=bounds.size;
+        if(Min(size.x,Min(size.z,size.y))<=0)throw new InvalidDataException("Flat ring light");
+        // Align the main axis vertically. Retain all vertices of every submesh.
+        int y=size.y>=Max(size.x,size.z)?1:size.x>=size.z?0:2;
+        int x=y==0?1:0,z=3-x-y;
+        float h=1.22f/size[y],r=Clamp(h,.34f/Max(size[x],size[z]),.59f/Max(size[x],size[z]));
+        for(int j=0;j<prop.Count;j++){
+            V p=prop[j]-bounds.center;
+            prop[j]=new V(p[x]*r,(p[y]+.5f*size[y])*h,p[z]*r);
+        }
+        Geometry=path+" | "+asset.name+" | "+prop.Count+" | "+faces.Count/3+" | "+size.ToString("G8");
+    }
+    public static void Pillar(V p){
+        Tube(p,p+Y*.09f,.4f,.35f,0x243949,6,16);
+        for(int k=0;k<faces.Count;k+=3){
+            V a=prop[faces[k]],b=prop[faces[k+1]],c=prop[faces[k+2]];
+            V n=V.Cross(b-a,c-a).normalized;
+            float h=(a.y+b.y+c.y)/3;
+            var ink=ColorOf(h>.85f?0xf6d18a:0x8096a7,2,.54f+.45f*Abs(V.Dot(n,Key)));
+            Tri(world,Project(p+a),Project(p+b),Project(p+c),ink);
+        }
+        Rim(p+.098f*Y,.38f,.04f,0xe7b14a,6);
+    }
+    static void Flush(List<Vertex> mesh,ref ComputeBuffer buffer,int pass){
+        if(mesh.Count==0)return;
+        if(buffer==null || buffer.count<mesh.Count){
+            buffer?.Release();
+            buffer=new ComputeBuffer(NextPowerOfTwo(mesh.Count),32);
+        }
+        buffer.SetData(mesh,0,0,mesh.Count);
+        material.SetBuffer("_Vertices132",buffer);
+        if(!material.SetPass(pass))throw new InvalidOperationException("Ring draw pass");
+        Graphics.DrawProceduralNow(MeshTopology.Triangles,mesh.Count);
+    }
+    public static void Begin(){
+        world.Clear();hud.Clear();
+        GL.Viewport(Screen);
+        GL.Clear(true,true,new Color(0,0,0,0));
+        material.SetFloat("_Sign132",Orientation);
+    }
+    public static void End(V4[] robots){
+        material.SetVectorArray("_Robots132",robots);
+        if(!material.SetPass(0))throw new InvalidOperationException("Training floor");
+        Graphics.DrawProceduralNow(MeshTopology.Triangles,3);
+        Flush(world,ref actors,1);Flush(hud,ref marks,2);
+    }
+    public static void Open(Material mat,string path){
+        material=mat;
+        LoadPillar(path);
+        var photo=new Texture2D(1080,1080,TextureFormat.RGBA32,false,true);
+        try{
+            foreach(int s in new[]{1,-1}){
+                Orientation=s;Begin();
+                Rect(400,150,270,220,0xff0000,3);Rect(400,710,270,220,0x0000ff,9);
+                Flush(hud,ref marks,2);
+                photo.ReadPixels(Screen,0,0,false);
+                var data=photo.GetPixelData<Color32>(0);
+                var a=data[1080*810+540];var b=data[1080*270+540];
+                if(a.r>250 && a.a==3 && b.b>250 && b.a==9)return;
+            }
+            throw new InvalidDataException("Ring orientation or alpha labels");
+        }finally{UnityEngine.Object.DestroyImmediate(photo);}
+    }
+    public static void Close(){
+        actors?.Release();actors=null;marks?.Release();marks=null;
+        world.Clear();hud.Clear();prop.Clear();faces.Clear();material=null;
+    }
+}
+}

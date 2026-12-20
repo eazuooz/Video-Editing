@@ -1,0 +1,202 @@
+using System;
+using System.IO;
+using V = UnityEngine.Vector3;
+using V4 = UnityEngine.Vector4;
+using P = UnityEngine.Vector2;
+using static UnityEngine.Mathf;
+using static Yamyam132.Canvas132;
+
+namespace Yamyam132 {
+// Reconstruct the timetable from the rules rather than reading precomputed scores.
+[Serializable]
+public sealed class Drill132 {
+    public int mode,clock,slots,budget,spent,total,points,end;
+    public int permits,queue,hits,grants,releases,interrupted,contacts;
+    public int[] order,starts=new int[8],ends=new int[8],hitTimes=new int[8],cells;
+    public float[] x=new float[8],z=new float[8],arms=new float[8],tipX=new float[8],tipZ=new float[8];
+    public float[] badgeX=new float[8],badgeY=new float[8],padX=new float[8],padY=new float[8];
+
+    public static bool Heavy(int id){return id==0 || id==3 || id==6;}
+    public static int Paint(int id){return Heavy(id)?Orange:Mint;}
+    public static int Score(int id){return Heavy(id)?25:10;}
+    static int Cost(int id){return Heavy(id)?5:2;}
+    public static bool Contains(int mask,int i){return (mask&(1<<i))!=0;}
+    static float Mix(float a,float b,float t){return a+(b-a)*(t*t*(3-2*t));}
+
+    static void Position(int age,out float r,out float arm){
+        if(age<0 || age>=60){r=4;arm=.5f;}
+        else if(age<12){r=Mix(4,4.2f,age/12f);arm=Mix(.5f,.3f,age/12f);}
+        else if(age<30){r=Mix(4.2f,1.8f,(age-12)/18f);arm=Mix(.3f,1.2f,(age-12)/18f);}
+        else if(age<36){r=1.8f;arm=1.2f;}
+        else{r=Mix(1.8f,4,(age-35)/25f);arm=Mix(1.2f,.5f,(age-35)/25f);}
+    }
+    public Drill132(int scenario,int at) {
+        if(scenario<0 || scenario>7 || at< -1 || at>480)throw new InvalidDataException("Robot time");
+        mode=scenario;clock=at;
+        slots=mode==1 || mode==7?1:mode==2 || mode==3?3:0;
+        budget=mode>=4 && mode<=6?5+2*(mode-4):0;
+        order=mode==2?new[]{1,2,4,5,7,0,3,6}:mode==3?new[]{0,3,6,1,2,4,5,7}:new[]{0,1,2,3,4,5,6,7};
+        cells=new int[budget>0?budget:slots>0?slots:8];
+        for(int k=0;k<cells.Length;k++)cells[k]=-1;
+        int turn=0;
+        // Independent discrete event calculation at 60 Hz. Never pass the queue head.
+        for(int t=0;t<=480 && turn<8;t++){
+            int live=0,paid=0;
+            for(int j=0;j<8;j++)if(ends[j]>t){live++;paid+=Cost(j);}
+            while(turn<8){
+                int j=order[turn];
+                if((slots>0 && live>=slots) || (budget>0 && paid+Cost(j)>budget))break;
+                starts[j]=t;ends[j]=mode==7 && j==0?24:t+60;
+                hitTimes[j]=t+30<ends[j]?t+30:-1;
+                end=Max(end,ends[j]+(hitTimes[j]<0?24:0));
+                live++;paid+=Cost(j);turn++;
+            }
+        }
+        if(turn!=8)throw new InvalidDataException("Unserved request");
+        int used=0;
+        foreach(int i in order){
+            int bit=1<<i;
+            bool live=at>=starts[i] && at<ends[i];
+            if(at<starts[i])queue|=bit;
+            if(live){
+                permits|=bit;
+                spent+=Cost(i);
+                for(int j=0;j<(budget>0?Cost(i):1);j++)cells[used++]=i;
+            }
+            if(at==starts[i])grants|=bit;
+            if(at==ends[i])releases|=bit;
+            if(hitTimes[i]>=0 && at>=hitTimes[i]){
+                total+=Score(i);
+                if(at==hitTimes[i]){hits|=bit;points+=Score(i);}
+            }
+            Position(at-starts[i],out float radius,out float arm);
+            if(hitTimes[i]<0 && at>=ends[i]){
+                interrupted|=bit;
+                Position(ends[i]-starts[i]-1,out float last,out float extension);
+                float t=Clamp01((at-ends[i]+1)/24f);
+                radius=Mix(last,4,t);arm=Mix(extension,.5f,t);
+            }
+            float a=PI*i/4;
+            x[i]=radius*Sin(a);z[i]=radius*Cos(a);arms[i]=arm;
+            tipX[i]=x[i]-arm*Sin(a);tipZ[i]=z[i]-arm*Cos(a);
+            if(Abs(radius-arm-.6f)<1e-5f)contacts|=bit;
+            V p=Project(new V(x[i],1.16f,z[i])),q=Project(new V(tipX[i],.58f,tipZ[i]));
+            badgeX[i]=p.x;badgeY[i]=p.y;padX[i]=q.x;padY[i]=q.y;
+        }
+        if((hits&contacts)!=hits || (budget>0 && spent>budget))throw new InvalidDataException("Invalid contact");
+    }
+
+    // Contact position is the flat face of the striker. The coloured housing
+    // and arm lie strictly behind it, clear of the adjacent robot at impact.
+    void Robot(int i,int cue) {
+        bool live=Contains(permits,i),wait=Contains(queue,i),stop=Contains(interrupted,i);
+        bool heavy=Heavy(i),withdraw=stop && clock<ends[i]+24;
+        bool focus=(cue==33 && i==1) || (cue==34 && i==0) || (cue==38 && i==2)
+                   || (cue==46 && i==3) || (cue>=19 && cue<=21 && i==7);
+        int rgb=live || wait || withdraw?Paint(i):Slate;
+        int body=heavy?5:4, fist=heavy?8:7;
+        V p=new V(x[i],0,z[i]),f=-p.normalized,right=new V(f.z,0,-f.x);
+        V tip=new V(tipX[i],.58f,tipZ[i]);
+        float h=heavy?.49f:.412f;
+        int age=clock-starts[i];
+        float bend=live && age<30?.085f*Sin(PI*age/30f):0;
+        float hover=.14f+.026f*Sin((clock+7*i)*PI/24);
+        V basePoint=p+Y*hover;
+        // Air bearing, octagonal collar and two stabilising thrusters.
+        Rim(p+.018f*Y,.65f,live?.066f:.032f,live?Paper:focus?Gold:0x49617a,6);
+        Tube(basePoint,basePoint+Y*.16f,h*.63f,h,Navy,body,12);
+        Tube(p+.27f*Y,p+.39f*Y,h,h*.82f,rgb,body,12);
+        Tube(p+.38f*Y,p+.73f*Y,h*.73f,h*.74f,0x25394c,body,12);
+        for(int sign=-1;sign<=1;sign+=2){
+            V side=p+right*(sign*(h-.038f));
+            Block(side+Y*.49f-f*.047f,f,.195f,.35f,.47f,rgb,body);
+            Block(side+Y*.49f+f*.08f,f,.203f,.18f,.098f,Navy,body);
+            Block(side+Y*.681f-f*.06f,f,.136f,.035f,.276f,live?Paper:Pearl,body);
+            Tube(side+Y*.19f,side+Y*.326f,.106f,.127f,0x25344a,body,10);
+            Rim(side+Y*.178f,.119f,.046f,live?Mint:Pearl,body,12);
+        }
+        V head=p+Y*(.76f-bend)-f*(.094f+bend);
+        Tube(head,head+Y*.19f,h*.91f,h*.85f,rgb,body,12);
+        Tube(head+Y*.19f,head+Y*.29f,h*.85f,h*.62f,rgb,body,12);
+        Block(head+f*(h*.67f)+Y*.078f,f,h*1.43f,.178f,.225f,Navy,body);
+        for(int sign=-1;sign<=1;sign+=2){
+            V eye=head+f*(h*.67f+.118f)+Y*.092f+right*(.131f*sign);
+            Block(eye,f,.126f,.061f,.035f,live?0xffffff:Mint,body);
+        }
+        V wrist=p+.58f*Y;
+        Tube(wrist,wrist+f*(arms[i]*.67f),.151f,.141f,0x94abbc,6,12);
+        Tube(wrist+f*(arms[i]*.5f),tip-f*.084f,.096f,.097f,0xf2eee1,6,12);
+        float r=heavy?.21f:.143f;
+        Tube(tip-f*.23f,tip-f*.135f,r*.8f,r,Navy,fist,12);
+        Tube(tip-f*.136f,tip-f*.03f,r,r,rgb,fist,12);
+        Tube(tip-f*.03f,tip,r,.91f*r,live?Paper:rgb,fist,12,true);
+        P badge=new P(badgeX[i],badgeY[i]);
+        if(live || focus || withdraw)Dot(badge,28,withdraw?Coral:focus?Gold:Paper,live?24+i:15);
+        Dot(badge,23,rgb,16+i);
+        Number(i+1,badge.x,badge.y,34,live || wait || withdraw?Navy:Paper);
+        if(withdraw) {
+            Stroke(badge+new P(-13,-13),badge+new P(13,13),6,Coral,15);
+            Stroke(badge+new P(-13,13),badge+new P(13,-13),6,Coral,15);
+        }
+        if(Contains(contacts,i)){
+            P q=new P(padX[i],padY[i]);
+            Dot(q,11,Navy,32+i);Dot(q,8,Contains(hits,i)?Paper:Gold,32+i);
+        }
+    }
+
+    void Rail(int cue) {
+        // Full request order stays in place. White underline means a live permit.
+        Rect(49,811,758,101,Navy);
+        for(int j=0;j<8;j++){
+            int i=order[j],rgb=Paint(i);
+            bool hold=Contains(permits,i),waiting=Contains(queue,i);
+            int status=hold?rgb:waiting?0x233b51:0x14283a;
+            int tag=40+i;
+            float u=61+92*j;
+            Rect(u,824,84,76,status,tag);
+            Rect(u,824,84,7,hold?Paper:waiting?rgb:Slate,tag);
+            Number(i+1,u+42,863,41,hold?Navy:waiting?Paper:Slate);
+            if(hold)Rect(u,892,84,8,Paper,tag);
+            if(Contains(interrupted,i))Stroke(new P(u+19,885),new P(u+65,840),7,Coral,15);
+        }
+        Rect(844,181,181,719,Navy);
+        Rect(852,189,165,703,0x172d42);
+        int preview=cue==33?2:cue==34?5:0;
+        int used=0;
+        for(int n=0;n<cells.Length;n++)if(cells[n]>=0)used++;
+        Number(preview>0?preview:used,934,255,66,preview>0?(cue==33?Mint:Orange):Paper);
+        Rect(875,313,119,4,Slate);
+        float h=Min(129,528f/cells.Length);
+        for(int j=0;j<cells.Length;j++){
+            int owner=cells[j];
+            float y=865-(j+1)*h;
+            bool show=j<preview;
+            int tag=owner>=0?48+j:show?66+j:57+j;
+            int tone=owner>=0?Paint(owner):show?(cue==33?Mint:Orange):0x496480;
+            Rect(875,y,119,h-7,tone,tag);
+            Rect(880,y+5,109,h-17,owner>=0?tone:Navy,tag);
+            if(owner>=0){
+                Rect(887,y+8,5,h-23,Navy,tag);
+                Rect(900,y+8,77,5,Paper,tag);
+            }
+        }
+    }
+
+    public V4[] Draw(int cue){
+        var bodies=new V4[8];
+        for(int i=0;i<8;i++)bodies[i]=new V4(x[i],z[i],Contains(permits,i)?1:0,Heavy(i)?1:0);
+        for(int side=-1;side<=1;side+=2)
+            for(int endSign=-1;endSign<=1;endSign+=2)Pillar(new V(4.78f*side,0,2.34f*endSign));
+        Tube(V.zero,.21f*Y,.83f,.69f,0x243747,3,40);
+        Tube(.21f*Y,.78f*Y,.6f,.6f,0xa4b8c8,3,40);
+        Tube(.78f*Y,.86f*Y,.6f,.51f,Paper,3,40);
+        Rim(.87f*Y,.48f,.092f,hits!=0?Gold:Coral,3,40);
+        Tube(.863f*Y,.886f*Y,.19f,.19f,hits!=0?Gold:Coral,3,24,true);
+        Rim(.02f*Y,.95f,.038f,cue==4?Gold:Slate,3);
+        if(cue==4)Rim(.025f*Y,1.18f,.045f,Gold,3);
+        for(int i=0;i<8;i++)Robot(i,cue);
+        Rail(cue);
+        return bodies;
+    }
+}
+}

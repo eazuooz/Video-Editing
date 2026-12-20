@@ -1,0 +1,538 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Unity.Collections;
+using UnityEditor;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using V4=UnityEngine.Vector4;
+using static UnityEngine.Mathf;
+
+using Pose=Yamyam131.Pilot131.Pose;
+using Reading=Yamyam131.Pilot131.Reading;
+
+namespace Yamyam131 {
+// Orthographic tabletop. World +Z points toward the top of the phone.
+// Alpha is a surface label until readback. It never controls transparency.
+public static class Garden131 {
+    public static string Geometry {get; private set;}
+    const int Size=1080;
+    static readonly Rect Frame=new Rect(0,0,Size,Size);
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+    static readonly int[] Rack={0,10,5,3,6,12,9,7,14,13,11,15};
+    const int Mint=0x55efcf,Gold=0xffc74d,Coral=0xff7258,Cream=0xffedbe;
+    static float sine,cosine;
+    static int Orientation;
+    static Material material;
+    static RenderTexture canvas;
+    static Pot pot;
+    static Reading log;
+    static Pose row;
+    struct Vertex {
+        public V4 position,paint;
+        public Vertex(V p,V4 c){
+            position=new V4(p.x,p.y,p.z,1);paint=c;
+        }
+    }
+    static readonly List<Vertex> mesh=new List<Vertex>(65536);
+    static ComputeBuffer dynamicMesh;
+    static V4 Ink(int rgb,int tag,float gain=1){
+        return new V4(((rgb>>16)&255)*gain/255,((rgb>>8)&255)*gain/255,(rgb&255)*gain/255,tag);
+    }
+    static void Tri(V a,V b,V c,V4 paint){
+        mesh.Add(new Vertex(a,paint));mesh.Add(new Vertex(b,paint));mesh.Add(new Vertex(c,paint));
+    }
+    static void Quad(V a,V b,V c,V d,V4 paint){
+        Tri(a,b,c,paint);Tri(c,d,a,paint);
+    }
+    static void Face(V p,V u,V v,V4 paint){
+        Quad(p-u-v,p+u-v,p+u+v,p-u+v,paint);
+    }
+    static void Block(V center,V fullSize,int rgb,int tag){
+        V a=X*(fullSize.x*.5f),b=Y*(fullSize.y*.5f),c=Z*(fullSize.z*.5f);
+        Face(center+b,a,c,Ink(rgb,tag));Face(center-b,a,c,Ink(rgb,tag,.54f));
+        Face(center+a,b,c,Ink(rgb,tag,.68f));Face(center-a,b,c,Ink(rgb,tag,.9f));
+        Face(center+c,a,b,Ink(rgb,tag,.83f));Face(center-c,a,b,Ink(rgb,tag,.74f));
+    }
+    static V Radial(int i,int n){
+        float angle=2*PI*i/n;
+        return new V(Cos(angle),0,Sin(angle));
+    }
+    static void Round(V basePoint,float radius,float height,int rgb,int tag,int n){
+        V h=height*Y,a=X;
+        for(int i=1;i<=n;i++){
+            V b=Radial(i,n);
+            V left=basePoint+a*radius,right=basePoint+b*radius;
+            Quad(left,right,right+h,left+h,Ink(rgb,tag,.74f-.18f*a.x));
+            Tri(basePoint+h,left+h,right+h,Ink(rgb,tag));
+            a=b;
+        }
+    }
+    static void Circle(V p,float inner,float outer,int rgb,int tag,int n){
+        V a=X;V4 paint=Ink(rgb,tag);
+        for(int i=1;i<=n;i++){
+            V b=Radial(i,n);
+            if(inner<=0)Tri(p,p+outer*a,p+outer*b,paint);
+            else Quad(p+inner*a,p+outer*a,p+outer*b,p+inner*b,paint);
+            a=b;
+        }
+    }
+
+    // Load every mesh and root-relative transform from the selected FBX,
+    // even if its import settings disable reading in a player build.
+    sealed class Pot {
+        readonly V[] points;
+        readonly int[] faces;
+        readonly bool[] leaf;
+        readonly float height;
+        public Pot(string path){
+            var asset=AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if(!asset)throw new FileNotFoundException("Greenhouse pot",path);
+            var all=new List<V>();
+            var indices=new List<int>();
+            var green=new List<bool>();
+            var names=new List<string>();
+            foreach(var filter in asset.GetComponentsInChildren<MeshFilter>(true)){
+                Mesh source=filter.sharedMesh;
+                if(!source)continue;
+                int offset=all.Count;
+                names.Add(source.name);
+                var renderer=filter.GetComponent<MeshRenderer>();
+                Material[] paints=renderer?renderer.sharedMaterials:Array.Empty<Material>();
+                using(var read=MeshUtility.AcquireReadOnlyMeshData(source)){
+                    var data=read[0];
+                    using(var vertices=new NativeArray<V>(data.vertexCount,Allocator.Temp)){
+                        data.GetVertices(vertices);
+                        for(int i=0;i<vertices.Length;i++)
+                            all.Add(filter.transform.TransformPoint(vertices[i]));
+                    }
+                    for(int i=0;i<data.subMeshCount;i++){
+                        var sub=data.GetSubMesh(i);
+                        if(sub.topology!=MeshTopology.Triangles)throw new InvalidDataException(source.name);
+                        bool plant=i<paints.Length && paints[i] &&
+                            paints[i].name.IndexOf("Leaf",StringComparison.OrdinalIgnoreCase)>=0;
+                        using(var t=new NativeArray<int>(sub.indexCount,Allocator.Temp)){
+                            data.GetIndices(t,i);
+                            for(int j=0;j<t.Length;j++)indices.Add(t[j]+offset);
+                            for(int j=0;j<t.Length;j+=3)green.Add(plant);
+                        }
+                    }
+                }
+            }
+            points=all.ToArray();faces=indices.ToArray();leaf=green.ToArray();
+            if(points.Length<3 || faces.Length<3)throw new InvalidDataException("Empty pot");
+            Bounds bounds=new Bounds(points[0],V.zero);
+            foreach(var v in points)bounds.Encapsulate(v);
+            var dims=bounds.size;
+            if(Min(dims.x,Min(dims.y,dims.z))<=0)throw new InvalidDataException("Flat pot");
+            Geometry=path+" | "+string.Join("+",names)+" | "+points.Length+" | "+faces.Length/3+
+                " | "+dims.ToString("R");
+            float span=Max(dims.x,Max(dims.z,dims.y));
+            height=dims.y/span;
+            for(int i=0;i<points.Length;i++){
+                V d=points[i]-bounds.center;
+                points[i]=new V(d.x,points[i].y-bounds.min.y,d.z)/span;
+            }
+        }
+        public void Place(V p,float size){
+            Circle(p+.4f*Y,0,size*.51f,0x0e2423,1,28);
+            V sun=new V(-.41f,.83f,-.34f);
+            for(int i=0;i<faces.Length;i+=3){
+                V a=p+points[faces[i]]*size,b=p+points[faces[i+1]]*size,c=p+points[faces[i+2]]*size;
+                float gain=.62f+.5f*Abs(V.Dot(sun,V.Cross(b-a,c-a).normalized));
+                float u=((a.y+b.y+c.y)/3-p.y)/(height*size);
+                int rgb=leaf[i/3] || u>.57f ? (u>.8f?0xa8d86f:0x6fb362) : 0xeb9262;
+                Tri(a,b,c,Ink(rgb,5,gain));
+            }
+            log.pots++;
+        }
+    }
+
+    static void Clear(){
+        if(!canvas || RenderTexture.active!=canvas)
+            throw new InvalidOperationException("Greenhouse target changed");
+        GL.sRGBWrite=false;
+        GL.Viewport(Frame);
+        GL.Clear(true,true,new Color(.047f,.105f,.169f,0));
+    }
+    static void View(float angle){
+        sine=Sin(angle*Deg2Rad);cosine=Cos(angle*Deg2Rad);
+        material.SetVector("_View131",new V4(0,0,Size,0));
+        material.SetVector("_Pitch131",new V4(sine,cosine,Orientation,.00044f));
+    }
+    static V Point(float x,float screenY) => new V(x,0,(540-screenY)/sine);
+    static Vector2 Project(V p) => new Vector2(540+p.x,540-p.z*sine-p.y*cosine);
+    static void Draw(int pass,int vertices,int count=1){
+        if(!material.SetPass(pass))throw new InvalidOperationException("Greenhouse pass "+pass);
+        Graphics.DrawProceduralNow(MeshTopology.Triangles,vertices,count);
+    }
+    static void DrawMarks(){
+        if(mesh.Count==0)return;
+        if(dynamicMesh==null || dynamicMesh.count<mesh.Count){
+            dynamicMesh?.Release();
+            dynamicMesh=new ComputeBuffer(NextPowerOfTwo(mesh.Count),32);
+        }
+        dynamicMesh.SetData(mesh,0,0,mesh.Count);
+        material.SetBuffer("_Vertices131",dynamicMesh);
+        Draw(1,mesh.Count);
+    }
+    static void Probe(){
+        // Clip-space rendering bypasses the camera's render-target Y correction.
+        // Read two coloured fiducials through the actual overlay pass and camera.
+        Face(270*Z,60*X,60*Z,Ink(0xff0000,9));
+        Face(-270*Z,60*X,60*Z,Ink(0x0000ff,10));
+        var scan=new Texture2D(Size,Size,TextureFormat.RGBA32,false,true);
+        try{
+            foreach(int sign in new[]{1,-1}){
+                Orientation=sign;
+                Clear();View(90);DrawMarks();
+                scan.ReadPixels(Frame,0,0,false);
+                var pixels=scan.GetPixelData<Color32>(0);
+                Color32 top=pixels[810*Size+540],bottom=pixels[270*Size+540];
+                if(top.r>250 && top.a==9 && bottom.b>250 && bottom.a==10)return;
+            }
+            throw new InvalidDataException("Greenhouse axes or object masks unavailable");
+        }finally{
+            UnityEngine.Object.DestroyImmediate(scan);
+            mesh.Clear();
+        }
+    }
+
+    public static void Open(Material mat,string path){
+        canvas=RenderTexture.active;
+        if(material || !mat || mat.passCount<2 || !canvas || canvas.width!=Size ||
+           canvas.height!=Size || canvas.depth<16 || canvas.sRGB || canvas.antiAliasing!=1)
+            throw new InvalidOperationException("Greenhouse target");
+        material=mat;
+        pot=new Pot(path);
+        mesh.Clear();
+        Probe();
+    }
+    public static void Close(){
+        dynamicMesh?.Release();
+        dynamicMesh=null;pot=null;material=null;canvas=null;
+        mesh.Clear();row=null;log=null;
+    }
+
+    static int Count(int b){
+        int n=0;
+        for(;b>0;b&=b-1)n++;
+        return n;
+    }
+    static int Tile(int b){
+        if(b==0)return -2;
+        if((b&(b-1))!=0)return -1;
+        int t=0;
+        while(b>1){t++;b>>=1;}
+        return t;
+    }
+    static bool Has(int[] items,int i) => Array.IndexOf(items,i)>=0;
+    static bool Turning => row.turn>0 && row.turn<90;
+    static bool Open(int t,int bit) => t>0 && (t&bit)!=0;
+    static int Opposite(int d) => ((d<<2)|(d>>2))&15;
+
+    // Ordered N,E,S,W also fixes the shortest-path tie break. The traveller
+    // can depart along a pair of openings, never across two matching walls.
+    static int Next(int i,int d){
+        switch(d){
+            case 1:return i>=row.w?i-row.w:-1;
+            case 2:return i%row.w+1<row.w?i+1:-1;
+            case 4:return i+row.w<row.cells.Length?i+row.w:-1;
+            case 8:return i%row.w>0?i-1:-1;
+            default:throw new InvalidDataException("Bad side");
+        }
+    }
+    static void Search(){
+        log.reached=log.route=Array.Empty<int>();
+        if(row.w!=6 || log.settled!=24)return;
+        int[] from=new int[24];
+        for(int j=0;j<24;j++)from[j]=-1;
+        var queue=new Queue<int>();
+        from[6]=6;
+        queue.Enqueue(6);
+        var visited=new List<int>();
+        while(queue.Count>0){
+            int i=queue.Dequeue();
+            visited.Add(i);
+            for(int d=1;d<=8;d*=2){
+                int j=Next(i,d);
+                if(j<0 || from[j]!=-1 || !Open(Tile(row.cells[i]),d) ||
+                   !Open(Tile(row.cells[j]),Opposite(d)))continue;
+                from[j]=i;
+                queue.Enqueue(j);
+            }
+        }
+        visited.Sort();
+        log.reached=visited.ToArray();
+        // If blocked, show the valid approach to the wall at cell 8.
+        int end=from[11]<0?8:11;
+        if(from[end]<0)throw new InvalidDataException("No route to the marked stop");
+        var path=new List<int>();
+        for(int i=end;i!=6;i=from[i])path.Add(i);
+        path.Add(6);
+        path.Reverse();
+        log.route=path.ToArray();
+    }
+    static void Cross(V p,float r){
+        Circle(p,0,1.46f*r,0x461c25,10,28);
+        V u=(X+Z)*r*.73f,v=(X-Z)*r*.73f;
+        Face(p+Y,u,.29f*v,Ink(Coral,10));
+        Face(p+Y*2,v,.29f*u,Ink(Coral,10));
+    }
+    static int[] Inspect(int[] cells,V[] points,float pitch,bool second){
+        var errors=new List<int>();
+        if(row.view==3 || Turning || row.gap!=0)return errors.ToArray();
+        for(int i=0;i<cells.Length;i++){
+            for(int d=2;d<=4;d*=2){
+                int j=Next(i,d);
+                if(j<0 || Tile(cells[i])<0 || Tile(cells[j])<0)continue;
+                bool a=Open(Tile(cells[i]),d),b=Open(Tile(cells[j]),Opposite(d));
+                V p=(points[i]+points[j])*.5f+.13f*pitch*Y;
+                if(!second)log.seams++;
+                if(a!=b){
+                    errors.Add(i);errors.Add(j);
+                    if((row.view==1 && row.scan==0) || row.id==43 || row.id==44)continue;
+                    Cross(p,.148f*pitch);
+                }else if(!second && log.seams<=row.scan){
+                    log.dots++;
+                    float r=pitch*(row.w==2 ? .087f : .064f);
+                    Circle(p,0,r*1.33f,0x12352c,9,20);
+                    Circle(p+Y,0,r,Mint,9,20);
+                    if(!a)Circle(p+2*Y,0,r*.49f,0x12352c,9,16);
+                }
+            }
+        }
+        return errors.ToArray();
+    }
+
+    // The eight-sided plank profile leaves a bevel and a shadow at every seam.
+    static void Plank(V p,V x,V z,float width,float depth,float thick,int color,int tag){
+        V a=x*(width/2),b=z*(depth/2),rise=thick*Y;
+        V[] edge={a+.87f*b,.87f*a+b,b-.87f*a,.87f*b-a,-a-.87f*b,-.87f*a-b,
+                  .87f*a-b,a-.87f*b};
+        for(int j=0;j<8;j++){
+            V e=edge[j],f=edge[(j+1)%8];
+            Quad(p+e-rise,p+f-rise,p+f,p+e,Ink(color,tag,.56f+.032f*j));
+            Tri(p,p+e,p+f,Ink(color,tag));
+        }
+    }
+    static void FrameTile(V p,V a,V b,float s,int color,int tile){
+        V4 ink=Ink(color,6);
+        // A highlight must never draw a barrier across an open lane.
+        for(int d=1;d<=8;d*=2){
+            V outward=d==1?b:d==2?a:d==4?-b:-a;
+            V across=V.Cross(Y,outward);
+            V mid=p+outward*(.446f*s),thickness=outward*(.026f*s);
+            if(!Open(tile,d))Face(mid,across*(.47f*s),thickness,ink);
+            else for(int sign=-1;sign<=1;sign+=2)
+                Face(mid+across*(sign*.33f*s),across*(.14f*s),thickness,ink);
+        }
+    }
+    static void Leaves(V p,float s,int seed,bool dim){
+        // Low raised rosettes leave all four edges visible.
+        float phase=seed*1.37f;
+        for(int i=0;i<6;i++){
+            float a=phase+i*(PI/3);
+            V tip=s*(.255f*Cos(a)*X+.255f*Sin(a)*Z+.09f*Y);
+            V side=s*(.082f*Sin(a)*X-.082f*Cos(a)*Z);
+            V left=p+tip*.51f+side,right=left-2*side,spine=p+tip*.5f+Y*(s*.06f);
+            int rgb=dim?0x365656:i%2==0?0x83ba66:0xb4cc62;
+            Quad(p,left,p+tip,spine,Ink(rgb,4));
+            Quad(p,right,p+tip,spine,Ink(rgb,4,.74f));
+        }
+        Round(p+Y*s*.078f,s*.075f,s*.038f,dim?0x48736a:0xff9f75,4,10);
+    }
+    static void ShowTile(int t,V p,float s,int i,bool card,bool lit,int accent,bool reached){
+        log.drawn++;
+        if(card && lit)log.lit++;
+        bool dim=card && !lit;
+        int baseTag=card?(lit?7:8):1;
+        // The right straight rises while rotating, then settles into the same socket.
+        float tilt=row.view==1 && i==1 && Turning?row.turn*Deg2Rad:0;
+        V a=Cos(tilt)*X-Sin(tilt)*Z,b=Sin(tilt)*X+Cos(tilt)*Z;
+        p+=s*.18f*Sin(tilt*2)*Y;
+        Plank(p-Y*(.057f*s),a,b,.996f*s,.996f*s,.103f*s,dim?0x163633:0x96654d,baseTag);
+        int green=dim?0x203d40:t<0?0x264f50:t==0?0x316442:0x387867;
+        Plank(p,a,b,.969f*s,.969f*s,.073f*s,green,baseTag);
+        if(t<0){
+            if(t==-2)Cross(p+Y*(.1f*s),s*.2f);
+            else{
+                for(int side=-1;side<=1;side+=2){
+                    for(int j=-2;j<=2;j++){
+                        Face(p+Y+s*(.36f*side*a+j*.134f*b),s*.014f*a,s*.045f*b,Ink(0x699a93,14));
+                        Face(p+Y+s*(.36f*side*b+j*.134f*a),s*.014f*b,s*.045f*a,Ink(0x699a93,14));
+                    }
+                }
+                // D8 makes reductions visible even while a tile is still undecided.
+                // Each dot occupies the same slot in the 4x3 catalogue shown in D3.
+                if(row.view==8){
+                    for(int k=0;k<Rack.Length;k++)
+                        if((row.cells[i]&(1<<Rack[k]))!=0)
+                            Circle(p+2*Y+s*((k%4-1.5f)*.146f*X+(1-k/4)*.146f*Z),
+                                   0,.046f*s,0xadcfbc,14,12);
+                }else Circle(p+2*Y,0,.065f*s,0x96bab4,14,12);
+            }
+        }else if(t==0){
+            Plank(p+.018f*s*Y,a,b,.68f*s,.68f*s,.027f*s,dim?0x294043:0xb97951,3);
+            Plank(p+.028f*s*Y,a,b,.58f*s,.58f*s,.016f*s,dim?0x1d3032:0x543e32,3);
+            Leaves(p+.03f*s*Y,s,i,dim);
+        }else{
+            int road=reached?Mint:dim?0x476265:Cream;
+            int tag=reached?12:2;
+            V center=p+.034f*s*Y;
+            Face(center,a*s*.165f,b*s*.165f,Ink(road,tag));
+            for(int d=1;d<=8;d*=2){
+                if(!Open(t,d))continue;
+                V along=d==1?b:d==2?a:d==4?-b:-a;
+                V across=V.Cross(Y,along);
+                float edge=card ? .484f : .5f;
+                Face(center+along*s*((edge+.165f)/2),across*s*.165f,
+                    along*s*((edge-.165f)/2),Ink(road,tag));
+                Face(center+along*s*.332f+Y*.36f,across*s*.162f,along*s*.006f,Ink(road,tag,.81f));
+                for(int sign=-1;sign<=1;sign+=2)
+                    Face(center+along*.333f*s+across*s*.18f*sign,along*.165f*s,
+                        across*.015f*s,Ink(dim?0x2d4345:0xca9958,tag));
+            }
+        }
+        if(accent!=0)FrameTile(p+.055f*s*Y,a,b,s,accent,t);
+    }
+
+    static void Trail(V a,V b,float pitch){
+        V d=b-a;
+        if(d.sqrMagnitude<.0001f)return;
+        V across=V.Cross(Y,d.normalized);
+        Face((a+b)*.5f+.058f*pitch*Y,d*.5f,across*.049f*pitch,Ink(0x165a54,13));
+        Face((a+b)*.5f+.063f*pitch*Y,d*.5f,across*.026f*pitch,Ink(Cream,13));
+    }
+    static void Cart(V[] points,float pitch){
+        if(row.walk<0)return;
+        int[] route=log.route;
+        if(route.Length<2 || row.walk>(route.Length-1)*60)throw new InvalidDataException("Bad walk");
+        int k=Min(route.Length-2,row.walk/60);
+        V a=points[route[k]],b=points[route[k+1]];
+        V pos=V.Lerp(a,b,(row.walk-60*k)/60f);
+        for(int j=0;j<k;j++)Trail(points[route[j]],points[route[j+1]],pitch);
+        Trail(a,pos,pitch);
+        V fore=(b-a).normalized,side=V.Cross(Y,fore);
+        V p=pos+.091f*pitch*Y;
+        log.cart=Project(p);
+        Circle(p,0,.224f*pitch,0x12353b,11,24);
+        // Yellow garden cart with dark wheels, a tool tray and front lamp.
+        foreach(int sign in new[]{-1,1}){
+            V axle=p+side*pitch*.154f*sign;
+            Plank(axle+Y*.067f*pitch,side,fore,.079f*pitch,.254f*pitch,.07f*pitch,0x25363e,11);
+        }
+        Plank(p+Y*.114f*pitch,side,fore,.29f*pitch,.398f*pitch,.102f*pitch,Gold,11);
+        Plank(p+Y*.12f*pitch-fore*.036f*pitch,side,fore,.191f*pitch,.203f*pitch,.02f*pitch,0xc96a2c,11);
+        Round(p+Y*.12f*pitch+fore*.129f*pitch,.049f*pitch,.02f*pitch,Cream,11,12);
+    }
+    static void Border(V[] pts,float s){
+        if(row.view!=10 && row.view!=11)return;
+        for(int y=0;y<3;y++){
+            int i=y*8+3;
+            V p=(pts[i]+pts[i+1])*.5f+Y*s*.158f;
+            bool opened=Open(Tile(row.cells[i]),2);
+            if(opened){
+                if(row.view==10)p-=.49f*s*X;
+                Face(p,X*.134f*s,Z*.035f*s,Ink(Mint,15));
+                Tri(p+X*s*.215f,p+X*s*.081f+Z*s*.116f,p+X*s*.081f-Z*s*.116f,Ink(Mint,15));
+            }else{
+                Block(p,new V(.078f,.07f,.476f)*s,0xdca676,15);
+            }
+        }
+        if(row.id==29 || row.id==30){
+            V p=pts[15];
+            Round(p+.115f*s*Y,.093f*s,.18f*s,0x693336,15,12);
+            Round(p+.29f*s*Y,.147f*s,.07f*s,Coral,15,12);
+        }
+    }
+    static void Gates(float x,float y,float size){
+        V left=Point(-x,y),right=Point(x,y);
+        pot.Place(left,size);
+        pot.Place(right,size);
+        if(row.w!=6)return;
+        V p=right+size*.65f*Z;
+        Round(p,4,54,0x965e34,15,10);
+        V tip=p+54*Y;
+        Tri(tip,tip+36*Y,tip+37*X+18*Y,Ink(Gold,15));
+        V q=left+size*.75f*Z;
+        Circle(q,8,17,Mint,15,24);
+    }
+    static void Plot(int[] cells,float pitch,float center,bool second){
+        V[] pts=new V[cells.Length];
+        bool display=row.view==3;
+        for(int i=0;i<cells.Length;i++){
+            float offset=i%row.w<(row.w/2)?-1:1;
+            float x=(i%row.w-(row.w-1)*.5f+offset*row.gap*.0005f)*pitch;
+            V p=Point(x,center)+Z*((row.h-1)*.5f-i/row.w)*pitch;
+            pts[i]=p;
+            bool hot=Has(row.hot,i);
+            int accent=hot?Gold:0;
+            if(row.view==6 && i==row.focus)accent=Mint;
+            if(row.view==16 && i>8 && hot)accent=Mint;
+            if(row.id==52 && hot)accent=Coral;
+            if(row.view==15 && second && (i==11 || i==12) && !hot && row.id<45)
+                accent=0xe7ad71;
+            bool reached=row.walk>=0 && Has(log.reached,i);
+            ShowTile(Tile(cells[i]),p,pitch*(display ? .90f : 1),i,display,i<row.clock,accent,reached);
+        }
+        int[] errors=Inspect(cells,pts,pitch,second);
+        if(second)log.otherBroken=errors;
+        else{
+            log.broken=errors;
+            Border(pts,pitch);
+            Cart(pts,pitch);
+        }
+    }
+
+    public static void Draw(Pose pose,Reading reading){
+        row=pose;log=reading;
+        log.orientation=Orientation;
+        log.elevation=row.w==2?54:row.w==3?67:row.w==8?65:69;
+        log.cart=new Vector2(-1,-1);
+        log.otherBroken=Array.Empty<int>();
+        log.live=row.focus<0?0:Count(row.cells[row.focus]);
+        foreach(int bits in row.cells)if(Count(bits)==1)log.settled++;
+        Search();
+        mesh.Clear();
+        Clear();
+        View(log.elevation);
+        Draw(0,3);
+        switch(row.w){
+            case 2:
+                Plot(row.cells,308,557,false);
+                Gates(422,603,118);
+                break;
+            case 3:
+                Plot(row.cells,122,359,false);
+                Gates(303,387,115);
+                for(int k=0;k<Rack.Length;k++){
+                    V p=Point((k%6-2.5f)*158,k<6?649:808);
+                    bool allowed=(row.cells[row.focus]&(1<<Rack[k]))!=0;
+                    ShowTile(Rack[k],p,144,k,true,allowed,0,false);
+                }
+                break;
+            case 4:
+                Plot(row.cells,217,539,false);
+                Gates(456,570,75);
+                break;
+            case 6:
+                Plot(row.cells,141,542,false);
+                Gates(464,542-70.5f*sine,72);
+                break;
+            case 8:
+                if(row.view==15){
+                    Plot(row.cells,108,369,false);
+                    Plot(row.second,108,715,true);
+                    Gates(456,542,78);
+                }else{
+                    Plot(row.cells,106,547,false);
+                    Gates(388,799,89);
+                }
+                break;
+            default:throw new InvalidDataException("Bad board width");
+        }
+        DrawMarks();
+    }
+}
+}

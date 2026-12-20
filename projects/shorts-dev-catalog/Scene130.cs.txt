@@ -1,0 +1,271 @@
+using System;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using static UnityEngine.Mathf;
+using static Yamyam130.Table130;
+
+namespace Yamyam130 {
+public static class Scene130 {
+    [Serializable]
+    public class Reading {
+        public int latest,wanted,shown,left,right,held,live,display;
+        public int upper,lower,ux,lx,first,active,cover,hidden;
+        public int tap,topTap,bottomTap,topHit,bottomHit,topPass,bottomPass,bottomFail;
+        public int movedTop,movedBottom,receipt,pressedAt,age,decided,award,expired;
+    }
+    struct Display {
+        public int latest,wanted,left,right,shown,x;
+    }
+    // All x coordinates here are exact multiples of 1/3000 m.
+    static int X(int tick,bool turn=false)=>300*(turn?-Abs(tick-25):tick-25);
+    static int Flag(bool b)=>b?1:0;
+    static Display Interpolate(int now,bool turn,bool late){
+        var d=new Display { latest=-1,wanted=now-6,left=-1,right=-1 };
+        for(int t=0;t<=now;t+=3){
+            int arrival=t+3+((late && t==27)?5:0);
+            if(arrival>now)continue;
+            d.latest=t;
+            if(t<=d.wanted)d.left=t;
+            if(t>=d.wanted && d.right<0)d.right=t;
+        }
+        if(d.left<0)throw new ArgumentOutOfRangeException(nameof(now));
+        d.shown=d.right<0?d.left:d.wanted;
+        d.x=X(d.left,turn);
+        if(d.right>d.left)
+            d.x+=(X(d.right,turn)-d.x)*(d.shown-d.left)/(d.right-d.left);
+        return d;
+    }
+    static bool Moves(int time,bool upper,int view){
+        var a=Interpolate(time-1,false,false);
+        var b=Interpolate(time,false,false);
+        return upper?a.latest!=b.latest:view==4?a.x!=b.x:X(time)!=X(time-1);
+    }
+    public static Reading Measure(Pilot130.Pose p){
+        int v=p.view,k=p.clock,s=p.stage;
+        bool late=v==13 || v==14, expire=v==15 || v==16;
+        bool turn=v==17 || v==18, cover=v==11 || v==12;
+        var d=Interpolate(k,turn,late);
+        var press=Interpolate(31,turn,late);
+        var r=new Reading {
+            latest=d.latest,wanted=d.wanted,shown=d.shown,left=d.left,right=d.right,
+            held=Flag(d.shown!=d.wanted),display=d.x,live=X(k,turn),
+            upper=d.shown,ux=d.x,lower=k,lx=X(k,turn),first=k-12,
+            active=-1,cover=Flag(cover),receipt=expire?38:34,pressedAt=press.shown,
+            tap=turn?-1200:press.x
+        };
+        r.age=r.receipt-r.pressedAt;
+        if(v>=2 && v<=4){
+            r.upper=d.latest;r.ux=X(d.latest);
+            if(v==4){r.lower=d.shown;r.lx=d.x;}
+        }else if(v==5){
+            r.lower=-1;r.lx=0;
+        }else if((v==7 || v==8 || cover || v==14 || expire) && k>=31){
+            r.upper=press.shown;r.ux=press.x;
+        }else if(v==9 || v==10){
+            r.upper=v==9?34-(s+10)/20:press.shown;
+            r.ux=X(r.upper);
+        }else if(v==13){
+            var normal=Interpolate(k,false,false);
+            r.upper=normal.shown;r.ux=normal.x;
+            r.lower=d.shown;r.lx=d.x;
+        }else if(turn){
+            r.lower=d.shown;r.lx=X(d.shown,true);
+        }
+        if(v==14 || expire){
+            r.lower=r.upper>=r.first?r.upper:-1;
+            r.lx=r.lower<0?0:X(r.lower);
+        }
+        if((v==9 || v==10 || v==12 || v==14 || expire) && r.upper>=r.first)r.active=r.upper;
+        r.hidden=Flag(cover && r.lx-900>=1500);
+        r.topTap=Flag(((v==6 || v==7 || v==8 || cover) && k>=31)
+                     || ((v==10 || v==18) && s>=30) || v==14 || expire);
+        r.bottomTap=Flag(((v==7 || v==8) && k>=34) || ((v==14 || v==18) && s>=30));
+        bool On(int center)=>Abs(center-r.tap)<=900 && (!cover || r.tap<1500);
+        r.topHit=Flag(r.topTap!=0 && On(r.ux));
+        r.bottomHit=Flag(r.bottomTap!=0 && On(r.lx));
+        r.topPass=Flag(((v==10 || v==12) && s>=60) || (v==18 && s>=90));
+        r.bottomPass=Flag(v==14 && s>=90);
+        r.bottomFail=Flag((v==8 && s>=120) || (v==16 && k==38 && s>=60) || (v==18 && s>=150));
+        if(v==3 || v==4){
+            for(int t=31;t<=k;t++){
+                if(Moves(t,true,v))r.movedTop++;
+                if(Moves(t,false,v))r.movedBottom++;
+            }
+        }
+        // A lookup reads the authoritative position, never the interpolated x.
+        // D18 inspects the two representations at tick 25 after the decision.
+        if((v==10 || v==12 || v==14 || v==16 || v==18) && s>=(v==18?150:v==14?90:60)){
+            r.decided=1;r.expired=Flag(r.age>12);
+            r.award=Flag(r.expired==0 && On(X(r.pressedAt,turn)));
+        }
+        return r;
+    }
+
+    const int Teal=0x4ce6ce,Amber=0xffb353,White=0xfff6df,Ink=0x0c2032;
+    const int Pass=0x70ffc4,Fail=0xff806e,Slate=0x4c6b82;
+    static V At(float x,float y,float z)=>new V(Cx+x*Span,y*Span,z*Span);
+    static V World(float x,float y,float z)=>new V(x,y*Span,z*Span);
+    static V D(float w,float h,float d)=>new V(w*Span,h*Span,d*Span);
+    static void Bar(float x,float y,float z,float w,float h,float d,int rgb,int tag=1){
+        Block(At(x,y,z),D(w,h,d),rgb,tag);
+    }
+    static void Deck(float z,int color){
+        // Rounded metal end caps, a dark inset bed and continuous 10 cm scale.
+        Bar(0,-.027f,z,.857f,.033f,.249f,0x375065);
+        Bar(0,-.010f,z,.846f,.012f,.232f,0x172c3e);
+        Bar(0,-.003f,z,.78f,.006f,.175f,0x274257);
+        foreach(int side in new[]{-1,1}){
+            Cylinder(At(.377f*side,-.043f,z),.094f*Span,.032f*Span,0x375065,1,48);
+            Cylinder(At(.377f*side,-.011f,z),.083f*Span,.007f*Span,0x172c3e,1,48);
+            Bar(0,.001f,z+side*.111f,.824f,.007f,.008f,color);
+            Bar(.384f*side,.003f,z,.065f,.011f,.174f,0x1b334a);
+            foreach(int corner in new[]{-1,1})
+                Cylinder(At(.384f*side,.009f,z+corner*.070f),.006f*Span,.003f*Span,Slate,1,12);
+        }
+        Signal(At(-.385f,.010f,z),color);
+        for(int j=-25;j<=25;j++){
+            float x=j*.1f;
+            if(Abs(x-Cx)>.347f*Span)continue;
+            bool major=j%5==0;
+            Block(World(x,.002f,z-.093f),D(major ? .005f:.002f,.004f,major ? .023f:.014f),
+                  j==0?White:major?0xa6bdca:0x7894a8,11);
+            if(major)Block(World(x,.001f,z),D(.002f,.002f,.15f),0x37576e,11);
+        }
+    }
+    static void Light(float x,float z,int color,int tag,bool emphasize){
+        // The widest slab is exactly 0.60 m even in the close camera.
+        Block(World(x,.009f,z),new V(.6f,.012f*Span,.146f*Span),Ink,tag);
+        Block(World(x,.020f,z),new V(.6f,.013f*Span,.138f*Span),color,tag);
+        Block(World(x,.027f,z),new V(.555f,.004f*Span,.124f*Span),Ink,tag);
+        Block(World(x,.030f,z),new V(.518f,.004f*Span,.112f*Span),color,tag);
+        Cylinder(World(x,.032f,z),.039f*Span,.003f*Span,Ink,tag,48);
+        Cylinder(World(x,.035f,z),.030f*Span,.003f*Span,color,tag,48);
+        Circle(World(x,.039f,z),.019f*Span,.024f*Span,White,tag,48);
+        Circle(World(x,.039f,z),0,.007f*Span,Ink,tag,24);
+        foreach(int side in new[]{-1,1}){
+            Block(World(x+.288f*side,.028f,z),new V(.018f,.003f*Span,.104f*Span),White,tag);
+        }
+        if(emphasize)Block(World(x-.294f,.032f,z),new V(.012f,.003f*Span,.131f*Span),White,tag);
+    }
+    static void Roof(float z){
+        // The left edge remains exactly .5 m. A continuous roof physically
+        // occludes the slab at every depth, even when no surface is visible.
+        float right=Cx+.347f*Span, w=right-.5f;
+        Block(World(.5f+.5f*w,.066f,z),new V(w,.029f*Span,.216f*Span),0x435a72,5);
+        Block(World(.5f+.5f*w,.081f,z),new V(w,.004f*Span,.178f*Span),0x2b3a54,5);
+        for(int j=1;j<8;j++){
+            float a=.5f+w*j/8;
+            Block(World(a,.084f,z),D(.008f,.004f,.165f),0x546780,5);
+        }
+        Block(World(.5f+.006f*Span,.085f,z),D(.012f,.007f,.211f),0xf9eaba,5);
+        for(int i=0;i<5;i++)
+            Block(World(.5f+.006f*Span,.09f,z+(i-2)*.041f),D(.012f,.005f,.019f),Ink,5);
+    }
+    static void Tap(float x,float z,int tag,bool edge){
+        float r=edge ? .010f:.011f*Span;
+        // The small white core marks the exact comparison point. Retain
+        // separation from both boundaries even at x=-.4 on the detail shot.
+        V p=World(x,.046f,z);
+        Circle(p,0,r*1.75f,Ink,11,48);
+        Circle(p+D(0,.001f,0),0,r,White,tag,48);
+        if(edge){
+            foreach(int side in new[]{-1,1})
+                Line(p+D(0,0,.017f*side),p+D(0,0,.056f*side),.004f*Span,White,11);
+        }
+    }
+    static void Result(float z,bool good,int tag){
+        V p=At(.385f,.012f,z);
+        int color=good?Pass:Fail;
+        Cylinder(p,.039f*Span,.008f*Span,color,tag,44);
+        p+=D(0,.01f,0);
+        if(good){
+            Line(p+D(-.022f,0,0),p+D(-.006f,0,-.017f),.011f*Span,Ink,tag);
+            Line(p+D(-.010f,0,-.017f),p+D(.021f,0,.019f),.011f*Span,Ink,tag);
+        }else{
+            Line(p+D(-.017f,0,-.017f),p+D(.017f,0,.017f),.011f*Span,Ink,tag);
+            Line(p+D(-.017f,0,.017f),p+D(.017f,0,-.017f),.011f*Span,Ink,tag);
+        }
+    }
+    static void SignalPath(bool down,int step){
+        int color=down?White:Amber;
+        float column=down?-Cx/Span:0;
+        for(int j=0;j<4;j++){
+            float z=(down?1:-1)*(.055f-j*.036f);
+            Cylinder(At(column,0,z),.012f*Span,.003f*Span,j<step?color:Slate,11,24);
+            if(j==step)Cylinder(At(column,.004f,z),.017f*Span,.006f*Span,color,12,28);
+        }
+        for(int side=-1;side<=1;side+=2)
+            Line(At(column+.034f*side,0,down?-.015f:.015f),At(column,0,down?-.045f:.045f),
+                 .007f*Span,color,11);
+    }
+    static void Movement(int view,int k){
+        for(int j=0;j<12;j++){
+            for(int row=0;row<2;row++){
+                bool done=k>=31+j;
+                bool move=done && Moves(31+j,row==0,view);
+                Bar((j-5.5f)*.056f,.001f,row==0 ? .024f:-.024f,done ? .042f:.032f,
+                    .009f,move ? .029f:.010f,!done?0x354f63:move?row==0?Teal:Amber:White,15);
+            }
+        }
+    }
+    static void Samples(float z,int x){
+        Line(World(-.1f,.009f,z),World(.2f,.009f,z),.01f*Span,Amber,14);
+        for(int j=0;j<=3;j++){
+            bool end=j==0 || j==3;
+            float xx=-.1f+.1f*j;
+            Cylinder(World(xx,.009f,z),(end ? .016f:.008f)*Span,.009f*Span,end?Amber:White,14,32);
+        }
+        Circle(World(x/3000f,.022f,z),.021f*Span,.029f*Span,Teal,13,48);
+    }
+    static void Ruler(){
+        Line(World(0,0,0),World(.6f,0,0),.013f*Span,Teal,14);
+        Line(World(.6f,0,0),World(.9f,0,0),.013f*Span,Amber,14);
+        foreach(float x in new[]{0,.6f,.9f})
+            Line(World(x,.002f,-.022f),World(x,.002f,.022f),.008f*Span,White,14);
+    }
+    static void History(Reading r){
+        for(int j=0;j<=12;j++){
+            bool active=r.first+j==r.active;
+            Bar((j-6)*.054f,0,0,.041f,.009f,active ? .059f:.036f,
+                active?Teal:0x48657a,active?13:15);
+            if(active)Bar((j-6)*.054f,.007f,0,.017f,.005f,.027f,Ink,13);
+        }
+        if(r.active<0)Bar(-.38f,0,0,.030f,.009f,.009f,Fail,15);
+    }
+    static void Late(int latest){
+        // First slot received. The second has no filled centre.
+        for(int j=0;j<2;j++){
+            V p=At((j-.5f)*.086f,0,0);
+            Circle(p,.021f*Span,.029f*Span,j==0?Teal:Amber,14,36);
+            if(j==0 || latest>=27)Circle(p,0,.014f*Span,Teal,14,24);
+        }
+    }
+    public static Reading Draw(Pilot130.Pose p){
+        int v=p.view,k=p.clock;
+        if(v==3 || v==4)View(.7f,0,4.1f,62);
+        else if(v==5 || v==13 || v==14 || v==17 || v==18)View(-.1f,0,1.9f,62);
+        else if(v==15 || v==16)View(0,0,3,62);
+        else if(v==1 || v==2)View(0,0,3.6f,62);
+        else View(.32f,0,3.35f,62);
+        var r=Measure(p);
+        const float z=.218f;
+        Deck(z,Teal);Deck(-z,Amber);
+        Light(r.ux/3000f,z,Teal,3,v==18);
+        if(r.lower>=0)Light(r.lx/3000f,-z,Amber,4,v==18);
+        if(r.cover!=0){Roof(z);Roof(-z);}
+        if(r.topTap!=0)Tap(r.tap/3000f,z,6,v==18);
+        if(r.bottomTap!=0)Tap(r.tap/3000f,-z,7,v==18);
+        if(r.topPass!=0)Result(z,true,8);
+        if(r.bottomFail!=0)Result(-z,false,9);
+        if(r.bottomPass!=0)Result(-z,true,10);
+        if(v==2)SignalPath(false,1+(k+2)%3);
+        if(v==7 || (v==11 && k>=31))SignalPath(true,k-31);
+        if(v==3 || v==4)Movement(v,k);
+        if(v==5)Samples(-z,r.ux);
+        if(v==8)Ruler();
+        if(v==9 || v==10 || v==12 || v==14 || v==15 || v==16)History(r);
+        if(v==13)Late(r.latest);
+        return r;
+    }
+}
+}

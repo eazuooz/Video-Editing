@@ -1,0 +1,85 @@
+Shader "Hidden/Yamyam/Ring132" {
+ SubShader {
+  CGINCLUDE
+  #include "UnityCG.cginc"
+  float _Sign132;
+  struct Corner132 { float4 p; float4 color; };
+  StructuredBuffer<Corner132> _Vertices132;
+  struct Pixel132 {float4 clip:SV_POSITION;float4 ink:TEXCOORD0;};
+  float4 Position132(float3 p) {
+   // Input coordinates in native pixels, starting at the top left.
+   float depth=.5+p.z/48;
+   #if !defined(UNITY_REVERSED_Z)
+    depth=1-depth;
+   #endif
+   return float4(p.x/540-1,(1-p.y/540)*_Sign132,depth,1);
+  }
+  Pixel132 Vertex132(uint k:SV_VertexID) {
+   Corner132 c=_Vertices132[k];
+   Pixel132 o;
+   o.clip=Position132(c.p.xyz);
+   o.ink=float4(saturate(c.color.rgb),c.color.a/255);
+   return o;
+  }
+  float4 Fill132(Pixel132 i):SV_Target {return i.ink;}
+  ENDCG
+  Pass {
+   Cull Off ZWrite Off ZTest Always Blend Off
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex Deck132
+   #pragma fragment Floor132
+   float4 _Robots132[8];
+   Pixel132 Deck132(uint j:SV_VertexID){
+    float2 p=j==0?float2(0,0):j==1?float2(2160,0):float2(0,2160);
+    Pixel132 o;
+    o.clip=Position132(float3(p,0));
+    o.ink=float4((p.x-426)/75,(500-p.y)/(75*.82903757),0,0);
+    return o;
+   }
+   float4 Floor132(Pixel132 i):SV_Target {
+    float2 p=i.ink.xy;
+    float r=length(p);
+    float2 tile=abs(frac(p/1.25+.5)-.5);
+    float seam=smoothstep(.474,.493,max(tile.x,tile.y));
+    float2 cell=floor(p/1.25+.5);
+    float grain=frac(52.982*frac(dot(cell,float2(.06711,.005837))));
+    float3 dark=float3(.046,.105,.164);
+    float3 metal=float3(.119,.211,.275)+.014*grain;
+    float3 deck=lerp(metal,dark,smoothstep(4.79,5.62,r))-.021*seam;
+    float rail=min(min(abs(p.x),abs(p.y)),abs(abs(p.x)-abs(p.y))*.707107);
+    float road=smoothstep(.82,1.12,r)*(1-smoothstep(4.15,4.29,r));
+    deck+=road*(.028*(1-smoothstep(.41,.43,rail))+.042*(1-smoothstep(.006,.03,abs(rail-.408))));
+    deck+=.075*(1-smoothstep(.015,.035,abs(r-4.91)));
+    deck+=.038*(1-smoothstep(.008,.02,abs(r-4.81)));
+    deck*=1-.6*(1-smoothstep(.5,.93,length(p-float2(.08,-.1))));
+    [unroll] for(int k=0;k<8;k++){
+     float4 robot=_Robots132[k];
+     float d=length(p-robot.xy-float2(.06,-.10));
+     deck*=1-.68*(1-smoothstep(.25,.72,d));
+     float glow=saturate(1-abs(d-.55)*3);
+     deck+=robot.z*glow*.13*lerp(float3(.13,.87,.84),float3(1,.47,.12),robot.w);
+    }
+    return float4(deck,1.0/255);
+   }
+   ENDCG
+  }
+  Pass {
+   Cull Off ZWrite On ZTest LEqual Blend Off
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex Vertex132
+   #pragma fragment Fill132
+   ENDCG
+  }
+  Pass {
+   Cull Off ZWrite Off ZTest Always Blend Off
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex Vertex132
+   #pragma fragment Fill132
+   ENDCG
+  }
+ }
+ Fallback Off
+}

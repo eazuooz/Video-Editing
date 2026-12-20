@@ -1,0 +1,186 @@
+using System;
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+using Obj=UnityEngine.Object;
+using P=UnityEngine.Vector2;
+using V4=UnityEngine.Vector4;
+using static Yamyam132.Canvas132;
+
+namespace Yamyam132 {
+public static class Pilot132 {
+    [Serializable] public sealed class Pose {
+        public int id,view,tick,clock,mode;
+    }
+    [Serializable] sealed class Lane {
+        public int mode,points,count,done,end;
+        public int[] times=new int[8];
+        public int[] ids=new int[8];
+        public float length;
+    }
+    [Serializable] sealed class Reading {
+        public int frame,orientation,chart;
+        public Pose pose;
+        public Drill132 drill;
+        public Lane[] lanes;
+        public int[] pixels=new int[80],safe=new int[80];
+    }
+    const int Size=1080;
+    const int Margin=150;
+    const float Left=246,Length=600;
+
+    // First burst (two rows), cumulative points (three rows) or impact times.
+    // The time chart stacks hits registered on the same tick, not every pose
+    // in which a fist remains at the pad. Each robot contributes exactly once.
+    static Lane[] Board(int chart,int clock,int cue){
+        int rows=chart==1?2:3;
+        var lanes=new Lane[rows];
+        Rect(40,168,1000,741,Navy);
+        for(int j=0;j<rows;j++){
+            int mode=chart==1?2+j:4+j;
+            var d=new Drill132(mode,clock);
+            Lane lane=lanes[j]=new Lane{mode=mode,end=d.end,done=clock>=d.end?1:0};
+            int tag=75+j;
+            float y=chart==1?374+294*j:298+221*j;
+            bool focus=(cue==51 && j==0) || (cue==53 && j!=1) || (cue==55 && j>0) || (cue==56 && j==0);
+            Rect(58,y-92,964,184,0x152d42);
+            Rect(58,y-92,8,184,focus?Gold:Slate);
+            if(chart==1){
+                for(int n=0;n<3;n++){
+                    float r=j==0?14:23;
+                    Dot(new P(99+50*n,y),r,j==0?Mint:Orange,tag);
+                }
+            }else{
+                Number(d.budget,144,y-8,67,Paper);
+                for(int n=0;n<d.budget;n++)
+                    Rect(144-6*d.budget+12*n,y+47,9,12,Gold,tag);
+            }
+            float scale=Length/(chart==1?75:125);
+            if(chart!=3){
+                Rect(Left,y-42,Length,84,0x324b62,tag);
+                for(int n=0;n<=(chart==1?3:5);n++)
+                    Rect(Left+25*n*scale-1.5f,y-54,3,108,Slate,tag);
+            }else{
+                Rect(Left,y+57,Length,3,Slate,tag);
+                for(int n=0;n<=6;n++)Rect(Left+n*100-1,y-72,2,140,Slate,tag);
+            }
+            int last=-1,stack=0;
+            foreach(int i in d.order){
+                int t=d.hitTimes[i];
+                if(t<0 || t>clock)continue;
+                int score=Drill132.Score(i),rgb=Drill132.Paint(i);
+                if(chart==3){
+                    stack=t==last?stack+1:0;
+                    float x=Left+t*(Length/360);
+                    float h=cue==58?13:16;
+                    Dot(new P(x,y+36-stack*42),h,rgb,tag);
+                    if(Drill132.Heavy(i))Dot(new P(x,y+36-stack*42),6,Navy,tag);
+                    last=t;
+                }else{
+                    Rect(Left+lane.length,y-42,score*scale-2,84,rgb,tag);
+                    lane.length+=score*scale;
+                }
+                lane.points+=score;
+                lane.times[lane.count]=t;lane.ids[lane.count]=i;lane.count++;
+            }
+            if(lane.points!=d.total)throw new InvalidDataException("Board disagrees with event record");
+            Number(lane.points,931,y,59,Paper,tag);
+            if(chart==2 && lane.done!=0){
+                Stroke(new P(907,y+54),new P(924,y+68),8,Mint,tag);
+                Stroke(new P(924,y+68),new P(955,y+42),8,Mint,tag);
+            }
+        }
+        if(chart==1 && cue==31){
+            float a=Left+lanes[0].length,b=Left+lanes[1].length,mid=(a+b)/2;
+            Rect(a,498,4,42,Gold,78);Rect(b,498,4,42,Gold,78);
+            Rect(a,517,mid-a-47,5,Gold,78);Rect(mid+47,517,b-mid-47,5,Gold,78);
+            Number(lanes[1].points-lanes[0].points,mid,520,44,Gold,78);
+        }
+        if(chart==3){
+            for(int t=0;t<=6;t++)Number(t,Left+t*100,862,42,Pearl,78);
+        }else{
+            int steps=chart==1?3:5;
+            for(int n=0;n<=steps;n++)Number(n*25,Left+n*Length/steps,866,38,Pearl,78);
+        }
+        return lanes;
+    }
+
+    static Reading Capture(Pose p,int index,RenderTexture rt,Texture2D photo) {
+        if(p==null || p.id<3 || p.id>66 || p.view<1 || p.view>18 || p.tick<0 || p.tick>60)
+            throw new InvalidDataException("Drill pose outside episode");
+        int chart=p.view==8?1:p.view==14 || p.view==15?2:p.view==16?3:0;
+        var r=new Reading{pose=p,frame=index,chart=chart,orientation=Orientation,
+                          drill=new Drill132(p.mode,p.clock),lanes=Array.Empty<Lane>()};
+        RenderTexture.active=rt;
+        GL.sRGBWrite=false;
+        GL.PushMatrix();
+        try{
+            Begin();
+            if(chart!=0){
+                r.lanes=Board(chart,p.clock,p.id);
+                End(new V4[8]);
+            }else End(r.drill.Draw(p.id));
+        }finally{GL.PopMatrix();}
+        photo.ReadPixels(new Rect(0,0,Size,Size),0,0,false);
+        var data=photo.GetPixelData<Color32>(0);
+        for(int j=0;j<data.Length;j++){
+            var px=data[j];
+            int tag=px.a;
+            if(tag>=r.pixels.Length)throw new InvalidDataException("Unknown training tag "+tag);
+            r.pixels[tag]++;
+            int x=j%Size,y=j/Size;
+            if(y>=Margin && y<Size-Margin && x>=28 && x<Size-28)r.safe[tag]++;
+            px.a=255;
+            data[j]=px;
+        }
+        photo.Apply(false,false);
+        return r;
+    }
+
+    public static void Run(){
+        string key=Environment.GetEnvironmentVariable("RING132_KEY");
+        if(key==null || !System.Text.RegularExpressions.Regex.IsMatch(key,"^[0-9a-f]{16}$"))
+            throw new InvalidDataException("Missing drill key");
+        string folder="D:/YamyamProduction/shorts-dev-catalog/v1/work/ring132-"+key;
+        if(Directory.Exists(folder))throw new IOException("Inspect the prior drill capture");
+        string[] props=File.ReadAllLines(folder+".txt");
+        if(props.Length!=1 || !props[0].StartsWith("Assets/ThirdParty/YamyamAssetLibrary/036-")
+           || !props[0].EndsWith("/LightPillarC_1.fbx"))throw new InvalidDataException("Wrong marker");
+        UnityEditor.SceneManagement.EditorSceneManager.NewScene(
+            UnityEditor.SceneManagement.NewSceneSetup.EmptyScene,UnityEditor.SceneManagement.NewSceneMode.Single);
+        var shader=AssetDatabase.LoadAssetAtPath<Shader>("Assets/Editor/Ring132.shader");
+        if(!shader || !shader.isSupported || ShaderUtil.ShaderHasError(shader))
+            throw new InvalidOperationException("Ring shader unavailable");
+        Directory.CreateDirectory(folder);
+        var saved=RenderTexture.active;
+        bool gamma=GL.sRGBWrite;
+        var mat=new Material(shader);
+        var rt=new RenderTexture(Size,Size,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+        var photo=new Texture2D(Size,Size,TextureFormat.RGBA32,false,true);
+        int frame=0;
+        try{
+            if(!rt.Create())throw new IOException("Drill render target unavailable");
+            RenderTexture.active=rt;GL.sRGBWrite=false;
+            Open(mat,props[0]);
+            File.WriteAllLines(folder+"/geometry.txt",new[]{Geometry});
+            using(var trace=new StreamWriter(folder+"/trace.jsonl")){
+                foreach(var line in File.ReadLines(folder+".jsonl")){
+                    var item=Capture(JsonUtility.FromJson<Pose>(line),frame,rt,photo);
+                    using(var output=new FileStream(folder+$"/{frame:D5}.png",FileMode.CreateNew,FileAccess.Write)){
+                        var bytes=photo.EncodeToPNG();
+                        output.Write(bytes,0,bytes.Length);
+                    }
+                    trace.WriteLine(JsonUtility.ToJson(item));
+                    frame++;
+                }
+            }
+            if(frame==0)throw new InvalidDataException("No training frames");
+            File.WriteAllText(folder+"/done.txt",Application.unityVersion+" "+frame);
+        }finally{
+            Close();RenderTexture.active=saved;GL.sRGBWrite=gamma;
+            rt.Release();
+            Obj.DestroyImmediate(rt);Obj.DestroyImmediate(photo);Obj.DestroyImmediate(mat);
+        }
+    }
+}
+}
