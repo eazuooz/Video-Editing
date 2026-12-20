@@ -1,0 +1,374 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+using static UnityEngine.Mathf;
+using static Yamyam137.Floor137;
+using V=UnityEngine.Vector3;
+using Cell=UnityEngine.Vector2Int;
+
+namespace Yamyam137 {
+// Independent replay on a one-metre, four-neighbour warehouse grid.
+// The route is measured at emission. A red diagnostic never becomes a target.
+public static class Scene137 {
+    [Serializable] public class Cart {
+        public int motion;
+        public float[] position,rotation;
+        public float yaw,speed,travel;
+    }
+    [Serializable] public class Reading {
+        public Cart guard,delivery;
+        public int nutPhase=-1,emitted,remembered,reach,distance=-1,edges,heard;
+        public int[] source={},target={},route={};
+        public float[] nut={};
+    }
+
+    const int Blue=0x4bbdff,Orange=0xff8739,Gold=0xffd657,White=0xf5fdff;
+    const int Violet=0xba9bff,Red=0xff656c,Mint=0x64ffdb,Ink=0x122437;
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+    static readonly Cell Home=new Cell(-3,0);
+    static readonly Cell[] Offsets={Cell.up,Cell.right,Cell.down,Cell.left};
+
+    static int[] XY(Cell p)=>new[]{p.x,p.y};
+    static V Ground(float x,float z,float y=0)=>new V(x,y,z);
+    static V Foot(float[] p)=>Ground(p[0],p[1]);
+    static V Spot(int[] xy,float y=.022f)=>Ground(xy[0],xy[1],y);
+    static V Edge(int[] line,int i)=>Ground(line[i*2],line[2*i+1],.017f);
+
+    static int[] PathTo(int layout,Cell end){
+        var queue=new Queue<Cell>();
+        var before=new Dictionary<Cell,Cell>();
+        before[Home]=Home;queue.Enqueue(Home);
+        while(queue.Count>0){
+            Cell here=queue.Dequeue();
+            if(here==end){
+                var result=new List<Cell>{here};
+                while(here!=Home){here=before[here];result.Add(here);}
+                result.Reverse();
+                var route=new List<int>();
+                foreach(var p in result)route.AddRange(XY(p));
+                return route.ToArray();
+            }
+            foreach(var d in Offsets){
+                Cell p=here+d;
+                if(Abs(p.x)>5 || Abs(p.y)>4 || before.ContainsKey(p))continue;
+                if(layout!=0 && p.x==0 && !(layout==1 && p.y==2))continue;
+                before[p]=here;
+                queue.Enqueue(p);
+            }
+        }
+        return Array.Empty<int>();
+    }
+
+    static Cart Car(int motion,float x,float z,float yaw,float speed,float travel,float initial=90){
+        float arc=.17f*Deg2Rad*(yaw-initial);
+        return new Cart{motion=motion,position=new[]{x,z},yaw=yaw,speed=speed,travel=travel,
+            rotation=new[]{(travel+arc)/.08f,(travel-arc)/.08f}};
+    }
+    static Cart Van(int mode,int k){
+        if(mode==3){
+            float heading=Atan2(-.6f,.8f)*Rad2Deg;
+            return Car(9,4,-2,heading,0,0,heading);
+        }
+        float v=mode+1,t=(k-60)/60f,start=3/v-v/6;
+        if(k<60+RoundToInt(start*60))return Car(7,3,-v*t,180,v,v+v*t,180);
+        if(k>=60+RoundToInt((start+v/3)*60))return Car(9,3,-3,180,0,v+3,180);
+        float speed=v-3*(t-start),z=-3+speed*speed/6;
+        return Car(8,3,z,180,speed,v-z,180);
+    }
+    static Cart Patrol(Reading s,int age){
+        if(s.heard==0)return Car(0,-3,0,90,0,0);
+        if(age<12)return Car(1,-3,0,90,0,0);
+        age-=12;
+        float yaw=90;
+        for(int i=0;i<s.distance;){
+            int x=s.route[2*i],z=s.route[2*i+1];
+            int dx=s.route[2*i+2]-x,dz=s.route[2*i+3]-z;
+            int j=i+1;
+            while(j<s.distance && s.route[2*j+2]-s.route[2*j]==dx
+                && s.route[2*j+3]-s.route[2*j+1]==dz)j++;
+            float delta=DeltaAngle(yaw,Atan2(dx,dz)*Rad2Deg);
+            int turn=RoundToInt(Abs(delta)*.5f);
+            if(age<turn)return Car(2,x,z,yaw+delta*SmoothStep(0,1,age/(float)turn),0,i);
+            age-=turn;
+            yaw+=delta;
+            int steps=30*(j-i+1);
+            if(age<steps){
+                float t=age/60f,remaining=(steps-age)/60f;
+                float u=Min(.5f,Min(t,remaining));
+                float d=age<30?2*t*t:age<steps-30?2*t-.5f:j-i-2*remaining*remaining;
+                int motion=age<30?3:age<steps-30?4:5;
+                return Car(motion,x+d*dx,z+d*dz,yaw,4*u,i+d);
+            }
+            age-=steps;
+            i=j;
+        }
+        return Car(6,s.target[0],s.target[1],yaw,0,s.distance);
+    }
+    static float[] Toss(int k){
+        float t=Clamp01((k-30)/60f),r=Clamp01((k-90)/60f);
+        float roll=2*r-r*r,along=5*t+roll;
+        return new[]{4-.6f*along,k<90?.58f+4.4f*t-4.9f*t*t:.08f,-2+.8f*along,(2*t+roll)/.08f};
+    }
+    static Reading Replay(Pilot137.Pose pose){
+        int k=pose.clock,at=pose.mode==3?90:60;
+        var s=new Reading{delivery=Van(pose.mode,k),edges=pose.shown};
+        if(pose.mode==3){
+            s.nutPhase=k<30?0:k<90?1:k<150?2:3;
+            s.nut=Toss(k);
+        }
+        if(k>=at){
+            s.remembered=1;
+            s.emitted=k==at?1:0;
+            float[] p=pose.mode==3?Toss(at):Van(pose.mode,at).position;
+            Cell source=new Cell(RoundToInt(p[0]),RoundToInt(p[pose.mode==3?2:1]));
+            s.source=XY(source);
+            s.reach=pose.mode==3?8:4*(pose.mode+1);
+            s.route=PathTo(pose.layout,source);
+            s.distance=s.route.Length/2-1;
+            if(s.distance>=0 && s.distance<=s.reach){
+                s.heard=1;
+                s.target=XY(source);
+            }
+        }
+        if(s.edges>Max(0,s.distance))throw new InvalidDataException("Impossible path display");
+        s.guard=Patrol(s,k-at);
+        return s;
+    }
+
+    // Colour tags are read from the actual depth-tested surface before PNG export.
+    // 1 floor, 2 imported box, 3 guard, 4 van, 5/6 tires, 7/8 treads,
+    // 9 lamp, 10 event, 11 nut, 12 route, 13 shortfall, 14 wall, 15 door,
+    // 16 barrier X, 17 seam, 18 throw trail, 19 roll ruler, 20 highlights,
+    // 21 memory pulse, 22 door posts, 23 current nut marker, 24 shadows.
+    static void Warehouse(Pilot137.Pose pose){
+        Block(Ground(0,0,-.08f),new V(11,.16f,9),0x172b43,1);
+        for(int x=-5;x<=5;x++)for(int z=-4;z<=4;z++){
+            Patch(Ground(x,z,.002f),X*.49f,Z*.49f,((x+z)&1)==0?0x355168:0x304a60,1);
+            Circle(Ground(x,z,.003f),0,.023f,0x62839b,1,10);
+        }
+        // Loading bay rails outside the operating area.
+        foreach(int sign in new[]{-1,1}){
+            Block(Ground(5.4f*sign,0,.09f),new V(.17f,.18f,9),0x607d96,1);
+            for(int i=-8;i<=8;i++)
+                Block(Ground(5.4f*sign,.5f*i,.19f),new V(.175f,.03f,.22f),0xe3b24d,1);
+        }
+        if(pose.mode!=3){
+            V p=Ground(3,0,.006f);
+            Patch(p,.86f*X,.056f*Z,Ink,17);
+            foreach(int side in new[]{-1,1}){
+                Patch(p+Z*(side*.055f)+Y*.001f,.86f*X,.012f*Z,0xc3dae8,17);
+                for(int j=0;j<4;j++)
+                    Patch(p+(j*.081f+.5f)*side*X+Y*.002f,.022f*X,.037f*Z,0xffbb49,17);
+            }
+        }
+        if(pose.layout==0)return;
+        foreach(var z in new[]{-1.5f,3.5f}){
+            float len=z<0?6:2;
+            Block(Ground(0,z,.22f),new V(.20f,.44f,len),0x88a6b7,14);
+            Block(Ground(0,z,.46f),new V(.20f,.04f,len),0xc3d4dc,14);
+            for(int i=0;i<len;i++)
+                Block(Ground(0,z-len*.5f+.5f+i,.484f),new V(.17f,.012f,.045f),0x56738a,14);
+        }
+        foreach(float z in new[]{1.42f,2.58f}){
+            Block(Ground(0,z,.252f),new V(.20f,.504f,.16f),Ink,22);
+            Block(Ground(0,z,.52f),new V(.20f,.034f,.16f),pose.layout==1?Mint:Red,22);
+        }
+        if(pose.layout==2){
+            Block(Ground(0,2,.205f),new V(.2f,.41f,1),0xc33549,15);
+            for(int j=-2;j<=2;j++)
+                Patch(Ground(0,2+.175f*j,.414f),X*.098f,Z*.045f,Red,15);
+        }
+    }
+    static void Cross(V p){
+        foreach(int side in new[]{1,-1}){
+            V d=.23f*(X+side*Z);
+            Line(p-d,p+d,.143f,Ink,16);
+            Line(p-d+Y*.004f,p+d+Y*.004f,.086f,Red,16);
+        }
+    }
+    static void Mark(Pilot137.Pose pose,Reading s){
+        if(s.remembered==0)return;
+        V p=Spot(s.source);
+        if(pose.view==7 || pose.view==13){
+            for(int i=-10;i<=10;i++){
+                V q=Ground(i*.25f,0,.009f);
+                Patch(q,X*.075f,Z*.037f,0x91a8b9,1);
+            }
+            Cross(Y*.54f);
+            if(pose.view==13)Cross(Ground(0,2,.55f));
+        }
+        for(int i=0;i<s.edges;i++){
+            V a=Edge(s.route,i),b=Edge(s.route,i+1),u=b-a;
+            bool ok=s.distance-i<=s.reach;
+            int tag=ok?12:13,rgb=ok?Violet:Red;
+            Line(a,b,.136f,Ink,tag);
+            for(int j=0;j<4;j++){
+                float t=j*.25f;
+                Line(a+u*t+Y*.001f,a+u*(t+(ok?.25f:.16f))+Y*.001f,.085f,rgb,tag);
+            }
+            V mid=(a+b)*.5f+Y*.003f;
+            V side=V.Cross(Y,u);
+            Patch(mid,.048f*u,.12f*side,rgb,tag);
+            Circle(b+Y*.004f,0,.093f,rgb,tag,20);
+            Circle(b+Y*.0048f,0,.042f,Ink,tag,16);
+        }
+        // A fixed location mark, never an expanding acoustic wave.
+        Circle(p, .33f,.456f,Ink,10,64);
+        Circle(p+Y*.002f,.365f,.429f,Gold,10,64);
+        Circle(p+Y*.003f,0,.087f,Gold,10,32);
+        for(int i=0;i<4;i++){
+            V d=Quaternion.Euler(0,90*i,0)*X;
+            Patch(p+Y*.003f+.45f*d,.09f*d,.045f*V.Cross(Y,d),Gold,10);
+        }
+        if(s.emitted==1){
+            for(int i=0;i<8;i++){
+                V d=Quaternion.Euler(0,45*i+22.5f,0)*X;
+                Line(p+Y*.005f+.50f*d,p+Y*.005f+.64f*d,.042f,White,21);
+            }
+        }
+    }
+
+    // Boxes follow the local wheelbase. Axles are horizontal. Positive wheel
+    // angle takes the point at the top of the tire toward the front of the cart.
+    static void Hull(V p,V r,V f,float w,float h,float d,int rgb,int tag){
+        V a=r*(w*.5f),b=Y*(h*.5f),c=f*(d*.5f);
+        Patch(p+b,a,c,rgb,tag);
+        foreach(int sign in new[]{-1,1}){
+            V q=p+sign*a;
+            Surface(q-b-c,q+b-c,q+b+c,q-b+c,rgb,tag,sign==1?.72f:.86f);
+            q=p+sign*c;
+            Surface(q-b-a,q+b-a,q+b+a,q-b+a,rgb,tag,sign==1?.84f:.67f);
+        }
+    }
+    static void Wheel(V center,V r,V f,float angle,int side,int tire,int tread,int rgb){
+        V outwards=side*r;
+        V near=center+.037f*outwards,far=center-.037f*outwards;
+        V Rad(float a)=>Cos(a)*Y+Sin(a)*f;
+        V a0=Rad(angle);
+        for(int i=0;i<32;i++){
+            V a=Rad(angle+i*PI/16),b=Rad(angle+(i+1)*PI/16);
+            bool stripe=i<4 || i==16;
+            Surface(near+a*.08f,near+b*.08f,far+b*.08f,far+a*.08f,
+                    stripe?White:(i%4==0?0x455b72:0x101e2e),stripe?tread:tire,.79f+.2f*a.y);
+            Fan(near,near+a*.0799f,near+b*.0799f,Ink,tire);
+            Fan(far,far+a*.0799f,far+b*.0799f,Ink,tire);
+            V rim=near+.001f*outwards;
+            Fan(rim,rim+a*.055f,rim+b*.055f,rgb,tire);
+        }
+        V hub=near+.002f*outwards;
+        Patch(hub+.025f*a0,.031f*a0,.01f*Rad(angle+PI*.5f),White,tread);
+    }
+    static void Vehicle(Cart c,bool patrol,bool active,bool toss){
+        float theta=c.yaw*Deg2Rad;
+        V p=Foot(c.position),r=Cos(theta)*X-Sin(theta)*Z,f=Cos(theta)*Z+Sin(theta)*X;
+        int body=patrol?3:4,paint=patrol?Blue:Orange;
+        Circle(p+Y*.029f,0,.266f,0x192d40,24,40);
+        // Low bumper, two driven wheels and two passive fore/aft ball supports.
+        Hull(p+.132f*Y,r,f,.26f,.106f,.414f,Ink,body);
+        foreach(int sign in new[]{-1,1}){
+            Cylinder(p+.17f*sign*f,.037f,.085f,0x243a4a,body,12);
+            Wheel(p+.17f*sign*r+Y*.08f,r,f,c.rotation[(sign+1)/2],sign,patrol?5:6,patrol?7:8,paint);
+        }
+        Hull(p+.211f*Y,r,f,.291f,.078f,.422f,paint,body);
+        Hull(p+.184f*Y+.213f*f,r,f,.23f,.059f,.018f,0x142837,body);
+        foreach(int sign in new[]{-1,1}){
+            Hull(p+.185f*Y+.224f*f+.073f*sign*r,r,f,.054f,.031f,.008f,White,body);
+            Hull(p+.215f*Y-.214f*f+.099f*sign*r,r,f,.041f,.044f,.013f,Red,body);
+        }
+        V nose=p+.251f*Y+.157f*f;
+        Fan(nose+.047f*f,nose-.047f*f-.082f*r,nose-.047f*f+.082f*r,White,body);
+        if(patrol){
+            Cylinder(p+.25f*Y-.026f*f,.115f,.042f,Ink,body,32);
+            Cylinder(p+.292f*Y-.026f*f,.081f,.025f,active?Mint:0x28516e,9,32);
+            if(active){
+                Circle(p+Y*.032f,.281f,.306f,Mint,9,40);
+                Circle(p+Y*.319f-.026f*f,0,.039f,White,9,24);
+            }
+        }else{
+            Package(p+Y*.35f-.029f*f,c.yaw);
+            if(toss){
+                Hull(p+.471f*Y,r,f,.122f,.042f,.122f,Ink,4);
+                Hull(p+.496f*Y,r,f,.106f,.008f,.106f,0xffc770,4);
+            }
+        }
+    }
+
+    static V NutAt(int tick){
+        var a=Toss(tick);
+        return new V(a[0],a[1],a[2]);
+    }
+    static void Hardware(Reading s,int clock){
+        if(s.nutPhase<0)return;
+        V p=new V(s.nut[0],s.nut[1],s.nut[2]),foot=Ground(p.x,p.z,.034f);
+        V forward=-.6f*X+.8f*Z,axis=.8f*X+.6f*Z;
+        // Only the already travelled ballistic arc. The landing creates the
+        // event. The last silver metre has no second pulse.
+        for(int j=30;j<=Min(clock-3,87);j+=3){
+            V point=NutAt(j);
+            Circle(point,0,.024f,0xffc26a,18,12);
+        }
+        if(clock>90){
+            V from=NutAt(90);from.y=.032f;
+            V d=foot-from;d.y=0;
+            Line(from,from+d,.042f,White,19);
+            foreach(V q in new[]{from,from+d})Line(q-.083f*axis,q+.083f*axis,.028f,White,19);
+        }
+        if(clock>=30){
+            Circle(foot,0,.092f,Ink,24,24);
+            if(clock<90){
+                V q=foot;
+                for(float y=.09f;y<p.y-.11f;y+=.088f){
+                    V center=q+Y*y;
+                    Patch(center,X*.009f,Y*.026f,0x9bb9cd,18);
+                }
+            }
+        }
+        // A high-contrast locator surrounds the CURRENT object, not its source.
+        // The physical washer itself remains 16 cm in diameter at all zooms.
+        V vertical=Y*Cos(Elevation*Deg2Rad)+Z*Sin(Elevation*Deg2Rad);
+        V towards=Y*Sin(Elevation*Deg2Rad)-Z*Cos(Elevation*Deg2Rad);
+        foreach(int side in new[]{1,-1}){
+            foreach(int sign in new[]{1,-1}){
+                V q=p+X*.16f*sign+vertical*.16f*side+.30f*towards;
+                Patch(q-X*.035f*sign,X*.047f,vertical*.015f,White,23);
+                Patch(q-vertical*.035f*side,X*.015f,vertical*.05f,White,23);
+            }
+        }
+        V Rad(int i){
+            float a=s.nut[3]+i*PI/12;
+            return Cos(a)*Y+Sin(a)*forward;
+        }
+        V left=p-.033f*axis,right=p+.033f*axis;
+        for(int i=0;i<24;i++){
+            V a=Rad(i),b=Rad(i+1);
+            float gain=.81f+.16f*a.y;
+            Surface(left+.08f*a,left+.08f*b,right+.08f*b,right+.08f*a,
+                    i<4?0xff6630:0xb6d0e2,11,gain);
+            Surface(left+.033f*a,left+.033f*b,right+.033f*b,right+.033f*a,Ink,11);
+            foreach(var q in new[]{left,right}){
+                Surface(q+.033f*a,q+.033f*b,q+.080f*b,q+.080f*a,i<4?Orange:White,11);
+                Surface(q+.071f*a,q+.071f*b,q+.08f*b,q+.08f*a,0x89b4cf,11);
+            }
+        }
+    }
+
+    public static Reading Draw(Pilot137.Pose pose){
+        var s=Replay(pose);
+        switch(pose.view){
+            case 2:View(3,.08f,2.2f,39);break;
+            case 10:View(-3,1.14f,4.1f,56);break;
+            case 14:case 15:View(2.5f,.8f,5.7f,30);break;
+            case 16:View(.78f,2.34f,2.35f,52);break;
+            case 18:View(.50f,2.42f,3.3f,60);break;
+            default:View(.30f,0,10,65);break;
+        }
+        Warehouse(pose);
+        Mark(pose,s);
+        Vehicle(s.guard,true,s.heard==1,false);
+        Vehicle(s.delivery,false,false,s.nutPhase>=0);
+        Hardware(s,pose.clock);
+        return s;
+    }
+}
+}

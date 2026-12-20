@@ -1,0 +1,630 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Unity.Collections;
+using UnityEditor;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using V4=UnityEngine.Vector4;
+using static UnityEngine.Mathf;
+
+using Pose=Yamyam135.Pilot135.Pose;
+using Reading=Yamyam135.Pilot135.Reading;
+
+namespace Yamyam135 {
+// Orthographic tabletop. World +Z points toward the top of the phone.
+// Alpha is a surface label until readback. It never controls transparency.
+public static class Canal135 {
+    public static string Geometry {get; private set;}
+    const int Size=1080;
+    static readonly Rect Frame=new Rect(0,0,Size,Size);
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+
+    const int Mint=0x27f0cc,Gold=0xffcf50,Coral=0xff694f,Cream=0xffefbc;
+    const int Blue=0x248fb2,Navy=0x112735,Stone=0x87a1b6,Teal=0x194557;
+    static float scale;
+    static V origin;
+    const int Gate=24,Start=22,Exit=26;
+    static float sine,cosine;
+    static int Orientation;
+    static Material material;
+    static RenderTexture canvas;
+    static Boat boat;
+    static Reading log;
+    static Pose row;
+    struct Vertex {
+        public V4 position,paint;
+        public Vertex(V p,V4 c){
+            position=new V4(p.x,p.y,p.z,1);paint=c;
+        }
+    }
+    static readonly List<Vertex> mesh=new List<Vertex>(65536);
+    static ComputeBuffer dynamicMesh;
+    static V4 Ink(int rgb,int tag,float gain=1){
+        return new V4(((rgb>>16)&255)*gain/255,((rgb>>8)&255)*gain/255,(rgb&255)*gain/255,tag);
+    }
+    static void Tri(V a,V b,V c,V4 paint){
+        mesh.Add(new Vertex(a,paint));mesh.Add(new Vertex(b,paint));mesh.Add(new Vertex(c,paint));
+    }
+    static void Quad(V a,V b,V c,V d,V4 paint){
+        Tri(a,b,c,paint);Tri(c,d,a,paint);
+    }
+    static void Face(V p,V u,V v,V4 paint){
+        Quad(p-u-v,p+u-v,p+u+v,p-u+v,paint);
+    }
+    static void Block(V center,V fullSize,int rgb,int tag){
+        V a=X*(fullSize.x*.5f),b=Y*(fullSize.y*.5f),c=Z*(fullSize.z*.5f);
+        Face(center+b,a,c,Ink(rgb,tag));Face(center-b,a,c,Ink(rgb,tag,.54f));
+        Face(center+a,b,c,Ink(rgb,tag,.68f));Face(center-a,b,c,Ink(rgb,tag,.9f));
+        Face(center+c,a,b,Ink(rgb,tag,.83f));Face(center-c,a,b,Ink(rgb,tag,.74f));
+    }
+    static V Radial(int i,int n){
+        float angle=2*PI*i/n;
+        return new V(Cos(angle),0,Sin(angle));
+    }
+    static void Round(V basePoint,float radius,float height,int rgb,int tag,int n){
+        V h=height*Y,a=X;
+        for(int i=1;i<=n;i++){
+            V b=Radial(i,n);
+            V left=basePoint+a*radius,right=basePoint+b*radius;
+            Quad(left,right,right+h,left+h,Ink(rgb,tag,.74f-.18f*a.x));
+            Tri(basePoint+h,left+h,right+h,Ink(rgb,tag));
+            a=b;
+        }
+    }
+    static void Circle(V p,float inner,float outer,int rgb,int tag,int n){
+        V a=X;V4 paint=Ink(rgb,tag);
+        for(int i=1;i<=n;i++){
+            V b=Radial(i,n);
+            if(inner<=0)Tri(p,p+outer*a,p+outer*b,paint);
+            else Quad(p+inner*a,p+outer*a,p+outer*b,p+inner*b,paint);
+            a=b;
+        }
+    }
+
+    // Load every mesh and root-relative transform from the selected FBX,
+    // even if its import settings disable reading in a player build.
+    sealed class Boat {
+        readonly V[] points;
+        readonly int[] faces;
+
+        readonly float height;
+        public Boat(string path){
+            var asset=AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if(!asset)throw new FileNotFoundException("Canal boat",path);
+            var all=new List<V>();
+            var indices=new List<int>();
+
+            var names=new List<string>();
+            var filters=asset.GetComponentsInChildren<MeshFilter>(true);
+            MeshFilter best=null;
+            foreach(var part in filters){
+                if(!part.sharedMesh)continue;
+                if(!best || part.sharedMesh.vertexCount>best.sharedMesh.vertexCount)best=part;
+                if(part.name.EndsWith("_LOD0",StringComparison.OrdinalIgnoreCase)){
+                    best=part;break;
+                }
+            }
+            // This FBX includes three levels. Drawing all three z-fights.
+            if(!best)throw new InvalidDataException("No hull");
+            {
+                var filter=best;
+                Mesh source=filter.sharedMesh;
+                int offset=all.Count;
+                names.Add(source.name);
+                using(var read=MeshUtility.AcquireReadOnlyMeshData(source)){
+                    var data=read[0];
+                    using(var vertices=new NativeArray<V>(data.vertexCount,Allocator.Temp)){
+                        data.GetVertices(vertices);
+                        for(int i=0;i<vertices.Length;i++)
+                            all.Add(filter.transform.TransformPoint(vertices[i]));
+                    }
+                    for(int i=0;i<data.subMeshCount;i++){
+                        var sub=data.GetSubMesh(i);
+                        if(sub.topology!=MeshTopology.Triangles)throw new InvalidDataException(source.name);
+                        using(var t=new NativeArray<int>(sub.indexCount,Allocator.Temp)){
+                            data.GetIndices(t,i);
+                            for(int j=0;j<t.Length;j++)indices.Add(t[j]+offset);
+                        }
+                    }
+                }
+            }
+            points=all.ToArray();faces=indices.ToArray();
+            if(points.Length<3 || faces.Length<3)throw new InvalidDataException("Empty boat");
+            Bounds bounds=new Bounds(points[0],V.zero);
+            foreach(var v in points)bounds.Encapsulate(v);
+            var dims=bounds.size;
+            if(Min(dims.x,Min(dims.y,dims.z))<=0)throw new InvalidDataException("Flat boat");
+            Geometry=path+" | "+string.Join("+",names)+" | "+points.Length+" | "+faces.Length/3+
+                " | "+dims.ToString("R");
+            // Put the long axis along +X. The narrower end leads.
+            bool swap=dims.z>dims.x;
+            float span=Max(dims.x,dims.z);
+            float plus=0,minus=0,radius=0;
+            for(int i=0;i<points.Length;i++){
+                V d=points[i]-bounds.center;
+                V a=new V(swap?d.z:d.x,points[i].y-bounds.min.y,swap?-d.x:d.z);
+                points[i]=a;
+                radius=Max(radius,Sqrt(a.x*a.x+a.z*a.z));
+                if(a.x>.35f*span)plus=Max(plus,Abs(a.z));
+                if(a.x<-.35f*span)minus=Max(minus,Abs(a.z));
+            }
+            height=dims.y/radius;
+            for(int i=0;i<points.Length;i++){
+                V d=points[i]/radius;
+                points[i]=plus<=minus?d:new V(-d.x,d.y,-d.z);
+            }
+        }
+        public void Place(V p,float r){
+            Circle(p,0,r,0x0b485b,4,36);
+            Circle(p+.03f*Y,.9f*r,r,Gold,4,36);
+            V sun=new V(-.41f,.83f,-.34f);
+            V basePoint=p+.06f*Y;
+            for(int i=0;i<faces.Length;i+=3){
+                V a=basePoint+points[faces[i]]*r,b=basePoint+points[faces[i+1]]*r,c=basePoint+points[faces[i+2]]*r;
+                float gain=.65f+.45f*Abs(V.Dot(sun,V.Cross(b-a,c-a).normalized));
+                float u=((a.y+b.y+c.y)/3-basePoint.y)/(height*r);
+                int rgb=u>.7f ? Cream : u>.42f ? 0xffaf36 : 0xe05f23;
+                Tri(a,b,c,Ink(rgb,4,gain));
+            }
+            log.boats++;
+            log.vessel=Project(p);
+        }
+    }
+
+    static void Clear(){
+        if(!canvas || RenderTexture.active!=canvas)
+            throw new InvalidOperationException("Canal target changed");
+        GL.sRGBWrite=false;
+        GL.Viewport(Frame);
+        GL.Clear(true,true,new Color(.047f,.105f,.169f,0));
+    }
+    static void View(float angle){
+        sine=Sin(angle*Deg2Rad);cosine=Cos(angle*Deg2Rad);
+        material.SetVector("_Crop135",new V4(0,0,Size,Size));
+        material.SetVector("_View135",new V4(0,0,Size,0));
+        material.SetVector("_Pitch135",new V4(sine,cosine,Orientation,.00044f));
+    }
+    static V Point(float x,float screenY) => new V(x,0,(540-screenY)/sine);
+    static Vector2 Project(V p) => new Vector2(540+p.x,540-p.z*sine-p.y*cosine);
+    static void Draw(int pass,int vertices,int count=1){
+        if(!material.SetPass(pass))throw new InvalidOperationException("Canal pass "+pass);
+        Graphics.DrawProceduralNow(MeshTopology.Triangles,vertices,count);
+    }
+    static void DrawMarks(){
+        if(mesh.Count==0)return;
+        if(dynamicMesh==null || dynamicMesh.count<mesh.Count){
+            dynamicMesh?.Release();
+            dynamicMesh=new ComputeBuffer(NextPowerOfTwo(mesh.Count),32);
+        }
+        dynamicMesh.SetData(mesh,0,0,mesh.Count);
+        material.SetBuffer("_Vertices135",dynamicMesh);
+        Draw(1,mesh.Count);
+    }
+    static void Probe(){
+        // Clip-space rendering bypasses the camera's render-target Y correction.
+        // Read two coloured fiducials through the actual overlay pass and camera.
+        Face(270*Z,60*X,60*Z,Ink(0xff0000,9));
+        Face(-270*Z,60*X,60*Z,Ink(0x0000ff,10));
+        var scan=new Texture2D(Size,Size,TextureFormat.RGBA32,false,true);
+        try{
+            foreach(int sign in new[]{1,-1}){
+                Orientation=sign;
+                Clear();View(90);DrawMarks();
+                scan.ReadPixels(Frame,0,0,false);
+                var pixels=scan.GetPixelData<Color32>(0);
+                Color32 top=pixels[810*Size+540],bottom=pixels[270*Size+540];
+                if(top.r>250 && top.a==9 && bottom.b>250 && bottom.a==10)return;
+            }
+            throw new InvalidDataException("Canal axes or object masks unavailable");
+        }finally{
+            UnityEngine.Object.DestroyImmediate(scan);
+            mesh.Clear();
+        }
+    }
+
+    public static void Open(Material mat,string path){
+        canvas=RenderTexture.active;
+        if(material || !mat || mat.passCount<2 || !canvas || canvas.width!=Size ||
+           canvas.height!=Size || canvas.depth<16 || canvas.sRGB || canvas.antiAliasing!=1)
+            throw new InvalidOperationException("Canal target");
+        material=mat;
+        boat=new Boat(path);
+        mesh.Clear();
+        Probe();
+    }
+    public static void Close(){
+        dynamicMesh?.Release();
+        dynamicMesh=null;boat=null;material=null;canvas=null;
+        mesh.Clear();row=null;log=null;
+    }
+
+
+    // Grid Z grows down the printed map. Units are tenths of a tile.
+    static V At(float x,float z,float y=0) => origin+scale*(x*X-z*Z+y*Y);
+    static void Stage(float cx,float cy,float units,float mx,float mz){
+        scale=units;
+        origin=Point(cx,cy)-units*(mx*X-mz*Z);
+    }
+    static void Bar(V start,V end,float width,int color,int tag){
+        V normal=V.Cross(Y,end-start).normalized*width*.5f;
+        Quad(start-normal,start+normal,end+normal,end-normal,Ink(color,tag));
+    }
+    static void Border(V p,float w,float h,float size,int color,int tag){
+        foreach(int side in new[]{-1,1}){
+            Face(p+side*h*.5f*Z,.5f*w*X,.5f*size*Z,Ink(color,tag));
+            Face(p+side*w*.5f*X,.5f*size*X,.5f*h*Z,Ink(color,tag));
+        }
+    }
+    static void Flush(){
+        DrawMarks();mesh.Clear();
+    }
+    static bool Solid(int cell) => cell==1 || cell==2;
+    static int Adjacent(int[] g,int id){
+        int m=0;
+        if(id>=7 && Solid(g[id-7]))m|=1;
+        if(id%7<6 && Solid(g[id+1]))m|=2;
+        if(id<42 && Solid(g[id+7]))m|=4;
+        if(id%7>0 && Solid(g[id-1]))m|=8;
+        return m;
+    }
+    static int Pins(int id){
+        int x=id%7,z=id/7;
+        return 1+((31*x+79*z+13*x*z+41)%101)%3;
+    }
+    static bool Studded(int[] g,int id) => g[id]==1 && Adjacent(g,id)!=15;
+    static int Bands(int[] g,int id,int look){
+        if(id<7 || Solid(g[id]) || !Solid(g[id-7]) || look==0)return 0;
+        if(g[id-7]==2)return 3;
+        return look==2 && (Adjacent(g,id-7)&1)!=0?2:1;
+    }
+    static int[] Route(int[] g){
+        int[] prev=new int[49];
+        for(int i=0;i<49;i++)prev[i]=-1;
+        var todo=new Queue<int>();
+        prev[Start]=Start;
+        todo.Enqueue(Start);
+        while(todo.Count>0){
+            int i=todo.Dequeue();
+            if(i==Exit){
+                var path=new List<int>();
+                for(int k=i;k!=Start;k=prev[k])path.Add(k);
+                path.Add(Start);
+                path.Reverse();
+                return path.ToArray();
+            }
+            foreach(int j in new[]{i-7,i+1,i+7,i-1}){
+                if(j<0 || j>=49 || Abs(i%7-j%7)>1 || prev[j]>=0 || Solid(g[j]))continue;
+                prev[j]=i;
+                todo.Enqueue(j);
+            }
+        }
+        return Array.Empty<int>();
+    }
+    static int[] Client(bool backwards){
+        int[] drawn=new int[49];
+        for(int n=0,placed=0;n<49 && placed<row.pins;n++){
+            int i=backwards?48-n:n;
+            if(Studded(row.cells,i)){drawn[i]=Pins(i);placed++;}
+        }
+        return drawn;
+    }
+    static void Measure(){
+        int barrier=0;
+        log.beamEnd=55;
+        var lit=new List<int>();
+        for(int i=Start;i<=Exit;i++){
+            if(barrier==0 && Solid(row.collision[i]))barrier=i;
+            if(log.beamEnd==55){
+                if(Solid(row.lamp[i]))log.beamEnd=(i%7)*10;
+                else lit.Add(i);
+            }
+        }
+        log.lit=lit.ToArray();
+        int target=45+Max(0,row.clock-270);
+        int limit=barrier==0?165:3*(barrier%7*10-2);
+        log.hull3=Min(target,limit);
+        log.contact=target>=limit && barrier!=0?barrier:-1;
+        log.arrival=log.hull3==165?1:0;
+        log.gate=row.cells[Gate];log.miniGate=row.mini[Gate];
+        log.route=Route(row.nav);
+        log.mask=Adjacent(row.cells,16);
+        log.occupied=new int[6];
+        log.occupied[5]=lit.Count;
+        for(int id=0;id<49;id++){
+            log.occupied[0]++;
+            if(Solid(row.cells[id])){
+                log.occupied[1]++;
+                if(Adjacent(row.cells,id)!=15)log.occupied[2]++;
+            }
+            if(Bands(row.cells,id,2)!=0)log.occupied[3]++;
+            if(Studded(row.cells,id))log.occupied[4]++;
+        }
+        log.forward=Client(false);log.reverse=Client(true);
+        log.vessel=log.stop=log.beam=new Vector2(-1,-1);
+    }
+
+    static void Studs(V p,int n,float span){
+        for(int j=0;j<n;j++){
+            V q=p+(j-(n-1)*.5f)*span*.25f*X;
+            Round(q,span*.105f,span*.018f,Navy,7,14);
+            Round(q+span*.019f*Y,span*.076f,span*.015f,Gold,7,14);
+        }
+    }
+
+    static void Board(int[] g,int x0,int z0,int w,int h,bool pair=false){
+        int end=(z0+h)*7;
+        float bed=row.lift[0]*.01f,cap=4+row.lift[1]*.01f;
+        float trim=4.05f+row.lift[2]*.01f,side=row.lift[3]*.01f;
+        float studs=4.13f+row.lift[4]*.01f,beam=.18f+row.lift[5]*.01f;
+        for(int z=z0;z<z0+h;z++){
+            for(int x=x0;x<x0+w;x++){
+                int id=z*7+x;
+                float a=10*x+5,b=10*z+5;
+                if(pair && z==1 && row.reveal==0){
+                    Face(At(a,b,0),4.9f*scale*X,4.9f*scale*Z,Ink(Navy,1));
+                    continue;
+                }
+                bool wall=Solid(g[id]);
+                V basePoint=At(a,b,bed);
+                int paint=wall?0x394d5c:(x+z)%2==0?0x308dab:0x217996;
+                if(row.shadow!=0 && id>Gate && id<=Exit)paint=0x163247;
+                Block(basePoint-scale*.4f*Y,scale*new V(9.96f,.8f,9.96f),paint,1);
+                if(!wall){
+                    foreach(float k in new[]{-1.4f,1.4f})
+                        Face(At(a+k,b+2+k*.4f,bed+.02f),scale*X,scale*.19f*Z,Ink(0x78cad1,1));
+                    if(id==Gate)
+                        Border(At(a,b,bed+.08f),9*scale,9*scale,.46f*scale,Mint,10);
+                    continue;
+                }
+                bool gate=g[id]==2;
+                int tag=gate?10:2;
+                V top=At(a,b,cap);
+                Face(top,scale*4.96f*X,scale*4.96f*Z,Ink(gate?0x9e522e:Stone,tag));
+                // The four open sides select an exposed rim. Hide the unseen
+                // north neighbor in the one-row comparison on BOTH boards.
+                int rim=15^Adjacent(g,id);
+                if(pair && row.reveal==0 && z==2)rim&=14;
+                V p=At(a,b,trim);
+                for(int j=0;j<4;j++)if((rim&(1<<j))!=0){
+                    V d=j==0?Z:j==1?X:j==2?-Z:-X;
+                    Face(p+4.53f*scale*d,4.91f*scale*V.Cross(Y,d),
+                         .39f*scale*d,Ink(gate?Gold:0xcce7ef,3));
+                }
+                if(gate){
+                    Round(top+.09f*scale*Y,scale*2,scale*.24f,Teal,10,24);
+                    float r=row.handle*Deg2Rad;
+                    V axis=Cos(r)*X+Sin(r)*Z;
+                    Bar(top+scale*(.51f*Y-3*axis),top+scale*(.51f*Y+3*axis),1.12f*scale,Gold,10);
+                }else if(Studded(g,id) && (!pair || row.reveal!=0)){
+                    Studs(At(a,b,studs),Pins(id),scale*10);
+                }
+                if(row.face==0 || id+7>=end || Solid(g[id+7]))continue;
+                // A real vertical quad at the wall's south edge. Its address
+                // belongs to the next row. There is no second collision tile.
+                V front=At(a,b+5,side+2);
+                Face(front,scale*4.96f*X,scale*2*Y,Ink(0x36536b,5));
+                log.faces++;
+                int bands=Bands(g,id+7,pair?row.look:2);
+                if(pair && id==16){
+                    if(g==row.other)log.first=bands;else log.second=bands;
+                    if(row.judge!=0 && bands!=Bands(g,id+7,2))log.errors++;
+                }
+                for(int j=0;j<bands;j++){
+                    Face(front+scale*((j*1.47f-1.15f)*Y-.035f*Z),
+                         scale*4.5f*X,scale*.36f*Y,Ink(0xffdaa0,6));
+                    log.stripes++;
+                }
+            }
+        }
+        if(pair || row.view==9)return;
+        if(row.highlight==3){
+            Border(At(25,35,.11f),9.45f*scale,9.45f*scale,.54f*scale,Gold,9);
+        }
+        if(row.view==1 && row.highlight==2){
+            Border(At(25,30,4.8f),30*scale,20*scale,.82f*scale,Gold,9);
+        }
+        if(row.showBeam!=0){
+            V source=At(15,35,beam),dest=At(log.beamEnd,35,beam);
+            Bar(source,dest,1.1f*scale,0xffab3d,8);
+            Bar(source+.025f*scale*Y,dest+.025f*scale*Y,.49f*scale,0xffffa1,8);
+            log.beam=Project(dest);
+        }
+        log.stop=Project(At(30,35,0));
+        if(row.showEdge!=0){
+            bool old=row.trial==2;
+            V wall=At(30,35,old?1.7f:.6f);
+            if(old){
+                Face(wall,.28f*scale*X,4.9f*scale*Z,Ink(Coral,13));
+                Face(wall,.28f*scale*X,1.7f*scale*Y,Ink(Coral,13));
+            }else{
+                Face(wall-.1f*X,.28f*scale*X,4.9f*scale*Z,Ink(Mint,14));
+            }
+        }
+        if(row.view!=2 && row.view!=3)
+            boat.Place(At(log.hull3/3f,35,.25f),2*scale);
+    }
+
+    static void Digit(V p,int k,float r){
+        int mask=k==0?63:k==1?6:k==2?91:79;
+        for(int j=0;j<7;j++){
+            if((mask&(1<<j))==0)continue;
+            float x=j==1 || j==2 ? .57f:j==4 || j==5?-.57f:0;
+            float z=j==0?1:j==3?-1:j==6?0:j==1 || j==5 ? .5f:-.5f;
+            Face(p+r*(x*X+z*Z),r*(x==0 ? .65f:.13f)*X,r*(x==0 ? .13f:.59f)*Z,Ink(Cream,11));
+        }
+    }
+    static void Tick(V p,bool ok,float size=1){
+        if(ok){
+            Bar(p-32*size*X,p+size*(-9*X-23*Z),12*size,Mint,14);
+            Bar(p+size*(-9*X-23*Z),p+size*(32*X+24*Z),12*size,Mint,14);
+        }else{
+            foreach(int j in new[]{-1,1})
+                Bar(p-size*(27*X+27*j*Z),p+size*(27*X+27*j*Z),12*size,Coral,13);
+        }
+    }
+    static void Numbers(){
+        const int tile=62;
+        for(int id=0;id<49;id++){
+            V p=Point(800+tile*(id%7-3),540+tile*(id/7-3));
+            int k=row.cells[id];
+            int color=row.highlight==0?Teal:k==1?0x4b6177:k==2?0xa24d32:0x127895;
+            Face(p,29*X,29*Z,Ink(color,11));
+            Digit(p+Y,k,17);
+        }
+        if(row.highlight==2)
+            Border(Point(738,509)+2*Y,186,124,7,Gold,9);
+    }
+    static void Compare(){
+        for(int j=0;j<2;j++){
+            int cx=j==0?282:798;
+            Border(Point(cx,541)+200*Y,425,302,6,0x66c5cf,9);
+            Border(Point(cx,541)+201*Y,135,90,7,Gold,9);
+            if(row.reveal!=0)
+                Border(Point(cx,j==0?338:298)+201*Y,133,89,8,j==0?Mint:Gold,9);
+            if(row.judge!=0)Tick(Point(cx,805),j==0 || log.errors==0);
+        }
+    }
+    static void Outputs(){
+        V anchor=Point(282,450)+200*Y;
+        Border(anchor,135,93,8,Gold,9);
+        if(row.cursor!=0)Border(Point(282,583)+200*Y,132,97,6,Mint,9);
+        for(int j=0;j<5;j++){
+            V p=Point(804,296+j*122);
+            Face(p,147*X,52*Z,Ink(Navy,11));
+            bool active=j<row.outputs;
+            if(!active && row.id!=29)active=j==2;
+            if(!active)continue;
+            if(row.id==29)log.outputCount++;
+            if(j==0)Face(p+Y,88*X,35*Z,Ink(Teal,1));
+            if(j==1)Face(p+Y,88*X,35*Z,Ink(Stone,2));
+            if(j==2){
+                if((log.mask&8)==0)Face(p+Y-82*X,6*X,35*Z,Ink(Cream,3));
+                if((log.mask&4)==0)Face(p+Y-29*Z,88*X,6*Z,Ink(Cream,3));
+            }
+            if(j==3){
+                Face(p+Y,88*X,36*Z,Ink(Teal,5));
+                for(int n=0;n<Bands(row.cells,23,2);n++)
+                    Face(p+2*Y+(-14+n*27)*Z,78*X,6*Z,Ink(Gold,6));
+            }
+            if(j==4)Studs(p+Y,Pins(16),155);
+            Border(p+Y,292,101,5,j==3?Gold:Mint,14);
+        }
+    }
+    static void Inlays(){
+        for(int q=0;q<2;q++){
+            int[] client=q==0?log.forward:log.reverse;
+            int cx=q==0?282:798;
+            for(int i=0;i<49;i++){
+                int x=cx+(i%7-3)*62,y=475+(i/7-3)*62;
+                V p=Point(x,y);
+                int rgb=Solid(row.cells[i])?0x53687d:Blue;
+                Face(p,30*X,30*Z,Ink(i==Gate?0xad5d36:rgb,11));
+                if(client[i]>0)Studs(p+Y,client[i],58);
+                if(row.cursor!=0 && (i==9 || i==16 || i==18))
+                    Border(p+4*Y,58,58,5,Mint,9);
+            }
+            if(row.cursor!=0){
+                int k=0;
+                foreach(int id in new[]{9,16,18}){
+                    V p=Point(cx+151*(k++-1),798);
+                    Face(p,69*X,57*Z,Ink(Stone,11));
+                    Studs(p+Y,client[id],140);
+                }
+            }else{
+                V p=Point(cx,791);
+                float dir=q==0?1:-1;
+                Bar(p-137*dir*X,p+105*dir*X,15,Mint,14);
+                Tri(p+141*dir*X,p+93*dir*X+29*Z,p+93*dir*X-29*Z,Ink(Mint,14));
+            }
+        }
+    }
+    static void Cutaway(){
+        // Two adjacent ten-unit cells shown from the side, on the same scale.
+        V p=Point(294,770);
+        Face(p,197*X,21*Z,Ink(Navy,11));
+        Face(p-98*X+32*Z,96*X,6*Z,Ink(Stone,2));
+        Face(p+98*X+32*Z,96*X,6*Z,Ink(Blue,1));
+        Face(p-98*X+110*Z,96*X,5*Z,Ink(Cream,2));
+        if(row.face!=0){
+            Face(p-98*X+72*Z+Y,96*X,37*Z,Ink(0x3e5d73,5));
+            Face(p+72*Z+2*Y,5*X,41*Z,Ink(Gold,6));
+        }
+        // Overhead pair on the right. The floor is never a new collider.
+        V a=Point(782,728);
+        Face(a+66*Z,108*X,63*Z,Ink(Stone,11));
+        Face(a-66*Z,108*X,63*Z,Ink(Blue,11));
+        if(row.highlight==3){
+            Border(a-66*Z+Y,210,125,7,Gold,9);
+            Tick(a-66*Z+Y,true);
+        }else if(row.face!=0){
+            Face(a-25*Z+Y,108*X,22*Z,Ink(0x3e5d73,5));
+        }
+    }
+    static void MapAndRoute(){
+        if(row.showMap!=0){
+            for(int i=0;i<49;i++){
+                V p=Point(289+43*(i%7-3),742+43*(i/7-3));
+                int k=row.mini[i];
+                Face(p,20*X,20*Z,Ink(k==1?0x516171:k==2?0xba5d38:k==3?0x10baa6:Blue,11));
+                if(i==Gate){
+                    Border(p+Y,40,40,row.cursor!=0?7:4,k==3?Mint:Gold,9);
+                    if(row.marker!=0)Tick(p+2*Y,false,.58f);
+                }
+            }
+            V pos=Point(289+43*(log.hull3/30f-3.5f),742);
+            Circle(pos+3*Y,0,12,Cream,11,24);
+        }
+        for(int j=0;j<5;j++){
+            V p=Point(570+j*103,740);
+            bool door=j==2 && log.miniGate==2;
+            bool dark=row.shadow!=0 && j>2;
+            int rgb=dark?0x0a1727:door?0x9a4c30:Teal;
+            Face(p,48*X,51*Z,Ink(rgb,11));
+            if(row.view<=12){
+                if(row.showBeam!=0 && Array.IndexOf(log.lit,Start+j)>=0)
+                    Face(p+Y,46*X,7*Z,Ink(Gold,8));
+                if(row.shadow!=0 && j>2)Border(p+Y,95,101,4,0x64758b,11);
+            }
+        }
+        if(row.view>=13 && log.route.Length>0){
+            for(int j=0;j<=row.steps && j<log.route.Length;j++){
+                V p=Point(570+(log.route[j]-Start)*103,740)+Y;
+                Circle(p,0,14,Mint,12,24);
+                if(j>0){Bar(p-103*X,p,10,Mint,12);log.projectedSteps++;}
+            }
+            if(row.marker!=0)Tick(Point(776,839),false,.85f);
+            V pos=Point(570+103*(log.hull3/30f-1.5f),740);
+            Circle(pos+3*Y,15,23,Gold,9,36);
+            if(row.cursor!=0 && log.arrival==1)Tick(Point(982,835),true);
+        }
+    }
+    public static void Draw(Pose p,Reading record){
+        row=p;log=record;log.orientation=Orientation;
+        Measure();Clear();View(45);Draw(0,3);
+        int v=row.view;
+        if(v==1){
+            Stage(272,536,6.2f,35,35);
+            Board(row.cells,0,0,7,7);
+        }else if(v==2 || v==3){
+            View(18);Stage(272,750,12.3f,25,30);
+            Board(row.cells,1,2,3,2);
+        }else if(v>=6 && v<=8){
+            Stage(282,490,14.3f,25,30);Board(row.other,1,1,3,4,true);
+            Stage(798,490,14.3f,25,30);Board(row.cells,1,1,3,4,true);
+        }else if(v==9){
+            Stage(282,540,14.3f,25,30);Board(row.cells,1,1,3,4);
+        }else if(v!=10){
+            Stage(540,390,17.5f,35,30);Board(row.cells,1,2,5,2);
+        }
+        Flush();View(90);
+        if(v<=3)Numbers();
+        else if(v>=6 && v<=8)Compare();
+        else if(v==9)Outputs();
+        else if(v==10)Inlays();
+        else if(v>=11 && v<=16)MapAndRoute();
+        else Cutaway();
+        Flush();
+    }
+}
+}
