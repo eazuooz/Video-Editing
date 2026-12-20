@@ -1,0 +1,305 @@
+{
+  "episode": "GR10",
+  "boardId": "F10",
+  "category": "graphics",
+  "title": "그래픽과 재미의 관계 | 코스 위 거대한 마리오를 왜 달릴 땐 못 봤을까?",
+  "script": "narration.json",
+  "sourceReview": "source-review.json",
+  "status": "대본·시연 사전 준비, 음성 및 최종본 제작 전",
+  "output": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 60,
+    "openingSec": 2,
+    "recapApproxSec": 10
+  },
+  "story": "코스의 아이템을 찾으며 놓친 장식에서 시작한다. 발판과 보스의 무기처럼 행동에 따라 중요해지는 장면을 보고, 상점 표지가 약속한 재미를 실제로 경험했는지 질문한다.",
+  "timing": "모든 시간은 보관 중인 촬영본 기준. 원속 주행과 보스전은 해당 영상의 원음만 연결한다. 04는 낙하 두 번, 06은 0.25배속과 실제 y좌표. 08은 2초간의 공격을 8초로 본다. 14는 10초 정리 후 채널 안내.",
+  "minActionFrames": {
+    "01": 650,
+    "02": 660,
+    "04": 480,
+    "06": 680,
+    "07": 600,
+    "08": 680,
+    "09": 670,
+    "10": 560,
+    "12": 600,
+    "14": 600
+  },
+  "nativeDecision": {
+    "selected": "Unity",
+    "used": true,
+    "dateKst": "2026-12-20",
+    "project": "unity/VideoEditing",
+    "scene": "Assets/VideoScenes/design-specifics-teaching-v2/DS08/02.unity",
+    "sceneSha256": "75dfef1a925def3b2ed858123824b7ac4231b9cc4abf37905129a85c42a53d6e",
+    "version": "6000.6.0f1",
+    "evidence": "D:/YamyamProduction/design-specifics-18-teaching-v2/unity-captures/native-render-ds03-18-20261211/DS08/02/render-telemetry.jsonl",
+    "alternative": "Unreal의 카메라 이동과 캐릭터 동작 시연으로도 낙하를 보여 줄 수 있다. 이 편에서는 보이는 면과 실제로 받치는 범위의 차이를 설명해야 하므로 같은 프레임의 BoxCollider 판정과 높이를 대조할 수 있는 Unity DS08/02를 택했다. 경기장과 보스전은 원속 실황과 부분 반복에 한정했다.",
+    "pilot": "Unity 원본의 120·140·141·161·178·201·202·214번과 현재 C# 상태 갱신, 씬 및 1,500개 상태 행을 확인했다. 141번에 지지 종료, 202번 아래층 착지. 낙하 속도는 직접 갱신하며 Unity 기본 중력 수치를 뜻하지 않는다. 표지는 실제 출시된 게임의 상점 캡처가 아닌 자체 가상 구성이다.",
+    "support": {
+      "scenes": [
+        "04",
+        "05",
+        "06",
+        "13"
+      ],
+      "question": "밟아도 되는 바닥은 어떻게 정하나?",
+      "change": "같은 보행에서 기준 위치가 위층 지지를 벗어나는 전후를 비교하고, 프레임 간격을 고정해 높이를 읽는다.",
+      "observe": "낙하 중 같은 시간 간격마다 높이 차가 커지고 아래층에서 멈춘다."
+    }
+  },
+  "scenes": [
+    {
+      "id": "01",
+      "question": "상자에 집중하면 무엇을 놓칠까?",
+      "caption": "도로 위 상자 하나",
+      "anchor": "상자 하나",
+      "route": "cut",
+      "clips": [
+        {
+          "media": "kart",
+          "startSec": 43.1,
+          "endSec": 51.45
+        }
+      ],
+      "board": "주행 장면을 정속으로 보고 상자가 가까워진다. 마지막 질문에서 47.6초로 돌아가 관중석 위의 큰 마리오를 노란 원으로 찾는다."
+    },
+    {
+      "id": "02",
+      "question": "무엇이 경기장임을 알릴까?",
+      "caption": "같은 경기장을 다시 볼 때",
+      "anchor": "빨간 모자",
+      "route": "cut",
+      "clips": [
+        {
+          "media": "kart",
+          "startSec": 6.0,
+          "endSec": 8.35
+        },
+        {
+          "media": "kart",
+          "startSec": 46.8,
+          "endSec": 47.65
+        }
+      ],
+      "board": "소개 화면의 불꽃과 입체 조형물, 주행 장면의 같은 건물을 한 화면에서 비교한다. 보이는 순서는 시청자에게 묻는다."
+    },
+    {
+      "id": "03",
+      "question": "왜 같은 그림이 다르게 보일까?",
+      "caption": "한 장면을 두 번 읽기",
+      "anchor": "같은 그림",
+      "route": "diagram",
+      "clips": [
+        {
+          "media": "kart",
+          "startSec": 47.6,
+          "endSec": 47.63
+        }
+      ],
+      "board": "같은 프레임에 대해 사진을 찍을 때와 상자에 접근할 때 보게 되는 위치를 대사에 맞춰 짚는다. 표시를 실제 시선 측정값으로 해석하지 않는다."
+    },
+    {
+      "id": "04",
+      "question": "어느 순간부터 바닥이 중요할까?",
+      "caption": "발이 닿는 바닥",
+      "anchor": "발판",
+      "route": "support",
+      "clips": [
+        {
+          "media": "edge",
+          "startSec": 1.7,
+          "endSec": 3.8
+        }
+      ],
+      "board": "가장자리를 통과하는 인물의 실제 녹화를 두 번 보고, 옆에 삼각형 두 개로 한 면을 그리는 별도의 원리도를 펼친다."
+    },
+    {
+      "id": "05",
+      "question": "어디까지 서 있을 수 있을까?",
+      "caption": "보이는 면과 받치는 범위",
+      "anchor": "박스 콜라이더",
+      "route": "support",
+      "clips": [
+        {
+          "media": "edge",
+          "startSec": 2.0,
+          "endSec": 2.02
+        }
+      ],
+      "board": "보이는 면과 박스 콜라이더의 범위를 서로 다른 도식으로 그린다. 녹화된 발 밑 선을 실제 충돌 경계로 그리지 않는다."
+    },
+    {
+      "id": "06",
+      "question": "받침이 사라지면 무엇이 바뀔까?",
+      "caption": "일 초 남짓한 추락",
+      "anchor": "중력",
+      "route": "support",
+      "clips": [
+        {
+          "media": "edge",
+          "startSec": 2.0,
+          "endSec": 3.8
+        }
+      ],
+      "board": "120~215번을 0.25배속으로 재생한다. 왼쪽 인물의 높이 기록을 이용해 낙하 간격과 지지 상태를 표시한다. 같은 시간 간격의 높이와 착지한 위치가 보인다."
+    },
+    {
+      "id": "07",
+      "question": "한 번만 더 맞으면 끝이라면?",
+      "caption": "보스에게 한 번 더 도전할 때",
+      "anchor": "보스",
+      "route": "cut",
+      "clips": [
+        {
+          "media": "margit",
+          "startSec": 0.5,
+          "endSec": 8.2
+        },
+        {
+          "media": "margit",
+          "startSec": 3.58,
+          "endSec": 3.64
+        }
+      ],
+      "board": "초반 접근과 공격을 정속으로 보고 직전으로 돌아간다. 남은 체력은 질문 속 가정이다."
+    },
+    {
+      "id": "08",
+      "question": "일격을 기다리면 뭘 볼까?",
+      "caption": "똑같은 일격을 천천히",
+      "anchor": "무기",
+      "route": "cut",
+      "clips": [
+        {
+          "media": "margit",
+          "startSec": 2.94,
+          "endSec": 4.94
+        }
+      ],
+      "board": "실황의 2초를 0.25배속으로 보고 무기의 위치와 몸이 낮아지는 시점을 3장으로 비교한다. 회피 타이밍 수치나 피격 판정은 제시하지 않는다."
+    },
+    {
+      "id": "09",
+      "question": "조형물을 계속 보고 있으면?",
+      "caption": "중요한 건 지금 해야 할 일",
+      "anchor": "상자가 코앞",
+      "route": "cut",
+      "clips": [
+        {
+          "media": "kart",
+          "startSec": 43.1,
+          "endSec": 51.45
+        },
+        {
+          "media": "kart",
+          "startSec": 47.6,
+          "endSec": 47.63
+        },
+        {
+          "media": "margit",
+          "startSec": 3.58,
+          "endSec": 3.62
+        }
+      ],
+      "board": "첫 주행 구간을 그대로 보고 장식과 길이 동시에 보이는 순간과 보스가 무기를 드는 순간을 나란히 놓는다."
+    },
+    {
+      "id": "10",
+      "question": "누구에게 언제 보여 줄까?",
+      "caption": "한 장면 안의 두 가지 역할",
+      "anchor": "불꽃놀이",
+      "route": "diagram",
+      "clips": [
+        {
+          "media": "kart",
+          "startSec": 6.0,
+          "endSec": 8.35
+        },
+        {
+          "media": "kart",
+          "startSec": 46.5,
+          "endSec": 49.4
+        }
+      ],
+      "board": "입장할 때의 불꽃과 주행할 때의 아이템 상자를 정면으로 비교한다. 선택에 따른 디자인 해석이다."
+    },
+    {
+      "id": "11",
+      "question": "첫인상은 어디서 시작될까?",
+      "caption": "플레이하기 전에 만나는 한 장",
+      "anchor": "캡슐",
+      "route": "diagram",
+      "clips": [
+        {
+          "media": "edge",
+          "startSec": 2.0,
+          "endSec": 2.03
+        },
+        {
+          "media": "edge",
+          "startSec": 2.966,
+          "endSec": 2.986
+        }
+      ],
+      "board": "작은 캡슐 모양을 직접 그려 제목과 함께 표시한다. 실제 서비스 화면으로 오해하지 않게 예시로 적는다."
+    },
+    {
+      "id": "12",
+      "question": "같은 게임을 어떻게 보여 줄까?",
+      "caption": "같은 시연으로 만든 표지 두 장",
+      "anchor": "표지",
+      "route": "diagram",
+      "clips": [
+        {
+          "media": "edge",
+          "startSec": 2.0,
+          "endSec": 2.03
+        },
+        {
+          "media": "edge",
+          "startSec": 2.966,
+          "endSec": 2.986
+        }
+      ],
+      "board": "같은 해설 시연을 써서 가상 표지 두 가지를 만든다. 인물 위주와 낙하 동작 위주를 비교하고 시청자의 기대를 묻는다."
+    },
+    {
+      "id": "13",
+      "question": "표지의 기대를 플레이에서 채웠나?",
+      "caption": "기대한 재미와 실제로 한 일",
+      "anchor": "착지할 곳",
+      "route": "support",
+      "clips": [
+        {
+          "media": "edge",
+          "startSec": 1.7,
+          "endSec": 3.8
+        }
+      ],
+      "board": "실제 한 번의 발판 이동과 가상 표지를 함께 보여 준다. 선택이 없다면 어떨지는 가상 질문으로 남겨 둔다."
+    },
+    {
+      "id": "14",
+      "question": "플레이 전후에 무엇을 물을까?",
+      "caption": "화면 한 장으로 시작하는 검사",
+      "anchor": "두 가지",
+      "route": "recap",
+      "clips": [
+        {
+          "media": "edge",
+          "startSec": 2.966,
+          "endSec": 2.986
+        },
+        {
+          "media": "kart",
+          "startSec": 47.6,
+          "endSec": 47.63
+        }
+      ],
+      "board": "두 질문을 다시 읽을 수 있도록 10초 동안 정리하고 채널 안내로 넘어간다."
+    }
+  ]
+}
