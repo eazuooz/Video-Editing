@@ -1,0 +1,140 @@
+using System;
+using System.IO;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using F=Yamyam167.Mail167;
+using static UnityEngine.Mathf;
+
+namespace Yamyam167 {
+public static class Scene167 {
+    static readonly V X=V.right,Y=V.up,Z=V.forward,U=.6f*Y+.8f*Z,Toward=.8f*Y-.6f*Z;
+    const int Ink=0x102638,Red=0xf15448,White=0xffefd4,Gold=0xffbd42,Mint=0x54f6ca;
+    [Serializable] public class State {
+        public int elapsed,late,count;
+        public float[] person,boxes;
+    }
+    // Same slot boundaries as the discrete plan, independent interpolation.
+    static V Cm(int tile)=>new V(tile%5*100,0,tile/5*100);
+    static V World(V cm)=>new V(.01f*cm.x,.01f*cm.y,1-.01f*cm.z);
+    static V Mix(V a,V b,float k)=>a+(b-a)*(k*k*(3-2*k));
+    static V Cargo(Pilot167.Pose p,int i){
+        V a=Cm(p.cells[i]);
+        if(i!=p.box)return a;
+        int u=p.clock%30;
+        V b=Cm(p.target),h=180*Y;
+        return u<10?Mix(a,a+h,u/10f):u<20?Mix(a+h,b+h,(u-10)/10f):Mix(b+h,b,(u-20)/10f);
+    }
+    static void Tile(V p,float side,int color,int tag){
+        F.Patch(p,.5f*side*X,.5f*side*Z,color,tag);
+    }
+    static void Box(V p,float w,float h,float d,int color,int tag){
+        F.Block(p,new V(w,h,d),color,tag);
+    }
+    static void Plate(float x,float y,float w,float h,float lift,int color,int tag){
+        if(w<=0 || h<=0)return;
+        V p=(x-170)*X/160+(644-y)*U/160+Toward*lift;
+        F.Patch(p,w*X/320,h*U/320,color,tag);
+    }
+    static void Board(Pilot167.Pose p,State s){
+        F.Patch(2.3f*X-.27f*Y,4.5f*X,6*Z,0x523531,1);
+        Box(2*X-.11f*Y,5.18f,.17f,3.18f,0xa55e37,2);
+        for(int i=0;i<15;i++){
+            V a=World(Cm(i));
+            Tile(a,.957f,i==9?0xae704e:(i%2==0?0x426371:0x4c707d),2);
+            if(i==p.spare){
+                Tile(a+.008f*Y,.885f,Mint,9);
+                Tile(a+.012f*Y,.71f,0x20505c,9);
+                F.Ring(a+.017f*Y,.24f,.064f,Mint,9);
+            }
+        }
+        for(int i=1;i<p.path.Length;i++){
+            V a=World(Cm(p.path[i-1])),b=World(Cm(p.path[i]));
+            for(int j=1;j<=3;j++)
+                Tile(a+(b-a)*(.25f*j)+.013f*Y,.108f,Mint,4);
+        }
+        V mail=4.91f*X;
+        Box(mail+.32f*Y,.113f,.85f,.14f,0x392c2d,3);
+        Box(mail+.79f*Y,.54f,.49f,.38f,Red,3);
+        Box(mail+.985f*Y,.62f,.115f,.46f,0xa63435,3);
+        Box(mail+.88f*Y-.196f*Z,.36f,.075f,.03f,Ink,3);
+        Box(mail+.675f*Y-.205f*Z,.23f,.145f,.03f,White,3);
+        Box(mail+.30f*X+1.12f*Y,.05f,.43f,.05f,White,3);
+        Box(mail+.36f*X+1.28f*Y,.18f,.13f,.05f,Red,3);
+
+        // A physical deadline scale. A separate red extension shows lateness.
+        Plate(540,884,864,48,3,Ink,13);
+        Plate(540,884,810,20,3.01f,0x465465,13);
+        int count=Min(240,s.elapsed)*3;
+        Plate(135+.5f*count,884,count,20,3.04f,Mint,12);
+        Plate(855+1.5f*s.late,884,3*s.late,20,3.04f,Red,14);
+        for(int j=0;j<=4;j++){
+            Plate(135+180*j,867,6,12,3.05f,j==4?Gold:White,13);
+            Plate(135+180*j,901,6,12,3.05f,j==4?Gold:White,13);
+        }
+        Box(new V(2.27f,0,3.40f),5.75f,.11f,.14f,0x273a4d,13);
+        Box(new V(2.27f,.09f,3.42f),5.83f,.060f,.12f,Gold,13);
+        for(int n=0;n<10;n++)Box(new V(-.3f+n*.56f,.02f,3.325f),.16f,.065f,.04f,0x8e603d,13);
+    }
+    static void Courier(V p,Pilot167.Pose pose){
+        float t=(pose.clock%30)/30f;
+        int dir=(pose.clock/30)%2==0?1:-1;
+        float stride=pose.action==1?dir*Sin(PI*t):0;
+        float bob=.025f*Abs(stride);
+        for(int k=-1;k<=1;k+=2){
+            V ankle=p+.113f*k*X+.08f*Y+.062f*stride*k*Z+Max(0,k*stride)*.09f*Y;
+            Box(ankle,.17f,.14f,.25f,Ink,6);
+            Box(ankle+.137f*Y,.112f,.225f,.112f,0x31628a,6);
+        }
+        p+=bob*Y;
+        F.Oval(p+.54f*Y,new V(.208f,.26f,.185f),0,0x328acf,5);
+        Box(p+.515f*Y+.147f*Z,.34f,.35f,.17f,0xab5634,5);
+        for(int k=-1;k<=1;k+=2)
+            F.Oval(p+.202f*k*X+.57f*Y-.075f*stride*k*Z,new V(.047f,.162f,.065f),8*k,Gold,5);
+        F.Oval(p+.925f*Y,new V(.23f,.235f,.217f),0,0xf3b083,5);
+        F.Oval(p+1.176f*Y,new V(.246f,.139f,.24f),0,0x1f64a5,7);
+        Box(p+1.122f*Y-.07f*Z,.47f,.057f,.34f,0x123f65,7);
+        for(int k=-1;k<=1;k+=2)
+            F.Badge(p+.923f*Y+.22f*Toward+.091f*k*X,.029f,Ink,5);
+        V letter=p+.36f*Y+.38f*Toward;
+        F.Patch(letter,X*.14f,U*.093f,White,8);
+        F.Fan(letter+.004f*Toward+.089f*U-.139f*X,
+              letter+.004f*Toward+.089f*U+.139f*X,letter+.004f*Toward-.043f*U,Gold,8);
+        F.Badge(p+1.20f*Y+.26f*Toward,.048f,Gold,7);
+    }
+    static void Grab(V p){
+        V head=p+.825f*Y;
+        // A travelling block rides at the rail's screen height. It is
+        // directly above the load in XZ, with variable cable length.
+        float high=(644-208-128*p.z)/96f;
+        Box(new V(p.x,high,p.z),.38f,.14f,.21f,Red,11);
+        float h=high-head.y;
+        if(h>0)Box(head+.5f*h*Y,.042f,h,.042f,0xfde298,11);
+        Box(head,.88f,.108f,.095f,Gold,11);
+        for(int k=-1;k<=1;k+=2){
+            V claw=head+.382f*k*X;
+            Box(claw-.193f*Y,.059f,.402f,.15f,Gold,11);
+            Box(claw-.37f*Y,.065f,.078f,.21f,Ink,11);
+        }
+        F.Badge(head+.115f*Toward,.076f,Red,11);
+    }
+    public static State Draw(Pilot167.Pose p){
+        V q=Cm(p.person);
+        if(p.action==1)q=Mix(q,Cm(p.target),p.clock%30/30f);
+        int elapsed=Max(0,(p.arrived>=0?p.arrived:p.clock)-30);
+        var s=new State{elapsed=elapsed,late=Max(0,elapsed-240),count=p.cells.Length,
+                        person=new[]{q.x,q.y,q.z},boxes=new float[3*p.cells.Length]};
+        Board(p,s);
+        Courier(World(q),p);
+        for(int i=0;i<p.cells.Length;i++){
+            V c=Cargo(p,i),a=World(c);
+            for(int j=0;j<3;j++)s.boxes[3*i+j]=c[j];
+            F.Package(a+.35f*Y,0,16+i);
+            V latch=a+.55f*Y-.38f*Z+.1f*Toward;
+            F.Badge(latch,.094f,Ink,16+i);
+            F.Badge(latch+.01f*Toward,.063f,i==p.box?Red:White,32+i);
+            if(i==p.box)Grab(a);
+        }
+        return s;
+    }
+}
+}

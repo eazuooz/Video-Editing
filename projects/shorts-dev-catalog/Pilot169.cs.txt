@@ -1,0 +1,189 @@
+using System;
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace Yamyam169 {
+public static class Pilot169 {
+    [Serializable]
+    public class Pose {
+        public int id,view,tick,clock,kind,second,focus,opacity,wag;
+        public bool green;
+    }
+    [Serializable]
+    public class Sample {
+        public Pose pose;
+        public float[] points;
+        public int[] faces,gray,paint,shades,four,eight,fine,left,right;
+    }
+
+    [Serializable]
+    public class Reading {
+        public Pose pose;
+        public int frame, orientation, parcels;
+        public float cx, cz, span, elevation, seconds;
+        public Scene169.Reading state;
+        public int[] left=new int[40],right=new int[40],top=new int[40],bottom=new int[40];
+        public string[] masks;
+        public int[] chips;
+        public int[] stripes=new int[2];
+        public int[] pixels = new int[40];
+        public int[] paint = new int[40];
+        public int[] safe = new int[40];
+    }
+
+    static bool AbsDiff(int a,float b) => Mathf.Abs(a-b)<1.5f;
+    const int Size=1080;
+    const int Margin=150;
+
+    static Reading Capture(Sample sample, int index, RenderTexture target, Texture2D photo) {
+        Pose pose=sample.pose;
+        if (pose==null || pose.view<1 || pose.view>18 || pose.tick<0 || pose.tick>60 ||
+            pose.clock<0 || pose.clock>120 || pose.id/3!=pose.view || pose.kind<0 || pose.kind>6 ||
+            pose.opacity<0 || pose.opacity>100)throw new InvalidDataException("Invalid turntable pose");
+        if(index==0)Scene169.Bind(sample);
+        RenderTexture.active=target;
+        GL.sRGBWrite=false;
+        Scene169.Reading state;
+        GL.PushMatrix();
+        try {
+            GL.Viewport(new Rect(0,0,Size,Size));
+            Fox169.Begin(pose.clock/60f);
+            state=Scene169.Draw(sample);
+            Fox169.End();
+        } finally {
+            GL.PopMatrix();
+        }
+        var record=new Reading {
+            pose=pose, frame=index, orientation=Fox169.Orientation,
+            parcels=Fox169.Parcels, state=state,
+            cx=Fox169.Cx, cz=Fox169.Cz, span=Fox169.Span, elevation=Fox169.Elevation,
+            seconds=Fox169.TimeSeconds
+        };
+        for(int tag=0;tag<40;tag++){
+            record.left[tag]=record.top[tag]=Size;
+            record.right[tag]=record.bottom[tag]=-1;
+        }
+        photo.ReadPixels(new Rect(0,0,Size,Size),0,0,false);
+        var data=photo.GetPixelData<Color32>(0);
+        // Read the centres of the visible chips, not just the colour uniforms.
+        int nChips=state.shelf.Length;
+        bool channels=pose.view==6 || pose.view==7;
+        record.chips=new int[nChips+(channels?1:0)];
+        for(int j=0;j<record.chips.Length;j++){
+            int x,y;
+            if(channels){
+                x=j==3?927:180+21*state.shelf[j];
+                y=j==3?809:746+63*j;
+            }else if(nChips==16){
+                x=330+140*(j%4);y=653+66*(j/4);
+            }else{
+                x=540+(2*j-nChips+1)*(nChips==4?84:46);y=862;
+            }
+            var sampleColour=data[(1079-y)*1080+x];
+            record.chips[j]=(sampleColour.r<<16)|(sampleColour.g<<8)|sampleColour.b;
+        }
+        // Sample the visible ink IDs at the actual cell centres, independent of scene geometry.
+        bool plane=pose.second<0 && (pose.kind==4 || pose.kind==5);
+        record.masks=new string[plane?0:pose.second>=0?2:1];
+        using(var sha=System.Security.Cryptography.SHA256.Create()){
+            for(int j=0;j<record.masks.Length;j++){
+                int cols=pose.kind<=2?32:64,rows=cols*3/4;
+                int stride=state.scale*32/cols;
+                int cx=pose.second<0?540:j==0?268:812;
+                int cy=pose.second>=0?540:state.scale==18?394:state.scale==22?442:490;
+                var mask=new byte[cols*rows];
+                for(int n=0;n<mask.Length;n++){
+                    int x=cx+(n%cols-cols/2)*stride+stride/2;
+                    int y=cy+(n/cols-rows/2)*stride+stride/2;
+                    int tag=data[(1079-y)*1080+x].a-8*j;
+                    mask[n]=(byte)(tag>=1 && tag<=8?tag:0);
+                }
+                record.masks[j]=BitConverter.ToString(sha.ComputeHash(mask)).Replace("-","").ToLowerInvariant();
+            }
+        }
+        for(int i=0;i<data.Length;++i) {
+            int tag=data[i].a;
+            if(tag>=record.pixels.Length)throw new InvalidDataException("Bad parcel mask "+tag);
+            record.pixels[tag]++;
+            int x=i%Size,y=Size-1-i/Size;
+            if(x<record.left[tag])record.left[tag]=x;
+            if(x>record.right[tag])record.right[tag]=x;
+            if(y<record.top[tag])record.top[tag]=y;
+            if(y>record.bottom[tag])record.bottom[tag]=y;
+            if(i>=Margin*Size && i<(Size-Margin)*Size && x>=28 && x<Size-28)
+                record.safe[tag]++;
+            var color=data[i];
+            if(tag>=1 && tag<=16){
+                int rgb=state.colour[(tag-1)%8];
+                if(AbsDiff(color.r,rgb>>16) && AbsDiff(color.g,(rgb>>8)&255) && AbsDiff(color.b,rgb&255))
+                    record.paint[tag]++;
+            }
+            if(tag==24 || tag==25){
+                int col=(x/32)%2;
+                if(tag==24)record.stripes[col]++;
+                float a=tag==24?pose.opacity*.01f:0;
+                if(AbsDiff(color.r,Mathf.Lerp(col==0?30:66,255,a)) &&
+                   AbsDiff(color.g,Mathf.Lerp(col==0?53:164,244,a)) &&
+                   AbsDiff(color.b,Mathf.Lerp(col==0?93:200,217,a)))record.paint[tag]++;
+            }
+            color.a=255;
+            data[i]=color;
+        }
+        photo.Apply(false,false);
+        return record;
+    }
+
+    public static void Run() {
+        string key=Environment.GetEnvironmentVariable("FOX169_KEY");
+        if(key==null || !System.Text.RegularExpressions.Regex.IsMatch(key,"^[0-9a-f]{16}$"))
+            throw new InvalidDataException("Missing parcel key");
+        string folder="D:/YamyamProduction/shorts-dev-catalog/v1/work/fox169-"+key;
+        if(Directory.Exists(folder))throw new IOException("Inspect existing parcel capture");
+        string[] props=File.ReadAllLines(folder+".txt");
+        if(props.Length!=1 || !props[0].StartsWith("Assets/ThirdParty/YamyamAssetLibrary/")
+            || !props[0].EndsWith("/Box_1.fbx"))throw new InvalidDataException("Wrong parcel asset");
+        UnityEditor.SceneManagement.EditorSceneManager.NewScene(
+            UnityEditor.SceneManagement.NewSceneSetup.EmptyScene,UnityEditor.SceneManagement.NewSceneMode.Single);
+        Shader shader=AssetDatabase.LoadAssetAtPath<Shader>("Assets/Editor/Fox169.shader");
+        if(!shader || !shader.isSupported || ShaderUtil.ShaderHasError(shader))
+            throw new InvalidOperationException("Fox shader unavailable");
+        Directory.CreateDirectory(folder);
+        var saved=RenderTexture.active;
+        bool gamma=GL.sRGBWrite;
+        var material=new Material(shader);
+        var rt=new RenderTexture(Size,Size,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+        var photo=new Texture2D(Size,Size,TextureFormat.RGBA32,false,true);
+        int frame=0;
+        try {
+            if(!rt.Create())throw new IOException("Fox camera target unavailable");
+            RenderTexture.active=rt;
+            GL.sRGBWrite=false;
+            Fox169.Open(material,props[0]);
+            File.WriteAllLines(folder+"/geometry.txt",new[]{Fox169.Geometry});
+            using(var trace=new StreamWriter(folder+"/trace.jsonl")){
+                foreach(string line in File.ReadLines(folder+".jsonl")) {
+                    var record=Capture(JsonUtility.FromJson<Sample>(line),frame,rt,photo);
+                    using(var file=new FileStream(folder+$"/{frame:D5}.png",FileMode.CreateNew,FileAccess.Write)){
+                        var bytes=photo.EncodeToPNG();
+                        file.Write(bytes,0,bytes.Length);
+                    }
+                    trace.WriteLine(JsonUtility.ToJson(record));
+                    frame++;
+                }
+            }
+            if(frame==0)throw new InvalidDataException("No frames");
+            File.WriteAllText(folder+"/done.txt",Application.unityVersion+" "+frame);
+        } finally {
+            RenderTexture.active=saved;
+            GL.sRGBWrite=gamma;
+            Fox169.Close();
+            rt.Release();
+            Object.DestroyImmediate(rt);
+            Object.DestroyImmediate(photo);
+            Object.DestroyImmediate(material);
+        }
+    }
+}
+}

@@ -1,0 +1,207 @@
+using System;
+using System.IO;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using R=Yamyam169.Fox169;
+using Pose=Yamyam169.Pilot169.Pose;
+using Input=Yamyam169.Pilot169.Sample;
+using static UnityEngine.Mathf;
+
+namespace Yamyam169 {
+public static class Scene169 {
+    [Serializable]
+    public class Reading {
+        public int scale,triangles,quads;
+        public int[] colour,shelf;
+        public float[] deck;
+        public float tail;
+    }
+    const int White=0xfff7dc,Dark=0x102339,Gold=0xffce67,Plate=0x52717e;
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+    static readonly V[] Ground={new V(-12,3,-6),new V(12,3,-6),new V(12,3,6),
+                                new V(-12,3,6),new V(10,3,5)};
+    static readonly int[] FourTables={
+        0x241d32,0xa23529,0xf58c2c,0xfff4d9,
+        0x241d32,0x235560,0x36b4a1,0xabffe0,
+        0x241d32,0x624694,0xb985ff,0xefd9ff,
+        0x241d32,0x883857,0xfb6d84,0xffbfa0
+    };
+    static Input source;
+    static readonly V[] body=new V[602];
+    static readonly bool[] brush=new bool[602];
+    static float co,si;
+    public static void Bind(Input input){
+        if(input.points.Length!=602*3 || input.faces.Length!=1152*5 || input.gray.Length!=4 ||
+           input.paint.Length!=4 || input.shades.Length!=8 || input.four.Length!=768 ||
+           input.eight.Length!=768 || input.fine.Length!=3072)throw new InvalidDataException("Fox data");
+        source=input;
+        Array.Clear(brush,0,brush.Length);
+        for(int i=0;i<input.faces.Length;i+=5)
+            if(input.faces[i+4]==1)
+                for(int j=0;j<3;j++)brush[input.faces[i+j]]=true;
+    }
+    static V At(float x,float y,float depth) => new V(x-540,depth,540-y);
+    static void Rect(float x,float y,float w,float h,float d,int rgb,int tag=0){
+        R.Patch(At(x,y,d),X*(.5f*w),Z*(.5f*h),rgb,tag);
+    }
+    // Same parallel oblique projection as the CPU experiment. +Z faces the viewer.
+    static V Turn(V p){
+        float depth=p.x*si+p.z*co;
+        return new V(p.x*co-p.z*si,p.y-depth/5,depth);
+    }
+    static V World(V p){
+        V q=Turn(p);
+        return At(540+q.x*26,490+(12-q.y)*26,18*q.z);
+    }
+    static int Swatch(bool green){
+        int r=green?5:29,g=green?24:15,b=green?15:6;
+        return (((255*r+15)/31)<<16)|(((255*g+15)/31)<<8)|((255*b+15)/31);
+    }
+    static int[] Colours(Pose p){
+        if(p.kind==0)return source.gray;
+        if(p.kind>1)return source.shades;
+        if(p.view!=6 && p.view!=7)return source.paint;
+        var list=(int[])source.paint.Clone();
+        list[2]=Swatch(p.green);
+        return list;
+    }
+    static void Chips(Pose p,Reading s){
+        if(p.view==3 || p.view==4){
+            s.shelf=FourTables;
+            for(int row=0;row<4;row++){
+                for(int k=0;k<4;k++){
+                    int x=330+140*k,y=653+66*row;
+                    bool hit=p.id==13 || p.id==14?k==0:p.focus==row;
+                    Rect(x,y,130,58,-88,hit?Gold:Dark,20);
+                    Rect(x,y,116,44,-79,FourTables[4*row+k],21);
+                }
+            }
+            return;
+        }
+        if(p.view==6 || p.view==7){
+            int[] pick=p.green?new[]{5,24,15}:new[]{29,15,6};
+            s.shelf=pick;
+            for(int k=0;k<3;k++){
+                int pos=746+63*k;
+                for(int j=0;j<32;j++){
+                    float x=180+j*21;
+                    bool hit=pick[k]==j;
+                    Rect(x,pos,21,hit?53:38,-90,hit?White:Dark,20);
+                    int c=(255*j+15)/31;
+                    Rect(x,pos,16,hit?41:28,-80,c<<(16-8*k),21);
+                }
+            }
+            Rect(927,809,115,163,-88,White,20);
+            Rect(927,809,101,149,-79,s.colour[2],22);
+            return;
+        }
+        if(p.view>=11 && p.view!=18)return;
+        s.shelf=s.colour;
+        int count=s.colour.Length;
+        for(int j=0;j<count;j++){
+            float x=540+(j-(count-1)*.5f)*(count==4?168:92);
+            int w=count==4?154:82;
+            Rect(x,862,w,82,-80,p.focus==j?Gold:Dark,20);
+            Rect(x,862,w-15,65,-70,s.colour[j],21);
+            if(p.focus==j)Rect(x,911,w-16,8,-61,Gold,20);
+        }
+    }
+    static void PlateGrid(int[] ids,int cols,int pitch,int cx,int cy,int start,Reading s,bool grid){
+        int rows=ids.Length/cols;
+        Rect(cx,cy,cols*pitch+12,rows*pitch+12,-391,Dark,19);
+        Rect(cx,cy,cols*pitch,rows*pitch,-384,Plate,19);
+        for(int y=0;y<rows;y++)for(int x=0;x<cols;x++){
+            int k=ids[y*cols+x];
+            float px=cx+(x+.5f-cols*.5f)*pitch,py=cy+(y+.5f-rows*.5f)*pitch;
+            if(k<0)continue;
+            if(k>=s.colour.Length)throw new InvalidDataException("Index outside palette");
+            Rect(px,py,pitch,pitch,0,s.colour[k],start+k);
+            s.quads++;
+        }
+        if(grid){
+            for(int j=1;j<cols;j++)Rect(cx+(j-cols*.5f)*pitch,cy,2,rows*pitch,-331,0x456571,19);
+            for(int j=1;j<rows;j++)Rect(cx,cy+(j-rows*.5f)*pitch,cols*pitch,2,-331,0x456571,19);
+        }
+    }
+    static void Platform(Reading s){
+        V[] ground=new V[5];
+        s.deck=new float[15];
+        for(int j=0;j<5;j++){
+            V q=Turn(Ground[j]);
+            s.deck[3*j]=q.x;s.deck[3*j+1]=q.y;s.deck[3*j+2]=q.z;
+            V p=World(Ground[j]);
+            ground[j]=new V(p.x,-408,p.z);
+        }
+        R.Surface(ground[0],ground[1],ground[2],ground[3],0x477d83,17);
+        for(int i=0;i<4;i++){
+            V a=ground[i],b=ground[(i+1)%4];
+            R.Line(a+Y*3,b+Y*3,7,0xb2dfcd,17);
+            R.Line(a-Z*15,b-Z*15,10,0x113042,17);
+        }
+        R.Circle(ground[4]+Y*10,0,15,Gold,18,36);
+    }
+    static void Card(Reading s){
+        // A rigid two-sided upright plane rotated with the platform, not camera facing.
+        for(int j=0;j<source.fine.Length;j++){
+            int k=source.fine[j];
+            if(k<0)continue;
+            float x=(j%64)*.5f-16,y=24-(j/64)*.5f;
+            R.Surface(World(new V(x,y,0)),World(new V(x+.5f,y,0)),
+                      World(new V(x+.5f,y-.5f,0)),World(new V(x,y-.5f,0)),s.colour[k],1+k);
+            s.quads++;
+        }
+    }
+    static void Solid(Pose p,Reading s){
+        int[] faces=source.faces;
+        float u=p.wag/60f;
+        s.tail=1.5f*Sin(u*2*PI)*Sin(u*PI);
+        for(int j=0;j<body.Length;j++){
+            V q=new V(source.points[j*3],source.points[j*3+1],source.points[j*3+2]);
+            if(brush[j]){
+                float t=Clamp01((-q.x-4)/10.8f);
+                q.y+=t*t*s.tail;
+            }
+            body[j]=World(q);
+        }
+        for(int j=0;j<faces.Length;j+=5){
+            int k=faces[j+3];
+            bool tip=p.view==17 && faces[j+4]==1 && k==7;
+            R.Fan(body[faces[j]],body[faces[j+1]],body[faces[j+2]],s.colour[k],tip?24:k+1);
+            s.triangles++;
+        }
+    }
+    public static Reading Draw(Input sample){
+        Pose p=sample.pose;
+        R.View(0,0,1080);
+        R.Tip(p.opacity*.01f);
+        float a=p.clock*PI/240;
+        co=p.clock==120?0:Cos(a);si=Sin(a);
+        Rect(540,540,1080,1080,-512,0x183749);
+        R.Package(At(84,864,-260),21,32);
+        Rect(48,177,12,12,413,0x5bd8f0,33);
+        Rect(1032,906,12,12,413,0xff8746,34);
+        int scale=p.second>=0?14:p.view==3 || p.view==4?18:p.view==6 || p.view==7?22:26;
+        var s=new Reading{scale=scale,colour=Colours(p),shelf=Array.Empty<int>(),deck=Array.Empty<float>()};
+        if(p.second>=0){
+            if(sample.left.Length!=3072 || sample.right.Length!=3072)throw new InvalidDataException("Grid pair");
+            PlateGrid(sample.left,64,7,268,540,1,s,false);
+            PlateGrid(sample.right,64,7,812,540,9,s,false);
+        }else if(p.kind==4 || p.kind==5){
+            if(p.view==17)Rect(540,490,832,624,-485,Plate,25);
+            Platform(s);
+            if(p.kind==4)Card(s);
+            else Solid(p,s);
+        }else{
+            int[] ids=p.kind<=1?source.four:p.kind==2?source.eight:source.fine;
+            if(p.kind==6){
+                ids=new int[3072];
+                for(int i=0;i<ids.Length;i++)ids[i]=source.eight[(i/128)*32+(i%64)/2];
+            }
+            int cy=scale==18?394:scale==22?442:490;
+            PlateGrid(ids,ids.Length==768?32:64,scale*32/(ids.Length==768?32:64),540,cy,1,s,true);
+        }
+        Chips(p,s);
+        return s;
+    }
+}
+}

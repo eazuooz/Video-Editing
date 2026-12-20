@@ -1,0 +1,53 @@
+Shader "Hidden/Yamyam/Mail167" {
+ SubShader {
+  CGINCLUDE
+  #include "UnityCG.cginc"
+  float4 _View167, _Pitch167;
+  struct Corner167 { float4 position; float4 paint; };
+  StructuredBuffer<Corner167> _Vertices167;
+  struct Surface167 {
+   float4 clipPos:SV_POSITION;
+   float4 paint:TEXCOORD0;
+   float3 world:TEXCOORD1;
+  };
+  Surface167 Geometry167(uint id:SV_VertexID){
+   Corner167 v=_Vertices167[id];
+   float3 p=v.position.xyz;
+   float2 delta=p.xz-_View167.xy;
+   float h=delta.y*_Pitch167.x+p.y*_Pitch167.y;
+   float depth=.5+(p.y*_Pitch167.x-delta.y*_Pitch167.y)*_Pitch167.w;
+   #if !defined(UNITY_REVERSED_Z)
+    depth=1-depth;
+   #endif
+   Surface167 o;
+   o.clipPos=float4((2/_View167.z)*float2(delta.x,_Pitch167.z*h),depth,1);
+   o.paint=v.paint;
+   o.world=p;
+   return o;
+  }
+  float4 Paint167(Surface167 s):SV_Target {
+   int tag=(int)round(s.paint.w);
+   float3 c=s.paint.rgb;
+   if(tag==1){
+    float2 p=s.world.xz;
+    float seam=step(.975,frac((p.x+p.y*.02)*1.7));
+    c*=.92+.045*sin(p.y*30+2*sin(p.x*2))-.24*seam;
+   }
+   if(tag>=16 && tag<=29){
+    float groove=step(.955,frac((s.world.y+.021)*7));
+    c*=1-.10*groove;
+   }
+   return float4(saturate(c),tag/255.);
+  }
+  ENDCG
+  Pass {
+   Cull Off ZWrite On ZTest LEqual Blend Off
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex Geometry167
+   #pragma fragment Paint167
+   ENDCG
+  }
+ }
+ Fallback Off
+}

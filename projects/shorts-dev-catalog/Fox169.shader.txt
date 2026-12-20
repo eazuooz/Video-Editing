@@ -1,0 +1,60 @@
+Shader "Hidden/Yamyam/Fox169" {
+ SubShader {
+  Pass {
+   Cull Off ZWrite On ZTest LEqual Blend Off
+   CGPROGRAM
+   #include "UnityCG.cginc"
+   #pragma target 4.5
+   #pragma vertex Vertex169
+   #pragma fragment Pixel169
+   float4 _View169, _Pitch169;
+   float _Tip169;
+   struct Input169 { float4 position; float4 paint; };
+   StructuredBuffer<Input169> _Vertices169;
+   struct Output169 {
+     float4 position:SV_POSITION;
+     nointerpolation float4 paint:TEXCOORD0;
+     float2 xy:TEXCOORD1;
+   };
+   Output169 Vertex169(uint index:SV_VertexID) {
+     Input169 v=_Vertices169[index];
+     Output169 o;
+     o.paint=v.paint;
+     o.xy=v.position.xz*float2(1,-1)+540;
+     float2 p=(v.position.xz-_View169.xy)*2/_View169.z;
+     float d=.5+v.position.y*_Pitch169.w;
+     #if !defined(UNITY_REVERSED_Z)
+       d=1-d;
+     #endif
+     o.position=float4(p.x,p.y*_Pitch169.z,d,1);
+     return o;
+   }
+   float4 Pixel169(Output169 i):SV_Target {
+      int tag=(int)(i.paint.a+.5);
+      float3 rgb=i.paint.rgb;
+      // These two materials share the same board coordinates. The cream
+      // brush tip is isolated against the stripes in this side view only.
+      if(tag==24 || tag==25){
+         float3 back=fmod(floor(i.xy.x/32),2)<1 ? float3(30,53,93) : float3(66,164,200);
+         rgb=lerp(back/255,rgb,tag==24?_Tip169:0);
+      }
+      if(tag==0){
+         float2 p=i.xy;
+         if(p.y<908){
+             float skylight=saturate(1-abs(p.x-540)/580);
+             rgb*=.84+.20*skylight+.10*saturate((820-p.y)/560);
+             float2 joints=frac((p-float2(0,180))/float2(135,124));
+             if(min(joints.x,joints.y)<.012)rgb*=.78;
+         }else{
+             float2 paving=frac(float2((p.x-540)/(p.y-340)*3.1,(p.y-908)/48));
+             rgb=lerp(float3(.19,.29,.34),float3(.12,.21,.27),saturate((p.y-810)/150));
+             if(min(paving.x,paving.y)<.025)rgb*=.72;
+         }
+      }
+      return float4(saturate(rgb),i.paint.a/255);
+   }
+   ENDCG
+  }
+ }
+ Fallback Off
+}

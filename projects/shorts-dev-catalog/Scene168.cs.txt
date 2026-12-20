@@ -1,0 +1,265 @@
+using System;
+using System.IO;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using static Yamyam168.Wire168;
+
+namespace Yamyam168 {
+// Independent 12 x 10 coverage exercise. No engine AA modes are used.
+// The probe behind the readout samples only the projected conductor or bar.
+public static class Scene168 {
+    [Serializable]
+    public sealed class Reading {
+        public string name;
+        public double origin,slope,width;
+        public double[] values=new double[120];
+        public bool zoom;
+        public int taps,missed,mistakes;
+    }
+    static readonly double[] U={.125,.375,.625,.875},T={.375,.875,.125,.625};
+    static double Origin(string scene,int t)=>(scene=="wire"?2.5:1.5)+Math.Min(t,32)/16.0+(t>=41?2:0);
+    static bool Hit(Reading r,double x,double y,double baseY){
+        double dist=y-baseY-r.slope*x;
+        return dist>=-r.width/2 && dist<r.width/2;
+    }
+    static int Single(Reading r, string scene,int x,int y,int k)=>
+        Hit(r,x+.5,y+.5,Origin(scene,k))?1:0;
+    static bool BlankAt(Reading r,string scene,int k){
+        for(int y=0;y<10;y++){
+            if(r.name=="one"){
+                if(Single(r,scene,0,y,k)>0)return false;
+            }else{
+                for(int q=0;q<4;q++)if(Hit(r,U[q],y+T[q],Origin(scene,k)))return false;
+            }
+        }
+        return true;
+    }
+    static double Exact(Reading r,int x,int y){
+        // Independent integration. All changes of slope of the clipped
+        // strip height occur at multiples of .25 inside this unit cell.
+        double sum=0;
+        for(int i=0;i<4;i++){
+            double mid=r.origin+(x+(i+.5)/4)*r.slope;
+            sum+=Math.Max(0,Math.Min(y+1,mid+r.width/2)-Math.Max(y,mid-r.width/2));
+        }
+        return sum*.25;
+    }
+    static Reading Solve(Pilot168.Pose p,int j){
+        int k=p.clock;
+        string s=p.scene;
+        if(s!="bar" && s!="slant" && s!="wire")throw new InvalidDataException("Bad strip");
+        var r=new Reading{
+            name=p.trials[j],origin=Origin(s,k),slope=s=="wire"?0:.25,width=s=="bar"?1.5:.5,
+            zoom=(p.view>=2 && p.view<=4) || p.view==10 || p.view==11
+        };
+        if(r.zoom)r.taps=r.name=="one"?1:r.name=="four"?4:0;
+        double Four(int x,int y,int t) {
+            int count=0;
+            for(int q=0;q<4;q++)if(Hit(r,x+U[q],y+T[q],Origin(s,t)))count++;
+            return count*.25;
+        }
+        for(int n=0;n<120;n++){
+            int x=n%12,y=n/12;
+            int one=Single(r,s,x,y,k);
+            double v;
+            switch(r.name){
+                case "one": v=one;break;
+                case "exact": v=Exact(r,x,y);break;
+                case "four": v=Four(x,y,k);break;
+                case "post":
+                    int near=Single(r,s,Math.Max(0,x-1),y,k)+Single(r,s,Math.Min(x+1,11),y,k)+
+                        Single(r,s,x,Math.Max(0,y-1),k)+Single(r,s,x,Math.Min(y+1,9),k);
+                    v=.5*one+.125*near;break;
+                case "history":
+                case "reset":
+                    int first=r.name=="reset" && k>=41?41:0;
+                    v=Single(r,s,x,y,first);
+                    for(int t=first+1;t<=k;t++)v=.75*v+.25*Single(r,s,x,y,t);
+                    break;
+                case "sparse": v=x%2==k%2?one:-1;break;
+                case "repeat": v=Single(r,s,2*(x/2)+k%2,y,k);break;
+                case "joined": v=x%2==k%2?one:Single(r,s,x,y,k-1);break;
+                default: throw new InvalidDataException("Unknown detector");
+            }
+            r.values[n]=v;
+            if((r.name=="joined" || r.name=="repeat") && v!=one)r.mistakes++;
+        }
+        if(p.view==12){
+            for(int t=0;t<=k;t++){
+                if(BlankAt(r,s,t))r.missed++;
+            }
+        }
+        return r;
+    }
+    static int Ink(double value){
+        if(value==-1)return 0x526f88;
+        int Channel(int a,int b)=>(int)(a+(b-a)*value+.5);
+        return (Channel(243,14)<<16)+(Channel(239,32)<<8)+Channel(216,56);
+    }
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+    const int Green=0x52ffaf,Coral=0xff5f46,Gold=0xffc258,Ice=0xc3f7ff;
+    static float Base(int j)=>345+390*j;
+    static V P(float x,float y,float z)=>new V((x-646)*.01f,-y*.01f,z);
+    static void Plate(float x,float y,float w,float h,float z,int color,int tag){
+        Patch(P(x,y,z),w*.005f*X,h*.005f*Y,color,tag);
+    }
+    static void Line(V a,V b,float width,int color,int tag){
+        V d=(b-a).normalized;
+        Patch((a+b)*.5f,(b-a)*.5f,new V(-d.y,d.x,0)*(.005f*width),color,tag);
+    }
+    static V Rad(float theta)=>X*Mathf.Cos(theta)+Y*Mathf.Sin(theta);
+    static void Disk(V p,float radius,int color,int tag,int steps=36){
+        V prev=X*(.01f*radius);
+        for(int i=1;i<=steps;i++){
+            V next=Rad(i*2*Mathf.PI/steps)*(.01f*radius);
+            Fan(p,p+prev,p+next,color,tag);
+            prev=next;
+        }
+    }
+    static void Frame(float x,float y,float w,float h,float stroke,float z,int color,int tag){
+        foreach(int sign in new[]{-1,1}){
+            Plate(x+sign*(w-stroke)*.5f,y,stroke,h,z,color,tag);
+            Plate(x,y+sign*(h-stroke)*.5f,w,stroke,z,color,tag);
+        }
+    }
+    public static Vector2 Cell(int j,int n)=>new Vector2(698+28*(n%12),Base(j)-126+28*(n/12));
+    public static Vector2 Site(Reading r,int j,int n){
+        int q=n%r.taps,c=n/r.taps;
+        double u=r.taps==1?.5:U[q],v=r.taps==1?.5:T[q];
+        return new Vector2((float)(324+140*(c%2+u)),(float)(Base(j)-140+140*(c/2+v)));
+    }
+    static void Yard(Reading r,int tag){
+        // A small utility trolley and a sloping service road below the sample
+        // field. The crate is imported, without using any game imagery.
+        Plate(464,0,354,356,4.1f,0x315576,1);
+        Plate(464,0,348,348,4.0f,0x9cced9,tag);
+        float drift=(float)(r.origin-(r.slope==0?2.5:1.5));
+        Disk(P(566,-86+10*drift,3.9f),29,0xffdfa1,tag);
+        foreach(int k in new[]{0,1,2}){
+            float x=344+83*k,y=-88+33*(k%2)+8*drift;
+            Plate(x,y,63,8,3.84f,0xcde5dc,tag);
+            Disk(P(x-13,y-3,3.83f),11,0xcde5dc,tag);
+            Disk(P(x+3,y-5,3.83f),15,0xcde5dc,tag);
+        }
+        for(int k=0;k<3;k++){
+            float left=292+113*k;
+            Fan(P(left,136,3.1f),P(left+55,53+14*(k%2)+9*drift,3.1f),
+                P(left+113,136,3.1f),0x5f9997,tag);
+        }
+        Plate(464,146,342,49,2.8f,0x487379,tag);
+        for(int k=0;k<8;k++){
+            float x=312+k*43;
+            Fan(P(x-16,132,2.7f),P(x,88+9*(k%3)+6*drift,2.7f),P(x+16,132,2.7f),0x285664,tag);
+        }
+        Block(P(464,174,.80f),new V(3.48f,.12f,.42f),0x42515a,tag+10);
+        Block(P(477,154,.28f),new V(1.10f,.10f,.26f),0xffb34e,tag+10);
+        Block(P(512,138,.27f),new V(.32f,.26f,.28f),0xdd6236,tag+10);
+        Plate(516,134,17,11,.08f,0x8ad2e9,tag+10);
+        foreach(float x in new[]{444,510}){
+            Disk(P(x,161,.05f),9,0x102938,tag+10);
+            Disk(P(x,161,.04f),4,0xe7d8bc,tag+10);
+        }
+        Cargo(P(462,r.zoom?155:133,r.zoom?-.24f:.26f),.93f*X+.36756f*Z,.93f*Z-.36756f*X,tag+9,r.zoom?.26f:.39f);
+        foreach(float x in new[]{293,635}){
+            Block(P(x,2,.31f),new V(.105f,3.29f,.14f),0x5d443e,tag+2);
+            Block(P(x-3,2,.16f),new V(.036f,3.29f,.05f),0xe49c5b,tag+2);
+            for(int n=0;n<4;n++)Block(P(x,-155+92*n,.10f),new V(.15f,.055f,.09f),0x263b4c,tag+2);
+        }
+    }
+    static void Geometry(Pilot168.Pose p,Reading r,int j,int tag){
+        Yard(r,tag);
+        if(r.zoom){
+            Plate(464,0,284,284,-.32f,0xb0e1e7,tag);
+            Frame(464,0,284,284,4,-.36f,0x25425e,tag+3);
+        }
+        int px=r.zoom?140:28;
+        int x0=r.zoom?324:296,x1=r.zoom?604:632;
+        float y0=(float)((r.origin-(r.zoom?3:5))*px);
+        float y1=y0+(float)(r.slope*(x1-x0));
+        float radius=(float)(r.width*px*.005);
+        V a=P(x0,y0,-1),b=P(x1,y1,-1);
+        if(p.scene=="bar"){
+            // The bar is cut vertically at the boundaries of the sample field.
+            Surface(a+Y*radius,b+Y*radius,b-Y*radius,a-Y*radius,0x13283e,tag+1);
+            Surface(a+Y*radius,b+Y*radius,b+Y*radius+.13f*Z,a+Y*radius+.13f*Z,0x476172,tag+1);
+            Line(a+.7f*Y*radius-.01f*Z,b+.7f*Y*radius-.01f*Z,4,0x365670,tag+1);
+        }else{
+            // Cross-sections in YZ preserve the prescribed vertical width,
+            // including for a sloped conductor. All interior pixels are solid.
+            V last=Y*radius;
+            for(int k=1;k<=24;k++){
+                float t=k*Mathf.PI/12;
+                V next=(Y*Mathf.Cos(t)-Z*Mathf.Sin(t))*radius;
+                float shade=.5f+.7f*Mathf.Max(0,V.Dot((next+last).normalized,.76f*Y-.65f*Z));
+                Surface(a+last,b+last,b+next,a+next,0x254361,tag+1,shade);
+                last=next;
+            }
+        }
+        if(!r.zoom){
+            foreach(int x in new[]{293,635}){
+                float y=x==293?y0:y1;
+                Disk(P(x,y,-.55f),9,Gold,tag+2);
+                Disk(P(x,y,-.57f),6,0x4c5561,tag+2);
+            }
+            return;
+        }
+        Plate(464,0,280,3,-1.42f,0x638491,tag+3);
+        Plate(464,0,3,280,-1.42f,0x638491,tag+3);
+        for(int n=0;n<4*r.taps;n++){
+            Vector2 h=Site(r,j,n);
+            bool hit=Hit(r,5+(h.x-324)/140.0,2+(h.y-Base(j)+140)/140.0,r.origin);
+            V c=P(h.x,h.y-Base(j),-1.50f);
+            Disk(c,10,0x122035,tag+3);
+            Disk(c-.02f*Z,7.2f,hit?Green:Coral,tag+(hit?4:5));
+        }
+    }
+    static void Screen(Pilot168.Pose p,Reading r,int j,int tag) {
+        Plate(852,0,354,302,2.6f,0x0d2336,tag+7);
+        Frame(852,0,350,298,4,2.50f,0x647f90,tag+7);
+        Plate(852,0,338,282,2.45f,0x8ba5ae,tag+7);
+        const float side=26;
+        for(int n=0;n<120;n++){
+            Vector2 center=Cell(j,n);
+            float x=center.x,y=center.y-Base(j);
+            Plate(x,y,side,side,.08f,Ink(r.values[n]),tag+6);
+            if((r.name=="repeat" || r.name=="joined") && p.view==17 &&
+               r.values[n]!=Single(r,p.scene,n%12,n/12,p.clock)){
+                Fan(P(x-13,y-13,-.08f),P(x-2,y-13,-.08f),P(x-13,y-2,-.08f),Coral,tag+13);
+            }
+        }
+        if(p.view==16){
+            for(int k=0;k<12;k++){
+                bool now=k%2==p.clock%2;
+                Plate(698+28*k,-158,19,7,0,now?Green:Gold,tag+12);
+            }
+        }
+        if(r.zoom)Frame(852,-56,60,60,4,-.14f,0xff7a1b,tag+11);
+        if(p.view==14 || p.view==15)Frame(852,-14,340,32,4,-.15f,0xff871f,tag+11);
+        if(p.view==6 || p.view==8){
+            int idx=p.view==6?3:7;
+            int h=(int)Math.Floor(r.origin+(idx+.5)*r.slope-.75);
+            Frame(698+28*idx,-126+28*h,84,84,4,-.12f,0xf58926,tag+11);
+        }
+        // Direction arrow links the projected shape to the readout.
+        Fan(P(674,0,-.17f),P(652,-15,-.17f),P(652,15,-.17f),Gold,tag+8);
+        if(p.view==12){
+            for(int t=0;t<=32;t++){
+                int color=t>p.clock?0x475e74:BlankAt(r,p.scene,t)?Coral:Green;
+                Plate(692+10*t,163,8,13,-.10f,color,tag+12);
+            }
+        }
+    }
+    public static Reading[] Draw(Pilot168.Pose p) {
+        Reading[] pair=new Reading[2];
+        for(int j=0;j<2;j++){
+            int tag=2+j*23;
+            View(Base(j),100,V.zero,X,Y);
+            Reading r=pair[j]=Solve(p,j);
+            Geometry(p,r,j,tag);
+            Screen(p,r,j,tag);
+            Flush();
+        }
+        return pair;
+    }
+}
+}

@@ -1,0 +1,176 @@
+using System;
+using V=UnityEngine.Vector3;
+using static UnityEngine.Mathf;
+using static Yamyam170.Sorter170;
+
+namespace Yamyam170 {
+public static class Scene170 {
+    const int Teal=0x62f7d9,Gold=0xffc34b,Red=0xff7056,Night=0x102036,Steel=0x406380;
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+    static readonly int[] Seven={63,6,91,79,102,109,125,7,127,111};
+
+    [Serializable]
+    public class Reading {
+        public int[] bits=new int[8];
+        public int visible,stamps=-1,carry,ninth,reward;
+        public bool blocked;
+    }
+
+    // An independent register. Python later compares every bit, carry and display.
+    static Reading Read(Pilot170.Pose p){
+        int n=p.start,t=p.clock;
+        var a=new Reading();
+        a.visible=n;
+        switch(p.mode){
+            case "show": break;
+            case "powers": n=1<<t; a.visible=n; break;
+            case "down": n-=t; a.visible=n; break;
+            case "guard":
+            case "print":
+                int remaining=n;
+                a.stamps=0;
+                if(p.mode!="guard" || remaining!=0){
+                    while(a.stamps<t){
+                        a.stamps++;
+                        remaining=(remaining+255)%256;
+                        if(remaining==0)break;
+                    }
+                }
+                a.visible=n=remaining;
+                break;
+            case "stop":
+            case "award":
+            case "wrap":
+            case "extend":
+                if(n==255 && p.mode=="stop"){
+                    a.blocked=t>=36;
+                } else if(n==99 && p.mode=="award"){
+                    if(t>=46)n=0;
+                    a.reward=t>=126?1:0;
+                } else {
+                    for(int j=0;j<8 && t>=46+10*j;j++){
+                        n^=1<<j;
+                        if((n&(1<<j))!=0)break;
+                    }
+                    if(p.start==255 && t>=116){
+                        if(t<126)a.carry=1;
+                        else if(p.mode=="extend")a.ninth=1;
+                    }
+                }
+                if(t>=126)a.visible=n+256*a.ninth;
+                break;
+            default: throw new ArgumentException("Unknown sorter action");
+        }
+        for(int j=0;j<8;j++)a.bits[j]=(n>>j)&1;
+        return a;
+    }
+
+    static void Digits(V origin,int number,float scale,int rgb,int tag){
+        string text=number.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        for(int j=0;j<text.Length;j++){
+            int mask=Seven[text[j]-'0'];
+            V c=origin+X*((j-(text.Length-1)*.5f)*.78f*scale);
+            for(int k=0;k<7;k++){
+                if((mask&(1<<k))==0)continue;
+                float dx=k==1||k==2?.27f:k==4||k==5?-.27f:0;
+                float dz=k==0?.52f:k==3?-.52f:k==6?0:k==1||k==5?.26f:-.26f;
+                V size=dx==0?new V(.53f,.045f,.12f):new V(.12f,.045f,.49f);
+                Block(c+scale*(X*dx+Z*dz),size*scale,rgb,tag);
+            }
+        }
+    }
+
+    static void Star(V c,float radius,float angle,int tag){
+        V Vertex(int k){
+            float theta=k*PI/5+angle;
+            return c+radius*(k%2==0?1:.51f)*(X*Sin(theta)+Z*Cos(theta));
+        }
+        for(int j=0;j<10;j++){
+            V a=Vertex(j),b=Vertex(j+1);
+            Fan(c+Y*radius*.35f,a,b,j%2==0?0xffea92:Gold,tag);
+            Fan(a,b,b-Y*radius*.23f,0xcd7630,tag);
+            Fan(a,b-Y*radius*.23f,a-Y*radius*.23f,0xb75f2f,tag);
+        }
+    }
+
+    static V Contact(int j,int on) => new V(4.2f-j*1.05f,.40f,on==1?.42f:-.26f);
+    public static V Probe(Reading r,int j) => Contact(j,r.bits[j]);
+
+    static void Switches(Reading a,Pilot170.Pose p){
+        for(int j=0;j<9;j++){
+            bool extra=j==8;
+            int bit=extra?a.ninth:a.bits[j];
+            V root=new V(4.2f-1.05f*j,0,0);
+            if(extra && p.mode!="extend"){
+                if(a.carry==1)Star(root+Y*.5f,.37f,.1f,21);
+                continue;
+            }
+            int c=extra?Gold:Teal;
+            int tag=extra?19:6+j;
+            Block(root,new V(.95f,.2f,1.61f),extra?0x855134:Steel,2);
+            Block(root+.115f*Y,new V(.66f,.04f,1.32f),Night,2);
+            V key=Contact(j,bit);
+            Block(key-.12f*Y,new V(.79f,.23f,.59f),bit==1?c:0x879eb3,tag);
+            Block(key+.01f*Y,new V(.34f,.04f,.08f),bit==1?0xeaffff:0x48607a,tag);
+            Digits(root-Z*1.19f+.1f*Y,1<<j,.365f,bit==1?c:0xc4d6ea,3);
+            if(extra && a.carry==1)Star(root+Y*.7f,.38f,.1f,21);
+        }
+    }
+
+    static void Intake(Reading a,Pilot170.Pose p){
+        int t=p.clock;
+        V lane=new V(-2.49f,.10f,2.12f);
+        Block(lane,new V(4.48f,.24f,1.35f),Night,2);
+        for(int j=0;j<12;j++){
+            float travel=p.mode=="show"?0:Min(t,36)/36f;
+            Block(lane+X*(-2.12f+.36f*j+.26f*travel)+.15f*Y,new V(.22f,.07f,1.02f),Steel,2);
+        }
+        for(int sign=-1;sign<=1;sign+=2)
+            Block(lane+sign*.64f*Z+.19f*Y,new V(4.52f,.18f,.09f),0x79a4bf,2);
+        bool moving=p.mode=="wrap"||p.mode=="award"||p.mode=="extend"||p.mode=="stop";
+        if(!moving||t<46||a.blocked){
+            float u=moving?Clamp01(t/36f):.15f;
+            V center=lane+.55f*Y+X*(-1.48f+2.48f*u)+Y*(.23f*Sin(u*PI));
+            Star(center,.48f,u*PI*2,18);
+        }
+        if(a.blocked)Block(lane+1.61f*X+.49f*Y,new V(.18f,.68f,1.21f),Red,15);
+        Block(new V(2.01f,.1f,2.09f),new V(5.02f,.22f,1.72f),Night,2);
+        Digits(new V(2.01f,.29f,2.09f),a.visible,1.23f,a.blocked?Red:Gold,4);
+    }
+
+    static void Tray(Reading a,Pilot170.Pose p){
+        float travel=a.reward==1?Clamp01((p.clock-126)/54f):0;
+        V tray=new V(0,0,-2.64f);
+        Block(tray,new V(9.49f,.23f,1.76f),Steel,2);
+        Block(tray+.14f*Y+X*.74f,new V(7.69f,.10f,1.50f),Night,2);
+        Package(tray+X*(-3.86f+travel*5.14f)+Y*(.66f+.42f*Sin(PI*travel)),18+travel*90,5);
+        if(a.stamps>=0){
+            // Each of the 32 piles accepts eight stamps, displayed as eight rows.
+            for(int j=0;j<a.stamps;j++)
+                Star(tray+X*(-.57f+.159f*(j%32))+Y*.26f+Z*(.543f-.155f*(j/32)),.075f,0,16);
+            Digits(tray-2*X+Y*.36f,a.stamps,.70f,Teal,17);
+        } else if(a.reward==1){
+            Star(tray+X*3.52f+.55f*Y,.56f,0,20);
+        } else {
+            for(int j=0;j<8;j++){
+                float w=(p.mode=="extend"||p.mode=="wrap")?Clamp01((p.clock-36-10*j)/10f):a.bits[j];
+                V bar=tray+X*(3.99f-j*.93f);
+                Block(bar+Y*.24f,new V(.58f,.09f,1.02f),0x243e59,2);
+                if(w>.001f)
+                    Block(bar+Y*.34f+Z*((w-1)*.51f),new V(.55f,.08f,w*1.02f),a.blocked?Red:Teal,14);
+            }
+        }
+    }
+
+    public static Reading Draw(Pilot170.Pose p){
+        View(0,0,10.8f,72);
+        Reading state=Read(p);
+        Block(-.55f*Y,new V(11f,.2f,11.9f),0x152539,1);
+        Block(-.25f*Y-.22f*Z,new V(9.94f,.36f,7.22f),0x243d59,2);
+        Intake(state,p);
+        Switches(state,p);
+        Tray(state,p);
+        return state;
+    }
+}
+}
