@@ -156,8 +156,14 @@ def key_sketch(t, grab):
 
 def try_door(t, grab):
     f = Frame("발밑에 보이면 바로 열릴까?", "Unity  ·  해설용 시연")
-    stamp = min(.65+t, 11.65-1/60)
+    # Hold source 5.40 for one second while "아직 줍기 전" is on screen.
+    # Continue at native speed. The key disappears at +6.35, in the pause.
+    elapsed = t - clamp(t - 4.75)
+    stamp = min(.65+elapsed, 11.65-1/60)
     f.pic(88, 204, 1050, 630, grab("door", stamp), LEFT)
+    if 4.75 <= t < 6.35:
+        f.arrow(193, 633, 363, 735, BG, 15)
+        f.arrow(193, 633, 363, 735, Y, 8)
     # The key is still on the floor before 6 s. The door opens from 10 to 11 s.
     step = 0 if stamp < 6 else 1 if stamp < 10 else 2
     for i, words in enumerate(("열쇠를 줍기 전", "열쇠를 주웠다", "문이 열린다")):
@@ -169,7 +175,7 @@ def try_door(t, grab):
         f.text(1280, y, words, 49, color, "l")
         if i:
             f.line(1230, y-124, 1230, y-27, GRID, 4)
-    if t >= max(11., cue("05", 7, .70)):
+    if t >= max(12., cue("05", 7, .70)):
         f.text(1210, 771, "다시 켜도 열려 있을까?", 44, Y, "l")
     return f
 
