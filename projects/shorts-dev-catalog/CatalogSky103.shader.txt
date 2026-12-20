@@ -97,8 +97,8 @@ Shader "Hidden/Yamyam/CatalogSky103"
 
             float4 SkyFragment(float4 position : SV_POSITION) : SV_Target
             {
-                // D3D pixel centres start at (0.5,0.5) in the top-left of this 1080x540 pass.
-                float2 plane = float2(position.x-540.0,270.0-position.y)*(HALF_WIDTH/540.0);
+                // On the captured Blit / ReadPixels path, row 539 maps to the first output row.
+                float2 plane = float2(position.x-540.0,position.y-270.0)*(HALF_WIDTH/540.0);
                 float3 d = normalize(float3(plane,1));
                 float r = R + _AltitudeKm;
                 float closest = -r*d.y;

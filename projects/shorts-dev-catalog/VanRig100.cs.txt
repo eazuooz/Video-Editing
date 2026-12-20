@@ -145,8 +145,12 @@ public sealed class VanRig100 : IDisposable
             if (slot == 1) return 0xe3eef3;
             return uv.x > .62f ? 0x728da6 : 0x263247;
         }
-        if (slot == 0) return Abs(at.x) > .68f && at.y > .65f ? 0x273a53 : 0x526b85;
-        if (slot == 1) return 0x3076a3;
+        if (slot == 0) {
+              if (at.y < .075f) return 0x657891;
+              if (Abs(at.x) > .68f && at.y > .65f) return 0xe85b37;
+              return 0xffb44f;
+          }
+        if (slot == 1) return 0x5bb7df;
         if (uv.x < .2f) return uv.y < .5f ? 0x243755 : 0xed5433;
         if (uv.x < .4f) return 0xffbc41;
         if (uv.x < .62f) return 0x1e2a3c;

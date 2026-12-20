@@ -16,7 +16,7 @@ root = Q/'103'
 editor = R/unity/'Assets/Editor'
 staged = ('CatalogSky103.shader','SkyLabLayers103.shader','SkyLab103.cs','SectionLab103.cs')
 plan = P/'drafts/103-pilot.json'
-survey = root/'ascent-d8aa8bcc2c8acdc0/contacts.json'
+survey = root/'ascent-0965ffab0d7d16b4/contacts.json'
 
 
 def write_once(path, data):
@@ -50,7 +50,7 @@ def prepare():
     assert len(rows)==193 and {r['id']for r in rows}=={r['id'] for r in spec['lines'] if r['shot'].startswith('D')}
     lines=''.join(json.dumps(scene(r),allow_nan=False,separators=(',',':'))+'\n' for r in rows).encode()
     paths=''.join(Path(f['path']).relative_to(unity).as_posix()+'\n' for f in (camera,camera['texture'])).encode()
-    scripts=['pilot103.py','score103.py','horizon103.py','scatter103.py','section103.py','ascent103.py']
+    scripts=['pilot103.py','score103.py','horizon103.py','scatter103.py','section103.py','ascent103.py','survey103.py']
     cfg=dict(plan=sha(plan),assets=assets,source=proof['sha256'],count=len(rows),camera=sha(file),
              scripts={k:sha(P/k) for k in scripts},unity={k:sha(P/(k+'.txt')) for k in staged},
              engine=env['Unity'],score=hashlib.sha256(lines).hexdigest(),settings=hashlib.sha256(paths).hexdigest())
@@ -69,7 +69,9 @@ def capture():
     try:
         assert not (W/'observe100-session.json').exists()
         candidate=read(survey)
-        assert candidate['source']==cfg['source'] and candidate['method']==cfg['scripts']['ascent103.py']
+        assert candidate['source']==cfg['source'] and candidate['method']==cfg['scripts']['survey103.py']
+        assert candidate['indexSha']=='d9b0f9c11e3c453ab34c43b873ece571b2ad6f5316bc1f4089120c096ebdfc8f'
+        assert all(len(p['decodedPts'])==360 and [t for t,_ in p['ptsRgb']]==p['decodedPts'][::15] for p in candidate['pages'])
         assert len(candidate['pages'])==6 and all(sha(survey.parent/q['path'])==q['sha256'] for q in candidate['pages'])
         with reserve('sky103-pilot'):
             assert not (R/unity/'Temp/UnityLockfile').exists()
@@ -78,7 +80,14 @@ def capture():
             for name,h in cfg['unity'].items():
                 data=(P/(name+'.txt')).read_bytes()
                 assert hashlib.sha256(data).hexdigest()==h
-                write_once(editor/name,data)
+                target=editor/name
+                if name=='CatalogSky103.shader' and target.exists() and sha(target)!=h:
+                    previous=root/'sky103-0d689ef94aba4caf-check.json'
+                    assert sha(previous)=='7b29e780c453c64b27cea2733c73758d358e8e14315145673f01d7b98e512d7e'
+                    old=read(previous)['config']['unity'][name]
+                    assert sha(root/'prior-0d689ef94aba4caf-CatalogSky103.shader.txt')==old==sha(target)
+                    target.write_bytes(data)
+                write_once(target,data)
             write_once(folder.with_suffix('.txt'),paths)
             write_once(folder.with_suffix('.jsonl'),lines)
             store(attempt,dict(config=cfg,survey=sha(survey)))

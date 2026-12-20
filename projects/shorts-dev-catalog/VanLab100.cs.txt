@@ -126,7 +126,8 @@ public static partial class VanLab100 {
   int revealed=s.view==4 && s.id==7 ? FloorToInt(p*3.7f) : 3;
   if(panel==0){
    float[] view={14,-24,7.45f,0,1,0};
-   if(s.view<=2 || s.view>=8)view=new float[]{9,0,6.4f,0,1,0};
+   if(s.view==1 || s.view==2)view=new float[]{10,-43,7.4f,0,1.14f,0};
+   if(s.view>=8)view=new float[]{7,-16,6.88f,0,1.08f,0};
    if(s.view==4)view=new float[]{29,-32,9.8f,0,1,0};
    Camera(view,panel);
    Road(s);
@@ -143,7 +144,7 @@ public static partial class VanLab100 {
      else Rod(LerpPoint(top,floor,ray),top,.025f,color);
      Ball(LerpPoint(top,floor,ray)+.04f*Y,.07f,color);Ball(top,.056f,white);
     }
-    van.DrawGL(.2f,.36f);
+    van.DrawGL(.135f,.54f);
    }else van.DrawGL();
    Roof();return;
   }
@@ -159,7 +160,12 @@ public static partial class VanLab100 {
    mounts[i]=top;
    Box(x,contact-.105f,0,1.93f,.21f,.35f,slate);
    if(contact>0)Box(x,contact-.045f,-.2f,1.9f,.09f,.05f,gold);
-   if(!s.hideWheels)Box(x,axle.y,0,.33f,.5f,.36f,0x60798a);
+   if(!s.hideWheels){
+     Box(x,axle.y,0,.39f,.5f,.36f,0x8299ae);
+     Box(x,axle.y,-.20f,.32f,.465f,.05f,0x263246);
+     for(int tread=-1;tread<=1;tread++)
+      Box(x,axle.y+tread*.143f,-.24f,.28f,.026f,.02f,0x9eb4c2);
+   }
    if(s.view<5){
     if(i==1 || (s.view!=3 && revealed>0)){
      Rod(top,LerpPoint(top,foot,ray),.028f,c);
