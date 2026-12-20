@@ -1,0 +1,147 @@
+using System;
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+using C=UnityEngine.Color;
+using V=UnityEngine.Vector3;
+using O=UnityEngine.Object;
+using static UnityEngine.Mathf;
+
+namespace Yamyam118 {
+public static partial class Desk118 {
+    [Serializable] sealed class AxisReport {
+        public int sign;
+        public int[] plus,minus,plusPaper,minusPaper;
+    }
+    const string AxisName="_Desk118Axis";
+    static readonly Rect RectV2=new Rect(0,0,1080,1080);
+    // Top-left coordinates, with complementary readback rows 128 and 951.
+    // Test depth and class bytes in the worktop pass and opaque markers in
+    // the guide pass. Neither pass is allowed to compensate independently.
+    static int[] Marks(Material mat,Texture2D raw,int sign){
+        mat.SetFloat(AxisName,sign);
+        GL.Clear(true,true,Tag(Navy,0));
+        Pass(mat,0,()=>{
+            Box(116,116,24,24,Tag(C.red,3),42);
+            Box(116,940,24,24,Tag(C.blue,4),42);
+            // A later overdraw six units farther back must lose, as it would
+            // on paper over the 36-unit backing. Do not disable Z testing.
+            Box(116,116,24,24,Tag(C.green,1),36);
+            Box(116,940,24,24,Tag(C.green,2),36);
+        });
+        Pass(mat,1,()=>{
+            Box(940,116,24,24,new C(1,1,0,1));
+            Box(940,940,24,24,new C(0,1,1,1));
+        });
+        raw.ReadPixels(RectV2,0,0,false);
+        var pixels=raw.GetPixelData<Color32>(0);
+        var result=new int[8];
+        int n=0;
+        foreach(int x in new[]{128,951})foreach(int y in new[]{128,951}){
+            Color32 c=pixels[x+(1079-y)*1080];
+            result[n++]=(c.r<<16)|(c.g<<8)|c.b;
+            result[n++]=c.a;
+        }
+        return result;
+    }
+    static int[] PaperMarks(Shot first,Clipboard clip,Material mat,Texture2D raw,int sign){
+        mat.SetFloat(AxisName,sign);
+        GL.Clear(true,true,Tag(Navy,0));
+        Pass(mat,0,()=>Worktop(first,clip));
+        raw.ReadPixels(RectV2,0,0,false);
+        var pixels=raw.GetPixelData<Color32>(0);
+        var values=new int[4];
+        for(int j=0;j<2;j++){
+            V p=Cell(first,j,0,0);
+            int x=FloorToInt(p.x),y=FloorToInt(p.y);
+            values[2*j]=pixels[x+(1079-y)*1080].a;
+            values[2*j+1]=pixels[x+y*1080].a;
+        }
+        return values;
+    }
+    static bool Aligned(int[] m,int[] tags){
+        return m[0]==0xff0000 && m[1]==3 && m[2]==0x0000ff && m[3]==4 &&
+               m[4]==0xffff00 && m[5]==255 && m[6]==0x00ffff && m[7]==255 &&
+               tags[0]==3 && tags[1]==0 && tags[2]==4 && tags[3]==0;
+    }
+    static bool Reflected(int[] m,int[] tags){
+        return Aligned(new[]{m[2],m[3],m[0],m[1],m[6],m[7],m[4],m[5]},
+                       new[]{tags[1],tags[0],tags[3],tags[2]});
+    }
+    static void Calibrate(Shot first,Clipboard clip,Material mat,Texture2D[] textures,Texture2D raw,string path){
+        if(first.id!=3 || first.tick!=0 || first.stack!=0 || !mat.HasProperty(AxisName) ||
+           mat.passCount!=2)throw new InvalidDataException("Missing initial desk or axis property");
+        for(int j=0;j<2;j++){
+            textures[j].LoadRawTextureData(new Stroke118(first.boards[j]).pixels);
+            textures[j].Apply(false,false);
+        }
+        var probe=new AxisReport();
+        GL.PushMatrix();
+        try{
+            GL.Viewport(RectV2);
+            probe.plus=Marks(mat,raw,1);
+            probe.minus=Marks(mat,raw,-1);
+            probe.plusPaper=PaperMarks(first,clip,mat,raw,1);
+            probe.minusPaper=PaperMarks(first,clip,mat,raw,-1);
+        }finally{GL.PopMatrix();}
+        if(Aligned(probe.plus,probe.plusPaper) && Reflected(probe.minus,probe.minusPaper))
+            probe.sign=1;
+        else if(Aligned(probe.minus,probe.minusPaper) && Reflected(probe.plus,probe.plusPaper))
+            probe.sign=-1;
+        File.WriteAllText(path+"/axis.json",JsonUtility.ToJson(probe));
+        if(probe.sign==0)throw new InvalidDataException("Check desk axis, material, depth and paper tags");
+        mat.SetFloat(AxisName,probe.sign);
+        GL.Viewport(RectV2);
+        // Frame clears the calibration worktop. It still calls the original
+        // ReadCanvas for every single cell before applying pen and guides.
+    }
+    public static void RunV2(){
+        string key=Environment.GetEnvironmentVariable("DESK118_V2_KEY");
+        if(key==null || !System.Text.RegularExpressions.Regex.IsMatch(key,"^[0-9a-f]{16}$"))
+            throw new ArgumentException("Missing desk identity");
+        string path=Root+"v2-"+key;
+        if(Directory.Exists(path))throw new IOException("Preserve the earlier pilot");
+        UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene,
+            UnityEditor.SceneManagement.NewSceneMode.Single);
+        string[] assets=File.ReadAllLines(path+".txt");
+        var shader=AssetDatabase.LoadAssetAtPath<Shader>("Assets/Editor/Desk118_v2.shader");
+        var atlas=AssetDatabase.LoadAssetAtPath<Texture2D>(assets[1]);
+        if(!atlas || !shader || !shader.isSupported || ShaderUtil.ShaderHasError(shader))
+            throw new InvalidDataException("Check clipboard and paper shader");
+        var clip=new Clipboard(assets[0]);
+        var material=new Material(shader);
+        material.SetTexture("_Atlas",atlas);
+        var textures=new Texture2D[2];
+        for(int j=0;j<2;j++){
+            textures[j]=new Texture2D(128,128,TextureFormat.RGBA32,false,true);
+            textures[j].filterMode=FilterMode.Point;textures[j].wrapMode=TextureWrapMode.Clamp;
+            material.SetTexture(j==0?"_LeftInk":"_RightInk",textures[j]);
+        }
+        var rt=new RenderTexture(1080,1080,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+        var raw=new Texture2D(1080,1080,TextureFormat.RGBA32,false,true);
+        var png=new Texture2D(1080,1080,TextureFormat.RGB24,false,true);
+        var previous=RenderTexture.active;bool srgb=GL.sRGBWrite;
+        try{
+            if(!rt.Create())throw new IOException("Missing desk target");
+            RenderTexture.active=rt;GL.sRGBWrite=false;
+            Directory.CreateDirectory(path);
+            File.WriteAllText(path+"/geometry.csv","vertices,triangles,parts,aspect,depth,x,y,z,front,top\n"+clip.geometry);
+            int serial=0;
+            using(var file=new StreamWriter(path+"/trace.jsonl")){
+                foreach(var line in File.ReadLines(path+".jsonl")){
+                    var s=JsonUtility.FromJson<Shot>(line);
+                    if(serial==0)Calibrate(s,clip,material,textures,raw,path);
+                    var row=Frame(s,serial++,clip,material,textures,raw,png,path);
+                    file.WriteLine(JsonUtility.ToJson(row));
+                }
+            }
+            File.WriteAllText(path+"/done.txt",Application.unityVersion+" "+serial);
+        } finally {
+            RenderTexture.active=previous;GL.sRGBWrite=srgb;
+            rt.Release();O.DestroyImmediate(rt);O.DestroyImmediate(raw);O.DestroyImmediate(png);
+            foreach(var t in textures)O.DestroyImmediate(t);
+            O.DestroyImmediate(material);
+        }
+    }
+}
+}
