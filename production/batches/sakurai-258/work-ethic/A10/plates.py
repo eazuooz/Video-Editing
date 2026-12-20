@@ -10,8 +10,12 @@ REFERENCE_SECONDS={f"{i:02}":s for i,s in enumerate(
     (16,17,18,18,16,17,21,16,17,18,17,16,18,17,17,10),1)}
 CUE_FRAMES={}
 # Native 60 fps takes. The official trailer uses its source timestamps below.
-TAKES={"01":("wonder",456), "05":("wonder",504), "08":("jump",0),
-       "15":("wonder",1920)}
+TAKES={"01":("wonder",528), "05":("wonder",504), "08":("jump",0),
+       "15":("wonder",2124)}
+# Purple coin centres measured every 10 source frames, starting at frame 504.
+# Keep its height fixed while the coin spins edge-on under the brick arch.
+COIN_X=(948,948,948,930,915,898,867,856,856,856,856,834,802,756,708,648,
+        587,558,558,558,557,557,557,557,552,528,490,448,448,455,484,528,584)
 SOUND={"wonder":"wonderAudio"}
 GAME="슈퍼 마리오브라더스 원더"
 TITLES={"wonder":GAME,"jump":"얌얌코딩  ·  Unity","moon":"돌아온 마계촌"}
@@ -62,6 +66,11 @@ def notebook(f,x,y,w,h,heading):
 
 def play(f,key,frame,scene,i):
     photo(f,frame,0,0,1552,873)
+    if scene=="05" and 36<=i<320:
+        j,part=divmod(i,10)
+        x=round((COIN_X[j]+(COIN_X[j+1]-COIN_X[j])*part/10)*1552/1920)
+        f.dot(x,676,BG,76,True)
+        f.dot(x,676,Y,71,True)
     f.d.rectangle((1552,0,1919,890),fill=BG)
     if key=="wonder":
         f.text(1736,129,"슈퍼 마리오",41,G)
@@ -125,8 +134,7 @@ def series(i,grab):
         x=127+j%32*28
         y=297+j//32*20
         f.line(x,y,x+16,y,G if j<639 else Y,7)
-    if total==640:
-        f.text(561,754,"마지막 원고   ·   640회",47,Y)
+    f.text(561,754,"마지막 원고   ·   640회" if total==640 else f"{total}회",47,Y if total==640 else G)
     detail(f,grab,8.8,1104,300,704,396)
     f.text(1456,748,"오늘의 글감은 동전 한 닢",41)
     return f
@@ -236,6 +244,14 @@ def readers(i,grab):
         stamp=58.8+i/60 if first else 60.95+(i-replay)*.30/60
         f=Frame("","")
         photo(f,grab("moon",stamp),0,0,1552,873)
+        if not first and 61.18 <= stamp < 61.72:
+            # Shift the tip ahead of the wing opening at 61.45 s, then follow
+            # the returning edge. Keep the shaft off the silhouette.
+            spread=min(1,max(0,(stamp-61.35)/.09))
+            fold=min(1,max(0,(stamp-61.53)/.16))
+            x=round(894-132*spread+65*fold)
+            y=round(399+48*spread-15*fold)
+            pointer(f,x-205,y+121,x,y,Y)
         f.text(1736,126,"돌아온 마계촌",42,G)
         f.text(1736,206,"공식 소개 영상",33,M)
         for j,s in enumerate(("무엇이 먼저","보였나요?") if first else ("오른쪽을","보세요")):

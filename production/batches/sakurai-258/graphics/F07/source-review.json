@@ -1,0 +1,309 @@
+{
+  "episode": "GR07",
+  "boardId": "F07",
+  "dateKst": "2026-12-20",
+  "reference": {
+    "classification": "research-reference-only",
+    "title": "The Basics of Pixel Art [Graphics]",
+    "url": "https://www.youtube.com/watch?v=NDno0U5UxSI",
+    "seconds": 178,
+    "playlist": "https://www.youtube.com/playlist?list=PLgKCjZ2WsVLSO4Zq-JuJzGvhTe1QqRSZ5",
+    "transcript": "https://raw.githubusercontent.com/flossbud/sakurai-game-design/b6ddbf46278d828affc4e625d4ae3deadb522919/episodes/transcripts/115-the-basics-of-pixel-art.md",
+    "checked": "공식 제목·소개문과 지정 영어 자막 OCR 전문, 큐의 내용과 길이를 대조했다. 원작 영상 전체를 재생해 직접 청취하지는 않았다. 원작 캐릭터·영상·문구를 재현하지 않고 제작해 둔 자체 정령과 새 원 모형으로 중심선과 재질, 표정 변화를 설명한다.",
+    "referenceMap": [
+      [
+        "00:04–00:51",
+        "01–02",
+        "제한된 색과 해상도에서 출발해 실제 픽셀 스프라이트를 센다. 특정 고전 게임이나 하드웨어에서 16×16이 필수 규격이라고 설명하지 않는다."
+      ],
+      [
+        "00:51–01:32",
+        "03–04",
+        "16칸과 15칸 원의 가운데를 비교하고 한 짝 문과 두 짝 문으로 중심 정렬에 응용한다. 홀수 원의 미감은 질문으로 남긴다."
+      ],
+      [
+        "01:32–01:48",
+        "05–06",
+        "거품의 반사 표시, 교차 무늬의 위상 반전을 직접 그린다."
+      ],
+      [
+        "01:48–02:05",
+        "07–08",
+        "검은 쇠구슬과 한 가지 중간색으로 다듬은 모서리를 대조한다."
+      ],
+      [
+        "02:05–02:24",
+        "09–10",
+        "바닥 반사와 주변색의 관계를 별개로 시연한다. 수동 중간색과 게임의 확대 설정을 구별한다."
+      ],
+      [
+        "02:24–02:58",
+        "11–14",
+        "실제 정령 원본으로 날씨별 색과 눈을 깜빡이는 동작을 확인한다. 네 칸 재채색과 100ms는 자체 게임에서 직접 측정한 값이다."
+      ]
+    ]
+  },
+  "checks": {
+    "scope": "24×24는 PNG 한 프레임의 논리 격자다. 투명한 외곽이 들어 있다. 게임 내부 좌표계는 426×240, 정령은 26×26단위로 그려진다. 화면의 디코딩 색 수와 원본 팔레트 수를 구별한다. 강의용 15·16칸 원은 직접 산출한 별도 모형이다.",
+    "gameMix": "보존된 자체 웹게임의 행동·날씨 함수와 실제 Canvas 그리기를 1/60초마다 실행했다. 사람의 현장 마우스 녹화가 아닌 시간 지정 입력이다. 기획자료나 게임 코드는 변경하지 않았다.",
+    "audio": "오디오 트랙 없음. 게임의 라디오 음악과 효과음은 사용하지 않는다. 공용 음악과 사용자의 목소리는 후속 제작 단계에서 검사한다.",
+    "facts": [
+      [
+        "https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D/imageSmoothingEnabled",
+        "이미지 확대 시 부드럽게 보간하는 캔버스 설정과 실제 게임의 false 값 대조."
+      ],
+      [
+        "https://github.com/skulitom/Pixelbolt",
+        "프로젝트가 사용한 도트 제작 도구와 스프라이트 시트 형식. 원본 정보 파일의 Pixelbolt 표기 확인."
+      ]
+    ],
+    "boundary": "자체 웹게임 화면과 보존된 정령 시트, 자체 작성 도식만 포함한다. 출처와 각 도구 표기는 게임 dist/provenance.json을 기준으로 한다. 서비스 공개 상태와 기존 이미지 생성 입력·도구 모델별 계약은 별도 감사하지 않았다. 외부 공개 전에 해당 게임의 기존 고지를 확인한다.",
+    "preflight": {
+      "checkedKst": "2026-12-20",
+      "verification": "14장면·한영 54쌍. 1920×1080·60fps·2,160프레임 무음 원본, 캡처 기록·입력 스크립트와 게임 코드 및 자산 9개 SHA-256 대조. 저장 상태 로그 144개, 4가지 날씨의 6개 표정·자세에 해당하는 24개 알파 마스크와 불투명 7색 검증. 375×211 모바일 표본 21장, 수정 후 9장 확인. 길이 세 종류 기준 366회 시각 경계와 장면·자료 조합 4건 확인.",
+      "blink": "맑음 float와 blink 원본 RGBA 차이는 지정한 네 칸. 0기준 프레임 34~41을 디코딩하여 (1580,916)~(1613,932) 반개방 사각형 안에서 진한 눈 위치를 비교했다. RGB가 각각 70·110·115 미만인 픽셀이 4개 이상인 행·열 수가 34번과 41번 10행·10열, 35~40번 5행·20열로 바뀐다.",
+      "sourceFrames": "01 원속 0~587. 10 원속 600~1061. 11 첫 맑음 자세를 잠시 유지 후 1062~1673의 날씨 변화를 원속으로 잇는다. 13 같은 15~62를 원속과 1/4배속으로 비교한 후 1680~2159 독서 동작을 원속으로 이어 간다.",
+      "remaining": "채널 내레이션과 완성 영상은 아직 제작 전이다. 54쌍 실발화 정렬 후 날씨의 전환 시점과 정령 확대 표본, 디더링·안티앨리어싱·영 점 일 초의 발음과 음량·모바일 자막을 다시 점검한다. 외부 공개 전 웹 링크와 기존 게임의 권리 표기를 재확인한다."
+    }
+  },
+  "games": {
+    "room": {
+      "title": "얌얌코딩 지도 제작자의 방",
+      "url": "https://yamyam-cartographers-room.eazuooz.chatgpt.site/",
+      "credit": "얌얌코딩 자체 제작 게임. 보존된 웹게임 v4 기반 CPU 캔버스 실행 영상. 제작·리소스 기록은 sites/yamyam-cartographers-room/dist/provenance.json. 정령 자체 파일의 명시된 도구는 Pixelbolt.",
+      "captureDriver": "D:/YamyamProduction/sakurai-258/GR07/capture.cjs",
+      "driverSha256": "6af4bf31d96a53e1dc4f6a515869511c8078fdf18004b894ab769752788b15fd",
+      "events": [
+        {
+          "t": 3,
+          "a": "write"
+        },
+        {
+          "t": 10,
+          "a": "window"
+        },
+        {
+          "t": 18,
+          "w": "rain"
+        },
+        {
+          "t": 21,
+          "w": "snow"
+        },
+        {
+          "t": 24,
+          "w": "night"
+        },
+        {
+          "t": 27,
+          "w": "sun"
+        },
+        {
+          "t": 28,
+          "a": "book"
+        }
+      ],
+      "assetSha256": {
+        "sites/yamyam-cartographers-room/dist/game.js": "38fcb64ca0087a6b326b63dc24264830a614e9b26355ab9c98aae472ead8d744",
+        "sites/yamyam-cartographers-room/dist/assets/spirit.json": "9222872fde3661790af5573590dd13dd8de741bc64a0c107c88eff2568c0feec",
+        "sites/yamyam-cartographers-room/dist/assets/spirit.png": "db9ced92811f2c3889c485c029edd933a306f731167bea1efdae0fdea9c97b2f",
+        "sites/yamyam-cartographers-room/dist/assets/pixelbolt/spirit-rain.png": "50b26b0bf53830addbf51069842e21f2d5db79733231b8849330897593380d58",
+        "sites/yamyam-cartographers-room/dist/assets/pixelbolt/spirit-night.png": "15632d5db7fd54f2ee9502daa29adce08b06bf5dd8416ef941f7936e27fc050e",
+        "sites/yamyam-cartographers-room/dist/assets/pixelbolt/spirit-snow.png": "d239c5c748fc98c43a9cba3f213e6b27bd15bddc4fe21f72efb5fcdb54eab5b3",
+        "sites/yamyam-cartographers-room/dist/provenance.json": "43323db373bb08c38a157e8548d4101cb037532728c16cdb31717d5432e830d0",
+        "sites/yamyam-cartographers-room/dist/assets/room-background-v4.png": "f9e8c3b061e22623f4f44d9b6d7f15d029647939511f2de842d6795c83f8c095",
+        "sites/yamyam-cartographers-room/dist/assets/desk-v4.png": "24cadb8271d6bd0a82201feae0d0045443ada76ecf5855c970e27b07c9d356f9"
+      },
+      "sourceFrames": {
+        "rest": [
+          1,
+          1,
+          24,
+          24,
+          240,
+          [
+            5,
+            3,
+            18,
+            23
+          ],
+          154,
+          7
+        ],
+        "rise": [
+          27,
+          1,
+          24,
+          24,
+          140,
+          [
+            5,
+            2,
+            18,
+            23
+          ],
+          154,
+          7
+        ],
+        "float": [
+          53,
+          1,
+          24,
+          24,
+          220,
+          [
+            5,
+            1,
+            18,
+            23
+          ],
+          154,
+          7
+        ],
+        "blink": [
+          79,
+          1,
+          24,
+          24,
+          100,
+          [
+            5,
+            1,
+            18,
+            23
+          ],
+          154,
+          7
+        ],
+        "fall": [
+          105,
+          1,
+          24,
+          24,
+          140,
+          [
+            5,
+            2,
+            18,
+            23
+          ],
+          154,
+          7
+        ],
+        "settle": [
+          131,
+          1,
+          24,
+          24,
+          160,
+          [
+            5,
+            3,
+            18,
+            23
+          ],
+          154,
+          7
+        ]
+      },
+      "idle": {
+        "frames": [
+          "rest",
+          "rise",
+          "float",
+          "blink",
+          "float",
+          "fall",
+          "settle"
+        ],
+        "loop": true,
+        "duration": 1220
+      },
+      "eyeDifferenceZeroBased": [
+        [
+          9,
+          10,
+          [
+            32,
+            56,
+            63,
+            255
+          ],
+          [
+            182,
+            219,
+            156,
+            255
+          ]
+        ],
+        [
+          12,
+          10,
+          [
+            32,
+            56,
+            63,
+            255
+          ],
+          [
+            182,
+            219,
+            156,
+            255
+          ]
+        ],
+        [
+          10,
+          11,
+          [
+            182,
+            219,
+            156,
+            255
+          ],
+          [
+            32,
+            56,
+            63,
+            255
+          ]
+        ],
+        [
+          13,
+          11,
+          [
+            182,
+            219,
+            156,
+            255
+          ],
+          [
+            32,
+            56,
+            63,
+            255
+          ]
+        ]
+      ]
+    }
+  },
+  "media": {
+    "room": {
+      "file": "D:/YamyamProduction/sakurai-258/GR07/room-gr07.mp4",
+      "sha256": "8149b5d88e994fd040dae16d257636c7da0ab5360286dc762074092f42598880",
+      "receipt": "D:/YamyamProduction/sakurai-258/GR07/room-gr07.capture.json",
+      "receiptSha256": "2a8a83023b3d003657318983a8bf90c2e907a485447001568eedb2cbf1afe619",
+      "size": [
+        1920,
+        1080
+      ],
+      "fps": "60/1",
+      "seconds": 36,
+      "frames": 2160,
+      "kind": "recorded-web-gameplay",
+      "game": "room",
+      "audio": "silent",
+      "observed": "0.1초 서 있는 주인공과 정령, 0.6초 감은 눈, 4초 이동, 7~9.7초 기록, 12초 창가로 걷기, 16초 창가, 18초 비·21초 눈·24초 밤·27초 맑음, 32~35.7초 책 읽기를 직접 확인했다."
+    }
+  }
+}
