@@ -1,0 +1,491 @@
+{
+ "n": 109,
+ "code": "B57",
+ "slug": "trajectory-preview",
+ "game": "Peggle (Xbox 360)",
+ "gameKo": "페글",
+ "headline": [
+  "쏘기도 전에 보이는 점선",
+  "튕길 곳까지 어떻게 알까?"
+ ],
+ "title": {
+  "ko": "쏘기도 전에 보이는 점선은 튕길 곳까지 어떻게 알까? #게임개발 #게임물리 #유니티 #궤적미리보기 #페글",
+  "en": "How does the aim line know where the ball will bounce? #gamedev #gamephysics #unity #trajectory #peggle"
+ },
+ "question": "공을 쏘기 전인데 점선은 튕긴 뒤의 길까지 어떻게 그릴까?",
+ "payoff": "점선은 포물선 공식이 아니라 진짜 공과 같은 물리 한 걸음을 미리 여러 번 돌린 결과다. 걸음의 시간이 진짜 물리와 같아야 맞는다.",
+ "reference": {
+  "codes": [
+   "B57"
+  ],
+  "channel": "데브조생",
+  "url": "https://www.youtube.com/shorts/45lNUxf7Ffo"
+ },
+ "engineChoice": {
+  "policy": "script-demo-engine-choice-v1",
+  "engine": "Unity 6000.6.0f1 (URP 17.6)",
+  "project": "unity/VideoEditing",
+  "scene": "Assets/Editor/ClaudeShorts/Ep109.cs",
+  "question": "공식 곡선과 걸음 계산을 같은 무대·같은 던지기로 겹쳐, 벽에서 갈리는 순간과 걸음 시간이 달라질 때의 낙하 지점 차이를 보여 줄 수 있는가",
+  "why": "한 걸음(속도+중력, 이동, 선분 검사, 반사)을 직접 계산해 프레임마다 같은 값으로 그릴 수 있고 공용 캐릭터를 바로 쓴다. Unreal Chaos의 예측 API로도 가능하지만 한 걸음을 풀어 보여 주려면 같은 계산을 다시 써야 하고 캡처 준비 비용이 더 크다.",
+  "kind": "자체 구현 시연(교육용 모형). 페글의 실제 구현을 설명하지 않는다."
+ },
+ "aliases": {},
+ "shots": {
+  "G1": {
+   "type": "game",
+   "src": "Ewp1EHlGxxM",
+   "in": 581.2,
+   "layout": "crop",
+   "crop": [
+    410,
+    30,
+    1100,
+    1015
+   ],
+   "chip": "조준 중 · 아직 쏘기 전",
+   "sub": "공은 아직 출발하지 않았어요",
+   "cat": "puzzled",
+   "marks": [
+    {
+     "t": "ring",
+     "at": [
+      712,
+      468
+     ],
+     "r": 78,
+     "color": "yellow",
+     "s": [
+      2.0,
+      7.2
+     ]
+    },
+    {
+     "t": "tag",
+     "at": [
+      712,
+      468
+     ],
+     "dx": 150,
+     "dy": 120,
+     "text": "꺾인 뒤의 길",
+     "color": "yellow",
+     "s": [
+      2.0,
+      7.2
+     ]
+    }
+   ]
+  },
+  "D1": {
+   "type": "demo",
+   "chip": "공식으로 그린 선",
+   "sub": "먼저 포물선 공식으로 그려 볼게요"
+  },
+  "D2": {
+   "type": "demo",
+   "chip": "벽을 모르는 공식",
+   "sub": "공식에는 벽이 없어요",
+   "overlay": [
+    {
+     "t": "tag",
+     "at": "wallTop",
+     "dy": -44,
+     "text": "벽",
+     "color": "white"
+    },
+    {
+     "t": "tag",
+     "at": "through",
+     "dx": 40,
+     "dy": 54,
+     "text": "그대로 통과",
+     "color": "red",
+     "u": [
+      0.25,
+      1
+     ]
+    }
+   ]
+  },
+  "D3": {
+   "type": "demo",
+   "chip": "한 걸음씩 미리 걷기",
+   "sub": "보기 쉽게 한 걸음을 크게 그렸어요",
+   "overlay": [
+    {
+     "t": "tag",
+     "at": "ballA",
+     "dy": 60,
+     "text": "지금 자리",
+     "color": "white"
+    }
+   ]
+  },
+  "D4": {
+   "type": "demo",
+   "chip": "① 속도에 중력 더하기",
+   "sub": "보기 쉽게 한 걸음을 크게 그렸어요",
+   "overlay": [
+    {
+     "t": "tag",
+     "at": "vTip",
+     "dy": -44,
+     "text": "속도",
+     "color": "cyan"
+    },
+    {
+     "t": "tag",
+     "at": "gTip",
+     "dx": 86,
+     "text": "중력",
+     "color": "red",
+     "u": [
+      0.3,
+      1
+     ]
+    },
+    {
+     "t": "tag",
+     "at": "nTip",
+     "dx": -20,
+     "dy": 52,
+     "text": "새 속도",
+     "color": "yellow",
+     "u": [
+      0.6,
+      1
+     ]
+    }
+   ]
+  },
+  "D5": {
+   "type": "demo",
+   "chip": "② 그만큼 자리 옮기기",
+   "sub": "보기 쉽게 한 걸음을 크게 그렸어요",
+   "overlay": [
+    {
+     "t": "tag",
+     "at": "ballA",
+     "dy": 60,
+     "text": "이전 자리",
+     "color": "grey"
+    },
+    {
+     "t": "tag",
+     "at": "ballB",
+     "dy": 60,
+     "text": "새 자리",
+     "color": "yellow",
+     "u": [
+      0.5,
+      1
+     ]
+    }
+   ]
+  },
+  "D6": {
+   "type": "demo",
+   "chip": "③ 선을 그어 벽 확인",
+   "sub": "닿으면 그 자리에서 튕겨요",
+   "overlay": [
+    {
+     "t": "ring",
+     "at": "hit",
+     "r": 34,
+     "color": "red",
+     "u": [
+      0.3,
+      1
+     ]
+    },
+    {
+     "t": "tag",
+     "at": "hit",
+     "dx": 96,
+     "dy": -44,
+     "text": "닿은 곳",
+     "color": "red",
+     "u": [
+      0.3,
+      1
+     ]
+    },
+    {
+     "t": "tag",
+     "at": "ballC",
+     "dy": 60,
+     "text": "튕긴 자리",
+     "color": "yellow",
+     "u": [
+      0.62,
+      1
+     ]
+    }
+   ]
+  },
+  "D7": {
+   "type": "demo",
+   "chip": "같은 걸음을 되풀이",
+   "sub": "한 걸음 = 1/60초",
+   "overlay": [
+    {
+     "t": "tag",
+     "at": [
+      492,
+      70
+     ],
+     "text": "걸음 {step:.0f}",
+     "color": "yellow",
+     "size": 40
+    }
+   ]
+  },
+  "D8": {
+   "type": "demo",
+   "chip": "실제로 던지기",
+   "sub": "미리보기와 진짜 공은 같은 계산",
+   "overlay": [
+    {
+     "t": "tag",
+     "at": "ball",
+     "dy": -52,
+     "text": "진짜 공",
+     "color": "white",
+     "u": [
+      0.12,
+      0.8
+     ]
+    }
+   ],
+   "cat": "realize"
+  },
+  "D9": {
+   "type": "demo",
+   "chip": "미리보기만 걸음을 8배로",
+   "sub": "한 걸음의 시간이 다르면?",
+   "overlay": [
+    {
+     "t": "tag",
+     "at": "landBad",
+     "dx": 175,
+     "dy": 78,
+     "text": "8배 걸음 · 통 밖",
+     "color": "red",
+     "u": [
+      0.3,
+      1
+     ]
+    },
+    {
+     "t": "tag",
+     "at": "landGood",
+     "dx": -190,
+     "dy": 92,
+     "text": "1/60초 걸음 · 통 안",
+     "color": "yellow",
+     "u": [
+      0.3,
+      1
+     ]
+    }
+   ]
+  },
+  "D10": {
+   "type": "demo",
+   "chip": "계산 줄이기",
+   "sub": "조준할 때만 · 걸음 수 제한",
+   "overlay": [
+    {
+     "t": "tag",
+     "at": [
+      492,
+      70
+     ],
+     "text": "걸음 {step:.0f} / 최대 {cap:.0f}",
+     "color": "yellow",
+     "size": 40
+    }
+   ]
+  },
+  "G2": {
+   "type": "game",
+   "src": "Ewp1EHlGxxM",
+   "in": 589.0,
+   "layout": "crop",
+   "crop": [
+    410,
+    30,
+    1100,
+    1015
+   ],
+   "chip": "쏜 뒤 · 공이 간 길",
+   "sub": "점선은 미리 돌려 본 미래"
+  }
+ },
+ "lines": [
+  {
+   "id": 1,
+   "shot": "G1",
+   "ko": "쏘기도 전에 점선이 보이죠?",
+   "en": "A dotted line before the shot?"
+  },
+  {
+   "id": 2,
+   "shot": "G1",
+   "ko": "핀에 맞고 꺾이는 길까지 그려져 있어요.",
+   "en": "It even shows the bounce off a peg."
+  },
+  {
+   "id": 3,
+   "shot": "G1",
+   "ko": "공은 아직 출발도 안 했는데요.",
+   "en": "The ball hasn't even left yet."
+  },
+  {
+   "id": 4,
+   "shot": "D1",
+   "ko": "제가 만든 놀이터에서 따라 해 볼게요.",
+   "en": "Let's rebuild it in my playground."
+  },
+  {
+   "id": 5,
+   "shot": "D1",
+   "ko": "먼저 {t|포물선 공식}으로 선을 그렸어요.",
+   "en": "First, a line from the parabola formula."
+  },
+  {
+   "id": 6,
+   "shot": "D2",
+   "ko": "벽이 있는데도 그대로 {p|뚫고 지나가죠}?",
+   "en": "It goes straight through the wall."
+  },
+  {
+   "id": 7,
+   "shot": "D2",
+   "ko": "공식에는 벽이 없거든요.",
+   "en": "The formula has no wall in it."
+  },
+  {
+   "id": 8,
+   "shot": "D3",
+   "ko": "그래서 게임은 {t|한 걸음씩} 미리 걸어 봐요.",
+   "en": "So games step ahead, one tick at a time."
+  },
+  {
+   "id": 9,
+   "shot": "D4",
+   "ko": "속도에 중력을 더하고,",
+   "en": "Add gravity to the velocity,"
+  },
+  {
+   "id": 10,
+   "shot": "D5",
+   "ko": "그 속도만큼 자리를 옮겨요.",
+   "en": "then move by that velocity."
+  },
+  {
+   "id": 11,
+   "shot": "D6",
+   "ko": "이전 자리에서 새 자리까지 선을 그어서,",
+   "en": "Draw a line from the old spot to the new one,"
+  },
+  {
+   "id": 12,
+   "shot": "D6",
+   "ko": "벽에 닿으면 {r|튕겨요}.",
+   "en": "and bounce if it hits a wall."
+  },
+  {
+   "id": 13,
+   "shot": "D7",
+   "ko": "이 한 걸음을 백 번 넘게 되풀이하면,",
+   "en": "Repeat that step over a hundred times,"
+  },
+  {
+   "id": 14,
+   "shot": "D7",
+   "ko": "튕긴 뒤의 길까지 점선이 이어져요.",
+   "en": "and the dots continue past the bounce."
+  },
+  {
+   "id": 15,
+   "shot": "D8",
+   "ko": "이제 진짜로 던져 볼게요.",
+   "en": "Now throw it for real."
+  },
+  {
+   "id": 16,
+   "shot": "D8",
+   "ko": "공이 점선 위를 그대로 지나가죠?",
+   "en": "The ball rides right along the dots."
+  },
+  {
+   "id": 17,
+   "shot": "D8",
+   "ko": "미리보기와 진짜 공이 {t|같은 계산}을 쓰니까요.",
+   "en": "Preview and ball use the same math."
+  },
+  {
+   "id": 18,
+   "shot": "D9",
+   "ko": "그런데 미리보기만 한 걸음을 여덟 배로 늘리면요?",
+   "en": "What if only the preview takes steps eight times longer?"
+  },
+  {
+   "id": 19,
+   "shot": "D9",
+   "ko": "같은 힘인데 점선이 {p|다른 곳}에 떨어져요.",
+   "en": "Same throw, but the dots land elsewhere."
+  },
+  {
+   "id": 20,
+   "shot": "D9",
+   "ko": "그래서 한 걸음의 시간은 진짜 물리와 똑같이 맞춰요.",
+   "en": "So the step time must match the real physics."
+  },
+  {
+   "id": 21,
+   "shot": "D10",
+   "ko": "물체가 많아지면 이 계산도 부담이라,",
+   "en": "With many objects this gets costly,"
+  },
+  {
+   "id": 22,
+   "shot": "D10",
+   "ko": "조준하는 동안에만 돌리고 걸음 수도 정해 둬요.",
+   "en": "so run it only while aiming, with a step cap."
+  },
+  {
+   "id": 23,
+   "shot": "G2",
+   "ko": "다시 게임으로 가 볼까요?",
+   "en": "Back to the game."
+  },
+  {
+   "id": 24,
+   "shot": "G2",
+   "ko": "쏜 공이 점선이 알려 준 쪽으로 튕겨 나가죠?",
+   "en": "The ball bounces the way the dots showed."
+  },
+  {
+   "id": 25,
+   "shot": "G2",
+   "ko": "점선은 공식이 아니라, {r|미리 돌려 본 미래}예요.",
+   "en": "The dots aren't a formula. They're a future, simulated ahead."
+  }
+ ],
+ "description": {
+  "ko": "공을 쏘기도 전에 보이는 점선은 튕긴 뒤의 길까지 어떻게 알까요? 포물선 공식으로 그린 선은 벽을 그대로 통과합니다. 속도에 중력을 더하고, 자리를 옮기고, 선을 그어 벽을 확인하는 한 걸음을 미리 되풀이하면 튕긴 뒤의 길이 나옵니다. 미리보기의 걸음 시간이 진짜 물리와 다르면 점선이 어디로 떨어지는지도 비교합니다.",
+  "en": "How does an aim line know where the ball will bounce before you shoot? A parabola formula goes straight through the wall. Stepping the same physics ahead (add gravity, move, test the segment against the wall) gives the path after the bounce. We also compare what happens when the preview uses a different step time from the real physics.",
+  "useKo": "페글(Xbox 360)의 무음 화면 두 구간을 원래 속도로 발췌해 확대, 표식, 해설 및 자막을 추가했습니다. Unity 시연은 얌얌코딩이 직접 만든 교육용 모형이며 페글의 실제 구현을 설명하지 않습니다.\nThis project is not endorsed by or affiliated with PopCap Games or Electronic Arts.",
+  "useEn": "Two silent excerpts of Peggle (Xbox 360) at original speed, cropped with marks, narration and captions added. The Unity demonstration is our own teaching model and does not describe Peggle's actual implementation.\nThis project is not endorsed by or affiliated with PopCap Games or Electronic Arts.",
+  "tech": [
+   "https://docs.unity3d.com/6000.0/Documentation/ScriptReference/PhysicsScene.Simulate.html",
+   "https://docs.unity3d.com/6000.0/Documentation/Manual/physics-multi-scene.html",
+   "https://gafferongames.com/post/integration_basics/",
+   "https://gafferongames.com/post/fix_your_timestep/"
+  ]
+ },
+ "coverAt": 585.0
+}

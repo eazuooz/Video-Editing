@@ -1,0 +1,410 @@
+{
+ "n": 108,
+ "code": "B54",
+ "slug": "round-voxels",
+ "game": "Donkey Kong Bananza",
+ "gameKo": "동키콩 바난자",
+ "headline": [
+  "네모난 칸으로 만든 땅",
+  "어떻게 둥글게 파일까?"
+ ],
+ "title": {
+  "ko": "네모난 칸으로 만든 땅인데 주먹 자국은 왜 둥글게 파일까? #게임개발 #복셀 #지형 #유니티 #동키콩바난자",
+  "en": "Square cells, round holes: how voxel ground digs smooth #gamedev #voxel #terrain #unity #donkeykongbananza"
+ },
+ "question": "똑같이 네모난 칸으로 만든 땅인데 왜 어떤 게임은 네모로, 어떤 게임은 둥글게 파일까?",
+ "payoff": "칸마다 '있다/없다'만 적으면 파인 자리가 계단이 되고, '얼마나 찼는지'를 적어 공 모양만큼 빼고 반쯤 찬 자리를 이으면 칸은 네모여도 겉면은 둥글다. 모서리를 살리려면 겉면이 지나는 자리와 방향도 함께 적는다.",
+ "reference": {
+  "codes": [
+   "B54"
+  ],
+  "channel": "데브조생",
+  "url": ""
+ },
+ "engineChoice": {
+  "policy": "script-demo-engine-choice-v1",
+  "engine": "Unity 6000.6.0f1 (URP 17.6)",
+  "project": "unity/VideoEditing",
+  "scene": "Assets/Editor/ClaudeShorts/Ep108.cs",
+  "question": "같은 칸 격자에서 저장하는 값만 바꿨을 때(있다/없다 → 찬 정도 → 자리와 방향) 파인 자리의 모양이 계단, 둥근 면, 살아난 모서리로 달라지는 것을 한 화면 규칙으로 보여 줄 수 있는가",
+  "why": "격자 값으로 매 프레임 메시와 등고선을 다시 만드는 절차 생성 코드를 에디터 스크립트로 바로 돌리고, 값이 지나는 점의 화면 좌표를 내보내 라벨을 붙이기 쉽다. Unreal의 복셀 플러그인은 내부 값을 같은 방식으로 드러내기 어렵다.",
+  "kind": "자체 구현 시연(교육용 모형: 마칭 스퀘어, 서피스 넷 방식 메시, 2D 듀얼 컨투어링). 특정 게임의 실제 구현을 재현한 것이 아니다."
+ },
+ "aliases": {},
+ "shots": {
+  "G1": {
+   "type": "game",
+   "src": "n-K89JlUang",
+   "in": 63.8,
+   "layout": "crop",
+   "crop": [
+    370,
+    0,
+    1170,
+    1080
+   ],
+   "chip": "네모난 칸으로 쌓은 산",
+   "sub": "땅이 전부 네모난 칸이에요",
+   "cat": "puzzled",
+   "game": "Minecraft",
+   "gameKo": "마인크래프트"
+  },
+  "G1b": {
+   "type": "game",
+   "src": "eO8HbS2tpc4",
+   "in": 185.8,
+   "layout": "crop",
+   "crop": [
+    370,
+    0,
+    1170,
+    1080
+   ],
+   "chip": "주먹으로 파는 흙더미",
+   "sub": "여기는 둥글게 파여요"
+  },
+  "D1": {
+   "type": "demo",
+   "chip": "있다 · 없다만 저장",
+   "sub": "칸마다 1 또는 0",
+   "overlay": [
+    {
+     "t": "tag",
+     "at": [
+      492,
+      50
+     ],
+     "text": "칸마다  있다 = 1 · 없다 = 0",
+     "color": "white",
+     "size": 30
+    },
+    {
+     "t": "text",
+     "at": "n0",
+     "text": "{v0:.0f}",
+     "color": "white",
+     "size": 26
+    },
+    {
+     "t": "text",
+     "at": "n1",
+     "text": "{v1:.0f}",
+     "color": "white",
+     "size": 26
+    },
+    {
+     "t": "text",
+     "at": "n2",
+     "text": "{v2:.0f}",
+     "color": "white",
+     "size": 26
+    },
+    {
+     "t": "text",
+     "at": "n3",
+     "text": "{v3:.0f}",
+     "color": "white",
+     "size": 26
+    },
+    {
+     "t": "text",
+     "at": "n4",
+     "text": "{v4:.0f}",
+     "color": "white",
+     "size": 26
+    },
+    {
+     "t": "text",
+     "at": "n5",
+     "text": "{v5:.0f}",
+     "color": "white",
+     "size": 26
+    },
+    {
+     "t": "tag",
+     "at": "stair",
+     "dx": -120,
+     "dy": 0,
+     "text": "계단처럼 남음",
+     "color": "red",
+     "size": 30
+    }
+   ]
+  },
+  "D2": {
+   "type": "demo",
+   "chip": "찬 정도를 저장",
+   "sub": "칸마다 0에서 1 사이 값",
+   "overlay": [
+    {
+     "t": "tag",
+     "at": [
+      492,
+      50
+     ],
+     "text": "칸마다  얼마나 찼는지 (0 ~ 1)",
+     "color": "white",
+     "size": 30
+    },
+    {
+     "t": "tag",
+     "at": "ball",
+     "dy": 0,
+     "text": "공 모양만큼 값을 뺌",
+     "color": "yellow",
+     "size": 28
+    },
+    {
+     "t": "text",
+     "at": "n0",
+     "text": "{v0:.1f}",
+     "color": "white",
+     "size": 26
+    },
+    {
+     "t": "text",
+     "at": "n1",
+     "text": "{v1:.1f}",
+     "color": "white",
+     "size": 26
+    },
+    {
+     "t": "text",
+     "at": "n2",
+     "text": "{v2:.1f}",
+     "color": "white",
+     "size": 26
+    },
+    {
+     "t": "text",
+     "at": "n3",
+     "text": "{v3:.1f}",
+     "color": "white",
+     "size": 26
+    },
+    {
+     "t": "text",
+     "at": "n4",
+     "text": "{v4:.1f}",
+     "color": "white",
+     "size": 26
+    },
+    {
+     "t": "text",
+     "at": "n5",
+     "text": "{v5:.1f}",
+     "color": "white",
+     "size": 26
+    }
+   ]
+  },
+  "D3": {
+   "type": "demo",
+   "chip": "반쯤 찬 자리 잇기",
+   "sub": "Isosurface (등위면) · 값이 0.5인 곳",
+   "overlay": [
+    {
+     "t": "tag",
+     "at": "half",
+     "dx": -110,
+     "dy": -56,
+     "text": "반쯤 찬 자리",
+     "color": "yellow",
+     "size": 28,
+     "u": [
+      0.06,
+      1
+     ]
+    },
+    {
+     "t": "tag",
+     "at": "rim",
+     "dy": 64,
+     "text": "한 칸보다 조금씩도 움직임",
+     "color": "green",
+     "size": 28
+    }
+   ]
+  },
+  "D4": {
+   "type": "demo",
+   "chip": "입체에서도 같은 규칙",
+   "sub": "왼쪽: 있다/없다 · 오른쪽: 찬 정도",
+   "overlay": [
+    {
+     "t": "tag",
+     "at": [
+      246,
+      60
+     ],
+     "text": "있다 · 없다만 저장",
+     "color": "red",
+     "size": 30
+    },
+    {
+     "t": "tag",
+     "at": [
+      738,
+      60
+     ],
+     "text": "찬 정도를 저장",
+     "color": "green",
+     "size": 30
+    }
+   ]
+  },
+  "D5": {
+   "type": "demo",
+   "chip": "모서리 살리기",
+   "sub": "Dual Contouring (듀얼 컨투어링)",
+   "overlay": [
+    {
+     "t": "tag",
+     "at": "pL",
+     "text": "값만 이으면",
+     "color": "white",
+     "size": 30
+    },
+    {
+     "t": "tag",
+     "at": "pR",
+     "text": "자리 + 방향도 저장",
+     "color": "white",
+     "size": 30
+    },
+    {
+     "t": "tag",
+     "at": "cL",
+     "dy": -40,
+     "text": "모서리가 깎임",
+     "color": "red",
+     "size": 28
+    },
+    {
+     "t": "tag",
+     "at": "cR",
+     "dy": -40,
+     "text": "모서리가 살아남",
+     "color": "green",
+     "size": 28
+    }
+   ]
+  },
+  "G2": {
+   "type": "game",
+   "src": "eO8HbS2tpc4",
+   "in": 160.0,
+   "layout": "crop",
+   "crop": [
+    280,
+    0,
+    1170,
+    1080
+   ],
+   "chip": "둥글게 깎인 길",
+   "sub": "칸은 네모, 겉면은 둥글게",
+   "cat": "realize"
+  }
+ },
+ "lines": [
+  {
+   "id": 1,
+   "shot": "G1",
+   "ko": "마인크래프트의 땅은 전부 네모난 칸이죠?",
+   "en": "Minecraft ground is all square cells."
+  },
+  {
+   "id": 2,
+   "shot": "G1b",
+   "ko": "그런데 이 게임의 땅은 둥글게 파여요.",
+   "en": "But this ground digs out round."
+  },
+  {
+   "id": 3,
+   "shot": "D1",
+   "ko": "사실 둘 다 네모난 칸으로 만든 땅이에요.",
+   "en": "Both are built from square cells."
+  },
+  {
+   "id": 4,
+   "shot": "D1",
+   "ko": "네모난 쪽은 칸마다 있다, 없다만 적어요.",
+   "en": "The square one stores only filled or empty."
+  },
+  {
+   "id": 5,
+   "shot": "D1",
+   "ko": "그래서 파인 자리가 {p|계단}처럼 남죠.",
+   "en": "So the hole is left like stairs."
+  },
+  {
+   "id": 6,
+   "shot": "D2",
+   "ko": "둥글게 하려면 칸마다 얼마나 찼는지를 적어요.",
+   "en": "To go round, store how full each cell is."
+  },
+  {
+   "id": 7,
+   "shot": "D2",
+   "ko": "주먹으로 치면 공 모양만큼 그 값을 빼고요.",
+   "en": "A punch subtracts a ball-shaped amount."
+  },
+  {
+   "id": 8,
+   "shot": "D3",
+   "ko": "그다음 딱 반쯤 찬 자리를 찾아서 이어요.",
+   "en": "Then connect the places that are exactly half full."
+  },
+  {
+   "id": 9,
+   "shot": "D3",
+   "ko": "칸은 네모여도 겉면은 {r|둥글어지죠}.",
+   "en": "Square cells, round surface."
+  },
+  {
+   "id": 10,
+   "shot": "D4",
+   "ko": "입체에서도 똑같이 반쯤 찬 자리를 면으로 덮어요.",
+   "en": "In 3D, cover the half-full places with a surface."
+  },
+  {
+   "id": 11,
+   "shot": "D5",
+   "ko": "그런데 값만 이으면 바위 모서리까지 {p|깎여 버려요}.",
+   "en": "But connecting values alone shaves off rock corners."
+  },
+  {
+   "id": 12,
+   "shot": "D5",
+   "ko": "그래서 겉면이 지나는 자리와 방향도 함께 적어서,",
+   "en": "So also store where and which way the surface crosses,"
+  },
+  {
+   "id": 13,
+   "shot": "D5",
+   "ko": "모서리를 다시 세워요.",
+   "en": "and rebuild the corner."
+  },
+  {
+   "id": 14,
+   "shot": "G2",
+   "ko": "그래서 같은 네모 칸인데도,",
+   "en": "That's how the same square cells"
+  },
+  {
+   "id": 15,
+   "shot": "G2",
+   "ko": "주먹 자국이 {r|둥글게} 남는 거예요.",
+   "en": "leave round punch marks."
+  }
+ ],
+ "description": {
+  "ko": "똑같이 네모난 칸(복셀)으로 만든 땅인데 왜 어떤 게임은 네모로, 어떤 게임은 둥글게 파일까요? 칸마다 '있다/없다'만 적으면 파인 자리가 계단이 되고, '얼마나 찼는지'를 적어 공 모양만큼 빼고 반쯤 찬 자리를 이으면 겉면이 둥글어집니다. 모서리가 깎이는 문제와 이를 살리는 방법(듀얼 컨투어링)까지 같은 격자에서 보여 드립니다.",
+  "en": "Both grounds are made of square cells (voxels), so why does one dig square and the other round? Store only filled/empty and holes become stairs. Store how full each cell is, subtract a ball, and connect the half-full places, and the surface turns round. We also show why corners get shaved and how dual contouring keeps them.",
+  "useKo": "마인크래프트(셰이더 적용 영상)와 동키콩 바난자의 무음 화면을 원래 속도로 발췌해 자르고 해설과 자막을 추가했습니다. 격자 시연은 얌얌코딩이 직접 만든 교육용 모형으로, 둥근 겉면을 만드는 일반적인 방법을 설명한 것이며 동키콩 바난자의 실제 구현을 재현한 것이 아닙니다.\nThis project is not endorsed by or affiliated with Nintendo, Mojang or Microsoft.",
+  "useEn": "Silent excerpts of Minecraft (with shaders) and Donkey Kong Bananza at original speed, cropped with narration and captions added. The grid demo is our own teaching model of a common way to build round surfaces; it does not reproduce Donkey Kong Bananza's actual implementation.\nThis project is not endorsed by or affiliated with Nintendo, Mojang or Microsoft.",
+  "tech": []
+ },
+ "coverShot": "G1b",
+ "coverAt": 186.9
+}

@@ -1,0 +1,406 @@
+{
+ "n": 104,
+ "code": "B50",
+ "slug": "curling-wave",
+ "game": "True Surf",
+ "gameKo": "트루 서프",
+ "headline": [
+  "끝이 돌돌 말리는 파도",
+  "높이만으로 그릴 수 있을까?"
+ ],
+ "title": {
+  "ko": "끝이 돌돌 말리는 파도는 높이만 바꿔서 그릴 수 있을까? #게임개발 #게임그래픽 #유니티 #파도셰이더 #트루서프",
+  "en": "Can a height map draw a wave that curls over itself? #gamedev #gamegraphics #unity #oceanwaves #truesurf"
+ },
+ "question": "끝이 말려 터널이 되는 파도를 높이 하나로 그릴 수 있을까?",
+ "payoff": "말린 파도는 같은 자리에 높이가 여러 개라 높이 지도로는 못 그린다. 옆으로 미는 거스트너 파도도 지나치면 꼬인다. 그래서 말린 단면을 먼저 그려 두고 파도 속 위치에 따라 점을 그 단면 위로 옮긴다.",
+ "reference": {
+  "codes": [
+   "B50"
+  ],
+  "channel": "데브조생",
+  "url": "https://www.youtube.com/shorts/XpbvZ6gfcC0"
+ },
+ "engineChoice": {
+  "policy": "script-demo-engine-choice-v1",
+  "engine": "Unity 6000.6.0f1 (URP 17.6)",
+  "project": "unity/VideoEditing",
+  "scene": "Assets/Editor/ClaudeShorts/Ep104.cs",
+  "question": "같은 물결 한 줄에서 점의 이동 규칙만 바꿔(위아래 → 옆으로도 → 그려 둔 단면) 말림이 되는지와 꼬이는 지점을 옆모습과 3D로 보여 줄 수 있는가",
+  "why": "점 하나하나의 위치를 프레임마다 직접 계산해 같은 점이 어디로 옮겨 가는지 추적해 보여 주기 쉽다. Unreal의 Water 플러그인은 거스트너 파도가 기본이라 비교는 가능하지만 단면 변형을 따로 구현해야 하고 점 단위 표식 비용이 크다.",
+  "kind": "자체 구현 시연(교육용 모형). 트루 서프의 실제 구현을 설명하지 않는다."
+ },
+ "aliases": {},
+ "shots": {
+  "G1": {
+   "type": "game",
+   "src": "FVLc1XFp7tk",
+   "in": 12.58,
+   "layout": "crop",
+   "crop": [
+    420,
+    0,
+    1170,
+    1080
+   ],
+   "chip": "파도 속 터널",
+   "sub": "파도 끝이 앞으로 넘어와요",
+   "cat": "puzzled"
+  },
+  "G1b": {
+   "type": "game",
+   "src": "FVLc1XFp7tk",
+   "in": 6.7,
+   "layout": "crop",
+   "crop": [
+    420,
+    0,
+    1170,
+    1080
+   ],
+   "chip": "말려 올라가는 파도",
+   "sub": "이 모양을 어떻게 만들까요?"
+  },
+  "D1": {
+   "type": "demo",
+   "chip": "Height Map (높이 지도)",
+   "sub": "칸마다 점 하나 · 위아래로만",
+   "overlay": [
+    {
+     "t": "tag",
+     "at": "rail",
+     "dx": 120,
+     "dy": -10,
+     "text": "위아래로만 이동",
+     "color": "yellow",
+     "u": [
+      0.35,
+      1
+     ]
+    }
+   ]
+  },
+  "D2": {
+   "type": "demo",
+   "chip": "말린 파도의 옆모습",
+   "sub": "같은 자리에 높이가 세 개",
+   "overlay": [
+    {
+     "t": "tag",
+     "at": "ghostTop",
+     "dy": -52,
+     "text": "그리고 싶은 모양",
+     "color": "white",
+     "u": [
+      0.12,
+      1
+     ]
+    },
+    {
+     "t": "tag",
+     "at": "h1",
+     "dx": 64,
+     "text": "①",
+     "color": "red",
+     "u": [
+      0.5,
+      1
+     ]
+    },
+    {
+     "t": "tag",
+     "at": "h2",
+     "dx": 64,
+     "text": "②",
+     "color": "red",
+     "u": [
+      0.6,
+      1
+     ]
+    },
+    {
+     "t": "tag",
+     "at": "h3",
+     "dx": 64,
+     "text": "③",
+     "color": "red",
+     "u": [
+      0.7,
+      1
+     ]
+    }
+   ]
+  },
+  "D3": {
+   "type": "demo",
+   "chip": "Gerstner Wave (거스트너 파도)",
+   "sub": "점을 옆으로도 밀기",
+   "overlay": [
+    {
+     "t": "tag",
+     "at": "crest",
+     "dy": -60,
+     "text": "뾰족해진 꼭대기",
+     "color": "yellow",
+     "u": [
+      0.45,
+      1
+     ]
+    }
+   ]
+  },
+  "D4": {
+   "type": "demo",
+   "chip": "더 세게 밀기",
+   "sub": "더 밀면 말릴까요?",
+   "overlay": [
+    {
+     "t": "ring",
+     "at": "crest",
+     "r": 64,
+     "color": "red",
+     "u": [
+      0.55,
+      1
+     ]
+    },
+    {
+     "t": "tag",
+     "at": "crest",
+     "dy": -104,
+     "text": "면이 꼬였어요",
+     "color": "red",
+     "u": [
+      0.55,
+      1
+     ]
+    }
+   ]
+  },
+  "D5": {
+   "type": "demo",
+   "chip": "말린 단면 먼저 그리기",
+   "sub": "그려 둔 단면 위로 점 옮기기",
+   "overlay": [
+    {
+     "t": "tag",
+     "at": "ghostTop",
+     "dy": -52,
+     "text": "그려 둔 단면",
+     "color": "white",
+     "u": [
+      0.1,
+      1
+     ]
+    },
+    {
+     "t": "tag",
+     "at": "mover",
+     "dx": -130,
+     "dy": 20,
+     "text": "점 옮기기",
+     "color": "yellow",
+     "u": [
+      0.55,
+      1
+     ]
+    }
+   ]
+  },
+  "D6": {
+   "type": "demo",
+   "chip": "단면을 줄 따라 잇기",
+   "sub": "같은 단면을 파도 줄 따라 이어 붙여요"
+  },
+  "D7": {
+   "type": "demo",
+   "chip": "말리는 곳 정하기",
+   "sub": "곡선이 올라간 곳부터 말려요",
+   "overlay": [
+    {
+     "t": "tag",
+     "at": "curveHi",
+     "dy": -44,
+     "text": "말림",
+     "color": "yellow"
+    },
+    {
+     "t": "tag",
+     "at": "curveLo",
+     "dy": -44,
+     "text": "아직",
+     "color": "grey"
+    }
+   ]
+  },
+  "G2": {
+   "type": "game",
+   "src": "ga7mcl3qAkY",
+   "in": 56.0,
+   "layout": "crop",
+   "crop": [
+    0,
+    60,
+    1105,
+    1020
+   ],
+   "chip": "옆에서 본 파도",
+   "sub": "높이 하나로는 못 만드는 모양",
+   "cat": "realize"
+  }
+ },
+ "lines": [
+  {
+   "id": 1,
+   "shot": "G1",
+   "ko": "파도 끝이 앞으로 말려서 터널이 생기죠?",
+   "en": "The lip curls forward into a tunnel."
+  },
+  {
+   "id": 2,
+   "shot": "G1b",
+   "ko": "이런 파도는 어떻게 그릴까요?",
+   "en": "How do you draw a wave like this?"
+  },
+  {
+   "id": 3,
+   "shot": "D1",
+   "ko": "게임 바다는 보통 이렇게 그려요.",
+   "en": "Game oceans usually work like this."
+  },
+  {
+   "id": 4,
+   "shot": "D1",
+   "ko": "칸마다 점이 하나씩 있고, 위아래로만 움직이죠.",
+   "en": "One point per cell, moving only up and down."
+  },
+  {
+   "id": 5,
+   "shot": "D1",
+   "ko": "이런 방식을 {t|높이 지도}라고 해요.",
+   "en": "That's a height map."
+  },
+  {
+   "id": 6,
+   "shot": "D2",
+   "ko": "그런데 말린 파도를 옆에서 보면,",
+   "en": "But look at a curled wave from the side:"
+  },
+  {
+   "id": 7,
+   "shot": "D2",
+   "ko": "같은 자리에 높이가 {p|세 개}나 있어요.",
+   "en": "one spot has three heights."
+  },
+  {
+   "id": 8,
+   "shot": "D2",
+   "ko": "칸마다 점이 하나뿐이라 이건 못 그려요.",
+   "en": "With one point per cell, that's impossible."
+  },
+  {
+   "id": 9,
+   "shot": "D3",
+   "ko": "그래서 점을 옆으로도 밀어 봤어요.",
+   "en": "So let's push the points sideways too."
+  },
+  {
+   "id": 10,
+   "shot": "D3",
+   "ko": "물결 꼭대기가 뾰족해지죠?",
+   "en": "The crest gets sharper."
+  },
+  {
+   "id": 11,
+   "shot": "D3",
+   "ko": "이걸 {t|거스트너 파도}라고 해요.",
+   "en": "This is a Gerstner wave."
+  },
+  {
+   "id": 12,
+   "shot": "D4",
+   "ko": "그럼 더 세게 밀면 말릴까요?",
+   "en": "Push harder and will it curl?"
+  },
+  {
+   "id": 13,
+   "shot": "D4",
+   "ko": "아니요, 면이 서로 뚫고 {p|꼬여 버려요}.",
+   "en": "No. The surface crosses itself."
+  },
+  {
+   "id": 14,
+   "shot": "D5",
+   "ko": "그래서 말린 모양을 먼저 그려 둬요.",
+   "en": "So first, draw the curled shape."
+  },
+  {
+   "id": 15,
+   "shot": "D5",
+   "ko": "그리고 파도 속 위치에 따라,",
+   "en": "Then, by position within the wave,"
+  },
+  {
+   "id": 16,
+   "shot": "D5",
+   "ko": "점을 그 그림 위로 {r|옮겨 줘요}.",
+   "en": "move each point onto that drawing."
+  },
+  {
+   "id": 17,
+   "shot": "D6",
+   "ko": "이 단면을 파도 줄을 따라 이어 붙이면,",
+   "en": "Repeat this cross-section along the wave line,"
+  },
+  {
+   "id": 18,
+   "shot": "D6",
+   "ko": "말린 채로 밀려오는 파도가 돼요.",
+   "en": "and you get a wave that rolls in curled."
+  },
+  {
+   "id": 19,
+   "shot": "D7",
+   "ko": "어디서부터 말릴지는 곡선으로 정해 줘요.",
+   "en": "A curve decides where the curl begins."
+  },
+  {
+   "id": 20,
+   "shot": "D7",
+   "ko": "현실에서는 얕아지는 바닥이 하는 일이죠.",
+   "en": "In nature, the rising seabed does that."
+  },
+  {
+   "id": 21,
+   "shot": "G2",
+   "ko": "다시 보면 파도가 한쪽부터 차례로 말려 가죠?",
+   "en": "Look again: it curls from one side onward."
+  },
+  {
+   "id": 22,
+   "shot": "G2",
+   "ko": "높이만으로는 만들 수 없는 모양이에요.",
+   "en": "Height alone can't make this shape."
+  },
+  {
+   "id": 23,
+   "shot": "G2",
+   "ko": "그래서 말린 단면을 그려 두고, {r|점을 옮겨서} 만들어요.",
+   "en": "So you draw the curl and move the points onto it."
+  }
+ ],
+ "description": {
+  "ko": "끝이 말려 터널이 되는 파도는 높이 지도만으로 그릴 수 있을까요? 칸마다 높이 하나만 저장하면 같은 자리에 높이가 세 개인 모양은 만들 수 없습니다. 점을 옆으로도 미는 거스트너 파도는 꼭대기가 뾰족해지지만 더 밀면 면이 꼬입니다. 그래서 말린 단면을 먼저 그려 두고, 파도 속 위치에 따라 점을 그 단면 위로 옮기는 방법을 직접 만든 바다에서 비교합니다.",
+  "en": "Can a height map draw a wave that curls into a tunnel? One height per cell cannot represent a spot with three heights. A Gerstner wave pushes points sideways and sharpens the crest, but pushed further the surface crosses itself. So we draw the curled profile first and move each point onto it by its position in the wave, compared step by step in our own ocean.",
+  "useKo": "트루 서프(True Surf)의 공식 영상 두 편에서 무음 화면 두 구간을 원래 속도로 발췌해 일부 확대, 해설 및 자막을 추가했습니다. Unity 시연은 얌얌코딩이 직접 만든 교육용 모형이며 트루 서프의 실제 구현을 설명하지 않습니다.\nThis project is not endorsed by or affiliated with True Axis or the World Surf League.",
+  "useEn": "Two silent excerpts from official True Surf videos at original speed, partly cropped, with narration and captions added. The Unity demonstration is our own teaching model and does not describe how True Surf is implemented.\nThis project is not endorsed by or affiliated with True Axis or the World Surf League.",
+  "tech": [
+   "https://developer.nvidia.com/gpugems/gpugems/part-i-natural-effects/chapter-1-effective-water-simulation-physical-models",
+   "https://en.wikipedia.org/wiki/Trochoidal_wave",
+   "https://advances.realtimerendering.com/s2022/index.html",
+   "https://dev.epicgames.com/documentation/en-us/unreal-engine/world-position-offset-material-functions-in-unreal-engine"
+  ]
+ },
+ "coverAt": 13.4,
+ "coverShot": "G1"
+}

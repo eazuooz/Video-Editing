@@ -1,0 +1,410 @@
+{
+ "n": 103,
+ "code": "B49",
+ "slug": "sky-to-space",
+ "game": "Kerbal Space Program",
+ "gameKo": "커벌 스페이스 프로그램",
+ "headline": [
+  "우주까지 올라가면",
+  "파란 하늘은 언제 사라질까?"
+ ],
+ "title": {
+  "ko": "로켓을 타고 올라가면 파란 하늘은 언제 까매질까? #게임개발 #셰이더 #대기산란 #유니티 #커벌스페이스프로그램",
+  "en": "When does the blue sky turn black on the way to space? #gamedev #shader #atmosphere #unity #kerbalspaceprogram"
+ },
+ "question": "땅에서 우주까지 올라가는 게임에서 파란 하늘은 왜, 언제 까매지고 땅은 왜 둥글게 휠까?",
+ "payoff": "하늘을 카메라에 붙은 그림으로 두면 아무리 올라가도 파랗다. 화소마다 광선을 쏘아 공기 속에서 튕겨 오는 햇빛을 걸음마다 더하면, 올라갈수록 남은 공기가 줄어 하늘이 까매진다. 땅을 공으로 계산하면 광선이 스치는 자리가 지평선이 되어 올라갈수록 내려가고 휜다.",
+ "reference": {
+  "codes": [
+   "B49"
+  ],
+  "channel": "데브조생",
+  "url": ""
+ },
+ "engineChoice": {
+  "policy": "script-demo-engine-choice-v1",
+  "engine": "Unity 6000.6.0f1 (URP 17.6)",
+  "project": "unity/VideoEditing",
+  "scene": "Assets/Editor/ClaudeShorts/Ep103.cs + Atmo.shader",
+  "question": "같은 카메라가 올라갈 때 '붙여 둔 하늘 그림'과 '화소마다 계산한 대기'가 어떻게 다르게 보이는지, 그리고 그 계산의 광선을 옆에서 본 구조와 같은 순간에 나란히 보여 줄 수 있는가",
+  "why": "URP 셰이더 한 장으로 스카이박스 방식과 레이 마칭 대기를 스위치만 바꿔 같은 고도에서 렌더링하고, 같은 수식을 C#으로 돌려 옆 단면의 광선·표본·지평선 위치를 화면과 맞출 수 있다. Unreal의 Sky Atmosphere는 완성된 결과를 주지만 걸음별 누적을 꺼내 보여 주기 어렵다.",
+  "kind": "자체 구현 시연(단일 산란 레일리 대기 셰이더, 반지름 600 km·대기 70 km로 작게 잡은 모형 행성). 특정 게임의 실제 구현을 재현한 것이 아니다."
+ },
+ "aliases": {},
+ "shots": {
+  "G1": {
+   "type": "game",
+   "src": "P6AXKrVGwjM",
+   "in": 146.0,
+   "layout": "crop",
+   "crop": [
+    370,
+    0,
+    1170,
+    1080
+   ],
+   "chip": "발사 직후의 파란 하늘",
+   "sub": "올라가면 하늘은 어떻게 될까요?",
+   "cat": "puzzled"
+  },
+  "G1b": {
+   "type": "game",
+   "src": "P6AXKrVGwjM",
+   "in": 205.0,
+   "layout": "crop",
+   "crop": [
+    370,
+    0,
+    1170,
+    1080
+   ],
+   "chip": "더 높이 올라간 뒤",
+   "sub": "하늘은 까매지고 땅은 휘어요"
+  },
+  "D1": {
+   "type": "demo",
+   "chip": "카메라에 붙은 하늘 그림",
+   "sub": "Skybox (스카이박스)",
+   "overlay": [
+    {
+     "t": "tag",
+     "at": "viewTag",
+     "text": "보이는 화면",
+     "color": "white",
+     "size": 24
+    },
+    {
+     "t": "tag",
+     "at": "sideTag",
+     "text": "옆에서 본 구조",
+     "color": "white",
+     "size": 24
+    },
+    {
+     "t": "tag",
+     "at": "altTag",
+     "text": "고도 {alt:.0f} km",
+     "color": "yellow",
+     "size": 28
+    },
+    {
+     "t": "tag",
+     "at": "box",
+     "text": "카메라를 따라다니는 하늘 그림",
+     "color": "cyan",
+     "size": 24
+    },
+    {
+     "t": "tag",
+     "at": "gnd",
+     "text": "평평한 땅",
+     "color": "green",
+     "size": 24
+    }
+   ]
+  },
+  "D2": {
+   "type": "demo",
+   "chip": "화소마다 광선 쏘기",
+   "sub": "Ray Marching (레이 마칭)",
+   "overlay": [
+    {
+     "t": "tag",
+     "at": "viewTag",
+     "text": "보이는 화면",
+     "color": "white",
+     "size": 24
+    },
+    {
+     "t": "tag",
+     "at": "sideTag",
+     "text": "옆에서 본 구조",
+     "color": "white",
+     "size": 24
+    },
+    {
+     "t": "tag",
+     "at": "altTag",
+     "text": "고도 {alt:.0f} km",
+     "color": "yellow",
+     "size": 28
+    },
+    {
+     "t": "ring",
+     "at": "pick",
+     "r": 16,
+     "color": "yellow",
+     "w": 4
+    },
+    {
+     "t": "tag",
+     "at": "pick",
+     "dy": -42,
+     "text": "이 화소",
+     "color": "yellow",
+     "size": 24
+    },
+    {
+     "t": "tag",
+     "at": "step",
+     "dx": -10,
+     "dy": 50,
+     "text": "한 걸음",
+     "color": "yellow",
+     "size": 22,
+     "u": [
+      0.34,
+      1
+     ]
+    },
+    {
+     "t": "tag",
+     "at": "sun",
+     "text": "튕겨 오는 햇빛",
+     "color": "yellow",
+     "size": 22,
+     "u": [
+      0.4,
+      1
+     ]
+    },
+    {
+     "t": "tag",
+     "at": "sw",
+     "text": "더한 색",
+     "color": "white",
+     "size": 24
+    }
+   ]
+  },
+  "D3": {
+   "type": "demo",
+   "chip": "올라갈수록 줄어드는 공기",
+   "sub": "Atmospheric Scattering (대기 산란)",
+   "overlay": [
+    {
+     "t": "tag",
+     "at": "viewTag",
+     "text": "보이는 화면",
+     "color": "white",
+     "size": 24
+    },
+    {
+     "t": "tag",
+     "at": "sideTag",
+     "text": "옆에서 본 구조",
+     "color": "white",
+     "size": 24
+    },
+    {
+     "t": "tag",
+     "at": "altTag",
+     "text": "고도 {alt:.0f} km",
+     "color": "yellow",
+     "size": 28
+    },
+    {
+     "t": "tag",
+     "at": "air",
+     "text": "광선에 남은 공기",
+     "color": "cyan",
+     "size": 24
+    },
+    {
+     "t": "tag",
+     "at": "noair",
+     "text": "남은 공기 없음 → 까만 하늘",
+     "color": "red",
+     "size": 24
+    }
+   ]
+  },
+  "D4": {
+   "type": "demo",
+   "chip": "땅은 공으로 계산",
+   "sub": "광선이 공에 닿으면 땅, 안 닿으면 하늘",
+   "overlay": [
+    {
+     "t": "tag",
+     "at": "viewTag",
+     "text": "보이는 화면",
+     "color": "white",
+     "size": 24
+    },
+    {
+     "t": "tag",
+     "at": "sideTag",
+     "text": "옆에서 본 구조",
+     "color": "white",
+     "size": 24
+    },
+    {
+     "t": "tag",
+     "at": "altTag",
+     "text": "고도 {alt:.0f} km",
+     "color": "yellow",
+     "size": 28
+    },
+    {
+     "t": "tag",
+     "at": "hitG",
+     "dx": 40,
+     "dy": 36,
+     "text": "닿으면 땅",
+     "color": "green",
+     "size": 24
+    },
+    {
+     "t": "tag",
+     "at": "miss",
+     "dy": -30,
+     "text": "안 닿으면 하늘",
+     "color": "cyan",
+     "size": 24
+    },
+    {
+     "t": "tag",
+     "at": "hz",
+     "dx": 70,
+     "dy": -34,
+     "text": "스치는 자리 = 지평선",
+     "color": "yellow",
+     "size": 24
+    },
+    {
+     "t": "line",
+     "a": "hzL",
+     "b": "hzR",
+     "color": "yellow",
+     "w": 3,
+     "dash": [
+      14,
+      12
+     ]
+    },
+    {
+     "t": "tag",
+     "at": "hzTop",
+     "dy": -30,
+     "text": "지평선",
+     "color": "yellow",
+     "size": 24
+    }
+   ]
+  },
+  "G2": {
+   "type": "game",
+   "src": "P6AXKrVGwjM",
+   "in": 240.5,
+   "layout": "crop",
+   "crop": [
+    370,
+    0,
+    1170,
+    1080
+   ],
+   "chip": "까만 하늘과 둥근 땅",
+   "sub": "그림이 아니라 계산한 하늘",
+   "cat": "realize"
+  }
+ },
+ "lines": [
+  {
+   "id": 1,
+   "shot": "G1",
+   "ko": "로켓을 타고 올라가면 파란 하늘은 언제 사라질까요?",
+   "en": "Ride a rocket up: when does the blue sky disappear?"
+  },
+  {
+   "id": 2,
+   "shot": "G1b",
+   "ko": "올라갈수록 하늘은 까매지고, 땅은 둥글게 휘죠.",
+   "en": "The higher you go, the darker the sky and the rounder the ground."
+  },
+  {
+   "id": 3,
+   "shot": "D1",
+   "ko": "하늘을 그림으로 붙여 두면 이렇게 안 돼요.",
+   "en": "A painted sky can't do that."
+  },
+  {
+   "id": 4,
+   "shot": "D1",
+   "ko": "보통 게임의 하늘은 카메라를 따라다니는 상자 그림이라,",
+   "en": "A typical game sky is a box picture that follows the camera,"
+  },
+  {
+   "id": 5,
+   "shot": "D1",
+   "ko": "아무리 올라가도 하늘은 {p|그대로 파랗고}, 땅만 작아져요.",
+   "en": "so however high you go it stays blue and only the ground shrinks."
+  },
+  {
+   "id": 6,
+   "shot": "D2",
+   "ko": "그래서 화소마다 카메라에서 광선을 쏘아요.",
+   "en": "So each pixel shoots a ray from the camera."
+  },
+  {
+   "id": 7,
+   "shot": "D2",
+   "ko": "공기 속을 한 걸음씩 걸으며, 튕겨 오는 햇빛을 더하죠.",
+   "en": "It walks through the air step by step, adding scattered sunlight."
+  },
+  {
+   "id": 8,
+   "shot": "D2",
+   "ko": "이렇게 걸으며 쌓는 걸 {t|레이 마칭}이라고 해요.",
+   "en": "Stepping and accumulating like this is ray marching."
+  },
+  {
+   "id": 9,
+   "shot": "D3",
+   "ko": "올라갈수록 광선에 남은 공기가 줄어서,",
+   "en": "Higher up, less air is left along the ray,"
+  },
+  {
+   "id": 10,
+   "shot": "D3",
+   "ko": "하늘이 {r|까매져요}.",
+   "en": "so the sky turns black."
+  },
+  {
+   "id": 11,
+   "shot": "D4",
+   "ko": "땅도 평평한 판이 아니라 공으로 계산해요.",
+   "en": "The ground is computed as a sphere, not a flat plate."
+  },
+  {
+   "id": 12,
+   "shot": "D4",
+   "ko": "광선이 공에 닿으면 땅, 안 닿으면 하늘이죠.",
+   "en": "A ray that hits the sphere is ground; one that misses is sky."
+  },
+  {
+   "id": 13,
+   "shot": "D4",
+   "ko": "공을 스치는 자리가 지평선이라, 올라갈수록 {r|내려가고 휘어요}.",
+   "en": "The grazing spot is the horizon, so it drops and bends as you climb."
+  },
+  {
+   "id": 14,
+   "shot": "G2",
+   "ko": "그래서 우주까지 올라가는 게임은,",
+   "en": "That's why games that reach space"
+  },
+  {
+   "id": 15,
+   "shot": "G2",
+   "ko": "하늘을 그리지 않고 {r|계산해요}.",
+   "en": "compute the sky instead of painting it."
+  }
+ ],
+ "description": {
+  "ko": "땅에서 우주까지 올라가면 파란 하늘은 왜, 언제 까매질까요? 하늘을 카메라에 붙은 그림(스카이박스)으로 두면 아무리 올라가도 파랗습니다. 화소마다 광선을 쏘아 공기 속에서 튕겨 오는 햇빛을 한 걸음씩 더하면(레이 마칭), 올라갈수록 남은 공기가 줄어 하늘이 까매집니다. 땅을 공으로 계산하면 지평선이 내려가고 휘는 것도 함께 나옵니다.",
+  "en": "Why and when does the blue sky turn black on the way to space? A sky picture stuck to the camera (skybox) stays blue forever. Shooting a ray per pixel and adding scattered sunlight step by step (ray marching) darkens the sky as less air remains. Computing the ground as a sphere also makes the horizon drop and bend.",
+  "useKo": "Kerbal Space Program의 무음 화면을 원래 속도로 발췌해 자르고 해설과 자막을 추가했습니다. 위쪽 시연 화면은 얌얌코딩이 직접 만든 대기 산란 셰이더(반지름 600 km, 대기 70 km로 작게 잡은 모형 행성)이며, Kerbal Space Program의 실제 구현을 재현한 것이 아닙니다.\nThis project is not endorsed by or affiliated with Squad, Private Division or Take-Two Interactive.",
+  "useEn": "Silent excerpts of Kerbal Space Program at original speed, cropped with narration and captions added. The demo view is our own atmospheric scattering shader on a small model planet (600 km radius, 70 km atmosphere); it does not reproduce Kerbal Space Program's implementation.\nThis project is not endorsed by or affiliated with Squad, Private Division or Take-Two Interactive.",
+  "tech": []
+ }
+}

@@ -1,0 +1,607 @@
+{
+ "n": 102,
+ "code": "B47",
+ "slug": "pool-determinism",
+ "game": "8 Ball Pool",
+ "gameKo": "8 볼 풀",
+ "headline": [
+  "같은 코드, 같은 입력인데",
+  "왜 결과가 달라질까?"
+ ],
+ "title": {
+  "ko": "똑같이 친 당구공이 두 화면에서 다른 곳에 멈추는 이유 #게임개발 #네트워크 #물리엔진 #유니티 #8볼풀",
+  "en": "Same shot, two screens, different result: why online pool needs deterministic physics #gamedev #netcode #physics #unity #8ballpool"
+ },
+ "question": "같은 코드에 같은 입력을 넣었는데 왜 두 기기의 당구공이 다른 곳에 멈출까?",
+ "payoff": "기기마다 소수 끝자리 반올림이 다를 수 있고 그 차이가 충돌마다 커진다. 그래서 입력만 주고받는 방식은 체크섬으로 어긋남을 찾고, 고정 타임스텝·같은 계산 순서·정수 계산으로 끝자리까지 같은 결과를 만든다.",
+ "reference": {
+  "codes": [
+   "B47"
+  ],
+  "channel": "데브조생",
+  "url": ""
+ },
+ "engineChoice": {
+  "policy": "script-demo-engine-choice-v1",
+  "engine": "Unity 6000.6.0f1 (URP 17.6)",
+  "project": "unity/VideoEditing",
+  "scene": "Assets/Editor/ClaudeShorts/Ep102.cs",
+  "question": "같은 공 물리 코드를 반올림 방식만 다르게 두 번 돌렸을 때 실제로 결과가 갈리는 것, 그리고 정수 계산에서는 갈리지 않는 것을 한 탁자에서 보여 줄 수 있는가",
+  "why": "C# 에디터 스크립트로 공 물리를 직접 쓰면 곱셈-덧셈 반올림 방식(FMA)만 바꾼 두 실행과 정수 실행을 같은 프레임에 나란히 재생하고, 두 실행의 위치 차이를 실제 값으로 그래프에 그릴 수 있다. 엔진 내장 물리(PhysX, Chaos)는 계산 내부를 이렇게 바꿔 볼 수 없다.",
+  "kind": "자체 구현 시연(2D 공 물리 모형). 기기 B는 같은 코드에서 곱셈과 덧셈을 한 번에 반올림(FMA)하도록 바꾼 실행이며, 특정 게임의 실제 네트워크·물리 구현을 재현한 것이 아니다."
+ },
+ "aliases": {},
+ "shots": {
+  "G1": {
+   "type": "game",
+   "src": "HSXXBlj-i1g",
+   "in": 17.4,
+   "layout": "crop",
+   "crop": [
+    130,
+    160,
+    1660,
+    920
+   ],
+   "chip": "첫 타에 흩어지는 공",
+   "sub": "두 사람이 같은 판을 봐야 해요",
+   "cat": "puzzled"
+  },
+  "D1": {
+   "type": "demo",
+   "chip": "같은 코드 · 같은 입력",
+   "sub": "두 번째 샷 · 두 기기에 같은 입력",
+   "overlay": [
+    {
+     "t": "tag",
+     "at": "labA",
+     "text": "기기 A",
+     "color": "white",
+     "size": 26
+    },
+    {
+     "t": "tag",
+     "at": "labB",
+     "text": "기기 B",
+     "color": "white",
+     "size": 26
+    },
+    {
+     "t": "ring",
+     "at": "a8",
+     "r": 24,
+     "color": "yellow",
+     "w": 4
+    },
+    {
+     "t": "ring",
+     "at": "b8",
+     "r": 24,
+     "color": "yellow",
+     "w": 4
+    },
+    {
+     "t": "text",
+     "at": "a8",
+     "text": "8",
+     "color": "white",
+     "size": 20
+    },
+    {
+     "t": "text",
+     "at": "b8",
+     "text": "8",
+     "color": "white",
+     "size": 20
+    },
+    {
+     "t": "tag",
+     "at": "potA",
+     "dx": 0,
+     "dy": 0,
+     "text": "8번 공 들어감",
+     "color": "green",
+     "size": 28
+    },
+    {
+     "t": "tag",
+     "at": "missB",
+     "dx": 0,
+     "dy": 0,
+     "text": "안 들어감",
+     "color": "red",
+     "size": 28
+    }
+   ]
+  },
+  "D2": {
+   "type": "demo",
+   "chip": "끝자리 차이가 커지는 과정",
+   "sub": "첫 샷부터 쌓인 차이 (세로축은 10배씩)",
+   "overlay": [
+    {
+     "t": "tag",
+     "at": "legend",
+     "text": "속이 찬 공 = 기기 A  ·  테두리 = 기기 B",
+     "color": "white",
+     "size": 24
+    },
+    {
+     "t": "tag",
+     "at": "gTitle",
+     "text": "두 기기의 공 자리 차이",
+     "color": "yellow",
+     "size": 28
+    },
+    {
+     "t": "tag",
+     "at": "lv7",
+     "text": "소수점 아래 일곱째 자리",
+     "color": "white",
+     "size": 24
+    },
+    {
+     "t": "tag",
+     "at": "lvB",
+     "text": "공 하나 크기",
+     "color": "red",
+     "size": 24
+    },
+    {
+     "t": "ring",
+     "at": "now",
+     "r": 12,
+     "color": "yellow",
+     "w": 4
+    },
+    {
+     "t": "text",
+     "at": "sh0",
+     "text": "1번째",
+     "color": "grey",
+     "size": 22
+    },
+    {
+     "t": "text",
+     "at": "sh1",
+     "text": "2번째",
+     "color": "grey",
+     "size": 22
+    },
+    {
+     "t": "text",
+     "at": "sh2",
+     "text": "3번째",
+     "color": "grey",
+     "size": 22
+    },
+    {
+     "t": "text",
+     "at": "sh3",
+     "text": "4번째",
+     "color": "grey",
+     "size": 22
+    },
+    {
+     "t": "text",
+     "at": "sh4",
+     "text": "5번째",
+     "color": "grey",
+     "size": 22
+    },
+    {
+     "t": "text",
+     "at": "sh5",
+     "text": "6번째",
+     "color": "grey",
+     "size": 22
+    },
+    {
+     "t": "text",
+     "at": "ticks",
+     "text": "아래 눈금 = 공끼리 부딪힌 순간",
+     "color": "cyan",
+     "size": 22
+    }
+   ]
+  },
+  "D3": {
+   "type": "demo",
+   "chip": "입력만 주고받기",
+   "sub": "Lockstep (락스텝)",
+   "overlay": [
+    {
+     "t": "tag",
+     "at": "labA",
+     "text": "기기 A",
+     "color": "white",
+     "size": 26
+    },
+    {
+     "t": "tag",
+     "at": "labB",
+     "text": "기기 B",
+     "color": "white",
+     "size": 26
+    },
+    {
+     "t": "tag",
+     "at": "pkt",
+     "dx": 150,
+     "dy": 0,
+     "text": "각도 · 세기",
+     "color": "yellow",
+     "size": 28
+    },
+    {
+     "t": "tag",
+     "at": "gap",
+     "text": "공의 자리는 보내지 않아요",
+     "color": "white",
+     "size": 24
+    }
+   ]
+  },
+  "D4": {
+   "type": "demo",
+   "chip": "판 전체를 숫자 하나로",
+   "sub": "Checksum (체크섬)",
+   "overlay": [
+    {
+     "t": "tag",
+     "at": "labA",
+     "text": "기기 A",
+     "color": "white",
+     "size": 26
+    },
+    {
+     "t": "tag",
+     "at": "labB",
+     "text": "기기 B",
+     "color": "white",
+     "size": 26
+    },
+    {
+     "t": "tag",
+     "at": "ckA",
+     "text": "체크섬 {sumA}",
+     "color": "yellow",
+     "size": 26
+    },
+    {
+     "t": "tag",
+     "at": "ckB",
+     "text": "체크섬 {sumB}",
+     "color": "yellow",
+     "size": 26
+    },
+    {
+     "t": "tag",
+     "at": "cmp",
+     "text": "숫자가 다름 → 어긋남 발견",
+     "color": "red",
+     "size": 26
+    }
+   ]
+  },
+  "D5": {
+   "type": "demo",
+   "chip": "늘 같은 결과 내기",
+   "sub": "Deterministic (결정론적) 물리",
+   "overlay": [
+    {
+     "t": "tag",
+     "at": "rowA",
+     "text": "기기 A",
+     "color": "white",
+     "size": 24
+    },
+    {
+     "t": "tag",
+     "at": "rowB",
+     "text": "기기 B",
+     "color": "white",
+     "size": 24
+    },
+    {
+     "t": "tag",
+     "at": "irr",
+     "text": "화면 그릴 때마다 계산 → 간격이 제각각",
+     "color": "red",
+     "size": 28
+    },
+    {
+     "t": "tag",
+     "at": "fix",
+     "text": "Fixed Timestep (고정 타임스텝) → 간격이 같음",
+     "color": "green",
+     "size": 28
+    },
+    {
+     "t": "tag",
+     "at": "devA",
+     "text": "기기 A",
+     "color": "white",
+     "size": 24
+    },
+    {
+     "t": "tag",
+     "at": "devB",
+     "text": "기기 B",
+     "color": "white",
+     "size": 24
+    },
+    {
+     "t": "tag",
+     "at": "o10",
+     "text": "1",
+     "color": "yellow",
+     "size": 28
+    },
+    {
+     "t": "tag",
+     "at": "o20",
+     "text": "2",
+     "color": "yellow",
+     "size": 28
+    },
+    {
+     "t": "tag",
+     "at": "o11",
+     "text": "1",
+     "color": "yellow",
+     "size": 28
+    },
+    {
+     "t": "tag",
+     "at": "o21",
+     "text": "2",
+     "color": "yellow",
+     "size": 28
+    },
+    {
+     "t": "tag",
+     "at": "ord",
+     "text": "부딪힌 공을 계산하는 순서도 같게",
+     "color": "green",
+     "size": 28
+    }
+   ]
+  },
+  "D6": {
+   "type": "demo",
+   "chip": "곱셈과 덧셈의 반올림",
+   "sub": "FMA (Fused Multiply-Add)",
+   "overlay": [
+    {
+     "t": "text",
+     "at": "fml",
+     "text": "새 위치 = 속도 × 시간 + 위치",
+     "color": "white",
+     "size": 40
+    },
+    {
+     "t": "tag",
+     "at": "mL",
+     "text": "곱하고 반올림 → 더하고 반올림",
+     "color": "white",
+     "size": 26
+    },
+    {
+     "t": "tag",
+     "at": "mR",
+     "text": "한 번에 계산하고 반올림 (FMA)",
+     "color": "white",
+     "size": 26
+    },
+    {
+     "t": "text",
+     "at": "vL",
+     "text": "{r1}",
+     "color": "cyan",
+     "size": 44
+    },
+    {
+     "t": "text",
+     "at": "vR",
+     "text": "{r2}",
+     "color": "yellow",
+     "size": 44
+    },
+    {
+     "t": "tag",
+     "at": "dif",
+     "text": "같은 식인데 끝자리가 달라요",
+     "color": "red",
+     "size": 30
+    },
+    {
+     "t": "box",
+     "rect": [
+      322,
+      540,
+      386,
+      608
+     ],
+     "color": "red",
+     "w": 4,
+     "u": [
+      0.55,
+      1
+     ]
+    },
+    {
+     "t": "box",
+     "rect": [
+      814,
+      540,
+      878,
+      608
+     ],
+     "color": "red",
+     "w": 4,
+     "u": [
+      0.55,
+      1
+     ]
+    }
+   ]
+  },
+  "D7": {
+   "type": "demo",
+   "chip": "정수로 계산하기",
+   "sub": "Fixed-Point (고정소수점) · 빠르게 재생",
+   "overlay": [
+    {
+     "t": "tag",
+     "at": "labA",
+     "text": "기기 A",
+     "color": "white",
+     "size": 26
+    },
+    {
+     "t": "tag",
+     "at": "labB",
+     "text": "기기 B",
+     "color": "white",
+     "size": 26
+    },
+    {
+     "t": "tag",
+     "at": "ckA",
+     "text": "체크섬 {sumA}",
+     "color": "yellow",
+     "size": 26
+    },
+    {
+     "t": "tag",
+     "at": "ckB",
+     "text": "체크섬 {sumB}",
+     "color": "yellow",
+     "size": 26
+    },
+    {
+     "t": "tag",
+     "at": "cmp",
+     "text": "숫자가 같음",
+     "color": "green",
+     "size": 26
+    }
+   ]
+  },
+  "G2": {
+   "type": "game",
+   "src": "HSXXBlj-i1g",
+   "in": 31.4,
+   "layout": "crop",
+   "crop": [
+    130,
+    160,
+    1660,
+    920
+   ],
+   "chip": "공을 넣는 장면",
+   "sub": "끝자리까지 같은 계산이 필요해요",
+   "cat": "realize"
+  }
+ },
+ "lines": [
+  {
+   "id": 1,
+   "shot": "G1",
+   "ko": "온라인 당구는 두 사람 화면의 공이 똑같이 굴러야 하죠?",
+   "en": "In online pool, both screens must roll the balls the same way."
+  },
+  {
+   "id": 2,
+   "shot": "D1",
+   "ko": "그런데 같은 코드에 같은 입력인데, 8번 공이 {p|한쪽에서만} 들어갔어요.",
+   "en": "Same code, same input, yet the 8-ball dropped on only one side."
+  },
+  {
+   "id": 3,
+   "shot": "D2",
+   "ko": "소수점 아래 끝자리가 기기마다 다를 수 있거든요.",
+   "en": "The last decimal digit can differ between devices."
+  },
+  {
+   "id": 4,
+   "shot": "D2",
+   "ko": "그 작은 차이가 공이 부딪힐 때마다 {p|커져요}.",
+   "en": "That tiny gap grows with every collision."
+  },
+  {
+   "id": 5,
+   "shot": "D3",
+   "ko": "이런 게임은 공의 자리 대신 입력만 주고받아요.",
+   "en": "Games like this exchange inputs, not ball positions."
+  },
+  {
+   "id": 6,
+   "shot": "D3",
+   "ko": "물리는 기기마다 직접 돌리죠. 이걸 {t|락스텝}이라고 해요.",
+   "en": "Each device runs the physics itself. That's lockstep."
+  },
+  {
+   "id": 7,
+   "shot": "D4",
+   "ko": "결과가 같은지는 판 전체를 숫자 하나로 줄여서 비교해요.",
+   "en": "To compare results, the whole table is reduced to one number."
+  },
+  {
+   "id": 8,
+   "shot": "D4",
+   "ko": "이 숫자가 {t|체크섬}이에요.",
+   "en": "That number is the checksum."
+  },
+  {
+   "id": 9,
+   "shot": "D5",
+   "ko": "체크섬이 늘 같으려면 같은 입력에 늘 같은 결과가 나와야 해요.",
+   "en": "For checksums to match, the same input must always give the same result."
+  },
+  {
+   "id": 10,
+   "shot": "D5",
+   "ko": "그래서 물리를 {r|고정된 시간 간격}으로 돌리고,",
+   "en": "So physics runs on a fixed timestep,"
+  },
+  {
+   "id": 11,
+   "shot": "D5",
+   "ko": "부딪힌 공도 늘 같은 순서로 계산해요.",
+   "en": "and collisions are resolved in the same order."
+  },
+  {
+   "id": 12,
+   "shot": "D6",
+   "ko": "그래도 기기가 다르면 곱셈과 덧셈의 반올림이 달라질 수 있어요.",
+   "en": "Even then, different devices can round multiply-add differently."
+  },
+  {
+   "id": 13,
+   "shot": "D7",
+   "ko": "그래서 어떤 게임은 소수 대신 {r|정수}로 계산해요.",
+   "en": "So some games compute with integers instead."
+  },
+  {
+   "id": 14,
+   "shot": "G2",
+   "ko": "두 화면의 공을 똑같이 굴리려면,",
+   "en": "To roll the balls the same on both screens,"
+  },
+  {
+   "id": 15,
+   "shot": "G2",
+   "ko": "{r|끝자리까지} 같은 계산이 필요해요.",
+   "en": "the math must match to the last digit."
+  }
+ ],
+ "description": {
+  "ko": "같은 코드에 같은 입력을 넣었는데 왜 두 기기의 당구공이 다른 곳에 멈출까요? 기기마다 소수 끝자리 반올림이 다를 수 있고, 그 차이는 공이 부딪힐 때마다 커집니다. 입력만 주고받는 락스텝, 어긋남을 찾는 체크섬, 고정 타임스텝과 같은 계산 순서, 정수로 계산하는 고정소수점까지 한 탁자에서 보여 드립니다.",
+  "en": "Same code, same input: why do the balls stop in different places on two devices? Devices can round the last decimal digit differently, and the gap grows with every collision. We show lockstep, checksums, fixed timestep with a fixed collision order, and fixed-point math on one table.",
+  "useKo": "8 Ball Pool의 무음 화면을 원래 속도로 발췌해 탁자 부분만 잘라 쓰고 해설과 자막을 추가했습니다. 두 기기 시연은 얌얌코딩이 직접 만든 2D 공 물리 모형입니다. 기기 B는 같은 코드에서 곱셈과 덧셈을 한 번에 반올림(FMA)하도록 바꾼 실행이며, 8 Ball Pool의 실제 네트워크·물리 구현을 재현한 것이 아닙니다.\nThis project is not endorsed by or affiliated with Miniclip.",
+  "useEn": "Silent excerpts of 8 Ball Pool at original speed, cropped to the table, with narration and captions added. The two-device demo is our own 2D ball model. Device B is the same code with multiply-add rounded in one step (FMA); it does not reproduce 8 Ball Pool's actual networking or physics.\nThis project is not endorsed by or affiliated with Miniclip.",
+  "tech": []
+ }
+}

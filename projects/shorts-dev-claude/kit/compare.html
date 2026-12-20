@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>쇼츠 비교 · GPT 089–098 / Claude 101–109</title>
+<style>
+:root{--bg:#07090d;--panel:#11151d;--panel2:#171c27;--line:#262d3b;--text:#f3f5f9;--dim:#9aa4b8;--gold:#ffd44e;--gpt:#58d6c4;--cl:#ff9a62;--warn:#ff7a7a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 "Pretendard","Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:1180px;margin:0 auto;padding:28px 20px 80px}
+h1{font-size:26px;line-height:1.3;margin:0 0 6px;letter-spacing:-.01em}
+h2{font-size:19px;color:var(--gold);margin:44px 0 12px;letter-spacing:-.01em}
+p{margin:0 0 10px} .dim{color:var(--dim)} .num{font-variant-numeric:tabular-nums}
+.tag{display:inline-block;padding:1px 9px;border-radius:999px;font-weight:700;font-size:13px;color:#06080c}
+.tag.gpt{background:var(--gpt)} .tag.claude{background:var(--cl)}
+.note{border:1px solid var(--line);border-left:4px solid var(--gold);background:var(--panel);border-radius:8px;padding:12px 16px;margin:16px 0 0}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:18px 0 12px;position:sticky;top:0;z-index:5;background:linear-gradient(var(--bg) 82%,transparent);padding:10px 0 14px}
+button{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 13px;cursor:pointer}
+button:hover{border-color:#44506a} button.on{background:var(--gold);border-color:var(--gold);color:#111;font-weight:700}
+button:focus-visible,.tile:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden} .seg button{border:0;border-radius:0;border-right:1px solid var(--line)} .seg button:last-child{border-right:0}
+.lab{color:var(--dim);font-size:13px;margin:0 2px 0 10px}
+.view{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.col{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}
+.col.gpt{border-top:3px solid var(--gpt)} .col.claude{border-top:3px solid var(--cl)}
+.head{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;margin-bottom:10px} .head b{font-size:17px}
+.stagewrap{display:flex;justify-content:center;background:#000;border-radius:8px}
+video{height:min(68vh,720px);aspect-ratio:9/16;max-width:100%;background:#000;border-radius:8px;display:block}
+.title{font-weight:700;margin:12px 0 6px;min-height:3.2em}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px} .chip{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:2px 8px;font-size:13px}
+.chip b{color:var(--gold);font-weight:700}
+.tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.tile{position:relative;aspect-ratio:9/16;border-radius:6px;overflow:hidden;border:2px solid transparent;background:var(--panel2);cursor:pointer;padding:0}
+.tile img{width:100%;height:100%;object-fit:cover;display:block}
+.tile span{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.72);font-size:12px;font-weight:700;text-align:center;padding:1px 0}
+.tile.on{border-color:var(--gold)} .tile.off{cursor:default;display:flex;align-items:center;justify-content:center;color:var(--dim);font-size:11px;line-height:1.35;text-align:center;border:1px dashed var(--line)}
+table{width:100%;border-collapse:collapse;font-size:14px} th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--dim);font-weight:600;font-size:13px;white-space:nowrap} td.r,th.r{text-align:right;white-space:nowrap}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+tr.row{cursor:pointer} tr.row:hover td{background:var(--panel2)}
+.len{display:inline-block;height:8px;border-radius:4px;vertical-align:middle;margin-right:8px}
+.sum td:nth-child(2){color:var(--gpt)} .sum td:nth-child(3){color:var(--cl)} .sum td small{color:var(--dim)}
+ul{margin:6px 0 0;padding-left:20px} li{margin:4px 0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px} .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.card h3{margin:0 0 6px;font-size:15px}
+@media (max-width:760px){.view,.two{grid-template-columns:1fr} video{height:auto;width:100%}}
+</style>
+</head>
+<body>
+<main>
+<h1>쇼츠 비교 <span class="tag gpt">GPT 089–098</span> <span class="tag claude">Claude 101–109</span></h1>
+<p class="dim" id="gen"></p>
+<div class="note" id="status"></div>
+
+<div class="bar" role="toolbar" aria-label="두 영상 함께 조작">
+  <button id="playBoth">▶ 둘 다 재생</button>
+  <button id="pauseBoth">⏸ 멈춤</button>
+  <button id="restart">⏮ 처음으로</button>
+  <span class="lab">소리</span>
+  <span class="seg" id="sound"><button data-s="gpt" class="on">GPT</button><button data-s="claude">Claude</button><button data-s="both">둘 다</button></span>
+  <span class="lab">속도</span>
+  <span class="seg" id="rate"><button data-r="1" class="on">1×</button><button data-r="1.25">1.25×</button><button data-r="1.5">1.5×</button></span>
+</div>
+
+<section class="view">
+  <div class="col gpt" id="col-gpt"></div>
+  <div class="col claude" id="col-claude"></div>
+</section>
+
+<h2>숫자로 본 차이</h2>
+<p class="dim">‘잰 방법’이 같은 줄은 양쪽 최종 영상을 같은 스크립트로 잰 값이고, 제작 기록에서 가져온 줄은 그렇게 적었습니다. 괄호 안은 최소–최대입니다.</p>
+<div class="scroll"><table class="sum" id="sum"></table></div>
+
+<h2>편별 수치</h2>
+<p class="dim">줄을 누르면 위 재생기에 그 편이 올라갑니다.</p>
+<div class="scroll"><table id="eps"></table></div>
+
+<h2>만드는 방식의 차이</h2>
+<div class="two">
+  <div class="card"><h3><span class="tag gpt">GPT</span> 089–098</h3><ul id="how-gpt"></ul></div>
+  <div class="card"><h3><span class="tag claude">Claude</span> 101–109</h3><ul id="how-claude"></ul></div>
+</div>
+
+<h2>아직 확인되지 않은 것</h2>
+<ul id="limits"></ul>
+</main>
+<script>
+const DATA=/*DATA*/null;
+const G=DATA.gpt, C=DATA.claude, CD=C.filter(x=>x.status==='완성');
+const $=s=>document.querySelector(s), el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e};
+const f=(x,d=1)=>x==null?'–':Number(x).toFixed(d);
+const pad=n=>String(n).padStart(3,'0');
+const sel={gpt:G[0].n,claude:CD[0].n}, vid={};
+const byN=(side,n)=>(side==='gpt'?G:C).find(x=>x.n===n);
+const perShot=x=>x.seconds/x.shotRuns;
+
+$('#gen').textContent=`${DATA.generated} 측정 · 모두 1080×1920 · 60fps 자막 포함본 · 이 PC의 파일을 그대로 재생합니다`;
+const missing=C.filter(x=>x.status!=='완성').map(x=>x.n);
+$('#status').innerHTML=`<b>Claude는 10편 중 ${CD.length}편을 만들었습니다.</b> ${missing.join('·')}편은 GPT 쪽 작업 목록에 남은 편으로 올라가 있어 여기에는 없습니다. 주제가 편마다 달라서 같은 주제끼리의 1:1 비교는 아니고, 같은 시리즈 형식을 두 제작자가 어떻게 풀었는지 보는 비교입니다.`;
+
+function col(side){
+  const box=$('#col-'+side), name=side==='gpt'?'GPT':'Claude', list=side==='gpt'?G:C;
+  box.innerHTML=`<div class="head"><span class="tag ${side}">${name}</span><b id="no-${side}"></b><span class="dim" id="game-${side}"></span></div>
+  <div class="stagewrap"><video id="v-${side}" controls playsinline preload="metadata"></video></div>
+  <div class="title" id="t-${side}"></div><div class="chips" id="c-${side}"></div><div class="tiles" id="tiles-${side}"></div>`;
+  vid[side]=$('#v-'+side);
+  const tiles=$('#tiles-'+side);
+  list.forEach(x=>{
+    if(x.status!=='완성'){tiles.append(el('div','tile off',`${x.n}<br>GPT 목록`));return}
+    const b=el('button','tile',`<img loading="lazy" alt="" src="${x.cover}"><span>${pad(x.n)}</span>`);b.dataset.n=x.n;b.title=x.title;b.setAttribute('aria-label',`${name} ${pad(x.n)} ${x.title}`);
+    b.onclick=()=>pick(side,x.n,true);tiles.append(b);
+  });
+}
+function pick(side,n,play){
+  const x=byN(side,n);if(!x||x.status!=='완성')return;sel[side]=n;const v=vid[side];
+  v.poster=x.cover;v.src=x.video;v.playbackRate=rate;applySound();
+  $('#no-'+side).textContent=pad(n);$('#game-'+side).textContent=x.game;$('#t-'+side).textContent=x.title.replace(/\s#.*$/,'');
+  $('#c-'+side).innerHTML=[['길이',f(x.seconds,1)+'초'],['자막',x.cues+'개'],['게임 화면',f(x.gameShare*100,0)+'%'],['장면',`게임 ${x.gameShots} + 시연 ${x.demoShots}`],['장면당',f(perShot(x),1)+'초']].map(([a,b])=>`<span class="chip">${a} <b class="num">${b}</b></span>`).join('');
+  document.querySelectorAll('#tiles-'+side+' .tile').forEach(t=>t.classList.toggle('on',Number(t.dataset.n)===n));
+  if(play)v.play().catch(()=>{});
+}
+let sound='gpt',rate=1;
+function applySound(){vid.gpt.muted=!(sound==='gpt'||sound==='both');vid.claude.muted=!(sound==='claude'||sound==='both')}
+$('#sound').onclick=e=>{const b=e.target.closest('button');if(!b)return;sound=b.dataset.s;[...$('#sound').children].forEach(c=>c.classList.toggle('on',c===b));applySound()};
+$('#rate').onclick=e=>{const b=e.target.closest('button');if(!b)return;rate=Number(b.dataset.r);[...$('#rate').children].forEach(c=>c.classList.toggle('on',c===b));vid.gpt.playbackRate=vid.claude.playbackRate=rate};
+$('#playBoth').onclick=()=>{vid.gpt.play().catch(()=>{});vid.claude.play().catch(()=>{})};
+$('#pauseBoth').onclick=()=>{vid.gpt.pause();vid.claude.pause()};
+$('#restart').onclick=()=>{vid.gpt.currentTime=0;vid.claude.currentTime=0};
+col('gpt');col('claude');pick('gpt',sel.gpt);pick('claude',sel.claude);
+
+const stat=(list,fn)=>{const v=list.map(fn).filter(x=>x!=null);return{m:v.reduce((a,b)=>a+b,0)/v.length,lo:Math.min(...v),hi:Math.max(...v)}};
+const rows=[
+ ['완성한 편','',x=>null,0,''],
+ ['길이','초',x=>x.seconds,1,'최종 파일을 같은 방법으로 측정'],
+ ['자막 구간','개',x=>x.cues,0,'한국어 자막 파일'],
+ ['초당 자막 글자','자',x=>x.charsPerSec,2,'자막 글자 수 ÷ 길이'],
+ ['실제 게임 구간','개',x=>x.gameShots,0,'각자의 대본 기록'],
+ ['직접 만든 시연 장면','개',x=>x.demoShots,0,'각자의 대본 기록'],
+ ['장면 하나의 평균 길이','초',perShot,1,'길이 ÷ 대본의 장면 전환 수'],
+ ['실제 게임 화면 비중','%',x=>x.gameShare*100,0,'각자의 제작 기록'],
+ ['통합 음량','LUFS',x=>x.lufs,1,'최종 파일을 같은 방법으로 측정'],
+ ['최대 피크','dBTP',x=>x.peak,1,'최종 파일을 같은 방법으로 측정'],
+ ['자막 구간별 말소리 크기 편차','dB',x=>x.lvSd,2,'최종 믹스, 구간별 큰 쪽 절반 프레임의 표준편차'],
+ ['파일 크기','MB',x=>x.mb,1,'최종 파일'],
+ ['설명란 기술 출처','개',x=>x.docs,1,'각자의 대본 기록'],
+ ['제작자 검수 회차','회',x=>x.reviewPasses,0,'각자의 제작 기록'],
+];
+$('#sum').innerHTML='<tr><th>항목</th><th class="r">GPT 089–098</th><th class="r">Claude 101–109</th><th>잰 방법</th></tr>'+rows.map(([lab,u,fn,d,how],i)=>{
+  if(i===0)return `<tr><td>${lab}</td><td class="r num">${G.length}편</td><td class="r num">${CD.length}편 <small>/ 10편</small></td><td class="dim">출력 폴더</td></tr>`;
+  const a=stat(G,fn),b=stat(CD,fn),c=s=>`<b class="num">${f(s.m,d)}</b> ${u} <small class="num">(${f(s.lo,d)}–${f(s.hi,d)})</small>`;
+  return `<tr><td>${lab}</td><td class="r">${c(a)}</td><td class="r">${c(b)}</td><td class="dim">${how}</td></tr>`}).join('');
+
+const maxLen=Math.max(...G.concat(CD).map(x=>x.seconds));
+$('#eps').innerHTML='<tr><th>편</th><th>제목</th><th>길이</th><th class="r">자막</th><th class="r">게임 화면</th><th class="r">게임+시연</th><th class="r">LUFS</th><th class="r">말소리 편차</th><th class="r">MB</th></tr>'+G.concat(C).map(x=>{
+  if(x.status!=='완성')return `<tr><td><span class="tag claude">Claude</span> <span class="num">${pad(x.n)}</span></td><td class="dim" colspan="8">만들지 않음 · GPT 작업 목록에 남은 편</td></tr>`;
+  const col=x.side==='gpt'?'var(--gpt)':'var(--cl)';
+  return `<tr class="row" data-side="${x.side}" data-n="${x.n}"><td style="white-space:nowrap"><span class="tag ${x.side}">${x.side==='gpt'?'GPT':'Claude'}</span> <span class="num">${pad(x.n)}</span></td><td>${x.title.replace(/\s#.*$/,'')}<div class="dim" style="font-size:12px">${x.game}</div></td>
+  <td style="white-space:nowrap"><span class="len" style="width:${Math.round(x.seconds/maxLen*90)}px;background:${col}"></span><span class="num">${f(x.seconds,1)}초</span></td><td class="r num">${x.cues}</td><td class="r num">${f(x.gameShare*100,0)}%</td><td class="r num">${x.gameShots}+${x.demoShots}</td><td class="r num">${f(x.lufs,1)}</td><td class="r num">${f(x.lvSd,2)} dB</td><td class="r num">${f(x.mb,1)}</td></tr>`}).join('');
+$('#eps').onclick=e=>{const r=e.target.closest('tr.row');if(!r)return;pick(r.dataset.side,Number(r.dataset.n),true);$('.view').scrollIntoView({behavior:'smooth'})};
+
+const sg={len:stat(G,x=>x.seconds),demo:stat(G,x=>x.demoShots),share:stat(G,x=>x.gameShare*100),ps:stat(G,perShot)}, sc={len:stat(CD,x=>x.seconds),demo:stat(CD,x=>x.demoShots),share:stat(CD,x=>x.gameShare*100),ps:stat(CD,perShot)};
+$('#how-gpt').innerHTML=[
+ `한 편이 평균 ${f(sg.len.m,0)}초입니다. 질문 하나를 여러 갈래의 실험으로 길게 풉니다.`,
+ `시연 장면이 편마다 ${sg.demo.lo}–${sg.demo.hi}개이고, 장면 하나가 평균 ${f(sg.ps.m,1)}초로 빠르게 바뀝니다.`,
+ `실제 게임 화면은 편마다 6개 구간, 전체의 ${f(sg.share.lo,0)}–${f(sg.share.hi,0)}%입니다.`,
+ `시연에 보유 에셋 라이브러리의 모델을 골라 씁니다(대본 기록의 에셋 선택 목록).`,
+ `제작 기록에 3차 대조, 전 프레임 자동 검사, 브라우저 재생 증빙, 영어 자막 교정이 남아 있습니다.`].map(s=>`<li>${s}</li>`).join('');
+$('#how-claude').innerHTML=[
+ `한 편이 평균 ${f(sc.len.m,0)}초입니다. 질문 하나에 원인 하나, 답 하나로 짧게 끝냅니다.`,
+ `시연 장면이 편마다 ${sc.demo.lo}–${sc.demo.hi}개이고, 장면 하나가 평균 ${f(sc.ps.m,1)}초로 더 오래 머뭅니다.`,
+ `실제 게임 화면은 편마다 2–3개 구간, 전체의 ${f(sc.share.lo,0)}–${f(sc.share.hi,0)}%입니다. 처음과 끝에만 나옵니다.`,
+ `시연은 에셋 없이 코드로 그린 도형, 직접 쓴 셰이더와 시뮬레이션입니다. 화면이 도식에 가깝고 꾸밈이 적습니다.`,
+ `자동 검사 1회(디코딩, 음량, 최종 음성 인식 대조)와 제가 직접 본 검수표가 전부입니다. GPT처럼 여러 차례 대조하지는 않았습니다.`].map(s=>`<li>${s}</li>`).join('');
+$('#limits').innerHTML=[
+ `사람이 직접 보고 듣는 검수는 양쪽 모두 아직입니다. 위 숫자는 파일을 잰 값이지 재미나 이해도를 잰 값이 아닙니다.`,
+ `Claude ${missing.join('·')}편은 없습니다. 비교는 GPT ${G.length}편 대 Claude ${CD.length}편입니다.`,
+ `Claude 101편 설명란의 기술 출처 주소 3개는 직접 열어 확인하지 않았습니다. 107편은 본문에서 언급한 사례의 출처 주소 일부가 빠져 있습니다.`,
+ `‘말소리 크기 편차’는 배경 음악이 섞인 최종 소리에서 잰 값이라, 목소리만 따로 잰 값과는 다릅니다.`,
+ `업로드와 예약은 어느 쪽도 이 페이지 기준으로 하지 않았습니다.`].map(s=>`<li>${s}</li>`).join('');
+</script>
+</body>
+</html>

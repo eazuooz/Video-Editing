@@ -1,0 +1,558 @@
+{
+ "n": 107,
+ "code": "B53",
+ "slug": "fog-of-war",
+ "game": "VALORANT",
+ "gameKo": "발로란트",
+ "headline": [
+  "벽 뒤에 숨은 적",
+  "서버가 꼭 알려 줘야 할까?"
+ ],
+ "title": {
+  "ko": "벽 뒤의 적이 보이는 핵, 서버가 위치를 안 보내면 막을 수 있을까? #게임개발 #안티치트 #네트워크 #유니티 #발로란트",
+  "en": "Wallhacks see enemies behind walls. What if the server never sends them? #gamedev #anticheat #netcode #unity #valorant"
+ },
+ "question": "내 화면에 보이지 않는 벽 뒤의 적 위치까지 서버가 보내야 할까?",
+ "payoff": "받은 위치는 그릴 수 있으니, 서버가 내 눈에서 적까지 선을 그어 보고 막히면 보내지 않는다. 다만 보이는 순간에 보내면 늦어서 튀어나오므로 곧 보일 적은 조금 미리 보낸다.",
+ "reference": {
+  "codes": [
+   "B53"
+  ],
+  "channel": "데브조생",
+  "url": ""
+ },
+ "engineChoice": {
+  "policy": "script-demo-engine-choice-v1",
+  "engine": "Unity 6000.6.0f1 (URP 17.6)",
+  "project": "unity/VideoEditing",
+  "scene": "Assets/Editor/ClaudeShorts/Ep107.cs",
+  "question": "같은 지도를 '서버가 아는 것'과 '내 컴퓨터가 받은 것'으로 위아래에 동시에 놓고, 보내는 규칙 하나만 바꿨을 때 받은 쪽에 무엇이 남는지 보여 줄 수 있는가",
+  "why": "두 카메라로 같은 지도 두 벌을 동시에 캡처하고, 선분-벽 교차 판정 결과를 화면 좌표로 내보내 라벨을 붙이기 쉽다. Unreal도 가능하지만 이 장면은 엔진 고유 기능이 필요 없고 준비 비용만 늘어난다.",
+  "kind": "자체 구현 시연(교육용 모형). 특정 게임의 실제 서버 코드가 아니며 전송 지연은 보이도록 크게 과장했다."
+ },
+ "aliases": {},
+ "shots": {
+  "G1": {
+   "type": "game",
+   "src": "eZv9GmE6Z8s",
+   "in": 232.9,
+   "layout": "crop",
+   "crop": [
+    370,
+    0,
+    1170,
+    1080
+   ],
+   "chip": "모퉁이를 돌아야 보이는 적",
+   "sub": "벽 너머는 원래 안 보여요",
+   "cat": "puzzled"
+  },
+  "D1": {
+   "type": "demo",
+   "chip": "전부 보내기",
+   "sub": "위: 서버 · 아래: 내 컴퓨터",
+   "overlay": [
+    {
+     "t": "tag",
+     "at": [
+      128,
+      30
+     ],
+     "text": "서버가 아는 것",
+     "color": "white",
+     "size": 28
+    },
+    {
+     "t": "tag",
+     "at": [
+      168,
+      490
+     ],
+     "text": "내 컴퓨터가 받은 것",
+     "color": "white",
+     "size": 28
+    },
+    {
+     "t": "tag",
+     "at": "sMe",
+     "dy": -14,
+     "text": "나",
+     "color": "cyan",
+     "size": 28
+    },
+    {
+     "t": "tag",
+     "at": "sE",
+     "dy": -14,
+     "text": "적",
+     "color": "red",
+     "size": 28
+    },
+    {
+     "t": "arrow",
+     "a": "sEfoot",
+     "b": "cE",
+     "color": "yellow",
+     "u": [
+      0.15,
+      1
+     ]
+    },
+    {
+     "t": "ring",
+     "at": "cEmid",
+     "r": 52,
+     "color": "red",
+     "u": [
+      0.55,
+      1
+     ]
+    },
+    {
+     "t": "tag",
+     "at": "cEfoot",
+     "dy": 52,
+     "text": "벽 뒤인데도 자리를 받음",
+     "color": "red",
+     "size": 28,
+     "u": [
+      0.3,
+      1
+     ]
+    }
+   ]
+  },
+  "D2": {
+   "type": "demo",
+   "chip": "보일 때만 보내기",
+   "sub": "눈에서 적까지 선을 그어 확인",
+   "overlay": [
+    {
+     "t": "tag",
+     "at": [
+      128,
+      30
+     ],
+     "text": "서버가 아는 것",
+     "color": "white",
+     "size": 28
+    },
+    {
+     "t": "tag",
+     "at": [
+      168,
+      490
+     ],
+     "text": "내 컴퓨터가 받은 것",
+     "color": "white",
+     "size": 28
+    },
+    {
+     "t": "tag",
+     "at": "sMe",
+     "dy": -14,
+     "text": "나",
+     "color": "cyan",
+     "size": 28
+    },
+    {
+     "t": "tag",
+     "at": "hit",
+     "dy": -30,
+     "text": "벽에 막힘 → 안 보냄",
+     "color": "red",
+     "size": 28
+    },
+    {
+     "t": "tag",
+     "at": "cEmpty",
+     "text": "받은 게 없음",
+     "color": "grey",
+     "size": 28,
+     "u": [
+      0.3,
+      1
+     ]
+    }
+   ]
+  },
+  "D3": {
+   "type": "demo",
+   "chip": "보이는 순간에 보내면",
+   "sub": "전송 지연을 크게 과장했어요",
+   "overlay": [
+    {
+     "t": "tag",
+     "at": [
+      128,
+      30
+     ],
+     "text": "서버가 아는 것",
+     "color": "white",
+     "size": 28
+    },
+    {
+     "t": "tag",
+     "at": [
+      168,
+      490
+     ],
+     "text": "내 컴퓨터가 받은 것",
+     "color": "white",
+     "size": 28
+    },
+    {
+     "t": "tag",
+     "at": "sMe",
+     "dy": -14,
+     "text": "나",
+     "color": "cyan",
+     "size": 28
+    },
+    {
+     "t": "tag",
+     "at": "hit",
+     "dy": -30,
+     "text": "아직 막힘",
+     "color": "red",
+     "size": 28
+    },
+    {
+     "t": "tag",
+     "at": "sent",
+     "dy": -22,
+     "text": "이제 보냄",
+     "color": "green",
+     "size": 28
+    },
+    {
+     "t": "tag",
+     "at": "cGapMid",
+     "dy": 44,
+     "text": "못 본 구간",
+     "color": "red",
+     "size": 26
+    },
+    {
+     "t": "tag",
+     "at": "cPop",
+     "dy": -22,
+     "text": "갑자기 나타남",
+     "color": "red",
+     "size": 28
+    }
+   ]
+  },
+  "D4": {
+   "type": "demo",
+   "chip": "곧 보일 적은 미리",
+   "sub": "조금 앞선 자리로 확인해요",
+   "overlay": [
+    {
+     "t": "tag",
+     "at": [
+      128,
+      30
+     ],
+     "text": "서버가 아는 것",
+     "color": "white",
+     "size": 28
+    },
+    {
+     "t": "tag",
+     "at": [
+      168,
+      490
+     ],
+     "text": "내 컴퓨터가 받은 것",
+     "color": "white",
+     "size": 28
+    },
+    {
+     "t": "tag",
+     "at": "sMe",
+     "dy": -14,
+     "text": "나",
+     "color": "cyan",
+     "size": 28
+    },
+    {
+     "t": "tag",
+     "at": "ahead",
+     "dx": -120,
+     "dy": -34,
+     "text": "곧 갈 자리",
+     "color": "yellow",
+     "size": 26
+    },
+    {
+     "t": "tag",
+     "at": "sent",
+     "dy": -22,
+     "text": "미리 보냄",
+     "color": "green",
+     "size": 28
+    },
+    {
+     "t": "tag",
+     "at": "got",
+     "dy": -22,
+     "text": "미리 받아 둠",
+     "color": "green",
+     "size": 28
+    }
+   ]
+  },
+  "D5": {
+   "type": "demo",
+   "chip": "가짜 적 보내기",
+   "sub": "Call of Duty · Hallucinations",
+   "overlay": [
+    {
+     "t": "tag",
+     "at": [
+      128,
+      30
+     ],
+     "text": "서버가 아는 것",
+     "color": "white",
+     "size": 28
+    },
+    {
+     "t": "tag",
+     "at": [
+      196,
+      490
+     ],
+     "text": "의심 계정이 받은 것",
+     "color": "white",
+     "size": 28
+    },
+    {
+     "t": "tag",
+     "at": "sMe",
+     "dy": -14,
+     "text": "나",
+     "color": "cyan",
+     "size": 28
+    },
+    {
+     "t": "tag",
+     "at": "sSpot",
+     "text": "여긴 아무도 없음",
+     "color": "grey",
+     "size": 28
+    },
+    {
+     "t": "tag",
+     "at": "cDecoy",
+     "dy": -22,
+     "text": "가짜 적",
+     "color": "red",
+     "size": 28
+    },
+    {
+     "t": "tag",
+     "at": "cShot",
+     "dy": 44,
+     "text": "쏘면 증거",
+     "color": "yellow",
+     "size": 30
+    }
+   ]
+  },
+  "D6": {
+   "type": "demo",
+   "chip": "진짜 적 지우기",
+   "sub": "Call of Duty · Cloaking",
+   "overlay": [
+    {
+     "t": "tag",
+     "at": [
+      128,
+      30
+     ],
+     "text": "서버가 아는 것",
+     "color": "white",
+     "size": 28
+    },
+    {
+     "t": "tag",
+     "at": [
+      196,
+      490
+     ],
+     "text": "잡힌 계정이 받은 것",
+     "color": "white",
+     "size": 28
+    },
+    {
+     "t": "tag",
+     "at": "sMe",
+     "dy": -14,
+     "text": "나",
+     "color": "cyan",
+     "size": 28
+    },
+    {
+     "t": "tag",
+     "at": "sE",
+     "dy": -22,
+     "text": "진짜 적",
+     "color": "red",
+     "size": 28
+    },
+    {
+     "t": "tag",
+     "at": "cGone",
+     "dy": -22,
+     "text": "화면에서 지워짐",
+     "color": "grey",
+     "size": 28,
+     "u": [
+      0.5,
+      1
+     ]
+    }
+   ]
+  },
+  "G2": {
+   "type": "game",
+   "src": "eZv9GmE6Z8s",
+   "in": 240.7,
+   "layout": "crop",
+   "crop": [
+    0,
+    0,
+    1170,
+    1080
+   ],
+   "chip": "벽 너머로 보이는 팀원 표시",
+   "sub": "받은 자리는 그릴 수 있어요",
+   "cat": "realize",
+   "marks": [
+    {
+     "t": "tag",
+     "at": [
+      600,
+      300
+     ],
+     "text": "청록색 = 벽 너머의 우리 팀",
+     "color": "cyan",
+     "size": 30,
+     "s": [
+      0.5,
+      4.2
+     ]
+    }
+   ]
+  }
+ },
+ "lines": [
+  {
+   "id": 1,
+   "shot": "G1",
+   "ko": "모퉁이를 돌아야 적이 보이죠?",
+   "en": "You only see an enemy after the corner."
+  },
+  {
+   "id": 2,
+   "shot": "G1",
+   "ko": "그런데 벽 너머 적을 미리 보는 핵이 있어요.",
+   "en": "But wallhacks see them through the wall."
+  },
+  {
+   "id": 3,
+   "shot": "D1",
+   "ko": "서버가 적의 자리를 전부 보내 주기 때문이에요.",
+   "en": "Because the server sends every enemy position."
+  },
+  {
+   "id": 4,
+   "shot": "D1",
+   "ko": "핵은 받은 자리를 꺼내 {p|그릴 뿐}이죠.",
+   "en": "The hack just draws what it received."
+  },
+  {
+   "id": 5,
+   "shot": "D2",
+   "ko": "그래서 발로란트는 안 보이는 적은 아예 안 보내요.",
+   "en": "So VALORANT doesn't send enemies you can't see."
+  },
+  {
+   "id": 6,
+   "shot": "D2",
+   "ko": "서버가 내 눈에서 적까지 선을 그어 보고,",
+   "en": "The server casts a line from your eye to the enemy,"
+  },
+  {
+   "id": 7,
+   "shot": "D2",
+   "ko": "벽에 막히면 보내지 않죠.",
+   "en": "and if a wall blocks it, nothing is sent."
+  },
+  {
+   "id": 8,
+   "shot": "D2",
+   "ko": "이 방식을 {t|포그 오브 워}라고 불러요.",
+   "en": "They call it Fog of War."
+  },
+  {
+   "id": 9,
+   "shot": "D3",
+   "ko": "그런데 보이는 순간에 보내면 늦어요.",
+   "en": "But sending at the moment of sight is too late."
+  },
+  {
+   "id": 10,
+   "shot": "D3",
+   "ko": "적이 모퉁이에서 {p|갑자기 나타나죠}.",
+   "en": "The enemy pops out past the corner."
+  },
+  {
+   "id": 11,
+   "shot": "D4",
+   "ko": "그래서 곧 보일 적은 조금 {r|미리} 보내요.",
+   "en": "So a soon-visible enemy is sent a little early."
+  },
+  {
+   "id": 12,
+   "shot": "D5",
+   "ko": "콜 오브 듀티는 의심 계정에게만 가짜 적을 보내요.",
+   "en": "Call of Duty sends decoys only to suspected accounts."
+  },
+  {
+   "id": 13,
+   "shot": "D5",
+   "ko": "보일 리 없는 가짜를 쏘면 그게 증거죠.",
+   "en": "Shoot a decoy you couldn't see, and that's evidence."
+  },
+  {
+   "id": 14,
+   "shot": "D6",
+   "ko": "잡힌 계정의 화면에서는 진짜 적을 지우기도 해요.",
+   "en": "For caught accounts, real enemies are erased."
+  },
+  {
+   "id": 15,
+   "shot": "G2",
+   "ko": "받은 자리는 이렇게 벽 너머로도 그릴 수 있으니까,",
+   "en": "Anything received can be drawn through walls,"
+  },
+  {
+   "id": 16,
+   "shot": "G2",
+   "ko": "적의 자리는 {r|보일 때만} 보내는 거예요.",
+   "en": "so enemy positions are sent only when visible."
+  }
+ ],
+ "description": {
+  "ko": "벽 뒤의 적이 보이는 월핵은 서버가 보내 준 위치를 꺼내 그립니다. 그래서 발로란트는 서버가 내 눈에서 적까지 선을 그어 보고, 벽에 막히면 그 적의 위치를 보내지 않습니다(Fog of War). 다만 보이는 순간에 보내면 늦어서 적이 갑자기 나타나므로 곧 보일 적은 조금 미리 보냅니다. 콜 오브 듀티의 가짜 적(Hallucinations)과 적 지우기(Cloaking)도 같은 지도에서 함께 보여 드립니다.",
+  "en": "A wallhack draws positions the server already sent. VALORANT's server casts a line from your eye to each enemy and sends nothing when a wall blocks it (Fog of War). Sending at the moment of sight is too late, so soon-visible enemies are sent slightly early. We also show Call of Duty's decoys (Hallucinations) and Cloaking on the same map.",
+  "useKo": "발로란트의 무음 화면 두 구간을 원래 속도로 발췌해 자르고 해설과 자막을 추가했습니다. 위아래 지도 시연은 얌얌코딩이 직접 만든 교육용 모형이며 실제 서버 코드가 아니고, 전송 지연은 보이도록 크게 과장했습니다. 발췌한 플레이가 부정행위라는 뜻이 아닙니다.\nThis project is not endorsed by or affiliated with Riot Games or Activision.",
+  "useEn": "Two silent excerpts of VALORANT at original speed, cropped with narration and captions added. The two-map demo is our own teaching model, not real server code, and its delay is exaggerated. The excerpted play is not being accused of cheating.\nThis project is not endorsed by or affiliated with Riot Games or Activision.",
+  "tech": [
+   "https://technology.riotgames.com/news/demolishing-wallhacks-valorants-fog-war"
+  ]
+ }
+}

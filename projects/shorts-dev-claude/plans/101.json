@@ -1,0 +1,495 @@
+{
+ "n": 101,
+ "code": "B46",
+ "slug": "aim-records",
+ "game": "Counter-Strike 2",
+ "gameKo": "카운터 스트라이크 2",
+ "headline": [
+  "실력일까, 에임핵일까?",
+  "조준 기록만 보고 구별하는 법"
+ ],
+ "title": {
+  "ko": "순식간에 맞힌 한 발, 실력인지 에임핵인지 조준 기록으로 구별하는 법 #게임개발 #안티치트 #머신러닝 #유니티 #카운터스트라이크2",
+  "en": "Skill or aimbot? How aim records tell them apart #gamedev #anticheat #machinelearning #unity #counterstrike2"
+ },
+ "question": "순식간에 돌아서 맞힌 한 발이 실력인지 에임핵인지 기록만 보고 어떻게 구별할까?",
+ "payoff": "한 발로는 구별할 수 없다. 쏜 순간 앞뒤의 시야 움직임을 백 발 넘게 이어 붙이면 사람은 매번 다르고 핵은 판박이다. 사람이 판정했던 기록으로 배운 모델이 의심 기록을 올리고 최종 판정은 다시 사람이 한다.",
+ "reference": {
+  "codes": [
+   "B46"
+  ],
+  "channel": "데브조생",
+  "url": "https://www.youtube.com/shorts/yWq2gsrz8-w"
+ },
+ "engineChoice": {
+  "policy": "script-demo-engine-choice-v1",
+  "engine": "Unity 6000.6.0f1 (URP 17.6)",
+  "project": "unity/VideoEditing",
+  "scene": "Assets/Editor/ClaudeShorts/Ep101.cs",
+  "question": "같은 표적과 같은 출발점에서 조준 궤적과 그 순간의 시야 속도 그래프를 동시에 그려, 사람과 조준 보조의 차이가 한 발에서는 흐리고 여러 발에서는 드러나는 것을 보여 줄 수 있는가",
+  "why": "궤적과 속도 그래프를 같은 시간표로 직접 그리고 두 번째 카메라로 그래프를 함께 캡처하기 쉽다. Unreal에서도 가능하지만 그래프와 다수의 작은 그래프 묶음을 그리는 준비 비용이 더 크다.",
+  "kind": "자체 구현 시연(교육용 모형). 궤적은 얌얌코딩이 만든 가상의 기록이며 밸브의 실제 신경망이나 데이터를 재현한 것이 아니다."
+ },
+ "aliases": {},
+ "shots": {
+  "G1": {
+   "type": "game",
+   "src": "quTwc5806kM",
+   "in": 54.4,
+   "layout": "full+zoom",
+   "zoom": [
+    660,
+    375,
+    600,
+    330
+   ],
+   "chip": "멀리 있는 상대를 단번에",
+   "sub": "실력일까요, 프로그램일까요?",
+   "cat": "puzzled"
+  },
+  "D1": {
+   "type": "demo",
+   "chip": "사람의 조준 기록",
+   "sub": "5배 느리게 · 위: 조준점 / 아래: 시야 속도",
+   "overlay": [
+    {
+     "t": "tag",
+     "at": "head",
+     "dy": -22,
+     "text": "표적",
+     "color": "yellow",
+     "size": 30
+    },
+    {
+     "t": "tag",
+     "at": "head",
+     "dy": 150,
+     "dx": -205,
+     "text": "지나쳤다가 돌아옴",
+     "color": "cyan",
+     "size": 30,
+     "u": [
+      0.8,
+      1
+     ]
+    },
+    {
+     "t": "tag",
+     "at": "peak",
+     "dy": -34,
+     "text": "크게 돌리고",
+     "color": "cyan",
+     "u": [
+      0.62,
+      1
+     ]
+    },
+    {
+     "t": "tag",
+     "at": "fix",
+     "dy": -34,
+     "dx": -10,
+     "text": "조금 고침",
+     "color": "cyan",
+     "u": [
+      0.86,
+      1
+     ]
+    },
+    {
+     "t": "tag",
+     "at": "shotBar",
+     "dy": 8,
+     "dx": 66,
+     "text": "발사",
+     "color": "yellow",
+     "size": 30
+    },
+    {
+     "t": "tag",
+     "at": "gLeft",
+     "dx": 150,
+     "dy": 8,
+     "text": "시야가 움직인 속도",
+     "color": "grey",
+     "size": 28
+    }
+   ]
+  },
+  "D2": {
+   "type": "demo",
+   "chip": "조준 보조 프로그램의 기록",
+   "sub": "곧장 가서 딱 멈춤",
+   "overlay": [
+    {
+     "t": "tag",
+     "at": "head",
+     "dy": -22,
+     "text": "표적",
+     "color": "yellow",
+     "size": 30
+    },
+    {
+     "t": "tag",
+     "at": "peak",
+     "dy": 95,
+     "dx": -200,
+     "text": "곧장 가서 멈춤",
+     "color": "red",
+     "u": [
+      0.55,
+      1
+     ]
+    },
+    {
+     "t": "tag",
+     "at": "shotBar",
+     "dy": 8,
+     "dx": 66,
+     "text": "발사",
+     "color": "yellow",
+     "size": 30
+    },
+    {
+     "t": "tag",
+     "at": "gLeft",
+     "dx": 150,
+     "dy": 8,
+     "text": "시야가 움직인 속도",
+     "color": "grey",
+     "size": 28
+    }
+   ]
+  },
+  "D3": {
+   "type": "demo",
+   "chip": "사람이 한 번에 맞힌 기록",
+   "sub": "한 발만 보면 비슷해요",
+   "overlay": [
+    {
+     "t": "tag",
+     "at": "head",
+     "dy": -22,
+     "text": "표적",
+     "color": "yellow",
+     "size": 30
+    },
+    {
+     "t": "tag",
+     "at": "peak",
+     "dy": -34,
+     "text": "사람인데 한 번에 도착",
+     "color": "cyan",
+     "u": [
+      0.5,
+      1
+     ]
+    },
+    {
+     "t": "tag",
+     "at": "shotBar",
+     "dy": 8,
+     "dx": 66,
+     "text": "발사",
+     "color": "yellow",
+     "size": 30
+    },
+    {
+     "t": "tag",
+     "at": "gLeft",
+     "dx": 150,
+     "dy": 8,
+     "text": "시야가 움직인 속도",
+     "color": "grey",
+     "size": 28
+    }
+   ]
+  },
+  "D4": {
+   "type": "demo",
+   "chip": "백 발 넘게 이어 보기",
+   "sub": "왼쪽: 사람 · 오른쪽: 조준 보조",
+   "overlay": [
+    {
+     "t": "tag",
+     "at": [
+      246,
+      52
+     ],
+     "text": "사람 · 매번 다름",
+     "color": "cyan"
+    },
+    {
+     "t": "tag",
+     "at": [
+      738,
+      52
+     ],
+     "text": "조준 보조 · 판박이",
+     "color": "red"
+    },
+    {
+     "t": "tag",
+     "at": [
+      492,
+      868
+     ],
+     "text": "이어 붙인 기록 {shots:.0f}발",
+     "color": "yellow",
+     "size": 36
+    }
+   ]
+  },
+  "D5": {
+   "type": "demo",
+   "chip": "기록 묶음 → 신경망",
+   "sub": "Valve · GDC 2018 발표 (CS:GO)",
+   "overlay": [
+    {
+     "t": "tag",
+     "at": "inputs",
+     "text": "발사 기록 묶음",
+     "color": "white",
+     "size": 28
+    },
+    {
+     "t": "tag",
+     "at": "net",
+     "text": "Neural Network (신경망)",
+     "color": "white",
+     "size": 28
+    },
+    {
+     "t": "tag",
+     "at": "gauge",
+     "text": "의심 {score:.0f}%",
+     "color": "red",
+     "size": 30
+    },
+    {
+     "t": "arrow",
+     "a": "juryTop",
+     "b": "netBottom",
+     "color": "yellow",
+     "u": [
+      0.45,
+      1
+     ]
+    },
+    {
+     "t": "tag",
+     "at": "juryTop",
+     "dx": 250,
+     "dy": -46,
+     "text": "정답 = 사람이 내렸던 판정",
+     "color": "yellow",
+     "size": 30,
+     "u": [
+      0.45,
+      1
+     ]
+    }
+   ]
+  },
+  "D6": {
+   "type": "demo",
+   "chip": "의심 기록 → 사람의 검토",
+   "sub": "모델은 올리고, 판정은 사람이",
+   "overlay": [
+    {
+     "t": "tag",
+     "at": "inputs",
+     "text": "아주 잘하는 사람",
+     "color": "cyan",
+     "size": 28
+    },
+    {
+     "t": "tag",
+     "at": "net",
+     "text": "Neural Network (신경망)",
+     "color": "white",
+     "size": 28
+    },
+    {
+     "t": "tag",
+     "at": "gauge",
+     "text": "의심 {score:.0f}%",
+     "color": "red",
+     "size": 30
+    },
+    {
+     "t": "arrow",
+     "a": "gaugeBottom",
+     "b": "juryRight",
+     "color": "red",
+     "u": [
+      0.3,
+      1
+     ]
+    },
+    {
+     "t": "tag",
+     "at": "gaugeBottom",
+     "dx": -200,
+     "dy": 60,
+     "text": "의심 기록만 전달",
+     "color": "red",
+     "size": 30,
+     "u": [
+      0.3,
+      1
+     ]
+    },
+    {
+     "t": "tag",
+     "at": "juryTop",
+     "dx": -150,
+     "dy": -30,
+     "text": "최종 판정은 사람",
+     "color": "yellow",
+     "size": 32,
+     "u": [
+      0.62,
+      1
+     ]
+    }
+   ]
+  },
+  "G2": {
+   "type": "game",
+   "src": "quTwc5806kM",
+   "in": 109.2,
+   "layout": "full+zoom",
+   "zoom": [
+    660,
+    375,
+    600,
+    330
+   ],
+   "chip": "게임 속 플레이 기록",
+   "sub": "컴퓨터 속이 아니라 플레이를 봐요",
+   "cat": "realize"
+  }
+ },
+ "lines": [
+  {
+   "id": 1,
+   "shot": "G1",
+   "ko": "순식간에 조준해서 맞히는 이 장면,",
+   "en": "A snap of the wrist, and a hit."
+  },
+  {
+   "id": 2,
+   "shot": "G1",
+   "ko": "실력일까요, 에임핵일까요?",
+   "en": "Skill, or an aimbot?"
+  },
+  {
+   "id": 3,
+   "shot": "D1",
+   "ko": "밸브가 발표했던 방법을 제 사격장에서 따라 해 볼게요.",
+   "en": "Let's try the approach Valve presented, on my range."
+  },
+  {
+   "id": 4,
+   "shot": "D1",
+   "ko": "사람은 보통 크게 돌린 다음, 조금 고쳐서 쏘죠.",
+   "en": "A person usually swings big, then corrects a little."
+  },
+  {
+   "id": 5,
+   "shot": "D2",
+   "ko": "에임핵은 표적에 곧장 가서 딱 멈추죠.",
+   "en": "An aimbot goes straight there and stops."
+  },
+  {
+   "id": 6,
+   "shot": "D3",
+   "ko": "그런데 사람도 가끔은 한 번에 맞혀요.",
+   "en": "But people sometimes hit first try."
+  },
+  {
+   "id": 7,
+   "shot": "D3",
+   "ko": "한 발만 봐서는 {p|구별이 안 돼요}.",
+   "en": "One shot can't tell them apart."
+  },
+  {
+   "id": 8,
+   "shot": "D4",
+   "ko": "그래서 쏜 순간 앞뒤의 움직임을 한 발씩 잘라서,",
+   "en": "So cut out the motion around each shot,"
+  },
+  {
+   "id": 9,
+   "shot": "D4",
+   "ko": "백 발 넘게 이어 붙여요.",
+   "en": "and line up more than a hundred."
+  },
+  {
+   "id": 10,
+   "shot": "D4",
+   "ko": "사람은 매번 조금씩 다르고, 핵은 {p|판박이}죠.",
+   "en": "People vary every time. The cheat is a carbon copy."
+  },
+  {
+   "id": 11,
+   "shot": "D5",
+   "ko": "이 묶음을 {t|신경망}에 넣어요.",
+   "en": "Feed that bundle to a neural network."
+  },
+  {
+   "id": 12,
+   "shot": "D5",
+   "ko": "무엇이 핵인지 규칙으로 적는 대신,",
+   "en": "Instead of writing rules for what a cheat is,"
+  },
+  {
+   "id": 13,
+   "shot": "D5",
+   "ko": "사람이 핵이라고 판정했던 기록을 정답으로 배우죠.",
+   "en": "it learns from records people judged to be cheating."
+  },
+  {
+   "id": 14,
+   "shot": "D6",
+   "ko": "다만 아주 잘하는 사람이 수상해 보일 수도 있어요.",
+   "en": "But a very good player can look suspicious too."
+  },
+  {
+   "id": 15,
+   "shot": "D6",
+   "ko": "그래서 모델은 의심 기록만 올리고,",
+   "en": "So the model only flags suspicious records,"
+  },
+  {
+   "id": 16,
+   "shot": "D6",
+   "ko": "최종 판정은 다시 {r|사람이} 내려요.",
+   "en": "and people make the final call."
+  },
+  {
+   "id": 17,
+   "shot": "G2",
+   "ko": "이 방식은 내 컴퓨터 속을 뒤지지 않아요.",
+   "en": "This method doesn't scan your computer."
+  },
+  {
+   "id": 18,
+   "shot": "G2",
+   "ko": "게임 속 {r|플레이 기록}을 보는 거죠.",
+   "en": "It reads how you play."
+  }
+ ],
+ "description": {
+  "ko": "순식간에 맞힌 한 발이 실력인지 에임핵인지 조준 기록만 보고 구별할 수 있을까요? 사람의 조준은 크게 돌린 뒤 조금 고치고, 조준 보조 프로그램은 곧장 가서 멈춥니다. 한 발로는 헷갈리지만 쏜 순간 앞뒤의 시야 움직임을 백 발 넘게 이어 붙이면 차이가 드러납니다. 밸브가 GDC 2018에서 발표한 방식의 흐름을 직접 만든 사격장과 가상의 기록으로 설명합니다.",
+  "en": "Can aim records alone tell skill from an aimbot? A human flick overshoots and corrects; an aim-assist cheat goes straight to the target and stops. One shot is ambiguous, but lining up the view motion around more than a hundred shots shows the pattern. We walk through the flow Valve presented at GDC 2018 using our own range and synthetic records.",
+  "useKo": "카운터 스트라이크 2의 무음 화면 두 구간을 원래 속도로 발췌해 확대, 해설 및 자막을 추가했습니다. 사격장과 조준 기록은 얌얌코딩이 직접 만든 가상의 교육용 모형이며 밸브의 실제 신경망·데이터를 재현한 것이 아닙니다. 발췌한 플레이가 부정행위라는 뜻이 아닙니다.\nThis project is not endorsed by or affiliated with Valve.",
+  "useEn": "Two silent excerpts of Counter-Strike 2 at original speed, cropped with narration and captions added. The range and the aim records are our own synthetic teaching model, not Valve's network or data. The excerpted play is not being accused of cheating.\nThis project is not endorsed by or affiliated with Valve.",
+  "tech": [
+   "https://www.gdcvault.com/play/1024994/Robocalypse-Now-Using-Deep-Learning",
+   "https://www.youtube.com/watch?v=ObhK8lUfIlc",
+   "https://help.steampowered.com/en/faqs/view/7849-RADZ-6869-01E1"
+  ]
+ }
+}

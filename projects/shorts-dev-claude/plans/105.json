@@ -1,0 +1,364 @@
+{
+ "n": 105,
+ "code": "B51",
+ "slug": "pixel-3d",
+ "game": "A Short Hike",
+ "gameKo": "어 숏 하이크",
+ "headline": [
+  "도트 그림 같은 세상",
+  "카메라를 돌리면 입체라고?"
+ ],
+ "title": {
+  "ko": "도트 그림 같은 세상이 카메라를 돌려도 깨지지 않는 이유 #게임개발 #픽셀아트 #유니티 #게임그래픽 #어숏하이크",
+  "en": "Why this pixel-art world doesn't break when the camera turns #gamedev #pixelart #unity #gamegraphics #ashorthike"
+ },
+ "question": "도트 그림처럼 보이는 세상이 어떻게 카메라와 함께 입체로 돌아갈까?",
+ "payoff": "3D 장면을 아주 작게 그린 뒤 색을 섞지 않고 크게 늘린 것이다. 카메라가 움직일 때 가장자리 도트가 꿈틀거리는 문제는 카메라를 도트 한 칸 단위로만 옮기는 픽셀 스냅으로 줄인다.",
+ "reference": {
+  "codes": [
+   "B51",
+   "C41"
+  ],
+  "channel": "데브조생",
+  "url": "https://www.youtube.com/shorts/UEW1t4yWVKE",
+  "more": [
+   "Gamit · https://www.youtube.com/shorts/-oTSEyYwxQY"
+  ]
+ },
+ "engineChoice": {
+  "policy": "script-demo-engine-choice-v1",
+  "engine": "Unity 6000.6.0f1 (URP 17.6)",
+  "project": "unity/VideoEditing",
+  "scene": "Assets/Editor/ClaudeShorts/Ep105.cs",
+  "question": "같은 3D 마을과 같은 카메라 이동에서 렌더 해상도, 확대 방식, 카메라 위치 반올림만 바꿨을 때 도트 모양과 흔들림이 어떻게 달라지는지 나란히 보여 줄 수 있는가",
+  "why": "작은 렌더 텍스처에 그린 뒤 포인트 필터로 늘리고 카메라 위치를 텍셀 단위로 반올림하는 과정을 스크립트에서 직접 제어하기 쉽고 공용 마을 에셋을 바로 쓴다. Unreal도 화면 비율과 후처리로 가능하지만 직교 카메라의 텍셀 스냅과 좌우 동시 비교 캡처 준비가 더 번거롭다.",
+  "kind": "자체 구현 시연(교육용 모형). 어 숏 하이크의 실제 구현 세부를 단정하지 않는다."
+ },
+ "aliases": {},
+ "shots": {
+  "G1": {
+   "type": "game",
+   "src": "NSkzWR-NBi8",
+   "in": 149.6,
+   "layout": "crop",
+   "crop": [
+    370,
+    0,
+    1170,
+    1080
+   ],
+   "chip": "날아오르면 돌아가는 세상",
+   "sub": "도트 그림인데 카메라가 돌아요",
+   "cat": "puzzled"
+  },
+  "D1": {
+   "type": "demo",
+   "chip": "평범한 3D 장면",
+   "sub": "먼저 3D로 만든 마을"
+  },
+  "D2": {
+   "type": "demo",
+   "chip": "Point Filtering (포인트 필터링)",
+   "sub": "작게 그려서 크게 늘리기",
+   "overlay": [
+    {
+     "t": "tag",
+     "at": "tiny",
+     "dy": 96,
+     "text": "실제로 그린 크기 123×114",
+     "color": "yellow",
+     "size": 30,
+     "u": [
+      0.02,
+      0.62
+     ]
+    },
+    {
+     "t": "tag",
+     "at": [
+      250,
+      60
+     ],
+     "text": "원래 3D 화면",
+     "color": "white",
+     "u": [
+      0.3,
+      0.82
+     ]
+    },
+    {
+     "t": "tag",
+     "at": [
+      734,
+      60
+     ],
+     "text": "작게 그려 늘린 화면",
+     "color": "mint",
+     "u": [
+      0.3,
+      0.82
+     ]
+    }
+   ]
+  },
+  "D3": {
+   "type": "demo",
+   "chip": "카메라를 천천히 이동",
+   "sub": "가장자리 도트가 꿈틀거려요",
+   "overlay": [
+    {
+     "t": "tag",
+     "at": "inset",
+     "dy": -34,
+     "text": "확대",
+     "color": "white",
+     "size": 30
+    },
+    {
+     "t": "tag",
+     "at": "insetLow",
+     "dy": 40,
+     "text": "무늬가 계속 바뀜",
+     "color": "red",
+     "u": [
+      0.3,
+      1
+     ]
+    }
+   ]
+  },
+  "D4": {
+   "type": "demo",
+   "chip": "Pixel Snap (픽셀 스냅)",
+   "sub": "카메라를 도트 한 칸씩만",
+   "overlay": [
+    {
+     "t": "tag",
+     "at": "inset",
+     "dy": -34,
+     "text": "확대",
+     "color": "white",
+     "size": 30
+    },
+    {
+     "t": "tag",
+     "at": "insetLow",
+     "dy": 40,
+     "text": "무늬 그대로, 통째로 이동",
+     "color": "mint",
+     "u": [
+      0.3,
+      1
+     ]
+    }
+   ]
+  },
+  "D5": {
+   "type": "demo",
+   "chip": "같은 움직임 비교",
+   "sub": "왼쪽: 그냥 이동 · 오른쪽: 픽셀 스냅",
+   "overlay": [
+    {
+     "t": "tag",
+     "at": [
+      246,
+      52
+     ],
+     "text": "그냥 이동",
+     "color": "red"
+    },
+    {
+     "t": "tag",
+     "at": [
+      738,
+      52
+     ],
+     "text": "픽셀 스냅",
+     "color": "mint"
+    }
+   ]
+  },
+  "D6": {
+   "type": "demo",
+   "chip": "외곽선 · 색 단계",
+   "sub": "손으로 찍은 도트에 더 가깝게",
+   "overlay": [
+    {
+     "t": "tag",
+     "at": [
+      492,
+      52
+     ],
+     "text": "외곽선 한 칸",
+     "color": "yellow",
+     "u": [
+      0.12,
+      0.62
+     ]
+    },
+    {
+     "t": "tag",
+     "at": [
+      492,
+      52
+     ],
+     "text": "외곽선 + 밝기 5단계",
+     "color": "yellow",
+     "u": [
+      0.62,
+      1
+     ]
+    }
+   ]
+  },
+  "G2": {
+   "type": "game",
+   "src": "NSkzWR-NBi8",
+   "in": 176.0,
+   "layout": "crop",
+   "crop": [
+    370,
+    0,
+    1170,
+    1080
+   ],
+   "chip": "어느 각도에서든 새로 그려지는 도트",
+   "sub": "3D라서 가능한 일",
+   "cat": "realize"
+  }
+ },
+ "lines": [
+  {
+   "id": 1,
+   "shot": "G1",
+   "ko": "도트로 찍은 그림 같죠?",
+   "en": "Looks like hand-placed pixel art, right?"
+  },
+  {
+   "id": 2,
+   "shot": "G1",
+   "ko": "그런데 날아오르면 세상이 통째로 돌아가요.",
+   "en": "But take off, and the whole world turns."
+  },
+  {
+   "id": 3,
+   "shot": "G1",
+   "ko": "그림이 아니라 3D로 만든 세상이거든요.",
+   "en": "It isn't a drawing. It's a 3D world."
+  },
+  {
+   "id": 4,
+   "shot": "D1",
+   "ko": "제가 만든 3D 마을로 따라 해 볼게요.",
+   "en": "Let's recreate it with my 3D village."
+  },
+  {
+   "id": 5,
+   "shot": "D2",
+   "ko": "이 장면을 아주 작게 그린 다음,",
+   "en": "Draw this scene very small,"
+  },
+  {
+   "id": 6,
+   "shot": "D2",
+   "ko": "점 하나하나를 네모로 크게 늘려요.",
+   "en": "then blow up every dot into a square."
+  },
+  {
+   "id": 7,
+   "shot": "D2",
+   "ko": "색을 섞지 않고 늘리는 걸 {t|포인트 필터링}이라고 해요.",
+   "en": "Scaling without blending colours is point filtering."
+  },
+  {
+   "id": 8,
+   "shot": "D3",
+   "ko": "그런데 카메라를 천천히 움직이면,",
+   "en": "But pan the camera slowly,"
+  },
+  {
+   "id": 9,
+   "shot": "D3",
+   "ko": "가장자리 도트가 {p|꿈틀거려요}.",
+   "en": "and the edge pixels start to crawl."
+  },
+  {
+   "id": 10,
+   "shot": "D3",
+   "ko": "도트 격자는 화면에 붙어 있는데,",
+   "en": "The pixel grid is fixed to the screen,"
+  },
+  {
+   "id": 11,
+   "shot": "D3",
+   "ko": "물체는 칸 사이를 미끄러지니까요.",
+   "en": "while objects slide between its cells."
+  },
+  {
+   "id": 12,
+   "shot": "D4",
+   "ko": "그래서 카메라를 도트 {t|한 칸씩만} 움직여요.",
+   "en": "So move the camera one pixel at a time."
+  },
+  {
+   "id": 13,
+   "shot": "D4",
+   "ko": "그림이 통째로 한 칸씩 옮겨 가죠?",
+   "en": "The whole picture shifts one cell at a time."
+  },
+  {
+   "id": 14,
+   "shot": "D4",
+   "ko": "이걸 {t|픽셀 스냅}이라고 해요.",
+   "en": "That's pixel snapping."
+  },
+  {
+   "id": 15,
+   "shot": "D5",
+   "ko": "같은 움직임으로 나란히 놓아 볼게요.",
+   "en": "Same motion, side by side."
+  },
+  {
+   "id": 16,
+   "shot": "D5",
+   "ko": "왼쪽은 무늬가 흔들리고, 오른쪽은 {r|그대로죠}.",
+   "en": "Left shimmers. Right holds still."
+  },
+  {
+   "id": 17,
+   "shot": "D6",
+   "ko": "여기에 외곽선을 한 칸 두께로 그리고,",
+   "en": "Add a one-pixel outline,"
+  },
+  {
+   "id": 18,
+   "shot": "D6",
+   "ko": "색의 단계를 줄이면 손으로 찍은 도트에 더 가까워져요.",
+   "en": "reduce the colour steps, and it looks even more hand-made."
+  },
+  {
+   "id": 19,
+   "shot": "G2",
+   "ko": "3D라서 어느 각도에서든 도트가 새로 그려져요.",
+   "en": "Because it's 3D, the pixels are redrawn from any angle."
+  },
+  {
+   "id": 20,
+   "shot": "G2",
+   "ko": "그래서 카메라가 돌아도 그림이 깨지지 않아요.",
+   "en": "That's why the picture survives a turning camera."
+  }
+ ],
+ "description": {
+  "ko": "도트 그림처럼 보이는 세상이 카메라와 함께 입체로 돌아가는 이유를 직접 만든 3D 마을에서 확인합니다. 장면을 아주 작게 그린 뒤 색을 섞지 않고 늘리면 도트처럼 보입니다. 카메라가 움직일 때 가장자리 도트가 꿈틀거리는 현상과, 카메라를 도트 한 칸 단위로만 옮기는 픽셀 스냅을 같은 움직임으로 나란히 비교합니다.",
+  "en": "Why does a world that looks like pixel art turn in 3D with the camera? We render a 3D village very small and scale it up without blending. Then we compare, with the same camera motion, the crawling edge pixels and the fix: snapping the camera to whole pixels.",
+  "useKo": "어 숏 하이크의 무음 화면 두 구간을 원래 속도로 발췌해 일부 확대, 해설 및 자막을 추가했습니다. Unity 시연은 얌얌코딩이 직접 만든 교육용 모형이며 어 숏 하이크의 실제 구현 세부를 설명하지 않습니다.\nThis project is not endorsed by or affiliated with adamgryu.",
+  "useEn": "Two silent excerpts of A Short Hike at original speed, partly cropped, with narration and captions added. The Unity demonstration is our own teaching model and does not describe the game's actual implementation details.\nThis project is not endorsed by or affiliated with adamgryu.",
+  "tech": [
+   "https://www.gdcvault.com/play/1026744/Crafting-A-Tiny-Open-World",
+   "https://docs.unity3d.com/6000.0/Documentation/ScriptReference/FilterMode.Point.html",
+   "https://docs.unity3d.com/Packages/com.unity.2d.pixel-perfect@5.0/manual/index.html"
+  ]
+ },
+ "coverAt": 151.2
+}
