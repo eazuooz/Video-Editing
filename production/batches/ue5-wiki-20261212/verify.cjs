@@ -26,11 +26,26 @@ const stats=await page.evaluate(async()=>{
  }
  document.getElementById('filter').click();res.filtered=document.querySelectorAll('tr:not([hidden]) td.num').length; document.getElementById('filter').click();openEpisode('6.1',false);return res
 });
+const pairs=await page.evaluate(async()=>{
+ const files=[...document.querySelectorAll('a')].map(x=>x.href).filter(x=>/6\.1-(wiki-cut|assembly)\/6\.1\.(captioned|clean)\.mp4$/.test(x));
+ const rows=[];
+ for(const file of files){
+   const vid=document.createElement('video');vid.muted=true;vid.src=file;document.body.append(vid);await vid.play();vid.pause();
+   if(vid.videoWidth!==1920||vid.videoHeight!==1080||Math.abs(vid.duration-323.2)>.05)throw Error('unexpected metadata');
+   for(const t of [.5,163.8,321.8]){
+     await new Promise((ok,no)=>{vid.onseeked=ok;vid.onerror=no;vid.currentTime=t});
+     if(vid.error||vid.readyState<2||Math.abs(vid.currentTime-t)>.05)throw Error('full video seek');
+   }
+   rows.push([file.split('/').pop(),vid.duration,vid.videoWidth,vid.videoHeight]);vid.remove()
+ }
+ return rows
+});
+if(pairs.length!==0&&pairs.length!==2)throw Error('missing video counterpart');
 await page.setViewport({width:375,height:812,isMobile:true,deviceScaleFactor:1});await page.evaluate(()=>{window.scrollTo(0,0);openEpisode('6.1',true)});
 await page.screenshot({path:base+'/review/mobile.jpg',quality:92});
 stats.mobileOverflow=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
 await page.waitForFunction(()=>document.querySelector('video').readyState>=1);const sample=await page.evaluate(async()=>{let l=document.querySelector('.sample');if(!l)return null;let v=document.createElement('video');v.muted=true;v.src=l.href;document.body.append(v);await v.play();const res=[v.videoWidth,v.videoHeight,v.duration];v.pause();return res});
-const placement=await page.evaluate(async()=>{const l=document.querySelector('a.placement');if(!l)return null;let v=document.createElement('video');v.muted=true;v.src=l.href;document.body.append(v);await v.play();v.pause();return [v.videoWidth,v.videoHeight,v.duration]});if(placement&&(placement[0]!==1920||placement[1]!==1080||placement[2]<45))throw Error('placement preview');console.log({stats,faults,sample,placement});if(faults.length||stats.pages!==21||stats.episodes!==14||stats.shots!==372||stats.filtered!==14||stats.mobileOverflow!==0)throw Error('verify site');
-fs.writeFileSync(base+'/review/site-check.json',JSON.stringify({stats,faults,aborted,sample,placement},null,2))
+const placement=await page.evaluate(async()=>{const l=document.querySelector('a.placement');if(!l)return null;let v=document.createElement('video');v.muted=true;v.src=l.href;document.body.append(v);await v.play();v.pause();return [v.videoWidth,v.videoHeight,v.duration]});if(placement&&(placement[0]!==1920||placement[1]!==1080||placement[2]<45))throw Error('placement preview');console.log({stats,faults,sample,placement,pairs});if(faults.length||stats.pages!==21||stats.episodes!==14||stats.shots!==372||stats.filtered!==14||stats.mobileOverflow!==0)throw Error('verify site');
+fs.writeFileSync(base+'/review/site-check.json',JSON.stringify({stats,faults,aborted,sample,placement,pairs},null,2))
 }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})
