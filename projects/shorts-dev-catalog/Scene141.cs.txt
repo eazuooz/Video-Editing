@@ -1,0 +1,242 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using static UnityEngine.Mathf;
+using static Yamyam141.Panel141;
+using V=UnityEngine.Vector3;
+using Pose=Yamyam141.Pilot141.Pose;
+
+namespace Yamyam141 {
+// A 3D light tester. Logic is taken from the binary tile planes and the actual
+// name and attribute bytes. The lifted duplicate is a comparison aid only.
+public static class Scene141 {
+    [Serializable] public class Reading {
+        public int slots,bytesUsed,variants,same,sameColor;
+        public int[] selector=new int[16],packed=new int[128],reading=new int[8];
+        public int[] sampled=new int[16];
+        public int hidden,errors,rackChecks,firstError=-1;
+    }
+    const int Navy=0x10223b,Gold=0xffd45c,White=0xfff9ed,Mint=0x66efdd;
+    const int Slate=0x426078,Ink=0x0a1625;
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+    static readonly V Up=Y*Cos(70*Deg2Rad)+Z*Sin(70*Deg2Rad);
+    static readonly V Eye=Y*Sin(70*Deg2Rad)-Z*Cos(70*Deg2Rad);
+    static V At(float x,float y,float depth=0)=>X*x+Up*(540-y)+Eye*depth;
+    static void RectAt(float x,float y,float w,float h,int rgb,int tag,float depth=0){
+        Patch(At(x,y,depth),w*.5f*X,h*.5f*Up,rgb,tag);
+    }
+    static void Border(float x,float y,float w,float h,int rgb,int tag,float t=5,float depth=60){
+        foreach(int d in new[]{-1,1}){
+            RectAt(x,y+d*h*.5f,w+t,t,rgb,tag,depth);
+            RectAt(x+d*w*.5f,y,t,h+t,rgb,tag,depth);
+        }
+    }
+    static bool Close(int v)=>v>=6 && v<=8;
+    static bool Rack(int v)=>(v>=9 && v<=12)||(v>=15 && v<=17);
+    static bool FloatPlate(int v)=>v==2 || v==18;
+
+    static int Decode(Pose p,int slot,int x,int y){
+        int row=16*slot+y;
+        return ((p.bank[row]>>(7-x))&1) | (((p.bank[row+8]>>(7-x))&1)<<1);
+    }
+    static int Tile(int x,int y)=>x/8+4*(y/8);
+    static int Quad(int x,int y)=>x/16+2*(y/16);
+    static int Index(Pose p,int x,int y)=>Decode(p,p.names[Tile(x,y)],x%8,y%8);
+    static int RGB(Pose p,int pal,int index)=>p.lookup[p.palette[index==0?0:4*pal+index]];
+    static int Sample(Pose p,Reading s,int x,int y)=>RGB(p,s.selector[Tile(x,y)],Index(p,x,y));
+    static Reading Read(Pose p){
+        var s=new Reading{slots=p.bank.Length/16,bytesUsed=p.bank.Length,
+                          variants=new HashSet<int>(p.names).Count};
+        for(int i=0;i<16;i++){
+            int shift=(i%4>=2?2:0)+(i>=8?4:0);
+            s.selector[i]=(p.attr>>shift)&3;
+        }
+        for(int y=0;y<32;y++)for(int x=0;x<32;x++){
+            int value=Index(p,x,y);
+            s.packed[y*4+x/8]|=value<<(14-2*(x%8));
+            if(x<16 && y<16){
+                if(value==Index(p,x+16,y))s.same++;
+                if(Sample(p,s,x,y)==Sample(p,s,x+16,y))s.sameColor++;
+            }
+        }
+        for(int x=0;x<8;x++)s.reading[x]=p.shown>=11?Decode(p,0,x,2):-1;
+        return s;
+    }
+    static V Start(Pose p,int q){
+        if(Close(p.view))return At(416,475)-264*X+264*Z;
+        V top=At(416,540)-320*X+320*Z;
+        if(q==1 && FloatPlate(p.view))
+            return top+X*(p.slide*20)+Y*(.6f+p.lift*20);
+        return top+320*(q%2)*X-320*(q/2)*Z;
+    }
+    static V Center(Pose p,int x,int y){
+        float step=Close(p.view)?66:20;
+        return Start(p,Quad(x,y))+step*((x%16+.5f)*X-(y%16+.5f)*Z);
+    }
+    static void Outline(V corner,float w,float h,int color,int tag,float thickness=5){
+        V a=corner+Y*2,b=a+w*X,c=b-h*Z,d=a-h*Z;
+        Line(a,b,thickness,color,tag);Line(b,c,thickness,color,tag);
+        Line(c,d,thickness,color,tag);Line(d,a,thickness,color,tag);
+    }
+    static void Chassis(Pose p){
+        RectAt(540,540,1080,1080,0x0c1d30,1,-500);
+        RectAt(416,540,720,738,0x21394e,1,-405);
+        RectAt(883,540,230,738,0x1c3349,1,-405);
+        RectAt(883,281,191,188,0x0c2036,1,-370);
+        RectAt(883,281,183,180,0x49657a,1,-320);
+        Switch(At(883,281),154,p.angle);
+        foreach(int d in new[]{-1,1}){
+            foreach(int k in new[]{-1,1}){
+                V p0=At(416+d*337,540+k*342);
+                Cylinder(p0,10,5,0x89a2b3,4,16);
+                Patch(p0+Y*5.5f,X*7,Z*2,Navy,4);
+            }
+        }
+        // Test orientation again at the PNG boundary, outside the data.
+        RectAt(1018,190,18,18,0x41c6f5,30,320);
+        RectAt(1018,891,18,18,0xff9a3e,31,320);
+    }
+    static void Board(Pose p,Reading s){
+        bool detail=Close(p.view);
+        int limit=detail?8:32;
+        float cell=detail?66:20;
+        V origin=detail?At(416,475):At(416,540);
+        Block(origin-20*Y,new V(limit*cell+18,30,limit*cell+18),Slate,4);
+        Block(origin-4*Y,new V(limit*cell+8,7,limit*cell+8),Ink,4);
+        if(FloatPlate(p.view)){
+            // The detached top-right sheet has a thin black backing.
+            V c=Start(p,1)+160*(X-Z);
+            Block(c-.27f*Y,new V(320,.48f,320),Ink,7);
+            V socket=origin+160*(X+Z);
+            for(int i=1;i<16;i++)
+                Line(socket-160*X+(160-i*20)*Z,socket+160*X+(160-i*20)*Z,3,Slate,4);
+        }
+        for(int y=0;y<limit;y++)for(int x=0;x<limit;x++){
+            int q=Quad(x,y),n=Index(p,x,y);
+            float r=cell*.5f-(detail?1.8f:.6f);
+            Patch(Center(p,x,y),r*X,r*Z,Sample(p,s,x,y),8+4*q+n);
+        }
+        if(detail){
+            Outline(Start(p,0)-2*66*Z,8*66,66,Gold,27,5);
+            return;
+        }
+        if(FloatPlate(p.view)){
+            Outline(Start(p,1),320,320,Gold,27,5);
+        }else if(p.view==1){
+            for(int q=0;q<2;q++){
+                Outline(Start(p,q),320,320,Mint,27,4);
+                if(p.focus>=80)Outline(Start(p,q)+40*X-40*Z,140,80,White,27,4);
+            }
+        }else{
+            for(int q=0;q<4;q++){
+                V c=Start(p,q);
+                if(Rack(p.view) || p.view==14 || (p.view==5 && q==0))
+                    for(int j=0;j<4;j++)
+                        Outline(c+160*(j%2)*X-160*(j/2)*Z,160,160,0x6d859a,27,3);
+                if(p.view==5)Outline(c+120*X-120*Z+Y,20,20,White,27,4);
+                if(p.view==14 && q==1){
+                    Outline(c+Y,320,320,Orange,27,6);
+                    Outline(c+2*Y,160,160,White,27,4);
+                }
+                if((p.view==15||p.view==16) && (q==1 || (p.view==15 && p.clock>=60)))
+                    Outline(c+100*X-100*Z+Y,40,40,White,27,5);
+            }
+        }
+    }
+    const int Orange=0xff9851;
+    static void Palettes(Pose p,Reading s){
+        // One row per lens. Byte zero is shared even if row fillers differ.
+        for(int q=0;q<4;q++){
+            int choice=s.selector[2*(q%2)+8*(q/2)];
+            for(int j=0;j<4;j++)
+                RectAt(814+46*j,481+83*q,39,49,RGB(p,choice,j),24,5);
+        }
+        if(p.view==5 || p.view==13){
+            int number=p.view==5?2:0;
+            Border(814+46*number,605.5f,44,312,White,25,4);
+        }else if(p.view==3 || p.view==4 || p.view==14){
+            int q=p.view==4?(p.clock>=180?3:p.clock>=120?2:1):1;
+            Border(883,481+83*q,188,58,White,25,4);
+        }
+    }
+    static void PlaneBytes(Pose p){
+        for(int i=0;i<16;i++){
+            float x=833+(i/8)*100,y=466+46*(i%8);
+            bool seen=i<p.shown;
+            RectAt(x,y,68,34,seen?(i<8?Mint:Gold):Navy,seen?24:25,0);
+            if(i%8==2)Border(x,y,75,41,White,26,4);
+        }
+    }
+    static void Mini(Pose p,int slot,float x,float y,float pitch,int tag){
+        for(int j=0;j<8;j++)for(int i=0;i<8;i++){
+            int index=Decode(p,slot,i,j);
+            int rgb=index==0?0x293e53:index==1?0x87a7bf:index==2?Mint:White;
+            RectAt(x+(i-3.5f)*pitch,y+(j-3.5f)*pitch,pitch,pitch,rgb,tag,10);
+        }
+    }
+    static void Slots(Pose p,Reading s){
+        for(int i=0;i<16;i++){
+            float x=814+46*(i%4),y=450+48*(i/4);
+            if(i<s.slots){
+                Mini(p,i,x,y,4.5f,24);
+                Border(x,y,39,39,i==4 && (p.arrow>0 || p.view==16)?Gold:Slate,26,2);
+            }else{
+                RectAt(x,y,36,36,0x081827,25);
+                Border(x,y,39,39,0x466076,26,2);
+            }
+        }
+        if(p.arrow!=0){
+            Mini(p,4,883,785,17,28);
+            Border(883,785,141,141,Gold,26,4);
+        }
+    }
+    public static Reading Draw(Pose p){
+        View(540,0,1080,70);
+        var s=Read(p);
+        Chassis(p);Board(p,s);
+        if(Close(p.view))PlaneBytes(p);
+        else if(Rack(p.view))Slots(p,s);
+        else Palettes(p,s);
+        return s;
+    }
+
+    static int RGB24(Color32 p)=>(p.r<<16)|(p.g<<8)|p.b;
+    // Sample the real post-depth image, prior to alpha becoming opaque.
+    public static void Measure(Pose p,Reading s,Unity.Collections.NativeArray<Color32> image){
+        int limit=Close(p.view)?8:32;
+        var front=Project(Start(p,1));
+        var back=Project(Start(p,1)+320*(X-Z));
+        for(int y=0;y<limit;y++)for(int x=0;x<limit;x++){
+            var uv=Project(Center(p,x,y));
+            int q=Quad(x,y);
+            if(q==0 && FloatPlate(p.view) && uv.x>front.x-6 && uv.x<back.x+6 &&
+                uv.y>front.y-6 && uv.y<back.y+6){
+                s.hidden++;
+                continue;
+            }
+            int key=4*q+Index(p,x,y);
+            Color32 observed=image[(1079-FloorToInt(uv.y))*1080+FloorToInt(uv.x)];
+            if(observed.a!=key+8 || RGB24(observed)!=Sample(p,s,x,y)){
+                if(s.firstError<0)s.firstError=32*y+x;
+                s.errors++;
+            }
+            s.sampled[key]++;
+        }
+        if(!Rack(p.view))return;
+        for(int i=0;i<16;i++){
+            int cx=814+46*(i%4),cy=450+48*(i/4);
+            for(int y=0;y<8;y++)for(int x=0;x<8;x++){
+                int u=FloorToInt(cx+(x-3.5f)*4.5f),v=FloorToInt(cy+(y-3.5f)*4.5f);
+                Color32 pixel=image[(1079-v)*1080+u];
+                int n=i<s.slots?Decode(p,i,x,y):-1;
+                int expected=n<0?0x081827:n==0?0x293e53:n==1?0x87a7bf:n==2?Mint:White;
+                if(RGB24(pixel)!=expected || pixel.a!=(n<0?25:24)){
+                    if(s.firstError<0)s.firstError=1024+64*i+8*y+x;
+                    s.errors++;
+                }
+                s.rackChecks++;
+            }
+        }
+    }
+}
+}

@@ -1,0 +1,132 @@
+using System;
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace Yamyam141 {
+public static class Pilot141 {
+    [Serializable]
+    public class Pose {
+        public int id,view,tick,clock,focus,attr,shown,arrow;
+        public float slide,lift,angle;
+        public int[] bank,names,palette,lookup;
+    }
+
+    [Serializable]
+    public class Reading {
+        public Pose pose;
+        public int frame, orientation, switches;
+        public float cx, cz, span, elevation, seconds;
+        public Scene141.Reading state;
+        public int[] left=new int[32],right=new int[32],top=new int[32],bottom=new int[32];
+        public int[] pixels = new int[32];
+        public int[] safe = new int[32];
+    }
+
+    const int Size=1080;
+    const int Margin=150;
+
+    static Reading Capture(Pose pose, int index, RenderTexture target, Texture2D photo) {
+        if(pose==null || pose.view<1 || pose.view>18 || pose.tick<0 || pose.tick>60
+            || pose.clock<0 || pose.clock>180 || pose.id/3!=pose.view || pose.focus<0
+            || pose.focus>144 || pose.attr<0 || pose.attr>255 || pose.bank.Length%16!=0
+            || pose.bank.Length>256 || pose.names.Length!=16 || pose.palette.Length!=16
+            || pose.lookup.Length!=64 || pose.shown<0 || pose.shown>16)
+            throw new InvalidDataException("Invalid panel pose");
+        RenderTexture.active=target;
+        GL.sRGBWrite=false;
+        Scene141.Reading state;
+        GL.PushMatrix();
+        try {
+            GL.Viewport(new Rect(0,0,Size,Size));
+            Panel141.Begin(pose.clock/60f);
+            state=Scene141.Draw(pose);
+            Panel141.End();
+        } finally {
+            GL.PopMatrix();
+        }
+        var record=new Reading {
+            pose=pose, frame=index, orientation=Panel141.Orientation,
+            switches=Panel141.Switches, state=state,
+            cx=Panel141.Cx, cz=Panel141.Cz, span=Panel141.Span, elevation=Panel141.Elevation,
+            seconds=Panel141.TimeSeconds
+        };
+        for(int tag=0;tag<32;tag++){
+            record.left[tag]=record.top[tag]=Size;
+            record.right[tag]=record.bottom[tag]=-1;
+        }
+        photo.ReadPixels(new Rect(0,0,Size,Size),0,0,false);
+        var data=photo.GetPixelData<Color32>(0);
+        Scene141.Measure(pose,state,data);
+        for(int i=0;i<data.Length;++i) {
+            int tag=data[i].a;
+            if(tag>=record.pixels.Length)throw new InvalidDataException("Bad switch mask "+tag);
+            record.pixels[tag]++;
+            int x=i%Size,y=Size-1-i/Size;
+            if(x<record.left[tag])record.left[tag]=x;
+            if(x>record.right[tag])record.right[tag]=x;
+            if(y<record.top[tag])record.top[tag]=y;
+            if(y>record.bottom[tag])record.bottom[tag]=y;
+            if(i>=Margin*Size && i<(Size-Margin)*Size && x>=28 && x<Size-28)
+                record.safe[tag]++;
+            var color=data[i];
+            color.a=255;
+            data[i]=color;
+        }
+        photo.Apply(false,false);
+        return record;
+    }
+
+    public static void Run() {
+        string key=Environment.GetEnvironmentVariable("LENS141_KEY");
+        if(key==null || !System.Text.RegularExpressions.Regex.IsMatch(key,"^[0-9a-f]{16}$"))
+            throw new InvalidDataException("Missing switch key");
+        string folder="D:/YamyamProduction/shorts-dev-catalog/v1/work/lens141-"+key;
+        if(Directory.Exists(folder))throw new IOException("Inspect existing switch capture");
+        string[] props=File.ReadAllLines(folder+".txt");
+        if(props.Length!=1 || !props[0].StartsWith("Assets/ThirdParty/YamyamAssetLibrary/")
+            || !props[0].EndsWith("/EAThe80_Prop_Light_Switch_01a.fbx"))throw new InvalidDataException("Wrong switch asset");
+        UnityEditor.SceneManagement.EditorSceneManager.NewScene(
+            UnityEditor.SceneManagement.NewSceneSetup.EmptyScene,UnityEditor.SceneManagement.NewSceneMode.Single);
+        Shader shader=AssetDatabase.LoadAssetAtPath<Shader>("Assets/Editor/Panel141.shader");
+        if(!shader || !shader.isSupported || ShaderUtil.ShaderHasError(shader))
+            throw new InvalidOperationException("Panel shader unavailable");
+        Directory.CreateDirectory(folder);
+        var saved=RenderTexture.active;
+        bool gamma=GL.sRGBWrite;
+        var material=new Material(shader);
+        var rt=new RenderTexture(Size,Size,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+        var photo=new Texture2D(Size,Size,TextureFormat.RGBA32,false,true);
+        int frame=0;
+        try {
+            if(!rt.Create())throw new IOException("Panel camera target unavailable");
+            RenderTexture.active=rt;
+            GL.sRGBWrite=false;
+            Panel141.Open(material,props[0]);
+            File.WriteAllLines(folder+"/geometry.txt",new[]{Panel141.Geometry});
+            using(var trace=new StreamWriter(folder+"/trace.jsonl")){
+                foreach(string line in File.ReadLines(folder+".jsonl")) {
+                    var record=Capture(JsonUtility.FromJson<Pose>(line),frame,rt,photo);
+                    using(var file=new FileStream(folder+$"/{frame:D5}.png",FileMode.CreateNew,FileAccess.Write)){
+                        var bytes=photo.EncodeToPNG();
+                        file.Write(bytes,0,bytes.Length);
+                    }
+                    trace.WriteLine(JsonUtility.ToJson(record));
+                    frame++;
+                }
+            }
+            if(frame==0)throw new InvalidDataException("No frames");
+            File.WriteAllText(folder+"/done.txt",Application.unityVersion+" "+frame);
+        } finally {
+            RenderTexture.active=saved;
+            GL.sRGBWrite=gamma;
+            Panel141.Close();
+            rt.Release();
+            Object.DestroyImmediate(rt);
+            Object.DestroyImmediate(photo);
+            Object.DestroyImmediate(material);
+        }
+    }
+}
+}
