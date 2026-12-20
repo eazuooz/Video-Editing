@@ -1,0 +1,106 @@
+{
+  "episode": "GE16",
+  "boardId": "B16",
+  "title": "슈팅 게임의 재미 | 보스한테 붙으면 왜 총알이 더 많이 나갈까?",
+  "category": "game-essence",
+  "stage": "draft-after-source-and-engine-review",
+  "version": "game-essence-v1",
+  "scenes": [
+    {
+      "id": "01",
+      "title": "버튼을 눌렀는데 총알이 안 나온다",
+      "lines": [
+        "발사 버튼을 똑같이 누르고 있는데, 앞으로 가니까 총알이 더 많이 나와요. 무기를 바꾼 것도 아니고, 공격력은 그대로예요. 그렇다면 맨 앞까지 붙으면 될까요? 바로 이 거리 하나로 슈팅 게임에 고민거리가 생깁니다."
+      ],
+      "en": "I'm pressing fire at the same rate, but moving up lets me shoot more. Same weapon. Same damage per shot. Should I just move all the way forward? That one gap gives us a decision to make in a shoot 'em up."
+    },
+    {
+      "id": "02",
+      "title": "얼마나 가까이 갈까",
+      "lines": [
+        "스페이스 인베이더를 생각해 보세요. 맞히려면 적과 같은 줄로 들어가야 하고 그 자리로 적의 탄도 날아올 수 있어요. 보상을 얻으려고 어느 정도 위험을 감수할까요? 고전 슈팅 게임 중에는 총알이 사라지는 순간을 이용해서 이런 고민을 만든 게임이 있어요."
+      ],
+      "en": "Think of Space Invaders. Line up with a target and you're also in the path of a possible shot. How much risk will you take for that reward? Some classic shooters use the moment a projectile disappears to bring that decision to life."
+    },
+    {
+      "id": "03",
+      "title": "다섯 번째 탄이 기다리는 이유",
+      "lines": [
+        "다라이어스의 오락실 버전은 화면이 가로로 아주 넓어요. 처음 쓰는 기본 탄은 화면에 네 발까지만 떠 있을 수 있죠. 하나, 둘, 셋, 넷. 여기서 한 번 더 누르면 어떻게 될까요? 앞서 쏜 탄이 전부 날아가는 중이라서 새로 쏠 자리가 없어요. 한 발이 화면을 벗어나거나 적에게 맞아 사라지면, 그제야 한 자리가 빕니다."
+      ],
+      "en": "The arcade version of Darius has a very wide screen. At the start, you can have just four of your regular shots on screen. One, two, three, four. What if we press fire once more? All four shots are still flying. There's no room for a new one. Once a shot leaves the screen or hits an enemy and disappears, a slot opens up."
+    },
+    {
+      "id": "04",
+      "title": "2초 동안 같은 입력을 주면",
+      "lines": [
+        "얼마나 차이가 날까요? 숫자를 정해서 실험해 볼게요. 양쪽 다 이 초 동안 십 분의 일 초마다 발사를 시도합니다. 위쪽은 한 발이 사라지기까지 일 초, 아래쪽은 영 점 이 초가 걸려요. 위에선 네 발을 쏘고 기다리는 동안 아래는 계속 쏘고 있죠. 같이 스무 번 눌렀는데, 나간 건 여덟 발과 스무 발이에요."
+      ],
+      "en": "How big could the difference be? Let's try some sample numbers. Both try to fire once every tenth of a second for two seconds. A shot lasts one second at the top and 0.2 seconds at the bottom. The top has to wait after four shots. The bottom keeps firing. Twenty attempts each. Eight shots versus twenty."
+    },
+    {
+      "id": "05",
+      "title": "한 발만 허용한 유니티 실험",
+      "lines": [
+        "이번엔 유니티에서 한 번에 한 발만 날아다니게 해 봤어요. 화면 왼쪽에서 쏘는 파란 탄을 보세요. 상대가 옆으로 비켜서 첫 발은 빗나가고, 돌아왔을 때 두 번째 탄에 맞아요. 다시 쏠 수 있는 기본 대기 시간은 둘 다 영 점 삼 초로 같아요. 실제로 다음 발이 나간 순간을 느리게 다시 볼게요."
+      ],
+      "en": "Now our Unity demo allows only one projectile in flight. Watch the blue shot from the left. The target sidesteps the first shot and gets hit by the second on return. The base cooldown stays at 0.3 seconds for both shots. Let's slow that down and see when the next shot actually comes out."
+    },
+    {
+      "id": "06",
+      "title": "빗나가면 얼마나 손해일까",
+      "lines": [
+        "첫 발은 상대를 지나서 사거리 끝까지 갑니다. 그동안 대기 시간이 다 지나도 아직 탄이 한 자리를 차지하고 있죠. 다음 발이 나오기까지 일흔세 프레임이 걸렸어요. 두 번째 탄은 가까이 다가온 상대에게 맞는 순간 사라져요. 이번엔 서른아홉 프레임 만에 그다음 발이 나갑니다. 초당 예순 장으로 보면 반 초 넘게 차이가 난 거예요."
+      ],
+      "en": "The first shot goes past the target all the way to its range limit. The cooldown is over, but the shot still takes up our one slot. It takes 73 frames to fire the second shot. The second shot hits the approaching target and disappears on contact. This time the next shot comes out after just 39 frames. At sixty frames per second, that's over half a second saved."
+    },
+    {
+      "id": "07",
+      "title": "앞으로 가면 잃는 것",
+      "lines": [
+        "다라이어스에서 보스 앞까지 다가가면 맞힌 탄이 금방 사라져요. 폭탄도 적이나 바닥에 바로 닿으면 다음 폭탄을 빨리 떨어뜨릴 수 있죠. 대신 내가 피할 시간도 짧아집니다. 거리의 위험은 컵헤드에서도 보여요. 파란 보스를 향해 돌진하자 순식간에 몸이 겹쳐요. 왼쪽 아래 체력이 셋에서 둘로 줄었죠."
+      ],
+      "en": "Get close to a boss in Darius and shots disappear quickly on impact. Bombs can drop again sooner if they hit an enemy or the ground nearby. But that leaves less time to dodge. Cuphead shows that danger of proximity. One dash toward the blue boss and suddenly they're touching. Health at the bottom left drops from three to two."
+    },
+    {
+      "id": "08",
+      "title": "벽 옆에 놓인 보상",
+      "lines": [
+        "그라디우스에선 지형까지 신경 써야 합니다. 벽에 부딪히면 목숨을 하나 잃는데 바로 그 옆에 적이 붙어 있어요. 그 적을 잡으려고 높이를 맞추면 나도 벽에 가까워지죠. 강화 캡슐이 거기 있다면 어디까지 들어가서 챙겨 올 건가요? 무기를 고를 때도 이 지형을 다시 떠올리게 돼요."
+      ],
+      "en": "In Gradius you also have to watch the terrain. Hitting a wall costs a life, but an enemy might be right beside it. Line up with that enemy and you're closer to the wall too. If a power capsule appears there, how far in will you go to get it? That same terrain matters when choosing a weapon."
+    },
+    {
+      "id": "09",
+      "title": "두 갈래와 한 줄",
+      "lines": [
+        "더블을 쓰면 정면으로 한 발, 오른쪽 위로 한 발이 같이 나갑니다. 두 발이 한 묶음이에요. 위쪽 벽에 붙은 적도 멀리서 미리 맞힐 수 있죠. 여기서 앞쪽에 적들이 줄지어 나타나면 관통하는 레이저가 탐나요. 두 무기를 함께 쓸 수 없으니까 다가올 지형과 적을 보고 고르게 돼요."
+      ],
+      "en": "Double fires one shot forward and another diagonally up to the right. The two shots form a single volley. You can hit an enemy on the ceiling from a distance as you approach. When enemies line up in front, a piercing Laser looks tempting. The weapons are mutually exclusive. Your choice depends on what lies ahead."
+    },
+    {
+      "id": "10",
+      "title": "높이가 바뀌면 조준도 바뀐다",
+      "lines": [
+        "이번에는 실제 플레이에서 탄이 어디로 가는지 따라가 봅시다. 컵헤드가 통나무 끝에 서서 앞을 향해 쏴요. 오른쪽 아래에 있는 보라색 적은 그대로 남아 있죠. 같은 자리에서 아래로 조준하자 바로 그 자리에 연기가 피어납니다. 발판이 한 칸 낮아졌을 뿐인데 쏠 방향을 새로 골라야 했어요."
+      ],
+      "en": "Let's follow the shots in an actual run. Cuphead reaches the end of a log and fires straight ahead. The purple enemy down to the right is still there. Fire angles down from the same spot. A puff of smoke appears right there. One lower platform and we need a different firing angle."
+    },
+    {
+      "id": "11",
+      "title": "속이 시원한 순간도 필요하다",
+      "lines": [
+        "그럼 총알을 적게 주고 항상 불편하게 만들어야 재밌을까요? 애써 모은 강화 아이템으로 화면을 싹 쓸어 버리는 순간도 좋잖아요. 매번 한 발씩 세느라 바쁘면 그 시원한 맛을 잃을 수도 있어요. 내가 만든 게임에서 딱 한 구간만 탄 수 제한을 풀어 보세요. 그래도 앞으로 갈 이유가 있는지, 마음껏 쏘는 쪽이 더 즐거운지 두 장면을 직접 비교해 보면 됩니다."
+      ],
+      "en": "Does fun depend on restricting shots and making every moment difficult? It can feel great to clear the screen with the power-ups you worked for. Count every shot all the time and you might lose that thrill. Try removing the shot limit in just one section of your game. Do players still have a reason to move up? Is firing freely more satisfying? Play both versions and compare."
+    },
+    {
+      "id": "12",
+      "title": "위험을 감수할 이유",
+      "lines": [
+        "한 발 더 쏘려고 앞으로 갈까요? 벽을 피하려고 무기를 바꿀까요? 어떤 선택을 남길지부터 정하면 우리 게임의 쏘는 맛이 달라집니다."
+      ],
+      "en": "Move up for one more shot? Switch weapons to stay off the wall? Start with the choice you want to offer. That shapes how shooting feels."
+    }
+  ]
+}
