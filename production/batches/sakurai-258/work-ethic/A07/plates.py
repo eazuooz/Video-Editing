@@ -223,7 +223,7 @@ def arrange(i,grab):
     f.note("테스트할 시간까지 남겨 둡니다." if j==2 else "시간이 모자라면 어느 일을 미룰 수 있을까?")
     return f
 
-def tea(f,x,y,cups,empty=False):
+def tea(f,x,y,cups,empty=False,frame=0):
     """An imaginary ending in three stills. The empty chair and window stay in place."""
     d=f.d
     d.rectangle((x,y,x+532,y+343),fill="#253337")
@@ -254,12 +254,20 @@ def tea(f,x,y,cups,empty=False):
         d.ellipse((mid-50,y+194,mid+50,y+221),fill=col)
         d.ellipse((mid-39,y+200,mid+39,y+216),fill="#86502e")
         for dx in (-10,12):
-            d.line([(mid+dx+round(sin(t*.18)*5),y+183-t) for t in range(39)],fill=M,width=4)
+            d.line([(mid+dx+round(sin(t*.18-frame*.052+j)*5),y+183-t) for t in range(39)],fill=M,width=4)
 
 
 def story(scene,i):
     single=scene=="10"
     f=Frame("한 잔의 뜻이 달라집니다" if single else "둘이 차를 마시던 자리","가상 엔딩  ·  식탁 콘티")
+    # Hold the same view on both readings so the missing cup is the only change.
+    if i < (cue(scene,3,.36) if single else cue(scene,4,.51)):
+        tea(f,0,180,1 if single else 2,frame=i)
+        still=f.im.crop((0,180,533,524)).resize((906,585), Image.Resampling.LANCZOS)
+        f.d.rectangle((0,180,532,523),fill=BG)
+        f.im.paste(still,(507,185))
+        f.note("한 잔만 보이면 누구의 자리일까요?" if single else "어제까지는 두 사람이 함께 마셨습니다.")
+        return f
     if single:
         stage=int(i>=cue(scene,3,.36))+int(i>=cue(scene,4,.55))
     else:

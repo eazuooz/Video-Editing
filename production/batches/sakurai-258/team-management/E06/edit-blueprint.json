@@ -1,0 +1,386 @@
+{
+  "boardId": "E06",
+  "episode": "TM06",
+  "category": "team-management",
+  "title": "일일 보고서 작성 | 분명 고쳤는데 왜 또 고쳐 달라고 할까?",
+  "script": "narration.json",
+  "sourceReview": "source-review.json",
+  "status": "verified footage, voice and assembly pending",
+  "output": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 60,
+    "openingSec": 2,
+    "recapApproxSec": 10
+  },
+  "story": "한 줄짜리 일지에서 놓친 조건을 발판 사진과 함께 찾고, 동료가 읽고 다시 찾아올 세 가지 주제를 정한다. 외부에서 합류한 사람의 생각, 발판 실습과 다른 게임을 보는 관점을 공유한 다음, 새 요청과 답장, 제안 게시판까지 하나의 일지를 확장해 간다.",
+  "timing": "모든 초 단위 구간은 파일 기준 끝 제외. 실황과 Unity 시연은 정속. 짧은 최소 시간은 실제 동작 길이와 사진 관찰에 맞추고 실제 대사 시작 위치에 항목을 맞춘다. 마지막 10초 요약과 멤버십 카드는 각각 독립. 게임 원음은 제외한다.",
+  "minActionFrames": {
+    "10": 600,
+    "11": 540,
+    "12": 540,
+    "13": 660,
+    "14": 480,
+    "15": 600,
+    "01": 420,
+    "02": 720,
+    "03": 480,
+    "04": 600,
+    "05": 480,
+    "06": 480,
+    "07": 480,
+    "08": 480,
+    "09": 660
+  },
+  "nativeDecision": {
+    "dateKst": "2026-12-20",
+    "selected": "Unity",
+    "project": "unity/VideoEditing",
+    "scene": "Assets/VideoScenes/design-specifics-teaching-v2/DS08/08.unity",
+    "otherScene": "Assets/VideoScenes/design-specifics-teaching-v2/DS08/09.unity",
+    "runtime": "Assets/VideoScenes/design-specifics-teaching-v2/Ds0712Stage.cs",
+    "alternative": "이 일지의 증거는 발판 가장자리에서 움직임이 갈리는 조건과 결과다. Unity의 두 기존 촬영은 같은 위치와 실제 BoxCollider 경계, 좌우 반응을 프레임별로 대조할 수 있다. Unreal의 다양한 보행 자세보다 통제된 방향과 위치 기록이 유용하다. 작성법은 도식, 게임 감상은 루이지 맨션 3 실황으로 나눈다.",
+    "pilot": "DS08/08 1500행 중 252번까지 수평·높이 일치. DS08/09 1620행의 X·Y 동일, 오른쪽만 Z가 -1.5에서 1.95로 바뀐다. leftInput 항목이 아닌 코드상 시간 설정과 위치 로그를 비교했다.",
+    "hold": {
+      "question": "둘 다 발판 끝에서 멈춘 다음 어느 쪽이 내려갈까?",
+      "change": "왼쪽 전진 0.45초, 오른쪽은 계속 전진한다. 처음 2.2초 경계 보호 규칙은 같게 둔다.",
+      "observe": "134번 동시 정지, 253번 오른쪽 낙하, 315번 오른쪽 하단 착지."
+    },
+    "slide": {
+      "question": "같은 대각선 요청에 두 동작은 어떻게 다른가?",
+      "change": "바깥과 앞 방향의 움직임을 모두 막거나 바깥 성분만 막는다.",
+      "observe": "오른쪽만 121번부터 Z가 바뀌고 497번 경계 이동 완료."
+    }
+  },
+  "validation": [
+    "스매시브라더스 사례와 유니티 일지 예시, 루이지 맨션 3 감상 예시를 섞지 않는다.",
+    "보고 전후, 두 입력의 구분, 다음 시험의 주체·위치·기대 동작과 댓글이 375px 폭에서 구분되는지 본다.",
+    "하단 190px 자막 공간, 실황 컷과 자막 시각 확인. 실제 녹음 이후에 정리 장면 및 음성 공백을 재검토한다.",
+    "사전 검사 완료. 한영 72쌍, 4개 영상 SHA256과 크기, 477개 경계 및 장면·미디어 조합 15개를 확인했다. 실제 녹화 영상에 모의 자막 시각을 적용해 87개 표본의 1920×1080 RGB와 하단 190px 자막 여백을 검사했다. 가로 375px 시안 20개에서 기존 문구가 보이고 이동 화살표가 인물을 가려 수정한 뒤 20개를 다시 확인했다. 최종 내레이션 시간·음량 및 이용 범위 재검증은 후속 절차다."
+  ],
+  "scenes": [
+    {
+      "id": "01",
+      "question": "수정했는데 왜 다시 묻나요?",
+      "caption": "수정 완료라고 적고 퇴근했더니",
+      "anchor": "수정 완료",
+      "route": "diagram",
+      "clips": [
+        {
+          "media": "hold",
+          "startSec": 5.5,
+          "endSec": 5.516666666666667,
+          "use": "freeze"
+        }
+      ],
+      "board": "첫 일지에 한 줄만 적고 다음 날 온 사진을 연다. 동료의 질문이 늘어날 때 빠진 정보에 빈칸을 둔다."
+    },
+    {
+      "id": "02",
+      "question": "어떤 입력이 달랐을까?",
+      "caption": "얼마나 오래 눌렀나요",
+      "anchor": "계속 밀어요",
+      "route": "hold",
+      "clips": [
+        {
+          "media": "hold",
+          "startSec": 1.85,
+          "endSec": 5.8,
+          "use": "1x"
+        },
+        {
+          "media": "hold",
+          "startSec": 1.9,
+          "endSec": 1.9166666666666665,
+          "use": "freeze"
+        },
+        {
+          "media": "hold",
+          "startSec": 3.4,
+          "endSec": 3.4166666666666665,
+          "use": "freeze"
+        },
+        {
+          "media": "hold",
+          "startSec": 5.5,
+          "endSec": 5.516666666666667,
+          "use": "freeze"
+        }
+      ],
+      "board": "같은 출발과 짧은 입력·지속 입력을 정속으로 관찰하고 높이가 갈리는 시점을 전후로 비교한다."
+    },
+    {
+      "id": "03",
+      "question": "사진은 누구에게 먼저 보여 줬나요?",
+      "caption": "매일 첫 줄에 사진 한 장",
+      "anchor": "오늘의 한 장",
+      "route": "diagram",
+      "clips": [
+        {
+          "media": "hold",
+          "startSec": 5.5,
+          "endSec": 5.516666666666667,
+          "use": "freeze"
+        }
+      ],
+      "board": "일한 날마다 팀 내부에 작성하던 일지와 공개용 사진의 관계를 제시한다. 재구성 사진은 자체 실험에서만 가져온다."
+    },
+    {
+      "id": "04",
+      "question": "관심사가 다른 팀원이 어디에 답할까?",
+      "caption": "오늘 전할 세 가지",
+      "anchor": "세 가지",
+      "route": "diagram",
+      "clips": [
+        {
+          "media": "hold",
+          "startSec": 5.5,
+          "endSec": 5.516666666666667,
+          "use": "freeze"
+        }
+      ],
+      "board": "하루 3~5개 중 팀 공지와 결과, 미결 확인 요청 세 가지를 사진 아래에 나눈다."
+    },
+    {
+      "id": "05",
+      "question": "처음 온 사람이 왜 그렇게 말했을까?",
+      "caption": "처음 온 디렉터의 한마디",
+      "anchor": "새로 온 디렉터",
+      "route": "cut",
+      "clips": [
+        {
+          "media": "hold",
+          "startSec": 2.2,
+          "endSec": 5.55,
+          "use": "1x"
+        },
+        {
+          "media": "hold",
+          "startSec": 3.4,
+          "endSec": 3.4166666666666665,
+          "use": "freeze"
+        },
+        {
+          "media": "hold",
+          "startSec": 5.5,
+          "endSec": 5.516666666666667,
+          "use": "freeze"
+        }
+      ],
+      "board": "가상 지시와 경험담을 함께 적어서 실수와 의도한 동작을 구별한다."
+    },
+    {
+      "id": "06",
+      "question": "기준이 되는 시험판은?",
+      "caption": "메일 사이에 묻힌 결정",
+      "anchor": "새 시험판",
+      "route": "diagram",
+      "clips": [
+        {
+          "media": "hold",
+          "startSec": 3.4,
+          "endSec": 3.4166666666666665,
+          "use": "freeze"
+        },
+        {
+          "media": "hold",
+          "startSec": 5.5,
+          "endSec": 5.516666666666667,
+          "use": "freeze"
+        }
+      ],
+      "board": "묻힌 공지에서 최신 일지 상단으로 새 버전과 확인 요청을 옮긴다."
+    },
+    {
+      "id": "07",
+      "question": "매일 찾는 자리가 된다면?",
+      "caption": "다섯 시에 접속이 몰린 이유",
+      "anchor": "다섯 시",
+      "route": "diagram",
+      "clips": [],
+      "board": "오후 다섯 시의 내부 발표 일화를 시각과 연결선으로 재구성한다. 실제 서버 수치나 게임 그래픽은 쓰지 않는다."
+    },
+    {
+      "id": "08",
+      "question": "기대하는 동작은 정했나요?",
+      "caption": "쓰다가 발견한 빈칸",
+      "anchor": "대각선이라는",
+      "route": "diagram",
+      "clips": [
+        {
+          "media": "slide",
+          "startSec": 1.95,
+          "endSec": 1.9666666666666666,
+          "use": "freeze"
+        }
+      ],
+      "board": "가상 일지의 비어 있는 예상 결과에 바깥 방향 차단과 가장자리 걷기를 구분해 적는다."
+    },
+    {
+      "id": "09",
+      "question": "오늘의 감상은 어디에서 시작할까?",
+      "caption": "오늘의 게임 이야기",
+      "anchor": "킹부끄",
+      "route": "cut",
+      "clips": [
+        {
+          "media": "corridor",
+          "startSec": 11.2,
+          "endSec": 18.9,
+          "use": "1x"
+        },
+        {
+          "media": "corridor",
+          "startSec": 12,
+          "endSec": 12.016666666666667,
+          "use": "freeze"
+        },
+        {
+          "media": "corridor",
+          "startSec": 15.4,
+          "endSec": 15.416666666666668,
+          "use": "freeze"
+        }
+      ],
+      "board": "루이지 맨션 3의 복도를 실제 속도로 관찰한 뒤 빛과 킹부끄가 있는 서로 다른 위치를 짚는다."
+    },
+    {
+      "id": "10",
+      "question": "관찰이 다른 동료가 있다면?",
+      "caption": "사진에 달린 다른 시선",
+      "anchor": "빨간 목줄",
+      "route": "cut",
+      "clips": [
+        {
+          "media": "pup",
+          "startSec": 32.3,
+          "endSec": 39.2,
+          "use": "1x"
+        },
+        {
+          "media": "pup",
+          "startSec": 34.2,
+          "endSec": 34.21666666666667,
+          "use": "freeze"
+        },
+        {
+          "media": "pup",
+          "startSec": 37.2,
+          "endSec": 37.21666666666667,
+          "use": "freeze"
+        }
+      ],
+      "board": "아래에서 위로 드는 손전등과 빨간 목줄을 짚고 가상 댓글을 표시한다. 이전 WE07 시각은 피한다."
+    },
+    {
+      "id": "11",
+      "question": "어디서 멈춰야 변화가 보일까?",
+      "caption": "동료의 작업이 보이는 사진",
+      "anchor": "아래에 도착한",
+      "route": "hold",
+      "clips": [
+        {
+          "media": "hold",
+          "startSec": 3.4,
+          "endSec": 3.4166666666666665,
+          "use": "freeze"
+        },
+        {
+          "media": "hold",
+          "startSec": 3.35,
+          "endSec": 5.65,
+          "use": "1x"
+        },
+        {
+          "media": "hold",
+          "startSec": 5.5,
+          "endSec": 5.516666666666667,
+          "use": "freeze"
+        }
+      ],
+      "board": "둘 다 위인 사진과 오른쪽만 아래인 사진을 나란히 두고 다른 파트의 성과를 표시한다."
+    },
+    {
+      "id": "12",
+      "question": "받은 사람이 지금 재현할 수 있을까?",
+      "caption": "다음 날의 요청",
+      "anchor": "오른쪽 끝에",
+      "route": "diagram",
+      "clips": [
+        {
+          "media": "slide",
+          "startSec": 1.95,
+          "endSec": 1.9666666666666666,
+          "use": "freeze"
+        }
+      ],
+      "board": "다음 날 담당·버전·시작 위치·방향·기대 행동·답장 방법을 한 페이지에 구성한다."
+    },
+    {
+      "id": "13",
+      "question": "어떤 답이 돌아왔나요?",
+      "caption": "돌아온 답을 확인하기",
+      "anchor": "대각선으로",
+      "route": "slide",
+      "clips": [
+        {
+          "media": "slide",
+          "startSec": 1.95,
+          "endSec": 8.65,
+          "use": "1x"
+        },
+        {
+          "media": "slide",
+          "startSec": 1.95,
+          "endSec": 1.9666666666666666,
+          "use": "freeze"
+        },
+        {
+          "media": "slide",
+          "startSec": 8.45,
+          "endSec": 8.466666666666667,
+          "use": "freeze"
+        }
+      ],
+      "board": "대각선 이동의 응답 방식 두 가지를 실제 촬영본에서 관찰한다. 나란히 서 있는 출발점과 경계를 따라 달라지는 위치를 표시한다."
+    },
+    {
+      "id": "14",
+      "question": "댓글과 의견 게시판의 역할은?",
+      "caption": "완료와 제안을 구분하기",
+      "anchor": "의견 게시판",
+      "route": "diagram",
+      "clips": [
+        {
+          "media": "slide",
+          "startSec": 8.45,
+          "endSec": 8.466666666666667,
+          "use": "freeze"
+        },
+        {
+          "media": "hold",
+          "startSec": 3.4,
+          "endSec": 3.4166666666666665,
+          "use": "freeze"
+        }
+      ],
+      "board": "완료한 동작의 댓글에서 당사자의 선택형 제안을 분리한다. 의견 게시판에 후속 검토 상태를 남긴다."
+    },
+    {
+      "id": "15",
+      "question": "전후 보고서를 한눈에 비교하면?",
+      "caption": "내일 아침 동료가 읽는다면",
+      "anchor": "사진 한 장",
+      "route": "recap",
+      "clips": [
+        {
+          "media": "hold",
+          "startSec": 5.5,
+          "endSec": 5.516666666666667,
+          "use": "freeze"
+        }
+      ],
+      "board": "고치기 전 한 줄과 사진·조건·요청이 들어간 일지를 10초간 표시한다."
+    }
+  ]
+}

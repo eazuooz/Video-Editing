@@ -1,0 +1,322 @@
+{
+  "episode": "TM05",
+  "boardId": "E05",
+  "title": "팀 모두에게 동시에 설명하기 | 선수를 빠르게 해 달랬더니 발만 빨라졌다",
+  "script": "narration.json",
+  "sourceReview": "source-review.json",
+  "status": "script and native footage checked, narration and final assembly pending",
+  "output": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 60,
+    "openingSec": 2,
+    "recapApproxSec": 10
+  },
+  "minActionFrames": {
+    "10": 720,
+    "11": 930,
+    "12": 780,
+    "13": 540,
+    "01": 720,
+    "02": 810,
+    "03": 1020,
+    "04": 840,
+    "05": 840,
+    "06": 840,
+    "07": 720,
+    "08": 810,
+    "09": 900
+  },
+  "story": "복식의 한 공을 보며 더 빠르게라는 지시를 각자 해석한다. 걸음과 이동을 잘못 연결하는 전달 과정, 첫 지시와 피드백 때 불러야 할 당사자, 질문을 함께 듣는 효과, 비슷한 일을 하는 동료의 별도 검토, 참석 비용과 회의를 끝낼 기준을 차례로 본다.",
+  "timing": "60fps, 구간 끝 제외. 실제 테니스 경기 30.25~34.35초를 정상 속도로 재생한 뒤 31.53~32.98초만 감속한다. 03 보행 주기는 2초 구간을 원속 세 차례 보고 1/3배속을 붙인다. 4초 기준선과 회의 시간의 계산은 자체 가정이며 게임과 개발팀의 실측으로 말하지 않는다.",
+  "nativeDecision": {
+    "dateKst": "2026-12-20",
+    "selected": "Unity",
+    "project": "unity/VideoEditing",
+    "scene": "Assets/VideoScenes/design-specifics-teaching-v2/DS07/02.unity",
+    "sceneSha256": "a01fea4bf2a473b04048956e79ad4f6c9604b48cda0f79707d1ad6d5bfada00e",
+    "version": "6000.6.0f1",
+    "evidence": "D:/YamyamProduction/design-specifics-18-teaching-v2/unity-captures/native-render-ds03-18-20261211/DS07/02/render-telemetry.jsonl",
+    "alternative": "언리얼 Game Animation Sample은 달리기에서 밀어내는 발과 방향 전환을 보여 주기 좋다. 이번 목표는 상대가 공에 먼저 도착한다는 말의 기준을 세우는 일이다. 보행 재생률과 이동 속력을 따로 바꿔 도착 시각을 측정하고 동일 인물을 카메라 두 대로 보는 Unity DS07 녹화가 적합하다. 라켓과 공의 관계는 실제 복식으로 제시한다.",
+    "pilot": "DS07/02는 오른쪽 349번, 왼쪽 520번에 도착. DS07/09와 05에서는 모두 520번에 도착한다. 세계 좌표 X값과 화면 위치를 혼동하지 않는다.",
+    "travel": {
+      "question": "도착을 앞당기는 변경은?",
+      "change": "이동 속력을 초당 0.60에서 1.05로 바꾸고 걸음 재생률은 0.75로 둔다.",
+      "observe": "출발 뒤 229프레임과 400프레임. 출발 후 4초에 오른쪽만 초록 선에 도착한다."
+    },
+    "step": {
+      "question": "발을 더 자주 디디면 먼저 도착할까?",
+      "scene": "Assets/VideoScenes/design-specifics-teaching-v2/DS07/09.unity",
+      "evidence": "D:/YamyamProduction/design-specifics-18-teaching-v2/unity-captures/native-render-ds03-18-20261211/DS07/09/render-telemetry.jsonl",
+      "change": "Walk_A 동작 재생률만 0.45와 1.05로 바꾸고 두 쪽 모두 초당 0.60을 이동한다.",
+      "observe": "출발 120번과 도착 520번은 같고 중간 보행 자세가 다르다."
+    },
+    "camera": {
+      "question": "보이는 거리가 짧아지면 선수가 느려졌다고 말할 수 있을까?",
+      "scene": "Assets/VideoScenes/design-specifics-teaching-v2/DS07/05.unity",
+      "evidence": "D:/YamyamProduction/design-specifics-18-teaching-v2/unity-captures/native-render-ds03-18-20261211/DS07/05/render-telemetry.jsonl",
+      "change": "가까운 카메라와 먼 카메라가 같은 인물을 비춘다.",
+      "observe": "몸과 바닥에 보이는 선의 간격이 다르지만 도착이 같다."
+    }
+  },
+  "routes": {
+    "cut": "복식 테니스 실황과 가상의 요구사항 구분",
+    "diagram": "설명 당사자와 참석 시간 계산",
+    "step": "Unity 보행 재생률",
+    "travel": "Unity 이동 속력",
+    "camera": "Unity 두 카메라의 투영 차이",
+    "recap": "공통으로 들어야 할 결정과 종료 시점"
+  },
+  "scenes": [
+    {
+      "id": "01",
+      "question": "같은 말을 들은 두 사람이 무엇을 고칠까?",
+      "caption": "좀 더 빠르게 해 주세요",
+      "anchor": "데이지",
+      "route": "cut",
+      "clips": [
+        {
+          "media": "court",
+          "startSec": 30.25,
+          "endSec": 34.35
+        }
+      ],
+      "board": "복식 랠리에서 화면 아래쪽의 공과 데이지의 위치가 보이도록 전체 화면을 1배속으로 먼저 보인다. 31.53~32.98초를 1/2배속으로 확인하고, 31.60·32.50·33.1초 현재 동작을 한 줄에 둔다. 측정은 이 경기의 내부 값이 아니다."
+    },
+    {
+      "id": "02",
+      "question": "공에 먼저 닿게 해 달라는 이유가 어디서 빠졌을까?",
+      "caption": "전달하면서 빠진 한마디",
+      "anchor": "기획자",
+      "route": "diagram",
+      "clips": [
+        {
+          "media": "court",
+          "startSec": 31.6,
+          "endSec": 31.65
+        },
+        {
+          "media": "court",
+          "startSec": 32.5,
+          "endSec": 32.55
+        },
+        {
+          "media": "court",
+          "startSec": 33.1,
+          "endSec": 33.15
+        }
+      ],
+      "board": "가상의 회의 예시. 실제 경기의 사진과 분리해 디렉터, 기획자, 구현을 맡은 사람이 덧붙인 말과 생략된 목적을 위에서 아래로 보여 준다."
+    },
+    {
+      "id": "03",
+      "question": "발을 딛는 박자만 빨라지면 더 일찍 도착할까?",
+      "caption": "발은 바쁜데 도착은 같다",
+      "anchor": "발걸음",
+      "route": "step",
+      "clips": [
+        {
+          "media": "step",
+          "startSec": 2,
+          "endSec": 9
+        },
+        {
+          "media": "step",
+          "startSec": 2.25,
+          "endSec": 4.25
+        }
+      ],
+      "board": "걸음 동작의 재생 속도만 다른 두 시연. 135~254번을 1배속 3회 다시 보고 138~207번을 1/3배속으로 확대 비교한다. 이후 255~533번을 1배속으로 이어서 두 위치가 목표선에 닿는 순간을 확인한다."
+    },
+    {
+      "id": "04",
+      "question": "이동 자체를 빠르게 했을 때 선을 넘는 순간이 어떻게 달라질까?",
+      "caption": "먼저 닿아야 한다면",
+      "anchor": "이동 속력",
+      "route": "travel",
+      "clips": [
+        {
+          "media": "travel",
+          "startSec": 2,
+          "endSec": 9
+        }
+      ],
+      "board": "같은 출발과 끝, 같은 보행 재생률에서 이동 속력만 초당 0.60과 1.05로 비교한다. 120~539번 1배속 뒤, 349번과 520번의 각 도착 화면과 출발 뒤 시간을 측정치로 제시한다."
+    },
+    {
+      "id": "05",
+      "question": "누가 같은 설명을 직접 들어야 할까?",
+      "caption": "한자리에 부를 사람",
+      "anchor": "한자리",
+      "route": "diagram",
+      "clips": [
+        {
+          "media": "travel",
+          "startSec": 5.8,
+          "endSec": 5.85
+        },
+        {
+          "media": "step",
+          "startSec": 5.8,
+          "endSec": 5.85
+        }
+      ],
+      "board": "같은 시점에 발만 빨라진 장면과 위치가 앞선 장면을 실제 녹화에서 나란히 잘라 쓴다. 하나의 목표로 연결된 담당자와 책임자, 선택 참관을 분리한다."
+    },
+    {
+      "id": "06",
+      "question": "어떤 자료를 한꺼번에 보여 주고 누가 질문할 수 있어야 할까?",
+      "caption": "다 같이 보는 한 화면",
+      "anchor": "효과음",
+      "route": "diagram",
+      "clips": [
+        {
+          "media": "court",
+          "startSec": 32.9,
+          "endSec": 32.95
+        }
+      ],
+      "board": "공을 치기 직전 실제 영상의 장면과 가상의 참석 범위를 분리해 놓는다. 방향을 정할 사람, 제작 담당자, 팀장과 참관의 구별. 큰 화면·마이크 사용이 필요한 경우를 짚는다."
+    },
+    {
+      "id": "07",
+      "question": "발을 더 빨리 움직이라는 말 대신 어느 순간을 짚을까?",
+      "caption": "도착할 시간을 같이 정한다",
+      "anchor": "사 초",
+      "route": "travel",
+      "clips": [
+        {
+          "media": "travel",
+          "startSec": 2,
+          "endSec": 6.1
+        },
+        {
+          "media": "travel",
+          "startSec": 6,
+          "endSec": 6.1
+        }
+      ],
+      "board": "출발 뒤 4초를 검증 시점으로 정한 가상 사양. 120~359번 기록 후 360번에서 멈춘다. 오른쪽 도착과 왼쪽 미도착이 드러나는 전후 프레임을 실제 장면에서 비교한다. 테니스 게임 공식 속력과 분리한다."
+    },
+    {
+      "id": "08",
+      "question": "공을 받으러 갈 때만 빨라지나, 돌아올 때도 빨라지나?",
+      "caption": "끝에 나온 질문도 같이 듣기",
+      "anchor": "질문",
+      "route": "cut",
+      "clips": [
+        {
+          "media": "court",
+          "startSec": 20.2,
+          "endSec": 23.7
+        },
+        {
+          "media": "court",
+          "startSec": 31.5,
+          "endSec": 34.3
+        }
+      ],
+      "board": "실제 게임의 복식 중 20.2~23.7초에서 데이지가 오른쪽으로 움직여 멈추는 모습을 1배속으로 확인. 31.5~34.3초의 다음 이동은 별도 공방이다. 구간별 속력은 가상의 시안으로 두 가지를 비교한다."
+    },
+    {
+      "id": "09",
+      "question": "다른 사람의 결과에 붙은 조언을 내 작업으로 어떻게 가져올까?",
+      "caption": "같은 일을 맡은 동료끼리 다시 본다",
+      "anchor": "카메라",
+      "route": "camera",
+      "clips": [
+        {
+          "media": "camera",
+          "startSec": 2,
+          "endSec": 9
+        }
+      ],
+      "board": "후속 검토는 같은 종류의 일을 하는 작은 모임으로 구별한다. 동일 인물을 두 카메라로 보며 같은 거리로 가도 화면에서 덜 움직여 보이는 조건을 확인한다."
+    },
+    {
+      "id": "10",
+      "question": "느려 보인다는 후속 요청에 혼자서도 무엇부터 판단할 수 있을까?",
+      "caption": "다음 코트에서 떠올릴 질문",
+      "anchor": "도착",
+      "route": "diagram",
+      "clips": [
+        {
+          "media": "camera",
+          "startSec": 2,
+          "endSec": 2.05
+        },
+        {
+          "media": "camera",
+          "startSec": 8.67,
+          "endSec": 8.74
+        },
+        {
+          "media": "step",
+          "startSec": 4.5,
+          "endSec": 4.6
+        },
+        {
+          "media": "travel",
+          "startSec": 6,
+          "endSec": 6.1
+        }
+      ],
+      "board": "각 문제에 대응하는 실제 자료를 열로 정렬한다. 이동과 동작, 카메라를 섞지 않고 다음 검토에서 던질 질문을 각각 배치한다."
+    },
+    {
+      "id": "11",
+      "question": "설명을 한 번에 끝내는 비용은 어떻게 계산할까?",
+      "caption": "서른 명의 십 분은 얼마일까",
+      "anchor": "서른 명",
+      "route": "diagram",
+      "clips": [
+        {
+          "media": "travel",
+          "startSec": 6,
+          "endSec": 6.1
+        }
+      ],
+      "board": "규모 예시 30명, 50명과 임의로 정한 10분을 곱해 합계 시간 표시. 영상에서 실측한 회의 시간이나 재작업 절감률로 단정하지 않는다. 수정안 확인 자료를 옆에 작게 둔다."
+    },
+    {
+      "id": "12",
+      "question": "어디까지 같이 보고 어디부터 담당자에게 돌려줄까?",
+      "caption": "남을 사람과 돌아갈 사람",
+      "anchor": "발이 닿을",
+      "route": "step",
+      "clips": [
+        {
+          "media": "step",
+          "startSec": 2,
+          "endSec": 5.6
+        },
+        {
+          "media": "court",
+          "startSec": 32.9,
+          "endSec": 32.95
+        }
+      ],
+      "board": "사람 수와 모이는 시간을 줄이는 퇴장 조건. 실제 발 움직임은 발소리 조율이 필요한 이유로만 사용한다. 발소리 재생이나 실제 회의 기록은 없다."
+    },
+    {
+      "id": "13",
+      "question": "누구를 부르고 무엇을 같이 보고 언제 끝낼까?",
+      "caption": "같은 장면에서 같은 결정을 듣는다",
+      "anchor": "대답",
+      "route": "recap",
+      "clips": [
+        {
+          "media": "travel",
+          "startSec": 6,
+          "endSec": 6.1
+        },
+        {
+          "media": "court",
+          "startSec": 32.9,
+          "endSec": 32.95
+        }
+      ],
+      "board": "공을 치는 순간과 4초 확인 시연의 화면을 연결해 필요한 참석자, 검증할 장면, 질문에 대한 답과 종료 순으로 10초 내외 정리한다."
+    }
+  ]
+}
