@@ -3,8 +3,10 @@ from pathlib import Path
 import json, re, hashlib, html, sys, subprocess
 from voice import BASE, HERE, plan
 from PIL import Image
+from course_titles import catalog
 read=lambda p:json.loads(p.read_text(encoding="utf-8-sig"))
 batch=read(HERE/'batch.json')
+book=catalog()
 notes={n['key']:n for n in batch['notes']}
 checks={
 '6.1':'2초가 지나면 문구가 사라진다. 계속 움직이는 구는 6.2 동작을 더한 비교 시연이다. 실제 첫 실습의 구는 고정된다.',
@@ -31,19 +33,23 @@ times=[]
 if (master/'verification.json').is_file():
     proof=read(master/'verification.json')
     times=read(master/'timeline.json')
-    assert proof['isNative'] and proof['allTimestamps']
+    assert proof['allTimestamps'] and (proof.get('isNative') or
+        (proof.get('followAlong') and all(proof['scenes'][i]['type']=='UE5.8 C++' for i in (0,23))))
     assert digest(master/'6.1.captioned.mp4')==proof['files']['6.1.captioned.mp4']['sha256']
     assert [t['scene'] for t in times]==list(range(1,31))
     assert [t['start'] for t in times]==[sum(v['frames'] for v in times[:i]) for i in range(30)]
     assert sum(v['frames'] for v in times)==proof['frames']
-for key in batch['order']:
+for key in [*book['sections'],*batch['policy']['comparisonOnly']]:
     src='5.1' if key=='5.2' else key
     r=read(HERE/'episodes'/(key+'.json'))
+    if key in book['sections']:
+        from walk_cut import current
+        r=current(key)
     assert r['key']==key
     text=(BASE/'work'/(src+'.txt')).read_text(encoding='utf8')
     refs={int(i):(t,n) for i,t,n in re.findall(r'\[(\d+) (image|video) ([^\]\n]+)\]',text)}
     assert r['scenes'] and sum('안녕하세요' in s['ko'] for s in r['scenes'])==1,key
-    r.update(wiki=notes[src]['wiki'],check=checks[key],group='새 노트' if key[0] in '67' else '미연결' if key in ('5.4','2.3') else '보충 실습')
+    r.update(wiki=notes[src]['wiki'],check=checks[key],group=r.get('chapter','보충 실습'))
     for j,s in enumerate(r['scenes']):
         assert all(s[x] for x in ['ko','en','label','asset'])
         t,n=refs[s['asset']]
@@ -98,6 +104,7 @@ for n in batch['notes']:
     links.append('<tr><td class="num">'+num+'</td><td><a href="'+n['wiki']+'" target="_blank" rel="noopener">'+attr(t)+' ↗</a></td><td>'+go+'</td><td>'+why+'</td><td>'+tag+'</td></tr>')
 shots=sum(len(e['scenes']) for e in ep)
 raw=(HERE/'review.html').read_text(encoding='utf8')
+raw=raw.replace('@@BOOK@@',attr(book['bookTitle'])).replace('@@LAST@@',attr(notes['7.4']['topic']))
 preview=BASE/'review'/'6.1-opening.mp4'
 raw=raw.replace('@@ROWS@@',''.join(links)).replace('@@SCRIPTS@@',json.dumps(ep,ensure_ascii=False).replace('</','<\\/')).replace('@@COUNT@@',str(shots)).replace('@@ASSETS@@',str(len(assets))).replace('@@SAMPLE@@','<a class="sample" href="review/6.1-opening.mp4">6.1 도입부 시안 재생 ↗</a>' if preview.exists() else '')
 excerpt=BASE/'review/6.1-placement/6.1.captioned.mp4'
@@ -106,7 +113,7 @@ if times:
     raw=raw.replace('<a class="sample" href="review/6.1-opening.mp4">6.1 도입부 시안 재생 ↗</a>', '<a href="#ep-6.1" style="margin-left:12px;color:#105b50;font-weight:bold">6.1 장면별 재생 ↓</a>')
 if (BASE/'review/6.1-assembly/verification.json').exists():
     assets61='<section style="border-left:4px solid #105b50;padding:8px 17px;margin-bottom:24px;background:#fff"><strong>6.1 첫 블루프린트 · 전체 검수본 · 5분 23초</strong><p style="margin:7px 0;color:#105b50;font-weight:bold;text-decoration:underline">'+ '　'.join('<a href="review/6.1-assembly/6.1.'+ext+'">'+title+' ↗</a>' for ext,title in [('captioned.mp4','자막본 재생'),('clean.mp4','무자막본'),('ko.srt','한국어 SRT'),('en.srt','영어 SRT')])+'</p><small>30장면 · 1080p60. 도입과 복습은 UE 5.8에서 C++로 재현한 비교 시연입니다. 6.1 실습에서 공은 고정되어 있고, 비교 시연에는 6.2의 움직임을 더했습니다.</small></section>'
-    raw=raw.replace('<div class="stats">',assets61+'<div class="stats">')
+    raw=raw.replace('<div class="stats">',assets61.replace('6.1 첫 블루프린트',attr(notes['6.1']['topic']))+'<div class="stats">')
 elif (BASE/'review/6.1-wiki-cut/verification.json').is_file():
     assets61='<section style="border-left:4px solid #e6b62f;padding:8px 17px;margin-bottom:24px;background:#fff"><strong>6.1 전체 검수용 · 5분 23초</strong><p style="margin:7px 0;color:#105b50;font-weight:bold;text-decoration:underline">'+ '　'.join('<a href="review/6.1-wiki-cut/6.1.'+ext+'">'+title+' ↗</a>' for ext,title in [('captioned.mp4','자막본 재생'),('clean.mp4','무자막본'),('ko.srt','한국어 SRT'),('en.srt','영어 SRT')])+'</p><small>30장면 · 1080p60. 시작과 복습에 같은 720p 위키 시연을 원본 크기로 넣었습니다. 실습 재촬영 전 검수용입니다.</small></section>'
     raw=raw.replace('<div class="stats">',assets61+'<div class="stats">')

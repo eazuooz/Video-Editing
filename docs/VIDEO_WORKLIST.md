@@ -1,22 +1,22 @@
 <!-- UE5-WIKI-COURSE-BEGIN -->
-## 언리얼 엔진 5 · 미게시 강의 10편
+## 따라 하며 배우는 언리얼 엔진 5 입문 · 미게시 강의 10편
 
 [현재 검수표 및 재생](http://127.0.0.1:9395/) · [로컬 파일](file:///D:/YamyamProduction/ue5-wiki/v1/course.html) · [21개 위키 노트 대조](file:///D:/YamyamProduction/ue5-wiki/v1/index.html#audit) · [제작 기록](../production/batches/ue5-wiki-20261212/CHECKPOINT.md)
 
-기존 강의와 연결된 3.4, 4.2, 4.3, 5.2는 제외했다. 6·7장 8편과 5.4, 2.3 두 편만 제작한다. 9개 실습 원본은 촬영 검사를 통과했다. 아래는 일괄 제작 시작 시점의 기록이며, 최신 단계와 파일은 검수표에서 확인한다. 게시와 예약은 하지 않는다.
+기존 강의와 연결된 3.4, 4.2, 4.3, 5.2는 제외했다. 6·7장 8편과 5.4, 2.3 두 편만 제작한다. 9개 실습 원본은 촬영 검사를 통과했다. 표는 위키 목차 순으로 정리한 제작 시작 시점의 기록이며, 최신 단계와 파일은 검수표에서 확인한다. 게시와 예약은 하지 않는다.
 
-| 제작 순서 | 내용 | 시작 단계 |
+| 장 | 위키 목차 | 시작 단계 |
 | --- | --- | --- |
-| [6.1](file:///D:/YamyamProduction/ue5-wiki/v1/index.html#ep-6.1) | 시작 문구가 사라졌는데 게임은 왜 계속될까? | 새 노트 · [6.1 검수본](file:///D:/YamyamProduction/ue5-wiki/v1/review/6.1-assembly/6.1.captioned.mp4) · 1080p60 재촬영 반영 · 5분 23초 · 사용자 검수 전 |
-| [6.2](file:///D:/YamyamProduction/ue5-wiki/v1/index.html#ep-6.2) | 공이 움직였을까, 카메라가 움직였을까? | 새 노트 · 화면 구성 검증 · 제작 대기열 등록 |
-| [6.3](file:///D:/YamyamProduction/ue5-wiki/v1/index.html#ep-6.3) | 카메라를 옮겨도 점수판은 왜 그대로일까? | 새 노트 · 화면 구성 검증 · 제작 대기열 등록 |
-| [6.4](file:///D:/YamyamProduction/ue5-wiki/v1/index.html#ep-6.4) | 결승선에 가만히 서 있으면 몇 번으로 셀까? | 새 노트 · 화면 구성 검증 · 제작 대기열 등록 |
-| [7.1](file:///D:/YamyamProduction/ue5-wiki/v1/index.html#ep-7.1) | 배치하지 않은 캐릭터는 어디서 나타날까? | 새 노트 · 화면 구성 검증 · 제작 대기열 등록 |
-| [7.2](file:///D:/YamyamProduction/ue5-wiki/v1/index.html#ep-7.2) | 떨어진 공은 어떻게 나를 쫓아올까? | 새 노트 · 화면 구성 검증 · 제작 대기열 등록 |
-| [7.3](file:///D:/YamyamProduction/ue5-wiki/v1/index.html#ep-7.3) | 사라진 공이 왜 길을 막을까? | 새 노트 · 화면 구성 검증 · 제작 대기열 등록 |
-| [7.4](file:///D:/YamyamProduction/ue5-wiki/v1/index.html#ep-7.4) | 마지막 아이템을 주웠는데 왜 안 끝날까? | 새 노트 · 화면 구성 검증 · 제작 대기열 등록 |
-| [5.4](file:///D:/YamyamProduction/ue5-wiki/v1/index.html#ep-5.4) | 캐릭터는 언제 걷고 언제 멈출까? 언리얼 엔진 5 애니메이션 블루프린트 | 기존 공백 · 화면 구성 검증 · 제작 대기열 등록 |
-| [2.3](file:///D:/YamyamProduction/ue5-wiki/v1/index.html#ep-2.3) | 친구 PC에서도 내 게임이 열리게 하려면? 언리얼 엔진 5 에셋 배치와 Windows 패키징 | 기존 공백 · 화면 구성 검증 · 제작 대기열 등록 |
+| 2장 레벨과 액터 | [2.3 퀵셀 브리지와 마켓플레이스, Fab과 게임 패키징](file:///D:/YamyamProduction/ue5-wiki/v1/course.html#2.3) | 기존 공백 · 화면 구성 검증 · 제작 대기열 등록 |
+| 5장 애니메이션 | [5.4 블루프린트를 사용한 애니메이션](file:///D:/YamyamProduction/ue5-wiki/v1/course.html#5.4) | 기존 공백 · 화면 구성 검증 · 제작 대기열 등록 |
+| 6장 블루프린트 | [6.1 블루프린트를 사용합시다](file:///D:/YamyamProduction/ue5-wiki/v1/course.html#6.1) | 새 노트 · [6.1 검수본](file:///D:/YamyamProduction/ue5-wiki/v1/review/6.1-assembly/6.1.captioned.mp4) · 1080p60 재촬영 반영 · 5분 23초 · 사용자 검수 전 |
+| 6장 블루프린트 | [6.2 액터 조작하기](file:///D:/YamyamProduction/ue5-wiki/v1/course.html#6.2) | 새 노트 · 화면 구성 검증 · 제작 대기열 등록 |
+| 6장 블루프린트 | [6.3 HUD와 위젯](file:///D:/YamyamProduction/ue5-wiki/v1/course.html#6.3) | 새 노트 · 화면 구성 검증 · 제작 대기열 등록 |
+| 6장 블루프린트 | [6.4 트리거 다루기](file:///D:/YamyamProduction/ue5-wiki/v1/course.html#6.4) | 새 노트 · 화면 구성 검증 · 제작 대기열 등록 |
+| 7장 본격 게임 개발 | [7.1 템플릿 프로젝트 이용하기](file:///D:/YamyamProduction/ue5-wiki/v1/course.html#7.1) | 새 노트 · 화면 구성 검증 · 제작 대기열 등록 |
+| 7장 본격 게임 개발 | [7.2 물리 엔진으로 액터 움직이기](file:///D:/YamyamProduction/ue5-wiki/v1/course.html#7.2) | 새 노트 · 화면 구성 검증 · 제작 대기열 등록 |
+| 7장 본격 게임 개발 | [7.3 트리거와 충돌](file:///D:/YamyamProduction/ue5-wiki/v1/course.html#7.3) | 새 노트 · 화면 구성 검증 · 제작 대기열 등록 |
+| 7장 본격 게임 개발 | [7.4 게임답게 정리하기](file:///D:/YamyamProduction/ue5-wiki/v1/course.html#7.4) | 새 노트 · 화면 구성 검증 · 제작 대기열 등록 |
 <!-- UE5-WIKI-COURSE-END -->
 
 ## 2026-12-12 · 디자인 세부 수정본 18편 검수 대기

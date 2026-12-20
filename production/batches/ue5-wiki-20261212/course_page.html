@@ -1,11 +1,12 @@
 <!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>얌얌코딩 · UE5 강의 검수실</title>
+<title>따라 하며 배우는 언리얼 엔진 5 입문 · 얌얌코딩</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f6f6f0;color:#132e2d;font:16px/1.65 "Pretendard","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere}main{max-width:1140px;margin:auto;padding:24px 4%}header, .line{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header{padding-bottom:16px;border-bottom:1px solid #becac4}h1{font-size:clamp(28px,4vw,44px);letter-spacing:-1.8px;line-height:1.22;margin:32px 0 12px}h2{font-size:22px;margin:24px 0 12px;letter-spacing:-.6px}a{color:#06574b;text-underline-offset:4px}header b{font-size:19px}p{margin:4px 0 12px}small,.quiet{color:#465e59;font-size:14px}section{border-top:1px solid #bfcac7;margin:26px auto}#stage{display:grid;grid-template-columns:1.9fr 1fr;background:#0d2326;color:white;margin:24px 0}video{width:100%;display:block;aspect-ratio:16/9;background:#0d1318}#copy{align-self:center;padding:12px 24px 18px}#copy h2{margin:6px 0 12px;line-height:1.35}#copy a{color:#84f5d4}#copy p{font-size:14px;color:#ccdcd8}#tag{color:#ffdc7b;font-weight:700}#copy .links{display:flex;flex-wrap:wrap;gap:10px 15px;font-size:14px}#summary{font-weight:700;color:#075849}.row{background:white;border-bottom:1px solid #dee5e0;display:grid;grid-template-columns:52px minmax(0,1.4fr) minmax(0,1fr) 88px;align-items:center;padding:16px;gap:12px}.row strong{font-size:18px}.row .num{font-size:21px;font-weight:bold;color:#12705c}.row small{display:block;margin-top:3px}.row .progress{font-size:14px}.row .progress b{font-size:15px}button{border:0;border-radius:5px;background:#075546;color:white;font-size:15px;font-weight:bold;padding:12px;cursor:pointer}button:hover{background:#10373b}button:focus-visible,a:focus-visible{outline:3px solid #db9514}progress{display:block;width:100%;height:6px;accent-color:#128468;margin-top:7px}#jump{font-size:14px;border-radius:4px;max-width:100%;min-height:34px;width:100%;margin:8px 0 4px}footer{font-size:14px;margin-bottom:5vh} .wait{color:#675426}.ok{color:#066751}.bad{color:#b03131}
 @media(max-width:750px){#stage{grid-template-columns:1fr}#copy{padding:16px}.row{grid-template-columns:36px 1fr;gap:8px;padding:12px}.row strong{font-size:16px}.row .progress{grid-column:2}.row button,.row>a{grid-column:2;justify-self:start;padding:7px 13px}.row .num{font-size:17px;align-self:start}header{font-size:13px}}
 </style>
 <main><header><b>얌얌코딩　/　강의 검수실</b><a href="https://www.youtube.com/playlist?list=PLWKwcHKTXy5QnZCqnrARipotYlkLU4m5-" target="_blank" rel="noopener">기존 공개 강의 10편 ↗</a></header>
-<h1>언리얼 엔진 5</h1>
+<h1 id="book">따라 하며 배우는 언리얼 엔진 5 입문</h1>
+<p class="quiet"><a id="booklink" target="_blank" rel="noopener">얌얌코딩 위키</a></p>
 <div class="line"><div id="summary"></div><small id="stamp"></small></div>
 <div id="notice" role="status"></div>
 <div id="stage"><video id="v" controls playsinline preload="metadata"></video><div id="copy"><span id="tag"></span><h2 id="ttl"></h2><p id="desc"></p><div class="links" id="assets"></div><select id="jump" aria-label="이동할 장면"></select></div></div>
@@ -16,7 +17,21 @@
 <div id="table"></div>
 <footer><p>나이아가라, 랜드스케이프, 텍스처, 시퀀서 응용은 기존 강의가 있어 제작 대상에서 제외했습니다. 5.4는 5.3 다음 순서로 시청하면 좋습니다.</p><a href="index.html#audit">위키 21개 노트와 기존 강의 비교</a>　<a href="review/capture-progress.html">실습 원본 촬영 내역</a></footer></main>
 <script>
-const $=id=>document.getElementById(id);let data=@@DATA@@;const mk=(tag,s,cl)=>{const a=document.createElement(tag);a.textContent=s||'';a.className=cl||'';return a};
+const $=id=>document.getElementById(id);const mk=(tag,s,cl)=>{const a=document.createElement(tag);a.textContent=s||'';a.className=cl||'';return a};
+// The already-running render monitor predates the book fields. Keep that
+// session and offline copies readable without restarting a production job.
+function withBook(status){
+ if(status.bookTitle)return status;
+ const bookTitle=$('book').textContent;
+ const sections=["2.3 퀵셀 브리지와 마켓플레이스, Fab과 게임 패키징","5.4 블루프린트를 사용한 애니메이션","6.1 블루프린트를 사용합시다","6.2 액터 조작하기","6.3 HUD와 위젯","6.4 트리거 다루기","7.1 템플릿 프로젝트 이용하기","7.2 물리 엔진으로 액터 움직이기","7.3 트리거와 충돌","7.4 게임답게 정리하기"];
+ const groups={"2":"2장 레벨과 액터","5":"5장 애니메이션","6":"6장 블루프린트","7":"7장 본격 게임 개발"};
+ const rows=sections.map(title=>{
+   const k=title.split(' ')[0],state=status.rows.find(r=>r.k===k);
+   return {...state,title,chapter:groups[k[0]],videoTitle:bookTitle+' | '+title}
+ });
+ return {...status,bookTitle,rows,wikiTitle:'언리얼 엔진5(unreal engine)',source:'https://www.yamyamcoding.com/d23338ca-ef97-4836-aebf-e763323a18e5'}
+}
+let data=withBook(@@DATA@@);
 function link(path,title){const a=mk('a',title);a.href=path;return a}
 const route=['5.4','6.1','6.2','6.3','6.4','7.1','7.2','7.3','7.4'];
 let active='';
@@ -26,13 +41,14 @@ function after(){
 }
 function labelNext(){
  const r=after();
- $('next').textContent=r?'다음 실습　'+r.k+'　'+r.title+(r.ready?'':'　·　제작 중'):active==='2.3'?'2.3은 에셋 배치와 패키징을 따로 따라 하는 실습입니다.':'';
+ $('next').textContent=r?'다음 실습　'+r.title+(r.ready?'':'　·　제작 중'):active==='2.3'?'2.3은 에셋 배치와 패키징을 따로 따라 하는 실습입니다.':'';
 }
 function loadRow(r,play){
  if(!r||!r.ready)return;
  $('notice').textContent='';$('stage').style.display='';active=r.k;labelNext();
  const video=$('v'),url='review/'+r.k+'-assembly/'+r.k+'.';
- $('tag').textContent=r.k+'　·　'+r.time+'　·　1080p60';$('ttl').textContent=r.title;$('desc').textContent=r.outcome;
+ $('tag').textContent=(r.chapter||r.k)+'　·　'+r.time+'　·　1080p60';$('ttl').textContent=r.title;$('desc').textContent=r.outcome;
+ video.title=r.videoTitle||r.title;document.title=video.title+' · 얌얌코딩';
  const a=$('assets');a.replaceChildren();
  for(const [ext,t] of [['captioned.mp4','자막본'],['clean.mp4','무자막본'],['ko.srt','한국어'],['en.srt','영어']]){
  let target=link(url+ext+(location.protocol==='http:'?'?edit=guided3':''),t);if(ext.endsWith('srt'))target.download=r.k+'.'+ext;else target.onclick=e=>{e.preventDefault();let t=video.currentTime;video.src=target.href;video.currentTime=t;video.play().catch(()=>{})};a.append(target)}
@@ -47,15 +63,18 @@ function loadRow(r,play){
  if(play){$('stage').scrollIntoView({block:'center'});video.play().catch(()=>{})}
 }
 function paint(){
+ if(data.bookTitle){
+   $('book').textContent=data.bookTitle;$('booklink').href=data.source;$('booklink').textContent='얌얌코딩 위키　·　'+data.wikiTitle+' ↗';
+ }
  labelNext();
  const ok=data.rows.filter(r=>r.ready).length;
  $('summary').textContent='검수 대기 '+ok+' / 10편　·　내레이션 '+data.voice+' / 319장면　·　실습 촬영 '+data.takes+' / 9개';
  $('stamp').textContent=data.updated.slice(0,19).replace('T',' ')+' 기준';
  const box=$('table');box.replaceChildren();
- for(const [key,h] of [['6','6장　블루프린트'],['7','7장　삼인칭 수집 게임'],['p','앞 장에서 이어지는 두 강의']]){
+ for(const h of new Set(data.rows.map(r=>r.chapter||'언리얼 엔진 5'))){
  const sec=mk('section');sec.append(mk('h2',h));box.append(sec);
- for(const r of data.rows.filter(r=>key==='p'?['5','2'].includes(r.k[0]):r.k[0]===key)){
- const el=mk('div','','row');const text=mk('div');text.append(mk('strong',r.title),mk('small',r.n+'장면　'),link('review/course-preflight/guide.html#lab-'+r.k,'실습 대본'),'　',link(r.ready?'review/'+r.k+'-assembly/sample.jpg':'review/course-preflight/'+r.k+'-walk.jpg',r.ready?'영상 장면 모음':'편집 시안'));
+ for(const r of data.rows.filter(r=>(r.chapter||'언리얼 엔진 5')===h)){
+ const el=mk('div','','row');const text=mk('div');text.append(mk('strong',r.title.startsWith(r.k+' ')?r.title.slice(r.k.length+1):r.title),mk('small',r.n+'장면　'),link('review/course-preflight/guide.html#lab-'+r.k,'실습 대본'),'　',link(r.ready?'review/'+r.k+'-assembly/sample.jpg':'review/course-preflight/'+r.k+'-walk.jpg',r.ready?'영상 장면 모음':'편집 시안'));
  const prog=mk('div','','progress');prog.append(mk('b',r.status,r.ready?'ok':r.problem?'bad':'wait'),mk('small',r.detail));
  const bar=mk('progress');bar.max=r.n;bar.value=r.count;bar.setAttribute('aria-label','완료한 내레이션 수');prog.append(bar);
  el.id='row-'+r.k;
@@ -66,8 +85,9 @@ function openEpisode(){
  const r=data.rows.find(r=>'#'+r.k===location.hash);
  if(!r||r.ready){loadRow(r||data.rows.find(row=>row.ready),false);return}
  active='';$('v').pause();$('stage').style.display='none';$('next').textContent='';
- $('notice').replaceChildren(mk('h2',r.k+'　'+r.title),mk('p',r.status+'　·　'+r.detail),link('review/course-preflight/guide.html#lab-'+r.k,'이 실습 대본 보기'));
+ document.title=(r.videoTitle||r.title)+' · 얌얌코딩';
+ $('notice').replaceChildren(mk('h2',r.title),mk('p',r.status+'　·　'+r.detail),link('review/course-preflight/guide.html#lab-'+r.k,'이 실습 대본 보기'));
 }
 paint();openEpisode();window.addEventListener('hashchange',openEpisode);
-if(location.protocol==='http:')setInterval(async()=>{try{let f=await fetch('/status.json',{cache:'no-store'});if(f.ok){data=await f.json();paint();if(!active)openEpisode()}}catch(e){$('stamp').textContent='연결 대기 중 · 마지막 확인 상태 유지'}},15000);
+if(location.protocol==='http:')setInterval(async()=>{try{let f=await fetch('/status.json',{cache:'no-store'});if(f.ok){data=withBook(await f.json());paint();if(!active)openEpisode()}}catch(e){$('stamp').textContent='연결 대기 중 · 마지막 확인 상태 유지'}},15000);
 </script></html>

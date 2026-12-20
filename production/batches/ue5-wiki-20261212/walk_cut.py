@@ -3,10 +3,11 @@ from course_scope import *
 import course_render as r, course_check as qc,course_sound as sound
 import walk_frames as frames,walk_voice as repair
 import shutil,traceback
+from course_titles import catalog,titled
 HOME=WORK/'continuous'
 r.TAKES['6.1']=['6.1-24']
 def current(key):
-    obj=lesson(key)
+    obj=titled(key,lesson(key),catalog())
     if key=='6.2':obj['scenes'][13].update(ko=repair.KO,en=repair.EN)
     return obj
 def voice_items(key):
@@ -74,7 +75,7 @@ def produce_walk(key):
     staged=job/('complete-'+str(time.time_ns()))
     r.mux(key,rows,pieces,job,staged)
     proof=read(staged/'verification.json')
-    proof.update(followAlong=True,opening='5.3 / W1s_Om_5FU4',shots=len(rows),carryLinks=len(rows)-1,
+    proof.update(title=script['title'],videoTitle=script['videoTitle'],followAlong=True,opening='5.3 / W1s_Om_5FU4',shots=len(rows),carryLinks=len(rows)-1,
       framing='Editor captures with guided pointer, reconstructed pin gestures and UE demo playback. Not a continuous raw recording.')
     if key=='6.1':proof.update(nativeInset=[30,92,196,119],measuredNativeMessage=[40,102,184,115],region=dict(rect=[29,93,197,119],until=121,starts=1))
     save(staged/'verification.json',proof)

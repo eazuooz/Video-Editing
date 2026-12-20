@@ -57,7 +57,7 @@ def finish(key,folder=None):
     assert len(result['items'])==len(rows)==len(plan(key)) and result['sourceSha256']==decoded['sha256']
     notes=[];points=[];issues=[]
     base='<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{font:16px/1.65 Malgun Gothic,sans-serif;max-width:900px;margin:2em auto;padding:0 4%;word-break:keep-all}video{width:100%;max-height:52vh;position:sticky;top:0;background:#092824}button{padding:.7em;font-weight:bold;color:#03574b}article{border-top:1px solid #aed1c7;padding:1em 0}small{color:#435450}</style>'
-    base+=f'<title>UE5 {key} 검수</title><h1>{key} 장면별 청취와 자막 검수</h1><p>자동 전사에서는 영어 노드 이름과 숫자가 다르게 표기될 수 있습니다. 구간을 눌러 직접 확인하세요.</p><video controls playsinline id="v" src="{key}.captioned.mp4"></video>'
+    base+=f'<title>{html.escape(script["title"])} 검수</title><h1>{html.escape(script["title"])}</h1><p>장면별 청취와 자막 검수</p><p>자동 전사에서는 영어 노드 이름과 숫자가 다르게 표기될 수 있습니다. 구간을 눌러 직접 확인하세요.</p><video controls playsinline id="v" src="{key}.captioned.mp4"></video>'
     for item,row,scene,level in zip(result['items'],rows,script['scenes'],decoded['audio']['scenes'],strict=True):
         assert row['scene']==item['scene']
         i=row['scene'];match=round(rate(key,item),3);t=row['start']/60

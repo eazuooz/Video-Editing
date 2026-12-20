@@ -33,17 +33,25 @@ const results=await page.evaluate(async()=>{
      }
    }
  }
- const first=rows[0].querySelector('button');first.click();
+ const first=document.querySelector('.row button');first.click();
  await document.querySelector('video').play();document.querySelector('video').pause();
- return {keys,all};
+ return {keys,all,book:document.querySelector('#book').textContent,
+     sections:[...document.querySelectorAll('#table h2')].map(h=>h.textContent),
+     titleRows:rows.map((row,i)=>keys[i]+' '+row.querySelector('strong').textContent)};
 });
+const manifest=JSON.parse(fs.readFileSync(path.join(__dirname,'batch.json'),'utf8'));
+const expected=manifest.notes.filter(n=>manifest.policy.activeSelection.includes(n.key));
+const groups=[...new Set(expected.map(n=>manifest.chapters[n.key.split('.')[0]]))];
+if(results.book!==manifest.bookTitle||JSON.stringify(results.sections)!==JSON.stringify(groups)||expected.some((n,i)=>n.topic!==results.titleRows[i]))throw Error('Book or section title mismatch');
 await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:base+'/review/course-desktop.jpg',quality:90});
 await page.setViewport({width:375,height:812,isMobile:true,deviceScaleFactor:1});
 await page.screenshot({path:base+'/review/course-mobile.jpg',quality:93});
 results.overflow=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
 await page.goto(url+'review/course-preflight/guide.html#lab-6.2');
 const guide=await page.evaluate(()=>({lessons:document.querySelectorAll('section').length,steps:document.querySelectorAll('article').length,
-  hasCorrection:document.body.textContent.includes('방금 연결한 칸 바로 아래에 10'),overflow:document.documentElement.scrollWidth-innerWidth}));
+  hasCorrection:document.body.textContent.includes('방금 연결한 칸 바로 아래에 10'),overflow:document.documentElement.scrollWidth-innerWidth,
+  titles:[...document.querySelectorAll('section h2')].map(el=>el.textContent)}));
+if(expected.some((n,i)=>n.topic!==guide.titles[i]))throw Error('Guide titles out of order');
 if(guide.lessons!==10||guide.steps!==319||!guide.hasCorrection||guide.overflow)throw Error(JSON.stringify(guide));
 results.guide=guide;
 const waiting=await page.evaluate(async()=>(await (await fetch('/status.json')).json()).rows.find(r=>!r.ready)?.k);

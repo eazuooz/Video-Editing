@@ -2,19 +2,16 @@
 from course_scope import *
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from urllib.parse import urlsplit,unquote
-from functools import lru_cache
+from course_titles import catalog,titled
 import threading, mimetypes, traceback
-@lru_cache(24)
-def material(k):return lesson(k)
 def load(path,default=None):
     try:return read(path)
     except (FileNotFoundError,PermissionError,ValueError):return default or {}
 def snapshot():
-    batch=read(HERE/'batch.json')
-    notes={x['key']:x['wiki'] for x in batch['notes']}
+    book=catalog()
     rows=[]
-    for k in ALL:
-        info=material(k);n=len(info['scenes'])
+    for k,section in book['sections'].items():
+        info=titled(k,lesson(k),book);n=len(info['scenes'])
         files=dest(k);v=load(files/'verification.json')
         ok=bool(v and (files/'decoded-qa.json').exists() and (k=='6.1' or (files/'review-ready.json').is_file())
                 and all((files/(k+'.'+ext)).is_file() for ext in ('ko.srt','en.srt','clean.mp4','captioned.mp4')))
@@ -22,7 +19,7 @@ def snapshot():
         voice=load(WORK/(k+'-voice.json'));cut=load(WORK/(k+'-edit.json'));asr=load(WORK/(k+'-asr.json'))
         timeline=load(files/'timeline.json') if ok else []
         if ok:assert len(timeline)==n
-        row=dict(k=k,n=n,count=count,wiki=notes[k],outcome=info['outcome'],title=info['title'].split(' | ')[0].split(' 언리얼 엔진 5 ')[0],
+        row=dict(k=k,n=n,count=count,**section,outcome=info['outcome'],
                  ready=ok,list=[[r['start']/60,info['scenes'][i]['label']] for i,r in enumerate(timeline)])
         sec=round(v.get('frames',0)/60)
         row['time']=f'{sec//60}:{sec%60:02d}'
@@ -35,7 +32,8 @@ def snapshot():
         else:status=cut.get('message','장면 편집 대기');detail=f'음성 {count} / {n}'
         row.update(status=status,detail=detail);rows.append(row)
     shots=load(REVIEW/'capture-progress.json').get('takes',{})
-    return dict(updated=now(),rows=rows,voice=sum(r['count'] for r in rows),takes=list(shots.values()).count('verified'))
+    return dict(updated=now(),bookTitle=book['bookTitle'],wikiTitle=book['wikiTitle'],source=book['source'],
+                rows=rows,voice=sum(r['count'] for r in rows),takes=list(shots.values()).count('verified'))
 def publish():
     data=snapshot()
     raw=json.dumps(data,ensure_ascii=False).replace('</','<\\/')

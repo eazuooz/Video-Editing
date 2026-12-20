@@ -14,21 +14,24 @@ PATHS={
 '2.3':('독립 실습입니다. 에셋을 레벨에 놓고 의자 둘이 서로 마주 보게 돌립니다.','저장한 레벨과 다른 PC에 보낼 패키지 폴더를 구별합니다. 실행 파일 구성은 도해로 설명합니다.')}
 def build():
     assert set(PATHS)==set(ALL)
+    book=catalog()
     out=REVIEW/'course-preflight'
     html=['''<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>얌얌코딩 · 언리얼 연속 실습</title><style>
+<title>얌얌코딩 · @@BOOK@@</title><style>
 *{box-sizing:border-box}body{background:#f7f7f2;color:#102e2b;font:17px/1.7 Pretendard,"Malgun Gothic",sans-serif;max-width:850px;margin:24px auto;padding:0 5%;word-break:keep-all;overflow-wrap:anywhere}
 a{color:#075c51;text-underline-offset:4px}nav{position:sticky;top:0;display:flex;gap:8px 18px;flex-wrap:wrap;background:#f7f7f2;padding:10px 0;border-bottom:1px solid #a4b5ad;z-index:1}h1,h2{letter-spacing:-.04em;line-height:1.35}h1{font-size:clamp(28px,5vw,42px)}h2{font-size:25px;margin:8px 0 14px}h3{font-size:16px;color:#1a6556}section{scroll-margin-top:120px;padding:28px 0;border-bottom:1px solid #a4b5ad}p{margin:7px 0 14px}summary{cursor:pointer;font-weight:bold}details{background:white;margin-top:16px;padding:14px 20px}article{border-top:1px solid #dfebe4;margin-top:12px}small{font-size:15px;color:#47655b}b{color:#146958}details details{padding:0;font-size:15px;font-weight:400}details details summary{font-weight:400;color:#526763}
-</style><a href="../../course.html">← 검수실</a><h1>같은 장면에서 다음 조작으로</h1>
+</style><a href="../../course.html">← 검수실</a><h1>@@BOOK@@</h1>
 <p>한 단계가 끝나면 화면에서 무엇이 달라졌는지 확인한 뒤 다음 조작을 따라 해 보세요. 6장은 공과 카메라가 있는 레벨을 이어 쓰고, 7장은 삼인칭 프로젝트에서 시작합니다.</p>
-<a href="https://www.youtube.com/watch?v=W1s_Om_5FU4&amp;t=256s">앞 강의 5.3 · 시퀀서에서 걷기</a>　<a href="walk-61.mp4">6.1 노드 연결 미리보기</a><nav>''']
-    html.extend(f'<a href="#lab-{k}">{k}</a>' for k in PATHS)
+<a href="https://www.youtube.com/watch?v=W1s_Om_5FU4&amp;t=256s">5.3 캐릭터와 애니메이션</a>　<a href="walk-61.mp4">6.1 노드 연결 미리보기</a><nav>''']
+    html[0]=html[0].replace('@@BOOK@@',e(book['bookTitle']))
+    html.extend(f'<a href="#lab-{k}">{k}</a>' for k in book['sections'])
     html.append('</nav>')
-    for k,(start,end) in PATHS.items():
+    for k in book['sections']:
+        start,end=PATHS[k]
         obj=current(k);scenes=obj['scenes']
-        title=obj['title'].split(' | ')[0].split(' 언리얼 엔진 5 ')[0]
+        title=obj['title']
         assert (out/(k+'-walk.jpg')).exists()
-        html.append(f'<section id="lab-{k}"><small>연습 {k}</small><h2>{e(title)}</h2><p>{e(start)}</p><p><b>확인할 점　</b>{e(end)}</p><a href="{k}-walk.jpg">장면 모음</a>　<a href="../../course.html#{k}">검수실에서 진행 상태 보기</a><details><summary>실습 대본　{len(scenes)}장면</summary>')
+        html.append(f'<section id="lab-{k}"><small>{e(obj["chapter"])}</small><h2>{e(title)}</h2><p>{e(start)}</p><p><b>확인할 점　</b>{e(end)}</p><a href="{k}-walk.jpg">장면 모음</a>　<a href="../../course.html#{k}">검수실에서 진행 상태 보기</a><details><summary>실습 대본　{len(scenes)}장면</summary>')
         for n,s in enumerate(scenes,1):
             html.append(f'<article><h3>{n:02}　{e(s["label"])}</h3><p>{e(s["ko"])}</p><details><summary>영어 자막</summary>{e(s["en"])}</details></article>')
         html.append('</details></section>')

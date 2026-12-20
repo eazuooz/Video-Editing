@@ -1,5 +1,6 @@
 """Run the selected nine lessons to local review with no scheduler or platform API."""
 from course_scope import *
+from course_titles import catalog
 import traceback
 def active(name):
     try:
@@ -9,11 +10,11 @@ def sealed(k):
     path=dest(k)
     return (path/'decoded-qa.json').is_file() and (path/'verification.json').is_file() and (k=='6.1' or (path/'review-ready.json').is_file())
 def snapshot():
-    rows=[]
-    for k in ALL:
+    book=catalog();rows=[]
+    for k,section in book['sections'].items():
         out=dest(k);tag='사용자 검수 대기' if sealed(k) else '제작 중'
-        rows.append(f"| {k} | {lesson(k)['title'].split(' | ')[0]} | {tag} | "+(' · '.join('['+s+']('+(out/f'{k}.{e}').as_uri()+')' for s,e in [('자막','captioned.mp4'),('무자막','clean.mp4'),('KO','ko.srt'),('EN','en.srt')]) if sealed(k) else '진행 중')+' |')
-    save(BASE/'REVIEW.md','# 언리얼 엔진 5 검수 현황\n\n[검수표 열기](course.html) · '+now()+'\n\n| 강의 | 내용 | 단계 | 로컬 파일 |\n| --- | --- | --- | --- |\n'+'\n'.join(rows)+'\n')
+        rows.append(f"| {section['chapter']} | {section['title']} | {tag} | "+(' · '.join('['+s+']('+(out/f'{k}.{e}').as_uri()+')' for s,e in [('자막','captioned.mp4'),('무자막','clean.mp4'),('KO','ko.srt'),('EN','en.srt')]) if sealed(k) else '진행 중')+' |')
+    save(BASE/'REVIEW.md','# '+book['bookTitle']+'\n\n[검수표 열기](course.html) · '+now()+'\n\n| 장 | 강의 | 단계 | 로컬 파일 |\n| --- | --- | --- | --- |\n'+'\n'.join(rows)+'\n')
 def has_source(k):
     return all((CLIPS/(f+'.json')).is_file() and (CLIPS/(f+'.mp4')).is_file() for f in TAKES.get(k,()))
 def action(k):
