@@ -87,12 +87,14 @@ for n in batch['notes']:
         m,s=map(int,at.split(':'))
         url='https://www.youtube.com/watch?v='+y+'&t='+str(m*60+s)+'s'
         go='<a href="'+url+'" target="_blank" rel="noopener">'+attr(name)+' ↗</a><small>'+at+' 확인 · 전체 '+fmt(d)+' · '+date+'</small>'
-        state='기존 강의' if k not in supplement else '보충 실습'
+        state='기존 강의' if k not in supplement else '기존 강의 · 비교만'
     else:
         go='별도 수업 미확인'
         why=next((e['check'] for e in ep if e['key']==k),checks[k])
         state='새 노트' if k[0] in '67' else '미연결'
     tag='<a class="pill" href="#ep-'+supplement.get(k,k)+'">'+state+' →</a>' if state!='기존 강의' else '<span class="done">연결 확인</span>'
+    if k in supplement:
+        tag='<a class="done" href="#ep-'+supplement[k]+'">기존 강의 · 비교만</a>'
     links.append('<tr><td class="num">'+num+'</td><td><a href="'+n['wiki']+'" target="_blank" rel="noopener">'+attr(t)+' ↗</a></td><td>'+go+'</td><td>'+why+'</td><td>'+tag+'</td></tr>')
 shots=sum(len(e['scenes']) for e in ep)
 raw=(HERE/'review.html').read_text(encoding='utf8')

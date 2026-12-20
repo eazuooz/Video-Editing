@@ -1,0 +1,48 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>얌얌코딩 · UE5 강의 검수실</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f6f0;color:#132e2d;font:16px/1.65 "Pretendard","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere}main{max-width:1140px;margin:auto;padding:24px 4%}header, .line{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header{padding-bottom:16px;border-bottom:1px solid #becac4}h1{font-size:clamp(28px,4vw,44px);letter-spacing:-1.8px;line-height:1.22;margin:32px 0 12px}h2{font-size:22px;margin:24px 0 12px;letter-spacing:-.6px}a{color:#06574b;text-underline-offset:4px}header b{font-size:19px}p{margin:4px 0 12px}small,.quiet{color:#465e59;font-size:14px}section{border-top:1px solid #bfcac7;margin:26px auto}#stage{display:grid;grid-template-columns:1.9fr 1fr;background:#0d2326;color:white;margin:24px 0}video{width:100%;display:block;aspect-ratio:16/9;background:#0d1318}#copy{align-self:center;padding:12px 24px 18px}#copy h2{margin:6px 0 12px;line-height:1.35}#copy a{color:#84f5d4}#copy p{font-size:14px;color:#ccdcd8}#tag{color:#ffdc7b;font-weight:700}#copy .links{display:flex;flex-wrap:wrap;gap:10px 15px;font-size:14px}#summary{font-weight:700;color:#075849}.row{background:white;border-bottom:1px solid #dee5e0;display:grid;grid-template-columns:52px minmax(0,1.4fr) minmax(0,1fr) 88px;align-items:center;padding:16px;gap:12px}.row strong{font-size:18px}.row .num{font-size:21px;font-weight:bold;color:#12705c}.row small{display:block;margin-top:3px}.row .progress{font-size:14px}.row .progress b{font-size:15px}button{border:0;border-radius:5px;background:#075546;color:white;font-size:15px;font-weight:bold;padding:12px;cursor:pointer}button:hover{background:#10373b}button:focus-visible,a:focus-visible{outline:3px solid #db9514}progress{display:block;width:100%;height:6px;accent-color:#128468;margin-top:7px}#jump{font-size:14px;border-radius:4px;max-width:100%;min-height:34px;width:100%;margin:8px 0 4px}footer{font-size:14px;margin-bottom:5vh} .wait{color:#675426}.ok{color:#066751}.bad{color:#b03131}
+@media(max-width:750px){#stage{grid-template-columns:1fr}#copy{padding:16px}.row{grid-template-columns:36px 1fr;gap:8px;padding:12px}.row strong{font-size:16px}.row .progress{grid-column:2}.row button,.row>a{grid-column:2;justify-self:start;padding:7px 13px}.row .num{font-size:17px;align-self:start}header{font-size:13px}}
+</style>
+<main><header><b>얌얌코딩　/　강의 검수실</b><a href="https://www.youtube.com/playlist?list=PLWKwcHKTXy5QnZCqnrARipotYlkLU4m5-" target="_blank" rel="noopener">기존 공개 강의 10편 ↗</a></header>
+<h1>언리얼 엔진 5</h1>
+<div class="line"><div id="summary"></div><small id="stamp"></small></div>
+<div id="stage"><video id="v" controls playsinline preload="metadata"></video><div id="copy"><span id="tag"></span><h2 id="ttl"></h2><p id="desc"></p><div class="links" id="assets"></div><select id="jump" aria-label="이동할 장면"></select></div></div>
+<p class="quiet">검수본은 이 PC에만 저장됩니다. 영상 재생 버튼은 두 영상과 한영 자막 검사를 통과하면 나타납니다. 재생 중에는 목록만 갱신됩니다.</p>
+<div id="table"></div>
+<footer><p>나이아가라, 랜드스케이프, 텍스처, 시퀀서 응용은 기존 강의가 있어 제작 대상에서 제외했습니다. 5.4는 5.3 다음 순서로 시청하면 좋습니다.</p><a href="index.html#audit">위키 21개 노트와 기존 강의 비교</a>　<a href="review/capture-progress.html">실습 원본 촬영 내역</a></footer></main>
+<script>
+const $=id=>document.getElementById(id);let data=@@DATA@@;const mk=(tag,s,cl)=>{const a=document.createElement(tag);a.textContent=s||'';a.className=cl||'';return a};
+function link(path,title){const a=mk('a',title);a.href=path;return a}
+function loadRow(r,play){
+ const video=$('v'),url='review/'+r.k+'-assembly/'+r.k+'.';
+ $('tag').textContent=r.k+'　·　'+r.time+'　·　1080p60';$('ttl').textContent=r.title;$('desc').textContent=r.outcome;
+ const a=$('assets');a.replaceChildren();
+ for(const [ext,t] of [['captioned.mp4','자막본'],['clean.mp4','무자막본'],['ko.srt','한국어'],['en.srt','영어']]){
+ let target=link(url+ext,t);if(ext.endsWith('srt'))target.download=r.k+'.'+ext;else target.onclick=e=>{e.preventDefault();let t=video.currentTime;video.src=target.href;video.currentTime=t;video.play().catch(()=>{})};a.append(target)}
+ a.append(link('index.html#ep-'+r.k,'장면별 대본'));
+ if(r.k!=='6.1')a.append(link(url.slice(0,-4)+'listen.html','발음·자막 확인'));
+ const detail={'6.1':'도입과 복습에는 공의 이동을 더한 비교 시연이 들어갑니다.','5.4':'상태 전환 도해에 원래 크기의 720p 위키 영상을 넣었습니다.','2.3':'패키지 실행 과정은 에디터 화면과 폴더 구조도로 설명합니다.'};
+ if(detail[r.k])$('desc').textContent+=' '+detail[r.k];
+ video.src=url+'captioned.mp4';const sel=$('jump');sel.replaceChildren(...r.list.map(([time,s],i)=>new Option(String(i+1)+'. '+s,time)));
+ sel.onchange=()=>{video.currentTime=Number(sel.value);video.play().catch(()=>{})};
+ video.ontimeupdate=()=>{if(!video.seeking&&document.activeElement!==sel)sel.selectedIndex=Math.max(0,r.list.findLastIndex(([t])=>t<=video.currentTime+.0001))};
+ if(play){$('stage').scrollIntoView({block:'center'});video.play().catch(()=>{})}
+}
+function paint(){
+ const ok=data.rows.filter(r=>r.ready).length;
+ $('summary').textContent='검수 대기 '+ok+' / 10편　·　내레이션 '+data.voice+' / 319장면　·　실습 촬영 '+data.takes+' / 9개';
+ $('stamp').textContent=data.updated.slice(0,19).replace('T',' ')+' 기준';
+ const box=$('table');box.replaceChildren();
+ for(const [key,h] of [['6','6장　블루프린트'],['7','7장　삼인칭 수집 게임'],['p','앞 장에서 이어지는 두 강의']]){
+ const sec=mk('section');sec.append(mk('h2',h));box.append(sec);
+ for(const r of data.rows.filter(r=>key==='p'?['5','2'].includes(r.k[0]):r.k[0]===key)){
+ const el=mk('div','','row');const text=mk('div');text.append(mk('strong',r.title),mk('small',r.n+'장면　'),link('index.html#ep-'+r.k,'대본·자료 보기'),'　',link(r.ready?'review/'+r.k+'-assembly/sample.jpg':'review/course-preflight/'+r.k+'.jpg',r.ready?'영상 장면 모음':'화면 시안'));
+ const prog=mk('div','','progress');prog.append(mk('b',r.status,r.ready?'ok':r.problem?'bad':'wait'),mk('small',r.detail));
+ const bar=mk('progress');bar.max=r.n;bar.value=r.count;bar.setAttribute('aria-label','완료한 내레이션 수');prog.append(bar);
+ const go=r.ready?mk('button','재생'):link(r.wiki,'위키 ↗');if(r.ready)go.onclick=()=>loadRow(r,true);else{go.target='_blank';go.rel='noopener'}
+ el.append(mk('span',r.k,'num'),text,prog,go);sec.append(el)
+ }}}
+paint();loadRow(data.rows.find(r=>r.ready),false);
+if(location.protocol==='http:')setInterval(async()=>{try{let f=await fetch('/status.json',{cache:'no-store'});if(f.ok){data=await f.json();paint()}}catch(e){$('stamp').textContent='연결 대기 중 · 마지막 확인 상태 유지'}},15000);
+</script></html>

@@ -131,6 +131,12 @@ def render(rows,work,dest,params,clean=True,piece=False,reference=False):
                 assert row['frames']<=360, 'New shot required instead of repeating the last frame'
                 offset=0 if n==1 else min(360-row['frames'],max(0,params['until']-26))
                 for _ in range(offset):next(video)
+                # The cold-start UE capture has one pre-shader frame. Repeat
+                # the first valid sample under the lead-in, before any motion.
+                first_good=None
+                if n==1 and not reference and params.get('starts')==1:
+                    next(video)
+                    first_good=next(video)
             previous=None
             for j in range(row['frames']):
                 k=max(i for i,c in enumerate(cues) if c[0]<=j)
@@ -139,7 +145,10 @@ def render(rows,work,dest,params,clean=True,piece=False,reference=False):
                 # reached its endpoint. Moving footage is always decoded 1:1.
                 tick=(k,j if n<=4 or video else min(j-cues[k][0],195))
                 if previous!=tick:
-                    im=live(n,next(video),offset+j,params) if video else screen(n,k,t,cues)
+                    if video:
+                        src=first_good if first_good is not None and j<2 else next(video)
+                        im=live(n,src,offset+j,params)
+                    else:im=screen(n,k,t,cues)
                     if reference and video:
                         box(im,(1020,19,1920,91),'#0D1318',0)
                         tx(im,(1856,56),'검수용   /   위키 원본 720p  ·  UE 5.8 C++ 재현',26,yellow,'rm')
