@@ -1,0 +1,211 @@
+{
+  "key": "6.2",
+  "title": "공이 움직였을까, 카메라가 움직였을까? | UE5 블루프린트로 액터 조작하기",
+  "outcome": "화면 속 움직임을 바닥과 비교하고, Tick과 버튼 이벤트를 연결해 공의 이동·회전과 카메라 이동을 직접 제어합니다.",
+  "scenes": [
+    {
+      "asset": 47,
+      "label": "무엇이 움직였을까?",
+      "ko": "공이 왼쪽으로 밀려 보이죠? 바닥도 같이 움직이는지 보세요. 어느 쪽을 옮겼는지 알아낼 단서입니다.",
+      "en": "The ball seems to slide left. Does the floor move with it? That tells us what actually moved."
+    },
+    {
+      "asset": 1,
+      "label": "바닥 한 칸을 기준으로",
+      "ko": "안녕하세요, 얌얌코딩입니다. 지난 시간의 MyMap4를 열고 공 밑의 타일을 하나 골라 보세요. 먼저 공을 옮기고, 다음엔 카메라를 옮겨서 차이를 확인해 볼게요.",
+      "en": "Hello, this is Yamyam Coding. Open MyMap4 from the last lesson and pick a tile beneath the ball. We’ll move the ball first, then the camera, and compare."
+    },
+    {
+      "asset": 2,
+      "label": "한 프레임씩 움직이기",
+      "ko": "화면 한 장을 프레임이라고 하죠. 레벨 블루프린트에서 Event Tick을 찾으세요. 기본 설정에서는 매 프레임 위쪽 흰 핀으로 다음 동작을 실행합니다.",
+      "en": "Each picture is a frame. Find Event Tick in the Level Blueprint. By default, its upper white pin triggers the next action every frame."
+    },
+    {
+      "asset": 3,
+      "label": "액터의 앞쪽으로",
+      "ko": "그래프 빈 곳을 우클릭하고 Add Actor Local Offset을 검색하세요. 여기서 Local은 공 자체의 축을 기준으로 이동한다는 뜻입니다.",
+      "en": "Right-click an empty spot and search for Add Actor Local Offset. Local means movement follows the ball’s own axes."
+    },
+    {
+      "asset": 4,
+      "label": "누가 얼마나 움직일까?",
+      "ko": "먼저 어느 물체를 옮길지 Target에 알려 줍니다. 그 물체가 이번에 각 축을 따라 얼마나 움직일지 정하는 곳이 Delta Location입니다.",
+      "en": "Target specifies which object moves. Delta Location sets how far that object travels along each axis for this step."
+    },
+    {
+      "asset": 5,
+      "label": "충돌과 물리 상태",
+      "ko": "Sweep은 가는 길에 막히는 곳이 있는지 살핍니다. Teleport는 이동할 때 기존 물리 속도를 유지할지 정해요. 이번에는 두 칸 모두 비워 둡니다.",
+      "en": "Sweep checks for blocking collisions along the way. Teleport controls whether the existing physics velocity is preserved. Leave both off for this exercise."
+    },
+    {
+      "asset": 6,
+      "label": "레벨의 구를 가리키는 참조",
+      "ko": "아웃라이너의 Sphere를 그래프로 끌어오세요. 이 노드는 레벨에 있는 구를 가리키는 참조예요. 같은 참조를 여러 번 꺼내도 구는 여전히 하나입니다.",
+      "en": "Drag Sphere from the Outliner into the graph. This node is a reference to the ball in the level. Even with several references, there’s still only one ball."
+    },
+    {
+      "asset": 8,
+      "label": "흰 선과 파란 선",
+      "ko": "위쪽 흰 선으로 Event Tick과 이동 노드를 잇고, 아래에서 Sphere를 파란 Target에 연결하세요. 흰 선은 언제, 파란 선은 무엇을 움직일지 알려 줍니다.",
+      "en": "Connect Event Tick to the move node with the white wire above. Then connect Sphere to the blue Target. White tells us when to move, blue tells us what moves."
+    },
+    {
+      "asset": 9,
+      "label": "한 틱에 1cm",
+      "ko": "Delta Location의 X에만 1을 넣고 Y와 Z는 0으로 둡니다. 컴파일하고 플레이하면 틱이 한 번 올 때마다 공이 자기 앞쪽으로 1센티미터씩 갑니다.",
+      "en": "Set only X in Delta Location to 1. Leave Y and Z at 0. Compile and play. Each tick moves the ball one centimeter forward along its own axis."
+    },
+    {
+      "asset": 10,
+      "label": "크기와 거리 구별하기",
+      "ko": "처음 짚어 둔 타일에서 그림자가 멀어졌죠? 공이 작아 보이는 건 카메라와 거리가 벌어졌기 때문입니다. 그런데 틱이 두 배로 자주 오면 같은 시간에 얼마나 갈까요?",
+      "en": "See how the shadow has moved away from our tile? The ball looks smaller because it’s farther from the camera. What if ticks arrive twice as often over the same time?"
+    },
+    {
+      "asset": 11,
+      "label": "속도에서 이동 거리 구하기",
+      "ko": "매번 같은 거리를 더하면 두 배나 멀리 가겠죠. 이번 틱에 갈 거리를 구하려면 초당 속도에 지난 틱부터 흐른 시간, Delta Seconds를 곱합니다.",
+      "en": "With a fixed step, it would travel twice as far. For this tick’s distance, multiply the speed per second by Delta Seconds, the time since the last tick."
+    },
+    {
+      "asset": 12,
+      "label": "이동량을 묶는 벡터",
+      "ko": "이제 플레이를 멈추고 Delta Location에서 빈 곳으로 선을 끌어 Make Vector를 고르세요. 계산한 거리를 넣을 X와 나머지 두 축을 한데 묶어 줍니다.",
+      "en": "Stop play, drag from Delta Location into empty space and choose Make Vector. It groups X, where we’ll enter the distance, with the other two axes."
+    },
+    {
+      "asset": 14,
+      "label": "경과 시간을 곱하기",
+      "ko": "Event Tick의 초록색 Delta Seconds에서 선을 빼고 별표를 검색해 Multiply를 놓습니다. 첫 번째 칸까지 초록 선이 이어졌는지 확인하세요.",
+      "en": "Drag from the green Delta Seconds pin on Event Tick and search for the asterisk to add Multiply. Check that the green wire reaches its first input."
+    },
+    {
+      "asset": 15,
+      "label": "속도를 정하는 칸",
+      "ko": "천천히 관찰하려고 두 번째 칸에는 10을 넣겠습니다. 이 값은 공이 1초 동안 갈 거리예요. 한 프레임에 10센티미터씩 가는 걸까요?",
+      "en": "To watch it slowly, put 10 in the second input. This is the distance the ball covers in one second. Does it move ten centimeters every frame?"
+    },
+    {
+      "asset": 17,
+      "label": "시간이 길수록 보폭도 길게",
+      "ko": "곱셈 결과를 Make Vector의 X에 연결해 보세요. 이번 틱까지 시간이 짧게 걸리면 한 걸음도 짧아집니다. 흰 실행 선과 파란 Target은 그대로예요.",
+      "en": "Connect the product to X on Make Vector. A shorter interval means a shorter step. Keep the white execution wire and blue Target as they were."
+    },
+    {
+      "asset": 18,
+      "label": "같은 시간 뒤에 비교하기",
+      "ko": "컴파일해서 출발 위치를 확인한 뒤 속도를 100으로 올려 보세요. 같은 시간 뒤에 어느 타일까지 갔나요? 이제 이 공을 마우스로 직접 돌려 볼게요.",
+      "en": "Compile and note the starting point, then increase the speed to 100. Which tile does it reach in the same amount of time? Next we’ll turn the ball with the mouse."
+    },
+    {
+      "asset": 19,
+      "label": "입력을 받는 컨트롤러",
+      "ko": "플레이를 멈추고 새 블루프린트 클래스의 부모로 Player Controller를 고릅니다. 이름은 MyController1로 짓고, 열어서 위쪽 Class Defaults를 누르세요.",
+      "en": "Stop play and choose Player Controller as the parent of a new Blueprint Class. Name it MyController1, open it and click Class Defaults at the top."
+    },
+    {
+      "asset": 20,
+      "label": "마우스 포인터 보이기",
+      "ko": "디테일에서 Show Mouse Cursor를 켜면 플레이 중에도 포인터가 보입니다. Default Mouse Cursor는 Hand로 바꾸고 컴파일한 뒤 저장하세요.",
+      "en": "Enable Show Mouse Cursor in Details to keep the pointer visible during play. Change Default Mouse Cursor to Hand, then compile and save."
+    },
+    {
+      "asset": 21,
+      "label": "레벨에 컨트롤러 적용하기",
+      "ko": "월드 세팅에서 MyGameMode1의 Player Controller Class를 MyController1로 바꿉니다. 플레이해도 손 모양이 안 보인다면 여기서 지정한 클래스를 먼저 살펴보세요.",
+      "en": "In World Settings, set Player Controller Class for MyGameMode1 to MyController1. If you don’t see a hand during play, check the class assigned here first."
+    },
+    {
+      "asset": 22,
+      "label": "자동 이동에서 직접 조작으로",
+      "ko": "다시 플레이를 멈추고 레벨 블루프린트에서 테두리 안의 자동 이동 노드만 지웁니다. 시작할 때 하는 처리와 Sphere 참조는 회전 실습에도 필요해요.",
+      "en": "Stop again and remove only the outlined automatic movement nodes in the Level Blueprint. Keep startup logic and the Sphere reference for the rotation exercise."
+    },
+    {
+      "asset": 24,
+      "label": "누르는 순간과 놓는 순간",
+      "ko": "Left Mouse Button 이벤트를 추가해 보세요. 누르는 순간에는 Pressed가, 놓는 순간에는 Released가 한 번씩 실행됩니다. 계속 누르고 있으면 어떨까요?",
+      "en": "Add a Left Mouse Button event. Pressed fires once when you press, and Released fires once when you let go. What happens if you keep holding it?"
+    },
+    {
+      "asset": 28,
+      "label": "클릭 한 번에 10도",
+      "ko": "Pressed를 Add Actor Local Rotation에 잇고 Target에 Sphere를 연결합니다. X에만 10도를 넣고 실행해 보세요. 꾹 눌러도 표면 무늬가 한 번만 움직이죠.",
+      "en": "Wire Pressed to Add Actor Local Rotation and connect Sphere to Target. Set only X to 10 degrees and play. Even if you hold the button, the pattern moves just once."
+    },
+    {
+      "asset": 29,
+      "label": "계속 돌리려면",
+      "ko": "장비 미리보기처럼 버튼을 누르는 동안만 계속 돌리고 싶어요. 플레이를 멈추고 Pressed의 흰 선만 끊으세요. 어느 물체를 돌릴지는 이미 정했으니 파란 선은 남겨 둡니다.",
+      "en": "For an equipment preview, we want rotation only while the button is held. Stop play and disconnect just the white Pressed wire. Keep the blue wire, since we’ve already chosen what to turn."
+    },
+    {
+      "asset": 30,
+      "label": "눌린 상태 기억하기",
+      "ko": "내 블루프린트에 flag라는 Boolean 변수를 추가합니다. 참이나 거짓을 기억해 두는 스위치예요. Set으로 상태를 기록하고 Get으로 그 상태를 읽습니다.",
+      "en": "Add a Boolean variable called flag in My Blueprint. Think of it as a switch that remembers true or false. Set writes the state and Get reads it."
+    },
+    {
+      "asset": 32,
+      "label": "하나의 변수에 두 번 쓰기",
+      "ko": "flag의 기본값은 거짓으로 두세요. Set을 두 개 놓고 Pressed에 이은 위쪽만 체크합니다. 손을 떼면 아래쪽 Set이 같은 변수에 거짓을 저장해요.",
+      "en": "Leave flag false by default. Place two Set nodes and check only the upper one wired to Pressed. On release, the lower Set writes false to the same variable."
+    },
+    {
+      "asset": 38,
+      "label": "매 틱마다 상태 확인하기",
+      "ko": "다시 Event Tick을 놓고 실행 선을 Branch에 연결합니다. Get flag에서 빨간 Condition 핀으로 선을 이으면 매 틱마다 지금도 버튼이 눌려 있는지 확인합니다.",
+      "en": "Add Event Tick again and wire it to Branch. Connect Get flag to the red Condition pin to ask on every tick whether the button is still held."
+    },
+    {
+      "asset": 39,
+      "label": "마지막 각도에서 정지",
+      "ko": "True만 회전 노드에 이으면 손을 뗄 때 마지막 각도에서 멈춰요. 여기서는 한 틱에 10도씩 돕니다. 회전 속도도 일정하게 하려면 초당 회전 각도에 경과 시간을 곱하세요.",
+      "en": "Wire only True to rotation. On release, no more angle is added, so the ball keeps its last orientation. This adds 10 degrees per tick. For constant angular speed, multiply degrees per second by elapsed time."
+    },
+    {
+      "asset": 41,
+      "label": "카메라를 움직일 네 방향키",
+      "ko": "이제 공은 그대로 두고 시점을 옮겨 보겠습니다. 레벨 블루프린트에 네 방향키 이벤트를 놓으세요. 키를 한 번 누를 때 한 걸음씩 움직이려면 어느 핀을 써야 할까요?",
+      "en": "Now let’s move the viewpoint while the ball stays still. Add all four arrow key events in the Level Blueprint. Which pin should we use for one step per key press?"
+    },
+    {
+      "asset": 43,
+      "label": "카메라의 오른쪽은 Y축",
+      "ko": "Right의 Pressed를 Add Actor Local Offset에 연결하세요. 이번에는 아웃라이너에서 CameraActor를 가져와 Target에 잇고, Y에만 10을 넣습니다.",
+      "en": "Connect Pressed on Right to Add Actor Local Offset. This time drag CameraActor from the Outliner to Target and enter 10 only in Y."
+    },
+    {
+      "asset": 44,
+      "label": "앞뒤와 좌우 짝 맞추기",
+      "ko": "왼쪽은 Y에 마이너스 10을 넣으세요. 위아래 키는 앞뒤로 가기 때문에 X에 각각 10과 마이너스 10을 넣습니다. 네 곳 모두 같은 카메라를 가리켜야 합니다.",
+      "en": "Set Y to minus 10 for Left. Up and Down move forward and back, so set X to 10 and minus 10 respectively. All four targets must reference the same camera."
+    },
+    {
+      "asset": 45,
+      "label": "카메라와 반대로 밀리는 공",
+      "ko": "컴파일하고 플레이한 뒤 뷰포트를 클릭하세요. 오른쪽 키를 세 번 누르니 공이 왼쪽으로 보이죠. 왼쪽 키도 세 번 눌러 처음 위치로 돌아가는지 확인해 보세요.",
+      "en": "Compile, play and click the viewport. Press Right three times and the ball appears to shift left. Press Left three times to check that you return to the starting point."
+    },
+    {
+      "asset": 46,
+      "label": "가까워지면 바닥도 커진다",
+      "ko": "이번에는 위쪽 키로 카메라를 앞으로 옮기세요. 공과 함께 바닥 칸도 커집니다. 공 밑의 타일은 그대로라서 공이 바닥을 가로질러 오지 않았다는 걸 알 수 있어요.",
+      "en": "Now move the camera forward with Up. Both the ball and floor tiles look larger. The same tile is under the ball, so we know the ball didn’t travel across the floor."
+    },
+    {
+      "asset": 47,
+      "label": "무늬와 바닥을 따로 보기",
+      "ko": "처음엔 무늬만 돌고, 다음엔 바닥까지 움직이죠. 화면이 헷갈릴 때는 파란 Target을 따라가 보세요.",
+      "en": "First only the pattern turns, then the floor moves too. If the picture is confusing, trace the blue Target wire."
+    },
+    {
+      "asset": 44,
+      "label": "입력과 움직임 연결하기",
+      "ko": "한 번만 움직일 때는 Pressed, 누르는 동안에는 상태를 기억하고 매 틱마다 확인했죠. 다음엔 이렇게 카메라를 옮겨도 화면 한쪽에 남아 있는 글자를 만들어 보겠습니다.",
+      "en": "We used Pressed for one step and checked a stored state each tick for a held button. Next, we’ll add text that stays in one corner even as we move the camera."
+    }
+  ]
+}

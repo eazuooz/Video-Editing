@@ -1,0 +1,295 @@
+{
+  "key": "7.4",
+  "title": "마지막 아이템을 주웠는데 왜 안 끝날까? | UE5 미니게임 완성",
+  "outcome": "함수로 공통 규칙을 묶고 HUD로 경과 시간과 획득 수를 보여 준다. 한 번 정해진 성공 또는 실패 기록이 이후의 충돌에도 유지되는지 확인한다.",
+  "scenes": [
+    {
+      "asset": 48,
+      "label": "마지막 한 개가 바꾸는 것",
+      "ko": "하나, 둘, 셋. 아직 게임은 계속되죠. 그런데 네 번째 원뿔을 지나자마자 숫자와 함께 화면 가운데 문구도 바뀝니다. 언제 마지막이라고 판단한 걸까요?",
+      "en": "One, two, three. We're still playing. But as soon as we pass the fourth cone, the count changes and a message appears in the middle. When did the game decide that was the last one?"
+    },
+    {
+      "asset": 38,
+      "label": "실패해도 기록은 남는다",
+      "ko": "안녕하세요, 얌얌코딩입니다. 이번엔 빨간 공과 부딪혔어요. 게임이 끝났는데 뒤늦게 아이템 점수가 올라가면 이상하겠죠? 오늘은 두 결말과 그 순간의 기록까지 만들어 볼게요.",
+      "en": "Hello, this is Yamyam Coding. This time we hit the red ball. It would be odd to score after losing, wouldn't it? Today we'll build both endings and keep a record of the moment each one happens."
+    },
+    {
+      "asset": 1,
+      "label": "같은 규칙을 한곳으로",
+      "ko": "구마다 패배 조건을 따로 붙이면 하나만 빠뜨려도 그 공에 닿았을 때는 게임이 계속되겠죠. 빨간 이벤트는 남겨 두고, 테두리 안의 다섯 노드만 선택한 뒤 우클릭해서 함수로 접으세요.",
+      "en": "If we add the loss rule separately to every ball, missing one means the game continues when we hit it. Leave the red event in place. Select the five marked nodes, right-click, and choose Collapse to Function."
+    },
+    {
+      "asset": 2,
+      "label": "함수 호출 · 한 번 만든 처리 재사용",
+      "ko": "여러 노드가 하나로 줄었어요. 이렇게 한 번 묶어 둔 동작을 함수라고 합니다. 이제 구마다 할 일은 같은 함수를 부르면서 어떤 구가 누구와 부딪혔는지만 알려 주는 거예요.",
+      "en": "Several nodes became one. This reusable group of operations is a function. Each ball can now call the same function and tell it which ball hit whom."
+    },
+    {
+      "asset": 3,
+      "label": "Sphere Hit · 충돌 처리",
+      "ko": "내 블루프린트의 함수 목록에서 이름을 SphereHit으로 바꾸세요. 그래프에서는 단어가 띄어져 보이죠. 호출 노드를 더블 클릭해서 안쪽으로 들어가 봅시다.",
+      "en": "Rename it SphereHit in the My Blueprint function list. The graph displays it with a space. Double-click the call node to look inside."
+    },
+    {
+      "asset": 5,
+      "label": "Actor와 Other · 두 입력",
+      "ko": "보라색 입구를 선택하고 디테일에서 Actor와 Other를 액터 오브젝트 참조로 준비하세요. 같은 구를 받는 입력이 두 개 생겼다면 하나로 합치면 됩니다.",
+      "en": "Select the purple entry node. In Details, prepare Actor and Other as Actor object references. If two inputs refer to the same sphere, consolidate them into one."
+    },
+    {
+      "asset": 6,
+      "label": "누구와 부딪힌 구인가?",
+      "ko": "Other는 플레이어 캐릭터와 비교하고, Actor는 숨김과 충돌을 바꿀 두 노드의 타깃으로 보내세요. 플레이어와 부딪혔을 때만 그 구를 숨기고 충돌도 끕니다.",
+      "en": "Compare Other with the player character. Use Actor as the target for both visibility and collision changes. Hide the ball and disable its collision only when it hits the player."
+    },
+    {
+      "asset": 7,
+      "label": "이름이 비슷한 파란 핀",
+      "ko": "이벤트 그래프로 돌아와 Self Actor는 Actor에, Other Actor는 Other에 연결합니다. 맨 위 Target은 레벨 블루프린트 자신으로 두세요. 구를 받는 핀은 그 아래예요.",
+      "en": "Back in the Event Graph, connect Self Actor to Actor and Other Actor to Other. Leave the upper Target as the Level Blueprint itself. The sphere goes in the pin below."
+    },
+    {
+      "asset": 8,
+      "label": "다른 구도 같은 함수 호출",
+      "ko": "이제 다른 구의 히트 이벤트 옆에도 같은 호출 노드를 놓고 각자 자기 핀을 연결합니다. 잠시 뒤 여기서 부딪히면 진다는 규칙을 한 번만 추가해도 모든 구에 적용돼요.",
+      "en": "Place the same function call next to each sphere's Hit event and wire its own pins. When we add the loss rule inside this function, every sphere gets the change."
+    },
+    {
+      "asset": 9,
+      "label": "원뿔은 들어갈 때와 나올 때",
+      "ko": "원뿔도 같은 방법으로 묶어 볼까요? 일단 지난 시간의 동작을 유지할게요. 위쪽에 있는 숨김 노드만 선택해서 함수로 접고 Cone Begin Overlap이라고 이름 붙입니다.",
+      "en": "Let's group the cone logic too. We'll keep the previous behavior for now. Collapse just the upper hide node into a function named Cone Begin Overlap."
+    },
+    {
+      "asset": 10,
+      "label": "들어가면 숨김",
+      "ko": "함수의 Actor 입력은 액터 참조로 두고 숨김 노드의 Target에 연결합니다. 원뿔 안에 들어온 순간이니까 New Hidden은 체크해 둡니다.",
+      "en": "Use an Actor reference as the function's Actor input and connect it to the hide node's Target. This is the moment of entry, so check New Hidden."
+    },
+    {
+      "asset": 11,
+      "label": "나오면 다시 표시",
+      "ko": "나가는 쪽은 Cone End Overlap으로 접고 체크를 풉니다. 잠시 뒤에는 이미 주운 원뿔이 다시 나타나면 안 되죠. 그때 어디를 바꿔야 할지 기억해 두세요.",
+      "en": "Collapse the exit logic into Cone End Overlap and leave the box unchecked. Soon we'll need collected cones to stay gone. Remember where to change that behavior."
+    },
+    {
+      "asset": 12,
+      "label": "이벤트마다 원뿔 전달",
+      "ko": "원뿔마다 입장과 퇴장 이벤트를 방금 만든 두 함수에 연결하세요. 같은 줄의 Overlapped Actor가 함수로 들어가야 두 번째 원뿔을 건드렸을 때 그 원뿔이 사라집니다.",
+      "en": "Connect each cone's entry and exit events to the two functions. Pass Overlapped Actor from the same row so touching the second cone hides that particular cone."
+    },
+    {
+      "asset": 13,
+      "label": "Sphere Move · 추적 처리",
+      "ko": "이제 가만히 있던 나머지 구도 움직여 보죠. 틱 이벤트와 맨 처음 구를 가리키는 참조는 밖에 남기고, 힘을 구해서 가하는 부분만 Sphere Move로 접습니다.",
+      "en": "Let's get the other balls moving. Leave Event Tick and the original sphere reference outside. Collapse just the force calculation and application into Sphere Move."
+    },
+    {
+      "asset": 14,
+      "label": "Static Mesh Actor · 메시를 가진 액터",
+      "ko": "이번 Actor 입력은 Static Mesh Actor 참조로 만듭니다. 한쪽 선에서는 구의 위치를 읽고, 다른 쪽에서는 힘을 받을 스태틱 메시 컴포넌트를 꺼내야 하거든요.",
+      "en": "This time make the Actor input a Static Mesh Actor reference. One wire reads the ball's position, while the other gets the static mesh component that will receive the force."
+    },
+    {
+      "asset": 15,
+      "label": "밀어 줄 힘과 대상",
+      "ko": "플레이어 위치에서 지금 받은 구의 위치를 빼고 각 성분에 십을 곱합니다. 이 값은 Add Force의 Force로, 구에서 꺼낸 메시 컴포넌트는 Target으로 연결하세요.",
+      "en": "Subtract the current sphere's location from the player's and multiply each component by ten. Send the result to Force on Add Force and the sphere's mesh component to Target."
+    },
+    {
+      "asset": 16,
+      "label": "구 하나당 한 번씩 호출",
+      "ko": "이 그림은 구가 네 개일 때예요. 매 프레임 틱에서 같은 함수를 네 번 차례로 부르되 Actor에 꽂는 구만 바꿉니다. 우리 초원에는 구가 세 개니까 세 번이면 돼요.",
+      "en": "This graph shows four balls. Each tick calls the same function four times in sequence, changing only the sphere connected to Actor. Our meadow has three spheres, so we need three calls."
+    },
+    {
+      "asset": 17,
+      "label": "서로 다른 방향에서 접근",
+      "ko": "실행하고 옆으로 비켜 보세요. 빨간 구 세 개가 각자 다른 곳에서 우리 쪽으로 오죠. 위에 보이는 시간과 아이템 수는 이제부터 붙일 건데, 언제 갱신을 멈출지 먼저 정합시다.",
+      "en": "Run the level and step aside. Three balls approach from different directions. We'll add the time and item count shown above shortly. First, let's decide when to stop updating them."
+    },
+    {
+      "asset": 18,
+      "label": "KissOfDeath · 게임이 끝났나?",
+      "ko": "레벨 블루프린트에 KissOfDeath라는 부울 변수를 만듭니다. 참과 거짓만 기억하는 변수죠. 시작할 때는 거짓이고, 이기든 지든 결과가 정해지면 참으로 바꿀 겁니다.",
+      "en": "Create a Boolean variable called KissOfDeath in the Level Blueprint. It stores true or false. Start with false and set it to true once the outcome is decided, win or lose."
+    },
+    {
+      "asset": 19,
+      "label": "Is Finished? · 두 갈래로 나누기",
+      "ko": "내 블루프린트에서 Is Finished라는 매크로를 만들어 보세요. 실행선 여러 갈래를 꺼낼 수 있어서 편리합니다. 입구에 Exec 하나, 출구에 Playing과 Finished를 실행 핀으로 만드세요.",
+      "en": "Create an Is Finished macro in My Blueprint. A macro lets us provide several execution paths. Add one Exec input and two execution outputs, Playing and Finished."
+    },
+    {
+      "asset": 21,
+      "label": "참이면 종료, 거짓이면 진행",
+      "ko": "입구는 Branch로 연결하고 조건에는 KissOfDeath를 읽어 넣습니다. 흰 선이 교차하죠? 참이면 이미 끝났으니 Finished로, 거짓이면 아직 진행 중이니 Playing으로 보냅니다.",
+      "en": "Connect the entry to a Branch and read KissOfDeath as its condition. See the white wires cross? True goes to Finished because the game has ended. False goes to Playing."
+    },
+    {
+      "asset": 22,
+      "label": "틱에서 먼저 확인하기",
+      "ko": "틱과 첫 번째 Sphere Move 사이에 이 매크로를 넣습니다. Playing만 첫 호출로 이어 주세요. Finished는 비워 두면 게임이 끝난 다음엔 세 구에 새로 힘을 주지 않아요.",
+      "en": "Insert the macro between Tick and the first Sphere Move. Connect only Playing to the first call. Leave Finished empty so no new force is applied to any ball after the game ends."
+    },
+    {
+      "asset": 23,
+      "label": "충돌과 겹침도 먼저 확인",
+      "ko": "구와 부딪히거나 원뿔을 지나는 이벤트는 틱과 따로 들어옵니다. 그래서 Sphere Hit과 원뿔의 두 함수 입구에도 같은 매크로를 넣고, Playing에서만 다음 처리를 잇습니다.",
+      "en": "Hits and overlaps arrive separately from Tick. Put the same macro at the start of Sphere Hit and both cone functions. Continue only from Playing."
+    },
+    {
+      "asset": 24,
+      "label": "종료 상태 시험하기",
+      "ko": "시험 삼아 이 값만 참으로 두고 실행해 보세요. 새로 힘을 주는 처리가 멈춰도 중력은 남아 있어요. 확인했으면 임시 Set을 지우고 기본값을 거짓으로 돌려서 컴파일합니다.",
+      "en": "Test with the flag set to true. Even though we stop applying new force, gravity still acts. Remove the temporary Set, restore the default to false, and compile."
+    },
+    {
+      "asset": 25,
+      "label": "MiniGameUI · 게임 정보 표시",
+      "ko": "이제 플레이어에게 기록을 보여 줄 차례예요. 콘텐츠 드로어에서 위젯 블루프린트를 만들어 MiniGameUI로 이름 붙이고, 캔버스 패널의 왼쪽 위에 시간을 표시할 텍스트를 놓습니다.",
+      "en": "Now let's show the player the record. Create a Widget Blueprint named MiniGameUI in the Content Drawer. Place a time label in the upper left of a Canvas Panel."
+    },
+    {
+      "asset": 26,
+      "label": "세 칸의 역할과 앵커",
+      "ko": "오른쪽 위에는 아이템 수를 놓고, 가운데는 결과 문구가 들어갈 자리로 비웁니다. 화면 크기가 달라져도 기준을 유지하도록 아이템 앵커는 오른쪽 위, 문구 앵커는 가운데로 맞추세요.",
+      "en": "Place the item count at the upper right and leave the center message blank. Anchor the item count to the upper right and the message to the center so their reference points survive screen size changes."
+    },
+    {
+      "asset": 27,
+      "label": "Binding · 글자의 출처",
+      "ko": "시간 텍스트의 바인드 메뉴에서 바인딩 생성을 누르세요. 오른쪽 Return Value에 무엇을 보내느냐에 따라 화면에 보이는 글자가 달라집니다.",
+      "en": "Choose Create Binding from the time label's Bind menu. Whatever we send to Return Value on the right determines the text displayed on screen."
+    },
+    {
+      "asset": 28,
+      "label": "Time Value · 시간 표시",
+      "ko": "위젯에 정수 변수 TimeValue를 만들고 외부에서 값을 바꿀 수 있게 공개하세요. Append로 TIME 뒤에 그 숫자를 붙이고, 결과를 텍스트로 변환해서 반환 핀으로 보냅니다.",
+      "en": "Create an integer TimeValue in the widget and make it accessible from outside. Use Append to put the number after TIME, convert the result to Text, and return it."
+    },
+    {
+      "asset": 29,
+      "label": "Item Value · 개수 표시",
+      "ko": "아이템 텍스트도 바인딩을 만들고, 이번엔 정수 변수 ItemValue를 공개해서 연결하세요. 시간이 늘 때마다 아이템까지 늘어난다면 이쪽에서 무슨 변수를 읽는지 확인해야겠죠.",
+      "en": "Bind the item label too, this time to an accessible integer called ItemValue. If items increase every second, check which variable this binding reads."
+    },
+    {
+      "asset": 30,
+      "label": "Msg Value · 결과 표시",
+      "ko": "가운데 문구에는 텍스트 변수 MsgValue를 연결합니다. 이미 텍스트니까 그대로 반환하면 돼요. 기본값은 비워 두고 위젯을 컴파일해서 저장하세요.",
+      "en": "Bind the center message to a Text variable called MsgValue. It's already Text, so return it directly. Leave its default empty, then compile and save the widget."
+    },
+    {
+      "asset": 31,
+      "label": "UI · 같은 위젯을 기억하기",
+      "ko": "다시 레벨 블루프린트에서 UI라는 변수를 만들고 MiniGameUI 오브젝트 참조를 선택하세요. 처음 띄운 위젯을 기억해 뒀다가 나중에 그 위젯의 숫자만 바꿀 겁니다.",
+      "en": "Back in the Level Blueprint, create a variable named UI as a MiniGameUI object reference. We'll keep the first widget we display and update its numbers later."
+    },
+    {
+      "asset": 32,
+      "label": "BeginPlay · 한 번만 생성",
+      "ko": "BeginPlay에서 Create Widget으로 MiniGameUI를 만들고 반환값을 Set UI에 저장합니다. 그 오른쪽 파란 핀을 Add to Viewport의 Target에 꽂아 화면에 올리세요.",
+      "en": "On BeginPlay, use Create Widget to make MiniGameUI and store the return value with Set UI. Wire its blue output to the Target of Add to Viewport to display it."
+    },
+    {
+      "asset": 33,
+      "label": "처음엔 둘 다 0",
+      "ko": "여기까지만 실행하면 양쪽 숫자가 영이고 가운데는 비어 있어야 해요. 아무리 기다려도 시간은 아직 안 갑니다. 읽어 올 변수만 만들었지 새 시간을 써 주지는 않았거든요.",
+      "en": "At this stage both numbers should be zero and the center blank. Even if you wait, the displayed time won't advance. We created a variable to read, but haven't written new values to it yet."
+    },
+    {
+      "asset": 35,
+      "label": "초 단위로 시간 갱신",
+      "ko": "마지막 Sphere Move 뒤에 Set Time Value를 연결하고 대상은 UI로 둡니다. Get Game Time in Seconds에서 읽은 시간을 Truncate로 소수점 아래만 버려서 넣으세요.",
+      "en": "Connect Set Time Value after the last Sphere Move and target UI. Read Get Game Time in Seconds and use Truncate to drop the fractional part before storing the result."
+    },
+    {
+      "asset": 34,
+      "label": "시간만 늘어나는지 확인",
+      "ko": "이번엔 가만히 있어도 왼쪽 시간이 올라가고, 오른쪽 개수는 그대로죠. 시간 갱신도 Playing 쪽에 붙였으니 게임이 끝나면 마지막으로 쓴 초가 남게 됩니다.",
+      "en": "Now the time on the left increases while you're idle, and the count on the right stays put. Since we update time on the Playing path, the last recorded second stays on screen when the game ends."
+    },
+    {
+      "asset": 36,
+      "label": "패배 조건 · 구에 닿았다면",
+      "ko": "Sphere Hit 안에서 상대가 플레이어일 때만 타는 선을 끝까지 따라가세요. 충돌을 끈 뒤 KissOfDeath를 참으로 바꾸고, UI의 MsgValue에 GAME OVER를 넣습니다.",
+      "en": "In Sphere Hit, follow the execution path for a player hit. After disabling collision, set KissOfDeath to true and write GAME OVER to the UI's MsgValue."
+    },
+    {
+      "asset": 38,
+      "label": "실패 후 기록 확인",
+      "ko": "공에 닿은 다음 왼쪽 시간을 보세요. 잠시 기다려도 그대로죠? 실패한 뒤 원뿔 자리를 지나가도 오른쪽 개수가 올라가지 않는지 직접 시험해 보세요.",
+      "en": "Watch the time on the left after impact. It stays put even if we wait. After losing, try walking through a cone and check that the count on the right doesn't increase."
+    },
+    {
+      "asset": 39,
+      "label": "Get Game Item · 한 개 더하기",
+      "ko": "이제 성공 조건을 만듭니다. Get Game Item 함수를 만들고 UI에서 현재 ItemValue를 읽으세요. 거기에 하나를 더해 같은 위젯의 Set Item Value로 돌려보냅니다.",
+      "en": "Now for the win condition. Create a Get Game Item function and read ItemValue from UI. Add one and send it back to Set Item Value on the same widget."
+    },
+    {
+      "asset": 40,
+      "label": "더한 다음 비교하기",
+      "ko": "세 개를 주운 상태에서 마지막 하나에 닿았다고 해 볼게요. 먼저 비교하면 아직 세 개죠. 방금 넷을 저장한 Set의 오른쪽 출력에서 선을 빼서 목표 개수인 넷과 비교해야 합니다.",
+      "en": "Say we have three cones and touch the last one. Comparing first would still read three. Take the new value from the right side of Set, after storing four, and compare it with our target of four."
+    },
+    {
+      "asset": 41,
+      "label": "같은 종료 상태, 다른 문구",
+      "ko": "비교 결과를 Branch에 넣고 참이면 종료 변수를 켠 뒤 FINISHED를 표시하세요. 거짓 쪽은 비워 둡니다. 실패할 때와 같은 변수로 진행을 멈추고 문구로 결말을 구분합니다.",
+      "en": "Feed the comparison into a Branch. On true, set the end flag and show FINISHED. Leave false empty. Both outcomes stop progress with the same flag, but the message tells them apart."
+    },
+    {
+      "asset": 42,
+      "label": "공이 지나가도 득점할까?",
+      "ko": "원뿔은 구와 겹쳐도 신호가 올 수 있어요. Cone Begin Overlap에 Other 입력을 추가하고 각 이벤트의 Other Actor를 연결하세요. 플레이 중이고 상대가 플레이어일 때만 통과시킵니다.",
+      "en": "A sphere can also trigger a cone overlap. Add an Other input to Cone Begin Overlap and connect each event's Other Actor. Continue only while playing and only if Other is the player."
+    },
+    {
+      "asset": 42,
+      "label": "한 번만 얻는 아이템",
+      "ko": "참일 때 그 원뿔을 숨기고 같은 원뿔의 충돌도 끕니다. 그다음 Get Game Item을 호출하세요. 이렇게 해야 이미 주운 자리를 다시 밟아도 새 점수가 생기지 않아요.",
+      "en": "On true, hide the cone and disable collision on that same cone. Then call Get Game Item. Returning to the same spot won't award another point."
+    },
+    {
+      "asset": 43,
+      "label": "다시 표시하는 선 끊기",
+      "ko": "여기서 한 가지 더요. 충돌을 끄는 순간에도 겹침이 끝날 수 있습니다. Cone End Overlap 입구의 흰 선을 끊어서 방금 숨긴 원뿔이 다시 보이지 않게 하세요.",
+      "en": "One more thing. Turning collision off can itself end an overlap. Disconnect the white wire at the entrance to Cone End Overlap so it can't reveal the cone we just hid."
+    },
+    {
+      "asset": 44,
+      "label": "획득한 자리로 돌아가기",
+      "ko": "다시 시작하고 원뿔 하나만 주워 보세요. 오른쪽이 하나로 바뀌었죠? 방금 지나온 자리로 돌아갔다가 나와도 여전히 하나라면 중복 획득을 막은 겁니다.",
+      "en": "Restart and collect a single cone. The count changes to one. If you return to that spot and leave again with the count still at one, repeat collection is blocked."
+    },
+    {
+      "asset": 45,
+      "label": "세 개째에는 계속 진행",
+      "ko": "이제 세 번째까지 모았습니다. 오른쪽의 셋은 이미 주운 개수예요. 눈앞에 원뿔이 하나 남아 있고 시간이 계속 간다면 비교문의 거짓 쪽이 잘 동작한 거죠.",
+      "en": "We've collected three now. The three on the right counts what we've already picked up. One cone remains, and the clock is running. That's the false path working as intended."
+    },
+    {
+      "asset": 48,
+      "label": "네 번째에 성공하는 순간",
+      "ko": "처음 장면을 다시 볼까요? 네 번째에 닿자 새로 저장한 수가 목표와 같아지고 성공 문구가 뜹니다. 그 뒤에 구에 닿아도 먼저 정해진 결과가 유지돼야 해요.",
+      "en": "Let's revisit the opening. Touching the fourth cone makes the newly stored count match the goal, and the success message appears. A later collision must leave that outcome intact."
+    },
+    {
+      "asset": 49,
+      "label": "난도 조절 실험",
+      "ko": "한 판 더 해 볼까요? 구의 출발점은 고정하고 힘을 구할 때 곱하는 수만 십에서 십팔로 높여 보세요. 같은 거리에서 더 세게 미는 겁니다. 도착 시간이 얼마나 달라지나요?",
+      "en": "Try another round. Keep the sphere's starting point fixed and change only the force multiplier from ten to eighteen. That means a stronger push at the same distance. How does the arrival time change?"
+    },
+    {
+      "asset": 47,
+      "label": "나만의 다섯 번째 원뿔",
+      "ko": "오늘은 공통 동작을 함수에 모으고, 마지막 획득을 기록한 뒤 결과를 확정했죠. 이제 원뿔을 하나 더 놓아 보세요. 새 이벤트를 연결하고 목표도 다섯으로 바꿔야 다섯 번째에 끝나겠죠?",
+      "en": "Today we grouped shared actions into functions and decided the outcome after recording the last pickup. Try adding one more cone. Connect its event and raise the target to five so only the fifth pickup ends the game."
+    }
+  ]
+}

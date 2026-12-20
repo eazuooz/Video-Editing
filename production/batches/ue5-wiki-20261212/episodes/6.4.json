@@ -1,0 +1,181 @@
+{
+  "key": "6.4",
+  "title": "결승선에 가만히 서 있으면 몇 번으로 셀까? | UE5 트리거와 오버랩",
+  "outcome": "공이 구역에 들어가는 순간만 세고, 그 횟수를 처음 만든 HUD에 표시한 뒤 진입과 체류, 이탈을 구분해 검증합니다.",
+  "scenes": [
+    {
+      "asset": 21,
+      "label": "숫자가 바뀌는 순간",
+      "ko": "주황색 선과 왼쪽 위 숫자를 같이 보세요. 공이 선을 넘고 안에서 더 움직이면 숫자도 계속 올라갈까요?",
+      "en": "Watch the orange lines and the number at the top left. Once the ball crosses a line, does the number keep going up as the ball moves inside?"
+    },
+    {
+      "asset": 4,
+      "label": "구역에 들어간 횟수",
+      "ko": "안녕하세요, 얌얌코딩입니다. 레이싱 게임에서 결승선 위에 멈춰 있는데 바퀴 수가 계속 올라가면 곤란하겠죠. 오늘은 공이 이 네 구역에 들어가는 순간을 골라 세어 볼게요.",
+      "en": "Hello, this is Yamyam Coding. Parking on the finish line in a racing game shouldn’t keep adding laps. Today we’ll count the moments when the ball enters one of these four areas."
+    },
+    {
+      "asset": 1,
+      "label": "이동 대상을 공으로 바꾸기",
+      "ko": "MyMap4의 레벨 블루프린트를 열고 방향키로 움직이던 카메라의 연결을 네 곳에서 끊습니다. 이번에는 아웃라이너에서 Sphere를 그래프로 끌어오세요.",
+      "en": "Open the Level Blueprint for MyMap4 and disconnect the camera from all four arrow-key movement nodes. This time, drag Sphere from the Outliner into the graph."
+    },
+    {
+      "asset": 2,
+      "label": "공의 앞쪽을 고정하기",
+      "ko": "공의 파란 핀을 네 Target에 모두 이으세요. 이 이동은 공 자체의 축을 따르니 공이 돌면 이동 방향도 바뀝니다. 회전 쪽 Event Tick과 Branch 사이의 실행 선을 잠시 끊어 주세요.",
+      "en": "Connect the ball’s blue pin to all four Targets. Movement follows its own axes, so rotating it changes the direction of travel. Temporarily disconnect the execution wire from Event Tick to Branch in the rotation logic."
+    },
+    {
+      "asset": 2,
+      "label": "방향키로 동작 확인하기",
+      "ko": "좌우 키는 Y, 앞뒤 키는 X로 한 번에 10센티미터씩 가는 설정을 유지합니다. 컴파일하고 플레이해서 뷰포트를 클릭한 뒤, 카메라는 가만히 있고 공만 움직이는지 확인하세요.",
+      "en": "Keep the ten-centimeter steps along Y for left and right and X for forward and back. Compile, play and click the viewport. Check that the camera stays still while only the ball moves."
+    },
+    {
+      "asset": 3,
+      "label": "도착을 알려 주는 트리거",
+      "ko": "키를 몇 번 눌렀는지만으로는 공이 목적지에 닿았는지 알기 어렵죠. 플레이를 멈추고 추가 메뉴의 기본에서 Trigger Box를 골라 공과 조금 떨어진 곳에 놓으세요.",
+      "en": "Counting key presses alone won’t tell us whether the ball reached its destination. Stop play and choose Trigger Box under Basic in the Add menu. Place it a little away from the ball."
+    },
+    {
+      "asset": 4,
+      "label": "네 구역의 위치와 높이",
+      "ko": "트리거는 길을 막지 않고 겹침을 감지하는 영역입니다. 박스를 복사해서 앞뒤로 두 개씩 놓고, 중심 높이는 공과 맞추세요. 처음부터 공에 닿는 박스가 없어야 합니다.",
+      "en": "A trigger detects overlaps without blocking the way. Duplicate the box to put two in front and two behind, with their centers at the ball’s height. Make sure none touches the ball at the start."
+    },
+    {
+      "asset": 5,
+      "label": "겹침을 알리는 설정",
+      "ko": "두 물체의 충돌 영역이 겹치는 걸 오버랩이라고 해요. 먼저 Sphere를 선택하고 디테일에서 Overlap을 검색해 Generate Overlap Events를 켜세요.",
+      "en": "An overlap occurs when two collision shapes intersect. Select Sphere, search for Overlap in Details and enable Generate Overlap Events."
+    },
+    {
+      "asset": 6,
+      "label": "공과 박스 양쪽 확인하기",
+      "ko": "이번엔 박스 네 개에도 같은 설정을 켭니다. 박스의 충돌 프리셋은 Trigger로 두세요. 공이나 박스에서 충돌 검사가 꺼져 있으면 서로 겹친 걸 감지하지 못해요.",
+      "en": "Enable the same setting on all four boxes. Keep their collision preset on Trigger. If collision queries are disabled on either the ball or the box, the overlap won’t be detected."
+    },
+    {
+      "asset": 7,
+      "label": "화면에 올린 위젯 기억하기",
+      "ko": "공이 도착했을 때 처음 띄운 글자를 어떻게 다시 찾을까요? 레벨 블루프린트에 mywidget 변수를 만들고 형식에서 My Widget 1의 Object Reference를 고르세요.",
+      "en": "How do we find the text we displayed at the start when the ball arrives? Create a variable called mywidget in the Level Blueprint and select Object Reference under My Widget 1 for its type."
+    },
+    {
+      "asset": 8,
+      "label": "문장과 위젯은 다른 값",
+      "ko": "BeginPlay로 돌아와 Set Message 오른쪽에 Set mywidget을 놓습니다. 앞의 노드는 인사말을 적고, 이번 노드는 그 인사말이 적힌 위젯을 기억할 거예요.",
+      "en": "Return to BeginPlay and place Set mywidget to the right of Set Message. The first writes the greeting. The new node remembers the widget containing it."
+    },
+    {
+      "asset": 9,
+      "label": "같은 위젯으로 이어지는 세 선",
+      "ko": "Set Message 다음에 흰 선을 잇고, 위젯을 만들 때 받은 Return Value를 맨 오른쪽 Set까지 연결하세요. 화면에 띄우고, 글자를 쓰고, 기억해 둘 위젯이 모두 하나입니다.",
+      "en": "Wire the execution pin after Set Message, then connect Return Value from widget creation to the far-right Set. The widget we display, write to and remember is the same object."
+    },
+    {
+      "asset": 10,
+      "label": "겹치기 시작하는 순간",
+      "ko": "아웃라이너에서 박스 하나를 선택하세요. 레벨의 이벤트 그래프를 우클릭해서 그 박스의 이벤트 추가, 콜리전 순서로 들어가 On Actor Begin Overlap을 고르세요.",
+      "en": "Select one box in the Outliner. Right-click in the level’s Event Graph, open Add Event for that box, then Collision, and choose On Actor Begin Overlap."
+    },
+    {
+      "asset": 10,
+      "label": "어느 박스에 누가 들어왔나?",
+      "ko": "위의 Overlapped Actor는 이벤트를 받는 박스입니다. 아래 Other Actor가 방금 들어온 물체예요. 이번엔 공이 들어가지만 다른 액터가 닿아도 이 이벤트가 올 수 있어요.",
+      "en": "Overlapped Actor above is the box receiving the event. Other Actor below is what just entered. This time it’s the ball, but other actors can trigger the event too."
+    },
+    {
+      "asset": 11,
+      "label": "횟수를 담을 정수 변수",
+      "ko": "이제 레벨 블루프린트에 counter 변수를 만듭니다. 몇 번 들어왔는지 셀 테니 정수를 담는 Integer를 고르고, 아직 한 번도 닿지 않은 시작 값은 0으로 둡니다.",
+      "en": "Now create a variable called counter in the Level Blueprint. Choose Integer to count entries in whole numbers. Start at zero, since nothing has entered yet."
+    },
+    {
+      "asset": 12,
+      "label": "읽고 나서 저장하기",
+      "ko": "counter를 그래프에 두 번 끌어와 하나는 Get, 하나는 Set을 선택하세요. 왼쪽에서 지금까지 센 횟수를 읽고 오른쪽에 새 횟수를 저장할 겁니다.",
+      "en": "Drag counter into the graph twice. Choose Get for one and Set for the other. We’ll read the current count on the left and save the new one on the right."
+    },
+    {
+      "asset": 13,
+      "label": "숫자를 보여 줄 곳",
+      "ko": "이번 이벤트 옆에 Set Message를 하나 더 놓고 Get mywidget을 Target에 연결하세요. 게임 시작 때 화면에 올린 글자를 나중에도 고칠 수 있는 이유가 이 연결입니다.",
+      "en": "Place another Set Message beside this event and connect Get mywidget to Target. This connection lets us update the text displayed when the game started."
+    },
+    {
+      "asset": 14,
+      "label": "한 번 들어올 때마다 하나씩",
+      "ko": "Get counter에서 선을 끌어 더하기 노드를 만듭니다. 두 번째 칸에 1을 넣고 결과를 Set counter에 이으세요. 여기까지 연결해야 다음에도 늘어난 값에서 이어 셀 수 있습니다.",
+      "en": "Drag from Get counter to create an Add node. Enter 1 in the second input and wire the result to Set counter. Saving the result lets the next entry build on the new count."
+    },
+    {
+      "asset": 15,
+      "label": "숫자를 문장에 붙이기",
+      "ko": "이제 화면에 표시할 문장을 만들 차례예요. 문자열을 잇는 Append를 놓고 Set counter의 오른쪽 출력을 B에 연결하면 가운데에서 정수가 문자열로 바뀝니다.",
+      "en": "Now let’s build the text to display. Add the Append string node and connect the output on the right of Set counter to B. The middle node converts the integer into a string."
+    },
+    {
+      "asset": 16,
+      "label": "저장한 뒤에 화면 갱신하기",
+      "ko": "Append의 A에 Count를 쓰고 콜론을 붙이세요. 결과를 Message에 잇습니다. 흰 선은 진입 이벤트에서 Set counter, Set Message 순서로 이어야 새 숫자가 보입니다.",
+      "en": "Type Count followed by a colon in A on Append. Connect the result to Message. Run the white wire from the entry event to Set counter, then Set Message, so the new number appears."
+    },
+    {
+      "asset": 17,
+      "label": "네 입구가 공유하는 하나의 값",
+      "ko": "나머지 박스도 하나씩 선택해서 진입 이벤트를 만드세요. 네 노드 제목의 박스 이름이 다르죠? 흰 선을 같은 Set counter에 모으면 어디에 들어가든 한곳에 횟수가 쌓입니다.",
+      "en": "Select each remaining box and add its entry event. Check that the four node titles name different boxes. Connect all their white wires to the same Set counter to share one total."
+    },
+    {
+      "asset": 18,
+      "label": "안에 멈춰 보기",
+      "ko": "컴파일하고 저장한 뒤 플레이하세요. 인사말이 보이다가 첫 박스에 닿으니 숫자 1로 바뀌죠. 여기서 잠깐 손을 떼 보세요. 안에서 기다리는 동안에는 더 올라가지 않습니다.",
+      "en": "Compile, save and play. The greeting changes to a count of one when the ball touches the first box. Let go for a moment. The number stays put while the ball waits inside."
+    },
+    {
+      "asset": 19,
+      "label": "중심이 닿기 전에도 감지",
+      "ko": "첫 박스를 빠져나와 오른쪽 위 박스로 가 보세요. 공의 중심은 아직 박스 가운데까지 오지 않았는데 벌써 2가 됐어요. 공의 일부만 겹쳐도 진입이 시작되기 때문입니다.",
+      "en": "Leave the first box and move to the upper-right one. The count is already two before the ball reaches the center. Even a partial overlap starts an entry."
+    },
+    {
+      "asset": 21,
+      "label": "진입과 이탈 구별하기",
+      "ko": "왼쪽 위에서 오른쪽 위, 다시 오른쪽 아래로 가죠. 나올 때는 그대로고 새로 겹치기 시작할 때만 숫자가 오릅니다.",
+      "en": "The ball goes from the upper left to the upper right and then the lower right. The count stays put on exit and rises only when a new overlap begins."
+    },
+    {
+      "asset": 20,
+      "label": "같은 박스에 다시 들어가면?",
+      "ko": "출발점에 돌아와도 숫자는 3이죠. 이제 아까 갔던 박스에 다시 들어가 보세요. 같은 박스라도 완전히 나왔다가 다시 들어가면 새 진입으로 셉니다.",
+      "en": "The count remains three back at the start. Try entering a box you visited earlier. Even the same box counts again if you left it completely and came back."
+    },
+    {
+      "asset": 17,
+      "label": "숫자가 그대로라면",
+      "ko": "숫자가 바뀌지 않을 때는 Set counter에 중단점을 걸어 보세요. 실행이 거기서 멈추지 않으면 해당 박스의 이벤트 연결과 높이, 양쪽의 오버랩 설정을 확인합니다.",
+      "en": "If the number won’t change, set a breakpoint on Set counter. If execution doesn’t stop there, check that box’s event wiring, its height and the overlap settings on both objects."
+    },
+    {
+      "asset": 16,
+      "label": "값은 올랐는데 글자가 그대로라면",
+      "ko": "반대로 counter가 올라갔는데 화면만 그대로라면 Set Message의 Target을 따라가세요. 게임 시작 때 저장한 위젯이 맞는지, 새 숫자가 Append까지 오는지 확인합니다.",
+      "en": "If counter increases but the display stays the same, trace Target on Set Message. Check that it points to the widget stored at startup and that the new number reaches Append."
+    },
+    {
+      "asset": 10,
+      "label": "공만 세는 응용 과제",
+      "ko": "공만 세고 싶다면 박스마다 Other Actor와 Sphere가 같은지 비교해 보세요. 결과를 Branch의 Condition에 넣고 True일 때만 횟수를 올리는 게 연습 과제입니다.",
+      "en": "To count only the ball, compare each box’s Other Actor with Sphere. For practice, feed the result into Condition on a Branch and increase the count only when it’s true."
+    },
+    {
+      "asset": 4,
+      "label": "어떤 순간에 무엇을 바꿀까?",
+      "ko": "구역에 들어가는 순간을 골라 횟수를 바꾸고 같은 위젯에 표시했죠. 공은 직접 놓았는데, 삼인칭 템플릿에서는 캐릭터가 저절로 나타납니다. 다음엔 누가 그 캐릭터를 어디에 놓는지 알아볼게요.",
+      "en": "We counted each entry and displayed the total in the same widget. We placed the ball ourselves, but a character appears automatically in the Third Person template. Next, we’ll find out who places it and where."
+    }
+  ]
+}

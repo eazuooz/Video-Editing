@@ -1,0 +1,67 @@
+{
+  "key": "3.4",
+  "title": "벽돌 틈은 깊어 보이는데 왜 벽 끝은 반듯할까? | UE5 BumpOffset",
+  "outcome": "높이를 먼저 읽고 조정한 UV를 세 텍스처에 공유한다. 같은 각도에서 높이 비율만 바꿔 시차와 실제 윤곽을 구별한다.",
+  "scenes": [
+    {
+      "asset": 30,
+      "label": "벽돌 틈과 벽 끝을 따로 보기",
+      "ko": "벽을 옆에서 볼수록 벽돌 사이가 깊게 파인 것 같죠? 그런데 벽 끝을 따라가 보세요. 줄눈이 닿는 곳까지 반듯합니다. 어떻게 만든 걸까요?",
+      "en": "The gaps between the bricks look deeper from the side. Yet the edge of the wall stays straight, even where the mortar meets it. How does that work?"
+    },
+    {
+      "asset": 26,
+      "label": "시차 매핑 · 시점에 따라 달라지는 무늬",
+      "ko": "안녕하세요, 얌얌코딩입니다. 이번엔 보는 각도에 따라 벽돌 그림을 조금씩 다른 자리에서 읽어 볼게요. 이렇게 높낮이에 따라 무늬가 다르게 밀려 보이는 효과를 시차 매핑이라고 합니다.",
+      "en": "Hello, this is Yamyam Coding. We'll sample the brick pattern at different points as the viewing angle changes. This apparent shift based on surface height is called parallax mapping."
+    },
+    {
+      "asset": 24,
+      "label": "벽돌 하나를 기준으로 잡기",
+      "ko": "앞에서 쓴 벽돌 텍스처 세 장을 보세요. 같은 벽돌 한 장을 골라 아래쪽 줄눈을 찾습니다. 색과 거칠기, 빛을 받는 방향이 모두 이 자리에 맞아야 해요.",
+      "en": "Look at the three brick textures we used earlier. Pick one brick and find the mortar beneath it. Its color, roughness, and surface direction all need to line up there."
+    },
+    {
+      "asset": 25,
+      "label": "조명 변화와 시차의 차이",
+      "ko": "푸른 노멀 맵은 표면이 향하는 방향을 바꿔서 빛을 다르게 받게 했죠. 이번엔 왼쪽의 UV 입력에 집중해 보세요. 텍스처에서 어느 자리를 읽을지 정하는 좌표가 들어갑니다.",
+      "en": "The blue normal map changes the direction used for lighting. This time look at the UV inputs on the left. They take coordinates that tell us where to sample each texture."
+    },
+    {
+      "asset": 28,
+      "label": "Height · 높이 먼저 읽기",
+      "ko": "그래프에 BumpOffset을 추가하고, 이름 끝에 D가 붙은 벽돌 샘플을 하나 복제합니다. 복제본의 R을 Height에 연결하세요. 여기서는 밝고 어두운 차이를 높이로 가정해 볼게요.",
+      "en": "Add BumpOffset and duplicate the brick sample ending in D. Connect the copy's R channel to Height. For this experiment we'll treat differences in brightness as differences in height."
+    },
+    {
+      "asset": 27,
+      "label": "TexCoord · 원래 좌표의 두 갈래",
+      "ko": "왼쪽 TexCoord를 복제본의 UV와 BumpOffset의 Coordinate에 같이 보내세요. 원래 자리에서 높이를 먼저 알아야 그 자리를 얼마나 옮길지 정할 수 있거든요.",
+      "en": "Send the TexCoord on the left to both the copy's UVs and BumpOffset's Coordinate. We need the height at the original point before we can determine how far to shift it."
+    },
+    {
+      "asset": 29,
+      "label": "같은 좌표로 세 장 읽기",
+      "ko": "이제 BumpOffset의 출력을 오른쪽 세 샘플의 UV에 각각 연결합니다. 높이를 읽는 복제본까지 여기에 이으면 방금 계산하려는 좌표가 먼저 필요해져서 연결이 되지 않아요.",
+      "en": "Connect the BumpOffset output to the UVs of all three samples on the right. Don't feed it back to the height sample. That would require the very coordinates we're trying to calculate."
+    },
+    {
+      "asset": 27,
+      "label": "Height Ratio · 한 가지씩 바꾸기",
+      "ko": "Height Ratio 입력은 비워 두고 노드의 디테일에서 높이 비율을 영으로 맞추세요. 벽을 비스듬히 본 채로 이 값만 영 점 영 오로 올려서 줄눈의 위치를 비교합니다.",
+      "en": "Leave HeightRatioInput unconnected and set Height Ratio to zero in Details. Keep an oblique view of the wall, raise just that setting to 0.05, and compare the mortar lines."
+    },
+    {
+      "asset": 24,
+      "label": "밝은 얼룩도 높아 보일 때",
+      "ko": "그런데 밝은 페인트 자국까지 튀어나와 보이면 어떨까요? 색의 밝기를 높이로 썼기 때문이죠. 이런 무늬는 높낮이만 따로 기록한 높이 맵을 Height에 넣어 보세요.",
+      "en": "What if a bright paint stain also seems to stick out? That's the cost of using brightness for height. Try a dedicated height map in the Height input instead."
+    },
+    {
+      "asset": 30,
+      "label": "바뀐 건 무늬를 읽는 위치",
+      "ko": "다시 벽 끝을 보세요. 줄눈은 안쪽으로 들어가 보이지만 메시의 윤곽과 충돌 모양은 그대로입니다. 색이 줄눈에서 벗어나면 세 샘플이 같은 좌표를 받는지부터 확인하세요.",
+      "en": "Look back at the edge. The mortar seems recessed, but the mesh outline and collision shape stay the same. If the color slips off the mortar lines, check that all three samples share the same coordinates."
+    }
+  ]
+}

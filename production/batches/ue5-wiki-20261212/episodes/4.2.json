@@ -1,0 +1,139 @@
+{
+  "key": "4.2",
+  "title": "분수는 꺼졌는데 물방울은 왜 커질까? | UE5 나이아가라 모듈 실습",
+  "outcome": "두 분수의 분사 시간을 엇갈리게 설정하고, 살아 있는 입자의 가로와 세로를 갱신하는 SpriteSize 모듈을 직접 만듭니다.",
+  "scenes": [
+    {
+      "asset": 14,
+      "label": "분수 입구와 공중을 따로 보기",
+      "ko": "왼쪽 분수 입구를 먼저 보세요. 분사는 멈췄는데도 공중에 떠 있는 입자들은 계속 움직이죠?",
+      "en": "Watch the base of the left fountain first. The spray stops, yet the particles in the air keep moving."
+    },
+    {
+      "asset": 12,
+      "label": "분수가 멈춘 다음에도",
+      "ko": "안녕하세요, 얌얌코딩입니다. 오늘은 두 분수를 한 박자 차이로 켜 볼게요. 그다음엔 먼저 나온 입자가 공중에서 조금씩 커지도록 나이아가라 모듈을 직접 만듭니다.",
+      "en": "Hello, this is Yamyam Coding. We’ll start two fountains a beat apart. Then we’ll build a Niagara module that gradually enlarges the particles already in the air."
+    },
+    {
+      "asset": 8,
+      "label": "두 분수의 시작 시각",
+      "ko": "MyNiagara에서 MyFountain은 남겨 두고 기본 Fountain을 하나 더 추가하세요. 타임라인 오른쪽의 자물쇠를 풀고 두 줄이 어디서 시작하는지 확인합니다.",
+      "en": "Keep MyFountain in MyNiagara and add a default Fountain. Unlock the padlock at the right of the timeline and check where the two tracks start."
+    },
+    {
+      "asset": 9,
+      "label": "첫 분수는 처음 1초만",
+      "ko": "첫 분수의 Emitter State를 여세요. 수명 관리는 Self로 두고, 지금 보이는 Infinite를 Once로 바꿉니다. Loop Duration은 1초로 고정하세요.",
+      "en": "Open Emitter State for the first fountain. Leave life cycle control on Self and change Infinite to Once. Set a fixed Loop Duration of one second."
+    },
+    {
+      "asset": 9,
+      "label": "다음 분수는 1초 뒤에 시작",
+      "ko": "두 번째도 한 번만 재생하되 길이는 2초로 고정합니다. 아래 Loop Delay를 켜서 1초를 넣고 첫 재생에도 이 지연이 적용되게 하세요.",
+      "en": "Set the second fountain to play once too, with a fixed duration of two seconds. Enable Loop Delay below, enter one second, and make sure it applies on the first loop."
+    },
+    {
+      "asset": 11,
+      "label": "첫 입자가 나오는 자리",
+      "ko": "처음부터 재생하고 반 초쯤에 멈춰 보세요. 왼쪽 바닥에서만 입자가 솟습니다. 오른쪽은 아직 기다리는 중이죠. 이번엔 재생 헤드를 1초 너머로 옮겨 볼게요.",
+      "en": "Play from the start and pause at half a second. Particles rise only from the left. The right side is still waiting. Now move the playhead past one second."
+    },
+    {
+      "asset": 12,
+      "label": "생성 중단과 입자 수명",
+      "ko": "두 줄기가 같이 보여도 바닥에서 새 입자가 생기는 쪽은 오른쪽입니다. 왼쪽은 분사를 끝냈어도 이미 나온 입자에 수명이 남아 있어요.",
+      "en": "Both streams are visible, but only the right side emits new particles at the base. The left has stopped spraying, yet its earlier particles still have time left to live."
+    },
+    {
+      "asset": 26,
+      "label": "입자마다 다른 시계",
+      "ko": "Scale Color 아래의 NormalizedAge를 보세요. 태어난 순간이 0이고 수명을 다 쓰면 1입니다. 늦게 태어난 입자도 자기 차례에 그래프 왼쪽부터 출발해요.",
+      "en": "Look at Normalized Age under Scale Color. It starts at zero at birth and reaches one at the end of life. Even a late particle starts at the left of its own graph."
+    },
+    {
+      "asset": 25,
+      "label": "가장 선명해지는 순간",
+      "ko": "이 알파 커브에서는 수명의 절반쯤에 가장 선명해져요. 가운데 키에 큐빅 보간을 적용하고 조절점을 움직여 보세요. 꼭대기가 완만할수록 선명한 상태가 오래갑니다.",
+      "en": "On this alpha curve, particles are most opaque halfway through life. Use cubic interpolation on the middle key and adjust its handles. A flatter peak keeps particles opaque longer."
+    },
+    {
+      "asset": 33,
+      "label": "처음 크기와 계속 변하는 크기",
+      "ko": "이번엔 크기를 바꿔 볼게요. 태어날 때 한 번 정하는 건 Particle Spawn에서 합니다. 공중에서도 계속 키우려면 왼쪽 Particle Update 옆의 더하기를 누르세요.",
+      "en": "Now let’s change size. Particle Spawn sets it once at birth. To keep growing in the air, click the plus beside Particle Update on the left."
+    },
+    {
+      "asset": 34,
+      "label": "나만의 모듈 만들기",
+      "ko": "목록에서 New Scratch Pad Module을 고르고 이름을 MyModule1로 지으세요. 이 모듈이 할 일은 각 입자의 현재 크기를 읽고, 조금 키운 뒤 다시 적어 두는 겁니다.",
+      "en": "Choose New Scratch Pad Module and name it MyModule1. It will read the current size of each particle, increase it slightly and write it back."
+    },
+    {
+      "asset": 30,
+      "label": "입자 정보가 지나가는 길",
+      "ko": "위쪽 흰 선으로 위치와 색, 크기 같은 정보가 넘어옵니다. 이 선은 그대로 두세요. 아래 Map Get에서 크기만 꺼내고 오른쪽 Map Set에서 새 크기를 기록할게요.",
+      "en": "The upper white wire passes along properties like position, color and size. Leave it connected. We’ll read just the size through Map Get below and write the new size through Map Set on the right."
+    },
+    {
+      "asset": 31,
+      "label": "얼마씩 키울까?",
+      "ko": "스크래치 스크립트 파라미터에서 모듈 입력에 Float를 추가하고 이름은 addValue로 적습니다. 이제 Map Get의 더하기에서 방금 만든 모듈 입력을 꺼내세요.",
+      "en": "In Scratch Script Parameters, add a Float under Module Inputs and name it addValue. Now use the plus on Map Get to read the new module input."
+    },
+    {
+      "asset": 31,
+      "label": "입자가 가지고 있는 크기",
+      "ko": "같은 더하기에서 기존 파라미터를 열고 Particles.SpriteSize를 고르세요. 같은 이름을 새로 만들면 실제 입자가 가진 가로와 세로를 읽지 못합니다.",
+      "en": "From the same plus, open existing parameters and choose SpriteSize under Particles. A new input with the same name won’t read the particle’s actual width and height."
+    },
+    {
+      "asset": 35,
+      "label": "가로와 세로에 같은 양 더하기",
+      "ko": "가운데 빈 곳에 Make Vector 2D를 놓으세요. addValue는 숫자 하나이고 크기는 가로와 세로 두 값이죠. 같은 증가량을 X와 Y 두 핀에 모두 연결합니다.",
+      "en": "Place Make Vector 2D in the empty space in the middle. The increment is one number, while size has a width and a height. Connect addValue to both X and Y."
+    },
+    {
+      "asset": 30,
+      "label": "현재 크기와 증가량 합치기",
+      "ko": "이제 가운데에 Add를 추가하세요. A에는 원래 SpriteSize를, B에는 방금 만든 벡터를 연결합니다. 이렇게 하면 크기가 다른 입자들도 각자 자기 크기에서 출발합니다.",
+      "en": "Now add an Add node in the middle. Connect the current SpriteSize to A and the new vector to B. Particles of different sizes each start from their own dimensions."
+    },
+    {
+      "asset": 32,
+      "label": "같은 속성에 다시 기록하기",
+      "ko": "Map Set 왼쪽의 더하기에서 기존 SpriteSize를 다시 고르세요. 여기에 Add의 Result를 연결하고 적용을 누릅니다. 이 연결을 빼먹으면 계산해도 크기가 그대로예요.",
+      "en": "Use the plus on the left of Map Set to select the same SpriteSize. Connect Result from Add to it and click Apply. Without this wire, the calculation won’t change the particle size."
+    },
+    {
+      "asset": 33,
+      "label": "처음만 크게 할까, 계속 키울까?",
+      "ko": "Particle Update에서 만든 모듈을 골라 addValue를 1로 두세요. 처음에 한 번만 키우면 다음에도 그 크기지만, 여기서는 갱신할 때마다 방금 기록한 크기에 또 더합니다.",
+      "en": "Select your module in Particle Update and set addValue to one. A one-time increase would leave the size unchanged thereafter. Here each update adds to the size just saved."
+    },
+    {
+      "asset": 13,
+      "label": "입자 하나를 따라가는 실습",
+      "ko": "직접 비교할 때는 Initialize Particle에서 초기 크기를 잠시 Uniform으로 맞추세요. 증가량을 0과 1로 바꿔 가며 막 나온 입자와 오래 떠 있던 입자를 비교해 보세요.",
+      "en": "For your own test, temporarily set the starting size to Uniform in Initialize Particle. Switch the increment between zero and one, and compare a new particle with one that’s been in the air longer."
+    },
+    {
+      "asset": 31,
+      "label": "초당 같은 양만큼 키우려면",
+      "ko": "지금은 갱신이 잦을수록 더 빨리 커져요. 초당 증가량을 정하고 싶다면 Map Get에서 Engine.DeltaTime도 읽으세요. 초당 증가량에 이 경과 시간을 곱해서 두 축에 넣습니다.",
+      "en": "Right now, more frequent updates mean faster growth. To use a per-second rate, also read Engine DeltaTime from Map Get. Multiply the rate by that elapsed time and feed the result to both axes."
+    },
+    {
+      "asset": 37,
+      "label": "레벨이 열릴 때 재생하기",
+      "ko": "실험을 마치면 초기 크기를 Random Uniform으로 돌리고 MyNiagara를 레벨에 놓으세요. Auto Activate를 켜고 플레이하면 시작할 때 두 분수의 시간표가 출발합니다.",
+      "en": "After the test, restore Random Uniform and place MyNiagara in the level. Turn on Auto Activate and play to start the timing of both fountains as the level opens."
+    },
+    {
+      "asset": 14,
+      "label": "분사 시간과 입자의 변화",
+      "ko": "분사 시각은 이미터에서, 크기 변화는 입자마다 정했죠. 이제 두 분수를 반대 순서로 켜 보세요.",
+      "en": "Each emitter controls its spray time, while size changes per particle. Now try starting the fountains in reverse order."
+    }
+  ]
+}

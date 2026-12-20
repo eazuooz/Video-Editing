@@ -1,0 +1,199 @@
+{
+  "key": "7.1",
+  "title": "배치하지 않은 캐릭터는 어디서 나타날까? | UE5 삼인칭 템플릿",
+  "outcome": "삼인칭 프로젝트에서 직접 만든 초원에 원하는 폰을 생성하고, 생성 위치와 카메라 시점을 따로 조절한다.",
+  "scenes": [
+    {
+      "asset": 7,
+      "label": "누가 캐릭터를 만들었을까?",
+      "ko": "캐릭터를 한 명도 배치하지 않았는데, 플레이를 누르자마자 이렇게 달리고 점프할 수 있어요. 레벨을 새로 만들어도 이 캐릭터가 또 나타날까요?",
+      "en": "We didn't place a single character, yet we can run and jump as soon as we press Play. Will this character appear in a new level too?"
+    },
+    {
+      "asset": 1,
+      "label": "Third Person · 삼인칭",
+      "ko": "안녕하세요, 얌얌코딩입니다. 오늘은 우리가 직접 만든 초원에서 출발해 볼게요. 새 프로젝트 창에서 게임을 누르고, 두 마네킹이 그려진 Third Person을 고르세요.",
+      "en": "Hello, this is Yamyam Coding. Today we'll set out from a meadow of our own. In the new project window, select Games, then Third Person, the tile with two mannequins."
+    },
+    {
+      "asset": 2,
+      "label": "기준이 될 샘플 레벨",
+      "ko": "블루프린트 프로젝트로 만들고 이름은 My3rdPerson으로 할게요. 샘플 레벨에서 플레이를 누르면 캐릭터 등 뒤로 바닥과 장애물이 함께 보이죠.",
+      "en": "Create a Blueprint project named My3rdPerson. Press Play in the sample level. You can see the floor and obstacles from behind your character."
+    },
+    {
+      "asset": 3,
+      "label": "이동과 시점",
+      "ko": "이동 키를 누르면서 초록 원판의 가장자리를 보세요. 발이 움직일 때 원판이 뒤로 멀어지죠? 마우스만 돌려서 캐릭터가 서 있는 자리도 비교해 보세요.",
+      "en": "Hold a movement key and watch the edge of the green platform recede as the feet move. Now rotate just the mouse and compare where the character is standing."
+    },
+    {
+      "asset": 4,
+      "label": "Max Walk Speed · 보행 속도 상한",
+      "ko": "삼인칭 캐릭터의 Character Movement를 열면 Max Walk Speed가 있어요. 여기 보이는 초당 600센티미터는 이 예제에서 걸을 때의 속도 상한입니다.",
+      "en": "Open Character Movement on the third-person character. Max Walk Speed is 600 centimeters per second here. That's the walking speed limit in this example."
+    },
+    {
+      "asset": 6,
+      "label": "Jump Z Velocity · 점프 초기 속도",
+      "ko": "그럼 아까 점프한 높이도 여기서 정할까요? Jump Z Velocity는 발이 땅을 떠날 때 위로 얼마나 빠르게 올라갈지 정합니다. 높이를 직접 지정하는 값과는 단위가 다르죠.",
+      "en": "What controls that jump? Jump Z Velocity sets the initial upward speed as the feet leave the ground. It's measured in different units from height."
+    },
+    {
+      "asset": 7,
+      "label": "점프와 착지 확인",
+      "ko": "스페이스 바를 눌러서 발과 그림자가 떨어졌다 다시 만나는지 보세요. 이 동작을 기억해 두면 새 맵에서 점프가 안 될 때 두 레벨의 설정부터 비교할 수 있어요.",
+      "en": "Press the space bar and watch the feet separate from their shadow, then touch it again. If jumping fails on the new map, you can start by comparing the two levels."
+    },
+    {
+      "asset": 9,
+      "label": "Open World · 새 레벨",
+      "ko": "플레이를 멈추고 파일 메뉴에서 새 레벨을 엽니다. Open World를 선택해 보세요. 방금 뛰어다니던 장애물 대신 멀리 산 능선이 펼쳐져요.",
+      "en": "Stop playing, open New Level from the File menu, and choose Open World. The obstacle course gives way to a distant mountain ridge."
+    },
+    {
+      "asset": 11,
+      "label": "편집할 때와 실행할 때",
+      "ko": "아웃라이너에서 Landscape와 PlayerStart를 찾아보세요. 플레이를 누르기 전과 누른 뒤를 비교해 보세요. 편집할 때 없던 캐릭터가 어디서 생겼을까요?",
+      "en": "Find Landscape and PlayerStart in the Outliner. Compare the list before and after pressing Play. Where did that new character come from?"
+    },
+    {
+      "asset": 12,
+      "label": "World Partition · 편집 위치 찾기",
+      "ko": "우선 캐릭터가 나오는 자리를 쉽게 알아보게 길을 만들죠. 월드 파티션 지도에서 평지를 찾아 더블 클릭하세요. 편집 카메라가 이동하면 레벨을 MyMap1으로 저장합니다.",
+      "en": "Let's make a path so we can spot the starting point. Double-click a flat area on the World Partition map to move the editor camera. Save the level as MyMap1."
+    },
+    {
+      "asset": 14,
+      "label": "Landscape Material · 지표 재질",
+      "ko": "Landscape를 선택하고 Landscape Material에 잔디 재질을 넣습니다. 여기선 M_Ground_Grass를 썼어요. 바로 아래 이름에 Hole이 들어간 칸과 구분하세요.",
+      "en": "Select Landscape and assign a grass material to Landscape Material. We're using M_Ground_Grass. Take care to use the field above the one marked Hole."
+    },
+    {
+      "asset": 15,
+      "label": "식물 메시 준비",
+      "ko": "잔디색만 입히면 가까이선 바닥이 여전히 평평해 보여요. 여기서는 스타터 콘텐츠의 SM_Bush를 심겠습니다. 없다면 이미 가진 관목 메시나 Fab에서 가져온 식물을 쓰셔도 돼요.",
+      "en": "Grass color alone still looks flat up close. We'll plant SM_Bush from Starter Content. You can also use a shrub mesh you already own or a plant from Fab."
+    },
+    {
+      "asset": 16,
+      "label": "한 그루로 높이 확인",
+      "ko": "먼저 한 그루만 놓고 줄기가 땅과 만나는 부분을 볼게요. 뿌리가 공중에 떠 있거나 잎이 땅에 묻히면 여러 그루를 심기 전에 높이와 크기를 맞추세요.",
+      "en": "Place one shrub and inspect where its stem meets the ground. If the roots float or the leaves are buried, adjust the height and size before planting a whole row."
+    },
+    {
+      "asset": 21,
+      "label": "Foliage · 반복 배치",
+      "ko": "이제 선택 모드를 폴리지로 바꾸고, 관목의 스태틱 메시를 폴리지 목록에 끌어다 놓으세요. Mesh 칸에 같은 이름이 보이죠? 이 모양을 길 양쪽에 반복해서 심을 겁니다.",
+      "en": "Switch from Select mode to Foliage and drag the shrub's static mesh into the list. Check its name in the Mesh field. We'll repeat this shape along the path."
+    },
+    {
+      "asset": 22,
+      "label": "Density와 Radius",
+      "ko": "밀도는 같은 넓이에 몇 그루를 심으려 할지, 반경은 서로 얼마나 떨어뜨릴지 정합니다. 반경이 크면 밀도를 높여도 빈틈에 새로 들어갈 자리가 없겠죠?",
+      "en": "Density sets how many plants to try to place in an area. Radius sets how far apart they must be. With a large radius, increasing density might leave no room for another shrub."
+    },
+    {
+      "asset": 23,
+      "label": "Uniform · 비율 유지",
+      "ko": "줄지어 선 관목이 전부 같은 크기면 도장으로 찍어 놓은 것 같아요. Uniform을 고르고 최소 크기와 최대 크기를 다르게 주면 모양의 비율은 유지하면서 키가 달라집니다.",
+      "en": "Identical shrubs look stamped in a row. Choose Uniform and set different minimum and maximum scales. The plants vary in height while keeping their proportions."
+    },
+    {
+      "asset": 24,
+      "label": "Paint · 브러시 범위",
+      "ko": "페인트를 선택하고 관목 아이콘의 체크 표시를 켜세요. 브러시 크기는 한 번에 칠하는 범위입니다. 처음엔 페인트 밀도를 낮게 두고 바닥을 짧게 한 번만 긁어 보세요.",
+      "en": "Select Paint and check the shrub icon. Brush Size controls the area covered in one stroke. Start with a low Paint Density and make one short stroke on the ground."
+    },
+    {
+      "asset": 27,
+      "label": "길 가운데 비워 두기",
+      "ko": "위에서 보면서 길 양쪽만 칠하세요. 가운데까지 풀로 막혔다면 지우기 밀도를 영으로 두고 Shift를 누른 채 길을 따라 드래그하면 됩니다.",
+      "en": "Paint both sides of the path from above. If plants block the center, set Erase Density to zero, hold Shift, and drag along the path."
+    },
+    {
+      "asset": 29,
+      "label": "플레이어 눈높이에서 점검",
+      "ko": "위에서 작아 보였던 바위도 여기서 보면 꽤 크죠? 직접 길을 걸어 보면서 다음에 갈 곳이 보이는지 살핍니다. 이제 이 길의 입구에서 출발하도록 바꿔 보죠.",
+      "en": "Those rocks looked small from above, but look at them from here. Walk the path and check that you can see where to go. Now let's start at its entrance."
+    },
+    {
+      "asset": 30,
+      "label": "Game Mode · 게임의 기본 규칙",
+      "ko": "월드 세팅에서 GameMode Override를 펼쳐 보세요. 게임 모드가 이 레벨에서 어떤 캐릭터를 만들어 줄지 정합니다. 플레이어가 조종할 수 있는 액터를 폰이라고 해요.",
+      "en": "Open GameMode Override in World Settings. The game mode decides which character this level creates. A Pawn is an actor a player can control."
+    },
+    {
+      "asset": 31,
+      "label": "Default Pawn Class · 자동 생성 끄기",
+      "ko": "다른 레벨에 영향이 없도록 삼인칭 게임 모드를 복제하고 이 레벨에 지정하세요. 복제본의 Default Pawn Class만 None으로 바꿔 봅시다. 컨트롤러는 그대로인데 조종할 캐릭터가 생기지 않죠.",
+      "en": "Duplicate the third-person game mode and assign the copy to this level to protect other levels. Set only its Default Pawn Class to None. The controller remains, but no character spawns to control."
+    },
+    {
+      "asset": 32,
+      "label": "CameraActor · 바라볼 위치",
+      "ko": "캐릭터가 사라지면서 등 뒤에서 보던 시점도 사라졌어요. 카메라 액터를 하나 추가한 뒤 오른쪽 아래 미리 보기를 보면서 길 입구를 향하게 돌려 주세요.",
+      "en": "When the character disappears, so does the view from behind it. Add a CameraActor and use the lower-right preview to aim it at the entrance to the path."
+    },
+    {
+      "asset": 33,
+      "label": "Player 0 · 카메라 지정",
+      "ko": "카메라의 Auto Activate for Player를 Player 0으로 설정합니다. 플레이를 눌렀을 때 방금 보던 구도가 나오는지 확인하세요. 길은 보여도 조종할 캐릭터는 아직 없어요.",
+      "en": "Set Auto Activate for Player to Player 0. Press Play and check that the view matches the preview. You can see the path, but there's still no character to control."
+    },
+    {
+      "asset": 36,
+      "label": "Player Start · 출발점",
+      "ko": "아웃라이너에서 PlayerStart를 검색합니다. 이미 있다면 그걸 옮기고, 없을 때만 하나 추가하세요. 노란 캡슐의 아래쪽이 지면이나 바위에 파묻히지 않게 맞춥니다.",
+      "en": "Search the Outliner for PlayerStart. Move the existing one, or add one only if it's missing. Keep the base of the yellow capsule clear of the ground and rocks."
+    },
+    {
+      "asset": 38,
+      "label": "카메라와 출발점 비교",
+      "ko": "카메라 앞에 노란 캡슐이 보이게 해 보세요. 여기서 카메라를 돌리면 화면에 담기는 풍경이 바뀌고, 캡슐을 옮기면 캐릭터가 태어날 자리가 바뀝니다.",
+      "en": "Place the yellow capsule in front of the camera. Rotating the camera changes the view. Moving the capsule changes where the character will appear."
+    },
+    {
+      "asset": 40,
+      "label": "삼인칭 폰 다시 연결",
+      "ko": "이제 Default Pawn Class에 BP_ThirdPersonCharacter를 지정합니다. 플레이 시작 위치를 기본 플레이어 스타트로 두고 실행하세요. 아까 캡슐이 있던 곳에 캐릭터가 생기나요?",
+      "en": "Now set Default Pawn Class to BP_ThirdPersonCharacter. Set the Play spawn location to Default Player Start and run the level. Does the character appear where the capsule was?"
+    },
+    {
+      "asset": 41,
+      "label": "출발점만 옮겨 보기",
+      "ko": "청록색 원은 출발점을 표시해 둔 겁니다. 이번엔 플레이를 멈추고 플레이어 스타트만 나무 옆으로 옮겨 보세요. 다시 실행하면 같은 캐릭터가 나무 옆에서 시작하겠죠.",
+      "en": "The teal circle marks the spawn point. Stop the game and move only the Player Start next to a tree. Run it again. The same character should now start by the tree."
+    },
+    {
+      "asset": 42,
+      "label": "다른 프로젝트에 적용하기",
+      "ko": "다른 프로젝트에서도 이 관계는 같아요. 여기 보이는 건 기본 캐릭터 퀸의 외형입니다. 윈드워커 에코 예제를 쓰신다면 그 프로젝트의 게임 모드가 어느 폰을 만드는지 찾아보세요.",
+      "en": "The same relationship holds in other projects. This is the default Quinn mesh. If you're using the Windwalker Echo sample, check which pawn its game mode creates."
+    },
+    {
+      "asset": 44,
+      "label": "나타나는 것과 움직이는 것",
+      "ko": "캐릭터가 보이는데 키를 눌러도 가만히 있다면 어떻게 할까요? 삼인칭 캐릭터의 입력 그래프와 비교하세요. 폰을 만들어 주는 설정과 입력을 받아 움직이는 처리는 따로 있습니다.",
+      "en": "What if the character appears but won't respond to keys? Compare its input graph with the third-person character's. Spawning a pawn and handling movement input are separate tasks."
+    },
+    {
+      "asset": 46,
+      "label": "Migrate · 재질과 텍스처 함께 옮기기",
+      "ko": "다른 프로젝트에도 이 잔디를 쓰려면 머티리얼을 우클릭하고 에셋 액션에서 이주를 고르세요. 연결된 텍스처가 목록에 있는지 확인한 뒤 새 프로젝트의 Content 폴더를 지정합니다.",
+      "en": "To reuse this grass in another project, right-click the material and choose Asset Actions, then Migrate. Check that the linked textures are listed and select the new project's Content folder."
+    },
+    {
+      "asset": 48,
+      "label": "무엇을, 어디에, 어느 시점에서",
+      "ko": "처음 질문으로 돌아가 보죠. 게임 모드가 만들 폰을 고르고, 플레이어 스타트가 출발점을 정합니다. 카메라는 우리가 그 모습을 어디서 볼지 정하고요.",
+      "en": "Back to our opening question. The game mode chooses which pawn to create, Player Start determines where it starts, and the camera determines where we see it from."
+    },
+    {
+      "asset": 45,
+      "label": "다음 실습 준비",
+      "ko": "다시 캐릭터를 따라가려면 고정 카메라의 플레이어 자동 활성화를 해제하세요. 길 앞에 빈자리를 남겨 두고 맵을 저장합니다. 다음엔 그 자리에 구를 떨어뜨려 우리를 쫓아오게 해 볼게요.",
+      "en": "To follow the character again, disable Auto Activate for Player on the fixed camera. Leave an open patch ahead and save the map. Next we'll drop a sphere there and make it chase us."
+    }
+  ]
+}

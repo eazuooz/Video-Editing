@@ -1,0 +1,34 @@
+"""One approved Qwen voice, one guarded model at a time. Run under Invoke-ProductionJob."""
+from pathlib import Path
+import sys, json, hashlib, re, time, subprocess, os
+HERE=Path(__file__).resolve().parent
+ROOT=HERE.parents[2]
+BASE=Path('D:/YamyamProduction/ue5-wiki/v1')
+ALIASES={'BeginPlay':'비긴 플레이','Print String':'프린트 스트링','Tick':'틱','Blueprint':'블루프린트','CameraActor':'카메라 액터','MyMap4':'마이 맵 포','MyGameMode1':'마이 게임 모드 원','Basic':'베이직','GameModeBase':'게임 모드 베이스','Player 0':'플레이어 제로','None':'넌','Movable':'무버블','Text':'텍스트','Duration':'듀레이션','In String':'인 스트링','Hello':'헬로','X':'엑스','Y':'와이','Z':'제트','C 키':'씨 키','2초':'이 초'}
+def speech(s):
+    for a,b in ALIASES.items():
+        s=re.sub(r'(?<![A-Za-z])'+re.escape(a)+r'(?![A-Za-z])',b,s)
+    return s
+def plan(key):
+    shots=json.loads((HERE/'episodes'/(key+'.json')).read_text(encoding='utf-8'))['scenes']
+    from pronounce import speech as terms
+    lines=[speech(s['ko']) if key=='6.1' else terms(key,s['ko']) for s in shots]
+    return [(line,BASE/'audio'/key/(str(i+1).zfill(2)+'-'+hashlib.sha256(line.encode()).hexdigest()[:12]+'.wav')) for i,line in enumerate(lines)]
+if __name__=='__main__':
+    sys.path.insert(0,str(ROOT/'qwen3-tts'))
+    import render_narration as q
+    from gpu_handoff_guard import schedule_gpu_handoff
+    key=sys.argv[1]; items=plan(key); q.CHUNK_DIR=BASE/'audio'/key
+    if len(sys.argv)>2: items=items[:int(sys.argv[2])]
+    if not os.environ.get('TEMP','').lower().startswith('d:'): raise SystemExit('Use the D drive production launcher.')
+    for n in range(25):
+        try:
+            schedule_gpu_handoff('ue5-wiki-'+key,'cuda:0',minimum_free_mib=8192)
+            break
+        except SystemExit as err:
+            if not str(err).startswith(('GPU capacity','Unregistered GPU activity')): raise
+            print('Waiting for other GPU work:',err,flush=True)
+            if n==24: raise
+            time.sleep(12)
+    q.load_tts_dependencies()
+    q.render_chunks([q.RenderItem(path.stem,text,path) for text,path in items],batch_size=1)

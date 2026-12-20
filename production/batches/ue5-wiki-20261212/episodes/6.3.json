@@ -1,0 +1,163 @@
+{
+  "key": "6.3",
+  "title": "카메라를 옮겨도 점수판은 왜 그대로일까? | UE5 HUD와 위젯",
+  "outcome": "UMG에서 글자를 배치하고 게임 화면에 띄운 뒤, 레벨 블루프린트에서 같은 위젯에 새 문구를 전달합니다.",
+  "scenes": [
+    {
+      "asset": 21,
+      "label": "움직이지 않는 글자",
+      "ko": "공이 화면을 가로질러도 왼쪽 위 글자는 제자리에 있죠. 이 글자를 대체 어디에 붙인 걸까요?",
+      "en": "The ball crosses the screen, yet the words at the top left stay put. What are they attached to?"
+    },
+    {
+      "asset": 1,
+      "label": "게임 화면에 겹치는 정보",
+      "ko": "안녕하세요, 얌얌코딩입니다. 화면 위에 투명한 판을 겹치고 점수를 적는다고 생각해 보세요. 플레이 중에 점수나 체력을 바로 보여 주는 이런 화면을 HUD라고 합니다.",
+      "en": "Hello, this is Yamyam Coding. Imagine placing a clear sheet over the screen and writing the score on it. A display that shows your score or health during play is called a HUD."
+    },
+    {
+      "asset": 2,
+      "label": "글자를 담을 위젯",
+      "ko": "언리얼의 UI 제작 도구인 UMG로 이 글자를 만들어 볼게요. 콘텐츠 드로어에서 추가를 누르고 유저 인터페이스, 위젯 블루프린트 순서로 선택하세요.",
+      "en": "We’ll build the text with UMG, Unreal’s UI design tool. In the Content Drawer, click Add, then select User Interface and Widget Blueprint."
+    },
+    {
+      "asset": 2,
+      "label": "디자이너와 그래프",
+      "ko": "User Widget을 고르고 MyWidget1이라는 이름으로 열어 보세요. 오른쪽 위에 보이는 디자이너에서 글자 자리를 잡고, 그래프에서 어떤 글자를 보여 줄지 정할 겁니다.",
+      "en": "Choose User Widget, name it MyWidget1 and open it. Use Designer at the upper right to position the text. Later, Graph will decide what it says."
+    },
+    {
+      "asset": 3,
+      "label": "배치의 기준이 되는 패널",
+      "ko": "왼쪽 팔레트의 패널에서 Canvas Panel을 가운데로 끌어 놓으세요. 화면이 비어 보여도 왼쪽 아래 계층구조에 이름이 생기면 글자를 놓을 바탕이 준비된 겁니다.",
+      "en": "Drag Canvas Panel from the Panel category in the Palette to the center. It may look empty. Once its name appears in the lower-left Hierarchy, you have a surface for the text."
+    },
+    {
+      "asset": 4,
+      "label": "텍스트를 패널 안에 넣기",
+      "ko": "일반 항목에서 Text를 꺼내 캔버스 왼쪽 위에 놓습니다. 계층구조에서 Text Block이 패널보다 한 칸 안쪽에 있죠? 이게 패널 안에 들어갔다는 표시예요.",
+      "en": "Drag Text from Common to the top left of the canvas. Notice that Text Block is indented one level under the panel in the Hierarchy. That means the panel contains it."
+    },
+    {
+      "asset": 5,
+      "label": "처음 보일 문구",
+      "ko": "글자를 선택하고 오른쪽 디테일에서 Content를 펼치세요. Text 칸에 텍스트 블록이라고 입력해 보세요. 가운데 글자가 바뀌면 원하는 부품을 잘 고른 겁니다.",
+      "en": "Select the text and expand Content in the Details panel. Type the Korean words for “text block” in the Text field. If the words in the center change, you selected the right widget."
+    },
+    {
+      "asset": 6,
+      "label": "읽기 좋은 글자 크기",
+      "ko": "이번엔 Appearance에서 Font를 펼쳐 보세요. 예제처럼 글꼴은 Roboto, 스타일은 Bold, 크기는 48로 맞춥니다. 어두운 바닥 위에서도 읽히도록 흰색을 쓸게요.",
+      "en": "Expand Font under Appearance. Use Roboto, Bold, size 48 as in the example. We’ll use white so the words are easy to read against the dark floor."
+    },
+    {
+      "asset": 7,
+      "label": "한 줄에 들어갈 공간",
+      "ko": "조금 더 긴 문구인 Hello Widget도 넣어 보세요. 끝이 잘리면 오른쪽으로 칸을 늘려 주세요. 문구를 처음대로 돌리고 컴파일해서 저장하면 게임에도 바로 보일까요?",
+      "en": "Try a longer phrase like “Hello Widget!” Widen the box to the right if the end gets cut off. Restore the initial text, compile and save. Will it appear in the game yet?"
+    },
+    {
+      "asset": 8,
+      "label": "게임 시작 시점 찾기",
+      "ko": "아직은 디자인만 마쳤어요. MyMap4의 레벨 블루프린트에서 접어 둔 시작 시 처리를 여세요. BeginPlay는 남기고 Print String과 이어진 흰 선만 끊습니다.",
+      "en": "So far we’ve only designed it. Open the collapsed startup logic in the Level Blueprint for MyMap4. Keep BeginPlay and disconnect just the white wire to Print String."
+    },
+    {
+      "asset": 9,
+      "label": "실제로 쓸 위젯 만들기",
+      "ko": "게임을 시작할 때 이 설계대로 위젯을 하나 만들겠습니다. 빈 곳을 우클릭해 Create Widget을 추가하세요. 제목에 NONE이 뜨는 건 아직 설계도를 안 골랐기 때문입니다.",
+      "en": "We’ll create a widget from the design when the game starts. Right-click empty space and add Create Widget. The title says NONE because we haven’t chosen a design yet."
+    },
+    {
+      "asset": 10,
+      "label": "만들 종류와 만들어진 객체",
+      "ko": "왼쪽 Class는 어떤 종류의 위젯을 만들지 묻는 칸입니다. 오른쪽 Return Value에서는 이번에 만들어진 위젯을 꺼내요. 이 둘을 구분해 두세요.",
+      "en": "Class on the left asks what kind of widget to make. Return Value on the right gives us the particular widget we just created. Keep that distinction in mind."
+    },
+    {
+      "asset": 11,
+      "label": "MyWidget1 선택하기",
+      "ko": "Class에서 MyWidget1을 고르면 노드 제목도 바뀝니다. Owning Player는 이 위젯을 소유할 플레이어예요. 혼자 플레이하는 이번 예제에서는 비워 둘게요.",
+      "en": "Select MyWidget1 under Class and watch the node title change. Owning Player specifies who owns the widget. We’ll leave it empty in this single-player example."
+    },
+    {
+      "asset": 12,
+      "label": "게임 화면에 올리기",
+      "ko": "Return Value에서 선을 끌어 Add to Viewport를 고르세요. 방금 만든 위젯이 게임 화면에 올라가도록 아래 파란 선이 Target에 닿는지 확인합니다.",
+      "en": "Drag from Return Value and choose Add to Viewport. Check that the blue wire below reaches Target so the widget we just created appears on the game screen."
+    },
+    {
+      "asset": 13,
+      "label": "언제 무엇을 띄울까?",
+      "ko": "위쪽 흰 선도 BeginPlay부터 생성, 화면 추가 순으로 이으세요. 위젯과 레벨 블루프린트를 각각 컴파일하고 저장한 뒤 플레이해서 처음 적은 문구가 보이는지 확인하세요.",
+      "en": "Connect the upper white wires from BeginPlay through creation to display. Compile and save both the widget and the Level Blueprint. Play and check for the initial text."
+    },
+    {
+      "asset": 14,
+      "label": "표시할 문구를 함수에 묻기",
+      "ko": "게임 도중 점수가 바뀌면 글자도 바뀌어야겠죠. 플레이를 멈추고 디자이너에서 Text 옆의 바인딩 생성을 고르세요. 이제 여기 열린 함수가 돌려주는 값이 화면에 표시됩니다.",
+      "en": "When the score changes, the text should change too. Stop play and choose Create Binding next to Text in Designer. The text will now display the value returned by this function."
+    },
+    {
+      "asset": 15,
+      "label": "위젯 안에 문구 보관하기",
+      "ko": "MyWidget1의 변수 목록에 message를 만들고 형식은 문자열인 String으로 고릅니다. 함수 그래프로 끌어와 Get Message를 선택하면 분홍 핀에서 저장된 문장을 읽을 수 있어요.",
+      "en": "Create a variable called message in MyWidget1 and choose String as its type. Drag it into the function graph and select Get Message. The pink pin gives us the stored string."
+    },
+    {
+      "asset": 16,
+      "label": "문자열을 표시용 글자로",
+      "ko": "분홍 핀을 Return Value까지 이으세요. 중간의 To Text는 String을 글자 부품이 받는 Text로 바꿉니다. 자동으로 안 생기면 핀에서 직접 검색해 넣어 주세요.",
+      "en": "Connect the pink pin to Return Value. To Text converts the String to the Text type the widget expects. If it doesn’t appear automatically, drag from the pin and search for it."
+    },
+    {
+      "asset": 17,
+      "label": "읽을 때와 쓸 때",
+      "ko": "위젯을 컴파일하고 저장한 뒤 레벨 블루프린트로 돌아갑니다. Get Message로는 있는 문구를 읽었죠. 이번엔 새 문장을 써 줄 차례니까 오른쪽 Set Message를 씁니다.",
+      "en": "Compile and save the widget, then return to the Level Blueprint. Get Message read an existing phrase. Now we want to write a new one, so use Set Message on the right."
+    },
+    {
+      "asset": 18,
+      "label": "한 가지 빠진 연결",
+      "ko": "Add to Viewport 다음에 Set Message를 흰 선으로 잇습니다. 그런데 Target에 아직 self가 보이죠? 어느 위젯에 이 문장을 쓸지 알려 줘야 합니다.",
+      "en": "Wire Set Message after Add to Viewport using the white execution wire. Target still says self. We need to specify which widget should receive the text."
+    },
+    {
+      "asset": 19,
+      "label": "한 위젯을 두 곳에서 사용하기",
+      "ko": "위젯을 만들 때 나온 Return Value를 Set의 Target에도 연결하세요. 같은 파란 핀에서 선이 두 갈래로 나가죠. 이제 Message에 Hello Widget을 입력하고 느낌표를 붙입니다.",
+      "en": "Also connect Return Value from widget creation to the Set node’s Target. Two wires now come from the same blue pin. Enter “Hello Widget!” in Message."
+    },
+    {
+      "asset": 20,
+      "label": "문장이 바뀌었는지 확인하기",
+      "ko": "컴파일하고 저장한 뒤 플레이해 보세요. 처음 적어 둔 문구가 Hello Widget으로 바뀌었죠? 레벨이 써 준 문장을 위젯의 바인딩 함수가 읽은 겁니다.",
+      "en": "Compile, save and play. If “Hello Widget!” replaces the original wording, the widget’s binding function has read the text written by the level."
+    },
+    {
+      "asset": 21,
+      "label": "화면 가장자리와 거리 재기",
+      "ko": "방향키로 카메라를 옮겨 보세요. 공이 움직여 보여도 글자와 화면 모서리 사이의 간격은 그대로죠.",
+      "en": "Move the camera with the arrow keys. The ball appears to move, but the text stays the same distance from the corner."
+    },
+    {
+      "asset": 19,
+      "label": "값을 바꿔도 그대로라면",
+      "ko": "Set에 다른 문장을 넣고 다시 실행해 보세요. 글자가 안 바뀐다면 위젯을 두 개 만든 건 아닌지 살펴보세요. 화면에 띄운 것과 문장을 고친 것이 같아야 합니다.",
+      "en": "Enter another phrase in Set and play again. If the text stays the same, check whether you created two widgets. The one you display and the one you edit must be the same."
+    },
+    {
+      "asset": 16,
+      "label": "글자가 사라졌다면",
+      "ko": "글자가 아예 비었다면 message에 문장이 있는지, 그 값이 반환 노드까지 이어졌는지 보세요. 처음 문구만 보이면 디자이너의 Text에 이 함수가 연결됐는지도 확인하세요.",
+      "en": "If the text is blank, check that message contains a string and reaches the Return Node. If only the original words appear, make sure Text in Designer is bound to this function."
+    },
+    {
+      "asset": 22,
+      "label": "한 자리에 두고 내용만 바꾸기",
+      "ko": "글자의 위치는 캔버스에서 정하고 내용은 변수로 바꿨습니다. 이제 문장을 넣는 자리에 숫자를 넣어 볼까요? 다음엔 공이 특정 구역에 들어간 횟수를 여기에 표시해 보겠습니다.",
+      "en": "The canvas sets the position, and a variable changes the content. What if we put a number here? Next, we’ll show how many times the ball enters a particular area."
+    }
+  ]
+}

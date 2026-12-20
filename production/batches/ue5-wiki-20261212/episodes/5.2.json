@@ -1,0 +1,79 @@
+{
+  "key": "5.2",
+  "title": "큐브는 계속 움직이는데 화면은 어떻게 바꿀까? | UE5 Camera Cuts",
+  "outcome": "두 카메라를 같은 시퀀스에 연결하고 반환점 앞뒤로 카메라 컷을 넣는다. 경계 프레임을 대조해 물체의 동작과 시점 전환을 구분한다.",
+  "scenes": [
+    {
+      "asset": 74,
+      "label": "큐브가 순간 이동했을까?",
+      "ko": "큐브가 멀어지다가 갑자기 위에서 내려다본 장면으로 바뀌죠? 금방 다시 첫 화면으로 돌아옵니다. 큐브가 움직이는 도중에 어떻게 시점만 바꿨을까요?",
+      "en": "The cube moves away, then we suddenly see it from above. Soon we're back to the first view. How did we switch viewpoints while the cube kept moving?"
+    },
+    {
+      "asset": 63,
+      "label": "첫 번째 카메라 · 출발점",
+      "ko": "안녕하세요, 얌얌코딩입니다. 오늘은 큐브의 위치 키를 그대로 두고 카메라 두 대로 왕복 동작을 찍어 볼게요. 첫 번째 카메라의 미리 보기에서 출발하는 큐브가 가운데 오는지 확인하세요.",
+      "en": "Hello, this is Yamyam Coding. We'll film the round trip with two cameras, leaving the cube's position keys alone. Check that the cube starts in the center of the first camera's preview."
+    },
+    {
+      "asset": 68,
+      "label": "50프레임 · 돌아서는 순간",
+      "ko": "시퀀서의 재생 헤드를 큐브가 방향을 바꾸는 50프레임에 놓습니다. 여기서는 첫 카메라가 큐브를 비스듬히 보고 있죠. 이 순간을 위에서 볼 카메라를 한 대 더 놓아 봅시다.",
+      "en": "Move the Sequencer playhead to frame 50, where the cube reverses direction. The first camera sees it at an angle. Let's place another camera to see this moment from above."
+    },
+    {
+      "asset": 69,
+      "label": "CameraActor2 · 높은 시점",
+      "ko": "두 번째 카메라는 위치를 X와 Y는 영, Z는 오백으로 두고 피치를 마이너스 삼십 도로 기울입니다. 자동 활성화는 꺼 두세요. 바닥 선과 그림자가 함께 보이나요?",
+      "en": "Set the second camera's X and Y to zero and Z to 500. Tilt its pitch to minus 30 degrees. Leave auto activation off. Can you see both the floor lines and the shadow?"
+    },
+    {
+      "asset": 70,
+      "label": "Camera Cuts · 시점 순서 정하기",
+      "ko": "두 카메라를 시퀀서에 끌어 놓고 Camera Cuts 트랙을 찾으세요. 없다면 추가 메뉴에서 만듭니다. 영 프레임에서 이 트랙의 카메라 추가를 눌러 첫 번째 카메라를 고르세요.",
+      "en": "Drag both cameras into Sequencer and find the Camera Cuts track. Add it if missing. At frame zero, click the track's Add Camera button and pick the first camera."
+    },
+    {
+      "asset": 71,
+      "label": "40에서 전환, 60에서 복귀",
+      "ko": "40프레임에서는 두 번째 카메라를 고르고, 60프레임에서는 첫 카메라를 기존 목록에서 다시 고릅니다. 50프레임의 재생 헤드가 가운데 구간 안에 들어가죠?",
+      "en": "Choose the second camera at frame 40. At frame 60, choose the first camera again from the existing bindings. See how the playhead at frame 50 falls inside the middle section?"
+    },
+    {
+      "asset": 72,
+      "label": "39프레임 · 전환 직전",
+      "ko": "카메라 컷 행의 카메라 아이콘을 눌러 뷰포트를 컷에 고정하세요. 먼저 39프레임에 멈춥니다. 지평선과 큐브 아래 바닥 타일을 기억해 두세요.",
+      "en": "Click the camera icon on the Camera Cuts row to lock the viewport to the cuts. Stop at frame 39 and note the horizon and the floor tiles beneath the cube."
+    },
+    {
+      "asset": 73,
+      "label": "40프레임 · 한 칸 뒤",
+      "ko": "한 프레임만 넘깁니다. 지평선이 사라지고 바닥 격자가 화면을 채우죠. 큐브가 있던 타일을 찾으면 구도가 달라져도 동작이 이어지는지 확인할 수 있어요.",
+      "en": "Step forward one frame. The horizon disappears and the floor grid fills the view. Find the tile under the cube to check that its movement continues across the change of angle."
+    },
+    {
+      "asset": 75,
+      "label": "59프레임 · 두 번째 카메라의 끝",
+      "ko": "이번엔 59프레임으로 가 보세요. 큐브는 이미 반환점을 지나 돌아오고 있어요. 위에서 보는 마지막 장면인데, 그동안 첫 번째 카메라는 어디에 있었을까요?",
+      "en": "Now go to frame 59. The cube has already turned back. This is the last view from above. Where has the first camera been in the meantime?"
+    },
+    {
+      "asset": 76,
+      "label": "60프레임 · 같은 카메라의 현재 위치",
+      "ko": "한 칸 더 가면 첫 카메라로 돌아옵니다. 이 카메라에도 움직이는 키가 있었죠. 화면에 나오지 않는 동안에도 시간은 흘러서 지금은 60프레임의 자리에서 큐브를 봅니다.",
+      "en": "One more step brings us back to the first camera. It has movement keys too. Time kept advancing while it was off screen, so we now see the cube from its frame 60 position."
+    },
+    {
+      "asset": 70,
+      "label": "컷의 경계만 옮기기",
+      "ko": "가운데 구간의 왼쪽 경계만 조금 앞으로 당겨 보세요. 위에서 보는 장면이 일찍 시작돼도 큐브는 여전히 50프레임에 돌아섭니다. 확인한 뒤 경계는 원래대로 돌려놓으세요.",
+      "en": "Drag just the left edge of the middle section earlier. The high view starts sooner, but the cube still turns at frame 50. Restore the original boundary after the test."
+    },
+    {
+      "asset": 74,
+      "label": "동작은 이어지고 시점만 바뀐다",
+      "ko": "다시 보면 카메라가 바뀌는 순간과 큐브가 돌아서는 순간이 따로 보이죠. 어디서 찍을지는 카메라의 트랜스폼에, 어느 화면을 언제 쓸지는 카메라 컷에 기록했습니다.",
+      "en": "Watch again and distinguish the cuts from the moment the cube turns. The camera transforms determine where we shoot from. Camera Cuts determines which view we show and when."
+    }
+  ]
+}
