@@ -1,0 +1,225 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Unity.Collections;
+using UnityEditor;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using V4=UnityEngine.Vector4;
+using static UnityEngine.Mathf;
+
+namespace Yamyam140 {
+// Inspection bay in metres. The caller owns both the linear target and material.
+// Visible surface IDs occupy alpha until Pilot140 extracts the masks.
+public static class Bay140 {
+    public static int Orientation { get; private set; }
+    public static int Drums { get; private set; }
+    public static float Cx { get; private set; }
+    public static float Cz { get; private set; }
+    public static float Span { get; private set; }
+    public static float Elevation { get; private set; }
+    public static float TimeSeconds { get; private set; }
+    public static string Geometry { get; private set; }
+
+    const int Size=1080;
+    static readonly Rect Frame=new Rect(0,0,Size,Size);
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+    static float yaw,offset,left,right;
+    static int group;
+    static Material material;
+    static RenderTexture canvas;
+    static bool begun;
+    struct Vertex {
+        public V4 position,paint;
+        public Vertex(V p,V4 c){
+            position=new V4(p.x,p.y,p.z,0);paint=c;
+        }
+    }
+    static readonly List<Vertex> mesh=new List<Vertex>(16384);
+    static ComputeBuffer dynamicMesh;
+    static Drum drum;
+
+    static V4 Ink(int rgb,int tag,float gain=1){
+        return new V4(((rgb>>16)&255)*gain/255,((rgb>>8)&255)*gain/255,(rgb&255)*gain/255,tag+group);
+    }
+    static void Tri(V a,V b,V c,V4 paint){
+        mesh.Add(new Vertex(a,paint));mesh.Add(new Vertex(b,paint));mesh.Add(new Vertex(c,paint));
+    }
+    static void Quad(V a,V b,V c,V d,V4 paint){
+        Tri(a,b,c,paint);Tri(c,d,a,paint);
+    }
+    static void Face(V p,V u,V v,V4 paint){
+        Quad(p-u-v,p+u-v,p+u+v,p-u+v,paint);
+    }
+    public static void Block(V center,V fullSize,int rgb,int tag){
+        V a=X*(fullSize.x*.5f),b=Y*(fullSize.y*.5f),c=Z*(fullSize.z*.5f);
+        Face(center+b,a,c,Ink(rgb,tag));Face(center-b,a,c,Ink(rgb,tag,.54f));
+        Face(center+a,b,c,Ink(rgb,tag,.68f));Face(center-a,b,c,Ink(rgb,tag,.9f));
+        Face(center+c,a,b,Ink(rgb,tag,.83f));Face(center-c,a,b,Ink(rgb,tag,.74f));
+    }
+    public static void View(float cx,float cy,float scale,float azimuth,float elevation,int panel,int panels){
+        Cx=cx;Cz=cy;Span=scale;Elevation=elevation;yaw=azimuth;
+        offset=panels==1?540:panel==0?278:802;
+        left=panels==1?0:panel==0?16:548;
+        right=panels==1?1080:panel==0?532:1064;
+        group=24*panel;
+    }
+    // Preserve every submesh, scale the imported drum to the measured fixture.
+    sealed class Drum {
+        readonly V[] points;
+        readonly int[] faces;
+        readonly bool[] metal;
+        public Drum(string path){
+            var asset=AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if(!asset)throw new FileNotFoundException("Bay drum",path);
+            var all=new List<V>();
+            var indices=new List<int>();
+            var steel=new List<bool>();
+            var names=new List<string>();
+            foreach(var filter in asset.GetComponentsInChildren<MeshFilter>(true)){
+                Mesh source=filter.sharedMesh;
+                if(!source)continue;
+                int offset=all.Count;
+                names.Add(source.name);
+                var renderer=filter.GetComponent<MeshRenderer>();
+                Material[] paints=renderer?renderer.sharedMaterials:Array.Empty<Material>();
+                using(var read=MeshUtility.AcquireReadOnlyMeshData(source)){
+                    var data=read[0];
+                    using(var vertices=new NativeArray<V>(data.vertexCount,Allocator.Temp)){
+                        data.GetVertices(vertices);
+                        for(int i=0;i<vertices.Length;i++)
+                            all.Add(filter.transform.TransformPoint(vertices[i]));
+                    }
+                    for(int i=0;i<data.subMeshCount;i++){
+                        var sub=data.GetSubMesh(i);
+                        if(sub.topology!=MeshTopology.Triangles)throw new InvalidDataException(source.name);
+                        bool dark=i<paints.Length && paints[i] &&
+                            paints[i].name.IndexOf("Metal",StringComparison.OrdinalIgnoreCase)>=0;
+                        using(var t=new NativeArray<int>(sub.indexCount,Allocator.Temp)){
+                            data.GetIndices(t,i);
+                            for(int j=0;j<t.Length;j++)indices.Add(t[j]+offset);
+                            for(int j=0;j<t.Length;j+=3)steel.Add(dark);
+                        }
+                    }
+                }
+            }
+            points=all.ToArray();faces=indices.ToArray();metal=steel.ToArray();
+            if(points.Length<3 || faces.Length<3)throw new InvalidDataException("Empty drum");
+            Bounds bounds=new Bounds(points[0],V.zero);
+            foreach(var v in points)bounds.Encapsulate(v);
+            var dims=bounds.size;
+            if(Min(dims.x,Min(dims.y,dims.z))<=0)throw new InvalidDataException("Flat drum");
+            Geometry=path+" | "+string.Join("+",names)+" | "+points.Length+" | "+faces.Length/3+
+                " | "+dims.ToString("R");
+            for(int i=0;i<points.Length;i++){
+                V d=points[i]-bounds.center;
+                points[i]=new V(.25f*d.x/dims.x,.334f*d.y/dims.y,.25f*d.z/dims.z);
+            }
+        }
+        public void Place(V p){
+            V sun=new V(-.43f,.81f,-.39f);
+            for(int i=0;i<faces.Length;i+=3){
+                V a=p+points[faces[i]],b=p+points[faces[i+1]],c=p+points[faces[i+2]];
+                float gain=.56f+.54f*Abs(V.Dot(sun,V.Cross(b-a,c-a).normalized));
+                Tri(a,b,c,Ink(metal[i/3]?0xa5bacd:0xaf6943,2,gain));
+            }
+        }
+    }
+    public static void Tank(V center){
+        drum.Place(center);
+        Drums++;
+    }
+    public static void Surface(V a,V b,V c,V d,int rgb,int tag,float gain=1){
+        Quad(a,b,c,d,Ink(rgb,tag,gain));
+    }
+    public static void Patch(V p,V u,V v,int rgb,int tag){
+        Face(p,u,v,Ink(rgb,tag));
+    }
+    public static void Fan(V p,V a,V b,int rgb,int tag){
+        Tri(p,a,b,Ink(rgb,tag));
+    }
+    static void Clear(){
+        if(!canvas || RenderTexture.active!=canvas)
+            throw new InvalidOperationException("Bay target changed");
+        GL.sRGBWrite=false;
+        GL.Viewport(Frame);
+        GL.Clear(true,true,new Color(.047f,.105f,.169f,0));
+    }
+    static void SetCamera(){
+        material.SetVector("_View140",new V4(Cx,Cz,Span,offset));
+        material.SetVector("_Axes140",new V4(Sin(yaw*Deg2Rad),Cos(yaw*Deg2Rad),
+                                              Sin(Elevation*Deg2Rad),Cos(Elevation*Deg2Rad)));
+        material.SetVector("_Panel140",new V4(left,right,Orientation,0));
+    }
+    static void Draw(int pass,int vertices,int count=1){
+        if(!material.SetPass(pass))throw new InvalidOperationException("Bay pass "+pass);
+        Graphics.DrawProceduralNow(MeshTopology.Triangles,vertices,count);
+    }
+    static void DrawMarks(){
+        if(mesh.Count==0)return;
+        if(dynamicMesh==null || dynamicMesh.count<mesh.Count){
+            dynamicMesh?.Release();
+            dynamicMesh=new ComputeBuffer(NextPowerOfTwo(mesh.Count),32);
+        }
+        dynamicMesh.SetData(mesh,0,0,mesh.Count);
+        material.SetBuffer("_Vertices140",dynamicMesh);
+        Draw(0,mesh.Count);
+    }
+    static void Probe(){
+        // Clip-space rendering bypasses the camera's render-target Y correction.
+        // Read two coloured fiducials through the actual overlay pass and camera.
+        View(0,0,540,0,0,0,1);
+        Face(.5f*Y,.14f*X,.14f*Y,Ink(0xff0000,9));
+        Face(-.5f*Y,.14f*X,.14f*Y,Ink(0x0000ff,10));
+        var scan=new Texture2D(Size,Size,TextureFormat.RGBA32,false,true);
+        try{
+            foreach(int sign in new[]{1,-1}){
+                Orientation=sign;
+                Clear();SetCamera();DrawMarks();
+                scan.ReadPixels(Frame,0,0,false);
+                var pixels=scan.GetPixelData<Color32>(0);
+                Color32 top=pixels[810*Size+540],bottom=pixels[270*Size+540];
+                if(top.r>250 && top.a==9 && bottom.b>250 && bottom.a==10)return;
+            }
+            throw new InvalidDataException("Bay axes or object masks unavailable");
+        }finally{
+            UnityEngine.Object.DestroyImmediate(scan);
+            mesh.Clear();
+        }
+    }
+
+    public static void Open(Material mat,string propPath){
+        if(material || !mat || mat.passCount!=1)throw new InvalidOperationException("Bay material");
+        canvas=RenderTexture.active;
+        if(!canvas || canvas.width!=Size || canvas.height!=Size || canvas.depth<16 ||
+           canvas.sRGB || canvas.antiAliasing!=1)throw new InvalidOperationException("Bay target");
+        material=mat;
+        drum=new Drum(propPath);
+        mesh.Clear();
+        Probe();
+    }
+    public static void Begin(float timeSeconds){
+        if(!material || begun)throw new InvalidOperationException("Bay frame is not ready");
+        Clear();
+        Drums=0;
+        TimeSeconds=timeSeconds;
+        Span=0;
+        mesh.Clear();
+        begun=true;
+    }
+    public static void Flush(){
+        if(!begun || !(Span>0))throw new InvalidOperationException("Missing perspective");
+        SetCamera();DrawMarks();mesh.Clear();
+    }
+    public static void End(){
+        if(!begun || !(Span>0) || Drums!=group/24+1 || mesh.Count!=0)throw new InvalidOperationException("Incomplete bay");
+        begun=false;
+    }
+    public static void Close(){
+        dynamicMesh?.Release();
+        dynamicMesh=null;
+        material=null;canvas=null;drum=null;begun=false;
+        mesh.Clear();
+    }
+}
+}

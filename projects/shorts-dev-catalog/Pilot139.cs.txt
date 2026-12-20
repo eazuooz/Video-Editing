@@ -1,0 +1,117 @@
+using System;
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace Yamyam139 {
+public static class Pilot139 {
+    [Serializable]
+    public class Pose {
+        public int id,tick,view,clock,mode,trial,x,z,slide,side,helped,board,plan,arrow,
+                   measure,rangeBand,accent,ray,judge;
+    }
+
+    [Serializable]
+    public class Reading {
+        public Pose pose;
+        public int frame,orientation;
+        public int decision=-1,outcome=-1,nearby,overlap,clear,assisted,contact;
+        public float height,trayZ,distance,gap,screenGap,depthGap;
+        public Vector2 ballA,ballB,trayA,trayB;
+        public int[] jumps=new int[8];
+        public int[] pixels=new int[20],safe=new int[20];
+        public int[] left=new int[20],right=new int[20],top=new int[20],bottom=new int[20];
+    }
+
+    const int Size=1080,Margin=150;
+
+    static Reading Capture(Pose pose,int index,RenderTexture target,Texture2D photo) {
+        if (pose==null || pose.view<1 || pose.view>17 || pose.tick<0 || pose.tick>60 ||
+            pose.clock<0 || pose.clock>37 || pose.mode<0 || pose.mode>4)
+            throw new InvalidDataException("Invalid station state");
+        var record=new Reading { pose=pose,frame=index };
+        for(int i=0;i<20;i++) {
+            record.left[i]=record.top[i]=Size;
+            record.right[i]=record.bottom[i]=-1;
+        }
+        RenderTexture.active=target;
+        GL.sRGBWrite=false;
+        GL.PushMatrix();
+        try {
+            Station139.Draw(pose,record);
+        } finally {
+            GL.PopMatrix();
+        }
+        photo.ReadPixels(new Rect(0,0,Size,Size),0,0,false);
+        var data=photo.GetPixelData<Color32>(0);
+        for(int i=0;i<data.Length;++i) {
+            int tag=data[i].a;
+            if(tag>=record.pixels.Length)throw new InvalidDataException("Bad station mask "+tag);
+            int x=i%Size,y=Size-1-i/Size;
+            record.pixels[tag]++;
+            if(y>=Margin && y<Size-Margin && x>=28 && x<Size-28)record.safe[tag]++;
+            record.left[tag]=Math.Min(record.left[tag],x);
+            record.right[tag]=Math.Max(record.right[tag],x);
+            record.top[tag]=Math.Min(record.top[tag],y);
+            record.bottom[tag]=Math.Max(record.bottom[tag],y);
+            var color=data[i];
+            color.a=255;
+            data[i]=color;
+        }
+        photo.Apply(false,false);
+        return record;
+    }
+
+    public static void Run() {
+        string key=Environment.GetEnvironmentVariable("STATION139_KEY");
+        if(key==null || !System.Text.RegularExpressions.Regex.IsMatch(key,"^[0-9a-f]{16}$"))
+            throw new InvalidDataException("Missing station key");
+        string folder="D:/YamyamProduction/shorts-dev-catalog/v1/work/station139-"+key;
+        if(Directory.Exists(folder))throw new IOException("Inspect existing station capture");
+        string[] props=File.ReadAllLines(folder+".txt");
+        if(props.Length!=1 || !props[0].StartsWith("Assets/ThirdParty/YamyamAssetLibrary/")
+            || !props[0].EndsWith("/Cone_1.fbx"))throw new InvalidDataException("Wrong cone");
+        UnityEditor.SceneManagement.EditorSceneManager.NewScene(
+            UnityEditor.SceneManagement.NewSceneSetup.EmptyScene,UnityEditor.SceneManagement.NewSceneMode.Single);
+        Shader shader=AssetDatabase.LoadAssetAtPath<Shader>("Assets/Editor/Station139.shader");
+        if(!shader || !shader.isSupported || ShaderUtil.ShaderHasError(shader))
+            throw new InvalidOperationException("Station shader unavailable");
+        Directory.CreateDirectory(folder);
+        var saved=RenderTexture.active;
+        bool gamma=GL.sRGBWrite;
+        var material=new Material(shader);
+        var rt=new RenderTexture(Size,Size,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+        var photo=new Texture2D(Size,Size,TextureFormat.RGBA32,false,true);
+        int frame=0;
+        try {
+            if(!rt.Create())throw new IOException("Station camera target unavailable");
+            RenderTexture.active=rt;
+            GL.sRGBWrite=false;
+            Station139.Open(material,props[0]);
+            File.WriteAllLines(folder+"/geometry.txt",new[]{Station139.Geometry});
+            using(var trace=new StreamWriter(folder+"/trace.jsonl")){
+                foreach(string line in File.ReadLines(folder+".jsonl")) {
+                    var record=Capture(JsonUtility.FromJson<Pose>(line),frame,rt,photo);
+                    using(var file=new FileStream(folder+$"/{frame:D5}.png",FileMode.CreateNew,FileAccess.Write)){
+                        var bytes=photo.EncodeToPNG();
+                        file.Write(bytes,0,bytes.Length);
+                    }
+                    trace.WriteLine(JsonUtility.ToJson(record));
+                    frame++;
+                }
+            }
+            if(frame==0)throw new InvalidDataException("No frames");
+            File.WriteAllText(folder+"/done.txt",Application.unityVersion+" "+frame);
+        } finally {
+            RenderTexture.active=saved;
+            GL.sRGBWrite=gamma;
+            Station139.Close();
+            rt.Release();
+            Object.DestroyImmediate(rt);
+            Object.DestroyImmediate(photo);
+            Object.DestroyImmediate(material);
+        }
+    }
+}
+}

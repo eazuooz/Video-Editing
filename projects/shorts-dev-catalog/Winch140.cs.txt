@@ -1,0 +1,146 @@
+using System;
+using System.IO;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using static System.Math;
+
+namespace Yamyam140 {
+// The score supplies an intervention and an integer time only. Reconstruct the
+// guide, cable shortening, delayed links and free tip dynamics from rest.
+public static partial class Winch140 {
+    const double Corner=3.0-.30-.45-1.05;
+    const double Exit=Corner+.45*PI/2;
+    static readonly double[] stops={0,.60,Corner,Exit,Exit+.60,Exit+1.20,Exit+1.80};
+    struct P {
+        public double x,y;
+        public P(double x,double y){this.x=x;this.y=y;}
+        public V V3(int lane=-1)=>new V((float)x,(float)y,lane<0?0:lane==0?-.2f:.2f);
+        public static P operator +(P a,P b)=>new P(a.x+b.x,a.y+b.y);
+        public static P operator -(P a,P b)=>new P(a.x-b.x,a.y-b.y);
+        public static P operator *(P a,double t)=>new P(a.x*t,a.y*t);
+        public double Length()=>Sqrt(x*x+y*y);
+    }
+    [Serializable]
+    public sealed class Reading {
+        public int trial,step,anchor,support,departed;
+        public float yaw;
+        public int[] pads={0,-1},mode=new int[2];
+        public float command=-1;
+        public float[] centres=new float[15],angles=new float[5],links=new float[5],
+            lengths=new float[2],velocity=new float[6],cable=new float[42];
+    }
+    static double Ease(double t)=>t*t*(3-2*t);
+    static P Rail(double s){
+        if(s<=Corner)return new P(.3,1.05+s);
+        if(s>=Exit)return new P(.75+s-Exit,2.70);
+        double a=(s-Corner)/.45;
+        return new P(.30+.45*(1-Cos(a)),2.25+.45*Sin(a));
+    }
+    static P Plate(int i){
+        var p=Rail(stops[i]);
+        return i<3?new P(0,p.y+.20):new P(p.x+.2,3);
+    }
+    static double Wind(int step,int ticks,Reading log){
+        P target=Plate(step);
+        double a=stops[step-1],b=stops[step];
+        double start=(Rail(a)-target).Length(),end=(Rail(b)-target).Length();
+        double length=start+(end-start)*Ease(ticks/36.0);
+        log.command=(float)length;
+        if(ticks==0)return a;
+        if(ticks==36)return b;
+        for(int j=0;j<48;j++){
+            double m=(a+b)*.5;
+            if((Rail(m)-target).Length()>length)a=m;
+            else b=m;
+        }
+        return (a+b)*.5;
+    }
+    static P Rest(P socket)=>socket+new P(.08,-.05-9.81/180);
+    static void Integrate(ref P tip,ref P velocity,P socket){
+        const double dt=1.0/240;
+        var rest=Rest(socket);
+        for(int j=0;j<4;j++){
+            velocity=velocity+((rest-tip)*180-velocity*5)*dt;
+            tip=tip+velocity*dt;
+            if(tip.x<0){tip.x=0;velocity.x=Max(0.0,velocity.x);}
+            if(tip.y>3){tip.y=3;velocity.y=Min(0.0,velocity.y);}
+        }
+    }
+    static void Put(float[] seq,int i,V p){
+        seq[i*3]=p.x;seq[i*3+1]=p.y;seq[i*3+2]=p.z;
+    }
+    static V Get(float[] seq,int i)=>new V(seq[i*3],seq[i*3+1],seq[i*3+2]);
+    static Reading Replay(int trial,int clock){
+        if(trial<0 || trial>3)throw new InvalidDataException("Robot control");
+        var r=new Reading{trial=trial};
+        P[] tips={Plate(0),Rest(Rail(0))},speed=new P[2];
+        P start=new P();
+        var travel=new double[5];
+        var apart=new int[2];
+        for(int k=0;k<5;k++)travel[k]=-k*.23;
+        bool stopped=false;
+        for(int t=0;t<=clock;t++){
+            int step=Min(1+t/90,6),age=t-(step-1)*90,arm=step%2,prior=1-arm;
+            r.step=stopped?3:step;
+            r.command=-1;
+            if(!stopped && age==0)start=tips[arm];
+            if(!stopped && age<=24){
+                var before=tips[arm];
+                var target=Plate(step);
+                tips[arm]=age==24?target:start+(target-start)*Ease(age/24.0);
+                speed[arm]=(tips[arm]-before)*60;
+                if(age==24){
+                    speed[arm]=new P();
+                    bool canGrab=(target-Rail(travel[0])).Length()<=1 && !(step==3 && trial==1);
+                    if(canGrab)r.pads[arm]=step;
+                    else {stopped=true;apart[arm]=t;}
+                }
+            }
+            if(age==30 && !stopped){
+                if(r.pads[arm]!=step || r.pads[prior]!=r.anchor)
+                    throw new InvalidDataException("Invalid handoff");
+                if(trial==2 && step==3)stopped=true;
+                else{
+                    r.pads[prior]=-1;apart[prior]=t;r.anchor=step;
+                    if(trial==3 && step==3)stopped=true;
+                }
+            }
+            for(int i=4;i>=1;i--)travel[i]+=.5*(travel[i-1]-.23-travel[i]);
+            if(age>=30 && age<=66 && !stopped)travel[0]=Wind(step,age-30,r);
+            for(int k=0;k<2;k++){
+                // 0 free, 1 reaching, 2 fixed or 3 winding.
+                int mode=r.pads[k]>=0?(r.command>=0 && arm==k?3:2):
+                         k==arm && !stopped && age<24?1:0;
+                r.mode[k]=mode;
+                if(mode==0 && t!=apart[k])
+                    Integrate(ref tips[k],ref speed[k],Rail(travel[0]));
+                if(t<clock)continue;
+                if(r.pads[k]>=0)r.support|=1<<k;
+                P root=Rail(travel[0]);
+                double len=(tips[k]-root).Length();
+                if(len>1.000000001)throw new InvalidDataException("Excess reach");
+                r.lengths[k]=(float)len;
+                Put(r.velocity,k,new V((float)speed[k].x,(float)speed[k].y,0));
+                double slack=mode==0?Ease(Min(1.0,(t-apart[k])/8.0)):
+                    mode==1 && step>1?1-Ease(age/24.0):0;
+                double sag=.08*Min(1.0,Min(len/.30,(1-len)/.16))*slack;
+                for(int n=0;n<=6;n++){
+                    double f=n/6.0;
+                    P knot=root+(tips[k]-root)*f;
+                    knot.y-=4*sag*f*(1-f);
+                    Put(r.cable,k*7+n,knot.V3(k));
+                }
+            }
+        }
+        if(r.support==0)throw new InvalidDataException("No support");
+        for(int k=0;k<5;k++){
+            double s=travel[k];
+            if(s>-k*.23+1e-8)r.departed|=1<<k;
+            Put(r.centres,k,Rail(s).V3());
+            r.angles[k]=(float)(s<=Corner?90:s>=Exit?0:90-(s-Corner)/.45*180/PI);
+            if(k>0)r.links[k]=(float)(Rail(s)-Rail(travel[k-1])).Length();
+        }
+        return r;
+    }
+}
+}

@@ -1,0 +1,80 @@
+using System;
+using UnityEngine;
+using Pose=Yamyam139.Pilot139.Pose;
+using Reading=Yamyam139.Pilot139.Reading;
+
+namespace Yamyam139 {
+// Recalculate from the trial inputs. The Python score carries no decision,
+// jump height or projected pixel coordinates.
+internal static class Trial139 {
+    public const float S=.1f;
+    public static readonly float C=Mathf.Sqrt(.99f);
+    public static Vector3 Camera(Vector3 p,int view) {
+        if(view==0)return new Vector3(p.x,p.y*C+p.z*S,p.y*S-p.z*C);
+        if(view==1)return new Vector3(p.z,p.y*C-p.x*S,p.y*S+p.x*C);
+        return new Vector3(p.z,-p.x,p.y);
+    }
+    static double Length(double x,double y) => Math.Sqrt(x*x+y*y);
+    static float Drop(int t) => (float)(120.0*(1-t*t/900.0));
+    static float ScreenGap(Vector3 relative) {
+        // Distance to the projected disc. Solve on the same semiaxes,
+        // independently of the capture shape's tessellation.
+        double x=relative.x,y=relative.y;
+        if(x*x/900+y*y/9<=1)return -10;
+        double lo=0,hi=10000;
+        for(int k=0;k<54;k++) {
+            double u=(lo+hi)/2;
+            if(Length(30*x/(900+u),3*y/(9+u))>1)lo=u;
+            else hi=u;
+        }
+        return (float)(Length(x*hi/(900+hi),y*hi/(9+hi))-10);
+    }
+    public static void Catch(Pose p,Reading log) {
+        double u=Math.Min(1,p.clock/20.0);
+        log.trayZ=(float)(p.slide*u*u*(3-2*u));
+        double rim=Math.Max(0,Length(p.x,p.z-p.slide)-30);
+        double height=Math.Sqrt(Math.Max(0,100-rim*rim));
+        log.decision=(int)Math.Ceiling(30*Math.Sqrt(1-height/120));
+        float h=p.clock>=log.decision?(float)height:Drop(p.clock);
+        float dz=p.z-log.trayZ;
+        float reach=(float)Length(p.x,Math.Max(0,Math.Abs(dz)-10));
+        log.distance=(float)Length(p.x,dz);
+        float y=h+(p.z+110)*S/C;
+        log.clear=p.board==1 && p.z>-110 && Math.Abs(p.x)<=20 && y>=0 && y<=40?0:1;
+        log.nearby=log.distance<=50?1:0;
+        if(p.clock>=log.decision) {
+            if(rim<=10)log.outcome=1;
+            else if(p.helped==1 && reach<=40 && log.nearby==1 && log.clear==1
+                && ScreenGap(Camera(new Vector3(p.x,h,dz),p.side))<=.0001f)log.outcome=2;
+            else log.outcome=0;
+        }
+        log.height=log.outcome>0?h:Drop(p.clock);
+        log.screenGap=ScreenGap(Camera(new Vector3(p.x,log.height,dz),p.side));
+        log.gap=(float)Length(log.height,Math.Max(0,log.distance-30))-10;
+        log.depthGap=(float)Length(log.height,Math.Max(0,reach-30))-10;
+        log.overlap=log.screenGap<=.0001f?1:0;
+        log.assisted=log.outcome==2?1:0;
+        log.contact=log.gap<=.0001f?1:0;
+    }
+    public static void Jump(Pose p,Reading log) {
+        int t=p.clock;
+        int[] r=log.jumps;
+        r[4]=t==28?1:0;
+        for(int i=0;i<2;i++) {
+            int mode=p.mode==4?i+2:p.mode;
+            if(i>0 && p.mode!=4){ r[i]=r[i+2]=-1;continue; }
+            bool queue=mode==3;
+            bool early=mode==2 && Drop(28)<=16;
+            int launch=early?28:queue && 30-28<=3?30:-1;
+            int age=t-launch;
+            double height=Math.Max(0,Drop(t));
+            if(launch>=0 && age>=0)
+                height=Drop(launch)+120*(2*age/30.0-age*age/900.0);
+            r[i]=(int)Math.Round(height*1000);
+            r[i+2]=launch>=0 && t>=launch?launch:-1;
+            if(queue && t>=28 && t<30)r[5]=1;
+            r[6+i]=(t==30 && !early)?1:0;
+        }
+    }
+}
+}

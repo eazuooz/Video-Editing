@@ -1,0 +1,47 @@
+Shader "Hidden/Yamyam/Bay140" {
+ SubShader {
+  CGINCLUDE
+  #include "UnityCG.cginc"
+  // Direct orthographic projection. The sign is measured on the actual
+  // target before the first frame. Two panels use separate horizontal clips.
+  float4 _View140,_Axes140,_Panel140;
+  struct Surface140 { float4 clipPos:SV_POSITION; float4 paint:TEXCOORD0; float sx:TEXCOORD1; };
+  struct Corner140 { float4 position; float4 paint; };
+  Surface140 Project140(float3 world,float4 paint){
+   float2 d=world.xy-_View140.xy;
+   float u=d.x*_Axes140.y+world.z*_Axes140.x;
+   float f=-d.x*_Axes140.x+world.z*_Axes140.y;
+   float v=d.y*_Axes140.w-f*_Axes140.z;
+   float depth=.5-(d.y*_Axes140.z+f*_Axes140.w)*.057;
+   #if !defined(UNITY_REVERSED_Z)
+    depth=1-depth;
+   #endif
+   Surface140 o;
+   o.sx=_View140.w+u*_View140.z;
+   o.clipPos=float4(o.sx/540-1,_Panel140.z*v*_View140.z/540,depth,1);
+   o.paint=float4(saturate(paint.rgb),paint.a*(1.0/255));
+   return o;
+  }
+  float4 Paint140(Surface140 i):SV_Target {
+   clip(min(i.sx-_Panel140.x,_Panel140.y-i.sx));
+   return i.paint;
+  }
+  ENDCG
+
+  Pass {
+   Cull Off ZWrite On ZTest LEqual Blend Off
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex Geometry140
+   #pragma fragment Paint140
+   StructuredBuffer<Corner140> _Vertices140;
+   Surface140 Geometry140(uint vertex:SV_VertexID){
+    Corner140 v=_Vertices140[vertex];
+    return Project140(v.position.xyz,v.paint);
+   }
+   ENDCG
+  }
+
+ }
+ Fallback Off
+}

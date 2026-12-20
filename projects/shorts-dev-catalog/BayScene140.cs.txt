@@ -1,0 +1,192 @@
+using System;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using static Yamyam140.Bay140;
+using static UnityEngine.Mathf;
+
+namespace Yamyam140 {
+public static partial class Winch140 {
+    const int Gold=0xffbf32,Blue=0x41cdfd,Dark=0x14232c,Steel=0x688399,
+              Ivory=0xf2eddc,Mint=0x82ffdd,Red=0xff7261,Slate=0x304754;
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+    static int Paint(int arm)=>arm==0?Gold:Blue;
+
+    static void Tube(V p,V q,float r,float end,int color,int tag,int n=16){
+        V axis=q-p;
+        if(axis.sqrMagnitude<1e-12f)return;
+        axis.Normalize();
+        V u=V.Cross(axis,Abs(axis.x)<.85f?X:Y).normalized,v=V.Cross(axis,u),a=u;
+        for(int i=1;i<=n;i++){
+            float t=i*PI*2/n;
+            V b=u*Cos(t)+v*Sin(t);
+            Surface(p+a*r,p+b*r,q+b*end,q+a*end,color,tag,.79f+.19f*a.y-.13f*a.x-.06f*a.z);
+            Fan(p,p+a*r,p+b*r,color,tag);
+            Fan(q,q+b*end,q+a*end,color,tag);
+            a=b;
+        }
+    }
+    static void Washer(V p,V u,V v,float ri,float ro,int color,int tag,int n=24){
+        V a=u;
+        for(int i=1;i<=n;i++){
+            float t=i*PI*2/n;
+            V b=u*Cos(t)+v*Sin(t);
+            Surface(p+a*ri,p+a*ro,p+b*ro,p+b*ri,color,tag);
+            a=b;
+        }
+    }
+    static void Room(int trial,Reading r){
+        // Recessed equipment bay. The shroud and the stationary tank are
+        // behind both reel channels. A dark seam distinguishes the two sides.
+        Block(new V(1.3f,1.50f,.812f),new V(7.8f,4.8f,.08f),0x253746,1);
+        for(int i=-3;i<8;i++)for(int j=-1;j<5;j++){
+            V p=new V(i*.61f,j*.75f+.375f,.753f);
+            Block(p,new V(.596f,.736f,.026f),(i+j)%2==0?0x344f62:0x304b5e,1);
+            for(int side=-1;side<=1;side+=2)
+                Tube(p+.254f*side*X+.32f*Y,p+.254f*side*X+.32f*Y-.032f*Z,.018f,.014f,Steel,1,8);
+        }
+        // Long left wall, top rail housing, and narrow actual floor lip.
+        Block(new V(-.166f,1.50f,.12f),new V(.258f,3.26f,1.30f),0x375367,1);
+        Block(new V(1.5f,3.177f,.12f),new V(3.60f,.28f,1.30f),0x425e73,1);
+        Block(new V(1.5f,-.077f,.10f),new V(3.36f,.142f,1.18f),0x475d6e,1);
+        for(int i=0;i<12;i++){
+            Block(new V(-.022f,.125f+i*.25f,.06f),new V(.036f,.241f,1.04f),Steel,1);
+            Block(new V(.125f+i*.25f,3.022f,.06f),new V(.241f,.036f,1.04f),Steel,1);
+        }
+        for(int i=0;i<3;i++){
+            float x=-.53f-.37f*i;
+            Block(new V(x,1.5f,-.12f),new V(.336f,3.25f,.52f),Slate,1);
+            Tube(new V(x,0,-.418f),new V(x,3.09f,-.418f),.074f,.074f,0x6c7883,1);
+            for(int j=0;j<7;j++)Block(new V(x,.15f+.45f*j,-.433f),
+                                         new V(.228f,.032f,.172f),Dark,1);
+        }
+        // The guide has no painted floor trail. Every segment is a physical
+        // section on the same continuous 0.45 m quarter circle.
+        for(int j=0;j<52;j++){
+            V a=Rail(-1.05+j*.106).V3()+.352f*Z;
+            V b=Rail(-1.05+(j+1)*.106).V3()+.352f*Z;
+            Tube(a,b,.043f,.043f,0x8a9daa,3,12);
+            if(j%4==2)Tube(a,a+.34f*Z,.031f,.031f,0x476677,3,10);
+        }
+        V drum=new V(.96f,1.60f,.48f);
+        Block(drum+.176f*Z,new V(.39f,.48f,.076f),0x223745,1);
+        Block(drum-.186f*Y,new V(.356f,.035f,.37f),Steel,1);
+        Tank(drum);
+        for(int j=0;j<7;j++){
+            V c=Plate(j).V3(j%2);
+            bool wall=j<3;
+            V normal=wall?X:-Y,across=wall?Y:X;
+            bool attached=r.pads[j%2]==j,missing=trial==1 && j==3;
+            int tag=missing?16:attached?13+j%2:15;
+            Patch(c-.002f*normal,.148f*across,.149f*Z,Dark,tag);
+            if(missing){
+                // The surface remains but this cell has no magnetic plate.
+                foreach(int side in new[]{-1,1})
+                    Patch(c+.001f*normal+.125f*side*across,.017f*across,.148f*Z,Red,tag);
+                Tube(c+.005f*normal-.092f*(Z+across),c+.005f*normal+.092f*(Z+across),.011f,.011f,Red,tag,8);
+            } else {
+                Patch(c,.111f*across,.110f*Z,attached?Paint(j%2):0x3e5562,tag);
+                // The white light is wired to actual magnetic contact.
+                Tube(c-.116f*across-.124f*Z,c+.116f*across-.124f*Z,
+                     .018f,.018f,attached?Ivory:Steel,tag,12);
+                Tube(c-.116f*across+.124f*Z,c+.116f*across+.124f*Z,
+                     .018f,.018f,attached?Ivory:Steel,tag,12);
+            }
+        }
+    }
+
+    static void Carriage(Reading r,int i){
+        V p=Get(r.centres,i);
+        int tag=4+i;
+        float phase=r.angles[i]*Deg2Rad;
+        V f=Cos(phase)*X+Sin(phase)*Y,side=V.Cross(Z,f);
+        if(i!=0){
+            V other=Get(r.centres,i-1);
+            Tube(p,other,.024f,.024f,0x98afba,3);
+            Tube(p,V.Lerp(p,other,.48f),.039f,.039f,Slate,3,12);
+        }
+        Tube(p+.050f*Z,p+.352f*Z,.025f,.025f,Dark,3);
+        // Perforated inspection wheel modules with contrasting axle,
+        // forward index, telescoping couplers and an energised movement lamp.
+        float radius=i==0?.098f:.089f;
+        V a=f;
+        for(int k=1;k<=18;k++){
+            float t=PI*k/9;
+            V b=f*Cos(t)+side*Sin(t);
+            Surface(p+a*radius-.048f*Z,p+b*radius-.048f*Z,
+                    p+b*radius+.048f*Z,p+a*radius+.048f*Z,Steel,tag,.8f+.25f*a.y);
+            a=b;
+        }
+        V face=p-.049f*Z;
+        Washer(face,f,side,.044f,radius,i==0?Ivory:0x9bafbb,tag,18);
+        Washer(face-.001f*Z,f,side,.058f,.078f,(r.departed&(1<<i))==0?Dark:Mint,tag,18);
+        Tube(p-.056f*Z,p+.056f*Z,.024f,.024f,0x387582,tag,12);
+        Patch(face+.073f*f-.004f*Z,.022f*f,.018f*side,Mint,tag);
+        if(i==0){
+            Tube(p-.2f*Z,p+.2f*Z,.019f,.019f,Slate,tag);
+            for(int j=0;j<2;j++){
+                V dir=j==0?-Z:Z;
+                Tube(p+.10f*dir,p+.155f*dir,.046f,.046f,Paint(j),tag);
+            }
+        }
+    }
+    static void Arm(Reading r,int j){
+        int color=Paint(j);
+        for(int i=0;i<6;i++){
+            V a=Get(r.cable,j*7+i),b=Get(r.cable,j*7+i+1);
+            Tube(a,b,.015f,.015f,color,9+j,12);
+        }
+        V tip=Get(r.cable,j*7+6);
+        // A slim puck seats on the surface, with its rim on the interior side.
+        // Free heads pivot on their sockets. No afterimages or front overlays.
+        V seat=new V(Max(.063f,tip.x),Min(2.937f,tip.y),tip.z);
+        int tag=11+j;
+        Tube(tip,seat,.045f,.042f,color,tag,14);
+        Tube(seat-.033f*Z,seat+.033f*Z,.062f,.062f,color,tag,18);
+        V cap=seat-.035f*Z;
+        Washer(cap,X,Y,.032f,.045f,Dark,tag,16);
+        if(r.pads[j]>=0)Tube(cap,cap-.009f*Z,.023f,.023f,Ivory,tag,12);
+        else Washer(cap-.002f*Z,X,Y,.012f,.021f,0x314452,tag,16);
+    }
+
+    static void RestMark(Reading r){
+        // Dashed instrument target at A's equilibrium. It is behind the puck
+        // along this camera ray, so both centres coincide at zero offset.
+        P rest=Rest(new P(r.centres[0],r.centres[1]));
+        float a=18*Deg2Rad,b=8*Deg2Rad;
+        V sight=new V(-Sin(a)*Cos(b),Sin(b),Cos(a)*Cos(b));
+        V centre=rest.V3(0)+.076f*sight;
+        for(int j=0;j<12;j++){
+            float phase=2*PI*j/12;
+            V u=Cos(phase)*X+Sin(phase)*Y;
+            V v=Cos(phase+.33f)*X+Sin(phase+.33f)*Y;
+            Surface(centre+.084f*u,centre+.102f*u,centre+.102f*v,centre+.084f*v,Mint,17);
+        }
+    }
+    static void Lens(int view,int panel,int n,Reading r){
+        float x=.65f,y=2.16f,scale=335,yaw=24,pitch=6;
+        if(view==1){x=.94f;y=1.91f;scale=249;pitch=24;}
+        else if(view<=3){y=1.3f;scale=251;yaw=30;}
+        else if(view==4){x=.68f;y=1.65f;scale=250;pitch=24;}
+        else if(n==2){x=.52f;scale=257;yaw=18;pitch=8;}
+        else if(view==8 || view==15){x=.98f;scale=327;}
+        else if(view>=16){x=view==16?1.25f:1.72f;y=2.19f;scale=328;}
+        View(x,y,scale,yaw,pitch,panel,n);
+        r.yaw=yaw;
+    }
+    public static Reading[] Draw(Pilot140.Pose p){
+        int n=p.trials.Length;
+        var output=new Reading[n];
+        for(int i=0;i<n;i++){
+            Reading r=Replay(p.trials[i],p.clock);
+            Lens(p.view,i,n,r);
+            Room(p.trials[i],r);
+            for(int j=4;j>=0;j--)Carriage(r,j);
+            Arm(r,0);Arm(r,1);
+            if(i==1 && (p.view==10 || p.view==11))RestMark(r);
+            output[i]=r;
+            Flush();
+        }
+        return output;
+    }
+}
+}
