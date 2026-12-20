@@ -41,11 +41,16 @@ MIN_ACTION = {"WE01": {"14": 600}, "WE02": {"01": 600, "06": 600, "07": 394},
 def minimum_frames(folder, script):
     """New boards own their hold times. Preserve the first nine approved edit clocks."""
     board = load(folder / "edit-blueprint.json")
-    limits = board.get("minActionFrames", MIN_ACTION.get(script["episode"], {}))
+    limits = dict(board.get("minActionFrames", MIN_ACTION.get(script["episode"], {})))
     known = {s["id"] for s in script["scenes"]}
     for sid, frames in limits.items():
         if sid not in known or type(frames) is not int or frames <= 0:
             raise ValueError(("Invalid minActionFrames", script["episode"], sid, frames))
+    # Allow the viewer to read the wrap-up before the separate membership card.
+    last = board["scenes"][-1]
+    if last["route"] == "recap":
+        sid = last["id"]
+        limits[sid] = max(limits.get(sid, 0), round(FPS * board.get("output", {}).get("recapApproxSec", 10)))
     return limits
 
 

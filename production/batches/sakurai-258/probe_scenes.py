@@ -6,7 +6,7 @@ from PIL import Image
 
 from check_scenes import check
 from cue_clock import minimum_frames
-from inventory import load
+from inventory import HERE, load
 from lesson_sound import windows
 from lesson_video import bind
 
@@ -18,8 +18,18 @@ def probe(code):
     spec = importlib.util.spec_from_file_location('test_' + code, path.parent / 'plates.py')
     plates = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(plates)
+    board = load(path.parent / 'edit-blueprint.json')
+    clips = {s['id']: s['clips'] for s in board['scenes']}
     limits = minimum_frames(path.parent, script)
     defaults = dict(plates.REFERENCE_SECONDS)
+    if any(block['id'] not in defaults for block in blocks):
+        # The pilot only estimated clips with production sound. Recover the
+        # remaining durations from the take linked by its review receipt.
+        delivery = load(path.parent / 'delivery.json')
+        previous = load(HERE / delivery['folder'] / 'clock/clock.json')
+        assert previous['episode'] == script['episode']
+        for s in previous['scenes']:
+            defaults.setdefault(s['id'], (s['actionEndFrameExclusive'] - s['startFrame']) / 60)
     count = 0
     test_images = {}
     seen = set()
@@ -27,6 +37,10 @@ def probe(code):
     def sample(key, t):
         source = ref[key]
         assert 0 <= t < source['seconds'], (code, sid, key, t, source['seconds'])
+        # Grab times may fall on either side of a frame boundary at 29.97 Hz.
+        if not any(clip['media']==key and clip['startSec']-.04 <= t <= clip['endSec']+.04
+                   for clip in clips[sid]):
+            raise ValueError((code, sid, 'frame outside storyboard', key, round(t,4)))
         if key not in test_images:
             test_images[key] = Image.new('RGB', tuple(source['size']))
         seen.add((sid, key))
@@ -55,7 +69,6 @@ def probe(code):
                 out = plates.render(sid, frame/length, sample)
                 assert out.size == (1920, 1080) and out.mode == 'RGB', (code, sid, frame)
                 count += 1
-    board = load(path.parent / 'edit-blueprint.json')
     for s in board['scenes']:
         if s['route'] not in ('diagram', 'recap', 'cut'):
             assert s['clips'] and any((s['id'], c['media']) in seen for c in s['clips']), (code, s['id'], 'missing demonstration')

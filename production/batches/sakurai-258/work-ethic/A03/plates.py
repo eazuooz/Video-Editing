@@ -180,23 +180,28 @@ def snapshot(t,c):
     return f
 
 
-def player_view(t,c):
-    f=course("운전대를 잡은 사람에게 읽어 보세요")
-    road(f,460)
-    f.text(180,330,"출발선",48)
-    f.text(1516,333,"마지막 코너",47,Y)
-    if t<c[1]:
-        f.text(809,308,"기존 기능 재사용",54,M)
+def player_view(t,c,grab):
+    f=Frame("운전대를 잡은 사람에게 읽어 보세요","가상 코스  ·  Unity 시연")
+    # One continuous take of the top lane. Cut to the real stationary
+    # starting pose, then trace the distance the driver has to cover again.
+    reset=c[4]
+    pressed=t>=reset
+    pos=3.5 if pressed else max(0,3.4+t-reset)
+    f.pic(0,313,1920,238,grab("corner",pos),(0,202,1920,440))
+    f.text(140,242,"출발선",49,G if pressed else M)
+    f.text(1558,242,"마지막 코너",49,Y)
+    if pressed:
+        back(f,1558,611,140,(t-reset)/.6)
     else:
-        pressed=t>=c[4]
-        retry(f,960,781,"다시 도전",G if pressed else WHITE)
+        f.dot(1558,611,Y,10)
+    if t<c[2]:
+        f.text(960,753,"연습하고 싶은 건 마지막 3초",61,Y)
+    else:
+        retry(f,371,753,"다시 도전",G if pressed else WHITE)
         if pressed:
-            back(f,1430,594,180,(t-c[4])/1.1)
-            f.dot(round(1430-1250*smooth((t-c[4])/1.1)),460,G,22)
+            f.text(1154,753,"또 30초를 달려야 해요",64,G)
         else:
-            f.dot(1430,460,G,22)
-        if t>=c[5]:
-            f.text(809,308,"매번 여기서부터?",57,G)
+            f.text(1154,753,"기존의 다시 시작 기능을 쓰면",56)
     return f
 
 
@@ -240,7 +245,8 @@ def priorities(t,c,grab):
 
 
 # Endpoints are exclusive. Never fabricate a place number or animate the HUD.
-_KART=((43.6,46.7),(50.4,53.6),(58.9,62.),(68.5,71.3),(82.8,86.4))
+# At 70.85 the third-place icon starts flipping to second. Cut before the flip.
+_KART=((44.3,46.7),(50.4,53.6),(58.9,62.),(68.5,70.7),(82.8,89.))
 
 
 def kart(t,c,seconds,grab):
@@ -261,8 +267,9 @@ def kart(t,c,seconds,grab):
     hold=pos>=hi
     if index==0 and window>hi-lo:
         extra=window-(hi-lo)
-        hold=1.4<=local<1.4+extra
-        pos=lo+local-min(extra,max(0,local-1.4))
+        # Stop on the second-lap sign, then continue driving into the first cut.
+        hold=.70<=local<.70+extra
+        pos=lo+local-min(extra,max(0,local-.70))
     pos=min(hi-1001/60000,pos)
     src=grab("canyon",pos)
     f=Frame("앞 구간에서도 순위가 바뀝니다" if t>=c[4] else "이 구간에서 순위가 바뀐다면?",
@@ -400,7 +407,7 @@ def render(scene,progress,grab):
     if scene=="01":f=opening(t,c,grab)
     elif scene=="02":f=pitch(t,c)
     elif scene=="03":f=snapshot(t,c)
-    elif scene=="04":f=player_view(t,c)
+    elif scene=="04":f=player_view(t,c,grab)
     elif scene=="05":f=laps(t,c)
     elif scene=="06":f=priorities(t,c,grab)
     elif scene=="07":f=kart(t,c,seconds,grab)
