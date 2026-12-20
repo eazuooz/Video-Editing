@@ -1,0 +1,115 @@
+Shader "Hidden/Yamyam/Gloss180" {
+ SubShader {
+  CGINCLUDE
+  #include "UnityCG.cginc"
+  // Direct orthographic projection. The sign is measured on the actual
+  // target before the first frame. The view axes are shared with the CPU projection.
+  float4 _View180, _Film180, _Across180, _Up180;
+  struct Surface180 { float4 clipPos:SV_POSITION; float4 paint:TEXCOORD0; float vertical:TEXCOORD1; };
+  struct Corner180 { float4 position; float4 paint; };
+  Surface180 Project180(float3 world,float4 paint){
+   float u=dot(world,_Across180.xyz)+_Across180.w;
+   float v=dot(world,_Up180.xyz)+_Up180.w;
+   float depth=.5-dot(world,cross(_Across180.xyz,_Up180.xyz))*.045;
+   #if !defined(UNITY_REVERSED_Z)
+    depth=1-depth;
+   #endif
+   Surface180 o;
+   float sx=_View180.z+u*_View180.y;
+   o.vertical=v*_View180.y;
+   o.clipPos=float4(sx/540-1,_View180.w*(540-_Film180.x+o.vertical)/540,depth,1);
+   o.paint=float4(saturate(paint.rgb),paint.a*(1.0/255));
+   return o;
+  }
+  float4 Paint180(Surface180 i):SV_Target {
+   clip(_Film180.y-abs(i.vertical));
+   return i.paint;
+  }
+  ENDCG
+
+  Pass {
+   Cull Off ZWrite On ZTest LEqual Blend Off
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex Geometry180
+   #pragma fragment Paint180
+   StructuredBuffer<Corner180> _Vertices180;
+   Surface180 Geometry180(uint vertex:SV_VertexID){
+    Corner180 v=_Vertices180[vertex];
+    return Project180(v.position.xyz,v.paint);
+   }
+   ENDCG
+  }
+
+  Pass {
+   Cull Off ZWrite Off ZTest Always Blend Off
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex RayVertex
+   #pragma fragment ShadeBall
+   float4 _Ball180, _Mode180, _Key180, _Card180;
+   struct World180 { float4 clipPos:SV_POSITION; float2 xy:TEXCOORD0; };
+   World180 RayVertex(uint id:SV_VertexID){
+    float2 d=float2((id==1||id==2||id==4)?151:-151,(id==2||id>=4)?151:-151);
+    World180 o;
+    o.clipPos=float4((_Ball180.x+d.x-540)/540,
+                     _Ball180.w*(540-_Ball180.y+d.y)/540,.5,1);
+    o.xy=d;
+    return o;
+   }
+   float smith180(float c,float a2) {
+    return 2*c/(c+sqrt(a2+(1-a2)*c*c));
+   }
+   float3 ggx180(float3 n,float3 l,float3 baseColor,float nl) {
+    float nv=-n.z;
+    if (nl<=0 || nv<=0) return 0;
+    float3 h=normalize(l+float3(0,0,-1));
+    float nh=saturate(dot(n,h));
+    float a2=_Mode180.z*_Mode180.z;
+    a2*=a2;
+    float den=1+(a2-1)*nh*nh;
+    float D=a2/(UNITY_PI*den*den);
+    float gain=D*smith180(nl,a2)*smith180(nv,a2)/(4*nv);
+    float3 f0=lerp(float3(.04,.04,.04),baseColor,_Mode180.w);
+    float3 f=f0+(1-f0)*pow(1-saturate(-h.z),5);
+    return f*gain+(1-_Mode180.w)*baseColor*(1-f)*nl/UNITY_PI;
+   }
+   bool card180(float3 p,float3 ray){
+    float s=sin(_Card180.w),c=cos(_Card180.w);
+    float3 normal=float3(-s,0,c);
+    float denom=dot(ray,normal);
+    if(abs(denom)<1e-7) return false;
+    float t=dot(_Card180.xyz-p,normal)/denom;
+    if(t<=0) return false;
+    float3 delta=p+t*ray-_Card180.xyz;
+    // Match the inclusive edge of the mathematical card to float precision.
+    return abs(delta.y)<=1.100001 && abs(dot(delta,float3(c,0,s)))<=1.400001;
+   }
+   float4 ShadeBall(World180 i):SV_Target {
+    float2 p=round(i.xy)/_Ball180.z;
+    float rad=1-dot(p,p);
+    clip(rad);
+    float3 n=float3(p,-sqrt(max(0.,rad)));
+    float3 r=reflect(float3(0,0,1),n);
+    float3 baseColor=float3(.84,.47,.22);
+    float3 l=_Key180.xyz;
+    float nl=max(0.,dot(n,l));
+    float3 c=baseColor*(.14+.65*nl);
+    float tag=_Mode180.y;
+    if (_Mode180.x>=6) {
+     bool red=card180(n,r);
+     c=red?float3(.95,.035,.018):float3(.10,.16,.22);
+     if(red) tag+=1;
+    } else if (_Mode180.x>=3) {
+     c=ggx180(n,l,baseColor,nl);
+    } else {
+     if (_Mode180.x>=1 && nl>0) c+=.8*pow(saturate(dot(r,l)),32.);
+     if (_Mode180.x==2 && r.y>.52 && abs(r.x)<.38) c+=float3(.24,.32,.38);
+    }
+    return float4(pow(2*c/(1+2*c),1./2.2),tag/255.);
+   }
+   ENDCG
+  }
+ }
+ Fallback Off
+}

@@ -1,0 +1,263 @@
+using System;
+using System.IO;
+using UnityEngine;
+using static UnityEngine.Mathf;
+using static Yamyam180.Gloss180;
+using V=UnityEngine.Vector3;
+using D=UnityEngine.Vector2;
+
+namespace Yamyam180 {
+public static class Scene180 {
+    [Serializable]
+    public class Reading {
+        public string name;
+        public int t,metal;
+        public float angle,rough,yaw,width,phase;
+        public bool hit;
+        public float[] light,spot,card,sampled,image,point,ray,target,response;
+    }
+    static readonly string[] modes={"paint","phong","studio","plastic","metal","rough","frozen","trace","turn"};
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+    static readonly V tint=new V(.84f,.47f,.22f);
+    static float[] Arr(V v)=>new[]{v.x,v.y,v.z};
+    static V Vec(float[] v)=>new V(v[0],v[1],v[2]);
+    static float[] ImageOf(V center){
+        float rho=Sqrt(center.x*center.x+center.y*center.y);
+        float a=0,b=Sqrt(.5f);
+        for(int i=0;i<26;i++){
+            float x=(a+b)*.5f;
+            V n=new V(x,0,-Sqrt(1-x*x));
+            V r=V.Reflect(Z,n);
+            if(r.x*(center.z-n.z)-r.z*(rho-x)>0)a=x;
+            else b=x;
+        }
+        return new[]{center.x*(a+b)/2/rho,center.y*(a+b)/2/rho};
+    }
+    static V Spec(Reading r,float x){
+        if(r.name=="paint" || r.card[1]>0)return V.zero;
+        V n=new V(x,0,-Sqrt(Max(0,1-x*x))),l=Vec(r.light);
+        float nl=V.Dot(n,l),nv=-n.z;
+        if(nl<=0 || nv<=0)return V.zero;
+        if(r.rough==0)return V.one*(.8f*Pow(Clamp01(V.Dot(V.Reflect(Z,n),l)),32));
+        V h=(l-Z).normalized;
+        float a2=Pow(r.rough,4),nh=Clamp01(V.Dot(n,h));
+        float Smith(float c)=>2*c/(c+Sqrt(a2+(1-a2)*c*c));
+        float den=1+(a2-1)*nh*nh;
+        float d=a2/(PI*den*den);
+        V f=V.Lerp(r.metal==1?tint:.04f*V.one,V.one,Pow(1-Clamp01(-h.z),5));
+        return f*(d*Smith(nl)*Smith(nv)/(4*nv));
+    }
+    static Reading Evaluate(Pilot180.Pose pose,int panel,int mode){
+        int v=pose.view,k=pose.clock,t=k;
+        if(panel==0){
+            if(v==4 || v==13)t=60;
+            if(v==5)t=0;
+        }
+        if(v==6)t=16;
+        if(v==15 || v==16)t=60;
+        bool mirror=mode>=6;
+        var r=new Reading{name=modes[mode],t=t,angle=mirror?0:t-60,metal=mode==4||mode==5?1:0,
+                          rough=mode==5 ? .69f:mode==3||mode==4 ? .36f:0};
+        float a=r.angle*Deg2Rad;
+        r.spot=Arr(new V(Sin(a/2),0,-Cos(a/2)));
+        r.light=Arr(new V(Sin(a),0,-Cos(a)));
+        float u=(t-60)/60f;
+        r.yaw=mode==8?40*u:0;
+        r.card=Arr(mirror?new V(mode==8?0:2.8f*u,2.35f,-2):V.zero);
+        V center=mode==6?new V(-2.8f,2.35f,-2):Vec(r.card);
+        r.sampled=Arr(center);
+        r.image=mirror?ImageOf(center):new[]{r.spot[0],0f};
+        float px=v==13 ? .3f:0;
+        V p=new V(px,.5f,-Sqrt(.75f-px*px));
+        V ray=V.Reflect(Z,p);
+        r.point=Arr(p);r.ray=Arr(ray);r.target=Arr(V.zero);
+        if(mirror){
+            float b=r.yaw*Deg2Rad;
+            V right=Cos(b)*X+Sin(b)*Z,normal=V.Cross(right,Y);
+            float denom=V.Dot(normal,ray);
+            if(Abs(denom)>1e-7f){
+                float distance=V.Dot(normal,center-p)/denom;
+                V q=p+ray*distance;
+                r.hit=distance>0 && Abs(V.Dot(q-center,right))<=1.400001f &&
+                    Abs(q.y-center.y)<=1.100001f;
+                if(mode!=8 || r.hit)r.target=Arr(q);
+            }
+        }
+        r.response=Arr(Spec(r,0));
+        if(v==8){
+            float lo=0,hi=1;
+            for(int i=0;i<24;i++){
+                float x=(lo+hi)/2;
+                if(Spec(r,x).x>r.response[0]/2)lo=x;else hi=x;
+            }
+            r.width=lo+hi;
+        }
+        if(panel==1)r.phase=v==6?k/18f:v==15?k/28f:v==16?1+k/28f:v>=17?2:0;
+        return r;
+    }
+
+    const int Paper=0xfff9e7,Mint=0x66ffd7,Gold=0xffc046,Navy=0x112337;
+    static int start;
+    // In the bench view x is the absolute pixel coordinate. y is measured
+    // downward from the panel axis. Higher layer values are nearer the eye.
+    static V At(D p,float layer)=>new V((p.x-646)*.01f,-p.y*.01f,-layer);
+    static void Rect(float x,float y,float w,float h,float layer,int rgb,int tag){
+        Patch(At(new D(x,y),layer),w*.005f*X,h*.005f*Y,rgb,start+tag);
+    }
+    static void Disk(D p,float radius,float layer,int rgb,int tag){
+        V c=At(p,layer),a=c+X*(radius*.01f);
+        for(int i=1;i<=40;i++){
+            float angle=i*PI/20;
+            V b=c+(radius*.01f)*(Cos(angle)*X+Sin(angle)*Y);
+            Fan(c,a,b,rgb,start+tag);a=b;
+        }
+    }
+    static void Stroke(D a,D b,float width,float layer,int rgb,int tag){
+        if((a-b).sqrMagnitude<.00001f)return;
+        V u=(At(b,layer)-At(a,layer))*.5f;
+        Patch(At((a+b)/2,layer),u,V.Cross(Z,u.normalized)*(.005f*width),rgb,start+tag);
+    }
+    static void Arrow(D a,D b,float t,float layer,int rgb,int tag){
+        if(t<=0)return;
+        D end=D.Lerp(a,b,t),dir=(end-a).normalized,side=new D(-dir.y,dir.x);
+        float h=Min(15,(end-a).magnitude*.48f);
+        Stroke(a,end-dir*h*.8f,6,layer,rgb,tag);
+        Fan(At(end,layer),At(end-h*dir+.62f*h*side,layer),
+            At(end-h*dir-.62f*h*side,layer),rgb,start+tag);
+    }
+    // Low-poly orientation model at the right, drawn in depth.
+    static void Mini(D center,float radius){
+        V c=At(center,0);
+        V P(int i,int j){
+            float a=i*PI/18,b=j*PI/14;
+            return c+.01f*radius*new V(Cos(a)*Sin(b),Cos(b),-Sin(a)*Sin(b));
+        }
+        for(int j=0;j<14;j++)for(int i=0;i<36;i++){
+            V a=P(i,j),b=P(i+1,j),d=P(i,j+1),e=P(i+1,j+1);
+            V n=((a+b+d+e)*.25f-c).normalized;
+            float gain=.44f+.7f*Max(0,V.Dot(n,new V(-.52f,.69f,-.50f)));
+            Surface(a,b,e,d,0x91c7dc,start+6,gain);
+        }
+    }
+    static void Bench(){
+        Rect(665,0,756,366,-7,0x213650,1);
+        Rect(665,-3,744,350,-6.8f,0x13263c,1);
+        for(int i=0;i<14;i++)
+            Rect(309+23*i,-8,2,303,-6.4f,0x1b334c,1);
+        Disk(new D(460.5f,-10.5f),160,-6,0x4c6b83,1);
+        Disk(new D(460.5f,-10.5f),157,-5.9f,Navy,1);
+        Rect(834,0,386,330,-6.5f,0x0b2032,1);
+        for(int i=-4;i<=4;i++)Rect(834+i*40,0,1,300,-6,0x143047,1);
+        for(int i=-3;i<=3;i++)Rect(834,i*40,356,1,-6,0x143047,1);
+        Block(At(new D(460,153),-2),new V(2f,.16f,.65f),0x54738e,start+2);
+        Rect(460,151,154,5,-1,Gold,2);
+        Block(At(new D(985,151),-3),new V(.74f,.10f,.42f),0x56778f,start+2);
+        Cargo(At(new D(985,123),0),.8660254f*X-.5f*Z,.5f*X+.8660254f*Z,start+3,.58f);
+    }
+    static void Lamp(Reading r,int view){
+        D c=new D(842,-52);
+        D Map(V p)=>c+48*new D(p.x,-p.z);
+        V contact=Vec(r.spot);
+        D q=Map(contact),source=Map(contact+1.95f*Vec(r.light));
+        D eye=Map(new V(contact.x,0,-3.42f));
+        Mini(c,48);
+        Disk(source,25,1,0x875122,7);
+        Disk(source,19,1.1f,Gold,7);
+        Disk(source,10,1.2f,Paper,7);
+        Rect(eye.x,eye.y,40,25,1.1f,0x428aa6,11);
+        Rect(eye.x,eye.y-13,23,8,1.2f,Mint,11);
+        Disk(eye,8,1.3f,Navy,11);
+        if(view!=6 || r.phase>0)Arrow(source+(q-source).normalized*22,q,
+                                      view==6?r.phase:1,2,Gold,8);
+        if(r.phase>1)Arrow(q,eye-18*D.up, r.phase-1,2.2f,Mint,9);
+        Disk(q,8,3,Paper,10);
+    }
+    static void Profile(Reading r){
+        D origin=new D(833,78);
+        Stroke(origin-162*D.right,origin+162*D.right,3,0,0x7ba2b8,6);
+        Stroke(origin,origin-198*D.up,3,0,0x7ba2b8,6);
+        D P(float x)=>origin+new D(150*x,-180*Spec(r,x).x/r.response[0]);
+        D last=P(-1);
+        for(int n=1;n<=200;n++){
+            D p=P((n-100)/100f);
+            Stroke(last,p,5,1,Mint,7);last=p;
+        }
+        float w=75*r.width;
+        Rect(833,-12,2*w,7,2,Gold,8);
+        Rect(833-w,-12,4,21,2,Gold,8);
+        Rect(833+w,-12,4,21,2,Gold,8);
+    }
+    static void Swatch(Reading r){
+        V s=Vec(r.response);
+        s/=Max(s.x,Max(s.y,s.z));
+        int rgb=(RoundToInt(255*s.x)<<16)+(RoundToInt(255*s.y)<<8)+RoundToInt(255*s.z);
+        D c=new D(830,-14);
+        Disk(c,106,0,0x304f66,6);
+        Disk(c,98,1,0x081b2c,6);
+        Disk(c,87,2,rgb,7);
+    }
+    static D Project(V p)=>new D(808+45*(.93969262f*p.x-.34202014f*p.z),
+                                   36-45*(.10260604f*p.x+.9539392f*p.y+.28190779f*p.z));
+    static void Mirror(Reading r,int v){
+        V center=Vec(r.card);
+        float a=r.yaw*Deg2Rad;
+        V u=1.4f*(Cos(a)*X+Sin(a)*Z),w=1.1f*Y;
+        D P(int i,int j)=>Project(center+i*u+j*w);
+        // Camera, panel and sampled ray are projected from world coordinates.
+        // The physical panel lies in front of the sphere in this oblique view.
+        Mini(Project(V.zero),45);
+        Surface(At(P(-1,-1),1),At(P(1,-1),1),At(P(1,1),1),At(P(-1,1),1),0xea3525,start+7);
+        Stroke(P(-1,1),P(1,1),5,1.2f,0xff9977,7);
+        Stroke(P(-1,-1),P(-1,1),4,1.2f,0xff6951,7);
+        if(v==13 || v==14 || r.name=="frozen")return;
+        V p=Vec(r.point);
+        D eye=Project(new V(p.x,p.y,-6)),q=Project(p),end=Project(Vec(r.target));
+        Rect(eye.x,eye.y,33,26,1.7f,0x4299aa,11);
+        Disk(eye,8,1.9f,Paper,11);
+        Arrow(eye,q,r.phase,2,Gold,8);
+        if(r.phase>=1){
+            Disk(q,8,2.2f,Paper,10);
+            Arrow(q,end,r.phase-1,2.5f,Mint,9);
+        }
+        if(r.phase>=2){
+            Disk(end,11,3,Navy,12);
+            Disk(end,7,3.1f,r.hit?Paper:0xffbf45,12);
+        }
+    }
+    public static Reading[] Draw(Pilot180.Pose pose){
+        var states=new Reading[2];
+        for(int j=0;j<2;j++){
+            int mode=Array.IndexOf(modes,pose.trials[j]);
+            if(mode<0)throw new InvalidDataException("Unknown optics trial");
+            var r=states[j]=Evaluate(pose,j,mode);
+            start=1+20*j;
+            View(345+390*j,100,V.zero,X,Y,184);
+            Bench();
+            if(mode>=6)Mirror(r,pose.view);
+            else if(pose.view==8)Profile(r);
+            else if(pose.view==9 || pose.view==10)Swatch(r);
+            else Lamp(r,pose.view);
+            Flush();
+            Orb(j,mode,start+4,r);
+        }
+        return states;
+    }
+    static readonly int[] offsets={0,0,0,75,45,75,-45,75,-75,0,75,0,-15,0,15,0,0,-84,60,0};
+    public static D Probe(Reading r,int j,int n,int view){
+        if(n==11){
+            D p;
+            if(r.card[1]>0)p=Project(Vec(r.card)+.8f*Y);
+            else if(view==8)p=new D(833,-12);
+            else if(view==9 || view==10)p=new D(830,-14);
+            else {
+                V source=Vec(r.spot)+1.95f*Vec(r.light);
+                p=new D(842+48*source.x,-52-48*source.z);
+            }
+            return p+(345+390*j)*D.up;
+        }
+        int dx=n<10?offsets[2*n]:RoundToInt(150*r.image[0]);
+        int dy=n<10?offsets[2*n+1]:RoundToInt(150*r.image[1]);
+        return new D(460.5f+dx,334.5f+390*j-dy);
+    }
+}
+}

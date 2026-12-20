@@ -1,0 +1,138 @@
+using System;
+using V=UnityEngine.Vector3;
+using static UnityEngine.Mathf;
+using static Yamyam182.Rain182;
+
+namespace Yamyam182 {
+public static class Scene182 {
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+    const int Light=0xffec98,Teal=0x82e6e7;
+    static readonly V Lamp=new V(1.32f,2.4f,1.35f);
+    static readonly V Box=new V(-2.2f,.305f,-.12f);
+
+    [Serializable] public class Reading {
+        public int total,under,hits,first,rings,sparks,y2,reach;
+    }
+    public static V Probe(Pilot182.Pose p,int k)=>k==0?Box:Lamp;
+    static void Oval(V center,float w,float d,int rgb,int tag){
+        V last=center+X*w;
+        for(int i=1;i<=64;i++){
+            float a=2*PI*i/64;
+            V point=center+w*X*Cos(a)+d*Z*Sin(a);
+            Fan(center,last,point,rgb,tag);
+            last=point;
+        }
+    }
+    static bool Pool(float x,float z){
+        float u=(x-1040)/1580,v=(z+850)/1300;
+        return u*u+v*v<=1;
+    }
+    static void Ripple(V center,float r,int age){
+        // Keep water rings inside the depression.
+        int ink=age<8?0xbbf7ff:age<16?0x79c5ea:0x478fae;
+        for(int i=0;i<20;i++){
+            V dir=Cos(PI*i/10)*X+Sin(PI*i/10)*Z;
+            V p=center+dir*r;
+            if(!Pool(p.x*1000,p.z*1000))continue;
+            Patch(p,V.Cross(Y,dir)*(.162f*r),dir*.014f,ink,11);
+        }
+    }
+    static void Street(Pilot182.Pose p){
+        Block(new V(0,3.6f,5.4f),new V(24,12,.5f),0x14253b,1);
+        for(int j=0;j<7;j++){
+            float x=(j-3)*1.75f;
+            float h=3.8f+(j*7%5)*.85f;
+            Block(new V(x,.5f*h,4.65f),new V(1.63f,h,.73f),j%2==0?0x25425f:0x223450,1);
+            for(int k=0;k<4;k++)for(int s=-1;s<=1;s+=2)
+                Block(new V(x+s*.34f,1.7f+k*.59f,4.25f),new V(.42f,.30f,.07f),
+                      (j+3*k+s)%4==0?0xf9ce8a:0x527396,1);
+        }
+        Block(new V(0,-.15f,0),new V(18,.3f,12),p.wet?0x172c42:0x58728b,3);
+        for(int i=-2;i<=2;i++)
+            Block(new V(i*1.64f,.007f,-1.57f),new V(.88f,.011f,.09f),p.wet?0x66839c:0xabc2c8,3);
+        // Bench, posted timetable and fixed delivery box.
+        Block(new V(-1.925f,.034f,.355f),new V(2.55f,.068f,1.87f),0x718393,4);
+        Block(new V(-1.9f,.6f,.84f),new V(2.34f,.14f,.54f),0xd78050,4);
+        for(float x=-2.82f;x<-.80f;x+=1.84f)
+            Block(new V(x,.294f,.87f),new V(.14f,.58f,.48f),0x21334a,4);
+        Block(new V(-2.75f,1.46f,1.10f),new V(.50f,1.07f,.08f),0x55abb5,4);
+        for(int k=0;k<4;k++)
+            Block(new V(-2.75f,1.76f-.15f*k,1.04f),new V(.32f,.04f,.04f),0xffefbf,4);
+        Package(Box+Y*.033f,-12,5);
+        if(p.roof){
+            Block(new V(-1.925f,2.297f,.355f),new V(2.55f,.146f,1.87f),Teal,7);
+            foreach(float x in new[]{-3.05f,-.79f})
+                Block(new V(x,1.13f,1.13f),new V(.084f,2.26f,.086f),0xd3dfe2,7);
+            Block(new V(-1.925f,2.298f,-.597f),new V(2.55f,.066f,.03f),0xffb352,7);
+        }
+        Block(new V(1.32f,1.08f,1.35f),new V(.112f,2.16f,.112f),0x5d8294,4);
+        Block(Lamp,new V(.57f,.52f,.44f),Light,6);
+        Block(Lamp+.31f*Y,new V(.74f,.118f,.55f),0x724a43,6);
+        if(p.pool)Oval(new V(1.04f,.018f,-.85f),1.58f,1.30f,0x32638b,9);
+        if(p.mirror){
+            // Centre of the reflection is the ray from the eye to the mirrored lamp.
+            V eye=new V(0,4.2f,-9f);
+            V spot=eye+(Lamp-2*Y*Lamp.y-eye)*(eye.y/(eye.y+Lamp.y));
+            Oval(spot+Y*.021f,.29f,.34f,0xac7841,8);
+            for(int i=-3;i<=6;i++){
+                float reach=(i+4)*.013f;
+                Patch(spot+Z*(.091f*i)+X*reach+Y*(.024f+.0006f*i),X*(.22f-.017f*Abs(i)),
+                      Z*.026f,i<3?Light:0xe4ae68,8);
+            }
+        }
+    }
+
+    static void Drop(Pilot182.Pose p,int i,Reading a){
+        int x=i==0?1000:i==1?-1200:i==2?630:i==3?1480:((i-4)*4297+98)%6991-3400;
+        int z=i==0?-870:i==1?200:i==2?-700:i==3?-950:((i-4)*3629+643)%3817-1950;
+        bool marked=p.view>=2 && p.view<=4;
+        int height=i==0||p.caseName=="same"?5000:2520+(i*1901)%3072;
+        int speed=i==0||p.caseName=="same"?125:91+i*17%85;
+        if(marked && i==1){height=4800;speed=160;}
+        bool over=x>=-3200&&x<=-650&&z>=-580&&z<=1290;
+        int surface=p.caseName=="storm"&&over?2370:0;
+        int period=(height-surface+speed-1)/speed;
+        int age=p.clock%period;
+        int y=height-speed*age;
+        if(i==0)a.first=y;
+        if(i==1)a.y2=y;
+        if(over&&y<2370)a.under++;
+        if(p.clock!=0 && age==0)a.hits++;
+        int radius=p.view>=12 && p.view!=17 && surface==0 && Pool(x,z) && p.clock>=period && age<24?
+                   25+15*age:0;
+        int spray=p.view>=13 && p.view!=17 && p.clock>=period && age<12?RoundToInt(age*(12-age)*1.36f):0;
+        a.reach+=x-y+z*3+radius*5+spray*7;
+        V basePt=new V(x,surface,z)*.001f;
+        V top=new V(x,y,z)*.001f;
+        if(marked){
+            if(p.clock>=period){
+                V mark=basePt+Y*.022f;
+                int tint=i==0?0xffc657:0x81fff0;
+                Oval(mark,.23f,.17f,tint,15+i);
+                for(int side=-1;side<=1;side+=2)
+                    Patch(mark+.215f*Y+side*.19f*X,.057f*X,.11f*Y+side*.054f*X,tint,15+i);
+            }
+            Block(top,new V(.125f,.14f,.125f),i==0?0xffc657:0x81fff0,13+i);
+            Block(top+Y*.176f,new V(.036f,.222f,.036f),0xffffff,13+i);
+        }else{
+            float streak=.00089f*speed;
+            Patch(top+Y*streak,.012f*X,Y*streak,i%4==1?0xd5f3ff:0x93b6d9,10);
+        }
+        if(radius>0){
+            a.rings++;
+            Ripple(basePt+Y*.039f,radius*.001f,age);
+        }
+        if(spray>0){
+            a.sparks++;
+            for(int j=-1;j<=1;j+=2)
+                Patch(basePt+Y*(.032f+.001f*spray)+X*(j*.013f*age),X*.026f,Y*.028f,0xbcf8ff,12);
+        }
+    }
+    public static Reading Draw(Pilot182.Pose p){
+        Street(p);
+        var a=new Reading{total=p.caseName=="drop"?1:p.caseName=="twins"?2:162,y2=-1};
+        for(int i=0;i<a.total;i++)Drop(p,i,a);
+        return a;
+    }
+}
+}

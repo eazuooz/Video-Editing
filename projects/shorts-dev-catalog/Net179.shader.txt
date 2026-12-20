@@ -1,0 +1,51 @@
+Shader "Hidden/Yamyam/Net179" {
+ SubShader {
+  CGINCLUDE
+  #include "UnityCG.cginc"
+  float4 _View179, _Pitch179;
+  struct Corner179 { float4 position; float4 paint; };
+  StructuredBuffer<Corner179> _Vertices179;
+  struct Surface179 {
+   float4 clipPos:SV_POSITION;
+   float4 paint:TEXCOORD0;
+   float3 world:TEXCOORD1;
+  };
+  Surface179 Geometry179(uint id:SV_VertexID){
+   Corner179 v=_Vertices179[id];
+   float3 p=v.position.xyz;
+   float2 delta=p.xz-_View179.xy;
+   float h=delta.y*_Pitch179.x+p.y*_Pitch179.y;
+   float depth=.5+(p.y*_Pitch179.x-delta.y*_Pitch179.y)*_Pitch179.w;
+   #if !defined(UNITY_REVERSED_Z)
+    depth=1-depth;
+   #endif
+   Surface179 o;
+   o.clipPos=float4((2/_View179.z)*float2(delta.x,_Pitch179.z*h),depth,1);
+   o.paint=v.paint;
+   o.world=p;
+   return o;
+  }
+  float4 Paint179(Surface179 s):SV_Target {
+   int tag=(int)round(s.paint.w);
+   float3 c=s.paint.rgb;
+   if(tag==1){
+    float2 p=s.world.xz*5.555556;
+    float2 tile=abs(frac(p)-.5);
+    float edge=step(.487,max(tile.x,tile.y));
+    float halo=saturate(1-length(p+float2(0,.7))*.19);
+    c+=halo*float3(.034,.076,.072)+edge*.023;
+   }
+   return float4(saturate(c),tag/255.);
+  }
+  ENDCG
+  Pass {
+   Cull Off ZWrite On ZTest LEqual Blend Off
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex Geometry179
+   #pragma fragment Paint179
+   ENDCG
+  }
+ }
+ Fallback Off
+}

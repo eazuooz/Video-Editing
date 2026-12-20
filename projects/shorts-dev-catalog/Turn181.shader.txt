@@ -1,0 +1,80 @@
+Shader "Hidden/Yamyam/Turn181" {
+ SubShader {
+  Pass {
+   Cull Off ZWrite On ZTest LEqual Blend Off
+   CGPROGRAM
+   #include "UnityCG.cginc"
+   #pragma target 4.5
+   #pragma vertex Vertex181
+   #pragma fragment Pixel181
+   float4 _View181, _Pitch181, _Eye181, _Right181, _Up181, _Forward181;
+   struct Input181 { float4 position; float4 paint; };
+   StructuredBuffer<Input181> _Vertices181;
+   struct Output181 {
+     float4 position:SV_POSITION;
+     nointerpolation float4 paint:TEXCOORD0;
+     float4 world:TEXCOORD1;
+   };
+   Output181 Vertex181(uint index:SV_VertexID) {
+      Input181 v=_Vertices181[index];
+      Output181 o;
+      o.paint=v.paint;
+      o.world=v.position;
+      float2 p=(v.position.xz-_View181.xy)*2/_View181.z;
+      float w=1,d=.5+v.position.y*_Pitch181.w;
+      if(v.position.w>.5){
+         float3 r=v.position.xyz-_Eye181.xyz;
+         p=float2(dot(r,_Right181.xyz),dot(r,_Up181.xyz))*(960.0/540.0);
+         w=dot(r,_Forward181.xyz);
+         // Positive optical depth w. The overlay control bypasses scene
+         // occlusion while keeping precisely the same perspective.
+         d=v.position.w>1.5 ? .31*w : .045;
+      }
+      #if !defined(UNITY_REVERSED_Z)
+        d=w-d;
+      #endif
+      o.position=float4(p.x,_Pitch181.z*p.y,d,w);
+      return o;
+   }
+   float3 Stone181(float2 q) {
+      float2 st=q/float2(.58,.38);
+      st.x+=.5*fmod(abs(floor(st.y)),2);
+      float2 edge=abs(frac(st)-.5);
+      float pattern=cos(dot(floor(st),float2(4.63,1.3)));
+      float3 fill=lerp(float3(.69,.59,.47),float3(.92,.80,.63),.5+.33*pattern);
+      if(abs(q.y)<1.85)fill+=float3(.055,.058,.052);
+      if(abs(abs(q.y)-1.85)<.05)fill*=.65;
+      if(max(edge.x,edge.y)>.484)fill*=.83;
+      return fill;
+   }
+   float4 Pixel181(Output181 i):SV_Target {
+      float2 uv=i.position.xy;
+      int tag=(int)(i.paint.a+.5);
+      float3 rgb=i.paint.rgb;
+      if(i.world.w>.5){
+         if(uv.x<28 || uv.x>=1052 || uv.y<150 || uv.y>=930)discard;
+         float3 p=i.world.xyz;
+         if(tag==9)rgb=Stone181(p.xz);
+         if(tag==11){
+            float u=abs(p.x)>.4799 ? abs(abs(p.z)-1.4) : abs(p.x);
+            float y=p.y;
+            float rim=abs(p.x)>.4799?.3:.48;
+            if(y<.22 || y>1.93)rgb*=.61;
+            if(abs(y-.22)<.03 || abs(y-1.93)<.03 || abs(y-1.80)<.014)
+               rgb=float3(.99,.73,.29);
+            if(y>.33 && y<1.70 && u>rim-.066)rgb*=.69;
+            if(abs(u+.84*abs(y-1.05)-.19)<.033)rgb=float3(1,.83,.45);
+         }
+         if(tag>=9){
+            float dist=length(p-_Eye181.xyz);
+            float haze=saturate((dist-7)/17);
+            rgb=lerp(rgb,float3(.77,.91,.94),.48*haze);
+         }
+      }
+      return float4(saturate(rgb),i.paint.a/255);
+   }
+   ENDCG
+  }
+ }
+ Fallback Off
+}

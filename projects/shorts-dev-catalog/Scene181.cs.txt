@@ -1,0 +1,261 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using static UnityEngine.Mathf;
+using static Yamyam181.Turn181;
+
+namespace Yamyam181 {
+public static class Scene181 {
+    [Serializable]
+    public class Reading {
+        public float yaw,radius,heading,bearing,width,height;
+        public int face,ink,visible;
+        public bool front,edge,depthTest;
+        public float[] eye,anchor,basePx,corners,boot,centres;
+        public int[] blocked;
+    }
+    const int Ink=0x152d40,Gold=0xffc454,Pale=0xfff5d9,Mint=0x66eed7;
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+    static V eye,right,up,forward,anchor,across;
+    static int[] colours;
+    static string[] atlas;
+    public static int Colour(int digit) => colours[digit];
+    static readonly int[] Walls={0xf2be71,0xf5da9c,0xe8906f,0xb2d2b7};
+    static readonly int[] Roofs={0xa64644,0x227d7a,0x385579,0xb75835};
+
+    static float[] Vec(V a) => new[]{a.x,a.y,a.z};
+    static V Screen(float x,float y,float z=240) => new V(x-540,z,540-y);
+    static void Plate(float x,float y,float w,float h,int rgb,int tag,float depth=240) {
+        Patch(Screen(x,y,depth),X*(w/2),Z*(h/2),rgb,tag);
+    }
+    static float Snap(float a) => Abs(a)<.000001f?0:a;
+    static V Project(V p) {
+        V q=p-eye;
+        float d=V.Dot(q,forward);
+        if(d<=.045f)throw new InvalidDataException("Point behind camera");
+        return new V(540+960*V.Dot(q,right)/d,540-960*V.Dot(q,up)/d,d);
+    }
+    static V Grid(float u,float v) => anchor+.08f*((u-7)*across+(20-v)*Y);
+    static void Side(V p,V a,V b,int rgb,int tag,float gain=1) {
+        Surface(p-a-b,p+a-b,p+a+b,p-a+b,rgb,tag,gain);
+    }
+    static void Block(V p,V a,V b,V c,int rgb,int tag){
+        Side(p-a,b,c,rgb,tag,.84f);Side(p+a,b,c,rgb,tag,.68f);
+        Side(p-b,a,c,rgb,tag,.52f);Side(p+b,a,c,rgb,tag,1.12f);
+        Side(p-c,a,b,rgb,tag,.78f);Side(p+c,a,b,rgb,tag);
+    }
+    static void Pine(V p,float h){
+        Block(p+Y*(h*.19f),.085f*X,.19f*h*Y,.085f*Z,0x7a4435,16);
+        for(int l=0;l<3;l++) {
+            V basePt=p+Y*h*(.22f+.20f*l);
+            float r=h*(.27f-.052f*l);
+            V top=basePt+Y*h*.43f;
+            V prev=basePt+X*r;
+            for(int j=1;j<=7;j++){
+                float a=2*PI*j/7;
+                V q=basePt+r*(X*Cos(a)+Z*Sin(a));
+                Fan(prev,q,top,j%2==0?0x458c63:l==2?0x6fab63:0x216955,16);
+                prev=q;
+            }
+        }
+    }
+    static void House(int i,V p,V u,V n) {
+        const float w=1.54f,d=1.13f;
+        float h=2.08f+.28f*(i%4);
+        int wall=Walls[i%4],roof=Roofs[(i+i/3)%4];
+        Block(p+Y*(h/2),w*u,Y*(h/2),d*n,wall,12);
+        V f=p+n*(d+.012f);
+        for(int j=-1;j<=1;j+=2){
+            V q=f+u*(j*.94f)+Y*(h*.52f);
+            Side(q,u*.34f,Y*.51f,0x4c4137,14);
+            Side(q+n*.013f,u*.27f,Y*.43f,i%2==0?0x8fc5d0:0xffd778,14);
+            Side(q+n*.024f,u*.024f,Y*.44f,0x59403d,14);
+            Side(q+n*.024f,u*.28f,Y*.024f,0x59403d,14);
+            Block(f+u*(j*1.46f)+Y*(h/2),u*.061f,Y*(h/2),n*.047f,0x6d4436,12);
+        }
+        Side(f+Y*.81f,u*.38f,Y*.81f,0x673934,14);
+        Side(f+n*.015f+Y*.75f,u*.31f,Y*.75f,0x8b5542,14);
+        Side(f+n*.033f+u*.22f+Y*.76f,u*.04f,Y*.045f,Gold,14);
+        Block(f+Y*(h-.07f),u*w,Y*.07f,n*.054f,0x723e32,12);
+        V a=p+Y*h,peak=a+Y*.93f;
+        for(int j=-1;j<=1;j+=2){
+            V k=j*n*d;
+            Fan(a+k-w*u,a+k+w*u,peak+k,wall,12);
+            V l=a+u*(1.74f*j)-.08f*Y,z=n*1.34f;
+            Surface(l-z,l+z,peak+z,peak-z,roof,13,j>0?.78f:1.08f);
+            for(int t=0;t<4;t++){
+                V k0=V.Lerp(l,peak,.03f+.23f*t)+Y*.013f;
+                Side(k0,z,(peak-l)*.014f,roof,13,.64f);
+            }
+        }
+        Block(peak,.055f*u,Y*.048f,n*1.40f,0x54394a,13);
+        Block(a+.79f*u+.49f*Y-.36f*n,.13f*u,.56f*Y,.16f*n,0xb56948,13);
+        Block(a+.79f*u+1.03f*Y-.36f*n,.16f*u,.065f*Y,.20f*n,0x814437,13);
+    }
+    static void Village(){
+        Patch(eye+forward*48,41*right,41*up,0x9bddea,18);
+        Patch(-.005f*Y,26*X,26*Z,0xeac38d,9);
+        Circle(-.002f*Y,3.36f,3.43f,0x866c55,17,80);
+        Circle(-.002f*Y,3.51f,3.56f,0xf7e7bf,17,80);
+        for(int i=0;i<13;i++){
+            float a=.14f+i*2*PI/13;
+            V n=X*Sin(a)+Z*Cos(a),u=X*Cos(a)-Z*Sin(a);
+            V p=(9.48f+.16f*(i%3))*n;
+            House(i,p,u,-n);
+            Pine(n*8.65f+u*1.93f,2.2f+.47f*(i%4));
+            if(i%2==0){
+                V q=n*7.75f-u*1.37f;
+                Block(q+.94f*Y,.054f*X,.94f*Y,.054f*Z,0x42515f,15);
+                Block(q+1.94f*Y,.14f*X,.18f*Y,.14f*Z,0xffcb54,15);
+                Block(q+2.17f*Y,.19f*X,.045f*Y,.19f*Z,0x264652,15);
+            }
+        }
+    }
+    static bool Hit(V p,V lo,V hi){
+        float near=0,far=1;
+        for(int i=0;i<3;i++){
+            float d=p[i]-eye[i];
+            if(d==0){
+                if(eye[i]<lo[i] || eye[i]>hi[i])return false;
+            }else{
+                float x=(lo[i]-eye[i])/d,y=(hi[i]-eye[i])/d;
+                near=Max(near,Min(x,y));far=Min(far,Max(x,y));
+                if(near>far)return false;
+            }
+        }
+        return near<1 && far>0;
+    }
+    static void Arrow(V p,V d,int rgb,int tag) {
+        V f=d.normalized,b=new V(-f.z,0,f.x);
+        Line(p,p+d-14*f,6,rgb,tag);
+        Fan(p+d,p+d-18*f+11*b,p+d-18*f-11*b,rgb,tag);
+    }
+    static void Compass(Reading r,float angle) {
+        V p=Screen(906,804,210);
+        Circle(p,0,93,Ink,19,64);
+        Circle(p+Y,77,79,0x436778,19,64);
+        float t=angle*Deg2Rad;
+        V line=Cos(t)*X+Sin(t)*Z;
+        Line(p-54*line+2*Y,p+54*line+2*Y,8,Pale,19);
+        Arrow(p+3*Y,42*(X*Sin(t)-Z*Cos(t)),Mint,19);
+        float a=r.yaw*Deg2Rad;
+        V cam=p+77*(Sin(a)*X-Cos(a)*Z)+4*Y;
+        Circle(cam,0,11,Gold,20,24);
+        Circle(cam+Y,0,4,Ink,20,16);
+    }
+    static void Ruler(Reading r,int view){
+        float[] c=r.corners;
+        float y=Max(c[1],c[4])+27;
+        V a=Screen(c[0],y),b=Screen(c[3],y);
+        if(view==9) {
+            float x=c[6]+38;
+            a=Screen(x,r.basePx[1]);b=Screen(x,r.basePx[1]-r.height);
+        }
+        if((b-a).magnitude>1) {
+            Line(a,b,9,Ink,21);Line(a+Y,b+Y,4,Gold,21);
+        }
+        foreach(var p in new[]{a,b}){
+            Circle(p+2*Y,0,10,Ink,21,24);Circle(p+3*Y,0,6,Gold,21,24);
+        }
+    }
+    static void Mini(float x,float y,int size,string image,bool selected,HashSet<int> hidden=null) {
+        Plate(x,y,14*size+18,20*size+18,selected?Gold:0x43667b,22);
+        Plate(x,y,14*size+10,20*size+10,Ink,22,241);
+        for(int i=0;i<280;i++){
+            if(image[i]=='.')continue;
+            bool lost=hidden!=null && hidden.Contains(i);
+            int rgb=hidden==null?colours[image[i]-'0']:lost?0xff7359:Mint;
+            float cell=hidden==null?size:size-1;
+            Plate(x+size*(i%14-6.5f),y+size*(i/14-9.5f),cell,cell,rgb,lost?24:23,242);
+        }
+    }
+
+    public static Reading Draw(Pilot181.Sample data) {
+        if(data.atlas!=null && data.atlas.Length!=0){atlas=data.atlas;colours=data.colours;}
+        var s=data.pose;
+        if(data.drawing.Length!=280 || atlas.Length!=4 || colours.Length!=8)
+            throw new InvalidDataException("Invalid drawing");
+        bool walk=s.kind=="behind" || s.kind=="ahead" || s.kind=="overlay";
+        bool pole=walk || s.kind=="orbit";
+        float yaw=walk || s.kind=="dolly"?0:s.clock*1.5f;
+        float a=yaw*Deg2Rad,radius=s.kind=="dolly"?7-s.clock/60f:5;
+        float sine=Snap(Sin(a)),cosine=Snap(Cos(a));
+        eye=new V(radius*sine,.8f+radius*.3f,-radius*cosine);
+        right=new V(cosine,0,sine);
+        forward=(.8f*Y-eye).normalized;
+        up=V.Cross(forward,right).normalized;
+        View(0,0,1080);
+        Lens(eye,right,up,forward);
+        Space(1);
+        Village();
+        float angle=s.kind=="fixed"?0:yaw;
+        across=s.kind=="fixed"?X:right;
+        V normal=new V(across.z,0,-across.x);
+        int step=s.clock/5;
+        anchor=walk?(step-24)*.08f*X:V.zero;
+        float side=V.Dot(eye-anchor,normal);
+        float bearing=walk?Atan2(eye.x-anchor.x,anchor.z-eye.z)*Rad2Deg:yaw;
+        int heading=walk?90:0;
+        int face=s.kind=="fixed" || s.kind=="billboard"?0:FloorToInt(Repeat(bearing-heading+45,360)/90);
+        if(!walk && data.drawing!=atlas[face])throw new InvalidDataException("Wrong camera sector");
+        V pos=new V(0,1.10f,s.kind=="ahead"?1.4f:-1.4f),extent=new V(.48f,1.1f,.30f);
+        if(pole)Block(pos,X*extent.x,Y*extent.y,Z*extent.z,0x266179,11);
+        var rec=new Reading{yaw=yaw,radius=radius,heading=heading,bearing=bearing,face=face,
+            front=side>0,edge=side==0,depthTest=s.kind!="overlay",eye=Vec(eye),anchor=Vec(anchor),
+            basePx=Vec(Project(anchor)),height=Project(anchor).y-Project(anchor+1.6f*Y).y,
+            boot=walk?Vec(Grid(9.5f-step%4,20)):Array.Empty<float>(),corners=new float[12]};
+        int ix=0;
+        foreach(V pt in new[]{Grid(0,20),Grid(14,20),Grid(14,0),Grid(0,0)})
+            foreach(float f in Vec(Project(pt)))rec.corners[ix++]=f;
+        rec.width=Abs(rec.corners[3]-rec.corners[0]);
+        var blocked=new List<int>();
+        var points=new List<float>();
+        Circle(anchor-.001f*Y,0,.31f,0x997f64,17,32);
+        Space(rec.depthTest?1:2);
+        for(int k=0;k<280;k++){
+            char h=data.drawing[k];
+            if(h=='.')continue;
+            int digit=h-'0',i=k%14,j=k/14;
+            V mid=Grid(i+.5f,j+.5f);
+            rec.ink++;
+            bool hit=pole && Hit(mid,pos-extent,pos+extent);
+            if(hit)blocked.Add(k);
+            if(!rec.front)continue;
+            if(!hit || !rec.depthTest)rec.visible++;
+            V p=Project(mid);
+            if(rec.width>=45){points.Add(p.x);points.Add(p.y);}
+            Surface(Grid(i,j),Grid(i+1,j),Grid(i+1,j+1),Grid(i,j+1),colours[digit],digit+1);
+        }
+        rec.blocked=blocked.ToArray();rec.centres=points.ToArray();
+        Space(0);
+        if(s.view==2 || s.view==17){
+            for(int i=0;i<=14;i++){
+                V point=Project(Grid(i,20));
+                Plate(point.x,point.y+13,2.5f,i%2==0?16:8,Ink,25);
+            }
+            for(int j=0;j<=20;j++){
+                V point=Project(Grid(0,j));
+                Plate(point.x-12,point.y,j%2==0?16:8,2.5f,Ink,25);
+            }
+        }
+        if(s.view>=3 && s.view<=6 || s.view==9)Ruler(rec,s.view);
+        if(s.view==7 || s.view==8 || s.view==17){
+            for(int j=0;j<4;j++)Mini(315+146*j,811,6,atlas[j],j==face);
+        }else if(s.view==13){
+            Mini(911,791,10,data.drawing,true,new HashSet<int>(blocked));
+        }else Compass(rec,angle);
+        if(s.view==10){
+            V p=Project(Grid(9.5f-step%4,20));
+            V cue=Screen(p.x,p.y+20);
+            Circle(cue,0,13,Ink,26,24);Circle(cue+Y,0,8,Mint,26,24);
+        }
+        Circle(Screen(84,864,337),0,48,Ink,30,40);
+        Package(Screen(84,864,400),-32,32);
+        Plate(48,177,12,12,0x5bd8f0,33,450);
+        Plate(1032,906,12,12,0xff8746,34,450);
+        return rec;
+    }
+}
+}

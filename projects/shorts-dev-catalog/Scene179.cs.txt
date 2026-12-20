@@ -1,0 +1,267 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using F=Yamyam179.Net179;
+using static UnityEngine.Mathf;
+
+namespace Yamyam179 {
+public static class Scene179 {
+    // A separate double precision implementation. The pose file contains
+    // only shot IDs, display settings and times, never simulated geometry.
+    [Serializable] public class State {
+        public double[] points,ball,velocity,wear;
+        public int[] cuts;
+        public int contact,clear,returned;
+        public double depth,length;
+    }
+    struct Point {
+        public double x,y,z;
+        public Point(double x,double y,double z){this.x=x;this.y=y;this.z=z;}
+        public double[] Values()=>new[]{x,y,z};
+        public static Point operator +(Point a,Point b)=>new Point(a.x+b.x,a.y+b.y,a.z+b.z);
+        public static Point operator -(Point a,Point b)=>new Point(a.x-b.x,a.y-b.y,a.z-b.z);
+        public static Point operator *(double f,Point a)=>new Point(f*a.x,f*a.y,f*a.z);
+        public static Point operator /(Point a,double f)=>new Point(a.x/f,a.y/f,a.z/f);
+        public double Dot(Point a)=>x*a.x+y*a.y+z*a.z;
+        public double Norm()=>Math.Sqrt(Dot(this));
+    }
+    const double H=1.0/240,Step=.18,Contact=.119,BallInv=1/.32;
+    static readonly double[] Compliance={.001,.001,.0005,.002};
+    static readonly List<int> A=new List<int>(),B=new List<int>();
+    static readonly Dictionary<int,State[]> Cache=new Dictionary<int,State[]>();
+    static bool Fixed(int i)=>i<6 || i>=30 || i%6==0 || i%6==5;
+    static double Inv(int i)=>Fixed(i)?0:50;
+    static Scene179(){
+        for(int i=0;i<36;i++){
+            foreach(int d in new[]{1,6}){
+                int b=i+d;
+                if(b>=36 || (d==1 && i%6==5) || (Fixed(i) && Fixed(b)))continue;
+                A.Add(i);B.Add(b);
+            }
+        }
+        if(A.Count!=40)throw new InvalidOperationException("Net topology");
+    }
+    static void Cords(Point[] p,double[] lam,double alpha,double[] wear){
+        for(int i=0;i<A.Count;i++){
+            if(wear[i]>=1)continue;
+            int a=A[i],b=B[i];
+            Point d=p[b]-p[a];
+            double length=d.Norm();
+            if(length<1e-10)continue;
+            double dl=Math.Min(-lam[i],(Step-length-alpha*lam[i])/(Inv(a)+Inv(b)+alpha));
+            p[a]-=(Inv(a)*dl/length)*d;
+            p[b]+=(Inv(b)*dl/length)*d;
+            lam[i]+=dl;
+        }
+    }
+    static bool Collide(Point[] p,ref Point ball,int i){
+        int a=A[i],b=B[i];
+        Point edge=p[b]-p[a],gap=ball-p[a];
+        double n=edge.Dot(edge);
+        double t=n>1e-12?Math.Max(0.0,Math.Min(1.0,gap.Dot(edge)/n)):0;
+        gap-=t*edge;
+        if(gap.Dot(gap)>=Contact*Contact)return false;
+        double distance=gap.Norm(),u=1-t;
+        if(distance<1e-8)throw new InvalidOperationException("Missing contact normal");
+        double f=(Contact-distance)/(distance*(BallInv+Inv(a)*u*u+Inv(b)*t*t));
+        ball+=(f*BallInv)*gap;
+        p[a]-=(f*Inv(a)*u)*gap;
+        p[b]-=(f*Inv(b)*t)*gap;
+        return true;
+    }
+    static State Save(Point[] p,Point ball,Point velocity,double[] wear,int contact,int clear,int returned){
+        var s=new State{points=new double[108],ball=ball.Values(),velocity=velocity.Values(),
+            wear=(double[])wear.Clone(),contact=contact,clear=clear,returned=returned,
+            length=(p[14]-p[15]).Norm()};
+        for(int i=0;i<36;i++){
+            s.points[3*i]=p[i].x;s.points[3*i+1]=p[i].y;s.points[3*i+2]=p[i].z;
+            s.depth=Math.Max(s.depth,p[i].z);
+        }
+        var cuts=new List<int>();
+        for(int i=0;i<40;i++)if(wear[i]>=1)cuts.Add(i);
+        s.cuts=cuts.ToArray();
+        return s;
+    }
+    static State[] Simulate(int trial,int shot){
+        int key=10*trial+shot;
+        if(Cache.TryGetValue(key,out var found))return found;
+        var rows=new State[43];
+        var p=new Point[36];var v=new Point[36];
+        for(int i=0;i<36;i++)p[i]=new Point((i%6-2.5)*Step,(2.5-i/6)*Step,0);
+        var ball=new Point(.018,.01,-.43);
+        var velocity=new Point(0,0,2+shot);
+        var wear=trial==1 && shot>1?(double[])Simulate(1,shot-1)[42].wear.Clone():new double[40];
+        int touch=-1,clear=-1,returned=-1;
+        double alpha=Compliance[trial]/(H*H);
+        rows[0]=Save(p,ball,velocity,wear,touch,clear,returned);
+        for(int k=1;k<=168;k++){
+            Point[] old=(Point[])p.Clone();
+            var last=ball;
+            for(int i=0;i<36;i++)p[i]+=H*.985*v[i];
+            ball+=H*velocity;
+            var lam=new double[40];
+            for(int j=0;j<5;j++){
+                Cords(p,lam,alpha,wear);
+                for(int i=0;i<40;i++){
+                    if(wear[i]<1 && Collide(p,ref ball,i) && touch<0)touch=k;
+                }
+            }
+            velocity=(ball-last)/H;
+            for(int i=0;i<36;i++)v[i]=(p[i]-old[i])/H;
+            double back=0,front=0;
+            for(int i=0;i<40;i++){
+                if(wear[i]>=1)continue;
+                wear[i]+=H*Math.Max(0.0,-lam[i]/(H*H)-6);
+                if(wear[i]>=1)continue;
+                back=Math.Max(back,Math.Max(p[A[i]].z,p[B[i]].z));
+                front=Math.Min(front,Math.Min(p[A[i]].z,p[B[i]].z));
+            }
+            bool inside=Math.Max(Math.Abs(ball.x),Math.Abs(ball.y))+Contact<.45;
+            if(clear<0 && inside && ball.z-Contact>back && velocity.z>0)clear=k;
+            if(returned<0 && touch>=0 && ball.z+Contact<front && velocity.z<0)returned=k;
+            if(k%4==0)rows[k/4]=Save(p,ball,velocity,wear,touch,clear,returned);
+        }
+        Cache[key]=rows;
+        return rows;
+    }
+    public static State Evaluate(Pilot179.Pose cue,bool second){
+        State s=Simulate(second?0:cue.trial,cue.shot)[cue.clock];
+        if(cue.mode!=3 || cue.stage<0)return s;
+        var p=new Point[36];
+        for(int i=0;i<p.Length;i++)p[i]=new Point(s.points[i*3],s.points[i*3+1],s.points[i*3+2]);
+        p[14].x-=.06;
+        var lam=new double[40];
+        for(int i=0;i<cue.stage;i++)Cords(p,lam,Compliance[0]/(H*H),s.wear);
+        return Save(p,new Point(.018,.01,-.43),new Point(0,0,4),s.wear,-1,-1,-1);
+    }
+    const int Ink=0x0e2438,Mint=0x5cf1c3,Amber=0xffc451,Coral=0xff6257,
+              Ivory=0xfff4d3,Slate=0x466378,Blue=0x5db7e5;
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+    const float P=660;
+    static V At(float x,float y,float lift=2)=>X*((x-540)/P)+Z*((540-y)/P)+Y*lift;
+    static void Plate(float x,float y,float w,float h,int rgb,int tag,float lift=2){
+        if(w>0 && h>0)F.Patch(At(x,y,lift),.5f*w/P*X,.5f*h/P*Z,rgb,tag);
+    }
+    static void Gauge(Pilot179.Pose cue,State s){
+        if(cue.mode==3){
+            int width=RoundToInt(2400*(float)s.length);
+            Plate(540,879,742,58,Ink,15);
+            Plate(207+width*.5f,879,width,22,Mint,16,2.02f);
+            Plate(639,858,7,13,Amber,17,2.04f);
+            Plate(639,900,7,13,Amber,17,2.04f);
+        }
+        if(cue.view==10 || cue.view==11){
+            int width=RoundToInt(3000*(float)s.depth);
+            Plate(540,879,742,58,Ink,15);
+            Plate(207+width*.5f,879,width,22,Blue,18,2.02f);
+            for(int i=0;i<=4;i++)Plate(207+i*150,858,6,14,Ivory,17,2.04f);
+        }
+        if(cue.view<12 || cue.view>17)return;
+        float wear=0;
+        foreach(double value in s.wear)wear=Max(wear,(float)value);
+        int h=RoundToInt(300*Min(1,wear));
+        Plate(954,659,65,337,Ink,15);
+        Plate(954,814-h*.5f,36,h,wear>=1?Coral:Amber,19,2.06f);
+        Plate(954,504,74,8,Ivory,17,2.09f);
+        // A little frontal inspection window always shows the current
+        // topology without a ball in front. One red tick per missing cord.
+        Plate(948,313,192,213,Ink,20);
+        for(int i=0;i<40;i++){
+            if(s.wear[i]>=1)continue;
+            int a=A[i],b=B[i];
+            float x=868+16*(a%6+b%6),y=233+16*(a/6+b/6);
+            bool flat=b==a+1;
+            Plate(x,y,flat?32:5,flat?5:32,Mint,21,2.06f);
+        }
+        for(int i=0;i<s.cuts.Length;i++)Plate(894+36*i,445,26,16,Coral,22,2.08f);
+    }
+    static void Ball(V pos,float ratio,bool second,int direction){
+        F.Oval(pos,.115f*ratio*V.one,0,0xf07834,second?24:8);
+        // Individual center mark and one arrow for the sign of axial speed.
+        F.Badge(pos+.13f*ratio*Y,.035f*ratio,0x7d342b,second?24:8);
+        F.Badge(pos+1.45f*Y,9/P,Ivory,second?25:9);
+        V basePoint=pos+1.5f*Y+(.115f*ratio+35/P)*Z;
+        V d=direction*X;
+        int color=direction>0?Amber:Mint,tag=second?26:10;
+        F.Patch(basePoint-8/P*d,28/P*X,4/P*Z,color,tag);
+        F.Fan(basePoint+18/P*d-16/P*Z,basePoint+18/P*d+16/P*Z,basePoint+41/P*d,color,tag);
+    }
+    static void Model(Pilot179.Pose cue,State s,bool second){
+        bool pair=cue.mode==4,front=cue.angle==0,side=cue.angle==90;
+        int stage=cue.mode==1?cue.stage:5;
+        bool cloth=cue.mode==2 && cue.stage>=1;
+        float ratio=pair?350/P:1;
+        float angle=cue.angle*Deg2Rad;
+        V center=pair?At(473,second?729:351,0):At(540,510,0);
+        V right=side?Y:Cos(angle)*X+Sin(angle)*Y;
+        V away=side?X:Sin(angle)*X-Cos(angle)*Y;
+        V Map(double[] p,int k)=>center+ratio*((float)p[k]*right+(float)p[k+1]*Z+(float)p[k+2]*away);
+        V[] nodes=new V[36];
+        for(int i=0;i<nodes.Length;i++)nodes[i]=Map(s.points,3*i);
+        if(side){
+            // Hide the near post in this cutaway. Show the fixed reference
+            // with caps at the actual edges, not over the bowed net.
+            for(int j=-1;j<=1;j+=2)
+                F.Patch(center+j*.45f*ratio*Z,28/P*X,8/P*Z,Amber,4);
+            for(int i=-6;i<=6;i++)
+                F.Patch(center-.65f*Y+i*.068f*ratio*Z,3/P*X,.018f*ratio*Z,Slate,2);
+        }else{
+            for(int a=0;a<=5;a+=5)F.Beam(nodes[a],nodes[a+30],.017f,Slate,4);
+            if(stage>=1){
+                F.Beam(nodes[0],nodes[5],.017f,Slate,4);
+                F.Beam(nodes[30],nodes[35],.017f,Slate,4);
+            }
+        }
+        if(cloth){
+            for(int j=0;j<5;j++)for(int i=0;i<5;i++){
+                int k=j*6+i;
+                V a=nodes[k],b=nodes[k+1],c=nodes[k+7],d=nodes[k+6];
+                V n=V.Cross(b-a,d-a).normalized;
+                float gain=Clamp01((V.Dot(n,new V(-.63f,.69f,.34f))+1)*.5f);
+                int color=(i+j)%2==0?0x207870:0x229899;
+                int tone=RoundToInt(36*gain);
+                color+=tone*0x010101;
+                F.Fan(a,b,c,color,11);F.Fan(a,c,d,color,11);
+            }
+        }
+        if(stage>=5 && !cloth){
+            for(int i=0;i<40;i++){
+                if(s.wear[i]>=1)continue;
+                bool measured=cue.mode==3 && i==16;
+                int rgb=measured?Amber:s.wear[i]>.6?Coral:Ivory;
+                int tag=measured?12:second?27:7;
+                F.Beam(nodes[A[i]],nodes[B[i]],measured?.009f:Max(.004f*ratio,.0028f),rgb,tag);
+            }
+        }
+        if(stage>=2 && !(cloth && cue.stage==2)){
+            for(int i=0;i<36;i++){
+                bool pin=Fixed(i),gold=pin && stage>=3;
+                float r=(pin || cue.mode==1?.014f:.011f)*(stage<5?1.22f:1)*ratio;
+                if(pin && front)r=Max(r,.021f);
+                int color=gold?Amber:stage==3?Slate:Mint;
+                F.Oval(nodes[i],r*V.one,0,color,pin?5:6);
+            }
+        }
+        if(cue.mode==3){
+            F.Badge(nodes[14]+Y,.021f,Mint,13);
+            F.Badge(nodes[15]+Y,.021f,Amber,14);
+        }
+        if(cue.show!=0)Ball(Map(s.ball,0),ratio,second,s.velocity[2]>0?1:-1);
+    }
+    public static State Draw(Pilot179.Pose p,out State second){
+        var s=Evaluate(p,false);
+        F.Patch(-1.8f*Y,2*X,2*Z,0x102c3c,1);
+        F.Package(At(122,816,-.72f),-13,3);
+        Model(p,s,false);
+        second=null;
+        if(p.mode==4){
+            second=Evaluate(p,true);
+            Model(p,second,true);
+            Plate(540,540,974,4,Slate,2);
+        }
+        Gauge(p,s);
+        return s;
+    }
+}
+}
