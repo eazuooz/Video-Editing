@@ -1,0 +1,453 @@
+{
+  "n": 106,
+  "edition": "eb6ce523fb02cda299aa",
+  "plan": "bd969289f6839c4220f4be3b400891da91ce75b3f47fb52647c2e36f10e78e2b",
+  "viewerQuestion": "저 많은 다리의 움직임을 일일이 그렸을까? 같은 상태로 시작하고 같은 동작을 쓸 수 있어도 결과가 달라지는 이유는 뭘까?",
+  "answer": "로봇은 지금 상태에서 어떤 행동이 점수를 받았는지 연습한다. 무엇에 점수를 주느냐에 따라 수평, 높이, 걸음 모양이 달라진다. 게임에는 물리와 상황별 동작도 함께 쓰인다.",
+  "holds": [],
+  "humanApproved": false,
+  "humanListening": false,
+  "uploaded": false,
+  "checks": {
+    "clarity": "기울기가 같은 세 대를 보여 준다. 한 대만 두 조건을 모두 만족한다는 질문을 읽고 첫 비교로 돌아오면 가운데 높이와 수평이 왜 다른지 보인다.",
+    "criticalCaseCoverage": "높이만 40으로 맞추면 양쪽이 30과 50이라 기울고, 수평만 맞추면 양쪽이 30에서 멈춘다. 둘 다 요구할 때만 40과 40이다. 왼쪽을 낮춘 실험은 계획된 재생과 다시 읽기의 차이를 보여 준다.",
+    "requestedDelivery": "아크 레이더스 실제 게임 세 구간, 유니티 시연, 한국어 목소리, 한영 자막, 게임 표지, 자막본과 클린본, 제목과 설명을 한 버전으로 대조했다.",
+    "minimumEffectiveChange": "첫 합성 표본에서 중간 수치를 최종값으로 오해할 수 있어 질문 일곱 개를 바꿨다. 원음과 시연은 보존하고 질문 영역 밖에 변화가 없는지 비교했다.",
+    "viewerExperience": "청록색 질문은 실험 화면 위에, 본문은 아래에 놓였다. 카메라에 가려지는 발을 따라가거나 섬광을 발로 표시하지 않는다. 작은 수치는 움직이는 동안 바뀌므로 도착 시점을 짚었다.",
+    "wholeStoryAndAlternatives": "시작의 수수께끼와 마지막 세 가지 목표를 연결했다. 걷기와 뛰기의 접지, 뒤집힌 몸을 일으키는 연구 사례, 실제 게임에서 여러 방식을 섞는다는 설명을 구별했다.",
+    "defectTriageAndRegression": "수평만 맞은 화물대와 목표 높이까지 맞은 화물대가 다르다. 양쪽 길이를 실시간 수치와 도착 수치로 구분하고 영상 두 개에서 자막, 색과 표식, 오디오를 대조했다."
+  },
+  "score": {
+    "comprehension": 23,
+    "visualEvidence": 18,
+    "direction": 14,
+    "continuity": 14,
+    "demonstration": 10,
+    "accuracy": 9,
+    "audioCaptions": 5
+  },
+  "tests": [
+    {
+      "expect": "화면 좌측 다리가 첫 질문과 연결된다.",
+      "seen": "문 안에 관절이 여러 개인 다리와 두 화살표가 보인다."
+    },
+    {
+      "expect": "수평과 높이가 다르다는 것을 알 수 있다.",
+      "seen": "30·30과 30·50은 서로 다른 조건을 만족한다. 마지막의 40·40은 양쪽을 충족한다."
+    },
+    {
+      "expect": "최종 보상이 이전 선택에도 영향을 준다.",
+      "seen": "10.8점에서 일부만 기록한다. 다음 동작의 4.86점과 앞 동작의 증가량은 다른 막대로 표시된다."
+    },
+    {
+      "expect": "외운 움직임과 실제 상태를 읽은 결과가 다르다.",
+      "seen": "충격 뒤 30·40이 남은 쪽과 40·40으로 복귀하는 쪽을 나란히 볼 수 있다."
+    },
+    {
+      "expect": "바닥에서 완전히 떨어진 사례를 구분한다.",
+      "seen": "기상 장면에는 연구 개념도가 표시되고 바닥에 닿은 발이 0개에서 다시 늘어난다."
+    },
+    {
+      "expect": "앞으로만 가면 된다는 조건의 한계가 보인다.",
+      "seen": "걷기와 뛰기의 이동 거리는 가깝지만 접촉색이 다르다. 본보기를 보여 준 뒤에 AMP를 소개한다."
+    },
+    {
+      "expect": "게임 장면과 예시를 섞어 말하지 않는다.",
+      "seen": "다시 게임 화면에서 학습한 걸음과 물리, 상황에 따른 동작을 함께 쓴다고 설명한 뒤 첫 실험으로 돌아간다."
+    }
+  ],
+  "passes": [
+    {
+      "observations": "참고작의 시작은 넘어진 로봇이었다. 이번 게임 장면만으로는 특정 기상 방식이나 판별기 사용 여부를 알 수 없다.",
+      "actions": "17개 설명 구간을 대응시켰다. 게임의 다리 움직임으로 시작해 목표를 다르게 설정하는 실험을 추가했다.",
+      "recheck": "참고작 시간표와 음성 기록, 64개 표본, 게임의 실제 시각 세 구간과 유니티 설명 순서를 대조했다."
+    },
+    {
+      "observations": "수평인 화물대가 둘이고, 동작 중 자의 길이가 바뀐다.",
+      "actions": "목표 높이까지 만족하는지, 멈췄을 때 눈금이 무엇인지 묻도록 7곳을 고쳤다.",
+      "recheck": "세 가지 결과, 왼쪽을 낮춘 뒤의 반례, 점수를 나눠 갖는 장면과 접지를 다시 보고 숫자와 약자를 음악 위에서 확인했다."
+    },
+    {
+      "observations": "작은 화면에서도 질문과 수치, 발 표식, 한영 자막, 최종 음성이 같은 버전을 가리켜야 한다.",
+      "actions": "두 출력의 모든 프레임을 자동 대조하고 62개 구간의 축소 표본과 표지, 자막, 전체 음성, 파일 연결을 확인했다.",
+      "recheck": "음성 검수와 별도로 PC 플레이어에서 자막 영상을 한 배속으로 끝까지 자동 재생하고 프레임 누락을 확인했다."
+    }
+  ],
+  "evidence": {
+    "cueReview": "0e4ed250ca23ec3568ddcc916681aeaa8d6e98cf4fbf760286e7c7697586e6ce",
+    "inspection": "유니티 시연과 게임에서 다리를 보여 주는 세 구간을 대조했다. 최종 자막본의 375×667 표본 62장을 모아 축소하거나 원래 크기로 보고 표지, 질문 수정 일곱 곳, 30·50과 40·40의 도착 차이, 10cm 충격 전후의 반응을 확인했다. 전체 프레임과 두 파일의 오디오 일치는 자동 검사했다.",
+    "listening": "최종 AAC에서 추출한 24kHz 모노 전 구간을 11조각으로 듣고 16개 겹친 구간을 다시 들었다. 20번 점수를 받죠의 끝말, 29번 삼십과 오십, 39번 매번의 원음과 음악 위 문장, 55번 에이 엠 피를 추가 대조했다. 39번 혼합본은 자동 인식이 4번으로도 나와 해당 차이를 보존했다. 문맥을 바꾸는 발음이나 문장이 잘린 곳, 갑작스런 음량 변화는 듣지 못했다. 연속 재생은 별도 무음 자동 검사다.",
+    "captioned": "c73c7f5ec2ea2dad6759842f25a7291b97f6edc2d16ca8e82e0823e761d5327d",
+    "inputs": {
+      "decoded.json": "ec9f58ee8927525511dbdb7d7182f3aee7530a4ee0df3fbf79f01faacfe5989f",
+      "encoded.json": "5f30d8c7b933dd4f643133217e4564a4377d9118d85220cd45e2da0c575fd70d",
+      "english.json": "fa6afc29ca15c507d15f6574be2abc9d2b069ed82343bc332859eb36e88d3b00",
+      "inputs.json": "a6148c2882f671589118d9657aac5348dc2f31911d56162126477ca27a82351f",
+      "inspection.json": "3cf6cc57845ed89444a5d566b41fe2450485c3a61429ce352f3c3d0475e9ffa3",
+      "levels.json": "172165ef07c14c14c5a8cd8dac15875bda2f472c9bc30c1fa8ee5417aebfd7bc",
+      "listen-24k.wav": "a500b2f870030755301af8de85ba660ceeba41e16a8a1d67466691449a771f70",
+      "listening-source.json": "1169739d95e6c2ea72b9083b90e3c36eb70ddb953693ea68aaee6f8c9f52b994",
+      "mix-readback/audit.json": "6a5fa12d0263658e66e44d6b3038e6e0116f3674ac8318b428c9497b87d36e37",
+      "player-playback.json": "d0437932e7b2698f4d872ea9c81f22bfb6118b54236007702ec15ee24a55d9b8",
+      "preview-check.json": "a7181507b870873933fb4d7cbae2426f42f4067e83fd776324ff12eb6542c1e0",
+      "stage-for-playback.json": "5a2faf534c02e3e52833f63e4d02c4a8a06f8959cdc3cf20b9b0a327265c559e",
+      "subtitles.json": "2112e68c1529b247ec26ddd59f90a5f65df00947e0ec9d5d4f7a83f6c4b30ee7"
+    },
+    "slices": [
+      {
+        "start": 0,
+        "samples": 288000,
+        "pcm": "e1e28a47d7c26e70222eb528c207d4781e6537937d0a21c573267a36fa0f4226"
+      },
+      {
+        "start": 12,
+        "samples": 288000,
+        "pcm": "584450c7355d027c5be2d31ce6c217478d3089192b16447b8348f710781ff1c9"
+      },
+      {
+        "start": 24,
+        "samples": 288000,
+        "pcm": "285800cdfff3c6c81a54574c76be3836f218493a45b48851c97695c72f2c455a"
+      },
+      {
+        "start": 36,
+        "samples": 288000,
+        "pcm": "f5c8a7b962467dfb2035ab65c136ecc36ad55248237a032838aa6646938c328d"
+      },
+      {
+        "start": 48,
+        "samples": 288000,
+        "pcm": "a1414144a87d1a3cd9e810ed9b692a21ce8bb0090e221577d322bec2417b4fc2"
+      },
+      {
+        "start": 60,
+        "samples": 288000,
+        "pcm": "e9c359150d915fdce3ea9cbbb7a3ce5e585deecf42fe05c15b90e95aba3ff068"
+      },
+      {
+        "start": 72,
+        "samples": 288000,
+        "pcm": "b4482828a7fc8e49364ae39898547c67c11061d281cfe31adffdbd360eeb606b"
+      },
+      {
+        "start": 84,
+        "samples": 288000,
+        "pcm": "13fce3a7ff5f2eed3ebb66563972ea78d1bb0f0ffcf98c5015f0868b1ef47713"
+      },
+      {
+        "start": 96,
+        "samples": 288000,
+        "pcm": "b22e593dfdef444e79a86d0ef8d270f0dddb656068118adfefcec86c3a2f951d"
+      },
+      {
+        "start": 108,
+        "samples": 288000,
+        "pcm": "370c53fffbc7b635511d8cdb7d44b3c043eaa173599968717228e03c634ddc6f"
+      },
+      {
+        "start": 120,
+        "samples": 270000,
+        "pcm": "e6a11473970859bc0239d44b8f6c478a1041d5315f6baaf41fffa0a59da017fd"
+      }
+    ],
+    "extraWindows": [
+      {
+        "start": 0,
+        "samples": 288000,
+        "pcm": "e1e28a47d7c26e70222eb528c207d4781e6537937d0a21c573267a36fa0f4226"
+      },
+      {
+        "start": 8,
+        "samples": 288000,
+        "pcm": "e36f8d6bdddcd1623a0529654dae86b20da00e2facad2cfcf89a7b3b468e39bb"
+      },
+      {
+        "start": 16,
+        "samples": 288000,
+        "pcm": "9b0b53b9636c81accba2ddbc2bb66cf78352ab98835c9da6b929ff7b8d4937f1"
+      },
+      {
+        "start": 24,
+        "samples": 288000,
+        "pcm": "285800cdfff3c6c81a54574c76be3836f218493a45b48851c97695c72f2c455a"
+      },
+      {
+        "start": 32,
+        "samples": 288000,
+        "pcm": "e488247e3376c4b56946baa9bb783ada915cc7a1de48b8e13ffa95890e88ac60"
+      },
+      {
+        "start": 40,
+        "samples": 288000,
+        "pcm": "a9867992c72a06fead4ea608a7ef058f689664d060f0677904bcdbb03b88d860"
+      },
+      {
+        "start": 48,
+        "samples": 288000,
+        "pcm": "a1414144a87d1a3cd9e810ed9b692a21ce8bb0090e221577d322bec2417b4fc2"
+      },
+      {
+        "start": 56,
+        "samples": 288000,
+        "pcm": "cfecc18bbaf70f811bf326a46df8e4c28b57b4183ae64169ed0b16d5ec980bde"
+      },
+      {
+        "start": 64,
+        "samples": 288000,
+        "pcm": "ad78c7690b47c8cb9af8a6363386cfc4135a358ef482604e2d48f487b9a45345"
+      },
+      {
+        "start": 72,
+        "samples": 288000,
+        "pcm": "b4482828a7fc8e49364ae39898547c67c11061d281cfe31adffdbd360eeb606b"
+      },
+      {
+        "start": 80,
+        "samples": 288000,
+        "pcm": "771283472c8be035734d02042095c855bf5d97edb26114447dc49899c786e671"
+      },
+      {
+        "start": 88,
+        "samples": 288000,
+        "pcm": "390098e4335b67b849b5f848972c2c5565bf3ceb300c869c356b203fe2f7749e"
+      },
+      {
+        "start": 96,
+        "samples": 288000,
+        "pcm": "b22e593dfdef444e79a86d0ef8d270f0dddb656068118adfefcec86c3a2f951d"
+      },
+      {
+        "start": 104,
+        "samples": 288000,
+        "pcm": "539eaa19d31f5a116b1359c8901132fa7ac014778164015d9eb8f3b5d9de51a4"
+      },
+      {
+        "start": 112,
+        "samples": 288000,
+        "pcm": "9c5ead8ed0d08960f2dad011e3a593b73cb108f7391ba69eb6dd536047c8909e"
+      },
+      {
+        "start": 120,
+        "samples": 270000,
+        "pcm": "e6a11473970859bc0239d44b8f6c478a1041d5315f6baaf41fffa0a59da017fd"
+      },
+      {
+        "start": 78,
+        "samples": 192000,
+        "pcm": "db6c9dfb1b6b387e415615fcc3dde7a2efd4d74b7c7b6f3667e28fa2579c0649"
+      },
+      {
+        "start": 35,
+        "samples": 168000,
+        "pcm": "5e861711c31d81c79ebc9dce850c7edd13c335cd8c68ba46df894b4be34905d9"
+      }
+    ],
+    "shots375": {
+      "1": "f8c174b1ba924db2a548ddc4194e556840a9ca0600cab468e71e75f3c3567ab5",
+      "2": "a0d7df9d0168b80073262863bf0207bbb677f3174b70ffb6a02d3e5e9ca80915",
+      "3": "17a9093604763d4beafad54058d9c442db75d021039e4d58b52da10d038636d0",
+      "4": "7c58f50bcc0a2a132c7ebd66d6b63fe3364db60cab6f6476baf92489685de5b7",
+      "5": "a9f0165049b29585e0a70a94b8d73149a09a0d5d9342d3fead78b6245be05383",
+      "6": "33058976deab356d5da7b037cc87f86cb9a288862a68ac8badd57ef228ba94fb",
+      "7": "80fa052ed80c5ea6a1b3f86a6edbe2aafb8d61fe927bcb638313acb35b9168e6",
+      "8": "9bd3c5e9b962270e486c48fb9d0ce3015911688aced174c07af257928d8fabb9",
+      "9": "9a4c46f4a4635fd1caf04681ab38ee21b60d5c018b7aa9b82eb778539a8d7ecf",
+      "10": "99699f996bedb496a5eb597c7c83241cef2e40d5c967ea6dedca2a2c3fb57812",
+      "11": "afad7808d67eb559f88a726a42d7ed78a9f26eed6be62e2c57ee3f35a671645e",
+      "12": "4d9a68c1448e94555b071c5880ad61ebe93d6a97d576e58a5820049e411d6aa8",
+      "13": "6d5e03335cf35d7e93e905a06460030855687f5c43423cf2a75862757cd240af",
+      "14": "759b876f480ae9c04978a3bfe1ce0b81a450d924dcec7aa5aacc7dc7f681c28a",
+      "15": "12dae49579afdcdd7099af6321f92ac778c3f8597f6298edf332e05cc81f09b7",
+      "16": "da283454bbd39641e57dc6cc1ef2bb846bd1b8e102f9ad9dda6bf177d61273ad",
+      "17": "09daa642e1c6c66681b59e8640b92ff8028d17ad14545ea028bb90883562fa90",
+      "18": "f7855af5b3d5c37fdd5ebc2376eee5a1b4839758313a6a4712cb941d9787ac59",
+      "19": "3b71476d12dd55498e35f9c2c427a4c5137c4babb37b081e20b530e5d7488535",
+      "20": "17b3dab47ad8ce8668922152c28e221812ab8dfb591ce801b2ce2c0f1475b46b",
+      "21": "7465cc593c62e3c2c663e0b259258f7221000ffd60ed89aa751a5f7e2b301d72",
+      "22": "002d0704c4b7247615395fb867c82e9d2f2f128263eb80cb259e378a1f36edb7",
+      "23": "a1f12a1da4626e2fecc446f613643adb1619688924e6f6b0b864c07104a4f1d0",
+      "24": "9f87adeb790fe6d37cafa71367a423d9517fce7c1251758d077444110f75f254",
+      "25": "6d1d6a06336e14cd1199973be24a3a1a8477c2fe575d9e8cddaaf121b53f1edf",
+      "26": "df4533d63a49a81963d066d1af5aaf59e08b78490c1672f2207df8a206cae88c",
+      "27": "e53f9907f78f578e1e0ce08d38787dc6c4f9826a3f6ac9321ff356a9fe3249eb",
+      "28": "30d931c0ef9a6a2e526540d62ec050de7af727a9c7345f1019c777f5e10de3bc",
+      "29": "3b17d2ee063ea86d4ff54460efebed4d57bf74b6a94d85798c5dea6334e0067d",
+      "30": "1318741d2ba4c5c74dfd8e49831e8b0b29f0f8f7dada05627d77f9e7773e5549",
+      "31": "5636ae02c543431d0769ed7cc40b71fc4adefe6d64b6019d0d571b25c49d478b",
+      "32": "7c983c2fdbeb5f499eb2f456e04d0c5c0c4b86029db52874a732494979e4dcf0",
+      "33": "01416f0114b5c9be4e393bde6da26740f3f7fa9b87578a90719eaacb116dbcce",
+      "34": "e84c480b3224630d47dce486e37ef5a4dcb1100228daa2446787a0d322787bae",
+      "35": "0acc93f188efb8e4087d6993a8309754fcda554ed2515d1b07655b425c92692c",
+      "36": "4727425cb72b35f7fae3e0e67de191f2e28ca6b896dabaf28a2a6e6bcc5b59e0",
+      "37": "64f9a0e1b64bf4f3d8ff4d49abd50d7defd618cf268bc32f368e99a5391db2e7",
+      "38": "bdcd9518b8de5daf8bc3b6424d6a33415c4823ef8c6817130f4dfc2a7cb842bb",
+      "39": "64405cf3c42afb065ce85b841c5ace491d8f4ea105174d7b16cd05c15755788d",
+      "40": "900a826e44548c4e1f2f00f207cf936a905380d3da8960e72cf5b4a5b2a9a441",
+      "41": "e93e26450646cf081eba5fd16b9ee30509055ce37fe4402769ff79aa1871850a",
+      "42": "093800ebac9c45a11053af532847249d69de780027965b1029c2267e965817bf",
+      "43": "0c7ddca0d80807913855de1defdea06c336ff151b938134a05f04c0287cc62df",
+      "44": "94f000cd5c89c06bb03f733b253fe258544e79f3d381cca5a02588bd1cf4803b",
+      "45": "50920fa60bf8897013acb197153824e692e0ca67145bf893d9afd6c645df20b7",
+      "46": "4f7f30dcb440e015f622c9f8276fd274073c70e7a36586dd04761f0033034a39",
+      "47": "6c350c623df1071813cd9f128e9e6dc8a0fa094128e95f37ddcb743967b84349",
+      "48": "fe988ca445bb7e8969df38db028ab126aba702e832873562c13c3aa665331a1c",
+      "49": "4a802696028686421421e918c2b045d6c17e416c1e3edaf3af7c0cc9d6990f59",
+      "50": "7a2261a4dcdb44d5d3112f04d1132f0fbb7e708d84270a3d93a1d7fa0b63eda6",
+      "51": "4b744d817d529c1f0c527232495a2929658a49fb15506c97287d675f8cf97cd1",
+      "52": "fed2bad4abdf7f5b35afc614abf5eceb9b20b5659ea71e3d6de1f7334cef99ea",
+      "53": "9f1ad1975784982f40a173fc8ec727bf7e980ed567ab95a02da19239079ad7e6",
+      "54": "bd711aa45305b2027d3c4b0f1ae6c712175b0929322106247e009445f1f59479",
+      "55": "b053978668cfaca75649880fd823b5f7f86d0e894e5c15288a74fc7771814434",
+      "56": "254adeaace4a988ccfd2c6513538c86c5282db7ae7413f93f75a992976a2dbad",
+      "57": "9499f4a44f290855cc9298bb00fe735d699a9bbd7d62669e3aa2f7cbcdbff173",
+      "58": "b143010b06fd76d55dc638b9a0ae8a7770ca1ff2b2b6e95f36803a5285434a43",
+      "59": "e5e37887ebc8f05cb897f6f70a5179cd275b082e4bf05f288ebd70d3129c80d6",
+      "60": "b850a13dbf5fc5104567bb81b1efbe635b83953d5201079d5211e7f7e97b68e1",
+      "61": "b199d467fe37d49dde1add7379b43ef5f2459ff197436930283e94128badc5e2",
+      "62": "e1081569d83f4048c8133da2a8c273fcbccf727d05847ffb191b5f37d7ce5145"
+    },
+    "inspectedAt375": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62
+    ],
+    "readbackChecks": {
+      "1": true,
+      "3": true,
+      "5": true,
+      "7": true,
+      "8": true,
+      "9": true,
+      "10": true,
+      "13": true,
+      "14": true,
+      "15": true,
+      "17": true,
+      "18": true,
+      "19": true,
+      "20": true,
+      "21": true,
+      "24": true,
+      "25": true,
+      "26": true,
+      "27": true,
+      "28": true,
+      "29": true,
+      "30": true,
+      "31": true,
+      "32": true,
+      "33": true,
+      "35": true,
+      "36": true,
+      "37": true,
+      "38": true,
+      "39": true,
+      "40": true,
+      "41": true,
+      "42": true,
+      "43": true,
+      "44": true,
+      "45": true,
+      "48": true,
+      "49": true,
+      "50": true,
+      "51": true,
+      "52": true,
+      "54": true,
+      "55": true,
+      "56": true,
+      "57": true,
+      "58": true,
+      "59": true,
+      "60": true,
+      "61": true,
+      "62": true
+    },
+    "readbackDifferences": {
+      "3": " 여기 똑같이 기울어진 화물대 3대가 있어요",
+      "7": " 왼쪽 받침 길이는 20cm예요.",
+      "8": " 오른쪽은 40cm예요.",
+      "13": " 그대로 두는 9가지 조합을 써요.",
+      "15": " 수평을 맞추면 12점을 주고",
+      "19": " 왼쪽은 5cm 올리고 오른쪽은 그만큼 내리면",
+      "25": " 양쪽이 30cm에서 멈춰요",
+      "28": " 그럼 가운데 높이만 40으로 맞춰볼까요?",
+      "29": " 왼쪽은 30, 오른쪽은 50이에요.",
+      "30": " 가운데는 40인데 여전히 비스듬하죠",
+      "32": " 양쪽 다 40까지 올라갑니다.",
+      "36": " 두 기계 모두 왼쪽 받침을 10cm 낮춰볼게요",
+      "39": " 오른쪽 기계는 4번 받침 길이를 읽어요.",
+      "42": " 아니요, 배운 표에서 다른 칸을 읽었어요.",
+      "43": " 이 실험에서는 발이 바닥을 딛고 있어요",
+      "55": " 이게 AMP의 아이디어예요"
+    },
+    "humanPlayback": false,
+    "interpretation": {
+      "20": "39.15~39.95초를 포함해 수평이 되면서 점수를 받죠까지 들린다.",
+      "29": "양쪽 결과가 삼십과 오십임을 들을 수 있다. 화면 도착값과 같다.",
+      "39": "원음 문장과 인식은 매번. 음악과 함께 들을 때 네 번과 비슷하게 들릴 수 있다. 충격 후 다시 재는 상황과 매번이라는 자막으로 명확해진다. 회수 제한은 없다.",
+      "42": "다른 칸을 읽었다는 결론이 이어진다.",
+      "43": "이 실험에선과 에서는의 축약 차이.",
+      "55": "에이 엠 피를 한 글자씩 읽는다."
+    }
+  }
+}
