@@ -249,7 +249,15 @@ def live(key,n,scene,u,pic):
             label='이동 전 화면의 중심';note='공 아래의 타일과 비교해 보세요'
     if key=='6.3':marker(im,(48,30,500,130));label='카메라를 옮겨도 이 자리에'
     if key=='6.4':
-        marker(im,(49,40,322,133));label='구역에 들어간 횟수';note=str(sum(f>=a for a in (107,271,407)))+'회'
+        marker(im,(49,40,322,133))
+        # Scene 23 ends on Count:2. The next scene replays all three
+        # entries from zero, so label the replay and each actual HUD change.
+        count=sum(f>=a for a in (107,271,407))
+        if n==24:
+            label='처음부터 다시 보기'
+            note=('진입 전 0회','왼쪽 위 진입 1회','오른쪽 위까지 2회','오른쪽 아래까지 3회')[count]
+        else:
+            label='구역에 들어간 횟수';note=f'{count}회'
     if key.startswith('7'):
         k=seven.movie_state(key,n,f)
         if key=='7.3' and k:
