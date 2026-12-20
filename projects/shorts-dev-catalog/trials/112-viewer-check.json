@@ -1,0 +1,404 @@
+{
+  "n": 112,
+  "edition": "dbae24a65d18297ce1e9",
+  "plan": "89271a5a482445620a14eaa85b43bed940c1adc08a631549d46cb110ab6775d7",
+  "viewerQuestion": "눈앞의 구리를 캘 때 먼 산속의 돌도 전부 읽어야 할까? 멀리 갔다 오면 파낸 자리는 어떻게 남을까?",
+  "answer": "우리 광산은 다섯 구역 가운데 광부가 선 곳과 양옆만 읽고도 같은 돌을 캔다. 떠날 때 바꾼 칸을 기록한 뒤 돌아올 때 처음 지형에 그 기록을 적용하면 구리가 있던 한 칸이 다시 비어 있다.",
+  "holds": [],
+  "humanApproved": false,
+  "humanListening": false,
+  "uploaded": false,
+  "checks": {
+    "clarity": "산을 가리킨 뒤 광부 위치를 그대로 두고 아래 지도에서만 D와 E를 뺀다. 같은 구리가 남는 장면을 먼저 확인하고 청크라는 말과 칸의 번호를 나눠 설명한다.",
+    "criticalCaseCoverage": "자갈은 낙하 중 칸이 비고 바닥과 수거함에서 다른 결과가 난다. 붙은 돌 두 개는 12면에서 10면이 되고 벽을 한 칸 파면 1면이 사라지고 5면이 생긴다.",
+    "requestedDelivery": "PC 검수용 두 MP4와 한영 자막, 제목과 설명, 게임 표지까지 로컬 파일 아홉 개를 확인한다. 게시와 사용자 승인은 별개다.",
+    "minimumEffectiveChange": "같은 목소리에서 여섯 문장만 다시 녹음했다. 녹음 49개와 동일한 시험 촬영 9장은 그대로 사용했고 마지막 확대는 복원한 광산을 새로 촬영했다.",
+    "viewerExperience": "작은 화면에서 표식이 산봉우리, 돌의 붉은 점, 구멍의 입구를 순서대로 짚는다. 구역과 칸의 대응은 위아래 화면으로 나눴다. 55개 축소 화면에서 한글과 도해, 표식의 경계를 확인했다.",
+    "wholeStoryAndAlternatives": "다 읽는 방법과 필요한 곳만 읽는 방법을 같은 광부 위치에서 비교했다. 지나간 구역을 비우고 전에 판 자리를 다시 찾아 처음 질문에 답한다. 구역 수와 낙하 규칙은 자체 모형에 한정했다.",
+    "defectTriageAndRegression": "재녹음한 왼쪽과 오른쪽 설명에 맞춰 지도 표시를 하나씩 켠다. 첫 구멍이 3077번 프레임에 열리고 다음 구멍이 나오기 전 시연으로 옮긴다. 두 MP4의 모든 화면을 원본과 대조했다."
+  },
+  "tests": [
+    {
+      "expect": "게임에서 먼 산을 가리킨다.",
+      "seen": "오른쪽 봉우리에 화살표가 뜨고 시점이 비껴가기 전에 사라진다. 표지에서도 같은 봉우리가 보인다."
+    },
+    {
+      "expect": "읽은 구역이 다르면 채굴도 달라질까?",
+      "seen": "위는 그대로이고 아래만 다섯 구역에서 세 구역으로 바뀐다. B가 중심이다."
+    },
+    {
+      "expect": "한 칸을 캐면 가운데 번호만 바뀐다.",
+      "seen": "돌 세 칸을 가리킨 뒤 1, 1, 1에서 1, 0, 1로 바뀐다."
+    },
+    {
+      "expect": "자갈이 아직 떨어지는 동안은 칸과 높이가 다르다.",
+      "seen": "출발 값이 0이 된 뒤 높이가 줄고, 도착하면 일반 바닥 위는 3, 수거함 위는 0에 주울 조각 하나다."
+    },
+    {
+      "expect": "채굴 뒤 그릴 면이 더 늘어나는 경우를 보인다.",
+      "seen": "실제 첫 구멍에서 모형으로 이어 붙여 벽의 안쪽 다섯 면을 전개했다. B의 합계는 376개에서 380개가 된다."
+    },
+    {
+      "expect": "저장 뒤 떠난 자리를 복원할 수 있다.",
+      "seen": "변경한 다섯 칸을 남기고 B를 내린다. 돌아오기 전 비교용 원본의 2가 0으로 바뀐다. 모형에서 같은 구멍을 확대한 뒤 세 구역을 다시 짚는다."
+    }
+  ],
+  "score": {
+    "comprehension": 23,
+    "visualEvidence": 18,
+    "direction": 13,
+    "continuity": 14,
+    "demonstration": 10,
+    "accuracy": 9,
+    "audioCaptions": 5
+  },
+  "passes": [
+    {
+      "observations": "자료의 청크와 칸 값, 낙하 중인 물체와 그릴 면 이야기를 구리 한 칸을 캐는 문제로 연결했다. 실제 게임에서 두 번째 구멍까지 보이면 한 칸 예시가 모호해진다.",
+      "actions": "산을 보며 질문하고 같은 광부의 지도 두 장을 포개어 비교한 뒤 한 칸만 판다. 광부 위치와 비교할 한 칸은 고정했고 실제 채굴은 첫 구멍까지만 썼다.",
+      "recheck": "참고작의 화면과 소리 전개에 대한 대조표와 55개 발화를 비교했다. 첫 구멍은 3077프레임에 열리고 양쪽 설명은 3075와 3078에서 갈린다. 실제 게임의 내부 구현을 단정하지 않는다."
+    },
+    {
+      "observations": "착지 전 자갈은 칸 값만 보면 사라진 것처럼 보인다. 처음 녹음에서는 양옆, 셋만 등 짧은 표현이 뭉쳤다.",
+      "actions": "바닥과 수거함의 경우를 구분하고 지나간 칸과 주울 조각을 따로 표시했다. 여섯 발화를 교체해 위치와 개수 설명을 풀었다. 구역을 내렸다가 복원하는 마지막 확대를 새로 찍었다.",
+      "recheck": "모형의 면 376개가 380개로 늘고, 구역을 다시 읽으면 구리 자리가 비어 있다. 277개 정합성 표본과 혼합음 전체를 대조했다. 출력 음원에서 두 어절을 별도로 반복 청취했다."
+    },
+    {
+      "observations": "작은 화면의 두 지도와 광부, 자막의 겹침 및 곡괭이 위치, 한영 문장 길이, 재생 누락을 확인할 필요가 있었다.",
+      "actions": "두 완성 파일을 끝까지 디코딩했다. 표지와 55개 축소 화면을 육안으로 대조하고 완성 파일의 음성 전체와 자동 인식 차이를 확인했다.",
+      "recheck": "구멍과 붉은 점, 산봉우리와 자막을 구분할 수 있다. 1080×1920 두 파일에서 각각 6340프레임을 확인했다. 로컬 플레이어 무음 자동 재생은 원속도에서 누락 없이 끝났다."
+    }
+  ],
+  "evidence": {
+    "cueReview": "2e326127f474c1bf067c73aebaaa6b916a269b5e1c056f0d6b38c6286cf6fea6",
+    "firstProbe": {
+      "record": "player-attempt01-102ce73635c584b6.json",
+      "sha256": "102ce73635c584b6ceb81b7c364fa037cd80e72e90dddfb33e7d537151f01d58",
+      "decoded": 6340,
+      "dropped": 0,
+      "callbacks": 6338,
+      "reason": "첫 측정에서 화면 표시 알림이 기준 6339회보다 한 번 적어 같은 파일을 다시 재생했다."
+    },
+    "inspection": "자막본과 클린본 각 6340프레임 검사. 277개 시점 표본과 표지, 55개 발화별 375×667 화면을 확인했다. 게임 세 장면은 총 306개 원본 프레임으로 612프레임을 채웠고 자체 시연은 1547장으로 5728프레임을 구성했다.",
+    "listening": "AI가 승인 목소리 교체 전후의 55개 음성, 혼합본 전체, MP4에서 추출한 24kHz 단일 채널 2536000샘플 전체와 추가 12구간을 들었다. 54개 연결에 음량 경고가 없고 배경음 아래에서도 개수와 결과를 구분할 수 있다. 영상 플레이어 자동 검사는 별도 무음 재생이다.",
+    "captioned": "e4f50f90cd031eaa8267a55b775390d2bfd7c8effce75ff7450a3e45e50225b7",
+    "inputs": {
+      "begin-encode.json": "ec47c377b316c2407c0ae01b8c41810f551060a6e0d84f6ecf3c22f744cba5ee",
+      "decode-checked.json": "14fdc74c67094e3679e132e18177f9efeb56e76dc994c09d6eea1ff68d1bef9c",
+      "decoded.json": "13ff3f3ff50524b25e81f854dede7e72aa2f8f40b109b3dc4feae6c559552eca",
+      "encoded.json": "a4ab32b506d6fa9acc9b058f002719c3fae9fdfd4f8448cb89568306a7c25b9e",
+      "end-encode.json": "1e00e100f28a7e69084399997a403877dcd32b900304b0a7987628507cefa36d",
+      "english.json": "9fb5bac72173ac58fcaa9a9a5b083aebbb98ffeaaaf01df17db1b19cc16b3ca6",
+      "inputs.json": "f550088450cb9e5ebe6440ec7ca8bcf4418b29728a81baf2c4ee46e88cc80d50",
+      "inspection.json": "afb26c193e7c27c8d61c0858e6ee22c0289a66ddc1d853c3bdf4bc449a8a6c8b",
+      "levels.json": "8721bab7e3cd8ebfcd5f5afd1d472dcb34822cf7b50339ed70d33d502c7e8d69",
+      "listen-24k.wav": "252e7908b61df239cfc1ee404a76f499662994797bb8e4a302027d94ecefc220",
+      "listening-source.json": "026c969c02473ed3449681ea2d684fbe78f2ffac2de137b8756196a901f12df8",
+      "mix-readback/audit.json": "df50e2d9a984041e3e49832b06bb68688f373cf440bb4f3a29b0899d3d75e8d9",
+      "player-playback.json": "41745e2487328cbc70cce1413c8c550d74eee4edcda0585ae11bd477c0a34b19",
+      "preview-check.json": "77d45abd0cebeaeb3a7db8c34bc3ce5114f2dfcdbc716649403fc32773ef14b6",
+      "stage-for-playback.json": "e68c7048126fda2cc3f4597120be5bd970fec548229965abdf1ab37cfe9ca8a0",
+      "subtitles.json": "30514a0ebc4d3f6e57c9d05f2eb1afdeba7c6eda47dcf688d9ba952f2d73c731"
+    },
+    "slices": [
+      {
+        "start": 0,
+        "samples": 288000,
+        "pcm": "45a7d06003b22e5327e6849cd972d2ae20b50c70522f4d14343ec4f3c34d6013"
+      },
+      {
+        "start": 12,
+        "samples": 288000,
+        "pcm": "12b1ac2055d7379f762a423c218ab49605e325b5e20716827f24e8dac118caa7"
+      },
+      {
+        "start": 24,
+        "samples": 288000,
+        "pcm": "af512121f1d44882a305575dfaabfee04a5c7c2bcd0656a0dd8651176982855d"
+      },
+      {
+        "start": 36,
+        "samples": 288000,
+        "pcm": "256d7a8d2199bcc9fe7aa7266ac187f33b8f317d0336bc10f99ac0a8326a9e3f"
+      },
+      {
+        "start": 48,
+        "samples": 288000,
+        "pcm": "5d522f94b00d59d5bf067d78ef5a162eadcf090521c3e5961a5afedc565be71e"
+      },
+      {
+        "start": 60,
+        "samples": 288000,
+        "pcm": "b01a0870adbac11f2b150a1de9ed03a6861796a5dffc83d87bf24d3750fc2bb9"
+      },
+      {
+        "start": 72,
+        "samples": 288000,
+        "pcm": "65e1fee7491f04f86fd9539278f6ee1039d9785a5a40096ed0f965cb761f590b"
+      },
+      {
+        "start": 84,
+        "samples": 288000,
+        "pcm": "79e68777c5499fdc189a498139a61be07b8ed67c148c83f1bbf6e7f33651183d"
+      },
+      {
+        "start": 96,
+        "samples": 232000,
+        "pcm": "9a0b12eea31ea55650cd57a60116225b5cf345d844e82c89ff84a8ce9c9e9576"
+      }
+    ],
+    "extraWindows": [
+      {
+        "start": 0,
+        "samples": 288000,
+        "pcm": "45a7d06003b22e5327e6849cd972d2ae20b50c70522f4d14343ec4f3c34d6013"
+      },
+      {
+        "start": 10,
+        "samples": 288000,
+        "pcm": "fe55d63696ca70acfed8943e175b51641737c6d7381b11b0632e3315d311f465"
+      },
+      {
+        "start": 21,
+        "samples": 288000,
+        "pcm": "7f04b8e3ace9d21d744e21c9b61404eb984e22eef384f5feaaf81baf483ba7b8"
+      },
+      {
+        "start": 31,
+        "samples": 288000,
+        "pcm": "1e84f7af4249cc84cdddfb98e528a25953dfde1eff1e78b75641109aa008adda"
+      },
+      {
+        "start": 41,
+        "samples": 288000,
+        "pcm": "ea0e9af5bbd1d1e92fa7344dcd69bde75984abbf1f8a27aa655a4cfece78ecdd"
+      },
+      {
+        "start": 44,
+        "samples": 120000,
+        "pcm": "2e47658c834a616ca7b6cd30530d823169ca7112086563e65a61758092181d8a"
+      },
+      {
+        "start": 52,
+        "samples": 288000,
+        "pcm": "7bc740ff45e49761cb6633a705191f114c7e8376aa8e5969dc338d553cccd2fb"
+      },
+      {
+        "start": 63,
+        "samples": 288000,
+        "pcm": "9d639f5ef1f68286e9452940a27d56e7e2ce0589ca0a380f5ec6bacdc7e0c96d"
+      },
+      {
+        "start": 74,
+        "samples": 288000,
+        "pcm": "7b66ac76b401bbdeb0595bc81413e13d5418dc1ae3d78b85bc8b03916a8949c3"
+      },
+      {
+        "start": 84,
+        "samples": 288000,
+        "pcm": "79e68777c5499fdc189a498139a61be07b8ed67c148c83f1bbf6e7f33651183d"
+      },
+      {
+        "start": 95,
+        "samples": 256000,
+        "pcm": "8c7735df2287a2ab627350d3d9abad6002fab53baea2a65deaf4c148c4c3f528"
+      },
+      {
+        "start": 101,
+        "samples": 112000,
+        "pcm": "29c2466786612eac6e561457fc00964a67abefee698fc78b7c2126dc3a0c9e0f"
+      }
+    ],
+    "shots375": {
+      "1": "e2d97b5f25fb538cfe19732e03acfbe030f1652ab0f15d8610cd3e9888bf2f32",
+      "2": "507e9d224d17daffc6b66f72e0d17d574089690eeb0e4230679d322f6f5656a9",
+      "3": "e94525a3c5b40794d1f639a4c2223861d155a21e8abdc283db23b57ff89f2136",
+      "4": "e5a148a7ec83324fcb1be3c7c469cc9bc8415f1c3708fa36f549729b3b173bef",
+      "5": "6d65e8f5378f80754882ad68149423234301533e0195b9c106679f3d434455c9",
+      "6": "f4d9103c6f4e191c405ed80903eb39dcecff82b3fc9703817613942aff9a0656",
+      "7": "918c2fb4ff9192e42a7c3cbd03ee4e3174a8def286b27d13fbbeb14df7d1a3b6",
+      "8": "6f935e0151c4f2e440d09a67e3523add931faa261fa9c6d23a8b71f1b1917867",
+      "9": "1331cadfb1a68e50cafce399fd561d98154fcaecd43df78904087337512294cb",
+      "10": "f267020dd523101c388b3b5bb9b480c67f91e2ff2b096581366a82236d8afb65",
+      "11": "d9852c2482221b8ff6d712039afaff7ac79c19647dc4275372cccd7f15e2b943",
+      "12": "ac357a6b9228be49235694c6b579fcedb683b97f56683a20deadca66e66ac481",
+      "13": "3c77bb989dd96406ae37ca8e257b289e02a9b628461cc64ac9ae2fd3eb4b34a0",
+      "14": "17179beebe8ceb98aa260f6b4338f49d02c56bd6f2110fff3edafae97ac096be",
+      "15": "6742766842ef47fcb8527a9705a16919c5d8263279e125613c88b8e4cd4b68b9",
+      "16": "f25742759db502637e12b2c3da704e320991e3934edbdcce1ade03c15ff39a70",
+      "17": "6b69e634eaba65bd7ebf8050ee05b437616ec1f98e363c815a3968f4c2191cf2",
+      "18": "9dbd1ad692e4deb97937a4fdfd754c22fe809dba7993f311c26e171680427f27",
+      "19": "58814d66564fb84dcf80ad0f4f285052fc36389cf854c9421e82ce267f385561",
+      "20": "e4533c7a99e41fd6445b62e68366570bc54968f667a3167192aa377d8b146480",
+      "21": "b8db102e291b0f8b2beb9506ec4a9d891ce1f36d69220594dc75ae36fba998af",
+      "22": "a62d8a1cc54f886eed30d6f64c4fed02bef245b928da01a88d8e984214546237",
+      "23": "f08c52620394407ce4d78a85917ceca953ed4686523380a1c1c29c5ff0c6ed51",
+      "24": "e103bbd56206aaf3f2e64db0905e9c549242d38e4458940ab83b11a0f1fa012c",
+      "25": "b2243583ddcd3d1fa047d4aec00f0c1c6f1c70961bfa3c37b0aa5eb4f1c4c925",
+      "26": "4fd14761ef8c4af486845a84a339ee106f9c1a9919f5fa46806f4f9c28c9b447",
+      "27": "fda76f5567c29b29ef2acaf2730ecfa577e616e9ad58d1a4ddb29ed5ca8f6e35",
+      "28": "0da998ca31cbd95f56212d105e04908b13b42720757238a5972fb04cfd42b8d6",
+      "29": "9e56ef9730659ba1c67b29b4ecb1f5288642b489b6869d75cd400206d5f8cdf7",
+      "30": "ddb734f086ae2dbb609f81a671b16b75d3b204bd33594ca31ce5febfdd351232",
+      "31": "aaf6f182db5bc7a1725a209a349f340612e803b5a89a244fe981ad33518c5748",
+      "32": "5fef9bd6db2d978a25503ef5134f5616a46e5ceb8a980b70a0e2177a59850106",
+      "33": "76bc2dfecfd83c255b6e9680f5c3afa92c82c93356821793653c45b33f3fed5e",
+      "34": "5b7b0b390d55cda1ed7f562718458cc64a3f7229277ec73330776e9fb9d0e70a",
+      "35": "090909757ab7db7f3bdef1563d5f258c788dbe1f7582d9a1edaf2bbec75eb04b",
+      "36": "d12fa233f8c177f2852266329658736f8f0e5ea0ca2b66134839d2f452c36d90",
+      "37": "b92bede806c66da6eed46e838fb1d1c7da21a9a7c7fd544e6decd8b0967268eb",
+      "38": "93573543d71ed2be5ec97ab480681c34351cc0765d672210ebec50666e46fa61",
+      "39": "e41cc962dc09faa0fd9566bcb7fea7a27350ffdb50a7b57435ef0fa11581236e",
+      "40": "1f5b771c64cc23fcddafd046ca65099cfd7ea049cbbfb3dd73f341ca694868f4",
+      "41": "e45685fa35071abf572608d78b0eb6e031cb1472303201987ac26b8c4dabc5ee",
+      "42": "457138bebf02a58d0c9846b6a3f7bdcb3a994104efa73b944bb1481fa2c29255",
+      "43": "a7fab7930150cd3496d06141625127c3fee3b8f77ace579f9c6211d7c67873b1",
+      "44": "0e5e038753436e7ff35b61eefe5d070c6db426bde962e4d637956501bd474dc8",
+      "45": "206027e5d9d434f061ed397ef9b7ed2d5b967a59eb44a43f916925fe1c05e979",
+      "46": "12c487b39e3d2effa7866bd6623ffa28cd19bdab8797afd913ae9fc705f469de",
+      "47": "9ea05b342fe0cadf3294ce3fae67d6ef9c4a87d76a3099e313c433083f2fb125",
+      "48": "e8546e2ea841655c3b7f1c5568a7fb8077bf78e7b331ce12966eb59dd0a0e7d0",
+      "49": "f34b5ebdebcfde114ef79d55b6d2f8ea963a8a21a89b7cab4df53e6555c350d9",
+      "50": "8cc23947aa775a25d200d8fa4d048301776adf36535931159e9d6e4ec15c310c",
+      "51": "cbac7db802da3d16e7a9f22dab1c6109cdb0b2d02011f20619d299273789e885",
+      "52": "8eabc6e6d09c1f53d3789bfc933f93217cb831db1e8a00016990da627d815b27",
+      "53": "45eaa09e78d809a5850aba6d56e153eedf6dbf2604c9f8114774b8d8b33629c2",
+      "54": "177e71de03604953c3fce153672a200cf803e0f4c2ddf1d1810d3f11b5f0bc1b",
+      "55": "389e4ad064df81982ac1c9e5fbbe8feea94454b1a16b6002c953865eee1040be"
+    },
+    "inspectedAt375": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55
+    ],
+    "readbackChecks": {
+      "1": true,
+      "2": true,
+      "4": true,
+      "5": true,
+      "6": true,
+      "7": true,
+      "8": true,
+      "9": true,
+      "11": true,
+      "12": true,
+      "13": true,
+      "14": true,
+      "15": true,
+      "16": true,
+      "17": true,
+      "18": true,
+      "19": true,
+      "21": true,
+      "22": true,
+      "23": true,
+      "24": true,
+      "25": true,
+      "26": true,
+      "27": true,
+      "28": true,
+      "29": true,
+      "30": true,
+      "31": true,
+      "32": true,
+      "33": true,
+      "34": true,
+      "36": true,
+      "37": true,
+      "38": true,
+      "40": true,
+      "42": true,
+      "44": true,
+      "46": true,
+      "47": true,
+      "48": true,
+      "49": true,
+      "50": true,
+      "51": true,
+      "52": true,
+      "53": true,
+      "54": true,
+      "55": true
+    },
+    "readbackDifferences": {
+      "5": " 한 구역을 chunk라고 해요.",
+      "9": " 아래는 3곳만 남았는데",
+      "12": " 아래 돌 3칸에 번호를 써볼게요.",
+      "13": " 우리 표에서 돌은 1번이에요.",
+      "14": " 세 칸 모두 1로 표시했죠",
+      "16": " 빈칸은 0으로 정했으니까",
+      "17": " 가운데만 0으로 바뀌었죠?",
+      "18": " 이번엔 자갈 밑에 받침을 캐 볼게요.",
+      "23": " 착지 한 칸에 자갈번호 3을 적죠.",
+      "26": " 이번엔 줄 조각이 하나 생겨요",
+      "27": " 바닥 위 칸은 0으로 남죠.",
+      "28": " 돌의 붉은점 보이죠?",
+      "32": " 6면씩 모두 12면이에요.",
+      "40": " 한 칸을 팠는데 4면이 더 필요하죠",
+      "47": " 광산에서 바꾼 5칸을 저장하고",
+      "48": " 먼 곳을 빼면 다시 3구역이 남아요.",
+      "55": " 우린 다섯 구역 중 셋만 일꾹했어요."
+    },
+    "humanPlayback": false,
+    "interpretation": {
+      "5": "청크의 영문 인식",
+      "9,12,13,14,16,17,23,27,32,40,47,48": "숫자 표기와 말소리의 차이. 개수와 순서가 맞는다.",
+      "18,28": "밑의와 돌의 조사가 에에 가깝게 들린다. 문맥상 대상이 명확하다.",
+      "26": "44~49초를 다시 들었다. 주울의 두 음절이 빨리 이어지고 뒤에 조각이 들린다.",
+      "55": "101초부터 끝까지 별도로 다시 들었다. 셋만 읽고 캤어요의 두 동사가 붙어 들리지만 의미와 동작을 구분할 수 있다. 자동 인식 원문도 보존했다.",
+      "6,27,30,51": "앞의 두 발화는 상대적으로 작으며 30은 더 힘이 있고 51에는 짧은 숨이 있다. 문장은 온전하다."
+    }
+  }
+}
