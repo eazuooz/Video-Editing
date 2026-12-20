@@ -8,7 +8,9 @@
 - 도우미가 없는 새 세션에서는 이 채팅의 goals.get_goal 결과가 해당 언리얼 목표이고 active일 때만 D:/YamyamProduction/ue5-wiki/v1/work/course/chat-goal.txt에 ASCII로 active를 원자적으로 갱신한다. 목표가 중지되거나 확인되지 않으면 갱신하지 않는다. 예약이나 PC 자체 타이머로 이 파일을 갱신하지 않는다. 사용자가 검수표에서 잠근 local-run.json은 자동 변경하지 않는다.
 - 실행 중인 course_portal, walk_control, course_voice, course_finish, walk_voice, walk_cut과 산출물을 먼저 확인한다. 로컬 제어는 walk_control.py --run이 127.0.0.1:9396에서 담당한다. 기존 9395 검수표에서만 요청을 허용한다. 기존 작업과 동일하게 Invoke-ProductionJob.ps1의 ue5-wiki v1 환경을 사용한다. walk_control_test.py --browser는 격리된 임시 경로로만 일시정지와 재개를 검사한다. course_web_test.cjs로 실제 검수표와 재생을 확인한다.
 
-2026-12-20 23시 43분 기준 6.1과 6.3은 검수 대기다. 6.2의 14번 음성을 재녹음해 8.8초 전체를 청취했다. 기존 반복이 사라졌으며 10을 입력하는 위치와 세 자막 구간을 확인했다. 1~13장면을 재사용해 34장면의 수정 편집을 진행하고 있다. 6.4는 음성 생성에 진입했다. 7.1~7.4, 5.4, 2.3은 후속 순서다. 로컬 제어, 활성 신호 만료, GPU 반환, 버튼 왕복, 모바일 폭, 위키 목차, 검수 가능 두 편의 두 영상과 한영 자막을 검사했다.
+2026-12-20 23시 45분 기준 6.1과 6.3은 검수 대기다. 6.2의 14번 음성을 재녹음해 8.8초 전체를 청취했다. 기존 반복이 사라졌으며 10을 입력하는 위치와 세 자막 구간을 확인했다. 1~13장면을 재사용해 34장면의 수정 편집을 마쳤다. 자막본과 무자막본 모두 1920×1080, 60fps, 19,440프레임, 324초다. 자막본의 1분 57.6초부터 16.5초를 들어 13~15번 장면의 연결과 새 음성을 확인했다. 전체 디코드 검사와 자동 전사 대조를 통과하기 전에는 검수 대기로 집계하지 않는다.
+
+6.4는 음성 생성에 진입했다. 7.1~7.4, 5.4, 2.3은 후속 순서다. 로컬 제어, 활성 신호 만료, GPU 반환 코드, 버튼 왕복, 모바일 폭, 위키 목차, 검수 가능 두 편의 두 영상과 한영 자막을 검사했다.
 
 [위키](https://www.yamyamcoding.com/d23338ca-ef97-4836-aebf-e763323a18e5) · [재생목록](https://www.youtube.com/playlist?list=PLWKwcHKTXy5QnZCqnrARipotYlkLU4m5-) · [검수표와 장면별 대본](file:///D:/YamyamProduction/ue5-wiki/v1/index.html) · [실습 촬영 현황](file:///D:/YamyamProduction/ue5-wiki/v1/review/capture-progress.html)
 

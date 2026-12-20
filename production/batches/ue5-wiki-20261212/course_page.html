@@ -110,6 +110,12 @@ function loadRow(r,play){
  video.ontimeupdate=()=>{if(!video.seeking&&document.activeElement!==sel)sel.selectedIndex=Math.max(0,r.list.findLastIndex(([t])=>t<=video.currentTime+.0001))};
  if(play){$('stage').scrollIntoView({block:'center'});video.play().catch(()=>{})}
 }
+function progressDetail(r){
+ if(r.k!=='6.2'||r.ready||r.problem)return r.detail;
+ if(/편집|한영 자막 연결/.test(r.status))return '14번 음성 교체 · 화면과 자막 연결 중';
+ if(/전수 검사/.test(r.status))return '수정본 영상과 한영 자막 확인 중';
+ return r.detail;
+}
 function paint(){
  if(data.bookTitle){
    $('book').textContent=data.bookTitle;$('booklink').href=data.source;$('booklink').textContent='얌얌코딩 위키　·　'+data.wikiTitle+' ↗';
@@ -123,8 +129,7 @@ function paint(){
  const sec=mk('section');sec.append(mk('h2',h));box.append(sec);
  for(const r of data.rows.filter(r=>(r.chapter||'언리얼 엔진 5')===h)){
  const el=mk('div','','row');const text=mk('div');text.append(mk('strong',r.title.startsWith(r.k+' ')?r.title.slice(r.k.length+1):r.title),mk('small',r.n+'장면　'),link('review/course-preflight/guide.html#lab-'+r.k,'실습 대본'),'　',link(r.ready?'review/'+r.k+'-assembly/sample.jpg':'review/course-preflight/'+r.k+'-walk.jpg',r.ready?'영상 장면 모음':'편집 시안'));
- const detail=r.k==='6.2'&&!r.ready&&r.status.includes('편집')?'14번 음성 교체 · 화면과 자막 연결 중':r.detail;
- const prog=mk('div','','progress');prog.append(mk('b',r.status,r.ready?'ok':r.problem?'bad':'wait'),mk('small',detail));
+ const prog=mk('div','','progress');prog.append(mk('b',r.status,r.ready?'ok':r.problem?'bad':'wait'),mk('small',progressDetail(r)));
  const bar=mk('progress');bar.max=r.n;bar.value=r.count;bar.setAttribute('aria-label','완료한 내레이션 수');prog.append(bar);
  el.id='row-'+r.k;
  const go=r.ready?mk('button','재생'):link(r.wiki,'위키 ↗');if(r.ready)go.onclick=()=>loadRow(r,true);else{go.target='_blank';go.rel='noopener'}
@@ -135,7 +140,7 @@ function openEpisode(){
  if(!r||r.ready){loadRow(r||data.rows.find(row=>row.ready),false);return}
  active='';$('v').pause();$('stage').style.display='none';$('next').textContent='';
  document.title=(r.videoTitle||r.title)+' · 얌얌코딩';
- $('notice').replaceChildren(mk('h2',r.title),mk('p',r.status+'　·　'+r.detail),link('review/course-preflight/guide.html#lab-'+r.k,'이 실습 대본 보기'));
+ $('notice').replaceChildren(mk('h2',r.title),mk('p',r.status+'　·　'+progressDetail(r)),link('review/course-preflight/guide.html#lab-'+r.k,'이 실습 대본 보기'));
 }
 paint();openEpisode();window.addEventListener('hashchange',openEpisode);
 queueControls();
