@@ -30,6 +30,16 @@ def patch():
     book['internalAudit'] = (BASE / 'delivery-audit.json').as_uri()
     book['checkedAt'] = stamp
     book['verifiedLessons'] = len(ready)
+    if len(ready) == len(ALL):
+        web = read(BASE / 'review/course-web.json')
+        shots = sum(item['scenes'] for item in audit['lessons'].values())
+        assert not web['errors'] and len(web['all']) == len(web['subtitles']) == len(ALL)*2
+        assert {r['key'] for r in web['review']} == ready
+        assert all(r['speech'] == r['scenes'] == rows[r['key']]['n'] for r in web['review'])
+        assert web['guide']['steps'] == shots and not web['overflow']
+        book['playbackAudit'] = (BASE / 'review/course-web.json').as_uri()
+        book['totalFrames'] = sum(item['frames'] for item in audit['lessons'].values())
+        book['cuesPerLanguage'] = sum(item['cues'] for item in audit['lessons'].values())
     table = {}
     for row in book['rows']:
         k = row['lesson']
@@ -78,7 +88,11 @@ def patch():
     header = before.split('\n\n', 2)[0:2]
     info = (f"{stamp[:10]} 기준 **{len(ready)}/10편**이 사용자 검수 대기다. "
             "자막본과 무자막본은 1080p60이다. 3.4, 4.2, 4.3, 5.2는 기존 강의와 대조만 했다. "
-            "제작 중인 편의 최신 상태는 검수표에서 확인할 수 있다. 게시와 예약은 하지 않는다.")
+            "게시와 예약은 하지 않는다.")
+    if len(ready) == len(ALL):
+        minutes, seconds = divmod(round(book['totalFrames'] / 60), 60)
+        info += (f" 강의 합계는 {minutes}분 {seconds}초이며 한영 자막은 각각 {book['cuesPerLanguage']:,}구간이다. "
+                 f"검수표에서 ‘발음·자막 확인’을 열면 {shots}장면을 대사와 함께 확인할 수 있다.")
     body = '\n'.join(['| 장 | 위키 목차 | 제작 상태 | 로컬 파일 |', '| --- | --- | --- | --- |',
                       *[table[k] for k in sorted(table)]])
     doc = '\n\n'.join([*header, info, body]) + '\n' + line + tail

@@ -1,4 +1,4 @@
-"""Versioned continuous lessons. Keep every approved take, except the verified 6.2 stammer."""
+"""Versioned continuous lessons with individually checked narration pickups."""
 from course_scope import *
 import course_render as r, course_check as qc,course_sound as sound
 import walk_frames as frames,walk_voice as repair
@@ -31,6 +31,19 @@ def voice_items(key):
     if key=='6.2':
         assert repair.complete()
         takes[13]=(repair.SPOKEN,repair.TAKE)
+    if key=='2.3':
+        folder=HOME/key/'new-voice'
+        marker=folder/'checked.json'
+        if marker.is_file():
+            reviewed=read(marker)
+            assert set(reviewed)=={'20','34'}
+            for num,entry in reviewed.items():
+                i=int(num)-1
+                spoken,old=takes[i]
+                new=folder/old.name
+                assert spoken==entry['spoken'] and sha(old)==entry['original']
+                assert wav_ok(new) and sha(new)==entry['sha256']
+                takes[i]=(spoken,new)
     return takes
 def lines(key):
     if key=='6.1':return list(read(HERE/'episodes'/'6.1-cues.json').values())
@@ -50,7 +63,7 @@ def update(key,msg):
     if key=='6.2':note(key,'asr','working',msg)
     if key in NEW[1:]:note(key,'edit','working',msg)
     print(now(),key,msg,flush=True)
-def make_reels(key,job,rows,scenes,prefix=False):
+def make_reels(key,job,rows,scenes,prefix=False,baseline=None):
     pieces=[]
     code=[sha(HERE/(x+'.py')) for x in ['walk_frames','walk_traces','course_render','visuals6','visuals7','visuals_gap','visual61','opening']]
     if key=='7.4':code.append(sha(HERE/'walk_round.py'))
@@ -69,7 +82,19 @@ def make_reels(key,job,rows,scenes,prefix=False):
         last=pieces[-1] if pieces else None
         frames.begin(key,row,last)
         dependency=sha(last/'carry.png') if last else None
-        pieces.append(r.piece(key,row,scene,frames,code+[dependency],job))
+        renderer=frames
+        revision=[]
+        if (key,n)==('2.3',16):
+            import walk_chair
+            renderer=walk_chair
+            revision=[sha(HERE/'walk_chair.py')]
+        # Room shots use scene-local times. Reuse a shot after a shorter
+        # preceding take only if every local cue, frame and input still matches.
+        local=row
+        if key=='2.3' and baseline is not None:
+            prior=baseline[n-1]
+            if dict(row,start=prior['start'])==prior:local=prior
+        pieces.append(r.piece(key,local,scene,renderer,code+[dependency]+revision,job))
     return pieces
 def prefix62():
     # Only the first thirteen scenes have the same time base before and

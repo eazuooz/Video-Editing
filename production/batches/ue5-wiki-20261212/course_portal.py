@@ -13,19 +13,24 @@ def snapshot():
     for k,section in book['sections'].items():
         info=titled(k,lesson(k),book);n=len(info['scenes'])
         files=dest(k);v=load(files/'verification.json')
+        correcting=(k=='2.3' and (WORK/'continuous/2.3/new-voice/checked.json').is_file()
+                    and v.get('correctedVoice')!=[20,34])
         ok=bool(v and (files/'decoded-qa.json').exists() and (k=='6.1' or (files/'review-ready.json').is_file())
-                and all((files/(k+'.'+ext)).is_file() for ext in ('ko.srt','en.srt','clean.mp4','captioned.mp4')))
+                and not correcting and all((files/(k+'.'+ext)).is_file() for ext in ('ko.srt','en.srt','clean.mp4','captioned.mp4')))
         count=n if ok else done_takes(k)
         voice=load(WORK/(k+'-voice.json'));cut=load(WORK/(k+'-edit.json'));asr=load(WORK/(k+'-asr.json'))
         timeline=load(files/'timeline.json') if ok else []
         if ok:assert len(timeline)==n
         row=dict(k=k,n=n,count=count,**section,outcome=info['outcome'],
+                 edit=v['files'][k+'.captioned.mp4']['sha256'][:16] if ok else None,
                  ready=ok,list=[[r['start']/60,info['scenes'][i]['label']] for i,r in enumerate(timeline)])
         sec=round(v.get('frames',0)/60)
         row['time']=f'{sec//60}:{sec%60:02d}'
         if ok:status='검수 대기';detail=row['time']+' · 한영 자막 · 1080p60'
         elif cut.get('state')=='failed' or voice.get('state')=='failed' or asr.get('state')=='failed':
             status='확인 필요';detail='제작 기록을 확인하세요';row['problem']=True
+        elif correcting:
+            status='보완본 검사 중';detail='의자 방향 안내와 20·34번 발음 대조'
         elif count<n or not ready_audio(k):
             status=voice.get('message','내레이션 순서 대기');detail=f'음성 {count} / {n}'
         elif (files/'decoded-qa.json').exists():status=asr.get('message','음성 대조 대기');detail='영상 검사 통과 · 발음 확인 중'
