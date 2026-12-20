@@ -1,0 +1,119 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using UnityEngine;
+
+namespace Yamyam115 {
+[Serializable] public class Pose115 {
+    public int id,tick,view;
+    public string op;
+    public float door,visit,other,zoom;
+}
+
+[Serializable] public class Board115 {
+    public string op;
+    public bool open,gap,water,ready,done,dot;
+    public int turn,cell,visits,processing,processed,skipped,moves;
+    public int[] order,following;
+    public float x,y,scale;
+    public float[] grain,gate,drawer,origin,last;
+}
+
+// All 99 coordinates remain addressable. Freeze the input set before each pass.
+// Reconstruct from the chosen experiment so a seek never inherits another pose.
+public sealed class Hourglass115 {
+    const int Start=40,Gate=49,Side=50;
+    readonly HashSet<int> pending=new HashSet<int>();
+    int cell=Start,turn,stamp;
+    bool open,gap,water;
+
+    public static bool Solid(int p,bool open,bool gap) {
+        if(p<0 || p>=99 || p%9==0 || p%9==8 || p/9==10)return true;
+        return p/9==5 && !(p==Gate && open) && !(p==Side && gap);
+    }
+    void Around(int p) {
+        for(int y=p/9-1;y<=p/9+1;y++)
+            for(int x=p%9-1;x<=p%9+1;x++)
+                if(y>=0 && y<11 && x>=0 && x<9)pending.Add(x+9*y);
+    }
+    void Open(bool notify) {
+        open=true;
+        if(notify)Around(Gate);
+    }
+    int Target() {
+        foreach(int offset in water?new[]{9,8,10,-1,1}:new[]{9,8,10}){
+            int q=cell+offset;
+            if(!Solid(q,open,gap))return q;
+        }
+        return cell;
+    }
+    Board115 Step(string op,float at,bool full=false,bool top=false,bool mark=true) {
+        bool ready=at>=0;
+        IEnumerable<int> cells=full ? Enumerable.Range(0,99) : pending;
+        int[] order=ready?cells.OrderBy(p=>top?p/9:-p/9).ThenBy(p=>p%9).ToArray():Array.Empty<int>();
+        int n=Math.Max(0,Mathf.FloorToInt(at));
+        if(at>order.Length || at< -1)throw new InvalidDataException("Unexpected scan progress");
+        pending.Clear();
+        var b=new Board115{op=op,order=order,turn=++turn,open=open,gap=gap,water=water,
+            visits=n,ready=ready,done=ready && n==order.Length,processing=n<order.Length?order[n]:-1};
+        for(int j=0;j<n;j++){
+            if(order[j]!=cell)continue;
+            if(mark && stamp==turn){b.skipped++;continue;}
+            b.processed++;
+            if(mark)stamp=turn;
+            int dest=Target();
+            if(dest==cell)continue;
+            Around(cell);Around(dest);
+            cell=dest;b.moves++;
+        }
+        // Keep the committed cell and the in-between drawing separate.
+        int next=b.processing==cell && (!mark || stamp!=turn)?Target():cell;
+        b.cell=cell;
+        b.x=Mathf.Lerp(cell%9,next%9,at-n);
+        b.y=Mathf.Lerp(cell/9,next/9,at-n);
+        b.dot=(op=="marked" || op=="later") && stamp==turn;
+        b.following=pending.OrderBy(p=>p).ToArray();
+        return b;
+    }
+    void Rest(){Step("closed",99,true);}
+    public static Board115 Evaluate(Pose115 s,bool other=false){
+        return new Hourglass115().Replay(s,other);
+    }
+    Board115 Replay(Pose115 s,bool other){
+        if(other && s.view!=10)throw new InvalidDataException("Extra board");
+        string op=other?"near":s.op;
+        float at=other?s.other:s.visit;
+        switch(op){
+            case "suspended":case "first":case "second":case "manual":
+                Rest();
+                if(s.door==1)Open(false);
+                if(op=="second" || op=="manual")Step("first",0);
+                if(op=="manual"){
+                    Step("second",0);
+                    if(at>=0)pending.Add(Start);
+                }
+                return Step(op,at);
+            case "straight":case "diagonal":case "sand":case "water":
+                open=op=="straight";gap=op=="diagonal";water=op=="water";
+                pending.Add(Start);
+                return Step(op,at);
+            case "down":case "up":case "marked":case "later":
+                if(s.door==1)Open(true);
+                if(op=="later")Step("marked",99,true,true);
+                return Step(op,at,true,op!="up",op=="marked" || op=="later");
+            case "closed":return Step(op,at,true);
+            case "full":case "near":
+                Rest();
+                if(s.door==1)Open(true);
+                return Step(op,at,op=="full");
+            case "pass2":case "pass3":case "pass4":case "pass5":case "pass6":case "pass7":
+                Rest();Open(true);
+                int number=op[4]-'0';
+                for(int j=1;j<number;j++)Step("pass"+j,pending.Count);
+                return Step(op,at);
+            default: throw new InvalidDataException("Unknown hourglass operation");
+        }
+    }
+}
+}

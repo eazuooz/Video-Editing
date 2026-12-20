@@ -1,0 +1,256 @@
+using System;
+using System.Globalization;
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+using C=UnityEngine.Color;
+using V=UnityEngine.Vector3;
+using U=UnityEngine.Vector2;
+using O=UnityEngine.Object;
+using static UnityEngine.Mathf;
+
+namespace Yamyam113 {
+public static partial class Basin113 {
+    const string Root="D:/YamyamProduction/shorts-dev-catalog/v1/work/basin113-";
+    static string F(float x)=>x.ToString("R",CultureInfo.InvariantCulture);
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+    static readonly C Ink=new C(.028f,.08f,.125f), Aqua=new C(.08f,.72f,1),
+        Amber=new C(1,.49f,.135f), Mint=new C(.39f,.98f,.74f), White=new C(.99f,.99f,.96f);
+    static readonly float Sn=Sin(18*Deg2Rad),Cs=Cos(18*Deg2Rad);
+    static readonly Height113 model=new Height113();
+    static C Alpha(C c,float a){c.a=a;return c;}
+    [Serializable] public sealed class Contact {
+        public int x,z,waterTick,foot;
+        public float jumpMm;
+        public bool atContact;
+    }
+    [Serializable] public sealed class Panel {
+        public string run;
+        public Contact[] contacts;
+        public float[] sprayXYZ;
+        public float centreMm;
+        public bool sprayOn;
+    }
+    [Serializable] public sealed class Shot {
+        public int id,tick,view,frame;
+        public Panel[] panels;
+        public bool grid,ruler,showLeft,showRight,showSum;
+        public float sectionScale;
+    }
+    [Serializable] sealed class Reading {
+        public int id,tick,frame,column,serial,drops;
+        public string run,field;
+        public int[] visible;
+        public Actor[] actors;
+        public float[] pins,heights,probe;
+    }
+    static int left,width,bottom,focus,middle;
+    static float frontScale,topScale,vertical;
+    static void Layout(Shot s,int j){
+        int count=s.panels.Length;
+        width=1080/count;left=j*width;middle=left+width/2;
+        bottom=s.ruler?800:(s.view>=2 && s.view<=4?748:1080);
+        focus=(s.id>=6 && s.id<=23)||s.view==10?45:s.view==5?57:60;
+        frontScale=1080f/6200;
+        topScale=width/(s.view>=2 && s.view<=4?1320f:s.view==5?5180f:
+            s.view==1 && count==2?3050f:count==2?2920f:5050f);
+        vertical=s.ruler?20:5.4f;
+    }
+    static V Point(float x,float h,float z)=>new V((x-60)*50,h,(z-60)*50);
+    static V Front(V p)=>new V(middle+(p.x-(focus-60)*50)*frontScale,
+        389+(p.z*Sn-p.y*Cs)*frontScale,p.z*Cs+p.y*Sn);
+    static V Above(V p)=>new V(middle+(p.x-(focus-60)*50)*topScale,
+        (480+bottom)*.5f+p.z*topScale,p.y);
+    static V Pixel(float x,float y,float depth=0)=>new V(x,y,depth);
+    static void Emit(V p,C colour,float u=0,float v=0,int texture=0){
+        GL.Color(colour);GL.MultiTexCoord3(0,u,v,texture);
+        GL.Vertex3(p.x,p.y,p.z);
+    }
+    static void Face(V a,V b,V c,C colour){Emit(a,colour);Emit(b,colour);Emit(c,colour);}
+    static void Rect113(float x,float y,float w,float h,C colour,float z=0){
+        V a=Pixel(x,y,z),b=a+X*w,c=b+Y*h,d=a+Y*h;
+        Face(a,b,c,colour);Face(a,c,d,colour);
+    }
+    static void Strip(V a,V b,float size,C colour){
+        V n=new V(a.y-b.y,b.x-a.x,0).normalized*(size*.5f);
+        Face(a-n,b-n,a+n,colour);Face(a+n,b-n,b+n,colour);
+    }
+    static void Ring(V p,float outer,C colour,float inner=0,int n=36){
+        V last=X;
+        for(int i=1;i<=n;i++){
+            float t=i*2*PI/n;
+            V next=Cos(t)*X+Sin(t)*Y;
+            Face(p+last*inner,p+last*outer,p+next*outer,colour);
+            if(inner>0)Face(p+last*inner,p+next*outer,p+next*inner,colour);
+            last=next;
+        }
+    }
+    static void Character(V[] vertices,int[] indices,U[] uv,int slot){
+        V key=new V(-.4f,.78f,.58f).normalized;
+        V forward=new V(0,Sn,Cs);
+        for(int j=0;j<indices.Length;j+=3){
+            int a=indices[j],b=indices[j+1],c=indices[j+2];
+            V n=V.Cross(vertices[b]-vertices[a],vertices[c]-vertices[a]).normalized;
+            if(V.Dot(n,forward)<0)n=-n;
+            float light=.72f+.34f*Max(0,V.Dot(key,n));
+            C paint=Alpha((slot==0?new C(.89f,.99f,1):new C(1,.94f,.84f))*light,(2+slot)/255f);
+            for(int k=j;k<j+3;k++){
+                int i=indices[k];
+                Emit(Front(vertices[i]),paint,uv[i].x,uv[i].y,1);
+            }
+        }
+    }
+    static void Pool(double[] h,bool overhead){
+        C tint=Alpha(White,1/255f);
+        // Shared indexed vertices. Slopes use both neighbouring heights and
+        // the true grid spacing, in the same mm units as the displaced mesh.
+        for(int z=0;z<121;z++)for(int x=0;x<121;x++){
+            int i=Height113.At(x,z);
+            V p=Point(x,(float)h[i],z);
+            projected[i]=overhead?Above(p):Front(p);
+            fields[i]=new V(p.y,x==0||x==120?0:(float)(h[i+1]-h[i-1])*.01f,
+                z==0||z==120?0:(float)(h[i+121]-h[i-121])*.01f);
+        }
+        void Corner(int x,int z){
+            int i=Height113.At(x,z);
+            V d=fields[i];GL.MultiTexCoord3(1,d.x,d.y,d.z);
+            Emit(projected[i],tint,x,z,2);
+        }
+        for(int z=0;z<120;z++)for(int x=0;x<120;x++){
+            Corner(x,z);Corner(x,z+1);Corner(x+1,z);
+            Corner(x+1,z);Corner(x,z+1);Corner(x+1,z+1);
+        }
+        GL.MultiTexCoord3(1,0,0,0);
+    }
+    static readonly V[] projected=new V[Height113.Count],fields=new V[Height113.Count];
+    static void Deck(){
+        Rect113(left,0,width,480,Alpha(new C(.09f,.20f,.255f),0),-5900);
+        const float side=1080f/6200;
+        float edge=389-3000*Sn*side;
+        for(int k=-20;k<=20;k++){
+            float x=middle+k*48;
+            C tint=k%2==0?new C(.16f,.32f,.36f):new C(.15f,.305f,.34f);
+            Rect113(x,0,46,edge,Alpha(tint,0),-5500);
+            Rect113(x,edge-38,47,34,Alpha(k%4==0?Amber:White,0),-4800);
+            Rect113(x,edge-53,47,3,Alpha(new C(.59f,.73f,.72f),0),-4800);
+            if(k%4==0)Rect113(x,0,7,edge-51,Alpha(new C(.12f,.23f,.28f),0),-4900);
+        }
+        Rect113(left,edge-4,width,5,Alpha(Ink,0),-4900);
+        Rect113(left,45,width,4,Alpha(new C(.33f,.61f,.65f),0),-4800);
+    }
+    static void Spray(Panel panel,bool overhead){
+        var d=panel.sprayXYZ;
+        for(int i=0;i<d.Length;i+=3){
+            V p=Point(d[i],d[i+1],d[i+2]);
+            V at=overhead?Above(p):Front(p);
+            // Enlarged billboard only. The centre follows the ballistic path.
+            at.z+=3;
+            Ring(at,5.4f,Alpha(new C(.45f,.87f,1),4/255f),0,10);
+            Ring(at-X-Y+Z,3.45f,Alpha(White,4/255f),0,10);
+        }
+    }
+    static void Pass(Material mat,int pass,int y,int yEnd,Action draw){
+        mat.SetVector("_Cut",new Vector4(left,y,left+width,yEnd));
+        if(!mat.SetPass(pass))throw new InvalidOperationException("Check basin shader");
+        GL.Begin(GL.TRIANGLES);
+        try{draw();}finally{GL.End();}
+    }
+    static Reading Render(Shot s,int serial,int j,Diver[] cast,Material mat){
+        Layout(s,j);
+        Panel panel=s.panels[j];
+        int t=s.frame;
+        double[] h=model.Surface(panel.run,t);
+        int mid=Height113.At(60,60);
+        if(Abs((float)h[mid]-panel.centreMm)>.00001f || s.sectionScale!=20)
+            throw new InvalidDataException("Stale gauge");
+        var actors=new Actor[panel.run=="walk"?1:panel.contacts.Length];
+        mat.SetFloat("_Grid",0);
+        Pass(mat,0,0,480,()=>{
+            Deck();Pool(h,false);
+            for(int k=0;k<actors.Length;k++)actors[k]=cast[k].Show(s,panel,k,h);
+            Spray(panel,false);
+        });
+        mat.SetFloat("_Grid",s.grid && s.id>=11?1:0);
+        Pass(mat,0,480,bottom,()=>{Pool(h,true);Spray(panel,true);});
+        var a=model.Surface("leftOnly",t);
+        var b=model.Surface(panel.run=="latePair"?"lateRightOnly":"rightOnly",t);
+        var probe=Probe(s,h);
+        V gauge=Graph(s,MeasureX(s),(float)h[Height113.At(MeasureX(s),60)]);
+        V top=Above(Point(MeasureX(s),0,60));
+        return new Reading{id=s.id,tick=s.tick,frame=t,column=j,serial=serial,run=panel.run,
+            field=Height113.FieldHash(h),actors=actors,visible=new int[10],
+            drops=panel.sprayXYZ.Length/3,pins=new[]{top.x,top.y,gauge.x,gauge.y},probe=probe,
+            heights=new[]{(float)h[mid],(float)a[mid],(float)b[mid],(float)h[mid-15],(float)h[mid+15]}};
+    }
+    static void Frame(Shot s,int serial,Diver[] cast,Material mat,Texture2D raw,Texture2D png,
+                      StreamWriter log,string path){
+        GL.Clear(true,true,Alpha(Ink,0));
+        var readings=new Reading[s.panels.Length];
+        GL.PushMatrix();
+        try{
+            for(int j=0;j<s.panels.Length;j++)readings[j]=Render(s,serial,j,cast,mat);
+            var rect=new Rect(0,0,1080,1080);
+            raw.ReadPixels(rect,0,0,false);
+            var pixels=raw.GetPixelData<Color32>(0);
+            for(int y=0;y<1080;y++)for(int x=0;x<1080;x++){
+                int tag=pixels[(1079-y)*1080+x].a;
+                if(tag>=5)throw new InvalidDataException("Unexpected class");
+                readings[x/width].visible[(y<480?0:5)+tag]++;
+            }
+            for(int j=0;j<s.panels.Length;j++){
+                Layout(s,j);
+                var row=readings[j];
+                Pass(mat,1,0,1080,()=>Guide(s,s.panels[j],row));
+                log.WriteLine(JsonUtility.ToJson(row));
+            }
+            png.ReadPixels(rect,0,0,false);
+            png.Apply(false,false);
+            File.WriteAllBytes(path+"/"+serial.ToString("D5")+".png",png.EncodeToPNG());
+        }finally{GL.PopMatrix();}
+    }
+
+    public static void Run(){
+        string key=Environment.GetEnvironmentVariable("BASIN113_KEY");
+        if(key==null || !System.Text.RegularExpressions.Regex.IsMatch(key,"^[0-9a-f]{16}$"))
+            throw new ArgumentException("Missing basin identity");
+        string path=Root+key;
+        if(Directory.Exists(path))throw new IOException("Preserve the earlier pilot");
+        UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene,
+            UnityEditor.SceneManagement.NewSceneMode.Single);
+        string[] paths=File.ReadAllLines(path+".txt");
+        var shader=AssetDatabase.LoadAssetAtPath<Shader>("Assets/Editor/Basin113.shader");
+        var atlas=AssetDatabase.LoadAssetAtPath<Texture2D>(paths[4]);
+        if(!atlas || !shader || !shader.isSupported || ShaderUtil.ShaderHasError(shader))
+            throw new InvalidDataException("Check basin shader and atlas");
+        using(var first=new Diver(paths[0],paths))
+        using(var second=new Diver(paths[1],paths)){
+            var mat=new Material(shader);mat.SetTexture("_Atlas",atlas);
+            var cast=new[]{first,second};
+            var target=new RenderTexture(1080,1080,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+            var raw=new Texture2D(1080,1080,TextureFormat.RGBA32,false,true);
+            var png=new Texture2D(1080,1080,TextureFormat.RGB24,false,true);
+            var prior=RenderTexture.active;bool srgb=GL.sRGBWrite;
+            try{
+                if(!target.Create())throw new IOException("No render target");
+                RenderTexture.active=target;GL.sRGBWrite=false;
+                Directory.CreateDirectory(path);
+                File.WriteAllLines(path+"/geometry.csv",new[]{
+                    "asset,vertices,triangles,walkSeconds,jumpSeconds,walkDeltaMm,jumpDeltaMm,phase,stride,left,right",
+                    first.info,second.info});
+                int serial=0;
+                using(var log=new StreamWriter(path+"/trace.jsonl")){
+                    foreach(var line in File.ReadLines(path+".jsonl")){
+                        var s=JsonUtility.FromJson<Shot>(line);
+                        Frame(s,serial++,cast,mat,raw,png,log,path);
+                    }
+                }
+                File.WriteAllText(path+"/done.txt",Application.unityVersion+" "+serial);
+            }finally{
+                RenderTexture.active=prior;GL.sRGBWrite=srgb;
+                target.Release();O.DestroyImmediate(target);O.DestroyImmediate(raw);
+                O.DestroyImmediate(png);O.DestroyImmediate(mat);
+            }
+        }
+    }
+}
+}

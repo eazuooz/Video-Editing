@@ -1,0 +1,203 @@
+using C=UnityEngine.Color;
+using V=UnityEngine.Vector3;
+using static UnityEngine.Mathf;
+using static System.Globalization.CultureInfo;
+
+namespace Yamyam113 {
+public static partial class Basin113 {
+    static int MeasureX(Shot s)=>s.ruler?60:s.id==19?49:45;
+    static V Graph(Shot s,float x,float mm)=>Pixel(
+        middle+(x-(s.ruler?60:45))*50*vertical/s.sectionScale,(s.ruler?945:907)-mm*vertical);
+    static float[] Probe(Shot s,double[] h){
+        if(s.view!=4)return new float[0];
+        int i=Height113.At(MeasureX(s),60);
+        double previous=s.frame>0?model.Surface("leftOnly",s.frame-1)[i]:h[i];
+        return new[]{(float)previous,(float)h[i],(float)(.995*(h[i]-previous)),
+            (float)Height113.Push(h,i),(float)model.Surface("leftOnly",s.frame+1)[i],
+            (float)h[i-1],(float)h[i+1],(float)h[i-121],(float)h[i+121]};
+    }
+
+    // A compact scale and signed readout; no font or OS text dependencies.
+    static void Text113(float x,float y,string label,float size,C paint){
+        float w=size*.6f;
+        void Bar(float a,float b,float c,float d){
+            V start=Pixel(x+w*a,y+size*b),end=Pixel(x+w*c,y+size*d);
+            V ext=(end-start).normalized*(size*.045f);
+            Strip(start-ext,end+ext,.115f*size,paint);
+        }
+        foreach(char digit in label){
+            if(digit>='0' && digit<='9'){
+                if("02356789".IndexOf(digit)>=0)Bar(0,0,1,0);
+                if("01234789".IndexOf(digit)>=0)Bar(1,0,1,.5f);
+                if("013456789".IndexOf(digit)>=0)Bar(1,.5f,1,1);
+                if("0235689".IndexOf(digit)>=0)Bar(0,1,1,1);
+                if("0268".IndexOf(digit)>=0)Bar(0,.5f,0,1);
+                if("045689".IndexOf(digit)>=0)Bar(0,0,0,.5f);
+                if("2345689".IndexOf(digit)>=0)Bar(0,.5f,1,.5f);
+            } else switch(digit){
+                case '-':Bar(0,.5f,1,.5f);break;
+                case '+':Bar(0,.5f,1,.5f);Bar(.5f,.2f,.5f,.8f);break;
+                case '/':Bar(.05f,1,.95f,0);break;
+                case 'x':Bar(0,.23f,1,.89f);Bar(0,.89f,1,.23f);break;
+                case 'T':Bar(0,0,1,0);Bar(.5f,0,.5f,1);break;
+                case 'm':
+                    Bar(0,.38f,0,1);Bar(0,.38f,1,.38f);Bar(1,.38f,1,1);Bar(.5f,.38f,.5f,1);break;
+                case 's':
+                    Bar(0,.24f,1,.24f);Bar(0,.24f,0,.62f);Bar(0,.62f,1,.62f);
+                    Bar(1,.62f,1,1);Bar(0,1,1,1);break;
+                case '.':Ring(Pixel(x+w*.14f,y+size*.93f),size*.093f,paint);break;
+            }
+            x+=digit=='.'||digit==' '?size*.32f:size*.84f;
+        }
+    }
+    static void Dot(V p,C colour,float r=8){
+        Ring(p,r+3,Ink);Ring(p,r,colour);
+    }
+    static void Arrow(V a,V b,C colour,float thickness){
+        V along=new V(b.x-a.x,b.y-a.y,0).normalized;
+        V n=new V(-along.y,along.x,0);
+        float wide=Min(thickness*1.5f,(a-b).magnitude*.32f);
+        Strip(a,b-along*wide,thickness,colour);
+        Face(b,b-along*wide*1.8f+n*wide,b-along*wide*1.8f-n*wide,colour);
+    }
+    static string Signed(float h)=>(h<-.005f?"-":"+")+Abs(h).ToString("0.00",InvariantCulture);
+    static void Diagram(Shot s,Panel panel,Reading log,double[] h){
+        float zero=s.ruler?945:907;
+        int x=MeasureX(s);
+        int cell=Height113.At(x,60);
+        Rect113(left,bottom,width,1080-bottom,Ink);
+        int origin=s.ruler?60:45;
+        float dx=vertical*50/s.sectionScale;
+        int edge=FloorToInt(width*.5f/dx);
+        int reach=Min(60,edge);
+        for(int i=-reach;i<=reach;i++){
+            float col=middle+dx*i;
+            Rect113(col,bottom,1,1080-bottom,Alpha(White,.085f));
+        }
+        for(int i=-5;i<=5;i++){
+            float y=zero-i*(s.ruler?vertical:vertical*5);
+            Rect113(left,y,width,i==0?3:1,Alpha(White,i==0?.78f:.105f));
+            Rect113(middle-9,y-1,18,2,Alpha(White,.53f));
+        }
+        Rect113(middle-1,bottom+9,2,1064-bottom,Alpha(White,.64f));
+        if(s.ruler && s.view>=7 && s.view!=10){
+            float y=Graph(s,60,(float)model.Surface("leftOnly",45)[Height113.At(60,60)]).y;
+            for(int i=left;i<left+width-12;i+=25)Rect113(i,y,13,2,Alpha(Aqua,.97f));
+        }
+        void Trace(double[] field,float thickness,C colour,int dash=0){
+            V last=V.zero;
+            for(int q=origin-reach;q<=origin+reach;q++){
+                V p=Graph(s,q,(float)field[Height113.At(q,60)]);
+                if(q>origin-reach){
+                    int steps=dash==0?1:6;
+                    for(int j=0;j<steps;j++){
+                        if(dash!=0 && j%2!=dash-1)continue;
+                        V a=V.Lerp(last,p,(float)j/steps),b=V.Lerp(last,p,(j+1f)/steps);
+                        // Crop steep early waves to this inset; never move or
+                        // clamp the measured value itself.
+                        float y0=Min(a.y,b.y),y1=Max(a.y,b.y);
+                        if(y1<bottom+5 || y0>1075)continue;
+                        if(a.y<bottom+5 || a.y>1075)
+                            a=V.Lerp(a,b,(Clamp(a.y,bottom+5,1075)-a.y)/(b.y-a.y));
+                        if(b.y<bottom+5 || b.y>1075)
+                            b=V.Lerp(b,a,(Clamp(b.y,bottom+5,1075)-b.y)/(a.y-b.y));
+                        Strip(a,b,thickness,colour);
+                    }
+                }
+                last=p;
+            }
+        }
+        if(s.view==4 && s.id>=20 && s.frame>0)
+            Trace(model.Surface("leftOnly",s.frame-1),3,Alpha(White,.45f),1);
+        if(!s.showLeft || s.showSum)Trace(h,5,White);
+        else Trace(h,3,Alpha(White,.31f));
+        if(s.showLeft)Trace(model.Surface("leftOnly",s.frame),6,Aqua,s.showRight?1:0);
+        if(s.showRight)Trace(model.Surface(panel.run=="latePair"?"lateRightOnly":"rightOnly",s.frame),6,Amber,2);
+        V dot=Graph(s,x,(float)h[cell]);
+        if(s.view==4 && s.id>=18){
+            var p=log.probe;
+            V next=Graph(s,x,p[4]);
+            if(s.id>=20){
+                V prev=Graph(s,x,p[0]);
+                Ring(prev,9,Alpha(White,.66f),6);
+                if(Abs(next.y-dot.y)>7)Arrow(dot+X*17,next+X*17,Mint,5);
+                Ring(next,11,Mint,7);
+            }
+            if(s.id<=20){
+                float sign=Sign(p[3]);
+                Arrow(dot+X*19,dot+X*19-Y*sign*42,sign>0?Aqua:Amber,5);
+            }
+        }
+        if(s.id>=12 && s.id<=15){
+            V rim=Graph(s,49,(float)h[Height113.At(49,60)]);
+            Dot(rim,Aqua);
+        }
+        Dot(dot,s.ruler?White:(h[cell]<0?Amber:Aqua),10);
+        // Labels are confined to the magnified profile.
+        Rect113(left+9,bottom+9,238,55,Alpha(Ink,.92f));
+        Text113(left+21,bottom+18,Signed((float)h[cell])+" mm",35,White);
+        Rect113(left+width-129,bottom+9,118,54,Alpha(Ink,.92f));
+        Text113(left+width-115,bottom+18,"x20",33,Mint);
+        if(s.showLeft)Text113(left+26,1021,Signed(log.heights[1]),33,Aqua);
+        if(s.showRight)Text113(left+width-175,1021,Signed(log.heights[2]),33,Amber);
+    }
+    static void Guide(Shot s,Panel panel,Reading log){
+        var field=model.Surface(panel.run,s.frame);
+        bool clear=s.id==54 && s.frame>=60;
+        if(!clear){
+            // Foot markers inhabit the observation pass only. Droplets are
+            // rendered in the earlier depth-tested pass and counted there.
+            for(int k=0;k<log.actors.Length;k++){
+                var actor=log.actors[k];
+                C tint=(k==1||panel.run=="walk"&&actor.foot==1)?Amber:Aqua;
+                V pin=Pixel(actor.screen[0],actor.screen[1]);
+                Dot(pin,tint,7);
+                int offset=s.frame-actor.waterTick;
+                if(offset>=0 && offset<9)Ring(pin,20+offset*2,tint,16+offset*2);
+            }
+            foreach(var c in panel.contacts){
+                V pin=Above(Point(c.x,0,c.z));
+                int age=s.frame-c.waterTick;
+                C tint=c.x==75 || c.foot==1?Amber:Aqua;
+                if(age>=-9 && age<=12){
+                    float radius=age<0?17:13+age;
+                    Ring(pin,radius+2,Ink,radius-5);
+                    Ring(pin,radius,tint,radius-3);
+                }
+            }
+            if(s.grid && s.id>=12){
+                V c=Above(Point(MeasureX(s),0,60));
+                if(s.view==4){
+                    foreach(var axis in new[]{X,-X,Y,-Y}){
+                        V neighbour=c+50*topScale*axis;
+                        Dot(neighbour,Mint,6);
+                        if(s.id>=18)Arrow(neighbour-axis*8,c+axis*11,White,3);
+                    }
+                } else Dot(Above(Point(49,0,60)),Aqua);
+                Dot(c,Amber,7);
+            }
+            if(s.ruler){
+                V centre=Above(Point(60,0,60));
+                Strip(centre-65*Y,centre+65*Y,3,Alpha(White,.85f));
+                Ring(centre,13,White,9);
+                V at=Front(Point(60,0,60));
+                Strip(at-49*Y,at+17*Y,4,White);
+                for(int k=0;k<4;k++)Strip(at-13*k*Y,at-13*k*Y+11*X,3,White);
+            }
+        }
+        if(bottom<1080)Diagram(s,panel,log,field);
+        Rect113(left,477,width,6,Ink);
+        if(bottom<1080)Rect113(left,bottom-3,width,6,Ink);
+        if(left!=0)Rect113(left,0,7,1080,Ink);
+        if(!clear && s.ruler){
+            // Model clock, never a claim of real-time playback.
+            Rect113(left+10,9,232,54,Alpha(Ink,.89f));
+            Text113(left+24,20,"T "+s.frame.ToString("00",InvariantCulture)+"/60",31,White);
+            if(panel.run=="latePair"){
+                Rect113(left+width-211,9,201,54,Alpha(Ink,.89f));
+                Text113(left+width-195,20,"+0.15 s",31,Amber);
+            }
+        }
+    }
+}
+}

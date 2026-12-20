@@ -1,0 +1,179 @@
+using System;
+using System.Linq;
+using System.Collections.Generic;
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using U=UnityEngine.Vector2;
+using O=UnityEngine.Object;
+using static UnityEngine.Mathf;
+
+namespace Yamyam113 {
+public static partial class Basin113 {
+    [Serializable] public sealed class Actor {
+        public int slot,foot,waterTick;
+        public float sample,ground,sole,lowest;
+        public float[] xyz,screen;
+    }
+    sealed class Diver : IDisposable {
+        readonly GameObject host;
+        readonly SkinnedMeshRenderer skin;
+        readonly Mesh bake=new Mesh();
+        readonly AnimationClip jump,walk;
+        readonly V right,up,front;
+        readonly float scale;
+        readonly U[] uv;
+        readonly int[] indices,leftFoot,rightFoot;
+        readonly Dictionary<int,Body> poses=new Dictionary<int,Body>();
+        readonly int phase;
+        readonly V[] display;
+        public readonly string info;
+
+        sealed class Body {
+            public V[] points,feet;
+            public float floor;
+            public Body(V[] points,int[] l,int[] r) {
+                this.points=points;
+                floor=points.Min(p=>p.y);
+                V Sole(int[] set){
+                    float y=set.Min(k=>points[k].y);
+                    var near=set.Where(i=>points[i].y<y+6).ToArray();
+                    V p=V.zero;
+                    foreach(int k in near)p+=points[k];
+                    return new V(p.x/near.Length,y,p.z/near.Length);
+                }
+                feet=new[]{Sole(l),Sole(r)};
+                if(Min(feet[0].y,feet[1].y)-floor>1)
+                    throw new InvalidDataException("Check the lower shoe vertices");
+            }
+        }
+        static AnimationClip Load(string asset) {
+            var clips=AssetDatabase.LoadAllAssetsAtPath(asset).OfType<AnimationClip>()
+                .Where(a=>!a.name.StartsWith("__preview__") && a.length>.1f).ToArray();
+            return clips.Single();
+        }
+        Transform Joint(string name){
+            string Key(string value)=>new string(value.Where(char.IsLetterOrDigit).ToArray());
+            return host.GetComponentsInChildren<Transform>(true).Single(t=>Key(t.name)==Key(name));
+        }
+        V[] Vertices(){
+            skin.BakeMesh(bake);
+            V[] v=bake.vertices;
+            for(int i=0;i<v.Length;i++){
+                V p=skin.transform.TransformPoint(v[i]);
+                v[i]=new V(V.Dot(p,right),V.Dot(p,up),V.Dot(p,front));
+            }
+            return v;
+        }
+        Body Sample(bool gait,int tick){
+            // The walk is one cycle. Resample it into two 24-tick steps.
+            // Assign source keys 24,42,74 to takeoff, landing and recovery
+            // for this retime. Vertical placement always uses measured soles.
+            int id=gait?tick%48:1000+Clamp(tick,-36,64);
+            if(poses.TryGetValue(id,out var cached))return cached;
+            var clip=gait?walk:jump;
+            float u=gait?(id/48f):Clamp01((42+(id-1000)*.5f)/74);
+            clip.SampleAnimation(host,u*clip.length);
+            V[] v=Vertices();
+            for(int i=0;i<v.Length;i++)v[i]*=scale;
+            var b=new Body(v,leftFoot,rightFoot);
+            poses.Add(id,b);
+            return b;
+        }
+        float Motion(bool gait,int a,int b){
+            var first=Sample(gait,a);var last=Sample(gait,b);
+            // Exclude a pure root translation.
+            float delta=0;
+            for(int i=0;i<first.points.Length;i++)
+                delta=Max(delta,(last.points[i]-last.feet[0]-first.points[i]+first.feet[0]).magnitude);
+            return delta;
+        }
+        public Diver(string prefab,string[] paths){
+            var original=AssetDatabase.LoadAssetAtPath<GameObject>(prefab);
+            if(!original)throw new InvalidDataException(prefab);
+            host=O.Instantiate(original);host.hideFlags=HideFlags.HideAndDontSave;
+            foreach(var a in host.GetComponentsInChildren<Animator>(true))a.enabled=false;
+            skin=host.GetComponentsInChildren<SkinnedMeshRenderer>(true).Single();
+            skin.updateWhenOffscreen=true;
+            walk=Load(paths[2]);jump=Load(paths[3]);
+            right=(Joint("Arm.L").position-Joint("Arm.R").position).normalized;
+            up=V.ProjectOnPlane(Joint("Head").position-Joint("Hips").position,right).normalized;
+            V n=V.Cross(right,up);
+            front=n*Sign(V.Dot(n,Joint("Toes.L").position-Joint("Foot.L").position));
+            V[] rest=Vertices();
+            display=new V[rest.Length];
+            uv=bake.uv;indices=bake.triangles;
+            float floor=rest.Min(p=>p.y);
+            scale=1540/(rest.Max(p=>p.y)-floor);
+            float mid=V.Dot(Joint("Hips").position,right);
+            int[] Foot(bool left)=>Enumerable.Range(0,rest.Length)
+                .Where(k=>(rest[k].x>mid)==left && (rest[k].y-floor)*scale<205).ToArray();
+            leftFoot=Foot(true);rightFoot=Foot(false);
+            if(uv.Length!=rest.Length || leftFoot.Length<3 || rightFoot.Length<3)
+                throw new InvalidDataException("Check walk UVs and foot assignment");
+            float stride=Motion(true,0,12), spring=Motion(false,-18,14);
+            if(Min(stride,spring)<25)throw new InvalidDataException("Check animation binding");
+            // Pick a leading planted left shoe, followed by a planted right
+            // shoe half a gait later. Log the actual imported phase.
+            float best=float.NegativeInfinity;
+            for(int i=0;i<48;i++){
+                Body a=Sample(true,i),b=Sample(true,i+24);
+                float score=a.feet[0].z-a.feet[1].z+b.feet[1].z-b.feet[0].z
+                    -100*(a.feet[0].y-a.floor+b.feet[1].y-b.floor);
+                if(score>best){best=score;phase=i;}
+            }
+            if(best<=0)throw new InvalidDataException("Check alternating gait");
+            // Finish all skinning outside GL.Begin / GL.End.
+            for(int t=-36;t<=64;t++)Sample(false,t);
+            info=string.Join(",",Path.GetFileName(prefab),rest.Length,indices.Length/3,
+                F(walk.length),F(jump.length),F(stride),F(spring),phase,F(best),leftFoot.Length,rightFoot.Length);
+        }
+
+        static V Turn(V p)=>new V(p.z,p.y,-p.x);
+        public Actor Show(Shot s,Panel panel,int slot,double[] h){
+            bool gait=panel.run=="walk";
+            int t=s.frame;
+            int k=gait?Clamp(t/24,0,2):slot;
+            Contact c=panel.contacts[k];
+            int age=t-c.waterTick;
+            Body pose=Sample(gait,gait?phase+t:age);
+            int foot;
+            V shift;
+            float sample;
+            if(gait){
+                foot=c.foot;
+                V Offset(int j){
+                    var e=panel.contacts[j];
+                    V f=Turn(Sample(true,e.waterTick+phase).feet[e.foot]);
+                    return Point(e.x,0,e.z)-f;
+                }
+                V a=Offset(k), b=k<2?Offset(k+1):a+600*X+200*Z;
+                shift=V.Lerp(a,b,Clamp01(age/24f));
+                sample=((phase+t)%48)/48f;
+            } else {
+                var land=Sample(false,0);
+                foot=land.feet[0].y<=land.feet[1].y?0:1;
+                shift=Point(c.x,0,c.z)-land.feet[foot];
+                sample=Clamp01((42+age*.5f)/74);
+            }
+            // At contact use the pre-impulse surface. A positive height in
+            // front of a later step is retained. Do not snap the shoe into
+            // the -24 mm depression created by the impulse itself.
+            float plane=c.atContact?(float)h[Height113.At(c.x,c.z)]+(panel.run=="flat"?0:24):0;
+            shift.y=plane+c.jumpMm-(c.atContact?pose.feet[foot].y:pose.floor);
+            for(int i=0;i<display.Length;i++)
+                display[i]=shift+(gait?Turn(pose.points[i]):pose.points[i]);
+            Character(display,indices,uv,slot);
+            V actual=shift+(gait?Turn(pose.feet[foot]):pose.feet[foot]);
+            V pixel=Front(actual);
+            return new Actor{slot=slot,foot=foot,sample=sample,waterTick=c.waterTick,ground=plane,
+                sole=actual.y,lowest=shift.y+pose.floor,xyz=new[]{actual.x,actual.y,actual.z},
+                screen=new[]{pixel.x,pixel.y}};
+        }
+        public void Dispose(){
+            O.DestroyImmediate(host);O.DestroyImmediate(bake);
+        }
+    }
+}
+}

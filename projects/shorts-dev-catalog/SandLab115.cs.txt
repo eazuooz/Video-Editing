@@ -1,0 +1,285 @@
+using System;
+using System.IO;
+using System.Linq;
+using Unity.Collections;
+using UnityEditor;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using Q=UnityEngine.Quaternion;
+
+namespace Yamyam115 {
+public static class SandLab115 {
+    [Serializable] sealed class Sample {
+        public int frame,id,tick,view,panel;
+        public Board115[] boards;
+    }
+    [Serializable] sealed class Prop {
+        public string mesh;
+        public int vertices,triangles,vertical;
+        public float width,height;
+    }
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+    static Material pass;
+    static V centre,right,up,front;
+    static float scale;
+    static V[] points;
+    static int[] indices;
+    static Color ColorOf(int rgb,float k=1){
+        return new Color((rgb>>16)*k/255f,((rgb>>8)&255)*k/255f,(rgb&255)*k/255f,1);
+    }
+    static void Triangle(V a,V b,V c,int rgb,float k=1){
+        GL.Color(ColorOf(rgb,k));GL.Vertex(a);GL.Vertex(b);GL.Vertex(c);
+    }
+    static void Quad(V c,V a,V b,int rgb,float value=1){
+        GL.Color(ColorOf(rgb,value));
+        GL.Vertex(c-a-b);GL.Vertex(c+a-b);GL.Vertex(c+a+b);
+        GL.Vertex(c+a+b);GL.Vertex(c-a+b);GL.Vertex(c-a-b);
+    }
+    static void Block(V p,V size,int rgb){
+        V a=X*size.x*.5f,b=Y*size.y*.5f,c=Z*size.z*.5f;
+        Quad(p-c,a,b,rgb);Quad(p+c,a,b,rgb,.75f);
+        Quad(p+b,a,c,rgb,1.24f);Quad(p-b,a,c,rgb,.51f);
+        Quad(p+a,b,c,rgb,.82f);Quad(p-a,b,c,rgb,.65f);
+    }
+    static void LoadHourglass(string path){
+        string asset=File.ReadAllLines(path+".txt").Single();
+        GameObject root=AssetDatabase.LoadAssetAtPath<GameObject>(asset);
+        if(!root)throw new InvalidDataException("Missing shared hourglass");
+        var filter=root.GetComponentsInChildren<MeshFilter>(true)
+            .Single(f=>f.name.EndsWith("_LOD0",StringComparison.Ordinal));
+        Mesh mesh=filter.sharedMesh;
+        var import=filter.transform.localToWorldMatrix;
+        // Read the imported high-detail mesh even with Read/Write disabled.
+        // Do not reimport, edit the prefab, or use the other LODs as extra props.
+        using(var data=MeshUtility.AcquireReadOnlyMeshData(mesh)){
+            var m=data[0];
+            using(var v=new NativeArray<V>(m.vertexCount,Allocator.Temp)){
+                m.GetVertices(v);points=v.ToArray();
+            }
+            var all=new System.Collections.Generic.List<int>();
+            for(int j=0;j<m.subMeshCount;j++){
+                var sub=m.GetSubMesh(j);
+                if(sub.topology!=MeshTopology.Triangles)throw new InvalidDataException("Expected triangles");
+                using(var a=new NativeArray<int>(sub.indexCount,Allocator.Temp)){
+                    m.GetIndices(a,j);all.AddRange(a.ToArray());
+                }
+            }
+            indices=all.ToArray();
+        }
+        for(int i=0;i<points.Length;i++)points[i]=import.MultiplyPoint3x4(points[i]);
+        Bounds bounds=new Bounds(points[0],V.zero);
+        foreach(V p in points)bounds.Encapsulate(p);
+        int vertical=Enumerable.Range(0,3).OrderByDescending(j=>bounds.size[j]).First();
+        if(bounds.size[vertical]<=0 || indices.Length<3)throw new InvalidDataException("Empty prop");
+        Q align=Q.FromToRotation(new[]{X,Y,Z}[vertical],Y);
+        float radius=0;
+        for(int j=0;j<points.Length;j++){
+            V p=align*(points[j]-bounds.center);
+            points[j]=p;radius=Mathf.Max(radius,new Vector2(p.x,p.z).magnitude);
+        }
+        float fit=Mathf.Min(408/bounds.size[vertical],126/radius);
+        for(int j=0;j<points.Length;j++)points[j]*=fit;
+        var info=new Prop{vertices=points.Length,triangles=indices.Length/3,mesh=mesh.name,
+            width=2*radius*fit,height=bounds.size[vertical]*fit,vertical=vertical};
+        File.WriteAllText(path+"/prop.json",JsonUtility.ToJson(info));
+    }
+
+    static V Screen(float x,float y,float depth=0){
+        return centre+((x-540)*right+(270-y)*up+depth*front)/scale;
+    }
+    static float[] Pixel(V p)=>new[]{540+scale*V.Dot(p-centre,right),270-scale*V.Dot(p-centre,up)};
+    static void Hourglass(Pose115 s){
+        // Editorial bronze and turquoise study of the shared mesh. Its silhouette
+        // is shown beside the cutaway, so imported glass cannot hide a cell.
+        V mid=Screen(158,270,-140);
+        Quad(mid+front*145/scale,right*150/scale,up*266/scale,0x122538);
+        Q turn=Q.AngleAxis(24+14*s.zoom,Y);
+        V ToWorld(V p)=>mid+(turn*p)/scale;
+        float cap=points.Max(p=>Mathf.Abs(p.y));
+        float outer=points.Max(p=>new Vector2(p.x,p.z).magnitude);
+        for(int j=0;j<indices.Length;j+=3){
+            V a=points[indices[j]],b=points[indices[j+1]],c=points[indices[j+2]];
+            V p=(a+b+c)/3;
+            bool brass=Mathf.Abs(p.y)>.74f*cap || new Vector2(p.x,p.z).magnitude>.72f*outer;
+            V normal=(turn*V.Cross(b-a,c-a)).normalized;
+            float light=.55f+.65f*Mathf.Abs(V.Dot(normal,new V(.38f,.65f,-.66f)));
+            Triangle(ToWorld(a),ToWorld(b),ToWorld(c),brass?0xe2a453:0x76c8cd,light);
+        }
+        for(int j=0;j<2;j++){
+            V a=Screen(221,248+44*j,-310),b=Screen(308,195+150*j,-310);
+            Quad((a+b)*.5f,(a-b)*.5f,up*2/scale,0xffd271);
+        }
+    }
+
+    static V Cell(float x,float y,float z=0)=>new V(x-4,5-y,z);
+    static void Outline(V p,float side,float width,int color){
+        foreach(int d in new[]{-1,1}){
+            Quad(p+X*(side*d),X*(width*.5f),Y*side,color);
+            Quad(p+Y*(side*d),Y*(width*.5f),X*(side+width*.5f),color);
+        }
+    }
+    static void Disc(V p,float r,int color){
+        for(int j=0;j<20;j++){
+            V a=Q.AngleAxis(j*18,Z)*X*r,b=Q.AngleAxis((j+1)*18,Z)*X*r;
+            Triangle(p,p+a,p+b,color);
+        }
+    }
+    static void Grain(Board115 b){
+        V p=Cell(b.x,b.y);
+        // The same asymmetric notch follows the orange grain through every
+        // visit. The turquoise drop uses a different radial profile.
+        V Point(int j,int k){
+            float lat=Mathf.PI*(j/12f-.5f),turn=k*Mathf.PI/10;
+            float h=Mathf.Sin(lat),w=b.water?.42f*(1-.55f*h):.456f;
+            return p+new V(w*Mathf.Cos(lat)*Mathf.Cos(turn),.494f*h,
+                           w*Mathf.Cos(lat)*Mathf.Sin(turn));
+        }
+        for(int j=0;j<12;j++)for(int k=0;k<20;k++){
+            V a=Point(j,k),u=Point(j+1,k),v=Point(j,k+1),w=Point(j+1,k+1);
+            V n=(a+u+v+w-4*p).normalized;
+            float light=.72f+.44f*Mathf.Max(0,V.Dot(n,new V(-.4f,.63f,-.66f)));
+            int color=b.water?0x2ecfff:0xff8926;
+            Triangle(a,u,v,color,light);Triangle(v,u,w,color,light);
+        }
+        if(b.water){
+            Disc(p+new V(-.15f,.13f,-.39f),.073f,0xe2fbff);
+        } else {
+            // Carved chevron on the visible face, distinct from the round stamp.
+            V cut=p+new V(-.18f,.035f,-.462f);
+            for(int d=-1;d<=1;d+=2)
+                Quad(cut+Y*d*.103f,-X*.082f+Y*d*.104f,X*.045f,0x813924);
+        }
+        if(b.dot){
+            V spot=p+new V(.122f,0,-.48f);
+            Disc(spot,.184f,0x102130);Disc(spot-Z*.01f,.116f,0xfff8cc);
+        }
+    }
+    static void Plate(V p,bool gate){
+        Block(p,new V(.97f,.99f,.70f),gate?0xd69a49:0x547688);
+        Quad(p-Z*.355f,X*.406f,Y*.38f,gate?0x875530:0x314c64);
+        Quad(p-Z*.36f,X*.374f,Y*.342f,gate?0xeab465:0x49667c);
+        if(gate){
+            Block(p-Z*.411f,new V(.55f,.13f,.16f),0x603520);
+            foreach(int d in new[]{-1,1})Disc(p-Z*.50f+X*.21f*d,.067f,0xffda86);
+        } else {
+            foreach(int d in new[]{-1,1})Disc(p+new V(.30f*d,.257f*d,-.366f),.042f,0x93acb8);
+        }
+    }
+    static float Smooth(float x)=>Mathf.SmoothStep(0,1,x);
+    static V Drawer(Pose115 s,int panel){
+        return panel==0?Cell(4-2.62f*Smooth((s.door-.33f)/.67f),5,-1.18f*Smooth(s.door/.33f)):Cell(4,5);
+    }
+    static void Board(Pose115 s,Board115 b,int panel){
+        bool detail=panel==0;
+        int visited=b.visits;
+        var plan=new System.Collections.Generic.HashSet<int>(b.order);
+        var seen=new System.Collections.Generic.HashSet<int>(b.order.Take(visited));
+        int current=(b.op=="near"?s.other:s.visit)>0?b.processing:-1;
+        for(int y=0;y<11;y++)for(int x=detail?1:0;x<=(detail?7:8);x++){
+            int cell=x+y*9;
+            V p=Cell(x,y);
+            bool solid=Hourglass115.Solid(cell,b.open,b.gap);
+            Quad(p+Z*.52f,X*.488f,Y*.488f,(x+y)%2==0?0x1c3447:0x1a2c3e);
+            if(solid && cell!=49)Plate(p,false);
+            if(cell==49 && (detail || !b.open))Plate(Drawer(s,panel),true);
+            if(detail){
+                if((cell==49 && b.open || cell==50 && b.gap) && b.cell!=cell)
+                    Outline(p+Z*.41f,.416f,.048f,0x6fe5d8);
+                continue;
+            }
+            if(s.view==1 || s.view==8 || s.id==30)continue;
+            bool candidate=plan.Contains(cell);
+            if(s.id==38 && y==6)candidate=false;
+            if(candidate){
+                int shade=seen.Contains(cell)?0x58a2ad:0x7298ab;
+                if(s.view==10 && !b.done){
+                    bool focus=s.id==35?b.op=="full":s.id==36?b.op=="near":s.id<35?b.op=="near":true;
+                    shade=focus?0x62f5cf:0x497187;
+                }
+                if(s.view==11 && !seen.Contains(cell))
+                    shade=s.id==38?0xeab764:y==3 && s.id==39?0xeab764:0x60ebce;
+                if(s.view==9 && s.id>=31)shade=0x68f1c9;
+                if(s.view>=4 && s.view<=7 && !seen.Contains(cell))shade=0x345163;
+                Outline(p-Z*.53f,.445f,.065f,shade);
+            }
+            if(current==cell)Outline(p-Z*.548f,.442f,.092f,0xffcf53);
+            if((s.view>=4 && s.view<=7) && current>=0 && current/9==y)
+                Quad(p+Y*.437f-Z*.565f,X*.5f,Y*.045f,0xffcf53);
+        }
+        Grain(b);
+        b.grain=Pixel(Cell(b.x,b.y));b.gate=Pixel(Cell(4,5));
+        b.drawer=Pixel(Drawer(s,panel));b.origin=Pixel(Cell(4,4));b.last=Pixel(Cell(4,9));b.scale=scale;
+    }
+    static Board115 View(Pose115 s,int panel,bool second){
+        Board115 b=Hourglass115.Evaluate(s,second);
+        bool detail=panel==0;
+        Q q=detail?Q.Euler(8,17-8*s.zoom,0):Q.identity;
+        right=q*X;up=q*Y;front=q*Z;
+        scale=detail?84+17*s.zoom:45;
+        float focus=detail?Mathf.Clamp(b.y,4.5f,8.25f):5;
+        float x=detail?695:second?803:s.view==10?277:540;
+        centre=Cell(4,focus)-right*((x-540)/scale);
+        GL.Viewport(new Rect(0,(1-panel)*540,1080,540));
+        GL.LoadProjectionMatrix(Matrix4x4.Ortho(-540/scale,540/scale,-270/scale,270/scale,1,120));
+        GL.modelview=Matrix4x4.Scale(new V(1,1,-1))*Matrix4x4.TRS(centre-50*front,q,V.one).inverse;
+        if(!pass.SetPass(0))throw new InvalidOperationException("Missing spatial pass");
+        GL.Begin(GL.TRIANGLES);
+        try{
+            if(detail)Hourglass(s);
+            Board(s,b,panel);
+        } finally { GL.End(); }
+        return b;
+    }
+    public static void Run(){
+        string key=Environment.GetEnvironmentVariable("SAND115_KEY");
+        if(key==null || !System.Text.RegularExpressions.Regex.IsMatch(key,"^[a-f0-9]{16}$"))
+            throw new InvalidDataException("Missing capture key");
+        string folder="D:/YamyamProduction/shorts-dev-catalog/v1/work/sand115-"+key;
+        if(Directory.Exists(folder))throw new IOException("Preserve the existing capture");
+        UnityEditor.SceneManagement.EditorSceneManager.NewScene(
+            UnityEditor.SceneManagement.NewSceneSetup.EmptyScene,UnityEditor.SceneManagement.NewSceneMode.Single);
+        Shader shader=AssetDatabase.LoadAssetAtPath<Shader>("Assets/Editor/DevSpatial.shader");
+        if(!shader || !shader.isSupported || ShaderUtil.ShaderHasError(shader))throw new InvalidOperationException("Hourglass shader");
+        Directory.CreateDirectory(folder);LoadHourglass(folder);
+        pass=new Material(shader);
+        var original=RenderTexture.active;
+        bool gamma=GL.sRGBWrite;
+        var target=new RenderTexture(1080,1080,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+        var pixels=new Texture2D(1080,1080,TextureFormat.RGB24,false,true);
+        int frame=0;
+        try {
+            if(!target.Create())throw new IOException("Render target");
+            using(var log=new StreamWriter(folder+"/trace.jsonl")){
+                foreach(string line in File.ReadLines(folder+".jsonl")){
+                    Pose115 s=JsonUtility.FromJson<Pose115>(line);
+                    if(s==null || s.view<1 || s.view>11 || s.tick<0 || s.tick>60 || s.door<0 || s.door>1)
+                        throw new InvalidDataException("Invalid hourglass pose");
+                    RenderTexture.active=target;GL.sRGBWrite=false;
+                    GL.Clear(true,true,ColorOf(0x0c1c2b));GL.PushMatrix();
+                    try {
+                        for(int panel=0;panel<2;panel++){
+                            var a=View(s,panel,false);
+                            Board115[] boards=panel==1 && s.view==10?
+                                new[]{a,View(s,panel,true)}:new[]{a};
+                            log.WriteLine(JsonUtility.ToJson(new Sample{frame=frame,id=s.id,tick=s.tick,
+                                view=s.view,panel=panel,boards=boards}));
+                        }
+                    } finally {
+                        GL.Viewport(new Rect(0,0,1080,1080));GL.PopMatrix();
+                    }
+                    pixels.ReadPixels(new Rect(0,0,1080,1080),0,0,false);
+                    using(var output=new FileStream(folder+$"/{frame:D5}.png",FileMode.CreateNew,FileAccess.Write)){
+                        byte[] png=pixels.EncodeToPNG();output.Write(png,0,png.Length);
+                    }
+                    frame++;
+                }
+            }
+        } finally {
+            RenderTexture.active=original;GL.sRGBWrite=gamma;target.Release();
+            foreach(var obj in new UnityEngine.Object[]{pass,target,pixels})UnityEngine.Object.DestroyImmediate(obj);
+        }
+        if(frame==0)throw new InvalidDataException("Empty hourglass");
+        File.WriteAllText(folder+"/done.txt",Application.unityVersion+" "+frame);
+    }
+}
+}

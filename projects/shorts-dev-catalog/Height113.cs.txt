@@ -1,0 +1,81 @@
+using System;
+using System.Collections.Generic;
+using System.Security.Cryptography;
+
+namespace Yamyam113 {
+// Independent double-precision replay. No Unity dependency or image data.
+public sealed class Height113 {
+    public const int N=121, Count=N*N;
+    public const double Lambda=.4, Damping=.995;
+    readonly Dictionary<string,List<double[]>> runs=new Dictionary<string,List<double[]>>();
+    readonly double[] flat=new double[Count];
+    readonly double[] patch=new double[17*17];
+    public static int At(int x,int z)=>x+z*N;
+    public Height113(){
+        double pos=0,neg=0;
+        for(int z=-8;z<=8;z++)for(int x=-8;x<=8;x++){
+            double r=x*x+z*z;
+            if(r>64)continue;
+            double u=r/8, h=24*(u-1)*Math.Exp(-u);
+            patch[x+8+17*(z+8)]=h;
+            if(h>0)pos+=h;else neg+=h;
+        }
+        for(int i=0;i<patch.Length;i++)if(patch[i]>0)patch[i]*=-neg/pos;
+    }
+    public static int[][] Events(string key) {
+        int[] a={0,45,60}, b={0,75,60}, late={9,75,60};
+        switch(key){
+        case "flat":return Array.Empty<int[]>();
+        case "leftOnly":return new[]{a};
+        case "rightOnly":return new[]{b};
+        case "lateRightOnly":return new[]{late};
+        case "together":return new[]{a,b};
+        case "latePair":return new[]{a,late};
+        case "walk":return new[]{a,new[]{24,57,64},new[]{48,69,60}};
+        default:throw new ArgumentException(key);
+        }
+    }
+    public static double Push(double[] h,int i) =>
+        Lambda*Lambda*(h[i-1]+h[i+1]+h[i-N]+h[i+N]-4*h[i]);
+    public double[] Surface(string key,int tick){
+        if(tick < -36 || tick>64)throw new ArgumentOutOfRangeException();
+        if(tick<0 || key=="flat")return flat;
+        if(!runs.TryGetValue(key,out var samples))runs[key]=samples=new List<double[]>();
+        while(samples.Count<=tick){
+            int t=samples.Count;
+            var row=new double[Count];
+            if(t>0){
+                var h=samples[t-1];
+                var old=t>1?samples[t-2]:flat;
+                // Add the previous contact to the older time level locally.
+                // Previously displayed arrays must never be overwritten.
+                foreach(var a in Events(key))if(a[0]==t-1){
+                    old=(double[])old.Clone();
+                    Inject(old,a);
+                }
+                for(int z=1;z<120;z++)for(int x=1;x<120;x++){
+                    int i=At(x,z);
+                    row[i]=h[i]+Damping*(h[i]-old[i])+Push(h,i);
+                }
+            }
+            foreach(var a in Events(key))if(a[0]==t)Inject(row,a);
+            samples.Add(row);
+        }
+        return samples[tick];
+    }
+    void Inject(double[] row,int[] a){
+        for(int z=0;z<17;z++)for(int x=0;x<17;x++)
+            row[At(a[1]-8+x,a[2]-8+z)]+=patch[x+17*z];
+    }
+    public static string FieldHash(double[] heights){
+        if(!BitConverter.IsLittleEndian || heights.Length!=Count)throw new ArgumentException();
+        var units=new int[Count];
+        // One integer unit here is 10^-6 millimetres.
+        for(int i=0;i<Count;i++)units[i]=checked((int)Math.Round(heights[i]*1000000));
+        byte[] bytes=new byte[Count*4];
+        Buffer.BlockCopy(units,0,bytes,0,bytes.Length);
+        using(var sha=SHA256.Create())
+            return BitConverter.ToString(sha.ComputeHash(bytes)).Replace("-","").ToLowerInvariant();
+    }
+}
+}

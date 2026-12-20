@@ -1,0 +1,50 @@
+Shader "Hidden/Yamyam/Tank114" {
+ Properties { _Atlas ("Island atlas", 2D) = "white" {} }
+ SubShader {
+  CGINCLUDE
+  #include "UnityCG.cginc"
+  sampler2D _Atlas;
+  struct Pixel { float4 pos:SV_POSITION; float4 value:COLOR; float3 tex:TEXCOORD0; };
+  Pixel Camera114(float4 p:POSITION, float4 color:COLOR, float3 tex:TEXCOORD0){
+   Pixel o;
+   float depth=.5+p.z/64;
+   #if !defined(UNITY_REVERSED_Z)
+    depth=1-depth;
+   #endif
+   o.pos=float4(p.x/540-1,1-p.y/270,depth,1);
+   o.value=color;
+   o.tex=tex;
+   return o;
+  }
+  float4 Surface114(Pixel i):SV_Target {
+   float3 paint=1;
+   if(i.tex.z>.5){
+    paint=tex2D(_Atlas,i.tex.xy).rgb;
+    #ifndef UNITY_COLORSPACE_GAMMA
+     paint=LinearToGammaSpace(paint);
+    #endif
+   }
+   // The nearest opaque object's identifier occupies the alpha byte.
+   return float4(saturate(i.value.rgb*paint),i.value.a);
+  }
+  float4 Glass114(Pixel i):SV_Target {return i.value;}
+  ENDCG
+  Pass {
+   Cull Off ZWrite On ZTest LEqual Blend Off
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex Camera114
+   #pragma fragment Surface114
+   ENDCG
+  }
+  Pass {
+   Cull Off ZWrite Off ZTest LEqual ColorMask RGB Blend SrcAlpha OneMinusSrcAlpha
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex Camera114
+   #pragma fragment Glass114
+   ENDCG
+  }
+ }
+ Fallback Off
+}

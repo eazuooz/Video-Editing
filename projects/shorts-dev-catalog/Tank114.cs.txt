@@ -1,0 +1,100 @@
+using System;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using O=UnityEngine.Object;
+
+namespace Yamyam114 {
+public static partial class Tank114 {
+    [Serializable] sealed class Trace {
+        public int frame,panel,id,tick,view;
+        public string camera;
+        public State state;
+        public State[] comparison;
+        public int[] visible,tagMask;
+        public float[] centreXY,pictureXY,lampXY,surfaceXY,switchXY,bottomXY,airXY,trackXY,
+            stopsXY,tipXY,rangeXY;
+    }
+    static Trace Frame(int frame,Shot s,int panel,Material mat,Texture2D raw,Texture2D png){
+        var q=Sample(s);
+        Camera(s,q,panel);
+        var view=new Rect(0,0,1080,540);
+        GL.Clear(true,true,new Color(.039f,.091f,.157f,0));
+        GL.PushMatrix();
+        try {
+            for(int k=0;k<2;k++){
+                if(!mat.SetPass(k))throw new InvalidOperationException("Tank pass");
+                GL.Begin(GL.TRIANGLES);
+                try {Draw(s,q,k==1);}
+                finally {GL.End();}
+            }
+            raw.ReadPixels(view,0,0,false);
+            var pixels=raw.GetPixelData<Color32>(0);
+            // First collect counts for the whole view. In the three-limit
+            // comparison also count each tank to exclude hidden lanes.
+            int[] counts=new int[9],mask=new int[27];
+            for(int i=0;i<pixels.Length;i++){
+                int tag=pixels[i].a;
+                if(tag>=counts.Length)throw new InvalidDataException("Depth tag");
+                counts[tag]++;mask[9*((i%1080)/360)+tag]++;
+            }
+            png.ReadPixels(view,0,panel==0?540:0,false);
+            float x=s.view==2?-2.35f+s.time:0;
+            return new Trace{frame=frame,panel=panel,id=s.id,tick=s.tick,view=s.view,camera=camera,
+                state=q,comparison=camera=="three"?new[]{"normal","short","zero"}.Select(n=>Sample(s,n)).ToArray():
+                    Array.Empty<State>(),visible=counts,tagMask=mask,
+                centreXY=Pixel(Point(x,q.centre)),pictureXY=Pixel(Point(x,q.picture)),
+                lampXY=Pixel(Point(0,2.91f,-.10f)),surfaceXY=Pixel(V.zero),
+                switchXY=Pixel(V.down*2),bottomXY=Pixel(V.down*2.1f),
+                airXY=Pixel(Point(-2.35f+4*s.time,-.6f)),trackXY=Pixel(Point(-2.35f+s.time,.72f)),
+                stopsXY=Pixel(V.down*1.75f).Concat(Pixel(V.down*2.75f)).ToArray(),
+                tipXY=Pixel(Point(1.1f,3)),rangeXY=Pixel(Point(1.52f,q.limit))};
+        } finally {GL.PopMatrix();}
+    }
+    public static void Run(){
+        string key=Environment.GetEnvironmentVariable("TANK114_KEY");
+        if(key==null || !System.Text.RegularExpressions.Regex.IsMatch(key,"^[0-9a-f]{16}$"))
+            throw new InvalidDataException("Missing tank key");
+        string folder="D:/YamyamProduction/shorts-dev-catalog/v1/work/tank114-"+key;
+        if(Directory.Exists(folder))throw new IOException("Preserve previous capture");
+        UnityEditor.SceneManagement.EditorSceneManager.NewScene(
+            UnityEditor.SceneManagement.NewSceneSetup.EmptyScene,UnityEditor.SceneManagement.NewSceneMode.Single);
+        var shader=AssetDatabase.LoadAssetAtPath<Shader>("Assets/Editor/Tank114.shader");
+        if(!shader || !shader.isSupported || ShaderUtil.ShaderHasError(shader))
+            throw new InvalidOperationException("Missing tank shader");
+        var mat=new Material(shader);
+        var saved=RenderTexture.active;
+        bool gamma=GL.sRGBWrite;
+        var target=new RenderTexture(1080,540,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+        var raw=new Texture2D(1080,540,TextureFormat.RGBA32,false,true);
+        var png=new Texture2D(1080,1080,TextureFormat.RGB24,false,true);
+        int frame=0;
+        try {
+            if(!target.Create())throw new IOException("Render target");
+            Directory.CreateDirectory(folder);
+            Asset(folder,mat);Simulate(folder);
+            using(var log=new StreamWriter(folder+"/trace.jsonl")){
+                foreach(string line in File.ReadLines(folder+".jsonl")){
+                    Shot s=JsonUtility.FromJson<Shot>(line);
+                    if(s==null || s.tick<0 || s.tick>60 || s.view<1 || s.view>11 || s.time<0 || s.time>3)
+                        throw new InvalidDataException("Shot bounds");
+                    RenderTexture.active=target;GL.sRGBWrite=false;
+                    for(int k=0;k<2;k++)log.WriteLine(JsonUtility.ToJson(Frame(frame,s,k,mat,raw,png)));
+                    png.Apply(false,false);
+                    using(var dest=new FileStream(folder+$"/{frame:D5}.png",FileMode.CreateNew,FileAccess.Write)){
+                        byte[] buf=png.EncodeToPNG();dest.Write(buf,0,buf.Length);
+                    }
+                    frame++;
+                }
+            }
+            if(frame==0)throw new InvalidDataException("Empty pilot");
+            File.WriteAllText(folder+"/done.txt",Application.unityVersion+" "+frame);
+        } finally {
+            RenderTexture.active=saved;GL.sRGBWrite=gamma;target.Release();
+            foreach(var obj in new O[]{mat,target,raw,png})O.DestroyImmediate(obj);
+        }
+    }
+}
+}

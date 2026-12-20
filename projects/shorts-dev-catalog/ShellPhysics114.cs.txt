@@ -1,0 +1,137 @@
+using System;
+using System.IO;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using O=UnityEngine.Object;
+
+namespace Yamyam114 {
+public static partial class Tank114 {
+    const int Layer=29, Count=16;
+    [Serializable] sealed class Shot {
+        public string mode;
+        public int id,tick,view,lag;
+        public bool bounded,reveal;
+        public float time,gain,trace;
+    }
+    [Serializable] sealed class Proof {
+        public string mode;
+        public float limit,entry,contact=-1;
+        public int bursts,particles,casts;
+        public float[] moves;
+    }
+    [Serializable] sealed class State {
+        public float centre,picture,pictureTime,remaining,limit,gain,speed;
+        public int score,splashes;
+    }
+    sealed class Path {
+        public Proof record;
+        public V[] velocities;
+        public float At(float t){
+            float[] m=record.moves;
+            for(int j=0;j<m.Length;j+=7)
+                if(t<m[j+1])return m[j+2]+(t-m[j])*m[j+3];
+            return m[m.Length-1];
+        }
+    }
+    static readonly Dictionary<string,Path> paths=new Dictionary<string,Path>();
+    static State Sample(Shot s,string name=null){
+        var q=new State{gain=s.bounded?Mathf.Min(1,s.gain):s.gain,
+                        pictureTime=Mathf.Max(0,s.time-s.lag),remaining=-1,limit=-1};
+        q.speed=4-3*q.gain;
+        if(s.mode=="speed" || s.mode=="tracks"){
+            q.centre=q.picture=s.mode=="speed"?q.speed*s.time:.72f;
+            return q;
+        }
+        Path p=paths[name??s.mode];
+        q.centre=p.At(s.time);
+        q.picture=p.At(q.pictureTime);
+        q.limit=p.record.limit;
+        q.remaining=q.limit-Mathf.Max(0,q.centre);
+        q.score=p.record.contact>=0 && s.time>=p.record.contact?1:0;
+        q.splashes=s.time>=p.record.entry?1:0;
+        return q;
+    }
+    static V[] Burst(ParticleSystem emitter,Proof record){
+        emitter.Stop(false,ParticleSystemStopBehavior.StopEmittingAndClear);
+        emitter.randomSeed=114;
+        emitter.Simulate(0,false,true,false);
+        emitter.Emit(Count);
+        record.bursts++;
+        var drops=new ParticleSystem.Particle[Count];
+        record.particles=emitter.GetParticles(drops);
+        if(record.particles!=Count)throw new InvalidDataException("Splash count");
+        for(int j=0;j<Count;j++){
+            float a=j*2.39996f;
+            float radius=1.4f+.27f*(j%5);
+            drops[j].velocity=new V(radius*Mathf.Cos(a),3.15f+.56f*(j%4),radius*Mathf.Sin(a));
+        }
+        emitter.SetParticles(drops,Count);
+        if(emitter.GetParticles(drops)!=Count)throw new InvalidDataException("Splash velocity readback");
+        return drops.Select(p=>p.velocity).ToArray();
+    }
+    static Path Solve(string name,BoxCollider sensor,ParticleSystem emitter){
+        // Downward distance is positive. Only the sensor owns this physics layer.
+        var proof=new Proof{mode=name,limit=name=="short"?1:name=="zero"?0:3};
+        var surface=new Plane(V.up,V.zero);
+        if(!surface.Raycast(new Ray(V.up,V.down),out float air) || air<0 || air>4)
+            throw new InvalidDataException("Surface outside the first step");
+        float t=proof.entry=air/4, depth=0;
+        var path=new Path{record=proof,velocities=Burst(emitter,proof)};
+        var moves=new List<float>{0,t,-1,4,0,0,0};
+        while(depth<proof.limit){
+            float speed=name=="air" && t<1?4:4+Mathf.Clamp01(2)*(1-4);
+            float proposed=depth+speed*(Mathf.Floor(t)+1-t);
+            float checkedEnd=Mathf.Min(proposed,proof.limit);
+            float stop=checkedEnd;
+            bool hit;
+            if(name=="ends"){
+                hit=sensor.bounds.Contains(V.down*checkedEnd);
+            } else {
+                proof.casts++;
+                hit=Physics.Raycast(V.down*depth,V.down,out RaycastHit contact,
+                    checkedEnd-depth,1<<Layer,QueryTriggerInteraction.Ignore);
+                if(hit){
+                    if(contact.collider!=sensor || Mathf.Abs(contact.distance+depth-2)>.00005f ||
+                       Mathf.Abs(contact.point.y+2)>.00005f || contact.normal.y<.99f)
+                        throw new InvalidDataException("Wrong segment intersection");
+                    // Use the exact top plane after checking the physics result.
+                    stop=2;
+                }
+            }
+            if(stop<=depth || stop>checkedEnd)throw new InvalidDataException("Invalid move");
+            float end=t+(stop-depth)/speed;
+            moves.AddRange(new[]{t,end,depth,speed,proposed,checkedEnd,stop});
+            if(hit){proof.contact=end;break;}
+            t=end;depth=stop;
+        }
+        proof.moves=moves.ToArray();
+        return path;
+    }
+    static void Simulate(string folder){
+        var board=new GameObject("114 thin switch"){layer=Layer};
+        var spray=new GameObject("114 entry");
+        try{
+            var sensor=board.AddComponent<BoxCollider>();
+            sensor.size=new V(2,.1f,.32f);
+            board.transform.position=V.down*2.05f;
+            Physics.SyncTransforms();
+            var emitter=spray.AddComponent<ParticleSystem>();
+            emitter.Stop(false,ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main=emitter.main;
+            main.playOnAwake=false;main.loop=false;main.startLifetime=2;
+            var emission=emitter.emission;emission.enabled=false;
+            var shape=emitter.shape;shape.enabled=false;
+            paths.Clear();
+            using(var log=new StreamWriter(folder+"/paths.jsonl")){
+                foreach(string name in new[]{"normal","air","ends","short","zero"}){
+                    var path=Solve(name,sensor,emitter);
+                    paths.Add(name,path);
+                    log.WriteLine(JsonUtility.ToJson(path.record));
+                }
+            }
+        } finally {O.DestroyImmediate(spray);O.DestroyImmediate(board);}
+    }
+}
+}
