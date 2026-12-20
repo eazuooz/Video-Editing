@@ -16,6 +16,10 @@ def current(key):
         for n in (9,12,18,19):
             scene=obj['scenes'][n-1]
             scene.update(guideAsset=scene['asset'],asset=17)
+    if key=='7.4':
+        for n,take in frames.rounds.CLIPS.items():
+            scene=obj['scenes'][n-1]
+            scene.update(guideAsset=scene['asset'],asset=take)
     return obj
 def voice_items(key):
     takes=plan(key)
@@ -44,6 +48,7 @@ def update(key,msg):
 def make_reels(key,job,rows,scenes,prefix=False):
     pieces=[]
     code=[sha(HERE/(x+'.py')) for x in ['walk_frames','walk_traces','course_render','visuals6','visuals7','visuals_gap','visual61','opening']]
+    if key=='7.4':code.append(sha(HERE/'walk_round.py'))
     for row,scene in zip(rows,scenes,strict=True):
         boundary()
         if prefix and (repair.complete() or room()<2.6 or storage()<4):break

@@ -1,6 +1,7 @@
 """UE follow-along cut. Preserve the workspace and carry the last focus into the next gesture."""
 import bisect, math, functools
 import walk_traces
+import walk_round as rounds
 from PIL import Image,ImageDraw
 from opening import font,tx,box,ln,ramp,mint,yellow,ivory
 from course_scope import *
@@ -224,6 +225,7 @@ def reveal(key,n,src,beat,idx):
     return im,r,title,note
 
 def frame_index(key,n,scene,u,total):
+    if key=='7.4' and (n==1 or n in rounds.CLIPS):return rounds.take_frame(n,_row,u)
     if key=='7.3' and n in (9,12,18,19):
         # Pause only for the boundary diagrams. Resume at the same camera
         # position, and reserve the uninterrupted run for scene 20.
@@ -361,6 +363,10 @@ def collision_view(im,key,n,u,f):
 
 def live(key,n,scene,u,pic):
     f=scene['_frame']
+    if key=='7.4' and n in rounds.CLIPS:
+        im=pic.copy()
+        label,note=rounds.demo(n,_row,im,u,f,marker)
+        return footer(im,key,n,label,note,'UE 5.8  실습 재현')
     if key=='7.3' and n in (9,12,18,19):return collision_view(pic.copy(),key,n,u,f)
     if key=='5.4':
         # The 720p reference stays at native size next to its state machine.
@@ -480,6 +486,8 @@ def fall_frames():
 
 def teaching(key,n,t,u,j,im,xy,src):
     D=ImageDraw.Draw(im)
+    if key=='7.4' and n in rounds.GRAPHS:
+        xy=rounds.graph(n,_row,im,u,j,xy)
     if (key,n,j)==('7.2',19,2):
         start=_row['cues'][2][0]
         q=max(0,min(1,(t*60-start)/max(1,_row['frames']-1-start)))
@@ -593,6 +601,10 @@ def teaching(key,n,t,u,j,im,xy,src):
 def sizes(key):
     return len(lesson(key)['scenes'])
 def synced(key,n,beats,scene):
+    if key=='7.4' and n in rounds.GRAPHS:
+        starts=rounds.beat_times(n,dict(cues=scene['_cues']))
+        assert len(starts)==len(beats)
+        return starts
     cues=scene['_cues'];dur=scene['_duration'];times=[0]
     # Snap to the spoken mention rather than blindly dividing the footage.
     for i,(u,label,_,_) in enumerate(beats[1:],1):
@@ -633,6 +645,8 @@ def times(key,n,scene,row):
             updates.update(range(round(i*60),min(length,round(j*60)),2))
     if (key,n) in [('6.2',8),('5.4',13)]:updates.update(range(0,length,2))
     if (key,n)==('7.2',19):updates.update(range(row['cues'][2][0],length,2))
+    if key=='7.4' and n in rounds.GRAPHS:
+        updates.update(range(row['cues'][2][0],length,2))
     if (key,n) in walk_traces.WORLD:updates.update(range(0,length,2))
     for start,dt,_,_ in walk_traces.windows(key,n,row):
         updates.update(range(max(0,int(start*60)-1),min(length,math.ceil((start+dt)*60)+3),2))
@@ -663,7 +677,8 @@ def render(key,n,scene,u,src,base=None):
         if r and dt>.32:marker(im,r)
         xy=teaching(key,n,t,u,j,im,xy,src)
         pointer(im,xy,(dt-.54)/.4)
-        footer(im,key,n,title,note,'화면 재구성' if n in GRAPHS[key] or n in DOCK[key] or (key=='6.1' and n in (5,6,14,22)) else '에디터 안내')
+        reconstruction=n in GRAPHS[key] or n in DOCK[key] or (key=='6.1' and n in (5,6,14,22)) or (key=='7.4' and n in rounds.GRAPHS)
+        footer(im,key,n,title,note,'화면 재구성' if reconstruction else '에디터 안내')
     if _prior is not None and t<.30:
         # Both sides use the same graph dock and the last actual cursor position.
         # Never obscure the first frames of a test run (event/score evidence).
