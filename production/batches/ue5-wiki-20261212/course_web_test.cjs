@@ -31,7 +31,7 @@ const results=await page.evaluate(async()=>{
  const rows=Array.from(document.querySelectorAll('.row'));
  if(rows.length!==10)throw Error('wrong number of lessons');
  const keys=rows.map(a=>a.querySelector('.num').innerText);
- const all=[];
+ const all=[], subtitles=[];
  for(const el of rows){
    const btn=el.querySelector('button');if(!btn)continue;
    const key=el.querySelector('.num').innerText;
@@ -49,12 +49,13 @@ const results=await page.evaluate(async()=>{
        all.push([key,pathname.split('/').at(-1),v.duration]);
      }else if(pathname.endsWith('.srt')){
        const text=await (await fetch(link.href)).text();if(!text.includes('-->'))throw Error('missing subtitle')
+       subtitles.push(pathname.split('/').at(-1));
      }
    }
  }
  const first=document.querySelector('.row button');first.click();
  await document.querySelector('video').play();document.querySelector('video').pause();
- return {keys,all,book:document.querySelector('#book').textContent,production:document.querySelector('#runLabel').textContent,
+ return {keys,all,subtitles,book:document.querySelector('#book').textContent,production:document.querySelector('#runLabel').textContent,
      sections:[...document.querySelectorAll('#table h2')].map(h=>h.textContent),
      titleRows:rows.map((row,i)=>keys[i]+' '+row.querySelector('strong').textContent)};
 });
@@ -101,7 +102,11 @@ const guide=await page.evaluate(()=>({lessons:document.querySelectorAll('section
 if(expected.some((n,i)=>n.topic!==guide.titles[i]))throw Error('Guide titles out of order');
 if(guide.lessons!==10||guide.steps!==319||!guide.hasCorrection||guide.overflow)throw Error(JSON.stringify(guide));
 results.guide=guide;
-const waiting=await page.evaluate(async()=>(await (await fetch('/status.json')).json()).rows.find(r=>!r.ready)?.k);
+const latest=await page.evaluate(async()=>(await (await fetch('/status.json',{cache:'no-store'})).json()).rows);
+const files=[...results.all.map(r=>r[1]),...results.subtitles].sort();
+const required=latest.filter(r=>r.ready).flatMap(({k})=>['clean.mp4','captioned.mp4','ko.srt','en.srt'].map(ext=>k+'.'+ext)).sort();
+if(JSON.stringify(files)!==JSON.stringify(required))throw Error('Review inventory changed or missing an export. Recheck '+required.filter(f=>!files.includes(f)));
+const waiting=latest.find(r=>!r.ready)?.k;
 if(waiting){
  await page.goto(url+'course.html#'+waiting);
  await page.waitForFunction(k=>document.querySelector('#notice').textContent.includes(k)&&getComputedStyle(document.querySelector('#stage')).display==='none',{},waiting);

@@ -3,7 +3,7 @@
 
 [현재 검수표 및 재생](http://127.0.0.1:9395/) · [로컬 파일](file:///D:/YamyamProduction/ue5-wiki/v1/course.html) · [21개 위키 노트 대조](file:///D:/YamyamProduction/ue5-wiki/v1/index.html#audit) · [제작 기록](../production/batches/ue5-wiki-20261212/CHECKPOINT.md)
 
-2026-12-21 기준 **5/10편**이 사용자 검수 대기다. 자막본과 무자막본은 1080p60이다. 3.4, 4.2, 4.3, 5.2는 기존 강의와 대조만 했다. 제작 중인 편의 최신 상태는 검수표에서 확인할 수 있다. 게시와 예약은 하지 않는다.
+2026-12-21 기준 **6/10편**이 사용자 검수 대기다. 자막본과 무자막본은 1080p60이다. 3.4, 4.2, 4.3, 5.2는 기존 강의와 대조만 했다. 제작 중인 편의 최신 상태는 검수표에서 확인할 수 있다. 게시와 예약은 하지 않는다.
 
 | 장 | 위키 목차 | 제작 상태 | 로컬 파일 |
 | --- | --- | --- | --- |
@@ -14,8 +14,8 @@
 | 6장 블루프린트 | [6.3 HUD와 위젯](file:///D:/YamyamProduction/ue5-wiki/v1/course.html#6.3) | 검수 대기 · 4:23 | [자막본](file:///D:/YamyamProduction/ue5-wiki/v1/review/6.3-assembly/6.3.captioned.mp4) · [무자막본](file:///D:/YamyamProduction/ue5-wiki/v1/review/6.3-assembly/6.3.clean.mp4) · [한글](file:///D:/YamyamProduction/ue5-wiki/v1/review/6.3-assembly/6.3.ko.srt) · [영문](file:///D:/YamyamProduction/ue5-wiki/v1/review/6.3-assembly/6.3.en.srt) |
 | 6장 블루프린트 | [6.4 트리거 다루기](file:///D:/YamyamProduction/ue5-wiki/v1/course.html#6.4) | 검수 대기 · 4:59 | [자막본](file:///D:/YamyamProduction/ue5-wiki/v1/review/6.4-assembly/6.4.captioned.mp4) · [무자막본](file:///D:/YamyamProduction/ue5-wiki/v1/review/6.4-assembly/6.4.clean.mp4) · [한글](file:///D:/YamyamProduction/ue5-wiki/v1/review/6.4-assembly/6.4.ko.srt) · [영문](file:///D:/YamyamProduction/ue5-wiki/v1/review/6.4-assembly/6.4.en.srt) |
 | 7장 본격 게임 개발 | [7.1 템플릿 프로젝트 이용하기](file:///D:/YamyamProduction/ue5-wiki/v1/course.html#7.1) | 검수 대기 · 5:31 | [자막본](file:///D:/YamyamProduction/ue5-wiki/v1/review/7.1-assembly/7.1.captioned.mp4) · [무자막본](file:///D:/YamyamProduction/ue5-wiki/v1/review/7.1-assembly/7.1.clean.mp4) · [한글](file:///D:/YamyamProduction/ue5-wiki/v1/review/7.1-assembly/7.1.ko.srt) · [영문](file:///D:/YamyamProduction/ue5-wiki/v1/review/7.1-assembly/7.1.en.srt) |
-| 7장 본격 게임 개발 | [7.2 물리 엔진으로 액터 움직이기](file:///D:/YamyamProduction/ue5-wiki/v1/course.html#7.2) | 내레이션 제작 중 | — |
-| 7장 본격 게임 개발 | [7.3 트리거와 충돌](file:///D:/YamyamProduction/ue5-wiki/v1/course.html#7.3) | 제작 대기 | — |
+| 7장 본격 게임 개발 | [7.2 물리 엔진으로 액터 움직이기](file:///D:/YamyamProduction/ue5-wiki/v1/course.html#7.2) | 검수 대기 · 3:23 | [자막본](file:///D:/YamyamProduction/ue5-wiki/v1/review/7.2-assembly/7.2.captioned.mp4) · [무자막본](file:///D:/YamyamProduction/ue5-wiki/v1/review/7.2-assembly/7.2.clean.mp4) · [한글](file:///D:/YamyamProduction/ue5-wiki/v1/review/7.2-assembly/7.2.ko.srt) · [영문](file:///D:/YamyamProduction/ue5-wiki/v1/review/7.2-assembly/7.2.en.srt) |
+| 7장 본격 게임 개발 | [7.3 트리거와 충돌](file:///D:/YamyamProduction/ue5-wiki/v1/course.html#7.3) | 내레이션 제작 중 | — |
 | 7장 본격 게임 개발 | [7.4 게임답게 정리하기](file:///D:/YamyamProduction/ue5-wiki/v1/course.html#7.4) | 제작 대기 | — |
 <!-- UE5-WIKI-COURSE-END -->
 
