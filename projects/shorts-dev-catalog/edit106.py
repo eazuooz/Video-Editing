@@ -5,7 +5,7 @@ import sys
 from PIL import Image
 
 import catalog_edit as cut
-import film106 as film
+import film106_v2 as film
 import guide106 as guide
 import rush106 as rush
 from series import P, W, read, sha
@@ -15,7 +15,11 @@ GATE=film.GATE
 SCRIPTS=('edit106.py','rawcheck106.py','gameview106.py','rush106.py','guide106.py',
          'flight106.py','select106.py','survey106.py','score106.py','film106.py',
          'pilot106.py','cue106.py','lock106.py','recovery106.py','cue100.py',
-         'rush100.py','trials/106-voice-source-v1.json')
+         'rush100.py','trials/106-voice-source-v1.json','film106_v2.py','revised106.py',
+         'pickup106.py','match106.py','catalog_revise.py','catalog_reuse.py',
+         'test_revised106.py','test_pickup106.py','test_match106.py',
+         'trials/106-take-audition-v1.json','trials/106-original-listening.json',
+         'trials/106-voice-edit-1.json','drafts/106-voice-1.json')
 TITLE=('아크 레이더스의 로봇은','어떻게 움직임을 배울까?')
 QUESTIONS={
     'G1':'다리를 움직이는 방법은 누가 정할까요?',
@@ -45,6 +49,20 @@ BREAKS={3:'여기 똑같이 기울어진',5:'그런데 똑바로 일어선 건',
 REACTIONS={2:'puzzled',62:'relief'}
 # Use only where measured display time demands it. Match the original line exactly.
 SHORT={
+    'Left support, 20 cm.':'Left 20 cm.',
+    'Which side, and how far?':'Side? Distance?',
+    'We give it no move list.':'No move list.',
+    'But was that earlier move':'Was that move',
+    'a good choice? How can we tell?':'any good? How?',
+    'Save that score in a table.':'Log the score.',
+    'We never set a height.':'No height goal.',
+    'Left 30, right 50.':'L 30, R 50.',
+    'It stays tilted after the drop.':'It stays tilted.',
+    'Here the feet stay on the ground.':'Feet stay down.',
+    'In a quadruped study,':'In one study,',
+    'mixed learned steps, physics,':'mixed gait, physics,',
+    'Change the goal,':'New goal,',
+    'and the learned moves change.':'new moves.',
     'Those legs…':'Legs…',
     'All hand-animated?':'By hand?',
     'Three platforms start at the same tilt.':'Three platforms. Same tilt.',
@@ -148,11 +166,11 @@ def capture_check(job,rows,record,meta,capture):
 
 
 def inputs():
-    import rawcheck106
+    import revised106
     scripts=cut.check_sources(N,SCRIPTS)
     gate=read(GATE)
     job,rows,record,meta=film.inputs()
-    checks=rawcheck106.verify(gate,job)
+    checks=revised106.verify(gate,job)
     panels,file,receipt,pics,_=rush.prepare()
     rush.verify(panels,file,receipt,pics)
     path,=(p for p in film.ROOT.glob('capture-film106-*-'+meta['timing'][:12]+'.json')

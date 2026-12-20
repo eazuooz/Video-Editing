@@ -9,7 +9,7 @@ import time
 import assembly103 as base
 import catalog_edit as cut
 import edit106 as edit
-import rawcheck106 as raw
+import revised106 as raw
 import rush106
 from series import O, P, Q, R, W, disk, guard, read, sha
 
@@ -22,7 +22,7 @@ PROGRAMS=tuple(sorted(set(edit.SCRIPTS)|set(cut.SHARED)|{
     'series.py','narrate.py','speech_review.py','study_queue.py',
     'queued_pilots.py','trials/remaining98-programs.json','test_rawcheck106.py',
     'test_edit106.py','test_assembly106.py'}))
-STEPS=(('film106.py',''),('rush106.py','--render'),('edit106.py','preview'),
+STEPS=(('film106_v2.py',''),('rush106.py','--render'),('edit106.py','preview'),
        ('edit106.py','mix'),('edit106.py','inspection'))
 
 
@@ -70,7 +70,7 @@ def result(index,job):
             assert rec['inputs']['timing']==sha(ROOT/read(edit.GATE)['timingPath'])
             assert rec['inputs']['voiceGate']==sha(edit.GATE) and rec['inputs']['plan']==job['plan']
             assert rec['config']['score']==job['scoreSha'] and rec['shown']==job['engineFrames']
-            assert rec['inputs']['runner']==sha(P/'film106.py') and rec['projectionChecks']==6*rec['shown']
+            assert rec['inputs']['runner']==sha(P/'film106_v2.py') and rec['projectionChecks']==6*rec['shown']
             assert rec['trace']==sha(Path(rec['folder'])/'trace.csv')
         return capture
     folder,receipt=rush106.locations()

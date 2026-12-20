@@ -10,7 +10,7 @@ from series import P, R, W, O, approved, read, sha, guard
 from verify103_terms import require
 
 WAIT = W/'paired106-wait.json'
-PLAN = '72c634a088115e324bac6f521e8c65521e2441fca9b8ad6087c035869e17e5eb'
+PLAN = 'bd969289f6839c4220f4be3b400891da91ce75b3f47fb52647c2e36f10e78e2b'
 STAGES = (('edit106.py','encode','encoded.json'),
           ('verify106.py','--verify','decoded.json'),
           ('readback106.py','--mix','mix-readback/audit.json'))

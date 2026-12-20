@@ -84,7 +84,9 @@ def prepare():
     gate_sha=sha(GATE)
     gate,plan=read(GATE),read(PLAN)
     h=sha(PLAN)
-    assert h==read(INPUT)['plan']==read(P/'trials/106.json')['lockedPlan']
+    import revised106
+    assert read(INPUT)['plan']==revised106.pickup.PLAN
+    assert h==revised106.revised_plan()==read(P/'trials/106.json')['lockedPlan']
     current,poses=cue.packets()
     path=ROOT/gate['timingPath']
     assert path.resolve()==path and path.parent==ROOT and sha(path)==gate['timing']

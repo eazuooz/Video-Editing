@@ -9,6 +9,8 @@ import catalog_edit as cut
 import cue106
 import edit106 as edit
 import film106
+import match106
+import pickup106
 from test_cue106 import fixture
 
 
@@ -44,7 +46,16 @@ class Layout(unittest.TestCase):
                 self.assertEqual(cc.crop((0,1480,1080,1720)).tobytes(),tile.crop((0,1920,1080,2160)).tobytes())
 
     def test_translation_and_reading_time(self):
-        self.assertEqual(set(edit.SHORT),{s['en'] for s in self.lines})
+        patch=match106.read(match106.AUDITION)['lines']
+        updated=pickup106.proposal(self.plan,patch)['lines']
+        self.assertEqual(set(edit.SHORT),{s['en'] for s in self.lines+updated})
+        revised=cut.segments(updated,self.job,edit.SHORT)
+        self.assertEqual(len(revised),62)
+        self.assertEqual([s['ko'] for s in revised],[s['ko'] for s in updated])
+        for s,line in zip(revised,updated,strict=True):
+            self.assertIn(s['en'],(line['en'],edit.SHORT[line['en']]))
+        self.assertEqual(cut.english_report(revised,updated)['holds'],[s['id'] for s in revised
+             if len(s['en'])>36 or len(s['en'])*60>18*(s['end']-s['start'])])
         for l,s in zip(self.lines,self.subs,strict=True):
             n=s['end']-s['start']
             val=l['en'] if len(l['en'])<=36 and len(l['en'])*60<=18*n else edit.SHORT[l['en']]
