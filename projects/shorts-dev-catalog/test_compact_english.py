@@ -2,7 +2,7 @@ from copy import deepcopy
 import unittest
 
 from catalog_edit import english_report, segments
-from compact_english import FILE, options
+from compact_english import SOURCES, options, source
 from series import P, read
 
 
@@ -12,16 +12,24 @@ def draft(n):
 
 class CompactEnglish(unittest.TestCase):
     def test_all_originals_and_proposals(self):
-        count = 0
-        for n, pairs in read(FILE)['episodes'].items():
-            for en, row in pairs.items():
-                choice = options(int(n), [dict(row, en=en)])
-                self.assertEqual(choice, {en:row['short']})
-                count += 1
-        self.assertEqual(count, 237)
-        for n in range(110,133):
-            rows = draft(n)
-            self.assertEqual(set(options(n, rows)), {r['en'] for r in rows if len(r['en'])>36})
+        self.assertIsNone(source(109))
+        self.assertIsNone(source(151))
+        for episodes, path, pin in SOURCES:
+            rows = read(path)['episodes']
+            self.assertTrue(set(rows) <= set(map(str, episodes)))
+            total = sum(len(v) for v in rows.values())
+            self.assertEqual(total, {110:237, 133:352}[episodes.start])
+            for n in episodes:
+                self.assertEqual(source(n), (path, pin))
+                lines = draft(n)
+                expected = {r['en'] for r in lines if len(r['en']) > 36}
+                variants = rows.get(str(n), {})
+                self.assertEqual(options(n, lines),
+                                 {key:variants[key]['short'] for key in expected})
+                # Some episodes also have revised drafts. Check those exact cues too.
+                for key, row in variants.items():
+                    cue = dict(row, en=key)
+                    self.assertEqual(options(n, [cue]), {key:row['short']})
 
     def test_unchanged_tracks_and_speed_hold(self):
         rows = draft(114)

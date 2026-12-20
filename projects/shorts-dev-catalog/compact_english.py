@@ -5,15 +5,30 @@ FILE = P/'trials/110-132-english-v1.json'
 PIN = '862a6195992b67fdbb7412f526a70693f2c80e7eb56f8188ff7eb91c15aca1bb'
 
 
+SOURCES = (
+    (range(110, 133), FILE, PIN),
+    (range(133, 151), P/'trials/133-150-english-v1.json',
+     '1dedb8d68268aed8ac82a56c29a63234c3beece5215c368e8552c1410883ce37'),
+)
+
+
+def source(n):
+    return next(((path, pin) for episodes, path, pin in SOURCES if n in episodes), None)
+
+
 def options(n, lines):
-    """Assign this to the episode's SHORT map. Include this script and FILE in its edit pins.
+    """Assign this to the episode's SHORT map. Include this script and source(n)[0] in its edit pins.
 
     Pass the actual locked lines. A missing or stale alternative stays in the
     normal English hold report. Never lengthen a shot to accommodate text.
     """
-    if sha(FILE)!=PIN:
+    entry = source(n)
+    if not entry:
+        return {}
+    path, pin = entry
+    if sha(path)!=pin:
         raise ValueError('English subtitle list changed')
-    choices = read(FILE)['episodes'].get(str(n), {})
+    choices = read(path)['episodes'].get(str(n), {})
     compact = {}
     for row in lines:
         old = row['en']
