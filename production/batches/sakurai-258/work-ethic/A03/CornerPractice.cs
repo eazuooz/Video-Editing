@@ -81,6 +81,26 @@ namespace Yamyam.WorkEthic
             return AssetAt(path, pos, height);
         }
 
+        GameObject TaxiMarker()
+        {
+            var car = Model(Taxi, Vector3.zero, .84f);
+            // Keep the atlas and glazing. Brighten the body in this overhead view only.
+            foreach (var mesh in car.GetComponentsInChildren<Renderer>())
+            {
+                if (mesh.sharedMaterial && mesh.sharedMaterial.name.IndexOf("Window", StringComparison.OrdinalIgnoreCase) >= 0) continue;
+                var props = new MaterialPropertyBlock();
+                mesh.GetPropertyBlock(props);
+                props.SetColor("_BaseColor", new Color(3.65f, 2.45f, .67f, 1f));
+                mesh.SetPropertyBlock(props);
+            }
+            var nose = Line("Heading", new[] {
+                new Vector3(-.24f,.11f,1.17f), new Vector3(0,.11f,1.41f),
+                new Vector3(.24f,.11f,1.17f)
+            }, White, .083f);
+            nose.transform.SetParent(car.transform, false);
+            return car;
+        }
+
         void Track(Transform group, int row, bool detail)
         {
             void Add(GameObject go) => go.transform.SetParent(group, true);
@@ -131,13 +151,13 @@ namespace Yamyam.WorkEthic
             heading.alignment = TextAnchor.MiddleLeft;
             for (int i = 0; i < 2; i++)
             {
-                cars[i] = Model(Taxi, Vector3.zero, .58f);
+                cars[i] = TaxiMarker();
                 float y = 166 + i * 324;
                 Label(i == 0 ? "전체 주행" : "구간 연습", 210, y, 46, i == 0 ? White : Teal, 320, 74);
-                clocks[i] = Label("", 670, y, 42, White, 530, 74);
-                speeds[i] = Label("", 1480, y, 42, White, 700, 74);
+                clocks[i] = Label("", 680, y, 48, White, 595, 74);
+                speeds[i] = Label("", 1480, y, 48, White, 700, 74);
             }
-            note = Label("", 960, 836, 36, Grey, 1790, 72);
+            note = Label("", 960, 836, 41, White, 1790, 72);
         }
 
         public override void Apply(float t)
