@@ -10,7 +10,7 @@ checks={
 '6.1':'2초가 지나면 문구가 사라진다. 계속 움직이는 구는 6.2 동작을 더한 비교 시연이다. 실제 첫 실습의 구는 고정된다.',
 '6.2':'로컬 X축을 돌린 뒤 카메라만 이동한다. 기존 시연은 Z축 회전이므로 재촬영 대상이다. 바닥 타일과 구의 중심을 동시에 확인한다.',
 '6.3':'카메라 이동 전후 글자와 화면 모서리 사이의 간격을 본다. 위젯을 한 번 만들어 보관한다.',
-'6.4':'관찰용 경계와 초깃값 0을 표시한 시연이다. 그래프와 달리 첫 문구를 숫자로 바꿨다. 안에서 움직일 때와 나갔다가 다시 들어올 때를 비교한다.',
+'6.4':'트리거 네 곳 중 세 곳에 들어가며 카운트가 0에서 3까지 올라간다. 박스 안에 머무는 동안 숫자가 계속 오르는지 확인한다. 시작값을 쉽게 읽도록 그래프의 첫 문구 대신 0을 표시했다.',
 '7.1':'템플릿의 초록 원판에서 먼저 점프해 본다. 새 맵에서 시작 위치와 기본 폰 클래스를 각각 바꾼다.',
 '7.2':'수직으로 떨어지는 구가 플레이어 쪽으로 방향을 바꾸는 시점을 찾는다. 두 위치의 차를 뒤집었을 때와 비교한다.',
 '7.3':'구와 부딪히는 경우와 원뿔을 통과하는 경우를 구분한다. 숨김, 충돌 해제, 빠져나오면서 다시 표시하는 처리를 분리한다.',
@@ -26,6 +26,16 @@ def fmt(sec):return '%d:%02d'%(sec//60,sec%60)
 def attr(s):return html.escape(s,quote=True)
 ep=[]; assets={};errors=[]
 vid={r['name']:r for r in read(BASE/'review/demos.json')}
+master=BASE/'review/6.1-assembly'
+times=[]
+if (master/'verification.json').is_file():
+    proof=read(master/'verification.json')
+    times=read(master/'timeline.json')
+    assert proof['isNative'] and proof['allTimestamps']
+    assert digest(master/'6.1.captioned.mp4')==proof['files']['6.1.captioned.mp4']['sha256']
+    assert [t['scene'] for t in times]==list(range(1,31))
+    assert [t['start'] for t in times]==[sum(v['frames'] for v in times[:i]) for i in range(30)]
+    assert sum(v['frames'] for v in times)==proof['frames']
 for key in batch['order']:
     src='5.1' if key=='5.2' else key
     r=read(HERE/'episodes'/(key+'.json'))
@@ -50,6 +60,18 @@ for key in batch['order']:
             assets[f.name]=dict(wiki=notes[src]['wiki'],index=s['asset'],source=n,sha256=digest(f),**dims)
         s['path']='captures/'+f.name
         s['type']=t
+        if key=='6.2' and f.name=='6.2-47.mp4':
+            lab=Path('work/ue-native-v1/clips/6.2-47.mp4')
+            if (BASE/lab.with_suffix('.json')).is_file():
+                capture=read(BASE/lab.with_suffix('.json'))
+                assert capture['clip']=='c62' and capture['sha256']==digest(BASE/lab)
+                assert capture['encoded']['fullPtsVerified'] and capture['sourceFrames']==420
+                assert capture['nativeSize']==[1920,1080] and capture['requestedFPS']==60
+                s['lab']=lab.as_posix()
+                r['check']='UE 5.8 C++ 비교 시연입니다. 위키 시연의 Z축 회전을 실습과 같은 로컬 X축으로 고쳤습니다. 누르고 있는 동안 매 틱 10°씩 두 바퀴 돕니다. 이후 공의 중심은 월드 좌표에 고정되고 카메라만 움직입니다.'
+        if key=='6.1' and times:
+            assert len(times)==len(r['scenes'])
+            s['start']=times[j]['start']/60
         if key=='6.1' and t=='image':
             layout=f'review/6.1-frames/{j+1}.jpg'
             if (BASE/layout).is_file():s['layout']=layout
@@ -68,7 +90,7 @@ for n in batch['notes']:
         state='기존 강의' if k not in supplement else '보충 실습'
     else:
         go='별도 수업 미확인'
-        why=checks[k]
+        why=next((e['check'] for e in ep if e['key']==k),checks[k])
         state='새 노트' if k[0] in '67' else '미연결'
     tag='<a class="pill" href="#ep-'+supplement.get(k,k)+'">'+state+' →</a>' if state!='기존 강의' else '<span class="done">연결 확인</span>'
     links.append('<tr><td class="num">'+num+'</td><td><a href="'+n['wiki']+'" target="_blank" rel="noopener">'+attr(t)+' ↗</a></td><td>'+go+'</td><td>'+why+'</td><td>'+tag+'</td></tr>')
@@ -77,14 +99,24 @@ raw=(HERE/'review.html').read_text(encoding='utf8')
 preview=BASE/'review'/'6.1-opening.mp4'
 raw=raw.replace('@@ROWS@@',''.join(links)).replace('@@SCRIPTS@@',json.dumps(ep,ensure_ascii=False).replace('</','<\\/')).replace('@@COUNT@@',str(shots)).replace('@@ASSETS@@',str(len(assets))).replace('@@SAMPLE@@','<a class="sample" href="review/6.1-opening.mp4">6.1 도입부 시안 재생 ↗</a>' if preview.exists() else '')
 excerpt=BASE/'review/6.1-placement/6.1.captioned.mp4'
-raw=raw.replace('@@EXCERPT@@','　<a href="review/6.1-placement/6.1.captioned.mp4" class="placement">카메라와 공 배치 · 45초 ↗</a>' if excerpt.exists() else '')
+raw=raw.replace('@@EXCERPT@@','　<a href="review/6.1-placement/6.1.captioned.mp4" class="placement">카메라와 공 배치 · 45초 ↗</a>' if excerpt.exists() and not times else '')
+if times:
+    raw=raw.replace('<a class="sample" href="review/6.1-opening.mp4">6.1 도입부 시안 재생 ↗</a>', '<a href="#ep-6.1" style="margin-left:12px;color:#105b50;font-weight:bold">6.1 장면별 재생 ↓</a>')
 if (BASE/'review/6.1-assembly/verification.json').exists():
-    assets61='<p style="padding-top:12px;font-size:14px">6.1 전체 가편집 · 청취 및 화면 검수 전<br>'+ '　'.join('<a href="review/6.1-assembly/6.1.'+ext+'">'+title+' ↗</a>' for ext,title in [('captioned.mp4','자막본'),('clean.mp4','무자막본'),('ko.srt','한국어'),('en.srt','영어')])+'</p>'
+    assets61='<section style="border-left:4px solid #105b50;padding:8px 17px;margin-bottom:24px;background:#fff"><strong>6.1 첫 블루프린트 · 전체 검수본 · 5분 23초</strong><p style="margin:7px 0;color:#105b50;font-weight:bold;text-decoration:underline">'+ '　'.join('<a href="review/6.1-assembly/6.1.'+ext+'">'+title+' ↗</a>' for ext,title in [('captioned.mp4','자막본 재생'),('clean.mp4','무자막본'),('ko.srt','한국어 SRT'),('en.srt','영어 SRT')])+'</p><small>30장면 · 1080p60. 도입과 복습은 UE 5.8에서 C++로 재현한 비교 시연입니다. 6.1 실습에서 공은 고정되어 있고, 비교 시연에는 6.2의 움직임을 더했습니다.</small></section>'
     raw=raw.replace('<div class="stats">',assets61+'<div class="stats">')
 elif (BASE/'review/6.1-wiki-cut/verification.json').is_file():
     assets61='<section style="border-left:4px solid #e6b62f;padding:8px 17px;margin-bottom:24px;background:#fff"><strong>6.1 전체 검수용 · 5분 23초</strong><p style="margin:7px 0;color:#105b50;font-weight:bold;text-decoration:underline">'+ '　'.join('<a href="review/6.1-wiki-cut/6.1.'+ext+'">'+title+' ↗</a>' for ext,title in [('captioned.mp4','자막본 재생'),('clean.mp4','무자막본'),('ko.srt','한국어 SRT'),('en.srt','영어 SRT')])+'</p><small>30장면 · 1080p60. 시작과 복습에 같은 720p 위키 시연을 원본 크기로 넣었습니다. 실습 재촬영 전 검수용입니다.</small></section>'
     raw=raw.replace('<div class="stats">',assets61+'<div class="stats">')
 (BASE/'index.html').write_text(raw,encoding='utf8')
+if times and (master/'decoded-qa.json').is_file() and (master/'asr.json').is_file():
+    qa=read(master/'decoded-qa.json')
+    asr=read(master/'asr.json')
+    if (qa['sha256']==asr['sourceSha256']==proof['files']['6.1.captioned.mp4']['sha256']
+            and len(asr['items'])==30 and qa['cueCount']==150
+            and not qa['video']['anomalies'] and not qa['video']['blankFrames']):
+        from assemble61 import status
+        status('6.1 검수본 · 5분 23초 · 1080p60 · 사용자 검수 대기. 도입과 복습은 UE 5.8에서 C++로 재현했습니다. 영상 2개의 전체 디코딩, 한영 자막 150쌍의 타이밍 검사, 30장면 음성 인식 완료.',True)
 (BASE/'review/asset-audit.json').write_text(json.dumps(assets,ensure_ascii=False,indent=2),encoding='utf8')
 print('shots',shots,'unique assets',len(assets),'episodes',len(ep),'videos',sum(a.endswith('.mp4') for a in assets))
 for e in ep:print(e['key'],len(e['scenes']),e['scenes'][0]['path'])

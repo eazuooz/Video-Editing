@@ -11,9 +11,11 @@
 <a class="fig" href="#ep-7.4"><img src="review/hero.jpg" alt="초록 원뿔을 모으며 빨간 구를 피하는 미니게임"><b>7.4　마지막 아이템과 성공 판정 →</b></a></section>
 <div class="stats"><span><strong>10</strong>유튜브 공개 강의</span><span><strong>8</strong>새 노트 실습</span><span><strong>2</strong>별도 강의 미확인</span><span><strong>4</strong>기존 강의 보충</span></div>
 <div id="story" class="head"><h2>장면별 대본 검수</h2><a id="wiki" class="pre" target="_blank" rel="noopener">해당 노트 ↗</a></div>
-<small>한·영 대본 @@COUNT@@장면 · 연결 자료 @@ASSETS@@개. 아래 영상은 위키에 실린 무음 실습 클립이며 강의 완성본은 제작 중입니다.</small>
+<small>한·영 대본 @@COUNT@@장면 · 연결 자료 @@ASSETS@@개. 장면 자료에는 위키의 무음 시연과 편집 시안이 있습니다. 검수본이 있는 강의는 해당 장면부터 음성과 함께 재생할 수 있습니다.</small>
 <section id="viewer"><nav class="side" aria-label="강의 목록" id="nav"></nav><div class="body">
 <div id="group" class="pre"></div><h3 id="title"></h3><small id="outcome"></small>
+<div id="watch" hidden style="margin:12px 0"><button type="button" id="jump" style="background:#105b50;color:white;font-weight:700"></button> <button type="button" id="back">장면 자료 보기</button></div>
+<div id="lab" hidden style="margin:10px 0"><b>UE 5.8 · X축 회전과 카메라 이동</b>　<button id="slow">0.5배속</button>　<a id="original" target="_blank" rel="noopener" style="text-decoration:underline">위키 시연 비교 ↗</a></div>
 <div class="screen" id="screen"></div><div id="art" hidden style="font-size:14px;color:#185851;margin:8px 0"><b>6.1 자막·도해 시안</b>　<a id="src" rel="noopener" target="_blank" style="text-decoration:underline">위키 원본 보기 ↗</a></div>
 <div class="buttons"><button id="prev">← 이전</button><select id="select" aria-label="장면을 선택하세요"></select><button id="next">다음 →</button></div>
 <p id="ko"></p><details id="lang"><summary>영어 자막 초안</summary><p id="en" lang="en"></p></details>
@@ -37,9 +39,70 @@ $('extra').textContent='검수 포인트　'+cur.check;$('select').replaceChildr
 cur.scenes.forEach((s,i)=>{let link=new Option((i+1)+' / '+cur.scenes.length+'　'+s.label,i);$('select').add(link);
 let t=document.createElement('div');t.className='shot';let b=document.createElement('b');b.textContent=(i+1)+'. '+s.label;t.append(b,s.ko);t.onclick=()=>{show(i);$('screen').scrollIntoView({block:'center'})};$('list').append(t)});
 document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('sel',a.hash==='#ep-'+cur.key));let focus=document.querySelector('nav .sel');$('nav').scrollTop=focus.offsetTop-$('nav').offsetTop-45;show(0);if(scroll)$('story').scrollIntoView()}
-function show(i){
+function selectScene(i){
 shot=Math.max(0,Math.min(i,cur.scenes.length-1));let s=cur.scenes[shot];$('ko').textContent=s.ko;$('en').textContent=s.en;$('select').value=shot;$('prev').disabled=shot===0;$('next').disabled=shot===cur.scenes.length-1;
-$('art').hidden=!s.layout;$('src').href=s.path;$('screen').replaceChildren();if(s.type==='video'){let v=document.createElement('video');v.src=s.path;v.controls=true;v.playsInline=true;v.poster='review/'+s.path.split('/').pop().replace('.mp4','-0.jpg');v.preload='metadata';v.muted=true;v.setAttribute('aria-label',s.label);$('screen').append(v)}else{let a=document.createElement('a');a.href=s.layout||s.path;a.target='_blank';a.rel='noopener';let x=new Image();x.alt=s.label;x.src=s.layout||s.path;a.append(x);$('screen').append(a)}}
+$('watch').hidden=!Number.isFinite(s.start);
+if(Number.isFinite(s.start))$('jump').textContent='▶ '+Math.floor(s.start/60)+':'+String(Math.floor(s.start%60)).padStart(2,'0')+'부터 검수본 재생';
+return s
+}
+$('jump').onclick=()=>{
+ const s=cur.scenes[shot];if(!Number.isFinite(s.start))return;
+ const v=document.createElement('video');v.controls=true;v.playsInline=true;v.setAttribute('aria-label','6.1 첫 블루프린트 한국어 자막 검수본');
+ v.src='review/6.1-assembly/6.1.captioned.mp4';v.currentTime=s.start;
+ $('art').hidden=true;$('back').hidden=false;$('screen').replaceChildren(v);
+ v.ontimeupdate=()=>{
+   if(!v.isConnected||v.seeking||!v.readyState)return;
+   const i=cur.scenes.findLastIndex(s=>s.start<=v.currentTime+.0001);
+   if(i>=0&&i!==shot)selectScene(i);
+ };
+ v.play().catch(()=>{}); // Native controls remain available if autoplay is blocked.
+};
+$('back').onclick=()=>show(shot);
+function rotationGuide(v,s){
+ const overlay=document.createElement('canvas');
+ overlay.width=1920;overlay.height=1080;
+ overlay.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none';
+ $('screen').append(overlay);
+ $('original').href=s.path;
+ const slow=$('slow');slow.textContent='0.5배속';
+ slow.onclick=()=>{v.playbackRate=v.playbackRate===1?.5:1;slow.textContent=v.playbackRate===1?'0.5배속':'1배속'};
+ const ctx=overlay.getContext('2d');
+ // Mirror CopperTick.inl. The sphere rotates from frame 12 through 83.
+ // During camera motion the ring would lose alignment, so remove it.
+ function draw(t){
+   const f=Math.round(t*60),angle=10*Math.max(0,Math.min(72,f-11));
+   const title=f<12?'공의 중심과 바닥을 보세요':f<84?'로컬 X축 회전  ·  틱마다 10°':f<150?'두 바퀴 회전 후 정지':f<348?'카메라 좌우 이동  ·  공은 제자리':'카메라 앞뒤 이동  ·  공은 제자리';
+   ctx.clearRect(0,0,1920,1080);ctx.save();ctx.font='bold 62px Malgun Gothic';
+   ctx.fillStyle='#0a202ce8';ctx.fillRect(45,44,ctx.measureText(title).width+68,114);
+   ctx.fillStyle='#fff';ctx.fillText(title,79,123);
+   if(f<150){
+     ctx.translate(960,734);ctx.rotate(angle*Math.PI/180);
+     ctx.beginPath();ctx.arc(0,0,126,0,Math.PI*2);
+     ctx.lineWidth=13;ctx.strokeStyle='#182129';ctx.stroke();
+     ctx.lineWidth=6;ctx.strokeStyle='#ffda65';ctx.stroke();
+     ctx.beginPath();ctx.moveTo(0,-70);ctx.lineTo(0,-145);
+     ctx.lineWidth=25;ctx.strokeStyle='#182129';ctx.stroke();
+     ctx.lineWidth=14;ctx.strokeStyle='#ffda65';ctx.stroke();
+     ctx.beginPath();ctx.arc(0,-126,19,0,Math.PI*2);ctx.fillStyle='#ffda65';ctx.fill();
+     ctx.lineWidth=5;ctx.strokeStyle='#182129';ctx.stroke();
+   }
+   ctx.restore();overlay.dataset.frame=f;
+ }
+ draw(0);v.onseeked=()=>draw(v.currentTime);
+ if(v.requestVideoFrameCallback){
+   function tick(now,frame){if(!v.isConnected)return;draw(frame.mediaTime);v.requestVideoFrameCallback(tick)}
+   v.requestVideoFrameCallback(tick);
+ }else v.ontimeupdate=()=>draw(v.currentTime);
+}
+function show(i){
+let s=selectScene(i);$('back').hidden=true;
+$('lab').hidden=!s.lab;$('slow').onclick=null;
+$('art').hidden=!s.layout;$('src').href=s.path;$('screen').replaceChildren();if(s.type==='video'){
+let v=document.createElement('video');v.src=s.lab||s.path;v.controls=true;v.playsInline=true;
+if(!s.lab)v.poster='review/'+s.path.split('/').pop().replace('.mp4','-0.jpg');
+v.preload=s.lab?'auto':'metadata';v.muted=true;v.setAttribute('aria-label',s.label);$('screen').append(v);
+if(s.lab)rotationGuide(v,s)
+}else{let a=document.createElement('a');a.href=s.layout||s.path;a.target='_blank';a.rel='noopener';let x=new Image();x.alt=s.label;x.src=s.layout||s.path;a.append(x);$('screen').append(a)}}
 $('select').onchange=e=>show(+e.target.value);$('prev').onclick=()=>show(shot-1);$('next').onclick=()=>show(shot+1);
 document.addEventListener('keydown',e=>{if(e.altKey||e.ctrlKey||e.metaKey||/SELECT|VIDEO/.test(e.target.nodeName))return;if(e.key==='ArrowLeft')show(shot-1);if(e.key==='ArrowRight')show(shot+1)});
 let filtered=false;$('filter').onclick=()=>{filtered=!filtered;document.querySelectorAll('tbody tr').forEach(tr=>tr.hidden=filtered&&!!tr.querySelector('.done'));$('filter').textContent=filtered?'전체 목차 보기':'보강할 부분만 보기'};

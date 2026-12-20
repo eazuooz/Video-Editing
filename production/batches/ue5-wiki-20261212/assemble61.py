@@ -20,7 +20,7 @@ def status(message,done=False):
 <title>6.1 강의 편집</title><style>body{{background:#f7f7f3;color:#172626;font:17px/1.7 'Malgun Gothic',sans-serif;word-break:keep-all;max-width:740px;margin:5vh auto;padding:0 5%}}a{{color:#0c6155;font-weight:bold}}h1{{line-height:1.3}}small{{color:#4b615d}}</style>
 <a href="../index.html">← 강의 대조표</a><h1>6.1 첫 블루프린트</h1><p>{html.escape(message)}</p>{links}
 <p><a href="6.1-opening.mp4">도입부 시안</a>　<a href="6.1-placement/6.1.captioned.mp4">카메라와 공 배치</a>　<a href="capture-progress.html">실습 촬영 현황</a></p>
-<small>마지막 기록 {now} · 새로고침하면 최근 상태가 보입니다. 가편집은 발화와 화면 검수가 남은 단계입니다.</small></html>"""
+<small>마지막 기록 {now} · 새로고침하면 최근 상태가 보입니다. 이전 시안은 편집 비교용입니다. <a href="../index.html#ep-6.1">장면을 선택해 검수본 재생</a></small></html>"""
     p=BASE/'review/assembly-status.tmp'
     p.write_text(doc,encoding='utf8')
     p.replace(p.with_suffix('.html'))

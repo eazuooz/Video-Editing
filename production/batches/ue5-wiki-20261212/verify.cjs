@@ -41,6 +41,43 @@ const pairs=await page.evaluate(async()=>{
  return rows
 });
 if(pairs.length!==0&&pairs.length!==2)throw Error('missing video counterpart');
+if(fs.existsSync(base+'/work/ue-native-v1/clips/6.2-47.json')){
+ await page.evaluate(async()=>{
+  openEpisode('6.2',false);
+  const v=document.querySelector('#screen video');
+  if(!v.src.endsWith('/clips/6.2-47.mp4')||$('lab').hidden)throw Error('rotation source');
+  $('slow').click();if(v.playbackRate!==.5)throw Error('speed');
+  await v.play();v.pause();v.currentTime=.5;
+ });
+ await page.waitForFunction(()=>document.querySelector('canvas')?.dataset.frame==='30');
+ await page.locator('#screen').wait();
+ const box=await page.$('#screen');await box.screenshot({path:base+'/review/roll.jpg',quality:94});
+ await page.evaluate(()=>{document.querySelector('#screen video').currentTime=3.5});
+ await page.waitForFunction(()=>document.querySelector('canvas')?.dataset.frame==='210');
+ await box.screenshot({path:base+'/review/camera.jpg',quality:94});
+ stats.rotationGuide=true;
+}
+if(fs.existsSync(base+'/review/6.1-assembly/verification.json')){
+ if(pairs.length!==2)throw Error('missing 6.1 review');
+ stats.sceneSeeks=await page.evaluate(async rows=>{
+  openEpisode('6.1',false);
+  for(const row of rows){
+   const i=row.scene-1;
+   show(i);if($('watch').hidden)throw Error('no play button');
+   $('jump').click();
+   const v=document.querySelector('#screen video');v.muted=true;
+   await v.play();v.pause();
+   if(v.error||v.readyState<2||Math.abs(v.currentTime-row.start/60)>.25||shot!==i||$('ko').textContent!==cur.scenes[i].ko)throw Error('scene seek '+i);
+   if(i===0){
+    await new Promise((ok,no)=>{v.onseeked=ok;v.onerror=no;v.currentTime=246.2});
+    v.dispatchEvent(new Event('timeupdate'));if(shot!==23||$('select').value!=='23')throw Error('script sync');
+   }
+   $('back').click();if(v.isConnected||!$('back').hidden)throw Error('source mode');
+  }
+  openEpisode('6.2',false);if(!$('watch').hidden)throw Error('wrong lecture');
+  return rows.length;
+ },JSON.parse(fs.readFileSync(base+'/review/6.1-assembly/timeline.json','utf8')));
+}
 await page.setViewport({width:375,height:812,isMobile:true,deviceScaleFactor:1});await page.evaluate(()=>{window.scrollTo(0,0);openEpisode('6.1',true)});
 await page.screenshot({path:base+'/review/mobile.jpg',quality:92});
 stats.mobileOverflow=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
