@@ -31,7 +31,18 @@ class Verify(unittest.TestCase):
   from remaining import sequence
   q=read(P/'queue.json');scan=load_scan();board=read(O/'status.json')
   self.assertEqual(sequence(q,list(range(13,22))),list(range(22,205)))
-  self.assertEqual(sequence(q,board['newReady']),board['remaining'])
+  from production_scope import excluded, production_order
+  external = [101,102,104,105,107,108,109]
+  self.assertEqual(list(excluded()),external)
+  self.assertEqual(board['excludedClaude'],external)
+  self.assertEqual(sequence(q,board['newReady']+external),board['remaining'])
+  self.assertEqual(production_order(board['newReady']),board['remaining'])
+  self.assertEqual(production_order(list(range(13,99)))[:5],[99,100,103,106,110])
+  for bad in ([101],[13,13],[12],[205]):
+   with self.assertRaises(ValueError):production_order(bad)
+  for n in external:
+   self.assertFalse(board['rows'][str(n)]['local'])
+   self.assertIn('재제작 제외',board['rows'][str(n)]['status'])
   self.assertEqual(sequence(q,list(range(13,205))),[])
   self.assertEqual([int(k) for k in scan],list(range(23,205)))
   self.assertEqual([code for k,v in scan.items() for code in v['signals']],
@@ -196,6 +207,7 @@ class Verify(unittest.TestCase):
    js=stub+code+"""
    const test=(n)=>{if(elements.filter(a=>!a.hidden).length!==n)throw Error(n)};
    test("""+str(a.videos if name=='review' else 208)+""");
+   stage.value='excluded';apply();test(7);
    stage.value='all';term.value='014';apply();test(1);
    term.value='';stage.value='scheduled';apply();test(4);
    stage.value='all';engine.value='Unreal';apply();test(elements.filter(a=>a.dataset.engine.includes('Unreal')).length);

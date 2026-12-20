@@ -1,0 +1,386 @@
+namespace Yamyam100 {
+public static partial class VanLab100 {
+ // Cross sections face +X. On this side of the van, screen right is +Z and
+ // a positive rotation about the axle moves the index clockwise.
+ static V TPolar(float a) => Y*Cos(a)+Z*Sin(a);
+ static void TRing(V p,float inner,float outer,int c,float start=0,float sweep=2*PI,int count=56){
+  if(sweep<=.0001f)return;
+  V a=TPolar(start);
+  for(int i=1;i<=count;i++){
+   V b=TPolar(start+sweep*i/count);
+   if(inner>0) Quad(p+inner*a,p+outer*a,p+outer*b,p+inner*b,c);
+   else Tri(p,p+outer*a,p+outer*b,c);
+   a=b;
+  }
+ }
+ static void TPin(V p,float r,int c){
+  TRing(p,0,r,0x101f31,0,2*PI,24);
+  TRing(p+X*.003f,0,r*.75f,c,0,2*PI,24);
+ }
+ static void TWheel(V p,float r,float spin,int edge,bool stripe){
+  // Layered rubber section, inset rim and eight machined spokes. The outer
+  // boundary always uses the model radius, not the decorative tread depth.
+  TRing(p,0,r,0x0d1827,0,2*PI,80);
+  TRing(p+.003f*X,r*.665f,r*.94f,0x24354a);
+  TRing(p+.006f*X,r*.775f,r*.89f,0x17273b);
+  TRing(p+.007f*X,r*.966f,r,edge,0,2*PI,80);
+  for(int i=0;i<32;i++){
+   float a=spin+PI*i/16;
+   V t=p+X*.010f;
+   Quad(t+r*.893f*TPolar(a-.044f), t+r*.958f*TPolar(a-.012f),
+        t+r*.958f*TPolar(a+.052f), t+r*.893f*TPolar(a+.020f),0x4c6277);
+  }
+  TRing(p+.010f*X,.50f*r,.633f*r,0x839caf);
+  TRing(p+.013f*X,.555f*r,.60f*r,0xd5e8f3);
+  TRing(p+.013f*X,0,.50f*r,0x32465a);
+  TRing(p+.016f*X,.30f*r,.445f*r,0x18283b);
+  for(int i=0;i<8;i++){
+   float a=spin+i*PI/4;
+   V t=p+X*.020f;
+   Quad(t+.18f*r*TPolar(a-.22f),t+.54f*r*TPolar(a-.135f),
+        t+.54f*r*TPolar(a+.10f),t+.18f*r*TPolar(a+.19f),i%2==0?0xc1d5e2:0x91adbf);
+  }
+  TRing(p+.023f*X,0,.254f*r,0x192d43,0,2*PI,28);
+  TRing(p+.026f*X,.18f*r,.23f*r,0x7391a7,0,2*PI,28);
+  TRing(p+.029f*X,0,.12f*r,white,0,2*PI,20);
+  if(stripe){
+   V t=p+.036f*X;
+   V a=TPolar(spin)*r, b=TPolar(spin+PI*.5f)*r;
+   Quad(t+.253f*a-.073f*b,t+.966f*a-.073f*b,t+.966f*a+.073f*b,t+.253f*a+.073f*b,0x142439);
+   t+=.004f*X;
+   Quad(t+.27f*a-.047f*b,t+.958f*a-.047f*b,t+.958f*a+.047f*b,t+.27f*a+.047f*b,gold);
+  }
+ }
+ static void TMeasure(float z,float y0,float y1,int c){
+  float mid=(y0+y1)*.5f;
+  Box(.074f,mid,z,.008f,y1-y0,.008f,c);
+  Box(.077f,y0,z,.008f,.008f,.065f,c);
+  Box(.077f,y1,z,.008f,.008f,.065f,c);
+ }
+ static void TCurb(Shot s,int panel){
+  Camera(new float[]{0,-90,1.96f,0,.35f,-.12f},panel);
+  const float r=VanRig100.Radius,h=.08f;
+  bool round=panel==0;
+  float z=s.z,rise=round?s.circle:s.ray;
+  float lead=Sqrt(r*r-(r-h)*(r-h));
+  V hub=P(0,r+rise,z), corner=P(0,h,0);
+  bool onEdge=round&&z>=-lead-.00001f&&z<0;
+  V hit=onEdge?corner:P(0,z>=0?h:0,z);
+  int tint=round?mint:blue;
+  // The datum and step are identical in both views.
+  Box(-.16f,-.08f,0,.18f,.16f,2.4f,asphalt);
+  Box(-.16f,.04f,.5f,.18f,.08f,1,0x485368);
+  for(int i=-11;i<=8;i++){
+   V a=P(-.06f,-.128f,.10f*i);
+   Rod(a,a+P(0,.082f,.069f),.005f,0x385269);
+   if(i>=0)Rod(P(-.057f,.012f,.10f*i+.019f),P(-.057f,.065f,.10f*i+.07f),.007f,0x697282);
+  }
+  Box(-.04f,-.006f,-.56f,.012f,.012f,1.12f,0x88a6bb);
+  Box(-.04f,h-.006f,.45f,.012f,.012f,.9f,gold);
+  Box(-.04f,h*.5f,.006f,.012f,h,.012f,gold);
+  TMeasure(.465f,0,h,gold);
+  for(int j=1;j<=6;j++) Box(-.033f,0,.064f*j,.006f,.004f,.032f,0xadc3ca);
+  // Arc length about the corner replaces flat-road travel during the climb.
+  float arc=Asin(lead/r),rotation=(z+1.5f*lead)/r;
+  if(round&&z>=-lead)rotation=.5f*lead/r+arc+Asin(Min(z,0)/r)+Max(z,0)/r;
+  TWheel(hub,r,rotation,tint,false);
+  if(!round&&z<0&&z>-lead){
+   // Shade only the part of this disk actually inside the raised road.
+   float span=z+lead;
+   for(int i=0;i<18;i++){
+    float a=span*i/18,b=span*(i+1)/18;
+    float lowA=r-Sqrt(Max(0,r*r-(a-z)*(a-z)));
+    float lowB=r-Sqrt(Max(0,r*r-(b-z)*(b-z)));
+    Quad(P(.051f,h,a),P(.051f,h,b),P(.051f,lowB,b),P(.051f,lowA,a),red);
+   }
+   Box(.057f,h,span*.5f,.004f,.008f,span,gold);
+   float low=r-Sqrt(Max(0,r*r-z*z));
+   Box(.057f,(h+low)*.5f,0,.004f,h-low,.008f,gold);
+  }
+  V centre=hub+X*.08f, foot=hit+X*.08f;
+  if(!round){
+   for(int k=1;k<7;k++) Box(.075f,hub.y+.041f*k,z,.006f,.024f,.007f,blue);
+  }
+  Rod(centre,foot,.009f,0x112139);
+  Rod(centre+X*.011f,foot+X*.011f,.0055f,tint);
+  TPin(centre+.025f*X,.022f,white);
+  TPin(foot+.026f*X,.023f,tint);
+  if(!onEdge && z<0) TPin(corner+.093f*X,.015f,gold);
+  if(s.view==13&&!round){
+   float t=Clamp01(s.tick/42f);
+   TPin(V.Lerp(centre,foot,t)+X*.04f,.015f,white);
+   TRing(foot+X*.05f,.027f+.012f*t,.031f+.012f*t,blue);
+  }
+  // Centre, effective contact and the fixed 8 cm measurement.
+  Mark(hub); Mark(hit); Mark(P(0,h,.465f));
+ }
+ static void TSpin(Shot s,int panel){
+  Camera(new float[]{0,-90,2,0,.325f,0},panel);
+  float r=s.view<=16?VanRig100.Radius:1f/PI;
+  float rot=panel==1?0:s.spin;
+  V p=P(0,r,-.105f);
+  Box(-.14f,-.072f,0,.14f,.144f,2.1f,asphalt);
+  Box(-.052f,-.005f,0,.01f,.01f,2.1f,0x8ba7bd);
+  float distance=s.view==18?s.rolling:s.view==19?s.travel:0;
+  for(int i=-6;i<=6;i++){
+   float z=.2f*i-Repeat(distance,.2f);
+   Box(-.03f,-.039f,z,.01f,.053f,.012f,0x7392a8);
+   Box(-.03f,-.026f,z+.10f,.01f,.027f,.007f,0x53718a);
+  }
+  TWheel(p,r,rot,blue,true);
+  // Fixed twelve-o'clock detector and height gauge, independent of rotation.
+  V tip=p+Y*(r+.014f)+X*.065f;
+  Tri(tip,tip+P(0,.044f,-.031f),tip+P(0,.044f,.031f),gold);
+  TMeasure(-.605f,0,r,blue);
+  for(int i=0;i<4;i++)Box(.060f,r,-.540f+.037f*i,.007f,.0055f,.021f,blue);
+  if(s.view==15){
+   Rod(p+X*.064f,p-r*Y+X*.064f,.005f,blue);
+   TPin(p-r*Y+X*.086f,.020f,blue);
+  }else{
+   // Every completed turn fills exactly one socket. A partial turn draws
+   // only its arc so that replaying a frame cannot increment a counter.
+   float turns=Clamp(rot/(2*PI),0,6);
+   int count=s.view==16?1:6;
+   for(int i=0;i<count;i++){
+    V q=P(0,count==1?.33f:.477f-.15f*(i/2),count==1?.51f:.409f+.158f*(i%2));
+    float f=Clamp01(turns-i),a=count==1?.115f:.054f;
+    TRing(q,0,a,asphalt,0,2*PI,32);
+    TRing(q+X*.005f,a*.78f,a,0x527083,0,2*PI,32);
+    TRing(q+X*.012f,a*.69f,a,gold,0,2*PI*f,32);
+    if(f>.9999f) TRing(q+X*.017f,0,a*.47f,gold,0,2*PI,20);
+   }
+  }
+  Mark(p); Mark(p+.93f*r*TPolar(rot)); Mark(p-r*Y);
+ }
+ static void TSingle(Shot s,int panel){
+  // A stationary turn sensor. The strip below measures the angular sweep,
+  // without moving this axle or implying that the van has travelled.
+  Camera(new float[]{0,-90,3.72f,0,.18f,1},panel);
+  float ratio=Clamp01(s.spin/(2*PI));
+  V c=P(0,.37f,1);
+  TRing(c,0,.49f,asphalt);
+  TRing(c+.006f*X,.389f,.47f,slate);
+  TRing(c+.016f*X,.389f,.47f,gold,0,ratio*2*PI,72);
+  for(int k=0;k<12;k++){
+   V d=TPolar(k*PI/6);
+   Rod(c+.024f*X+.331f*d,c+.024f*X+.381f*d,k%3==0?.010f:.006f,k%3==0?white:0x7897ad);
+  }
+  V tip=c+X*.052f+.425f*TPolar(s.spin);
+  Rod(c+.052f*X,tip,.020f,gold);
+  TPin(c+X*.09f,.056f,white);
+  TPin(tip+X*.09f,.046f,gold);
+  for(int i=0;i<12;i++){
+   float f=Clamp01(12*ratio-i);
+   Box(0,-.40f,(i+.5f)/6,.02f,.14f,.15f,slate);
+   if(f>.001f)Box(.03f,-.40f,i/6f+.00833f+.075f*f,.01f,.14f,.15f*f,gold);
+  }
+  TPin(P(.080f,-.255f,2*ratio),.036f,gold);
+  Mark(c); Mark(tip); Mark(P(0,-.255f,2*ratio));
+ }
+ static void TStrip(Shot s,int panel){
+  // One shared scale for all three shots. Axle midpoint is the position
+  // reference, so changing the van's overhang cannot change the distance.
+  Camera(new float[]{0,-90,17.6f,0,.18f,6},panel);
+  float expected=Clamp(s.rolling,0,12),actual=Clamp(s.travel,0,10);
+  const float bar=-.645f,other=-2.47f;
+  bool vanStage=s.view==19;
+  Box(-1.8f,-.115f,6,.4f,.23f,18,asphalt);
+  for(int i=0;i<=12;i++){
+   bool major=i%2==0;
+   float h=major?.54f:.27f;
+   Box(-1.52f,.5f*h,i,.06f,h,major?.065f:.038f,major?0x7396a9:slate);
+  }
+  for(int i=0;i<6;i++){
+   float a=2*i;
+   Box(-.105f,bar,a+1,.07f,.44f,1.94f,slate);
+   float filled=Clamp(expected-a,0,2);
+   if(filled>.045f)Box(.03f,bar,a+filled*.5f,.06f,.44f,filled-.04f,i%2==0?gold:0xffb33d);
+   if(vanStage){
+    Box(-.105f,other,a+1,.07f,.44f,1.94f,slate);
+    filled=Clamp(actual-a,0,2);
+    if(filled>.045f)Box(.03f,other,a+filled*.5f,.06f,.44f,filled-.04f,i%2==0?mint:0x32bdac);
+   }
+  }
+  for(int i=0;i<=12;i++){
+   bool major=i%2==0;
+   float top=vanStage?-1.36f:-1.24f;
+   Box(.11f,top,i,.07f,major?.51f:.24f,major?.075f:.039f,major?white:0x7997aa);
+  }
+  V front=P(.20f,bar,expected);
+  TPin(front,.167f,gold);
+  if(vanStage){
+   V pos=van.root.localPosition;
+   try{
+    van.root.localPosition=Z*actual;
+    van.DrawGL();
+   }finally{van.root.localPosition=pos;}
+   // Connect the axle midpoint to the actual-distance cursor. Leave the
+   // expected strip plainly visible through a gap in the guide.
+   V cursor=P(1.42f,other,actual);
+   Box(1.38f,.12f,actual,.04f,.46f,.063f,mint);
+   Tri(P(1.40f,0,actual),P(1.40f,.28f,actual-.19f),P(1.40f,.28f,actual+.19f),mint);
+   for(int i=0;i<5;i++)Box(1.40f,-1.05f-.28f*i,actual,.045f,.155f,.047f,mint);
+   TPin(cursor,.174f,mint);
+   if(expected-actual>.1f){
+    float mid=(actual+expected)*.5f;
+    Box(.14f,-3.10f,mid,.05f,.06f,expected-actual,red);
+    Box(.14f,-3.10f,actual,.05f,.32f,.064f,red);
+    Box(.14f,-3.10f,expected,.05f,.32f,.064f,red);
+   }
+   Mark(front); Mark(cursor); Mark(P(0,-3.10f,(expected+actual)*.5f));
+  }else{
+   // Ghosts are the true radius 1/pi m. Only drop one at a full 2 m interval.
+   float r=1/PI;
+   V wheel=P(0,r,expected);
+   for(int i=0;i<6&&2*i<expected-.49f;i++)
+    TRing(P(-1,r,i*2),r-.052f,r,0x67849b,0,2*PI,30);
+   TWheel(wheel,r,s.spin,blue,true);
+   for(int i=0;i<6;i++){
+    V q=P(0,1.65f,i*2+1);
+    float f=Clamp01(expected*.5f-i);
+    TRing(q,0,.46f,asphalt,0,2*PI,32);
+    TRing(q+X*.017f,.368f,.46f,0x567489,0,2*PI,32);
+    TRing(q+X*.026f,.325f,.46f,gold,0,2*PI*f,32);
+    if(f>.9999f)TRing(q+X*.04f,0,.212f,gold,0,2*PI,20);
+   }
+   Mark(front); Mark(wheel); Mark(P(0,-1.24f,12));
+  }
+ }
+ // Orthographic top view, wheel heading +Z (screen up) and right +X.
+ static void THeading(Shot s,int panel){
+  bool overview=panel==0;
+  V basePoint;
+  float span;
+  if(overview){
+   Camera(new float[]{90,0,16.6f,.78f,0,1.20f},panel);
+   Box(0,-.15f,1,8,.20f,10,asphalt);
+   for(int side=-1;side<=1;side+=2){
+    Box(3.80f*side,-.025f,1,.065f,.017f,10,0x7d95a7);
+    for(int j=-2;j<=4;j++)Box(2.66f*side,-.018f,1.6f*j,.056f,.02f,.68f,0x607b8f);
+   }
+   van.DrawGL();
+   basePoint=van.wheels[1].position+Y*2.7f;
+   span=3.32f;
+  }else{
+   // Magnify the same front-right tyre and its two velocity components.
+   Camera(new float[]{90,0,5,0,0,.535f},panel);
+   Box(0,-.15f,.5f,4.7f,.10f,2.8f,asphalt);
+   for(int j=-4;j<=4;j++) Box(j*.50f,-.08f,.5f,.009f,.012f,2.8f,0x344b5d);
+   for(int j=-2;j<=6;j++) Box(0,-.065f,j*.30f,4.7f,.012f,.009f,0x344b5d);
+   Box(0,.02f,0,.357f,.10f,.908f,0x0e1b2a);
+   for(int i=-4;i<=4;i++){
+    float w=.156f-.0035f*i*i;
+    for(int sign=-1;sign<=1;sign+=2){
+     float x=w*sign;
+     V q=P(0,.085f,.093f*i);
+     Quad(q+Z*.068f,q+P(x,0,.009f),q+P(x,0,-.051f),q+Z*.009f,0x4a6277);
+    }
+   }
+   Box(0,.092f,0,.026f,.012f,.905f,0x182536);
+   basePoint=P(0,.23f,0);span=1.48f;
+  }
+  float phase=s.tick/60f;
+  float dirSize=s.view==20?Lerp(.36f,.81f,Clamp01(1.5f*phase)):.81f;
+  V direction=basePoint+Z*(span*dirSize);
+  V velocity=basePoint+(Z*Cos(s.angle)+X*Sin(s.angle))*span;
+  float reveal=s.id==39?Clamp01(phase*1.75f):1;
+  V forceEnd=basePoint-X*(s.lateral*span*.955f*reveal);
+  bool force=s.id>=39;
+  float pen=span*(overview?.0165f:.013f);
+  if(s.view>=21){
+   // Arrow lengths identify separate quantities. Blue fixes the heading,
+   // gold is a constant-length velocity and mint uses its own force scale.
+   Arrow(basePoint,velocity,pen,gold);
+   if(!overview&&s.view==22){
+    V projected=P(basePoint.x,basePoint.y+.035f,velocity.z);
+    for(int k=0;k<4;k++)
+     Rod(V.Lerp(direction,projected,k*.25f),V.Lerp(direction,projected,k*.25f+.12f),.0068f,blue);
+    Arrow(projected,velocity+Y*.035f,.012f,gold);
+    for(int k=0;k<9;k++){
+     V q=P(velocity.x,.16f,velocity.z*k/9f);
+     Rod(q,q+.065f*Z,.006f,0xbe974c);
+    }
+   }
+   if(s.angle>.003f){
+    V prev=basePoint+Y*.065f+Z*(span*.66f);
+    for(int i=1;i<=9;i++){
+     float a=s.angle*i/9;
+     V next=basePoint+Y*.065f+(Z*Cos(a)+X*Sin(a))*(span*.66f);
+     Rod(prev,next,pen*.44f,white);prev=next;
+    }
+   }
+  }
+  Arrow(basePoint+Y*.032f,direction+Y*.032f,pen,blue);
+  if(force){
+   if(s.view>=24){
+    // The small end stop keeps the peak length visible as the force wanes.
+    V peak=basePoint-X*(span*.955f);
+    Rod(peak-Z*pen*2.5f,peak+Z*pen*2.5f,pen*.68f,white);
+    for(int i=1;i<=12;i++){
+     V q=V.Lerp(basePoint,peak,i/12f);
+     Rod(q,q+X*(span*.035f),pen*.41f,0x87abac);
+    }
+   }
+   Arrow(basePoint+.085f*Y,forceEnd+.085f*Y,pen*1.32f,mint);
+  }
+  Ball(basePoint+Y*.103f,pen*2.35f,0x102239);
+  Ball(basePoint+Y*(.103f+2*pen),pen*1.36f,white);
+  Mark(direction);
+  Mark(s.view>=21?velocity:basePoint);
+  Mark(force?forceEnd:s.view==20?basePoint-Z*span*.26f:basePoint);
+ }
+ static float TForce(float degrees){
+  float t=degrees/8-1;
+  return t<=0?1-t*t:1-.4f*t*t*(3-2*t);
+ }
+ // The abscissa covers 0..16 degrees and the ordinate 0..1 of peak force.
+ // x=132,540,948 at 0,8,16 degrees. Panel-local y=426,108 at zero and peak.
+ static V TPlot(float deg,float f,float layer) => P(132+51*deg,layer,114+318*f);
+ static void TGraph(Shot s,int panel){
+  Camera(new float[]{90,0,1080,540,0,270},panel);
+  float a=Clamp(s.angle*Rad2Deg,0,16);
+  V zero=TPlot(0,0,0), here=TPlot(a,s.lateral,13), end=TPlot(16,0,0);
+  for(int k=0;k<=8;k++){
+   V p=TPlot(k*2,0,-12);
+   Box(p.x,p.y,273,2,1,318,slate);
+   Box(p.x,0,104,k%4==0?5:3,1,k%4==0?22:13,0x89a3b6);
+  }
+  for(int k=1;k<=5;k++)Box(540,-10,114+318*k/5f,816,1,2,slate);
+  // Reveal only the portion already visited. Sample the same curve as
+  // springs100.corner(), and pin its last point to the actual input value.
+  V prev=TPlot(0,0,4);
+  for(int k=1;k<=96;k++){
+   float t=Min(a,k/6f);
+   V next=TPlot(t,t>=a?s.lateral:TForce(t),4);
+   V low=P(prev.x,-5,114),high=P(next.x,-5,114);
+   Quad(low,high,P(next.x,-5,next.z),P(prev.x,-5,prev.z),0x1d474b);
+   Rod(prev,next,4.1f,mint);prev=next;
+   if(t>=a)break;
+  }
+  Rod(zero,end,2.5f,0x91afbf);Rod(zero,TPlot(0,1.08f,0),2.5f,0x91afbf);
+  if(a>=7.999f){
+   V peak=TPlot(8,1,6);
+   for(int k=0;k<13;k++) Box(peak.x,6,125+24*k,3,1,12,0x75baad);
+   Ball(peak,9,white);
+  }
+  if(s.view==24){
+   for(int k=0;k<18;k++){
+    float t=k/18f;
+    Box(Lerp(132,here.x,t),7,here.z,13,1,3,0x91afbf);
+   }
+  }
+  Rod(P(here.x,8,114),P(here.x,8,here.z),2.8f,gold);
+  Ball(here,17,0x112337);
+  Ball(here+Y*15,12,gold);
+  Mark(zero);Mark(here);Mark(end);
+ }
+ static void Tyre(Shot s,int panel){
+  if(s.view<=14)TCurb(s,panel);
+  else if(s.view==15 || (s.view<=19 && panel==0))TSpin(s,panel);
+  else if(s.view==16)TSingle(s,panel);
+  else if(s.view<=19)TStrip(s,panel);
+  else if(s.view<=22 || panel==0)THeading(s,panel);
+  else TGraph(s,panel);
+ }
+}
+}

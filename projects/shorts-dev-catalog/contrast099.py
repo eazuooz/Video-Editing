@@ -9,7 +9,12 @@ aim={'B44':[5,9,17,21,26,35,43,45,49,52,57,61,66,74]}
 ranges={k:list(zip(a[:-1],a[1:],mapped[k],aim[k],strict=True)) for k,a in notes['edges'].items()}
 def map_cuts():
  draft=P/'drafts/099-pilot.json'
- assert sha(draft)==plan['priorPlanSha']==rec['sourceChecks']['initial']
+ framing=P/'trials/099-input-v1.json'
+ assert sha(framing)==rec['sourceChecks']['gate']
+ inputs=read(framing)
+ assert sha(draft)==plan['priorPlanSha']==inputs['plan']
+ assert sha(b/inputs['sourceStudy'])==inputs['studySha']==rec['sourceChecks']['initial']
+ assert sha(b/inputs['closeups'])==inputs['closeupSha']==rec['sourceChecks']['detail']
  expected=read(draft)['refmap']
  assert plan['refmap']==expected
  for k,items in plan['refmap'].items():

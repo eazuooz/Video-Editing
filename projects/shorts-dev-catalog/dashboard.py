@@ -1,5 +1,6 @@
 """Read-only inputs. Regenerate local work and review pages without modifying review notes."""
 from decisions import *
+from production_scope import excluded, production_order
 import html,csv,io
 from fractions import Fraction
 def esc(s):return html.escape(str(s),quote=True)
@@ -165,7 +166,7 @@ def scan_html(n,scan,refs):
   out+='<p>'+esc(f"{code}　{m['seconds']:.2f}초 · 화면 표본 {m['frames']}장")+'</p><p>'+esc(spans)+'</p>'
  return out+'<small>화면 변화가 큰 표본 사이의 구간입니다. 실제 컷과 대사 흐름은 원본에서 확인합니다.</small></details>'
 def main():
- env,plans=collect();scan=load_scan()
+ env,plans=collect();scan=load_scan();skip=excluded()
  for n,p in plans.items():
   # Display the game-framed draft only while it still descends from the active draft.
   f=P/f'drafts/{n:03}-framing.json';e=P/f'trials/{n:03}-framing.json'
@@ -230,6 +231,12 @@ def main():
       source_shot(x['gameShots'],cut)
       body+='<p>'+esc(f"본편 {cut['first']/60:.3f}–{cut['last']/60:.3f}초 · 원본 {cut['startMs']/1000:.3f}–{cut['lastMs']/1000:.3f}초")+'</p>'
      body+='</details>'
+  elif n in skip:
+   stage='excluded'
+   title=skip[n]['title']
+   status='Claude 완성본 · 재제작 제외'
+   meta='대본 및 산출물 10개 대조 완료 · 별도 제작본 보존'
+   eng='기존 제작본'
   elif n>=205:
    status='기존 예약 보존';stage='scheduled';meta=esc(r['previous'])+' · '+link(r['link'],'기존 링크')
   else:
@@ -246,6 +253,8 @@ def main():
      if audit.exists() and read(audit)['voice']==sha(voice):
       status='음성 자동 대조 · 청취 확인 중'
       proof=P/'trials'/f'{k}-assembly-source.json'
+      if not proof.exists():
+       proof=P/'trials'/f'{k}-assembly-source-v1.json'
       if proof.exists():
        data=read(proof);base=Q/k
        if data['plan']==p['sha256'] and data['voice']==sha(voice) and data['blindSha']==sha(audit):
@@ -278,7 +287,7 @@ def main():
     if not p:status='참고작 화면·음량·대사 시각 분석'
     body+=scan_html(n,scan,r['refs'])
    if r['previous']:meta+=' · '+link(r['link'],'기존작과 차이 검토')
-  issues=[key for key in r['refs'] if key in flags]
+  issues=[] if n in skip else [key for key in r['refs'] if key in flags]
   if issues:
    body+='<p><strong>원음 대조 필요</strong> · '+esc(', '.join(issues))+'<br>단어 시각이 겹친 구간이나 잘못 인식된 끝부분은 제외하고 원음을 확인합니다.</p>'
   if p:
@@ -292,10 +301,10 @@ def main():
   cards.append(f'<article id="e{k}" data-stage="{stage}" data-engine="{esc(eng)}"><div class="top"><b>{k} · {esc(r["area"])}</b><span>{esc(status)}</span></div><h2>{esc(title)}</h2><div class="line">{esc(eng or ("초안 작성 후 엔진 비교" if n in scope else ""))}</div><p>{meta}</p>{body}<footer>{"　".join(sources)}</footer></article>')
  assert len(seen)==len(set(seen))==225 and len(cards)==208
  put(O/'references.csv','\ufeff'+table.getvalue())
- remaining=[n for n in scope if n not in complete]
- assert set(remaining)<=set(map(int,scan)) and len(remaining)+len(complete)==192
- store(O/'status.json',dict(newReady=complete,remaining=remaining,previousLocal=12,scheduledPreserved=4,sourceRows=len(seen),transcripts=len(done),plans=len(plans),environment=env,rows=registry))
- htmlpage=(P/'index.html').read_text('utf8').replace('@@STATS@@',f'연속 제작　 ·　새 검수본 {len(complete)} / 192　 ·　남은 {len(remaining)}편　 ·　참고작 전사 {len(done)} / 207개').replace('@@CARDS@@',''.join(cards))
+ remaining=production_order(complete)
+ assert set(remaining)<=set(map(int,scan)) and len(remaining)+len(complete)+len(skip)==192
+ store(O/'status.json',dict(newReady=complete,remaining=remaining,excludedClaude=list(skip),previousLocal=12,scheduledPreserved=4,sourceRows=len(seen),transcripts=len(done),plans=len(plans),environment=env,rows=registry))
+ htmlpage=(P/'index.html').read_text('utf8').replace('@@STATS@@',f'연속 제작　 ·　새 검수본 {len(complete)} / {len(scope)-len(skip)}　 ·　Claude 제작 제외 {len(skip)}편　 ·　남은 {len(remaining)}편　 ·　참고작 전사 {len(done)} / 207개').replace('@@CARDS@@',''.join(cards))
  for page in ['work','review']:put(O/(page+'.html'),htmlpage.replace('@@MODE@@','video' if page=='review' else 'all'))
  print('Board',len(seen),'references',len(cards),'topics',len(plans),'drafted or locked',len(done),'ASR',len(complete),'new outputs')
 if __name__=='__main__':main()

@@ -1,0 +1,283 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEditor;
+using UnityEngine;
+using static UnityEngine.Mathf;
+using V = UnityEngine.Vector3;
+using Q = UnityEngine.Quaternion;
+using O = UnityEngine.Object;
+
+// The demonstration uses the library mail van and the independent model in axle100.py.
+// The road frame is +X right, +Y up, +Z forward, with its origin under the axles' midpoint.
+public sealed class VanRig100 : IDisposable
+{
+    public const string AssetPath = "Assets/ThirdParty/YamyamAssetLibrary/074-cartoon-car-megapack/cARS/Unity FBX/PostCar/PostCar_1.fbx";
+    public const float Track = 1.56f, Wheelbase = 2.60f, Radius = .329311435f;
+    static readonly string[] Names = {"Wheel_FL", "Wheel_FR", "Wheel_BL", "Wheel_BR"};
+
+    public readonly Transform root, body;
+    public readonly Transform[] wheels = new Transform[4];
+    public Bounds BodyBounds => shell.mesh.bounds; // Local, relative to body at axle height.
+    public V RoofLeft => body.TransformPoint(left);
+    public V RoofRight => body.TransformPoint(right);
+    public V Nose => body.TransformPoint(nose - V.forward * crush);
+
+    readonly List<O> owned = new List<O>();
+    readonly Surface[] tires = new Surface[4];
+    readonly Surface shell;
+    readonly V[] rest;
+    readonly V left, right, nose;
+    float crush;
+
+    static Transform Child(string name, Transform parent)
+    {
+        var t = new GameObject(name) { hideFlags = HideFlags.HideAndDontSave }.transform;
+        t.SetParent(parent, false);
+        if (parent) t.gameObject.layer = parent.gameObject.layer;
+        return t;
+    }
+
+    public VanRig100(Transform parent, Shader shader)
+    {
+        if (!shader || !shader.isSupported) throw new ArgumentException("Van shader unavailable");
+        var asset = AssetDatabase.LoadAssetAtPath<GameObject>(AssetPath);
+        if (!asset) throw new InvalidOperationException(AssetPath);
+        var parts = asset.GetComponentsInChildren<MeshFilter>(true);
+        var car = parts.Single(f => f.sharedMesh.name == "PostCar_1" || f.name == "PostCar_1");
+        var rims = Names.Select(n => parts.Single(f => f.name == n)).ToArray();
+
+        // Use the imported pivots, including the FBX scale and Unity's handedness conversion.
+        // The decorative hub makes the tire's bounding-box centre asymmetric along X.
+        var p = rims.Select(f => f.transform.position).ToArray();
+        var origin = (p[0] + p[1] + p[2] + p[3]) * .25f;
+        var across = (p[1] - p[0] + p[3] - p[2]) * .5f;
+        var along = (p[0] - p[2] + p[1] - p[3]) * .5f;
+        var x = across.normalized;
+        var z = along.normalized;
+        var y = V.Cross(z, x).normalized;
+        if (y.sqrMagnitude < .99f || Abs(V.Dot(x, z)) > .001f)
+            throw new InvalidOperationException("Invalid axle axes");
+        if (V.Dot(car.transform.TransformPoint(car.sharedMesh.bounds.center) - origin, y) < 0) y = -y;
+        V Project(V v) => new V(V.Dot(v, x), V.Dot(v, y), V.Dot(v, z));
+        float TireRadius(MeshFilter rim)
+        {
+            var m = rim.transform.localToWorldMatrix;
+            return rim.sharedMesh.vertices.Max(v => Abs(V.Dot(m.MultiplyVector(v), y)));
+        }
+        float radius = rims.Average(TireRadius);
+        if (!(radius > 0) || rims.Any(f => Abs(TireRadius(f) / radius - 1) > .001f))
+            throw new InvalidOperationException("Inconsistent wheel sizes");
+        var scale = new V(Track / across.magnitude, Radius / radius, Wheelbase / along.magnitude);
+        V ToMetres(V v) => V.Scale(Project(v), scale);
+
+        root = Child("Mail van 100", parent);
+        try
+        {
+            var paint = new Material(shader) { hideFlags = HideFlags.HideAndDontSave };
+            owned.Add(paint);
+            bool flipped = V.Dot(V.Cross(z, x), y) < 0;
+            body = Child("PostCar_1", root);
+            shell = Build(car, body, v => ToMetres(v - origin), flipped, 0, paint);
+            rest = (V[])shell.points.Clone();
+            var roof = rest.Where(v => v.y > BodyBounds.max.y - .001f).ToArray();
+            left = roof.Where(v => v.x < 0).OrderByDescending(v => v.z).First();
+            right = roof.Where(v => v.x > 0).OrderByDescending(v => v.z).First();
+            var bumper = rest.Where(v => v.z > BodyBounds.max.z - .001f).ToArray();
+            nose = new V(0, .5f * (bumper.Max(v => v.y) + bumper.Min(v => v.y)), BodyBounds.max.z);
+            for (int i = 0; i < 4; i++)
+            {
+                var offset = ToMetres(p[i] - origin);
+                float side = i % 2 == 0 ? -1 : 1;
+                var axis = new V(side * Track / 2, 0, (i < 2 ? 1 : -1) * Wheelbase / 2);
+                if ((offset - axis).magnitude > .001f)
+                    throw new InvalidOperationException("Misaligned " + Names[i]);
+                wheels[i] = Child(Names[i], root);
+                wheels[i].localPosition = axis;
+                tires[i] = Build(rims[i], wheels[i], v => ToMetres(v - p[i]), flipped, side, paint);
+            }
+            Pose(0, 0, 0, new float[4], 0, false);
+        }
+        catch { Dispose(); throw; }
+    }
+
+    // Bank raises the right side. Pitch raises the front. Tire motion uses only the road and spin.
+    public void Pose(float lift, float bankRad, float pitchRad, float[] road, float spinRad, bool hideWheels)
+    {
+        if (road == null || road.Length != 4) throw new ArgumentException("Expected FL FR BL BR heights");
+        body.localPosition = V.up * (Radius + lift);
+        body.localRotation = Q.AngleAxis(bankRad * Rad2Deg, V.forward) * Q.AngleAxis(-pitchRad * Rad2Deg, V.right);
+        var spin = Q.AngleAxis(spinRad * Rad2Deg, V.right);
+        for (int i = 0; i < wheels.Length; i++)
+        {
+            V hub = wheels[i].localPosition;
+            hub.y = Radius + road[i];
+            wheels[i].localPosition = hub;
+            wheels[i].localRotation = spin;
+            tires[i].renderer.enabled = !hideWheels;
+        }
+    }
+
+    // D40. Map shortening of the one-metre link to the front metre of this instance.
+    // Every sample starts with the undeformed vertices, including replays and backward seeks.
+    public void Crush(float metres)
+    {
+        if (!(metres >= 0 && metres < 1)) throw new ArgumentOutOfRangeException(nameof(metres));
+        if (crush == metres) return;
+        crush = metres;
+        for (int i = 0; i < rest.Length; i++)
+        {
+            var v = rest[i];
+            v.z -= crush * Clamp01(v.z - (nose.z - 1));
+            shell.points[i] = v;
+        }
+        shell.mesh.vertices = shell.points;
+        shell.mesh.RecalculateBounds();
+        shell.mesh.RecalculateNormals();
+    }
+
+    // Palette islands from this FBX's atlas. Keep the POST lettering and belt line visible
+    // without loading any external texture. The source mesh and materials stay unchanged.
+    static int Paint(bool wheel, int slot, Vector2 uv, V at)
+    {
+        if (wheel)
+        {
+            if (slot == 1) return 0xe3eef3;
+            return uv.x > .62f ? 0x728da6 : 0x263247;
+        }
+        if (slot == 0) return Abs(at.x) > .68f && at.y > .65f ? 0x273a53 : 0x526b85;
+        if (slot == 1) return 0x3076a3;
+        if (uv.x < .2f) return uv.y < .5f ? 0x243755 : 0xed5433;
+        if (uv.x < .4f) return 0xffbc41;
+        if (uv.x < .62f) return 0x1e2a3c;
+        if (uv.x < .70f) return 0x364660;
+        if (uv.x < .75f) return at.z > 1.9f ? 0xfff8be : 0xfff0c7;
+        if (uv.x > .9f) return uv.y > .61f ? 0xff3340 : 0xa32a40;
+        return 0xffa132;
+    }
+
+    sealed class Surface
+    {
+        public Mesh mesh;
+        public MeshRenderer renderer;
+        public V[] points;
+        public Color32[] colors;
+
+        public void Emit(float opacity)
+        {
+            if (opacity <= 0 || !renderer.enabled || !renderer.gameObject.activeInHierarchy) return;
+            var m = renderer.localToWorldMatrix;
+            byte alpha = (byte)RoundToInt(255 * Clamp01(opacity));
+            for (int i = 0; i < points.Length; i += 3)
+            {
+                Color32 c = colors[i];
+                c.a = alpha;
+                GL.Color(c);
+                GL.Vertex(m.MultiplyPoint3x4(points[i]));
+                GL.Vertex(m.MultiplyPoint3x4(points[i + 1]));
+                GL.Vertex(m.MultiplyPoint3x4(points[i + 2]));
+            }
+        }
+    }
+
+    readonly Dictionary<Color32, Material> materials = new Dictionary<Color32, Material>();
+
+    Surface Build(MeshFilter source, Transform node, Func<V, V> convert, bool flipped, float side, Material paint)
+    {
+        var src = source.sharedMesh;
+        var m = source.transform.localToWorldMatrix;
+        bool reverse = flipped != (m.determinant < 0);
+        bool wheel = side != 0;
+        var vertices = src.vertices.Select(v => convert(m.MultiplyPoint3x4(v))).ToArray();
+        var uv = src.uv;
+        if (uv.Length != vertices.Length || src.subMeshCount != (wheel ? 2 : 3))
+            throw new InvalidOperationException("Unexpected mail van submeshes or UVs on " + node.name);
+        var points = new List<V>();
+        var colors = new List<Color32>();
+        void Face(V a, V b, V c, int rgb, float k)
+        {
+            var color = new Color32((byte)Min(255, (rgb >> 16) * k),
+                (byte)Min(255, ((rgb >> 8) & 255) * k), (byte)Min(255, (rgb & 255) * k), 255);
+            points.Add(a); points.Add(b); points.Add(c);
+            colors.Add(color); colors.Add(color); colors.Add(color);
+        }
+        for (int s = 0; s < src.subMeshCount; s++)
+        {
+            int[] tri = src.GetTriangles(s);
+            for (int j = 0; j < tri.Length; j += 3)
+            {
+                int ia = tri[j], ib = tri[j + (reverse ? 2 : 1)], ic = tri[j + (reverse ? 1 : 2)];
+                V a = vertices[ia], b = vertices[ib], c = vertices[ic];
+                V n = V.Cross(b - a, c - a).normalized;
+                int rgb = Paint(wheel, s, (uv[ia] + uv[ib] + uv[ic]) / 3, (a + b + c) / 3);
+                // Rotating tread has no painted-in top highlight. Quantise the body into flat facets.
+                float light = wheel ? .72f + .28f * Abs(n.x) : .86f + .20f * n.y + .09f * n.z - .05f * n.x;
+                if (rgb == 0xfff8be) light = 1;
+                Face(a, b, c, rgb, Round(light * 16) / 16);
+            }
+        }
+        if (wheel)
+        {
+            // One index stripe per revolution, on the outboard wall only.
+            float face = vertices.Max(v => v.x * side) + .003f;
+            V start = new V(face * side, .102f, 0);
+            V end = new V(face * side, Radius * .94f, 0);
+            V half = V.forward * (.026f * side);
+            Face(start - half, end - half, end + half, 0xffeb43, 1);
+            Face(start - half, end + half, start + half, 0xffeb43, 1);
+        }
+
+        var mesh = new Mesh { name = node.name, hideFlags = HideFlags.HideAndDontSave };
+        owned.Add(mesh);
+        mesh.SetVertices(points);
+        node.gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
+        var renderer = node.gameObject.AddComponent<MeshRenderer>();
+        string property = paint.HasProperty("_BaseColor") ? "_BaseColor" : paint.HasProperty("_Color") ? "_Color" : null;
+        if (property == null)
+        {
+            // DevSpatial and other vertex-colour shaders.
+            mesh.SetColors(colors);
+            mesh.triangles = Enumerable.Range(0, points.Count).ToArray();
+            renderer.sharedMaterial = paint;
+        }
+        else
+        {
+            // Unlit/Color and other uniform-tint shaders.
+            var groups = Enumerable.Range(0, points.Count).GroupBy(i => colors[i]).ToArray();
+            mesh.subMeshCount = groups.Length;
+            var palette = new Material[groups.Length];
+            for (int i = 0; i < groups.Length; i++)
+            {
+                Color32 key = groups[i].Key;
+                if (!materials.TryGetValue(key, out Material mat))
+                {
+                    mat = new Material(paint) { hideFlags = HideFlags.HideAndDontSave };
+                    owned.Add(mat);
+                    mat.SetColor(property, key);
+                    materials.Add(key, mat);
+                }
+                palette[i] = mat;
+                mesh.SetTriangles(groups[i].ToArray(), i, false);
+            }
+            renderer.sharedMaterials = palette;
+        }
+        mesh.RecalculateBounds();
+        mesh.RecalculateNormals();
+        return new Surface { mesh = mesh, renderer = renderer, points = points.ToArray(), colors = colors.ToArray() };
+    }
+
+    // Optional immediate drawing for the catalogue's GL.Begin(GL.TRIANGLES) capture pass.
+    public void DrawGL(float bodyOpacity = 1, float wheelOpacity = 1)
+    {
+        foreach (var tire in tires) tire.Emit(wheelOpacity);
+        shell.Emit(bodyOpacity);
+    }
+
+    public void Dispose()
+    {
+        if (root) O.DestroyImmediate(root.gameObject);
+        foreach (var item in owned) if (item) O.DestroyImmediate(item);
+        owned.Clear();
+        materials.Clear();
+    }
+}
