@@ -1,6 +1,7 @@
 """Audit the serial queue and all currently served media without conferring user approval."""
 import sys, urllib.request as u, json, subprocess
 from inventory import BOARD,load,HERE,save
+from existing import verify as verify_existing
 from review_local import PLAN,LABELS,cards,route,regions
 from inspect_design import RECEIPTS,sha,OUT,folder
 from repair import BASE,OUTPUT
@@ -11,6 +12,7 @@ def validate():
     assert len({r['source'] for r in allrows})==len(allrows)==258
     assert [i['source'] for i in queue]==[i['source'] for i in allrows if i['status']=='미착수']
     assert len(queue)==192
+    verify_existing(load(HERE/'existing.json'))
     assert set(PLAN)==set(range(1,19))-{1,5}
     assert all(name in LABELS for spans in PLAN.values() for a,b,name in regions(spans))
     assert len(load(OUT/'delivery-audit.json'))==18

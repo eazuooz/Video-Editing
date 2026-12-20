@@ -36,7 +36,22 @@ def audio_windows(scene):
     mansion has embedded audio, pillarAudio is synchronized with pillar at zero.
     All other plates use the voice and music mix only, including freeze frames.
     """
-    return (_SOUNDS[scene],) if scene in _SOUNDS else ()
+    if scene not in _SOUNDS:
+        return ()
+    key, start, stop, lo, hi = _SOUNDS[scene]
+    duration = REFERENCE_SECONDS[scene]
+    seconds = (stop-start)*duration
+    if scene == "06" and seconds < hi-lo-.01:
+        # Keep both doors at 1x. Omit part of the walk across the dining room.
+        assert 13.6 <= seconds < 24.9
+        split = 7.2
+        second = min(75.65,hi-(seconds-split))
+        return ((key,0.,split/duration,lo,lo+split),
+                (key,split/duration,1.,second,second+seconds-split))
+    # The short pickups must end at the cut into the next action.
+    if seconds < hi-lo:
+        lo = hi-seconds
+    return ((key,start,stop,lo,hi),)
 
 
 def portion(t, start, end):
@@ -147,7 +162,10 @@ def back_to_work(u,grab):
         if u>.27:
             f.line(1034,774,1834,774,Y,8)
         return f
-    t = at(portion(u,.38,1),20.75,39.5)
+    # Show both physical transitions in real time. Cut only the walk between them.
+    available = min(18.75, .62 * REFERENCE_SECONDS.get("04", 16.88))
+    elapsed = portion(u,.38,1) * available
+    t = 20.75 + elapsed if elapsed < 4.5 else 39.5 - (available-elapsed)
     label = ("탁자에서 발 내리기" if t<22.6 else "일어나기" if t<24.8 else
              "책상으로 이동" if t<33.5 else "자리에 앉기" if t<37 else "다시 작업 시작")
     f = room(grab,"room",t)
@@ -156,7 +174,8 @@ def back_to_work(u,grab):
 
 
 def native(scene,u,grab):
-    key,start,stop,lo,hi = _SOUNDS[scene]
+    sequence = audio_windows(scene)
+    key,start,stop,lo,hi = next((w for w in sequence if u<w[2]),sequence[-1])
     t = at(portion(u,start,stop),lo,hi,30000/1001 if key=="mansion" else 60)
     src = grab(key,t)
     f = Screen()
@@ -407,10 +426,16 @@ def closing(u,grab):
 def render(scene,progress,grab):
     """Return one 1920x1080 RGB picture. `grab` must leave source frames unmodified."""
     u=clamp(progress)
+    if scene=="01":
+        i = min(995, round(996*u))
+        if i<522: return opening(i/522*.49, grab).im
+        if i<672: return opening(.49+(i-522)/150*.16, grab).im
+        if i<820: return opening(.65+(i-672)/222*.35, grab).im
+        return pair(grab,12.5+(i-820)/60,True).im
     if scene=="06": return native(scene,u,grab).im
     if scene=="09": return second_genre(u).im
     if scene=="10": return launch(u).im
     return {
-        "01":opening, "02":feet, "03":promise, "04":back_to_work, "05":assignment,
+        "02":feet, "03":promise, "04":back_to_work, "05":assignment,
         "07":choices, "08":pillar, "11":rest, "12":posture, "13":playtest, "14":closing
     }[scene](u,grab).im
