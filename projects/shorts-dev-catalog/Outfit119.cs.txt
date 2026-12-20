@@ -1,0 +1,158 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Collections.Generic;
+using UnityEditor;
+using UnityEngine;
+using Unity.Collections;
+using V=UnityEngine.Vector3;
+using Q=UnityEngine.Quaternion;
+using O=UnityEngine.Object;
+
+namespace Yamyam119 {
+public static class Outfit119 {
+    [Serializable] sealed class Asset {
+        public string skin,stairs;
+        public int points,triangles,weights,stairVertices,stairFaces;
+        public int[] counts;
+        public float factor;
+    }
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+    static V[] rest,warped,stair;
+    static int[] triangles,faces,slot,groups;
+    static BoneWeight[] weights;
+    static readonly V[] from=new V[13],along=new V[13];
+    static readonly Q[] restFrame=new Q[13];
+
+    static int Bone(Transform bone){
+        for(Transform t=bone;t!=null;t=t.parent){
+            string k=t.name;
+            int arm=k.EndsWith(".L")?5:3,leg=k.EndsWith(".L")?10:7;
+            if(k.StartsWith("Head") || k=="Neck")return 2;
+            if(k.StartsWith("ForeArm.") || k.StartsWith("Hand."))return arm+1;
+            if(k.StartsWith("Arm."))return arm;
+            if(k.StartsWith("Foot.") || k.StartsWith("Toes."))return leg+2;
+            if(k.StartsWith("Leg."))return leg+1;
+            if(k.StartsWith("UpperLeg."))return leg;
+            if(k=="Torso" || k.StartsWith("Shoulder."))return 1;
+            if(k=="Hips")return 0;
+        }
+        return 1;
+    }
+    static void Stairs(string path){
+        var source=AssetDatabase.LoadAssetAtPath<GameObject>(path);
+        var verts=new List<V>();var ids=new List<int>();
+        foreach(var filter in source.GetComponentsInChildren<MeshFilter>(true)){
+            int baseVertex=verts.Count;
+            using(var data=MeshUtility.AcquireReadOnlyMeshData(filter.sharedMesh)){
+                var mesh=data[0];
+                using(var positions=new NativeArray<V>(mesh.vertexCount,Allocator.Temp)){
+                    mesh.GetVertices(positions);
+                    foreach(var p in positions)verts.Add(filter.transform.TransformPoint(p));
+                }
+                for(int j=0;j<mesh.subMeshCount;j++){
+                    var sub=mesh.GetSubMesh(j);
+                    if(sub.topology!=MeshTopology.Triangles)throw new InvalidDataException("Stair topology");
+                    using(var a=new NativeArray<int>(sub.indexCount,Allocator.Temp)){
+                        mesh.GetIndices(a,j);
+                        foreach(int i in a)ids.Add(i+baseVertex);
+                    }
+                }
+            }
+        }
+        Bounds bounds=new Bounds(verts.First(),V.zero);
+        foreach(V p in verts)bounds.Encapsulate(p);
+        Q yaw=Q.AngleAxis(bounds.size.z>bounds.size.x?67:-23,Y);
+        stair=verts.Select(p=>yaw*(p-bounds.center)/bounds.size.magnitude).ToArray();
+        faces=ids.ToArray();
+    }
+
+    public static void Load(string folder){
+        string[] inputs=File.ReadAllLines(folder+".txt");
+        Stairs(inputs[1]);
+        var host=O.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(inputs[0]));
+        var mesh=new Mesh();
+        try {
+            foreach(var a in host.GetComponentsInChildren<Animator>(true))a.enabled=false;
+            var skin=host.GetComponentsInChildren<SkinnedMeshRenderer>(true).Single();
+            skin.updateWhenOffscreen=true;
+            var bones=host.GetComponentsInChildren<Transform>(true);
+            V Pos(string name)=>bones.Single(t=>t.name==name).position;
+            V across=(Pos("Arm.L")-Pos("Arm.R")).normalized;
+            V vertical=V.ProjectOnPlane(Pos("Head")-Pos("Hips"),across).normalized;
+            V forward=V.Cross(across,vertical);
+            if(V.Dot(forward,Pos("Toes.L")-Pos("Foot.L"))<0)forward=-forward;
+            float scale=.80f/(V.Distance(Pos("UpperLeg.L"),Pos("Leg.L"))+
+                              V.Distance(Pos("Leg.L"),Pos("Foot.L")));
+            V World(V p)=>new V(V.Dot(forward,p),V.Dot(vertical,p),V.Dot(across,p))*scale;
+            V P(string k)=>World(Pos(k));
+            skin.BakeMesh(mesh);
+            rest=mesh.vertices.Select(p=>World(skin.transform.TransformPoint(p))).ToArray();
+            warped=new V[rest.Length];triangles=mesh.triangles;
+            weights=skin.sharedMesh.boneWeights;
+            slot=skin.bones.Select(Bone).ToArray();
+            if(weights.Length!=rest.Length || rest.Length<100 || slot.Length<13)
+                throw new InvalidDataException("Review imported skin weights");
+            groups=weights.Select(w=>slot[w.boneIndex0]).ToArray();
+            from[0]=(P("UpperLeg.L")+P("UpperLeg.R"))*.5f;
+            restFrame[0]=Q.AngleAxis(90,X);
+            from[1]=from[0];along[1]=(P("Arm.L")+P("Arm.R"))*.5f-from[1];
+            restFrame[1]=Q.identity;
+            from[2]=P("Head");restFrame[2]=Q.identity;
+            for(int j=0;j<2;j++){
+                string suffix=j==0?".R":".L";int a=3+2*j,b=7+3*j;
+                from[a]=P("Arm"+suffix);from[a+1]=P("ForeArm"+suffix);
+                along[a]=from[a+1]-from[a];along[a+1]=P("Hand"+suffix)-from[a+1];
+                from[b]=P("UpperLeg"+suffix);from[b+1]=P("Leg"+suffix);from[b+2]=P("Foot"+suffix);
+                along[b]=from[b+1]-from[b];along[b+1]=from[b+2]-from[b+1];
+                foreach(int k in new[]{a,a+1,b,b+1})restFrame[k]=Q.AngleAxis(180,Z);
+                restFrame[b+2]=Q.AngleAxis(-90,Z);
+            }
+            var report=new Asset{skin=inputs[0],stairs=inputs[1],points=rest.Length,
+                weights=weights.Length,triangles=triangles.Length/3,stairVertices=stair.Length,
+                stairFaces=faces.Length/3,factor=scale,
+                counts=Enumerable.Range(0,13).Select(j=>groups.Count(v=>v==j)).ToArray()};
+            File.WriteAllText(folder+"/assets.json",JsonUtility.ToJson(report));
+        } finally { O.DestroyImmediate(mesh);O.DestroyImmediate(host); }
+    }
+
+    public static void Draw(Piece119[] b,int suit){
+        // Linear blend of the FBX's actual bone weights. Stretch only along the
+        // reference bone so the measured chest, knees and elbows stay aligned.
+        var aim=new Q[13];var start=new V[13];var d=new V[13];var slide=new float[13];
+        for(int j=0;j<13;j++){
+            Q q=b[j].q*Q.Inverse(restFrame[j]);
+            d[j]=along[j].normalized;
+            bool bone=along[j].sqrMagnitude>.00001f;
+            aim[j]=bone?q*Q.FromToRotation(d[j],restFrame[j]*Y):q;
+            start[j]=j==1?b[0].p:j==2?b[j].p-q*Y*.112f:bone?b[j].A:b[j].p;
+            slide[j]=bone?(j==1?.42f:b[j].length)/along[j].magnitude-1:0;
+        }
+        V Skin(V point,int joint){
+            int j=slot[joint];V x=point-from[j];
+            V relative=x+d[j]*(V.Dot(x,d[j])*slide[j]);
+            if(j==9 || j==12)relative=new V(relative.x*.78f,relative.y*.85f,relative.z);
+            return start[j]+aim[j]*relative;
+        }
+        for(int i=0;i<rest.Length;i++){
+            V p=rest[i];var w=weights[i];
+            V a=w.weight0*Skin(p,w.boneIndex0);
+            if(w.weight1>0)a+=w.weight1*Skin(p,w.boneIndex1);
+            if(w.weight2>0)a+=w.weight2*Skin(p,w.boneIndex2);
+            if(w.weight3>0)a+=w.weight3*Skin(p,w.boneIndex3);
+            warped[i]=a;
+        }
+        for(int k=0;k<triangles.Length;k+=3){
+            int i=triangles[k],j=groups[i];
+            int tone=j==2?(rest[i].y>from[2].y+.16f?0x432f39:0xf2b889):
+                j==9 || j==12?0xf5deac:j>=7 || j==0?0x477399:suit;
+            ImpactLab119.Tri(warped[i],warped[triangles[k+1]],warped[triangles[k+2]],tone);
+        }
+    }
+
+    public static void Backdrop(V at,float width){
+        V Pt(int k)=>at+stair[faces[k]]*width;
+        for(int k=0;k<faces.Length;k+=3)ImpactLab119.Tri(Pt(k),Pt(k+1),Pt(k+2),0x45647a);
+    }
+}
+}

@@ -1,0 +1,105 @@
+using System;
+using System.Linq;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using Q=UnityEngine.Quaternion;
+using static UnityEngine.Mathf;
+
+namespace Yamyam119 {
+[Serializable] public sealed class Piece119 {
+    public string name,kind;
+    public V p,v,w,box;
+    public Q q;
+    public float radius,length,pole,mass;
+    public V A=>p-q*V.up*(length*.5f);
+    public V B=>p+q*V.up*(length*.5f);
+    public Piece119 Read(Rigidbody rb){
+        var b=(Piece119)MemberwiseClone();
+        b.p=rb.position;b.q=rb.rotation;b.v=rb.linearVelocity;b.w=rb.angularVelocity;
+        return b;
+    }
+    public Piece119(string name,V a,V b,float r,float kg){
+        this.name=name;radius=r;mass=kg;
+        V d=b-a;p=(a+b)*.5f;length=d.magnitude;
+        kind=length==0?"sphere":"capsule";
+        q=length==0?Q.identity:Abs(d.z)<.0001f?Q.AngleAxis(Atan2(-d.x,d.y)*Rad2Deg,V.forward):
+            Q.FromToRotation(V.up,d);
+        pole=Max(0,(length-r)*.5f);
+        if(name.EndsWith("Foot"))pole=length*.5f;
+    }
+}
+public static class Runner119 {
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+    public static readonly int[] Parent={-1,0,1,1,3,1,5,0,7,8,0,10,11};
+    public const float Speed=2.05f;
+    static V Sole(int frame,bool left){
+        // Hand-authored two-step cycle at 120 Hz. Hold the planted shoe in
+        // world space. In flight join the two plants with their actual slopes.
+        int k=((frame+1+(left?36:0))%72+72)%72;
+        float x=(58-k)*Speed/120,y=0;
+        if(k<44){
+            float u=k/44f;
+            float f=u*u*(3-2*u);
+            x=(-14+28*f-44*(2*u*u*u-3*u*u+u))*Speed/120;
+            y=.218f*Sin(PI*u)*(1+.38f*Cos(PI*u));
+        }
+        return new V(x,.068f+y,left?.113f:-.113f);
+    }
+    public static Piece119[] Motion(int tick,bool run,float lift=0){
+        float phase=2*PI*tick/72;
+        float lean=run?10+2*Sin(phase*2):6;
+        V pelvis=run?new V(tick*Speed/120,.782f+.032f*Cos(2*phase-.6f),0):
+            new V(.30f,.80f+lift,0);
+        V axis=Q.AngleAxis(-lean,Z)*Y;
+        var b=new Piece119[13];
+        b[0]=new Piece119("pelvis",pelvis-.113f*Z,pelvis+.113f*Z,.112f,5);
+        b[1]=new Piece119("chest",pelvis+axis*.078f,pelvis+axis*.486f,.143f,11);
+        V head=pelvis+axis*.651f;
+        b[2]=new Piece119("head",head,head,.149f,4);
+        b[2].q=Q.AngleAxis(-lean*.4f,Z);
+        for(int j=0;j<2;j++){
+            bool left=j==1;
+            float side=left?1:-1;
+            string tag=left?"l":"r";
+            int arm=3+j*2,leg=7+j*3;
+            V shoulder=pelvis+.421f*axis+.204f*side*Z;
+            float swing=run?-14-39*Cos(phase+.49f)*side:-11+side*8;
+            V elbow=shoulder+Q.AngleAxis(swing,Z)*(-.30f*Y);
+            V wrist=elbow+Q.AngleAxis(swing+(run?86:28),Z)*(-.31f*Y);
+            b[arm]=new Piece119(tag+"Arm",shoulder,elbow,.062f,1.85f);
+            b[arm+1]=new Piece119(tag+"Forearm",elbow,wrist,.054f,1.28f);
+            V hip=pelvis+.113f*side*Z;
+            V foot=run?Sole(tick,left)+tick*Speed/120*X:
+                new V(left?.45f:.15f,lift+.068f,.113f*side);
+            V delta=foot-hip;
+            if(delta.magnitude>=.8f)throw new InvalidOperationException("Foot beyond the IK chain");
+            V knee=hip+delta*.5f+V.Cross(Z,delta).normalized*Sqrt(.16f-.25f*delta.sqrMagnitude);
+            b[leg]=new Piece119(tag+"Thigh",hip,knee,.082f,5.5f);
+            b[leg+1]=new Piece119(tag+"Shin",knee,foot,.068f,3.1f);
+            b[leg+2]=new Piece119(tag+"Foot",foot-X*.047f,foot+X*.047f,.068f,1);
+        }
+        return b;
+    }
+    public static V Pivot(int i,Piece119[] b){
+        if(i==2)return b[1].B;
+        if(i==9 || i==12)return b[i].p;
+        return b[i].A;
+    }
+    public static V Omega(Q a,Q b){
+        Q step=b*Q.Inverse(a);
+        if(step.w<0)step=new Q(-step.x,-step.y,-step.z,-step.w);
+        V axis=new V(step.x,step.y,step.z);
+        float v=axis.magnitude;
+        return v<1e-8f?V.zero:axis*(240*Atan2(v,step.w)/v);
+    }
+    public static Piece119[] Animate(int tick){
+        var prev=Motion(tick-1,true);
+        var next=Motion(tick,true);
+        for(int i=0;i<next.Length;i++){
+            next[i].v=120*(next[i].p-prev[i].p);
+            next[i].w=Omega(prev[i].q,next[i].q);
+        }
+        return next;
+    }
+}
+}

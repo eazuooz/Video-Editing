@@ -1,0 +1,294 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Collections.Generic;
+using Unity.Collections;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using Q=UnityEngine.Quaternion;
+using O=UnityEngine.Object;
+
+namespace Yamyam119 {
+[Serializable] public sealed class Floor119 {
+    public int tread;
+    public V p,size;
+    public Q q;
+}
+[Serializable] public sealed class Contact119 {
+    public int item,tread;
+    public string method;
+    public V point,normal,impulse;
+    public float distance;
+}
+[Serializable] public sealed class Frame119 {
+    public int tick,sleeping;
+    public string mode;
+    public Piece119[] pieces;
+    public Contact119[] hits;
+    public float[] gaps;
+    public float angle,jointAngle,travel;
+    public V momentum,shoulderVelocity;
+}
+[Serializable] public sealed class Trial119 {
+    public string name;
+    public int first,last,start,solverEvents;
+    public Floor119[] floors;
+    public V kick,point;
+    public float step,poseError,rotationError;
+    public bool joined,limited;
+    public float target;
+    [NonSerialized] public Dictionary<int,Frame119> frames=new Dictionary<int,Frame119>();
+}
+
+// One clean, isolated fixture at a time. No contacts from the reference stairs
+// or the shared skin. All measured colliders live in the temporary editor scene.
+public sealed class Bench119 : IDisposable {
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+    readonly List<Floor119> floor=new List<Floor119>();
+    readonly List<BoxCollider> ground=new List<BoxCollider>();
+    readonly List<GameObject> objects=new List<GameObject>();
+    readonly List<Contact119> events=new List<Contact119>();
+    readonly PhysicsMaterial surface;
+    readonly Trial119 trial;
+    readonly string name;
+    Piece119[] templates;
+    Collider[] shape;
+    Rigidbody[] body;
+    Joint[] joints;
+    HingeJoint hinge;
+    static bool Running(string name)=>name=="carry" || name=="zero" || name=="run";
+    public Bench119(string name,int last){
+        this.name=name;
+        surface=new PhysicsMaterial("dry bench"){dynamicFriction=.60f,staticFriction=.78f,bounciness=0};
+        trial=new Trial119{name=name,step=1/120f,last=last,start=Running(name)?-100:0,first=-1};
+        Physics.ContactEvent+=OnContacts;
+    }
+    GameObject Add(string label,V p,Q q){
+        var o=new GameObject(label);
+        objects.Add(o);o.transform.SetPositionAndRotation(p,q);
+        return o;
+    }
+    void Ground(int t,V p,V size,float angle=0){
+        var q=Q.AngleAxis(angle,Z);
+        var b=Add("floor-"+t,p,q).AddComponent<BoxCollider>();
+        b.size=size;b.contactOffset=.0008f;b.providesContacts=true;b.sharedMaterial=surface;
+        floor.Add(new Floor119{p=p,q=q,size=size,tread=t});ground.Add(b);
+    }
+    Piece119[] Setup(){
+        bool steps=name=="stairs" || name=="stepBalls";
+        bool balls=name=="levelBalls" || name=="stepBalls";
+        bool incline=name=="loose" || name=="joined";
+        if(steps){
+            for(int j=0;j<5;j++)Ground(j,new V(.15f+.3f*j,-.18f*j-.15f,0),new V(.30f,.30f,8));
+            Ground(-1,new V(-3,-.15f,0),new V(6,.30f,8));
+            Ground(5,new V(5,-.87f,0),new V(7,.30f,8));
+        }else if(incline){
+            Ground(0,new V(.30f,-.19f,0),new V(12,.36f,8),-14);
+        }else if(balls || name=="flat" || Running(name)){
+            Ground(0,new V(.5f,-.15f,0),new V(16,.30f,8));
+        }
+        trial.floors=floor.ToArray();
+        if(balls)return new[]{.15f,.45f}.Select(x=>{
+            V p=new V(x,.426f,0);
+            return new Piece119("probe",p,p,.066f,1);
+        }).ToArray();
+        if(name=="centre" || name=="high" || name=="low"){
+            trial.kick=X*2;
+            trial.point=Y*(name=="high"?.25f:name=="low"?-.25f:0);
+            return new[]{new Piece119("block",V.zero,V.zero,0,4){kind="box",box=new V(.38f,.70f,.26f)}};
+        }
+        if(name=="free" || name=="stop" || name=="bend" || name=="limit"){
+            trial.target=name=="bend"?75:name=="limit"?140:-30;
+            trial.limited=name!="free";
+            return new[]{new Piece119("lever",-Y*.4f,V.zero,.043f,1)};
+        }
+        var figure=Running(name)?Runner119.Animate(0):Runner119.Motion(0,false,incline?.56f:.36f);
+        trial.joined=name!="loose" && name!="run";
+        if(name=="shoulder"){
+            trial.kick=4.5f*X;
+            trial.point=figure[3].A;
+        }
+        return figure;
+    }
+    void Create(int i,Piece119 at){
+        var o=Add(at.name,at.p,at.q);
+        if(at.kind=="box"){
+            var c=o.AddComponent<BoxCollider>();c.size=at.box;shape[i]=c;
+        }else if(at.kind=="sphere"){
+            var c=o.AddComponent<SphereCollider>();c.radius=at.radius;shape[i]=c;
+        }else{
+            var c=o.AddComponent<CapsuleCollider>();c.direction=1;c.radius=at.radius;
+            c.height=2*(at.pole+at.radius);shape[i]=c;
+        }
+        shape[i].contactOffset=.0008f;
+        shape[i].sharedMaterial=surface;
+        shape[i].providesContacts=true;
+        var rb=o.AddComponent<Rigidbody>();body[i]=rb;
+        rb.mass=at.mass;
+        rb.useGravity=floor.Count!=0;
+        rb.linearDamping=floor.Count!=0 && at.name!="probe"?.13f:0;
+        rb.angularDamping=floor.Count!=0 && at.name!="probe"?.95f:0;
+        rb.maxAngularVelocity=60;rb.solverIterations=24;rb.solverVelocityIterations=8;
+        rb.isKinematic=Running(name);
+    }
+    void SetPose(Piece119[] pose){
+        for(int i=0;i<body.Length;i++){
+            body[i].position=pose[i].p;body[i].rotation=pose[i].q;
+        }
+        Physics.SyncTransforms();
+    }
+    static JointLimits Limits(float lo,float hi)=>new JointLimits{min=lo,max=hi,bounciness=0,contactDistance=.25f};
+    static SoftJointLimit Limit(float a)=>new SoftJointLimit{limit=a,contactDistance=.5f};
+    void Connect(){
+        if(templates[0].name=="lever"){
+            hinge=body[0].gameObject.AddComponent<HingeJoint>();
+            hinge.autoConfigureConnectedAnchor=false;hinge.anchor=Y*.20f;hinge.connectedAnchor=V.zero;
+            hinge.axis=-Z;hinge.limits=Limits(0,110);hinge.useLimits=trial.limited;
+            return;
+        }
+        if(templates.Length!=13)return;
+        // Exclude the same overlapping neighbours in both incline trials.
+        for(int i=1;i<body.Length;i++){
+            int parent=Runner119.Parent[i];
+            Physics.IgnoreCollision(shape[i],shape[parent]);
+            if(!trial.joined)continue;
+            V at=Runner119.Pivot(i,templates);
+            Joint joint;
+            if(i==8 || i==11){
+                var knee=body[i].gameObject.AddComponent<HingeJoint>();
+                knee.axis=-Z;
+                float flex=V.SignedAngle(templates[parent].q*Y,templates[i].q*Y,-Z);
+                knee.limits=Limits(-flex,110-flex);knee.useLimits=true;
+                joint=knee;
+            }else{
+                var link=body[i].gameObject.AddComponent<CharacterJoint>();
+                link.axis=Z;link.swingAxis=Y;
+                float limit=i==1 || i==2 || i==9 || i==12?30:i==3 || i==5?82:58;
+                link.lowTwistLimit=Limit(-limit);link.highTwistLimit=Limit(limit);
+                link.swing1Limit=Limit(limit*.75f);link.swing2Limit=Limit(limit*.60f);
+                link.enableProjection=true;link.projectionDistance=.025f;link.projectionAngle=9;
+                joint=link;
+            }
+            joint.connectedBody=body[parent];joint.autoConfigureConnectedAnchor=false;
+            joint.anchor=body[i].transform.InverseTransformPoint(at);
+            joint.connectedAnchor=body[parent].transform.InverseTransformPoint(at);
+            joint.enableCollision=false;joints[i]=joint;
+        }
+    }
+    void OnContacts(PhysicsScene scene,NativeArray<ContactPairHeader>.ReadOnly headers){
+        if(body==null)return;
+        for(int i=0;i<headers.Length;i++){
+            var h=headers[i];
+            for(int j=0;j<h.pairCount;j++){
+                var pair=h.GetContactPair(j);
+                if(pair.contactCount==0 || pair.isCollisionExit)continue;
+                int a=Array.IndexOf(shape,pair.collider);
+                int b=ground.IndexOf((a>=0?pair.otherCollider:pair.collider) as BoxCollider);
+                if(a<0)a=Array.IndexOf(shape,pair.otherCollider);
+                if(a<0 || b<0)continue;
+                var p=pair.GetContactPoint(0);
+                events.Add(new Contact119{item=a,tread=floor[b].tread,method="solver",
+                    point=p.position,normal=p.normal,impulse=pair.impulseSum,distance=p.separation});
+                trial.solverEvents++;
+            }
+        }
+    }
+    // Non-play-mode callbacks may be suppressed. In that case record the live
+    // collider overlap / contact-offset test and never report a solver impulse.
+    void Scan(Piece119[] poses,bool animated){
+        for(int j=0;j<ground.Count;j++)for(int i=0;i<shape.Length;i++){
+            var b=poses[i];
+            var g=ground[j];
+            int tread=floor[j].tread;
+            if(events.Any(v=>v.item==i && v.tread==tread))continue;
+            V closest=g.ClosestPoint(b.p);
+            if(V.Distance(closest,b.p)>b.radius+b.pole+.005f)continue;
+            V normal=V.zero;
+            float gap=float.MaxValue;
+            // Physical contact shape is a sphere or a capsule, including its shaft.
+            for(int k=0;k<=4;k++){
+                V p=b.p+b.q*Y*((k*.5f-1)*b.pole);
+                V q=g.ClosestPoint(p);
+                float d=V.Distance(p,q)-b.radius;
+                if(d<gap){gap=d;normal=(p-q).normalized;closest=q;}
+            }
+            bool inside=Physics.ComputePenetration(shape[i],b.p,b.q,g,g.transform.position,
+                g.transform.rotation,out V dir,out float depth);
+            if(!inside && gap>shape[i].contactOffset+g.contactOffset)continue;
+            events.Add(new Contact119{item=i,tread=tread,point=closest,
+                method=animated?"plant":inside?"overlap":"offset",normal=inside?dir:normal,
+                distance=inside?-depth:gap});
+        }
+    }
+    static float Angle(Piece119 b){
+        V d=b.q*(-Y);return Mathf.Atan2(-d.x,-d.y)*Mathf.Rad2Deg;
+    }
+    void Save(int t,Piece119[] animated=null){
+        var pieces=animated ?? templates.Select((b,j)=>b.Read(body[j])).ToArray();
+        Scan(pieces,animated!=null);
+        if(t>0 && events.Count>0 && trial.first<0)trial.first=t;
+        var f=new Frame119{tick=t,mode=animated!=null?"pose":"physics",pieces=pieces,
+            hits=events.ToArray(),sleeping=body.Count(b=>b.IsSleeping()),gaps=Array.Empty<float>()};
+        if(trial.joined && animated==null){
+            f.gaps=joints.Skip(1).Select(j=>V.Distance(j.transform.TransformPoint(j.anchor),
+                j.connectedBody.transform.TransformPoint(j.connectedAnchor))).ToArray();
+            V shoulder=body[1].transform.TransformPoint(joints[3].connectedAnchor);
+            f.shoulderVelocity=body[1].GetPointVelocity(shoulder);
+        }
+        if(hinge!=null){f.angle=Angle(pieces[0]);f.jointAngle=hinge.angle;}
+        var rb=body[0];
+        Q axis=rb.rotation*rb.inertiaTensorRotation;
+        f.momentum=axis*V.Scale(rb.inertiaTensor,Q.Inverse(axis)*rb.angularVelocity);
+        f.travel=pieces[0].p.x-templates[0].p.x;
+        trial.frames.Add(t,f);
+        events.Clear();
+    }
+    void Animate(int tick){
+        var pose=Runner119.Animate(tick);SetPose(pose);Save(tick,pose);
+    }
+    public Trial119 Simulate(string folder){
+        templates=Setup();int n=templates.Length;
+        shape=new Collider[n];body=new Rigidbody[n];joints=new Joint[n];
+        for(int j=0;j<n;j++)Create(j,templates[j]);
+        Physics.SyncTransforms();
+        for(int t=trial.start;t<0;t++)Animate(t);
+        SetPose(templates);
+        if(name=="run"){
+            for(int t=0;t<=trial.last;t++)Animate(t);
+        } else {
+            for(int i=0;i<n;i++){
+                var rb=body[i];var start=templates[i];
+                rb.isKinematic=false;
+                rb.linearVelocity=name=="carry"?start.v:V.zero;
+                rb.angularVelocity=name=="carry"?start.w:V.zero;
+                trial.poseError=Mathf.Max(trial.poseError,V.Distance(start.p,rb.position));
+                trial.rotationError=Mathf.Max(trial.rotationError,Q.Angle(start.q,rb.rotation));
+            }
+            Connect();
+            Save(0);
+            if(trial.kick.sqrMagnitude>0)
+                body[name=="shoulder"?1:0].AddForceAtPosition(trial.kick,trial.point,ForceMode.Impulse);
+            for(int tick=1;tick<=trial.last;tick++){
+                if(hinge!=null){
+                    // PD actuator asks for a position. Only the physical stop can limit the joint.
+                    float angle=Angle(templates[0].Read(body[0]));
+                    float torque=9*(trial.target-angle)*Mathf.Deg2Rad-1.38f*V.Dot(-Z,body[0].angularVelocity);
+                    body[0].AddTorque(-Z*torque,ForceMode.Force);
+                }
+                Physics.Simulate(trial.step);
+                Save(tick);
+            }
+        }
+        using(var stream=new StreamWriter(folder+"/"+name+".jsonl")){
+            stream.WriteLine(JsonUtility.ToJson(trial));
+            for(int t=trial.start;t<=trial.last;t++)stream.WriteLine(JsonUtility.ToJson(trial.frames[t]));
+        }
+        return trial;
+    }
+    public void Dispose(){
+        Physics.ContactEvent-=OnContacts;
+        foreach(GameObject o in objects)O.DestroyImmediate(o);
+        O.DestroyImmediate(surface);
+    }
+}
+}
