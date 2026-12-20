@@ -2,6 +2,7 @@
 import bisect, math, functools
 import walk_traces
 import walk_round as rounds
+import walk_anim as anim
 from PIL import Image,ImageDraw
 from opening import font,tx,box,ln,ramp,mint,yellow,ivory
 from course_scope import *
@@ -225,6 +226,7 @@ def reveal(key,n,src,beat,idx):
     return im,r,title,note
 
 def frame_index(key,n,scene,u,total):
+    if key=='5.4' and (n in anim.CLIPS or n in (1,39)):return anim.take(n,_row,u)
     if key=='7.4' and (n==1 or n in rounds.CLIPS):return rounds.take_frame(n,_row,u)
     if key=='7.3' and n in (9,12,18,19):
         # Pause only for the boundary diagrams. Resume at the same camera
@@ -370,8 +372,24 @@ def live(key,n,scene,u,pic):
     if key=='7.3' and n in (9,12,18,19):return collision_view(pic.copy(),key,n,u,f)
     if key=='5.4':
         # The 720p reference stays at native size next to its state machine.
+        if n in anim.BLEND:
+            im,label,note=anim.blend(n,_row,u,pic,snap(key,scene['diagram']),marker)
+            return footer(im,key,n,label,note,'위키 시연 일부 · 그래프 재구성')
         src=gaps.movie(n,scene,u,pic)
         im=Image.new('RGB',(W,H),DARK);im.paste(src.crop((0,166,W,905)),(0,113))
+        if n in anim.STATES:
+            beats=(2,4) if n==37 else (1,2)
+            i=sum(u>=anim.cue(_row,b) for b in beats)
+            if n==37:
+                if u<anim.cue(_row,1):
+                    marker(im,(174,186,261,222) if u<anim.cue(_row,1)*.62 else (72,186,111,222))
+                elif i==2 and u<anim.cue(_row,5):marker(im,(390,441,718,502),GREEN)
+            elif i==1:marker(im,(155,390,279,468),GOLD)
+            box(im,(1380,618,1846,697),gaps.CARD,0)
+            hint=(('아래 프리뷰의 체크 해제','처음 상태는 Idle','Entry에서 첫 상태까지') if n==37 else
+                  ('아래 프리뷰의 체크 표시','왼쪽 발도 함께 보세요','Walk 안의 연결 확인'))[i]
+            tx(im,(1613,656),hint,27,ivory,'mm')
+            return footer(im,key,n,*gaps.ANIM[n][1+i][1:3],'위키 시연')
         return footer(im,key,n,'Idle   →   Walk   →   Idle','왼쪽 발과 현재 상태를 함께 보세요','위키 시연')
     im=pic.copy()
     label=next(q[2] for q in ZONE[key] if n<=q[0]);note=''

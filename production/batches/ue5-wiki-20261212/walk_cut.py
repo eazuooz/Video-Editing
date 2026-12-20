@@ -10,6 +10,11 @@ r.TAKES['6.1']=['6.1-24']
 def current(key):
     obj=titled(key,lesson(key),catalog())
     if key=='6.2':obj['scenes'][13].update(ko=repair.KO,en=repair.EN)
+    if key=='5.4':
+        for n in frames.anim.CLIPS:
+            scene=obj['scenes'][n-1]
+            scene.update(guideAsset=scene['asset'],asset=56)
+            if n in frames.anim.BLEND:scene['diagram']=37
     if key=='7.3':
         # The original setup references remain in the guide. In the film,
         # follow the same UE encounter through Hit, Begin and End Overlap.
@@ -49,6 +54,7 @@ def make_reels(key,job,rows,scenes,prefix=False):
     pieces=[]
     code=[sha(HERE/(x+'.py')) for x in ['walk_frames','walk_traces','course_render','visuals6','visuals7','visuals_gap','visual61','opening']]
     if key=='7.4':code.append(sha(HERE/'walk_round.py'))
+    if key=='5.4':code.extend([sha(HERE/'walk_anim.py'),sha(BASE/'captures'/'5.4-37.png')])
     for row,scene in zip(rows,scenes,strict=True):
         boundary()
         if prefix and (repair.complete() or room()<2.6 or storage()<4):break
