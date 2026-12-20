@@ -1,26 +1,22 @@
 <!-- UE5-WIKI-COURSE-BEGIN -->
-## 언리얼 엔진 5 · 강의 누락 검수
+## 언리얼 엔진 5 · 미게시 강의 10편
 
-[위키 21개 노트와 공개 강의 10편 비교](file:///D:/YamyamProduction/ue5-wiki/v1/index.html) · [6.1 편집](file:///D:/YamyamProduction/ue5-wiki/v1/review/assembly-status.html) · [6·7장 실습 촬영](file:///D:/YamyamProduction/ue5-wiki/v1/review/capture-progress.html) · [제작 기록](../production/batches/ue5-wiki-20261212/CHECKPOINT.md)
+[현재 검수표 및 재생](http://127.0.0.1:9395/) · [로컬 파일](file:///D:/YamyamProduction/ue5-wiki/v1/course.html) · [21개 위키 노트 대조](file:///D:/YamyamProduction/ue5-wiki/v1/index.html#audit) · [제작 기록](../production/batches/ue5-wiki-20261212/CHECKPOINT.md)
 
-5.3의 마지막 예고는 애니메이션 블루프린트다. 새 노트 8편부터 제작하며 기존 공백 2편과 보충 실습 후보 4개를 구분한다. 모든 신규 영상은 사용자 검수 전이고 게시하지 않았다.
+기존 강의와 연결된 3.4, 4.2, 4.3, 5.2는 제외했다. 6·7장 8편과 5.4, 2.3 두 편만 제작한다. 9개 실습 원본은 촬영 검사를 통과했다. 아래는 일괄 제작 시작 시점의 기록이며, 최신 단계와 파일은 검수표에서 확인한다. 게시와 예약은 하지 않는다.
 
-| 제작 순서 | 내용 | 현재 단계 |
+| 제작 순서 | 내용 | 시작 단계 |
 | --- | --- | --- |
 | [6.1](file:///D:/YamyamProduction/ue5-wiki/v1/index.html#ep-6.1) | 시작 문구가 사라졌는데 게임은 왜 계속될까? | 새 노트 · [6.1 검수본](file:///D:/YamyamProduction/ue5-wiki/v1/review/6.1-assembly/6.1.captioned.mp4) · 1080p60 재촬영 반영 · 5분 23초 · 사용자 검수 전 |
-| [6.2](file:///D:/YamyamProduction/ue5-wiki/v1/index.html#ep-6.2) | 공이 움직였을까, 카메라가 움직였을까? | 새 노트 · 한영 대본과 장면 구성 |
-| [6.3](file:///D:/YamyamProduction/ue5-wiki/v1/index.html#ep-6.3) | 카메라를 옮겨도 점수판은 왜 그대로일까? | 새 노트 · 한영 대본과 장면 구성 |
-| [6.4](file:///D:/YamyamProduction/ue5-wiki/v1/index.html#ep-6.4) | 결승선에 가만히 서 있으면 몇 번으로 셀까? | 새 노트 · 한영 대본과 장면 구성 |
-| [7.1](file:///D:/YamyamProduction/ue5-wiki/v1/index.html#ep-7.1) | 배치하지 않은 캐릭터는 어디서 나타날까? | 새 노트 · 한영 대본과 장면 구성 |
-| [7.2](file:///D:/YamyamProduction/ue5-wiki/v1/index.html#ep-7.2) | 떨어진 공은 어떻게 나를 쫓아올까? | 새 노트 · 한영 대본과 장면 구성 |
-| [7.3](file:///D:/YamyamProduction/ue5-wiki/v1/index.html#ep-7.3) | 사라진 공이 왜 길을 막을까? | 새 노트 · 한영 대본과 장면 구성 |
-| [7.4](file:///D:/YamyamProduction/ue5-wiki/v1/index.html#ep-7.4) | 마지막 아이템을 주웠는데 왜 안 끝날까? | 새 노트 · 한영 대본과 장면 구성 |
-| [5.4](file:///D:/YamyamProduction/ue5-wiki/v1/index.html#ep-5.4) | 캐릭터는 언제 걷고 언제 멈출까? 언리얼 엔진 5 애니메이션 블루프린트 | 기존 공백 · 한영 대본과 장면 구성 |
-| [2.3](file:///D:/YamyamProduction/ue5-wiki/v1/index.html#ep-2.3) | 친구 PC에서도 내 게임이 열리게 하려면? 언리얼 엔진 5 에셋 배치와 Windows 패키징 | 기존 공백 · 한영 대본과 장면 구성 |
-| [3.4](file:///D:/YamyamProduction/ue5-wiki/v1/index.html#ep-3.4) | 벽돌 틈은 깊어 보이는데 왜 벽 끝은 반듯할까? | 보충 후보 · 한영 대본과 장면 구성 |
-| [4.2](file:///D:/YamyamProduction/ue5-wiki/v1/index.html#ep-4.2) | 분수는 꺼졌는데 물방울은 왜 커질까? | 보충 후보 · 한영 대본과 장면 구성 |
-| [4.3](file:///D:/YamyamProduction/ue5-wiki/v1/index.html#ep-4.3) | 위에서 보이던 길이 왜 땅에서는 막혀 보일까? | 보충 후보 · 한영 대본과 장면 구성 |
-| [5.2](file:///D:/YamyamProduction/ue5-wiki/v1/index.html#ep-5.2) | 큐브는 계속 움직이는데 화면은 어떻게 바꿀까? | 보충 후보 · 한영 대본과 장면 구성 |
+| [6.2](file:///D:/YamyamProduction/ue5-wiki/v1/index.html#ep-6.2) | 공이 움직였을까, 카메라가 움직였을까? | 새 노트 · 화면 구성 검증 · 제작 대기열 등록 |
+| [6.3](file:///D:/YamyamProduction/ue5-wiki/v1/index.html#ep-6.3) | 카메라를 옮겨도 점수판은 왜 그대로일까? | 새 노트 · 화면 구성 검증 · 제작 대기열 등록 |
+| [6.4](file:///D:/YamyamProduction/ue5-wiki/v1/index.html#ep-6.4) | 결승선에 가만히 서 있으면 몇 번으로 셀까? | 새 노트 · 화면 구성 검증 · 제작 대기열 등록 |
+| [7.1](file:///D:/YamyamProduction/ue5-wiki/v1/index.html#ep-7.1) | 배치하지 않은 캐릭터는 어디서 나타날까? | 새 노트 · 화면 구성 검증 · 제작 대기열 등록 |
+| [7.2](file:///D:/YamyamProduction/ue5-wiki/v1/index.html#ep-7.2) | 떨어진 공은 어떻게 나를 쫓아올까? | 새 노트 · 화면 구성 검증 · 제작 대기열 등록 |
+| [7.3](file:///D:/YamyamProduction/ue5-wiki/v1/index.html#ep-7.3) | 사라진 공이 왜 길을 막을까? | 새 노트 · 화면 구성 검증 · 제작 대기열 등록 |
+| [7.4](file:///D:/YamyamProduction/ue5-wiki/v1/index.html#ep-7.4) | 마지막 아이템을 주웠는데 왜 안 끝날까? | 새 노트 · 화면 구성 검증 · 제작 대기열 등록 |
+| [5.4](file:///D:/YamyamProduction/ue5-wiki/v1/index.html#ep-5.4) | 캐릭터는 언제 걷고 언제 멈출까? 언리얼 엔진 5 애니메이션 블루프린트 | 기존 공백 · 화면 구성 검증 · 제작 대기열 등록 |
+| [2.3](file:///D:/YamyamProduction/ue5-wiki/v1/index.html#ep-2.3) | 친구 PC에서도 내 게임이 열리게 하려면? 언리얼 엔진 5 에셋 배치와 Windows 패키징 | 기존 공백 · 화면 구성 검증 · 제작 대기열 등록 |
 <!-- UE5-WIKI-COURSE-END -->
 
 ## 2026-12-12 · 디자인 세부 수정본 18편 검수 대기
