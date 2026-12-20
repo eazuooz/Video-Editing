@@ -1,0 +1,356 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Unity.Collections;
+using UnityEditor;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using V4=UnityEngine.Vector4;
+using static UnityEngine.Mathf;
+using Pose=Yamyam143.Pilot143.Pose;
+using Reading=Yamyam143.Pilot143.Reading;
+
+namespace Yamyam143 {
+// A fixed side elevation for all physical and tracing comparisons.
+internal static class Scene143 {
+    const int Size=1080;
+    const int Mint=0x52f4d2,Sun=0xffcb45,Red=0xff6371,Sky=0x7ddcfa,
+              Pale=0xe7f8ff,Slate=0x214360,Ink=0x0b1a2c,Orange=0xff712d;
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+    const float Near=380;
+    static readonly Rect Frame=new Rect(0,0,Size,Size);
+    static Material material;
+    static RenderTexture canvas;
+    static int orientation;
+    static Pose p;
+    static Reading log;
+    static V[] crate;
+    static int[] faces;
+    public static string Geometry {get; private set;}
+    static readonly V4 Full=new V4(0,0,1080,1080);
+    static V4 window=Full;
+    struct Vertex {
+        public V4 position,paint,bounds;
+        public Vertex(V v,V4 c) {position=new V4(v.x,v.y,v.z,1);paint=c;bounds=window;}
+    }
+    static readonly List<Vertex> mesh=new List<Vertex>(75000);
+    static ComputeBuffer gpu;
+    static V4 InkOf(int rgb,int tag,float gain=1) =>
+        new V4(((rgb>>16)&255)*gain/255,((rgb>>8)&255)*gain/255,(rgb&255)*gain/255,tag);
+    static void Tri(V a,V b,V c,V4 ink) {
+        mesh.Add(new Vertex(a,ink));mesh.Add(new Vertex(b,ink));mesh.Add(new Vertex(c,ink));
+    }
+    static void Quad(V a,V b,V c,V d,V4 ink) {
+        Tri(a,b,c,ink);Tri(a,c,d,ink);
+    }
+    static void RectPx(float x,float y,float w,float h,int rgb,int tag=0,float depth=Near) {
+        var a=new V(x-w/2,y-h/2,depth);
+        Quad(a,a+w*X,a+w*X+h*Y,a+h*Y,InkOf(rgb,tag));
+    }
+    static void Stroke(V a,V b,float w,int rgb,int tag) {
+        var side=new V(a.y-b.y,b.x-a.x,0).normalized*w*.5f;
+        Quad(a-side,b-side,b+side,a+side,InkOf(rgb,tag));
+    }
+    static void ReadCrate(string path) {
+        var asset=AssetDatabase.LoadAssetAtPath<GameObject>(path);
+        if(!asset)throw new FileNotFoundException("Scene crate",path);
+        MeshFilter best=null;
+        foreach(var part in asset.GetComponentsInChildren<MeshFilter>(true))
+            if(part.sharedMesh && (!best || part.sharedMesh.vertexCount>best.sharedMesh.vertexCount))best=part;
+        if(!best)throw new InvalidDataException("Missing crate geometry");
+        var indices=new List<int>();
+        using(var data=MeshUtility.AcquireReadOnlyMeshData(best.sharedMesh)) {
+            var src=data[0];
+            crate=new V[src.vertexCount];
+            using(var points=new NativeArray<V>(crate.Length,Allocator.Temp)) {
+                src.GetVertices(points);
+                for(int i=0;i<crate.Length;i++)crate[i]=best.transform.TransformPoint(points[i]);
+            }
+            for(int i=0;i<src.subMeshCount;i++) {
+                var sub=src.GetSubMesh(i);
+                if(sub.topology!=MeshTopology.Triangles)throw new InvalidDataException(path);
+                using(var ix=new NativeArray<int>(sub.indexCount,Allocator.Temp)){
+                    src.GetIndices(ix,i);
+                    for(int j=0;j<ix.Length;j++)indices.Add(ix[j]);
+                }
+            }
+        }
+        faces=indices.ToArray();
+        if(faces.Length<3 || crate.Length<3)throw new InvalidDataException("Empty crate");
+        var bounds=new Bounds(crate[0],V.zero);
+        foreach(V v in crate)bounds.Encapsulate(v);
+        V d=bounds.size;
+        if(Min(d.x,Min(d.y,d.z))<=0)throw new InvalidDataException("Flat crate");
+        Geometry=path+" | "+best.sharedMesh.name+" | "+crate.Length+" | "+faces.Length/3+" | "+d.ToString("R");
+        for(int i=0;i<crate.Length;i++) {
+            var v=crate[i]-bounds.center;
+            crate[i]=new V(v.x/d.x, v.y/d.y+.5f,v.z/d.z);
+        }
+    }
+    static void Flush(){
+        if(!canvas || RenderTexture.active!=canvas)throw new InvalidOperationException("Scene target changed");
+        GL.sRGBWrite=false;GL.Viewport(Frame);GL.Clear(true,true,new Color(.04f,.086f,.155f,0));
+        if(gpu==null || gpu.count<mesh.Count) {
+            gpu?.Release();
+            gpu=new ComputeBuffer(NextPowerOfTwo(mesh.Count),48);
+        }
+        gpu.SetData(mesh,0,0,mesh.Count);
+        material.SetBuffer("_Mesh143",gpu);
+        material.SetFloat("_Vertical143",orientation);
+        if(!material.SetPass(0))throw new InvalidOperationException("Scene pass");
+        Graphics.DrawProceduralNow(MeshTopology.Triangles,mesh.Count);
+        mesh.Clear();
+    }
+    public static void Open(Material mat,string path) {
+        canvas=RenderTexture.active;
+        if(material || !mat || !canvas || canvas.width!=Size || canvas.height!=Size ||
+            canvas.depth<16 || canvas.sRGB || canvas.antiAliasing!=1)throw new InvalidOperationException("Scene canvas");
+        material=mat;ReadCrate(path);mesh.Clear();
+        var probe=new Texture2D(Size,Size,TextureFormat.RGBA32,false,true);
+        try {
+            foreach(int sign in new[]{1,-1}) {
+                orientation=sign;
+                RectPx(540,270,90,90,0xff0000,9,110);
+                RectPx(540,270,90,90,0x00ff00,8,-110);
+                RectPx(540,810,90,90,0x0000ff,10,0);
+                Flush();
+                probe.ReadPixels(Frame,0,0,false);
+                var pixels=probe.GetPixelData<Color32>(0);
+                Color32 top=pixels[810*1080+540],bottom=pixels[270*1080+540];
+                if(top.r>250 && top.a==9 && bottom.b>250 && bottom.a==10)return;
+            }
+            throw new InvalidDataException("Scene depth order, vertical axis or alpha labels");
+        }finally{UnityEngine.Object.DestroyImmediate(probe);}
+    }
+    public static void Close() {
+        gpu?.Release();
+        gpu=null;canvas=null;material=null;crate=null;faces=null;p=null;log=null;mesh.Clear();
+    }
+
+    // A portable orthographic rig. +X travels to the right, +Y is up and
+    // the observer looks toward positive Z. Depth is independent of zoom.
+    readonly struct Lens {
+        public readonly float x,y,k;
+        public Lens(float zero,float floor,float scale){x=zero;y=floor;k=scale;}
+        public V Screen(V q)=>new V(x+k*q.x,y-k*q.y,-q.z);
+        public float XAt(float px)=>x+k*px;
+        public Vertex Lit(V q,V n,int color,int tag){
+            float key=Max(0,V.Dot(n,new V(-.47f,.75f,-.46f)));
+            float spec=Pow(Max(0,V.Dot(n,new V(-.26f,.41f,-.87f))),22);
+            float gain=.50f+.64f*key+.13f*Abs(n.x);
+            return new Vertex(Screen(q),InkOf(color,tag,gain)+spec*new V4(.34f,.34f,.34f,0));
+        }
+        static void Sheet(Vertex a,Vertex b,Vertex c,Vertex d) {
+            mesh.Add(a);mesh.Add(b);mesh.Add(c);
+            mesh.Add(a);mesh.Add(c);mesh.Add(d);
+        }
+        public void Sphere(V center,float radius,int color,int tag) {
+            const int N=24;
+            var a=new Vertex[N+1];var b=new Vertex[N+1];
+            for(int j=0;j<=12;j++){
+                float u=(j/12f-.5f)*PI;
+                for(int i=0;i<=N;i++){
+                    float v=i*2*PI/N;
+                    V normal=new V(Cos(u)*Cos(v),Sin(u),Cos(u)*Sin(v));
+                    b[i]=Lit(center+radius*normal,normal,color,tag);
+                    if(i>0 && j>0)Sheet(a[i-1],a[i],b[i],b[i-1]);
+                }
+                var swap=a;a=b;b=swap;
+            }
+        }
+        public void Capsule(V a,V b,float radius,int color,int tag) {
+            Sphere(a,radius,color,tag);
+            if((b-a).sqrMagnitude<.000001f)return;
+            Sphere(b,radius,color,tag);
+            V axis=(b-a).normalized;
+            V right=V.Cross(axis,Abs(axis.z)<.9f?Z:X).normalized;
+            V up=V.Cross(axis,right).normalized;
+            V last=right;
+            for(int i=1;i<=24;i++) {
+                float angle=i*PI/12;
+                V next=Cos(angle)*right+Sin(angle)*up;
+                Sheet(Lit(a+radius*last,last,color,tag),Lit(a+radius*next,next,color,tag),
+                      Lit(b+radius*next,next,color,tag),Lit(b+radius*last,last,color,tag));
+                last=next;
+            }
+        }
+    }
+
+    static void Crate(float x,float floor,float size){
+        // The actual library mesh, visible on the side of the support.
+        V Point(int i){
+            var a=crate[faces[i]];
+            return new V(x+a.x*size,floor-size*a.y,-137-a.z*size*.3f);
+        }
+        for(int i=0;i<faces.Length;i+=3){
+            V a=Point(i),b=Point(i+1),c=Point(i+2);
+            var n=V.Cross(b-a,c-a).normalized;
+            float shade=.65f+.44f*Abs(V.Dot(n,new V(-.57f,-.66f,.48f)));
+            Tri(a,b,c,InkOf(0xe3ab6c,7,shade));
+        }
+    }
+
+    static void Support(float left,float right,float y,float depth,int lane,bool start) {
+        float l=Max(left,window.x+2),r=Min(right,window.z-2);
+        if(r<=l)return;
+        float center=(l+r)/2,width=r-l;
+        RectPx(center,y+depth*.5f,width,depth,0x193854,5+lane,-220);
+        RectPx(center,y+depth*.22f,width,depth*.44f,0x407392,5+lane,-211);
+        RectPx(center,y+3,width,6,Mint,5+lane,-199);
+        if(width>depth+16)Crate(center,y+depth-2,depth*.64f);
+        float end=start?right:left;
+        if(end>=l && end<=r){
+            float d=Min(19,width*.5f);
+            RectPx(end+(start?-d:d)*.5f,y+.5f*depth,d,depth,Sun,15+lane,-118);
+        }
+    }
+    static void Platforms(Lens lens,float depth,int lane) {
+        Support(lens.XAt(-68),lens.XAt(26),lens.y,depth,lane,true);
+        Support(lens.XAt(64),lens.XAt(157),lens.y,depth,lane,false);
+    }
+    static void Actor(Lens lens,int[] points,int lane) {
+        V At(int i)=>new V(points[i*3],points[i*3+1],points[i*3+2])*.000001f;
+        var rods=Raster143.Rods;
+        for(int r=0;r<rods.GetLength(0);r++){
+            int a=rods[r,0],b=rods[r,1],radius=rods[r,2];
+            int tag=1+2*lane;
+            bool far=a>=11;
+            int color=far?0x387fac:0x5cd8ec;
+            if(r==0)color=0xf0754b;
+            if(r==2)color=0xffb75a;
+            if(a==b && r!=2)color=far?0x6195ca:Pale;
+            if(a==6 || a==14){
+                tag=far?18+lane:2+2*lane;
+                color=far?0x99bcf1:Sun;
+            }
+            lens.Capsule(At(a),At(b),radius,color,tag);
+        }
+        // The visor and its reflection fit inside the projected head.
+        lens.Sphere(At(2)+new V(3,1,-8.5f),3.7f,Ink,1+2*lane);
+        lens.Sphere(At(2)+new V(3.6f,1.7f,-11.6f),1.4f,Sky,1+2*lane);
+    }
+    static void Bracket(float x,float y,float top,int tag){
+        if(y-top<2)return;
+        RectPx(x,(top+y)*.5f,7,y-top,Red,tag);
+        RectPx(x,top,31,6,Pale,tag,Near+1);
+        RectPx(x,y,31,6,Pale,tag,Near+1);
+    }
+    static void Timeline(int[] marks,float y){
+        // One horizontal unit per clock tick. The third choice can change
+        // without changing the number of samples or the length of the jump.
+        RectPx(540,y,900,5,0x4a6d92,8,-119);
+        foreach(int t in marks) {
+            float x=90+15*t;
+            if(p.highlight==1 && (t==12 || t==15 || p.view==7 && (t==24 || t==30 || t==42 || t==45)))
+                RectPx(x,y,39,39,Red,8,-113);
+            RectPx(x,y,23,23,Sun,8,-111);
+        }
+        RectPx(90+p.clock*15,y+19,9,18,Pale,8,-110);
+    }
+    static void Lane(int lane) {
+        bool pair=p.lens>=2 && p.lens<=4;
+        int[] points=lane==0?p.upper:p.lower;
+        float floor=lane*384;
+        var lens=(p.lens==0?new Lens(358,818,4.1f):
+                  p.lens==1?new Lens(485,775,14):
+                  p.lens==2?new Lens(500,462+floor,14):
+                  p.lens==3?new Lens(462,501+floor,1.82f):
+                  p.lens==4?new Lens(-585,478+floor,12.5f):
+                           new Lens(273-points[0]*.0000035f,804,3.5f));
+        window=pair?new V4(56,(p.lens==2?236:p.lens==3?219:167)+floor,1024,528+floor):
+               new V4(56,166,p.lens==5?519:1024,915);
+        float depth=p.lens==3?26:p.lens==2?59:p.lens==4?48:80;
+        Platforms(lens,depth,lane);
+        Actor(lens,points,lane);
+        if(p.measure==1)Bracket(991,lens.y,lens.y-(points[22]*.000001f-4)*lens.k,12);
+        if(p.ruler==1){
+            float h=points[1]*.000001f;
+            float y=lens.y-lens.k*h;
+            float x=lens.XAt(points[0]*.000001f);
+            RectPx((x+850)*.5f,y,850-x,5,Sky,17,-111);
+            RectPx(850,(y+lens.y)*.5f,6,lens.y-y,Sky,17,-110);
+            RectPx(850,lens.y,31,6,Sky,17,-109);
+            RectPx(850,y,31,6,Sun,17,-109);
+        }
+        window=Full;
+        if(p.lens==2 || p.lens==3)Timeline(lane==0?p.marksA:p.marksB,187+floor);
+    }
+
+    static void Paper(byte[] pixels){
+        // A pixel is an actual grid cell. The matched view uses precisely
+        // the same scale and horizontal pan as the mechanical toy on the left.
+        float k=p.lens==5?7:p.lens==6?26:7;
+        float x0=p.lens==5?807-(38+p.lower[0]*.0000005f)*k:p.lens==6?536-38*k:92;
+        float floor=p.lens==5?804:p.lens==6?740:820;
+        window=p.lens==5?new V4(561,166,1024,915):new V4(56,166,1024,913);
+        RectPx(540,540,998,744,0x070e1b,0,-431);
+        if(p.lens!=7){
+            // A fixed platform. Moving the drawing does not move this ruler.
+            if(p.lens==5){
+                Platforms(new Lens(x0+38*k,floor,k/2),80,1);
+            }else{
+                Support(64,x0+51*k,floor,88,1,true);
+                RectPx(536,842,795,5,0x38577b,0,-148);
+                for(int i=-12;i<=12;i++)
+                    RectPx(536+i*k,842,4,i%5==0?28:15,0xb9ccdf,0,-129);
+            }
+        }else{
+            RectPx(540,820,896,4,0x25567c,0,-211);
+            Crate(130,905,66);
+            Crate(950,905,66);
+        }
+        for(int i=0;i<pixels.Length;i++){
+            int tag=pixels[i];
+            if(tag==0)continue;
+            int c=tag==10?0x64f7ae:tag==11 || tag==14?0x848ea5:0xf5fbff;
+            float x=x0+(i%128+.5f)*k,y=floor+(i/128-87.5f)*k;
+            float size=k-(p.lens==6?1.1f:0);
+            float cellH=p.lens==6 && i/128==87?k:size;
+            RectPx(x,y,size,cellH,c,tag,1);
+        }
+        if(p.id==35){
+            // Brackets around the isolated component; no replacement pixels.
+            float cx=x0+6*k,cy=floor-72*k;
+            foreach(int sign in new[]{-1,1}){
+                RectPx(cx+sign*29,cy,5,61,Sun,12,Near);
+                RectPx(cx+sign*22,cy-28,15,5,Sun,12,Near);
+                RectPx(cx+sign*22,cy+28,15,5,Sun,12,Near);
+            }
+        }
+        if(p.lens==6 && p.align==0 && p.b==6 && p.faint==0)
+            Bracket(952,floor,floor-k,12);
+        if(p.align==1){
+            // Magnified registration pin in a separate window and a fixed
+            // reference at the original right edge of column 47.
+            float x=189,y=292;
+            RectPx(x,y,242,223,0x24435d,0,210);
+            RectPx(x,y,215,6,Sky,13,212);
+            RectPx(x,y,6,200,Sky,13,212);
+            float u=x+log.offsetX*k,v=y+log.offsetY*k;
+            RectPx(u,v,38,38,Sun,13,220);
+            RectPx(u,v,16,16,Ink,13,221);
+            float refX=x0+48*k;
+            for(int j=0;j<10;j++)RectPx(refX,501+j*32,6,16,Sun,13,220);
+            float toe=x0+(log.endColumn+1)*k;
+            RectPx(toe,842,10,45,Sun,13,224);
+        }
+        window=Full;
+    }
+    public static void Draw(Pose pose,Reading record){
+        p=pose;log=record;log.orientation=orientation;window=Full;
+        var pixels=Raster143.Measure(p,log);
+        for(int i=0;i<=15;i++){
+            int c=i%4==0?0x1f3a51:0x142e44;
+            RectPx(90+60*i,540,2,742,c,0,-435);
+            RectPx(540,180+48*i,995,2,c,0,-435);
+        }
+        if(p.lens<=5)Lane(0);
+        if(p.lens>=2 && p.lens<=4){
+            RectPx(540,540,995,6,0x5a7592,0,-300);
+            Lane(1);
+        }
+        if(p.lens>=5)Paper(pixels);
+        Flush();
+    }
+}
+}

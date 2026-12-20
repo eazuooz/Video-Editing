@@ -1,0 +1,113 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Pose=Yamyam143.Pilot143.Pose;
+using Reading=Yamyam143.Pilot143.Reading;
+
+namespace Yamyam143 {
+// Recompute the orthographic silhouette and threshold cleanup on the CPU in
+// the editor. No final masks or answers are carried in the serialized pose.
+internal static class Raster143 {
+    public const int W=128,H=96,N=W*H;
+    public static readonly int[,] Rods={
+        {0,1,10},{1,2,5},{2,2,11},{3,11,6},{8,16,6},
+        {3,4,5},{4,5,4},{5,6,4},{6,7,4},{8,9,4},{9,10,4},{10,10,5},{4,4,6},
+        {11,12,5},{12,13,4},{13,14,4},{14,15,4},{16,17,4},{17,18,4},{18,18,5},{12,12,6}};
+    static readonly int[] Adjacent={-W,-1,1,W};
+
+    static bool[] Silhouette(int[] points) {
+        var mask=new bool[N];
+        for(int r=0;r<Rods.GetLength(0);r++) {
+            int a=3*Rods[r,0],b=3*Rods[r,1];
+            double x=38+points[a]/2000000.0,y=88-points[a+1]/2000000.0;
+            double u=38+points[b]/2000000.0,v=88-points[b+1]/2000000.0;
+            double radius=Rods[r,2]*.5,dx=u-x,dy=v-y,norm=dx*dx+dy*dy;
+            int i0=(int)Math.Floor(Math.Min(x,u)-radius),i1=(int)Math.Ceiling(Math.Max(x,u)+radius);
+            int j0=(int)Math.Floor(Math.Min(y,v)-radius),j1=(int)Math.Ceiling(Math.Max(y,v)+radius);
+            if(i0<1 || j0<1 || i1>=W || j1>=H)throw new InvalidDataException("Clipped toy");
+            for(int j=j0;j<j1;j++)for(int i=i0;i<i1;i++) {
+                double px=i+.5-x,py=j+.5-y;
+                double t=norm==0?0:Math.Max(0,Math.Min(1,(px*dx+py*dy)/norm));
+                px-=dx*t;py-=dy*t;
+                if(px*px+py*py<=radius*radius)mask[j*W+i]=true;
+            }
+        }
+        return mask;
+    }
+    static bool[] Translate(bool[] src,int dx,int dy) {
+        var dst=new bool[N];
+        for(int i=0;i<N;i++)if(src[i]) {
+            int x=i%W+dx,y=i/W+dy;
+            if(x<1 || x>=W-1 || y<1 || y>=H-1)throw new InvalidDataException("Pin out of range");
+            dst[y*W+x]=true;
+        }
+        return dst;
+    }
+    static byte[] FaintSheet(bool[] source) {
+        var ink=new byte[N];
+        for(int i=0;i<N;i++)if(source[i]) {
+            ink[i]=230;
+            foreach(int d in Adjacent)if(!source[i+d])ink[i]=110;
+        }
+        ink[15*W+5]=ink[15*W+6]=ink[16*W+6]=110;
+        return ink;
+    }
+    static bool[] Recover(byte[] ink,bool trace) {
+        var cells=new bool[N];
+        var frontier=new Queue<int>();
+        for(int i=0;i<N;i++)if(ink[i]>=128) {
+            cells[i]=true;
+            if(trace)frontier.Enqueue(i);
+        }
+        while(frontier.Count>0) {
+            int i=frontier.Dequeue();
+            foreach(int d in Adjacent)if(!cells[i+d] && ink[i+d]>=90) {
+                cells[i+d]=true;
+                frontier.Enqueue(i+d);
+            }
+        }
+        return cells;
+    }
+    public static byte[] Measure(Pose p,Reading log) {
+        log.hipA=p.upper[1];log.hipB=p.lower[1];
+        log.soleA=p.upper[22]-4000000;log.soleB=p.lower[22]-4000000;
+        bool[] shape=Silhouette(p.lower);
+        if(p.b==4 || p.b==5) {
+            int x=p.pin[0]-10,y=p.pin[1]-8;
+            shape=Translate(shape,x,y);
+            if(p.b==5)shape=Translate(shape,-x,-y);
+            else{log.offsetX=x;log.offsetY=y;}
+        }
+        byte[] ink=FaintSheet(shape);
+        bool[] cells=p.b>=6?Recover(ink,p.b==7):shape;
+        var colour=new byte[N];
+        var spans=new List<int>();
+        for(int j=0;j<H;j++) {
+            int start=-1;
+            for(int x=0;x<W;x++) {
+                int i=j*W+x;
+                if(shape[i])log.body++;
+                if(ink[i]>=128)log.strong++;
+                if(cells[i]){
+                    if(start<0)start=x;
+                    log.white++;
+                    log.endColumn=x;
+                    if(j==87)log.floorWhite++;
+                    if(!shape[i])log.noise++;
+                    bool recovered=p.b==7 && ink[i]<128;
+                    if(recovered)log.restored++;
+                    colour[i]=(byte)(recovered && p.refill==1?10:9);
+                }else{
+                    if(start>=0)spans.Add((j<<16)|(start<<8)|x);
+                    start=-1;
+                    if(p.faint==1 && shape[i])colour[i]=11;
+                    if(p.showSpeck==1 && ink[i]==110 && !shape[i])colour[i]=14;
+                }
+            }
+            if(start>=0)throw new InvalidDataException("Last column not empty");
+        }
+        log.spans=spans.ToArray();
+        return colour;
+    }
+}
+}

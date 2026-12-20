@@ -1,0 +1,128 @@
+using System;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using static UnityEngine.Mathf;
+using F=Yamyam146.Floor146;
+
+namespace Yamyam146 {
+public static class Scene146 {
+    [Serializable]
+    public class Reading {
+        public int black,gold,miss,calls,built,scale;
+    }
+
+    const int Side=40;
+    static readonly int[] Diagonal={-41,41}, Cross={-1,1,-40,40}, Wide={-123,123};
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+    // World units here are native display pixels. Depth still uses the projection volume.
+    static V At(float x,float y,float depth) => new V(x-540,depth,540-y);
+    static void Plate(float x,float y,float w,float h,float d,int col,int tag=0) {
+        F.Patch(At(x,y,d),.5f*w*X,.5f*h*Z,col,tag);
+    }
+
+    static bool Key(int x,int y) {
+        bool handle=x>=10 && x<30 && y>=6 && y<19;
+        bool hole=x>=16 && x<24 && y>=10 && y<15;
+        bool stem=x>=17 && x<21 && y>=19 && y<34;
+        bool teeth=x>=21 && x<28 && ((y>=24 && y<27) || (y>=31 && y<34));
+        return (handle && !hole) || stem || teeth;
+    }
+
+    static bool[] Project(int scale) {
+        var mask=new bool[Side*Side];
+        for(int j=0;j<mask.Length;j++)
+            mask[j]=Key(20+(j%Side-20)*scale,20+(j/Side-20)*scale);
+        return mask;
+    }
+
+    // A left-hand solid with the exact same tooth and cutout coordinates as the key stamp.
+    // Its rotation is illustrative. Each print on the right uses the front view.
+    static void Brass(float angle) {
+        var rotation=Quaternion.Euler(-17,0,angle);
+        V centre=At(189,493,0);
+        V P(float x,float y,float h) => centre+rotation*new V(10*(x-20),h,10*(20-y));
+        void SideWall(int x,int y,int dx,int dy,int tone) {
+            F.Surface(P(x,y,13),P(x+dx,y+dy,13),P(x+dx,y+dy,-13),P(x,y,-13),tone,11);
+        }
+        for(int y=6;y<34;y++)for(int x=10;x<30;x++){
+            if(!Key(x,y))continue;
+            F.Surface(P(x,y,13),P(x+1,y,13),P(x+1,y+1,13),P(x,y+1,13),
+                      (x==10 || y==6 || (x==17 && y>=19))?0xffecab:0xffb541,11);
+            if(!Key(x-1,y)) SideWall(x,y,0,1,0xc27430);
+            if(!Key(x+1,y)) SideWall(x+1,y,0,1,0xbc6325);
+            if(!Key(x,y-1)) SideWall(x,y,1,0,0xf7d367);
+            if(!Key(x,y+1)) SideWall(x,y+1,1,0,0x96402b);
+        }
+    }
+
+    static void Workshop(Pilot146.Pose row,Reading r,int count,bool reversed) {
+        Plate(540,540,1080,1080,-232,0x102238);
+        Plate(189,540,304,696,-208,0x244155);
+        Plate(189,485,278,396,-197,0x162f44);
+        Plate(189,748,288,14,-191,0x75bdc0);
+        for(int i=0;i<2;i++)F.Package(At(i==0?109:266,810,-58),i==0?-21:21,14+i);
+        for(int i=0;i<count;i++){
+            float x=189+(i-(count-1)*.5f)*51;
+            bool face=i==(reversed?0:count-1);
+            F.Circle(At(x,238,-172),0,20,0x86b7bf,0,32);
+            F.Circle(At(x,238,-166),0,15,i<r.calls?(face?0xffb541:0x050811):0x526d7b,6+i,32);
+        }
+        Brass(32*Sin((row.id%3+row.tick/60f)*PI*2/3));
+        F.Circle(At(189,491,-160),135,139,0x326173,0,80);
+        Plate(684,540,668,676,-176,0x57718b);
+        Plate(684,540,640,640,-172,0xecf2df);
+        for(int j=1;j<Side;j++){
+            Plate(364+j*16,540,1,640,-160,0xd4e1cf);
+            Plate(684,220+j*16,640,1,-160,0xd4e1cf);
+        }
+    }
+
+    public static Reading Draw(Pilot146.Pose row) {
+        F.View(0,0,1080);
+        var offsets=row.mode==3?Cross:row.mode==5?Wide:Diagonal;
+        int total=row.mode==0?2:offsets.Length+1;
+        bool reversed=row.mode==6;
+        var r=new Reading{calls=Min(total,1+row.clock*total/150),built=1,scale=row.mode==4?2:1};
+        bool[] mask=Project(r.scale);
+        byte[] pixels=new byte[Side*Side];
+        int copy=0;
+        for(int step=0;step<r.calls;step++){
+            if(row.mode==7 && step>0){
+                mask=Project(r.scale);
+                r.built++;
+            }
+            bool face=step==(reversed?0:total-1);
+            int delta=face?0:offsets[copy++];
+            for(int j=0;j<mask.Length;j++)if(mask[j])
+                pixels[j+delta]=(byte)(face?3:2);
+        }
+        if(row.mode==2 && row.clock>=150){
+            for(int j=0;j<mask.Length;j++)if(mask[j])
+                foreach(int d in Cross)if(pixels[j+d]==0)pixels[j+d]=4;
+        }
+        Workshop(row,r,total,reversed);
+        for(int j=0;j<pixels.Length;j++){
+            int value=pixels[j];
+            if(value==0)continue;
+            int x=372+(j%40)*16,y=228+(j/40)*16;
+            if(value==2){Plate(x,y,16,16,12,0x0a1222,2);r.black++;}
+            if(value==3){
+                bool lit=j<7*40 || (j%40==17 && j>=19*40);
+                Plate(x,y,16,16,14,lit?0xffdf73:0xf7a220,3);r.gold++;
+            }
+            if(value==4){
+                Plate(x,y,16,16,18,0xe42743,4);r.miss++;
+                F.Circle(At(x,y,0),9,11,0xe42743,12,32);
+                F.Circle(At(x,y,22),0,4.8f,0xffffff,4,24);
+            }
+        }
+        if(row.focus>0){
+            int[] u={0,777,684,595,731},v={0,685,420,568,568};
+            // Ring around the point of interest in the margin or in an empty opening.
+            float rad=row.focus==2?14:16;
+            F.Circle(At(u[row.focus],v[row.focus],0),rad,rad+6,0x007c88,13,40);
+        }
+        return r;
+    }
+}
+}

@@ -1,0 +1,35 @@
+Shader "Hidden/Yamyam/Scene143" {
+ SubShader {
+  Pass {
+   Cull Off ZTest LEqual ZWrite On Blend Off
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex Vertex143
+   #pragma fragment Pixel143
+   #include "UnityCG.cginc"
+
+   // Positions are orthographic pixels from the top left plus distance
+   // toward the observer. Alpha stores an unblended object id until readback.
+   struct Corner { float4 screen; float4 paint; float4 bounds; };
+   struct Sample143 { float4 clipPos:SV_POSITION; float4 color:TEXCOORD0; float4 margin:TEXCOORD1; };
+   StructuredBuffer<Corner> _Mesh143;
+   float _Vertical143;
+   Sample143 Vertex143(uint id:SV_VertexID) {
+       Corner item=_Mesh143[id];
+       float2 coord=(item.screen.xy-540)*float2(1,-_Vertical143)/540;
+       float z=.5+item.screen.z*.001;
+       #if !defined(UNITY_REVERSED_Z)
+         z=1-z;
+       #endif
+       Sample143 o;
+       o.clipPos=float4(coord,z,1);
+       o.color=float4(saturate(item.paint.rgb),item.paint.a/255);
+       o.margin=float4(item.screen.xy-item.bounds.xy,item.bounds.zw-item.screen.xy);
+       return o;
+   }
+   float4 Pixel143(Sample143 input):SV_Target { clip(input.margin); return input.color; }
+   ENDCG
+  }
+ }
+ Fallback Off
+}

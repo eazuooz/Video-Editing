@@ -1,0 +1,191 @@
+using System;
+using UnityEngine;
+using static UnityEngine.Mathf;
+using static Yamyam145.Stage145;
+using V=UnityEngine.Vector3;
+using Pose=Yamyam145.Pilot145.Pose;
+
+namespace Yamyam145 {
+// Flat-colour physical test bed. Draw every face even if it matches the paint.
+// The hardware rail is outside the measurement area. Text and removable
+// pointers are only added after capture and RGB verification.
+public static class Scene145 {
+    [Serializable] public class Reading {
+        public float x,vx,height,reach;
+        public float[] patch={},tip={},shade={};
+        public int spray,paleBody,paleTip,front;
+    }
+    const int Bare=0xbc9b78,Paint=0x118b85,Bright=0xfff3d5,Side=0x134c5a,Shadow=0x0c2637;
+    const int Ink=0x0c202e,Slate=0x516473,Gold=0xffca58,Cyan=0x5ee3d0;
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+    static V vertical,eye;
+    static float units;
+
+    static float Ease(int k,int n){
+        float t=Clamp01(k/(float)n);
+        return t*t*(3-2*t);
+    }
+    static float Drive(int t,int duration,out float speed){
+        int k=Clamp(t,0,duration);
+        float d=1.2f*(duration-30)/60;
+        float u=Min(k,duration-k)/60f;
+        speed=Min(1.2f,2.4f*u);
+        if(k<30)return 1.2f*u*u;
+        if(k>duration-30)return d-1.2f*u*u;
+        return 1.2f*(k-15)/60;
+    }
+    static Reading Read(Pose p){
+        int t=p.clock;
+        var r=new Reading{height=.9f,front=p.reverse==1?-1:1};
+        if(p.trial>=2 && p.trial<=5)r.patch=new[]{-.9f,-.6f,.9f,.6f};
+        if(p.trial==1)r.reach=.3f*Ease(t,30);
+        if(p.trial==2){
+            r.x=Drive(t,120,out r.vx)-1.8f;r.reach=.3f;
+        }
+        if(p.trial>=3 && p.trial<=5){
+            r.height=.1f+.8f*Ease(t,60);
+            if(p.trial==4)r.paleBody=1;
+        }
+        if(p.trial>=6){
+            float travel=Drive(t-60,180,out r.vx);
+            r.x=travel-1.5f;
+            r.height=.1f+.8f*Ease(Min(t,300-t),30);
+            r.reach=.3f*Ease(Min(t-30,270-t),30);
+            if(r.reach>0)r.paleTip=1;
+            if(t>=60 && t<240)r.spray=1;
+            if(travel>0)r.patch=new[]{-.6f,-.6f,travel-.6f,.6f};
+        }
+        if(r.reach>0)r.tip=new[]{r.x+r.front*(.6f+r.reach),.5f,0};
+        if(p.trial==5 || p.trial==7){
+            r.shade=new[]{r.x-.6f,-.4f-r.height,r.x+.6f,.4f};
+            if(r.reach>0)r.shade=new[]{r.x-.6f,-.4f-r.height,r.x+.6f,.4f,
+                                        r.x+.6f,-.75f,r.tip[0],-.4f};
+        }
+        return r;
+    }
+
+    // Feet of the test bed are measured in world metres. The two outer
+    // instrument rails use screen anchors so both views retain the ruler.
+    static V At(float x,float y,float depth=4){
+        return X*Cx+units*((x-540)*X+(540-y)*vertical)+depth*eye;
+    }
+    static void Bar(float x,float y,float w,float h,int col,int tag=4,float dep=4){
+        Patch(At(x,y,dep),X*(units*w*.5f),vertical*(units*h*.5f),col,tag);
+    }
+    static void Disc(float x,float y,float radius,int col,float dep,int tag=4){
+        V p=At(x,y,dep),q=radius*units*X;
+        for(int i=1;i<=32;i++){
+            float a=PI*i/16;
+            V s=radius*units*(Cos(a)*X+Sin(a)*vertical);
+            Fan(p,p+q,p+s,col,tag);
+            q=s;
+        }
+    }
+    static void Hardware(Pose pose,Reading s){
+        Bar(540,540,1080,1080,0x152b3a,1,-6);
+        Bar(540,209,1010,86,0x243f51,4,3);
+        Bar(540,208,1000,74,0x385465,4,3.1f);
+        Bar(540,896,1010,51,0x213749,4,3);
+        foreach(int side in new[]{-1,1}){
+            float x=540+side*497;
+            Bar(x,550,17,680,Slate,4,3);
+            for(int j=0;j<10;j++){
+                V q=At(x,272+j*62,3.2f);
+                Patch(q,(X+vertical*.6f)*(8*units),vertical*12*units,Gold,4);
+            }
+            foreach(float y in new[]{199f,897f}){
+                Disc(x,y,10,0x91a8b6,4.1f);
+                Bar(x,y,12,4,Ink,4,4.15f);
+            }
+        }
+        // The bucket and its paint are confined to this side station.
+        V depot=At(134,209,4.5f);
+        Bucket(depot,80*units);
+        Cylinder(depot+11*units*Y,27*units,1.4f*units,Paint,3,24);
+        Bar(331,209,231,58,Ink,4,3.5f);
+        for(int j=0;j<9;j++){
+            int c=s.height*10+.001f>=j+1?Cyan:Slate;
+            Bar(231+j*25,209,18,37,c,4,3.6f);
+        }
+        // Fixed samples of bare floor, paint and light enamel. They never
+        // change when a single variable such as the cast shadow is toggled.
+        Bar(885,209,184,58,Ink,4,3.5f);
+        for(int i=0;i<3;i++){
+            Disc(826+i*59,209,20,Slate,3.6f);
+            Disc(826+i*59,209,16,i==0?Bare:i==1?Paint:Bright,3.7f,i==1?3:4);
+        }
+        for(int i=-30;i<=30;i++){
+            float u=540+(i*.1f-pose.cx)*pose.scale;
+            if(u<65 || u>970)continue;
+            Bar(u,896,i%5==0?4:2,i%5==0?28:13,i%10==0?Gold:0x93acbf);
+        }
+        Bar(1011,201,16,16,0x41c6f5,30,5.5f);
+        Bar(1011,898,16,16,0xff9a3e,31,5.5f);
+    }
+
+    static void Rectangle(float[] data,int i,float y,int colour,int tag){
+        float x0=data[i],z0=data[i+1],x1=data[i+2],z1=data[i+3];
+        Patch(new V((x0+x1)*.5f,y,(z0+z1)*.5f),X*((x1-x0)*.5f),Z*((z1-z0)*.5f),colour,tag);
+    }
+    static void Solid(float x,float y,float z,float w,float h,float d,int skin,int tag,int front){
+        V bottom=new V(x,y,z),top=bottom+Y*h;
+        V a=X*(front*w*.5f),b=Z*(front*d*.5f);
+        Patch(top,a,b,skin,tag);
+        Patch(bottom,a,b,Side,tag+1);
+        foreach(int sign in new[]{-1,1}){
+            V m=bottom+sign*a,n=bottom+sign*b;
+            Patch(m+Y*h*.5f,b,Y*h*.5f,Side,tag+1);
+            Patch(n+Y*h*.5f,a,Y*h*.5f,Side,tag+1);
+        }
+    }
+    public static Reading Draw(Pose p){
+        float sine=p.angle==1?.8f:1;
+        float cosine=p.angle==1?.6f:0;
+        units=1f/p.scale;
+        vertical=Y*cosine+Z*sine;
+        eye=Y*sine-Z*cosine;
+        View(p.cx,0,1080*units,p.angle==1?Atan2(.8f,.6f)*Rad2Deg:90);
+        Reading s=Read(p);
+        Hardware(p,s);
+        Patch(V.zero,3*X,2*Z,Bare,5);
+        // Sub-pixel depth separation avoids z-fighting on coplanar overlays.
+        if(s.patch.Length>0)Rectangle(s.patch,0,.00008f,Paint,6);
+        for(int j=0;j<s.shade.Length;j+=4)Rectangle(s.shade,j,.00016f,Shadow,7);
+        Solid(s.x,0,0,1.2f,s.height,.8f,s.paleBody!=0?Bright:Paint,8,s.front);
+        if(s.reach>0){
+            float x=s.x+s.front*(.6f+.5f*s.reach);
+            Solid(x,.5f,0,s.reach,.15f,.2f,s.paleTip!=0?Bright:Paint,10,s.front);
+        }
+        return s;
+    }
+
+    // Measure before opaque export. Compare RGB, not the presence of a tag,
+    // against the bare/painted floor a ray would hit without the robot.
+    public static void Measure(Pose p,Reading s,Pilot145.Reading log,Unity.Collections.NativeArray<Color32> image){
+        int[] ink={0,0,0,0,0,Bare,Paint,Shadow,s.paleBody!=0?Bright:Paint,Side,
+                   s.paleTip!=0?Bright:Paint,Side};
+        float l=0,r=0,t=0,b=0;
+        if(s.patch.Length!=0){
+            float k=p.scale*(p.angle==0?1:.8f);
+            l=540+p.scale*(s.patch[0]-p.cx);
+            r=540+p.scale*(s.patch[2]-p.cx);
+            t=540-k*s.patch[3];b=540-k*s.patch[1];
+        }
+        for(int j=0;j<image.Length;j++){
+            Color32 c=image[j];int tag=c.a;
+            if(tag<5 || tag>11)continue;
+            int rgb=(c.r<<16)|(c.g<<8)|c.b;
+            if(ink[tag]!=rgb)log.badRGB++;
+            if(tag==6){log.paintSeen++;continue;}
+            if(tag==5)continue;
+            float u=j%1080+.5f,v=1079.5f-j/1080;
+            bool over=u>=l && u<r && v>=t && v<b;
+            if(over && tag>=8)log.blockedPaint++;
+            if(rgb==(over?Paint:Bare))continue;
+            if(tag==7)log.changedShade++;
+            else if(tag==8||tag==10)log.changedTop++;
+            else log.changedSide++;
+        }
+    }
+}
+}
