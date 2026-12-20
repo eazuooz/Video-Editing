@@ -1,0 +1,359 @@
+using System;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEngine;
+using V = UnityEngine.Vector3;
+using I = UnityEngine.Vector3Int;
+using Q = UnityEngine.Quaternion;
+using Unity.Collections;
+
+namespace Yamyam112 {
+public static class MineLab112 {
+    [Serializable] sealed class Shot {
+        public int id,tick,view,mode,op,active,fall;
+        public float x,swing,gap,unfold,yaw;
+    }
+    [Serializable] sealed class Trace {
+        public int frame,id,tick,view,op,panel,saved,moving,pickup,pairFaces,netFaces;
+        public string resident,active,ready,staged,retiring,released,shown,kind,events;
+        public int[] counts,cells;
+        public float x,height,tipError;
+        public float[] aim,tip,helmet,rowXY,track,sections;
+    }
+    [Serializable] sealed class Prop {
+        public string mesh,head,shaft;
+        public int vertices,metalIndices,woodIndices;
+        public V grip,tip;
+    }
+    const string Names=MineWorld112.Names;
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+    static readonly V[] Axes={X,Y,Z};
+    static readonly I[] Sides={I.left,I.right,I.up,I.down,I.forward,I.back};
+    static readonly V Ore=new V(20.5f,3.5f,5);
+    static Material pass;
+    static V centre,right,up;
+    static float scale;
+    static Prop pick;
+    static V[] positions;
+    static int[][] triangles;
+    static Color[] tints;
+    static Q alignment;
+    public static Color ColorOf(int rgb,float value=1f){
+        return new Color((rgb>>16)*value/255f,((rgb>>8)&255)*value/255f,(rgb&255)*value/255f,1);
+    }
+    static void LoadPick(string path) {
+        string[] names=File.ReadAllLines(path+".txt");
+        var filter=AssetDatabase.LoadAssetAtPath<GameObject>(names[0]).GetComponentsInChildren<MeshFilter>(true).Single();
+        var mesh=filter.sharedMesh;
+        var mats=filter.GetComponent<MeshRenderer>().sharedMaterials;
+        if(mats.Length!=2 || mesh.subMeshCount!=2)throw new InvalidDataException("Pickaxe material slots");
+        triangles=new int[2][];
+        tints=new Color[2];
+        using(var data=MeshUtility.AcquireReadOnlyMeshData(mesh)){
+            var m=data[0];
+            using(var v=new NativeArray<V>(m.vertexCount,Allocator.Temp)){
+                m.GetVertices(v);positions=v.ToArray();
+            }
+            for(int j=0;j<2;j++){
+                var src=AssetDatabase.LoadAssetAtPath<Material>(names[j+1]);
+                int k=Array.IndexOf(mats,src);
+                if(!src || k<0 || !src.HasProperty("_BaseColor"))throw new InvalidDataException(names[j+1]);
+                tints[j]=src.GetColor("_BaseColor");
+                var sub=m.GetSubMesh(k);
+                if(sub.topology!=MeshTopology.Triangles)throw new InvalidDataException("Pickaxe topology");
+                using(var a=new NativeArray<int>(sub.indexCount,Allocator.Temp)){
+                    m.GetIndices(a,k);triangles[j]=a.ToArray();
+                }
+            }
+        }
+        // Infer orientation from the imported metal and wood submeshes. The
+        // actual tip vertex, not an offset guessed in FBX units, strikes the wall.
+        Bounds[] bounds=new Bounds[2];
+        for(int j=0;j<2;j++){
+            bounds[j]=new Bounds(positions[triangles[j][0]],V.zero);
+            foreach(int i in triangles[j])bounds[j].Encapsulate(positions[i]);
+        }
+        V shaft=Axes.OrderByDescending(a=>V.Dot(bounds[1].size,a)).First();
+        V edge=Axes.OrderByDescending(a=>V.Dot(bounds[0].size,a)).First();
+        if(shaft==edge)throw new InvalidDataException("Ambiguous pickaxe axes");
+        if(V.Dot(bounds[0].center-bounds[1].center,shaft)<0)shaft=-shaft;
+        V grip=bounds[1].center-shaft*V.Dot(bounds[1].size,Abs(shaft))*.25f;
+        V tip=triangles[0].Select(i=>positions[i]).OrderByDescending(p=>V.Dot(p,edge)).First();
+        alignment=Q.Inverse(Q.LookRotation(V.Cross(tip-grip,edge),tip-grip));
+        pick=new Prop{mesh=mesh.name,head=mats.Single(a=>AssetDatabase.GetAssetPath(a)==names[1]).name,
+            shaft=mats.Single(a=>AssetDatabase.GetAssetPath(a)==names[2]).name,
+            vertices=positions.Length,metalIndices=triangles[0].Length,woodIndices=triangles[1].Length,
+            tip=tip,grip=grip};
+        File.WriteAllText(path+"/prop.json",JsonUtility.ToJson(pick));
+    }
+    static V Abs(V a)=>new V(Mathf.Abs(a.x),Mathf.Abs(a.y),Mathf.Abs(a.z));
+    static V Tool(V grip,V tip){
+        V axis=tip-grip;
+        Q rot=Q.LookRotation(V.Cross(axis,X+Z*.3f),axis)*alignment;
+        float size=axis.magnitude/(pick.tip-pick.grip).magnitude;
+        V At(V p)=>grip+rot*(size*(p-pick.grip));
+        for(int j=0;j<2;j++){
+            int[] t=triangles[j];
+            for(int i=0;i<t.Length;i+=3){
+                V a=At(positions[t[i]]),b=At(positions[t[i+1]]),c=At(positions[t[i+2]]);
+                V n=V.Cross(b-a,c-a).normalized;
+                Color col=tints[j]*(.88f+.57f*Mathf.Abs(V.Dot(n,new V(.35f,.65f,-.67f))));
+                col.a=1;GL.Color(col);GL.Vertex(a);GL.Vertex(b);GL.Vertex(c);
+            }
+        }
+        return At(pick.tip);
+    }
+    static void Quad(V c,V a,V b,int rgb,float value=1){
+        GL.Color(ColorOf(rgb,value));
+        GL.Vertex(c-a-b);GL.Vertex(c+a-b);GL.Vertex(c+a+b);
+        GL.Vertex(c+a+b);GL.Vertex(c-a+b);GL.Vertex(c-a-b);
+    }
+    static void Block(V p,V size,int rgb){
+        V a=X*size.x*.5f,b=Y*size.y*.5f,c=Z*size.z*.5f;
+        Quad(p-c,a,b,rgb);Quad(p+c,a,b,rgb,.75f);
+        Quad(p+b,a,c,rgb,1.24f);Quad(p-b,a,c,rgb,.51f);
+        Quad(p+a,b,c,rgb,.82f);Quad(p-a,b,c,rgb,.65f);
+    }
+    static void Rod(V a,V b,float radius,int rgb){
+        V n=(b-a).normalized;
+        V r=V.Cross(n,Mathf.Abs(n.z)<.8f?Z:Y).normalized*radius;
+        for(int k=0;k<8;k++){
+            V d=Q.AngleAxis(45,n)*r;
+            Quad((a+b+r+d)*.5f,(d-r)*.5f,(b-a)*.5f,rgb,.94f+.25f*(r.y-r.z)/radius);
+            r=d;
+        }
+    }
+    static float[] Pixel(V p)=>new[]{540+scale*V.Dot(p-centre,right),270-scale*V.Dot(p-centre,up)};
+    static V Target(Shot s){
+        if(s.view==3 || s.view==4)return new V(14.5f,3.5f,5);
+        if(s.view==5 || s.view==6)return new V(17.5f,4.5f,2);
+        return Ore;
+    }
+    static void Worker(Shot s,Trace t){
+        bool raised=s.view==5 || s.view==6;
+        bool walking=s.id>=45;
+        float face=s.id>=49 && (s.id<52 || s.tick<58)?-1:1;
+        V floor=new V(s.x,raised?2:1,raised?1.29f:4.18f);
+        if(raised){
+            Block(floor-Y*.08f,new V(1.2f,.16f,1),0x738699);
+            foreach(int d in new[]{-1,1})Block(floor-Y*.57f+X*.45f*d,new V(.16f,.86f,.25f),0xad6336);
+        }
+        float gait=walking?Mathf.Sin((s.x-19.35f)*4):0;
+        V hips=floor+Y*(.91f+.065f*gait*gait);
+        V shoulders=hips+Y*.74f+X*(.09f*s.swing);
+        V helmet=shoulders+Y*.73f;
+        foreach(float d in new[]{-1f,1f}){
+            V foot=floor+X*(d*(.16f+.36f*gait))+Z*(d*.15f)+Y*(.12f+.21f*Mathf.Max(0,d*gait));
+            V knee=V.Lerp(hips,foot,.51f)+X*(.1f*face)+Z*d*.07f;
+            Rod(hips,knee,.15f,0x2a3c61);Rod(knee,foot,.14f,0x596b86);
+            Block(foot,new V(.49f,.24f,.31f),0x352633);
+        }
+        Block((hips+shoulders)*.5f,new V(.65f,.86f,.63f),0x27304c);
+        Block(hips+Y*.13f,new V(.68f,.14f,.66f),0xc57742);
+        Block(shoulders-X*.4f*face-Y*.3f,new V(.27f,.8f,.52f),0x8b493b);
+        Block(shoulders+Y*.38f,new V(.56f,.57f,.55f),0xf1b985);
+        Block(shoulders+Y*.38f-Z*.284f+X*.08f*face,new V(.44f,.19f,.05f),0x233957);
+        Block(helmet,new V(.68f,.32f,.68f),0xffae2e);
+        Block(helmet-Y*.15f+X*.08f*face,new V(.84f,.09f,.73f),0xffce45);
+        Block(helmet+X*.29f*face-Z*.32f,V.one*.18f,0xfff4ac);
+        t.helmet=Pixel(helmet);
+        V grip=shoulders+X*.49f*face+Y*.08f;
+        V hit=Target(s);
+        V v=hit-grip;
+        V tip=walking?grip+new V(.41f*face,1.12f+.06f*gait,.32f):
+            grip+Q.AngleAxis(61*(1-s.swing),V.Cross(v,Y).normalized)*v;
+        V end=Tool(grip,tip);
+        t.tip=Pixel(end);t.tipError=V.Distance(end,hit);
+        foreach(float d in new[]{-1f,1f}){
+            V arm=shoulders+Z*d*.31f,hand=grip+(tip-grip).normalized*(.08f+.12f*d);
+            V elbow=(arm+hand)*.5f+Z*d*.15f-Y*.27f;
+            Rod(arm,elbow,.133f,0xd77432);Rod(elbow,hand,.119f,0xf8a736);
+            Block(hand,V.one*.23f,0x432b32);
+        }
+    }
+    static void Gravel(Shot s,Trace t){
+        if(s.mode==2){
+            // The lip and ordinary floor share y=1. The pickup is not a terrain cell.
+            Block(new V(17.5f,.82f,1.05f),new V(1.34f,.36f,2.27f),0x2b4874);
+            Block(new V(17.5f,.95f,-.10f),new V(1.34f,.10f,.1f),0x64efdc);
+            foreach(float d in new[]{-.52f,.52f})Block(new V(17.5f+d,.88f,2.48f),new V(.08f,.24f,1),0x64efdc);
+            if(t.pickup==1){
+                V p=new V(17.5f,1.5f,2.5f);
+                foreach(I d in new[]{I.left,I.right,I.forward,I.back}){
+                    V a=p+(V)d*.34f,b=p+Q.AngleAxis(90,Y)*(V)d*.34f;
+                    GL.Color(ColorOf(d.x==0?0xffdf98:0xf6ac6a));
+                    for(int j=-1;j<=1;j+=2){GL.Vertex(a);GL.Vertex(b);GL.Vertex(p+Y*.42f*j);}
+                }
+            }
+        }
+        if(t.moving==1)Block(new V(17.5f,t.height,2.5f),V.one,0xffd6a1);
+    }
+    static void Pair(Shot s,Trace t){
+        foreach(int sign in new[]{-1,1}){
+            V p=X*(.5f+.5f*s.gap)*sign;
+            foreach(I n in Sides){
+                bool between=n.x==-sign;
+                if(between && s.gap==0)continue;
+                t.pairFaces++;
+                if(t.panel==1 && !between)continue;
+                V normal=n;
+                V a=(n.y==0?Y:Z)*.5f,b=V.Cross(normal,a);
+                V c=p+normal*.5f;
+                if(t.panel==1){
+                    c=X*sign*(.6f+.11f*s.gap);
+                    b=Q.AngleAxis(-68*sign,Y)*b;
+                }
+                Quad(c,a,b,between?0xffb349:0x5cacc9,n.y>0?1.23f:n.x!=0&&!between?.70f:1);
+            }
+        }
+        if(t.panel==1 && s.gap==0){
+            // Draw the contour of the section and its seam, no internal polygons.
+            foreach(int sign in new[]{-1,1}){
+                Block(X*sign,new V(.045f,1,.04f),0x7295ad);
+                Block(Y*sign*.5f,new V(2,.045f,.04f),0x7295ad);
+            }
+            for(int k=-2;k<=2;k++)Block(Y*k*.19f,new V(.035f,.105f,.04f),0xffbd65);
+        }
+    }
+    static void Net(Shot s,MineWorld112 w,Trace t){
+        if(w.Cell(MineWorld112.Vein)>0){
+            if(w.Cell(MineWorld112.Vein+I.back)!=0)throw new InvalidDataException("Hidden vein");
+            Quad(Ore,X*.49f,Y*.49f,0xee9142);t.netFaces=1;return;
+        }
+        V back=Ore+Z;
+        foreach(I d in Sides){
+            if(!w.HoleFace(MineWorld112.Vein+d,-d))continue;
+            t.netFaces++;
+            if(d==I.forward){Quad(back,X*.48f,Y*.48f,0xffb747);continue;}
+            V normal=d,side=V.Cross(normal,Z);
+            float angle=Mathf.PI*.5f*s.unfold;
+            V fold=normal*Mathf.Sin(angle)-Z*Mathf.Cos(angle);
+            Quad(back+(normal+fold)*.5f,fold*.48f,side*.48f,d.x==0?0x57d7d0:0xef8f55);
+        }
+    }
+    static void Border(MineWorld112 w,Trace t){
+        for(int i=0;i<5;i++){
+            string k=Names[i].ToString();
+            int rgb=k==t.active?0xffc358:k==t.retiring?0xff875a:k==t.staged?0xb4a2f4:
+                w.Has(i)?0x66dfce:0x50687c;
+            V origin=X*(6+12*i);
+            Block(origin+Y*.97f-Z*.14f,new V(11.6f,.45f,.26f),rgb);
+            Block(origin+Y*7.16f+Z*5.1f,new V(11.6f,.34f,.25f),rgb);
+            foreach(float side in new[]{-5.87f,5.87f})
+                Block(origin+X*side+Y*4+Z*4.95f,new V(.13f,6,.1f),rgb);
+        }
+    }
+    static void Camera(Shot s,Trace t){
+        V dir=new V(0,-.17f,1);
+        float size=10;
+        centre=Target(s)-X*.48f-Y*.36f;
+        if(t.kind=="map"){size=65;centre=new V(30,3.6f,4);dir=new V(0,-.84f,1);}
+        else if(t.kind=="pair"){
+            centre=V.zero;size=t.panel==0?5.2f:3.6f;
+            dir=t.panel==0?new V(.39f,-.42f,1):Z;
+        } else if(t.kind=="net"){size=7.75f;centre=Ore+Z;dir=new V(-.22f,-.17f,1);}
+        else if(t.kind=="control"){centre=Ore;size=6;dir=new V(.18f,-.13f,1);}
+        else if(s.view==5 || s.view==6){
+            size=13.6f;centre=new V(t.panel==0?17:17.5f,3.5f,2.5f);
+            dir=t.panel==0?new V(.11f,-.10f,1):new V(-.52f,-.1f,1);
+        } else if(t.kind=="detail"){size=4.7f;centre=Target(s);dir=Z;}
+        else if(s.view>=10){size=12;centre=new V(s.x,3.5f,4.3f);}
+        else if(s.view==9){dir=Q.AngleAxis(s.yaw,Y)*dir;centre=Ore-X*.38f-Y*.36f;}
+        Q q=Q.LookRotation(dir,Y);
+        right=q*X;up=q*Y;scale=1080/size;
+        GL.Viewport(new Rect(0,(1-t.panel)*540,1080,540));
+        GL.LoadProjectionMatrix(Matrix4x4.Ortho(-size/2,size/2,-size/4,size/4,1,1800));
+        GL.modelview=Matrix4x4.Scale(new V(1,1,-1))*Matrix4x4.TRS(centre-700*dir.normalized,q,V.one).inverse;
+        t.aim=Pixel(Target(s));
+        t.rowXY=new[]{13.5f,14.5f,15.5f}.SelectMany(x=>Pixel(new V(x,3.5f,5))).ToArray();
+        t.sections=Enumerable.Range(0,5).SelectMany(i=>Pixel(new V(i*12+6,7.2f,5))).ToArray();
+        t.track=Pixel(new V(17.5f,t.moving==1?t.height:s.op==1?5.5f:1.5f,2.5f));
+    }
+    static void BeginPass(){if(!pass.SetPass(0))throw new InvalidOperationException("Spatial pass");}
+    static Trace View(int frame,Shot s,MineWorld112 w,int panel,string events){
+        int zone=s.mode==3?-1:Mathf.FloorToInt(s.x/12);
+        if(zone!=s.active || (zone>=0 && !w.Has(zone)))throw new InvalidDataException("Active chunk");
+        string here=zone<0?"":Names[zone].ToString();
+        string ready=String.Concat(w.Resident.Where(c=>!(here+w.retiring+w.staged).Contains(c.ToString())));
+        bool falling=w.op==2;
+        float seconds=s.fall/60f;
+        var t=new Trace{frame=frame,id=s.id,tick=s.tick,view=s.view,op=w.op,panel=panel,resident=w.Resident,
+            staged=w.staged,retiring=w.retiring,released=w.released,active=here,ready=ready,events=events,
+            counts=w.counts,cells=w.Cells,x=s.x,saved=w.saved,height=falling?5.5f-4.905f*seconds*seconds:-1,
+            moving=falling?1:0,pickup=w.mode==2 && w.op==3?1:0,tipError=-1,
+            helmet=Array.Empty<float>(),tip=Array.Empty<float>()};
+        if(s.view==7)t.kind="pair";
+        else if(panel==0)t.kind="work";
+        else if(s.view>=3 && s.view<=6)t.kind="detail";
+        else if(s.view==8)t.kind="net";
+        else if(s.view==12 && (s.id==50 || s.id==51 || w.op==10))t.kind="control";
+        else t.kind="map";
+        Camera(s,t);
+        t.shown="";
+        for(int i=0;i<5;i++){
+            bool draw=t.kind=="map"?w.Has(i):t.kind=="detail" || t.kind=="control"?i==1:
+                t.kind=="work" && (s.view<10?i==zone:s.x-6<(i+1)*12 && s.x+6>i*12);
+            if(draw){BeginPass();w.Draw(i);t.shown+=Names[i];}
+        }
+        BeginPass();GL.Begin(GL.TRIANGLES);
+        try{
+            if(t.kind=="pair")Pair(s,t);
+            else if(t.kind=="net")Net(s,w,t);
+            else {
+                if(t.kind=="map")Border(w,t);
+                if(s.view==5 || s.view==6)Gravel(s,t);
+                if(t.kind=="map" || t.kind=="work")Worker(s,t);
+            }
+        } finally {GL.End();}
+        return t;
+    }
+    public static void Run(){
+        string key=Environment.GetEnvironmentVariable("MINE112_KEY");
+        if(key==null || !System.Text.RegularExpressions.Regex.IsMatch(key,"^[a-f0-9]{16}$"))
+            throw new InvalidDataException("Missing capture key");
+        string folder="D:/YamyamProduction/shorts-dev-catalog/v1/work/mine112-"+key;
+        if(Directory.Exists(folder))throw new IOException("Preserve the existing capture");
+        UnityEditor.SceneManagement.EditorSceneManager.NewScene(
+            UnityEditor.SceneManagement.NewSceneSetup.EmptyScene,UnityEditor.SceneManagement.NewSceneMode.Single);
+        Shader shader=AssetDatabase.LoadAssetAtPath<Shader>("Assets/Editor/DevSpatial.shader");
+        if(!shader || !shader.isSupported || ShaderUtil.ShaderHasError(shader))throw new InvalidOperationException("Mine shader");
+        Directory.CreateDirectory(folder);LoadPick(folder);
+        pass=new Material(shader);
+        var original=RenderTexture.active;
+        bool gamma=GL.sRGBWrite;
+        var target=new RenderTexture(1080,1080,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+        var pixels=new Texture2D(1080,1080,TextureFormat.RGB24,false,true);
+        int frame=0;
+        try {
+            if(!target.Create())throw new IOException("Render target");
+            using(var world=new MineWorld112(folder))
+            using(var log=new StreamWriter(folder+"/trace.jsonl")){
+                foreach(string line in File.ReadLines(folder+".jsonl")){
+                    Shot s=JsonUtility.FromJson<Shot>(line);
+                    if(s==null || s.tick<0 || s.tick>60 || s.view<1 || s.view>12 || s.mode<0 || s.mode>3)
+                        throw new InvalidDataException("Invalid pose");
+                    string changes=world.Seek(s.mode,s.op);
+                    RenderTexture.active=target;GL.sRGBWrite=false;
+                    GL.Clear(true,true,ColorOf(0x112235));GL.PushMatrix();
+                    try {
+                        for(int k=0;k<2;k++)log.WriteLine(JsonUtility.ToJson(View(frame,s,world,k,changes)));
+                    } finally {
+                        GL.Viewport(new Rect(0,0,1080,1080));GL.PopMatrix();
+                    }
+                    pixels.ReadPixels(new Rect(0,0,1080,1080),0,0,false);
+                    using(var output=new FileStream(folder+$"/{frame:D5}.png",FileMode.CreateNew,FileAccess.Write)){
+                        byte[] png=pixels.EncodeToPNG();output.Write(png,0,png.Length);
+                    }
+                    frame++;
+                }
+            }
+        } finally {
+            RenderTexture.active=original;GL.sRGBWrite=gamma;target.Release();
+            foreach(var obj in new UnityEngine.Object[]{pass,target,pixels})UnityEngine.Object.DestroyImmediate(obj);
+        }
+        if(frame==0)throw new InvalidDataException("Empty mine");
+        File.WriteAllText(folder+"/done.txt",Application.unityVersion+" "+frame);
+    }
+}
+}

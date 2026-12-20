@@ -1,0 +1,181 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Unity.Collections;
+using UnityEditor;
+using UnityEngine;
+using V = UnityEngine.Vector3;
+using U = UnityEngine.Vector2;
+using O = UnityEngine.Object;
+using static UnityEngine.Mathf;
+
+namespace Yamyam111 {
+public static partial class Concertina111 {
+    // Evaluate the imported skin in a private instance. The rest calibration
+    // maps the stylised actor onto the unchanging 30 cm / 27 cm experiment.
+    sealed class Player : IDisposable {
+        readonly GameObject host;
+        readonly SkinnedMeshRenderer skin;
+        readonly Mesh baked;
+        readonly V x,y,z,origin;
+        readonly float cm;
+        readonly V[] rest, posed;
+        readonly U[] uv;
+        readonly int[] faces;
+        readonly Limb left,right;
+
+        Transform Joint(string name) {
+            string Key(string value)=>new string(value.Where(char.IsLetterOrDigit).ToArray());
+            return host.GetComponentsInChildren<Transform>(true).Single(t=>Key(t.name)==Key(name));
+        }
+        V Stage(V p){
+            V d=p-origin;
+            return new V(V.Dot(x,d),V.Dot(y,d),V.Dot(z,d))*cm;
+        }
+        V[] Bake() {
+            skin.BakeMesh(baked);
+            var points=baked.vertices;
+            for(int i=0;i<points.Length;i++)points[i]=Stage(skin.transform.TransformPoint(points[i]));
+            return points;
+        }
+
+        // A translation probe isolates a joint's actual skin weights even on
+        // non-readable FBX meshes. The next joint stays at its original pose.
+        float[] Weights(Transform bone,Transform next) {
+            V old=bone.localPosition, child=next?next.localPosition:V.zero;
+            var weights=new float[rest.Length];
+            try {
+                V freeze=next?next.position:V.zero;
+                bone.position+=x*(10/cm);
+                if(next)next.position=freeze;
+                V[] sample=Bake();
+                for(int i=0;i<weights.Length;i++)
+                    weights[i]=Clamp01((sample[i].x-rest[i].x)*.1f);
+            } finally {
+                bone.localPosition=old;
+                if(next)next.localPosition=child;
+            }
+            if(weights.Max()<.5f)throw new InvalidDataException("No active skin at "+bone.name);
+            return weights;
+        }
+
+        sealed class Limb {
+            readonly V shoulder, elbow, wrist;
+            readonly float[] upper, lower;
+            public readonly float[] fist;
+            public readonly string calibration;
+            public Limb(Player player,string suffix){
+                Transform a=player.Joint("Arm."+suffix);
+                Transform b=player.Joint("ForeArm."+suffix);
+                Transform c=player.Joint("Hand."+suffix);
+                if(!b.IsChildOf(a) || !c.IsChildOf(b))throw new InvalidDataException("Arm chain "+suffix);
+                shoulder=player.Stage(a.position);
+                elbow=player.Stage(b.position);
+                wrist=player.Stage(c.position);
+                upper=player.Weights(a,b);
+                lower=player.Weights(b,c);
+                fist=player.Weights(c,null);
+                float u=V.Distance(shoulder,elbow), v=V.Distance(elbow,wrist);
+                if(u<5 || v<5 || Abs(Abs(shoulder.x)-18)>.01f)throw new InvalidDataException("Check bind pose");
+                calibration=string.Join(",",suffix,F(u),F(v),"30","27",fist.Count(w=>w>.5f));
+            }
+            public void Apply(V[] source,V[] result,V s,V e,V w) {
+                V a=(elbow-shoulder).normalized,b=(wrist-elbow).normalized;
+                Quaternion r=Quaternion.FromToRotation(a,e-s), t=Quaternion.FromToRotation(b,w-e);
+                // Map rest stations to fixed segment lengths once. No stretch
+                // or shortening is taken from the requested target distance.
+                float sa=30/V.Distance(shoulder,elbow)-1, sb=27/V.Distance(elbow,wrist)-1;
+                for(int i=0;i<source.Length;i++){
+                    V p=source[i];
+                    if(upper[i]>.0001f){
+                        V q=p-shoulder;
+                        result[i]+=upper[i]*(s+r*(q+a*(sa*V.Dot(q,a)))-p);
+                    }
+                    if(lower[i]>.0001f){
+                        V q=p-elbow;
+                        result[i]+=lower[i]*(e+t*(q+b*(sb*V.Dot(q,b)))-p);
+                    }
+                    if(fist[i]>.0001f)result[i]+=fist[i]*(w+t*(p-wrist)-p);
+                }
+            }
+        }
+
+        public Player(string asset) {
+            var source=AssetDatabase.LoadAssetAtPath<GameObject>(asset);
+            if(!source)throw new InvalidDataException(asset);
+            host=O.Instantiate(source);
+            host.hideFlags=HideFlags.HideAndDontSave;
+            foreach(var anim in host.GetComponentsInChildren<Animator>(true))anim.enabled=false;
+            skin=host.GetComponentsInChildren<SkinnedMeshRenderer>(true).Single();
+            skin.updateWhenOffscreen=true;
+            baked=new Mesh();
+            V l=Joint("Arm.L").position,r=Joint("Arm.R").position;
+            x=(l-r).normalized;
+            origin=(l+r)*.5f;
+            cm=36/V.Distance(l,r);
+            y=V.ProjectOnPlane(Joint("Head").position-Joint("Torso").position,x).normalized;
+            V f=V.Cross(x,y);
+            z=f*Sign(V.Dot(f,Joint("Toes.L").position-Joint("Foot.L").position));
+            rest=Bake(); posed=new V[rest.Length]; uv=baked.uv;
+            if(rest.Length<100 || uv.Length!=rest.Length || z.magnitude<.99f)
+                throw new InvalidDataException("Check imported performer axes or UV");
+            int[] all=baked.triangles;
+            left=new Limb(this,"L"); right=new Limb(this,"R");
+            // The imported solid fists have no finger bones. Omit those faces
+            // and join the fixed procedural gloves to the actual sleeve cuffs.
+            var kept=new List<int>();
+            for(int i=0;i<all.Length;i+=3){
+                bool hand=false;
+                for(int k=i;k<i+3;k++)if(Max(left.fist[all[k]],right.fist[all[k]])>.52f)hand=true;
+                if(!hand)for(int k=i;k<i+3;k++)kept.Add(all[k]);
+            }
+            if(kept.Count==0 || kept.Count>=all.Length)throw new InvalidDataException("Check cuff seam");
+            faces=kept.ToArray();
+        }
+        public string[] Geometry()=>new[]{
+            "side,restUpperCm,restForeCm,fixedUpperCm,fixedForeCm,fistVertices",
+            left.calibration,right.calibration,
+            "performer,"+rest.Length+","+faces.Length/3+","+F(cm)};
+        public void Pose(Frame q){
+            Array.Copy(rest,posed,rest.Length);
+            left.Apply(rest,posed,q.ls,q.le,q.lw);
+            right.Apply(rest,posed,q.rs,q.re,q.rw);
+        }
+        public void Draw()=>Surface(posed,uv,faces,1,1);
+        public void Dispose(){O.DestroyImmediate(baked);O.DestroyImmediate(host);}
+    }
+
+    sealed class Barrel {
+        readonly V[] points;
+        readonly U[] uv;
+        readonly int[] faces;
+        public Barrel(string path) {
+            var source=AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            var mesh=source.GetComponentsInChildren<MeshFilter>(true).Single().sharedMesh;
+            var list=new List<int>();
+            using(var data=MeshUtility.AcquireReadOnlyMeshData(mesh)){
+                var part=data[0];
+                using(var verts=new NativeArray<V>(part.vertexCount,Allocator.Temp))
+                using(var tex=new NativeArray<U>(part.vertexCount,Allocator.Temp)){
+                    part.GetVertices(verts); part.GetUVs(0,tex);
+                    points=verts.ToArray();uv=tex.ToArray();
+                }
+                for(int i=0;i<part.subMeshCount;i++){
+                    using(var indices=new NativeArray<int>(part.GetSubMesh(i).indexCount,Allocator.Temp)){
+                        part.GetIndices(indices,i,true);
+                        list.AddRange(indices.ToArray());
+                    }
+                }
+            }
+            var b=mesh.bounds;
+            V basePoint=new V(-55,-34,-30);
+            for(int i=0;i<points.Length;i++)
+                points[i]=basePoint+(points[i]-b.center)*(54/b.size.y);
+            faces=list.ToArray();
+        }
+        public string Geometry()=>"barrel,"+points.Length+","+faces.Length/3;
+        public void Draw()=>Surface(points,uv,faces,2,7);
+    }
+}
+}

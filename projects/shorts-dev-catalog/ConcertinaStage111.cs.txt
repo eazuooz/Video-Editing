@@ -1,0 +1,321 @@
+using System.Collections.Generic;
+using UnityEngine;
+using V = UnityEngine.Vector3;
+using U = UnityEngine.Vector2;
+using C = UnityEngine.Color;
+using static UnityEngine.Mathf;
+
+namespace Yamyam111 {
+public static partial class Concertina111 {
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+    static readonly C Gold=new C(1,.74f,.30f), Blue=new C(.14f,.71f,1),
+        Ink=new C(.02f,.055f,.105f), Ivory=new C(1,.96f,.82f), Orange=new C(1,.41f,.13f),
+        Wine=new C(.61f,.115f,.18f), Brass=new C(.78f,.48f,.16f),
+        Teal=new C(.08f,.45f,.46f), Glove=new C(.96f,.52f,.24f);
+    static readonly V Key=new V(-.26f,.8f,.55f).normalized;
+    static V horizontal,vertical,front,focus;
+    static float scale,halfHeight;
+    static HashSet<U> outline;
+    static void Camera(float[] lens,int height){
+        var rot=Quaternion.Euler(-lens[4],lens[3],0);
+        horizontal=rot*X; vertical=rot*Y; front=rot*Z;
+        focus=new V(lens[0],lens[1],lens[2]);
+        scale=1080/lens[5]; halfHeight=height*.5f;
+    }
+    static V Screen(V p){
+        V d=p-focus;
+        return new V(540+scale*V.Dot(d,horizontal),halfHeight-scale*V.Dot(d,vertical),V.Dot(d,front));
+    }
+    static C Fade(C c,float alpha){c.a=alpha;return c;}
+    static void Emit(V p,C c,U uv,int atlas) {
+        if(outline!=null){outline.Add(new U(p.x,p.y));return;}
+        GL.MultiTexCoord3(0,uv.x,uv.y,atlas);
+        GL.Color(c);GL.Vertex3(p.x,p.y,p.z);
+    }
+    static void Flat(V a,V b,V c,C color) {
+        Emit(a,color,U.zero,0);Emit(b,color,U.zero,0);Emit(c,color,U.zero,0);
+    }
+    static C Shade(V a,V b,V c,C paint,int id) {
+        V n=V.Cross(b-a,c-a).normalized;
+        if(V.Dot(n,front)<0)n=-n;
+        float key=Max(0,V.Dot(n,Key));
+        float rim=Pow(1-Clamp01(V.Dot(n,front)),3);
+        C color=paint*(.66f+.40f*key)+new C(.025f,.05f,.085f)*rim;
+        if(id==7)color*=.65f;
+        color.a=id/255f;
+        return color;
+    }
+    static void Surface(V[] p,U[] uv,int[] faces,int atlas,int id) {
+        for(int i=0;i<faces.Length;i+=3){
+            int a=faces[i],b=faces[i+1],c=faces[i+2];
+            C tint=Shade(p[a],p[b],p[c],C.white,id);
+            Emit(Screen(p[a]),tint,uv[a],atlas);
+            Emit(Screen(p[b]),tint,uv[b],atlas);
+            Emit(Screen(p[c]),tint,uv[c],atlas);
+        }
+    }
+    static void Face(V a,V b,V c,V d,C paint,int id=0){
+        C tint=Shade(a,b,c,paint,id);
+        a=Screen(a);b=Screen(b);c=Screen(c);d=Screen(d);
+        Flat(a,b,c,tint);Flat(a,c,d,tint);
+    }
+    static void Box(V p,V x,V y,V z,C color,int id=0){
+        V a=p-(x+y+z)*.5f;
+        void Pair(V u,V v,V w){
+            Face(a,a+u,a+u+v,a+v,color,id);
+            V b=a+w;Face(b,b+u,b+u+v,b+v,color,id);
+        }
+        Pair(x,y,z); Pair(y,z,x); Pair(z,x,y);
+    }
+    static void Tube(V a,V b,float r,C paint,int id=0,int n=10){
+        V axis=(b-a).normalized;
+        if(axis.sqrMagnitude<.9f)return;
+        V u=V.Cross(axis,Abs(axis.y)>.95f?Z:Y).normalized*r;
+        V v=V.Cross(axis,u);
+        V prev=u;
+        for(int j=1;j<=n;j++){
+            float t=2*PI*j/n;
+            V now=Cos(t)*u+Sin(t)*v;
+            Face(a+prev,a+now,b+now,b+prev,paint,id);
+            Face(a,a+prev,a+now,a,paint,id);
+            Face(b,b+prev,b+now,b,paint,id);
+            prev=now;
+        }
+    }
+    static void Backdrop(Barrel barrel){
+        for(int i=-13;i<=13;i++) {
+            Box(new V(i*13,1,-60),12.8f*X,174*Y,Z,i%2==0?new C(.087f,.165f,.22f):new C(.08f,.148f,.196f));
+        }
+        for(int i=-1;i<=1;i++)
+            Box(new V(0,i*45,-57),306*X,3*Y,3*Z,new C(.23f,.15f,.115f));
+        // Warm brass porthole, sky and gunwale. Keep all decoration behind the rig.
+        V window=new V(-57,25,-56);
+        Tube(window,window+Z,19,Brass,0,32);
+        Tube(window+Z,window+2*Z,16,new C(.21f,.51f,.63f),0,32);
+        for(int i=0;i<12;i++){
+            float t=i*PI/6;
+            V h=window+17.4f*(X*Cos(t)+Y*Sin(t));
+            Tube(h+Z,h+2*Z,.56f,Gold);
+        }
+        Box(window+3*Z,32*X,1.8f*Y,1*Z,Brass);
+        Box(window+3*Z,1.8f*X,32*Y,1*Z,Brass);
+        barrel.Draw();
+    }
+
+    static void Instrument(Frame q){
+        V axis=q.rot*X, forward=q.rot*Z;
+        V At(float x,float y,float z)=>q.rp+axis*x+Y*y+forward*z;
+        // Pleated octagonal cross-sections. Opening changes only the distance
+        // between folds. Rigid end housings and rails keep their dimensions.
+        const int folds=12;
+        V Corner(int i,int j) {
+            float a=(j+.5f)*PI/4;
+            float r=i%2==0?1:.83f;
+            return At(5+(q.s.width-10)*i/(2*folds),11*r*Sin(a),5+5.9f*r*Cos(a));
+        }
+        for(int i=0;i<folds*2;i++)for(int j=0;j<8;j++){
+            V a=Corner(i,j), b=Corner(i,j+1);
+            Face(a,b,Corner(i+1,j+1),Corner(i+1,j),i%2==0?Wine:new C(.31f,.052f,.105f),6);
+            if(i%2==0)Tube(a,b,.135f,i%6==0?Gold:Brass,6,5);
+        }
+        for(int side=-1;side<=1;side+=2){
+            bool left=side>0;
+            V plate=left?q.lp:q.rp, handle=left?q.lh:q.rh;
+            V center=plate-4*side*axis+5*forward;
+            Box(center,3.7f*axis,20.5f*Y,11.8f*forward,Teal,6);
+            for(int i=-1;i<=1;i+=2){
+                V top=center+i*9.75f*Y;
+                Box(top,4.05f*axis,.87f*Y,12.1f*forward,Brass,6);
+                V joint=plate-3.2f*side*axis+i*7.9f*Y;
+                V corner=joint-6*forward;
+                V cap=handle+i*7.9f*Y;
+                Tube(joint,corner,.6f,Brass,6);
+                Tube(corner,cap,.54f,Brass,6);
+                if(left && q.s.view>=7){
+                    V end=plate+18*axis-6*forward+i*7.9f*Y;
+                    Tube(cap,end,.45f,Ink,6);
+                    for(int k=1;k<=6;k++){
+                        V tick=end-(18-3*k)*axis;
+                        Tube(tick-.11f*axis,tick+.11f*axis,.63f,Ivory,6);
+                    }
+                }
+                Tube(cap-Y*.56f,cap+Y*.56f,1.5f,Gold,6);
+            }
+            for(int j=-3;j<=3;j++){
+                V key=center+2.15f*j*Y+5.92f*forward;
+                Tube(key,key+.32f*forward,.64f,j%2==0?Ivory:Gold,6);
+            }
+            Tube(handle-7.8f*Y,handle+7.8f*Y,1.04f,Blue,left?4:5,16);
+            for(int i=-1;i<=1;i+=2)
+                Tube(handle+i*5*Y,handle+i*5.5f*Y,1.14f,Ivory,left?4:5);
+        }
+    }
+
+    // A rigid glove per wrist. The grip frame is the centre of a cavity,
+    // not an assertion about individual finger collisions in the FBX.
+    static void Hand(V wrist,V palm,int side){
+        int id=side>0?2:3;
+        V radial=V.ProjectOnPlane(wrist-palm,Y).normalized;
+        V tangent=V.Cross(Y,radial)*side;
+        V Along(float angle)=>radial*Cos(angle)+tangent*Sin(angle);
+        V dir=(palm-wrist).normalized;
+        Tube(wrist-1.9f*dir,wrist+1.5f*dir,4.25f,Ink,id,12);
+        Tube(wrist+.8f*dir,wrist+1.38f*dir,4.34f,Brass,id,12);
+        V back=palm+radial*3.55f;
+        Tube(wrist+dir,back,3.05f,new C(.68f,.27f,.125f),id,12);
+        Box(back,1.68f*radial,6.3f*Y,4.05f*tangent,Glove,id);
+        for(int j=0;j<4;j++){
+            V basePoint=palm+Y*(j-1.5f)*1.56f;
+            V prev=basePoint+radial*3.2f;
+            for(int i=0;i<=11;i++){
+                V next=basePoint+Along(i*.33f)*1.87f;
+                V d=(next-prev).normalized;
+                Tube(prev-.14f*d,next+.14f*d,.752f,Glove,id,8);
+                prev=next;
+            }
+        }
+        V thumb=back+1.6f*Y-1.1f*tangent;
+        for(int k=1;k<=6;k++){
+            V next=palm+Along(-.37f*k)*2.61f+Y*(1.6f+.22f*k);
+            Tube(thumb,next,.97f,new C(.92f,.43f,.19f),id);
+            thumb=next;
+        }
+    }
+
+    static void Stroke(V a,V b,float width,C color) {
+        V n=new V(a.y-b.y,b.x-a.x,0).normalized*width*.5f;
+        Flat(a-n,b-n,b+n,color); Flat(a-n,b+n,a+n,color);
+    }
+    static void Circle(V p,float radius,C color,float hole=0) {
+        V u=X;
+        for(int i=1;i<=36;i++){
+            float a=i*PI/18;
+            V v=X*Cos(a)+Y*Sin(a);
+            Flat(p+u*hole,p+u*radius,p+v*radius,color);
+            Flat(p+u*hole,p+v*radius,p+v*hole,color);
+            u=v;
+        }
+    }
+    static void Dot(V p,float radius){
+        Circle(p,radius+3,Ink);Circle(p,radius,C.white);
+    }
+    static void Target(V p,float radius){
+        Circle(p,radius+3,Ink,radius-6);
+        Circle(p,radius,Blue,radius-4);
+    }
+    // Trace the actual projected glove's convex outline at the target, not
+    // the existing wrist. One translucent fill avoids overdraw of the fingers.
+    static void Ghost(Frame q) {
+        var points=new HashSet<U>();
+        outline=points;
+        try{Hand(q.target,q.lh,1);}
+        finally{outline=null;}
+        var list=new List<U>(points);
+        list.Sort((a,b)=>a.x!=b.x?a.x.CompareTo(b.x):a.y.CompareTo(b.y));
+        var hull=new List<U>();
+        void Half(){
+            int start=hull.Count;
+            foreach(var p in list){
+                while(hull.Count-start>=2){
+                    int n=hull.Count;
+                    U a=hull[n-1]-hull[n-2], b=p-hull[n-1];
+                    if(a.x*b.y-a.y*b.x>0)break;
+                    hull.RemoveAt(n-1);
+                }
+                hull.Add(p);
+            }
+            hull.RemoveAt(hull.Count-1);
+        }
+        Half();list.Reverse();Half();
+        for(int i=0;i<hull.Count;i++){
+            V a=hull[i],b=hull[(i+1)%hull.Count];
+            Flat(Screen(q.target),a,b,Fade(Blue,.17f));
+            Stroke(a,b,4,Fade(Blue,.85f));
+        }
+    }
+    static void Technique(){
+        // Stroke lettering at a fixed scale, outside the elbow sweep.
+        V origin=new V(695,36,0);
+        V a=origin-16*X-11*Y,b=a+376*X;
+        Flat(a,b,b+68*Y,Fade(Ink,.9f)); Flat(a,b+68*Y,a+68*Y,Fade(Ink,.9f));
+        foreach(char glyph in "TWO BONE IK"){
+            V At(float x,float y)=>origin+23*x*X+44*y*Y;
+            void Line(float x,float y,float u,float v){
+                V p=At(x,y),q=At(u,v),d=(q-p).normalized;
+                Stroke(p-2*d,q+2*d,5.5f,glyph=='I'||glyph=='K'?Gold:Ivory);
+            }
+            switch(glyph){
+            case 'T':Line(0,0,1,0);Line(.5f,0,.5f,1);break;
+            case 'W':Line(0,0,.2f,1);Line(.2f,1,.5f,.5f);Line(.5f,.5f,.8f,1);Line(.8f,1,1,0);break;
+            case 'O':Line(0,0,1,0);Line(0,1,1,1);Line(0,0,0,1);Line(1,0,1,1);break;
+            case 'B':
+                Line(0,0,0,1);
+                for(int k=0;k<2;k++){
+                    float y=.5f*k;
+                    Line(0,y,.72f,y);Line(.72f,y,1,y+.12f);Line(1,y+.12f,1,y+.38f);
+                    Line(1,y+.38f,.72f,y+.5f);Line(.72f,y+.5f,0,y+.5f);
+                }
+                break;
+            case 'N':Line(0,1,0,0);Line(0,0,1,1);Line(1,1,1,0);break;
+            case 'E':Line(0,0,0,1);Line(0,0,1,0);Line(0,.5f,.8f,.5f);Line(0,1,1,1);break;
+            case 'I':Line(0,0,1,0);Line(0,1,1,1);Line(.5f,0,.5f,1);break;
+            case 'K':Line(0,0,0,1);Line(0,.5f,1,0);Line(0,.5f,1,1);break;
+            }
+            origin+=X*(glyph==' '?18:35);
+        }
+    }
+    static void Mark(Frame q,int panel){
+        V s=Screen(q.ls),e=Screen(q.le),w=Screen(q.lw),target=Screen(q.target);
+        int view=q.s.view;
+        if(q.s.id==28 && panel==1)Technique();
+        if(q.s.id==8){Target(Screen(q.rh),25);return;}
+        if(view==2 && panel==1){
+            V h=Screen(q.lh);
+            Stroke(h,target,4,Blue);
+            if(q.s.id>=10)Ghost(q);
+        }
+        if(view==3 && panel==1){
+            V old=Screen(q.previous);
+            Circle(old,18,Fade(Ivory,.6f),15);Stroke(old,target,3,Fade(Blue,.75f));
+        }
+        if(view==3 && panel==0){
+            Stroke(s,target,4,Fade(Blue,.8f));Dot(s,7);
+        }
+        if(view==4 || view==5){
+            if(view==5){
+                var path=q.s.trail;
+                V At(int i)=>Screen(new V(path[i],path[i+1],path[i+2]));
+                for(int i=3;i<path.Length;i+=3)
+                    Stroke(At(i-3),At(i),6,Fade(Orange,(float)i/path.Length));
+            }
+            V a=(q.ls-q.le).normalized,b=(q.lw-q.le).normalized;
+            if(q.s.id>=17)Stroke(s,w,3,Fade(Blue,.83f));
+            if(q.s.id>=18){
+                V last=Screen(q.le+a*7.2f);
+                for(int k=1;k<=28;k++){
+                    V pt=Screen(q.le+V.Slerp(a,b,k/28f)*7.2f);
+                    Flat(e,last,pt,Fade(Gold,.37f));Stroke(last,pt,4,Gold);last=pt;
+                }
+            }
+            Stroke(s,e,10,Ink);Stroke(e,w,10,Ink);
+            Stroke(s,e,5,Gold);Stroke(e,w,5,Ivory);
+            Dot(s,7);Dot(e,8);
+            if(view==5 && q.s.id>=24){
+                V m=Screen(q.le+q.bend*6);
+                V d=new V(m.x-e.x,m.y-e.y,0).normalized;
+                V n=new V(-d.y,d.x,0);
+                Flat(m+16*d,m-11*d+13*n,m-11*d-13*n,Orange);
+            }
+        }
+        if(q.s.id>=9){
+            if(new U(target.x-w.x,target.y-w.y).sqrMagnitude>38*38)
+                Stroke(target,w,3,Fade(Blue,.77f));
+            Target(target,panel==1?20:16);
+            if(q.s.id>=11)Dot(w,panel==1?8:6);
+        } else if(view==1 && panel==1 && q.s.id>=6){
+            V h=Screen(q.lh),p=Screen(q.lg);
+            Stroke(h,p,3,Fade(Gold,.78f));Target(h,18);
+        }
+    }
+}
+}

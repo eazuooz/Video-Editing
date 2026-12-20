@@ -1,0 +1,167 @@
+using System;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEngine;
+using V = UnityEngine.Vector3;
+using O = UnityEngine.Object;
+using static UnityEngine.Mathf;
+
+namespace Yamyam111 {
+public static partial class Concertina111 {
+    const string Root="D:/YamyamProduction/shorts-dev-catalog/v1/work/concertina111-";
+    static string F(float x)=>x.ToString("R",CultureInfo.InvariantCulture);
+    [Serializable] public sealed class Shot {
+        public int view,index,id;
+        public string group;
+        public bool track;
+        public float[] wide,detail,leftShoulder,leftElbow,leftWrist,rightShoulder,rightElbow,rightWrist,
+            target,bend,previousTarget,trail;
+        public float width,rail,wristYaw,rightYaw,targetYaw,handleYaw;
+    }
+    static V Vec(float[] xyz)=>new V(xyz[0],xyz[1],xyz[2]);
+    sealed class Frame {
+        public readonly Shot s;
+        public readonly V ls,le,lw,rs,re,rw,rp,lp,rh,lh,rg,lg,target,bend,previous;
+        public readonly Quaternion rot;
+        public readonly float[] measurements;
+        public Frame(Shot shot) {
+            s=shot;
+            ls=Vec(s.leftShoulder);le=Vec(s.leftElbow);lw=Vec(s.leftWrist);
+            rs=Vec(s.rightShoulder);re=Vec(s.rightElbow);rw=Vec(s.rightWrist);
+            bend=Vec(s.bend);previous=Vec(s.previousTarget);
+            // Reconstruct both sockets from the right wrist before comparing
+            // the incoming model's left joint positions with the rigid grip.
+            rot=Quaternion.AngleAxis(s.rightYaw+15,Y);
+            rg=rw+Quaternion.AngleAxis(s.rightYaw,Y)*new V(5,1,6);
+            rp=rg+rot*(6*Z);
+            lp=rp+rot*(s.width*X);
+            rh=rp-rot*(6*Z);
+            lh=lp+rot*(s.rail*X-6*Z);
+            V offset=new V(-5,1,6);
+            target=lh-Quaternion.AngleAxis(s.handleYaw+15,Y)*offset;
+            lg=lw+Quaternion.AngleAxis(s.wristYaw,Y)*offset;
+            if(V.Distance(target,Vec(s.target))>.001f || Abs(s.targetYaw-s.handleYaw-15)>.001f)
+                throw new InvalidDataException("Stale wrist goal");
+            measurements=new[]{
+                V.Distance(ls,le),V.Distance(le,lw),V.Distance(rs,re),V.Distance(re,rw),
+                V.Angle(ls-le,lw-le),V.Distance(ls,target),V.Distance(lw,target),
+                V.Distance(lg,lh),V.Distance(rg,rh),Abs(DeltaAngle(s.wristYaw-15,s.handleYaw)),
+                V.Distance(lp,rp),V.Distance(lh,lp-rot*(6*Z))
+            };
+        }
+        public float[] Pixels(int panel){
+            var points=new[]{ls,le,lw,target,lg,lh,rs,re,rw,rg,rh,lp,rp};
+            var result=new float[points.Length*2];
+            for(int i=0;i<points.Length;i++){
+                var p=Screen(points[i]);
+                result[2*i]=p.x;result[2*i+1]=p.y+(panel==0?0:648);
+            }
+            return result;
+        }
+    }
+    [Serializable] sealed class Reading {
+        public int frame,id,view,index,panel;
+        public string group;
+        public int[] visible;
+        public float[] pixels,measurements;
+    }
+
+    static void Pass(Material material,int pass,Action draw) {
+        if(!material.SetPass(pass))throw new InvalidOperationException("Check concertina pass");
+        GL.Begin(GL.TRIANGLES);
+        try{draw();}
+        finally{GL.End();}
+    }
+
+    static Reading Draw(int frame,Frame q,int panel,Material material,Player player,Barrel barrel,
+                        RenderTexture target,Texture2D raw,Texture2D png) {
+        int height=target.height;
+        Camera(panel==0?q.s.wide:q.s.detail,height);
+        material.SetFloat("_Height",height);
+        RenderTexture.active=target;
+        GL.sRGBWrite=false;
+        GL.Clear(true,true,new Color(.053f,.1f,.14f,0));
+        GL.PushMatrix();
+        try {
+            Pass(material,0,()=>{
+                Backdrop(barrel);
+                player.Draw();
+                Instrument(q);
+                Hand(q.lw,q.lg,1);
+                Hand(q.rw,q.rg,-1);
+            });
+            Rect crop=new Rect(0,0,1080,height);
+            // Read the nearest visible surface, before drawing any IK marks.
+            raw.ReadPixels(crop,0,0,false);
+            var pixels=raw.GetPixelData<Color32>(0);
+            int[] counts=new int[8];
+            for(int i=0;i<pixels.Length;i++){
+                int tag=pixels[i].a;
+                if(tag>=counts.Length)throw new InvalidDataException("Unknown visibility tag");
+                counts[tag]++;
+            }
+            Pass(material,1,()=>Mark(q,panel));
+            png.ReadPixels(crop,0,panel==0?432:0,false);
+            return new Reading{frame=frame,id=q.s.id,view=q.s.view,index=q.s.index,group=q.s.group,
+                panel=panel,visible=counts,measurements=q.measurements,pixels=q.Pixels(panel)};
+        } finally {GL.PopMatrix();}
+    }
+
+    public static void Run(){
+        var key=Environment.GetEnvironmentVariable("CONCERTINA111_KEY");
+        if(key==null || !System.Text.RegularExpressions.Regex.IsMatch(key,"^[0-9a-f]{16}$"))
+            throw new ArgumentException("Missing concertina identity");
+        string path=Root+key;
+        if(Directory.Exists(path))throw new IOException("Preserve the existing capture");
+        UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene,
+            UnityEditor.SceneManagement.NewSceneMode.Single);
+        var assets=File.ReadAllLines(path+".txt");
+        var shader=AssetDatabase.LoadAssetAtPath<Shader>("Assets/Editor/Concertina111.shader");
+        if(!shader || !shader.isSupported || ShaderUtil.ShaderHasError(shader))
+            throw new InvalidOperationException("Missing concertina shader");
+        var actor=AssetDatabase.LoadAssetAtPath<Texture2D>(assets[2]);
+        var stage=AssetDatabase.LoadAssetAtPath<Texture2D>(assets[3]);
+        if(!actor || !stage)throw new InvalidDataException("Missing imported atlases");
+        var barrel=new Barrel(assets[1]);
+        using(var player=new Player(assets[0])){
+            var material=new Material(shader);
+            material.SetTexture("_Player",actor);material.SetTexture("_Stage",stage);
+            var saved=RenderTexture.active;
+            bool gamma=GL.sRGBWrite;
+            var targets=new[]{648,432}.Select(h=>new RenderTexture(1080,h,24,RenderTextureFormat.ARGB32,
+                RenderTextureReadWrite.Linear)).ToArray();
+            var raw=targets.Select(t=>new Texture2D(1080,t.height,TextureFormat.RGBA32,false,true)).ToArray();
+            var png=new Texture2D(1080,1080,TextureFormat.RGB24,false,true);
+            int frame=0;
+            try{
+                if(targets.Any(t=>!t.Create()))throw new IOException("Missing render target");
+                Directory.CreateDirectory(path);
+                File.WriteAllLines(path+"/geometry.txt",player.Geometry().Concat(new[]{barrel.Geometry()}));
+                using(var log=new StreamWriter(path+"/trace.jsonl")){
+                    foreach(var line in File.ReadLines(path+".jsonl")){
+                        var s=JsonUtility.FromJson<Shot>(line);
+                        if(s.view<1 || s.view>8 || s.index<0 || s.index>121 || s.width<34 || s.width>66 ||
+                           s.rail<0 || s.rail>18)throw new InvalidDataException("Unexpected pose");
+                        var pose=new Frame(s);
+                        player.Pose(pose);
+                        for(int panel=0;panel<2;panel++)
+                            log.WriteLine(JsonUtility.ToJson(Draw(frame,pose,panel,material,player,barrel,
+                                targets[panel],raw[panel],png)));
+                        png.Apply(false,false);
+                        File.WriteAllBytes(path+"/"+frame.ToString("D5")+".png",png.EncodeToPNG());
+                        frame++;
+                    }
+                }
+                File.WriteAllText(path+"/done.txt",Application.unityVersion+" "+frame);
+            } finally {
+                RenderTexture.active=saved; GL.sRGBWrite=gamma;
+                foreach(var t in targets){t.Release();O.DestroyImmediate(t);}
+                foreach(var t in raw)O.DestroyImmediate(t);
+                O.DestroyImmediate(png);O.DestroyImmediate(material);
+            }
+        }
+    }
+}
+}

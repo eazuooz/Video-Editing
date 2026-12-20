@@ -1,0 +1,168 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Collections.Generic;
+using UnityEngine;
+using V = UnityEngine.Vector3;
+using I = UnityEngine.Vector3Int;
+
+namespace Yamyam112 {
+// One retained mesh and byte array per resident section. No terrain data is
+// retained for a released section. The control file and edits live on D.
+sealed class MineWorld112 : IDisposable {
+    public const string Names="ABCDE";
+    public static readonly int[] Tints={0x6383ad,0x437e82,0x7062ad,0x946144,0x4776a0};
+    static readonly I[] Dirs={I.right,I.left,I.up,I.down,I.forward,I.back};
+    public static readonly I Vein=new I(20,3,5);
+    static readonly I Mid=new I(14,3,5), Prop=new I(17,4,2), Top=new I(17,5,2), Land=new I(17,1,2);
+    readonly string path;
+    readonly byte[][] data=new byte[5][];
+    readonly Mesh[] terrain=new Mesh[5];
+    readonly SortedDictionary<int,byte> edits=new SortedDictionary<int,byte>();
+    readonly List<string> journal=new List<string>();
+    public int[] counts=new int[5];
+    public int op=-1,mode=-1,saved;
+    public string retiring="",released="",staged="";
+    public string Resident=>String.Concat(Names.Where((ch,i)=>data[i]!=null));
+    public int[] Cells=>new[]{Cell(new I(13,3,5)),Cell(Mid),Cell(new I(15,3,5)),
+                              Cell(Prop),Cell(Top),Cell(Land),Cell(Vein)};
+    public bool Has(int i)=>data[i]!=null;
+    public MineWorld112(string folder){path=folder;}
+    static int Index(I p)=>(p.y*8+p.z)*12+p.x%12;
+    public int Cell(I p) {
+        if(p.x<0 || p.x>=60 || p.y<0 || p.y>=8 || p.z<0 || p.z>=8)return -1;
+        byte[] a=data[p.x/12];
+        return a==null?-1:a[Index(p)];
+    }
+    public bool HoleFace(I p,I side) => Cell(p)>0 && Cell(p+side)==0 && p+side==Vein;
+    public void Draw(int i) {
+        if(!Has(i) || !terrain[i] || counts[i]*6 != terrain[i].GetIndexCount(0))
+            throw new InvalidDataException("Missing terrain "+Names[i]);
+        Graphics.DrawMeshNow(terrain[i],Matrix4x4.identity);
+    }
+    void Build(int i) {
+        if(terrain[i])UnityEngine.Object.DestroyImmediate(terrain[i]);
+        counts[i]=0;
+        if(!Has(i))return;
+        var vertices=new List<V>();
+        var colors=new List<Color32>();
+        var indices=new List<int>();
+        for(int x=12*i;x<12*(i+1);x++)for(int y=0;y<8;y++)for(int z=0;z<8;z++){
+            I p=new I(x,y,z);
+            int kind=Cell(p);
+            if(kind<=0)continue;
+            foreach(I d in Dirs) {
+                if(Cell(p+d)>0)continue;
+                int rgb=kind==2?0xcd712f:kind==3?0xc5b4a5:y==0?0x384a5a:Tints[i];
+                if(HoleFace(p,d))rgb=d.z==0?0xd77f46:0x70452e;
+                float value=(d.y>0?1.21f:d.y<0?.55f:d.x!=0?.74f:.94f);
+                value*=.9f+.04f*((x*3+y*5+z)%5);
+                V n=d, a=(d.y==0 ? V.up : V.forward)*.5f,b=V.Cross(n,a);
+                V c=(V)p+V.one*.5f+n*.5f;
+                int j=vertices.Count;
+                vertices.Add(c-a-b);vertices.Add(c+a-b);vertices.Add(c+a+b);vertices.Add(c-a+b);
+                Color32 shade=MineLab112.ColorOf(rgb,value);
+                for(int k=0;k<4;k++)colors.Add(shade);
+                indices.Add(j);indices.Add(j+1);indices.Add(j+2);
+                indices.Add(j);indices.Add(j+2);indices.Add(j+3);
+                counts[i]++;
+            }
+        }
+        var mesh=new Mesh{name="Mine 112 "+Names[i]};
+        mesh.SetVertices(vertices);mesh.SetColors(colors);mesh.SetTriangles(indices,0);
+        mesh.RecalculateBounds();
+        terrain[i]=mesh;
+    }
+    void Change(I p,byte was,byte next) {
+        if(p.x/12!=1 || Cell(p)!=was)throw new InvalidDataException("Edit precondition");
+        data[1][Index(p)]=next;
+        edits[Index(p)]=next;
+    }
+    void Log(string verb,int i){journal.Add(verb+" "+Names[i]+" "+Resident);}
+    void Load(int i) {
+        if(Has(i))throw new InvalidDataException("Double load");
+        byte[] bytes=File.ReadAllBytes(path+".inputs/"+Names[i]+".bin");
+        if(bytes.Length!=768 || bytes.Any(v=>v>3))throw new InvalidDataException("Invalid section");
+        data[i]=bytes;Log("read",i);
+    }
+    void Release(int i) {
+        if(!Has(i) || (i==1 && saved!=5))throw new InvalidDataException("Unsafe release");
+        if(terrain[i])UnityEngine.Object.DestroyImmediate(terrain[i]);
+        terrain[i]=null;counts[i]=0;data[i]=null;
+        if(i==1)edits.Clear();
+        retiring="";released=Names[i].ToString();
+        Log("release",i);
+    }
+    void Save() {
+        if(edits.Count!=5)throw new InvalidDataException("Expected five edited cells");
+        string file=path+"/B.edits.bin";
+        using(var memory=new MemoryStream()){
+            using(var writer=new BinaryWriter(memory,System.Text.Encoding.UTF8,true))
+                foreach(var e in edits){writer.Write((ushort)e.Key);writer.Write(e.Value);}
+            byte[] bytes=memory.ToArray();
+            if(!File.Exists(file)) {
+                using(var stream=new FileStream(file,FileMode.CreateNew,FileAccess.Write))
+                    stream.Write(bytes,0,bytes.Length);
+            }
+            if(!File.ReadAllBytes(file).SequenceEqual(bytes))throw new InvalidDataException("Different saved edits");
+        }
+        saved=edits.Count;Log("save",1);
+    }
+    void Restore() {
+        if(!Has(1) || Cell(Vein)!=2 || edits.Count!=0)throw new InvalidDataException("Control must be original");
+        using(var reader=new BinaryReader(File.OpenRead(path+"/B.edits.bin"))){
+            for(int i=0;i<saved;i++){
+                int index=reader.ReadUInt16();
+                byte code=reader.ReadByte();
+                if(code>3 || index>=768)throw new InvalidDataException("Bad saved cell");
+                edits.Add(index,code);data[1][index]=code;
+            }
+            if(reader.BaseStream.Position!=reader.BaseStream.Length || Cell(Vein)!=0)
+                throw new InvalidDataException("Restore mismatch");
+        }
+        staged="";Log("restore",1);
+    }
+    void Step() {
+        released="";
+        switch(++op) {
+        case 1: Change(Mid,1,0);break;
+        case 2: Change(Prop,1,0);Change(Top,3,0);break;
+        case 3: if(mode!=2)Change(Land,0,3);break;
+        case 4: Change(Vein,2,0);break;
+        case 5: Load(3);retiring="A";break;
+        case 6: Release(0);break;
+        case 7: Load(4);retiring="B";break;
+        case 8: Save();break;
+        case 9: Release(1);break;
+        case 10:Load(1);staged="B";break;
+        case 11:Restore();retiring="E";break;
+        case 12:Release(4);break;
+        case 13:Load(0);retiring="D";break;
+        case 14:Release(3);break;
+        default:throw new InvalidDataException("Operation out of range");
+        }
+        // A newly loaded or removed seam changes both adjoining surfaces.
+        if(op<5 || op==11)Build(1);
+        else if(op!=8)for(int i=0;i<5;i++)Build(i);
+    }
+    public string Seek(int wantedMode,int target) {
+        journal.Clear();
+        if(mode!=wantedMode || target<op){
+            Dispose();
+            mode=wantedMode;op=0;saved=0;retiring=staged=released="";
+            int n=mode==0?5:mode==3?0:3;
+            for(int i=0;i<n;i++)Load(i);
+            for(int i=0;i<n;i++)Build(i);
+        }
+        while(op<target)Step();
+        return String.Join("|",journal);
+    }
+    public void Dispose(){
+        for(int i=0;i<5;i++){
+            if(terrain[i])UnityEngine.Object.DestroyImmediate(terrain[i]);
+            terrain[i]=null;data[i]=null;counts[i]=0;
+        }
+        edits.Clear();
+    }
+}
+}

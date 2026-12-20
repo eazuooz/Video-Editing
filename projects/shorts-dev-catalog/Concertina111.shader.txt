@@ -1,0 +1,54 @@
+Shader "Hidden/Yamyam/Concertina111" {
+ Properties {
+  _Player ("Character atlas", 2D) = "white" {}
+  _Stage ("Barrel atlas", 2D) = "white" {}
+ }
+ SubShader {
+  CGINCLUDE
+  #include "UnityCG.cginc"
+  sampler2D _Player, _Stage;
+  float _Height;
+  struct Vertex111 { float4 pos:SV_POSITION; float4 color:COLOR; float3 uv:TEXCOORD0; };
+  Vertex111 Project111(float4 p:POSITION,float4 color:COLOR,float3 uv:TEXCOORD0) {
+   Vertex111 o;
+   float depth=.5+p.z/320;
+   #if !defined(UNITY_REVERSED_Z)
+    depth=1-depth;
+   #endif
+   o.pos=float4(p.x/540-1,1-2*p.y/_Height,depth,1);
+   o.color=color;
+   o.uv=uv;
+   return o;
+  }
+  float4 Stage111(Vertex111 i):SV_Target {
+   float3 paint=1;
+   if(i.uv.z>.5){
+    paint=i.uv.z<1.5 ? tex2D(_Player,i.uv.xy).rgb : tex2D(_Stage,i.uv.xy).rgb;
+    #ifndef UNITY_COLORSPACE_GAMMA
+     paint=LinearToGammaSpace(paint);
+    #endif
+   }
+   // The alpha channel records visible geometry before annotations.
+   return float4(saturate(paint*i.color.rgb),i.color.a);
+  }
+  float4 Marks111(Vertex111 i):SV_Target { return i.color; }
+  ENDCG
+  Pass {
+   Cull Off ZTest LEqual ZWrite On Blend Off
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex Project111
+   #pragma fragment Stage111
+   ENDCG
+  }
+  Pass {
+   Cull Off ZTest Always ZWrite Off Blend SrcAlpha OneMinusSrcAlpha
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex Project111
+   #pragma fragment Marks111
+   ENDCG
+  }
+ }
+ Fallback Off
+}
