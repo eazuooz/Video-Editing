@@ -75,6 +75,19 @@ def cues(key):
         lines.append(pairs)
     save(cache,dict(recipe=recipe,lines=lines));return lines
 
+def clean_pause(key,n,digest,x,sr):
+    # A quiet stray plosive at 6.22 s before 빨간 in this specific take.
+    # Leave the actual word (6.35 s), alignment and source WAV intact.
+    if (key,n,digest)!=('7.4',3,'32cccfa49d90706093076f802888177d4f34be909e722cc09b561df816705e9f'):
+        return []
+    assert sr==24000 and len(x)==278400
+    a,b,fade=148800,151680,240
+    envelope=np.full(b-a,.01,dtype=x.dtype)
+    envelope[:fade]=np.linspace(1,.01,fade)
+    envelope[-fade:]=envelope[:fade][::-1]
+    x[a:b]*=envelope
+    return [dict(startSample=a,endSampleExclusive=b,fadeSamples=fade,attenuationDb=40)]
+
 def build(key,job,items=None,lines=None):
     if lines is None:lines=cues(key)
     if items is None:
@@ -101,11 +114,14 @@ def build(key,job,items=None,lines=None):
         assert frames-cuesHere[-1][0]>=45
         rows.append(dict(scene=n,start=start,frames=frames,cues=cuesHere))
         tail=t._measure(x[-720:],240,240)
+        digest=sha(path)
+        cleanup=clean_pause(key,n,digest,x,sr)
         x*=10**(gain/20);x[:48]*=np.linspace(0,1,48);x[-48:]*=np.linspace(1,0,48)
         begin=(start+lead)*t.SPF
-        reports.append(dict(scene=n,file=path.name,sha256=sha(path),startSample24k=begin,endSample24kExclusive=begin+len(x),
+        reports.append(dict(scene=n,file=path.name,sha256=digest,startSample24k=begin,endSample24kExclusive=begin+len(x),
           sourceSamples=len(x),activeMedianDb=round(median,2),gainDb=round(gain,2),lastThree10msDb=[round(float(v),2) for v in tail],
           effectiveSyllablesPerSecond=round(len(t._letters(spoken))*sr/len(x),2)))
+        if cleanup:reports[-1]['pauseCleanup']=cleanup
         start+=frames;chunks.append(np.pad(x,(lead*t.SPF,start*t.SPF-begin-len(x))))
     job.mkdir(parents=True,exist_ok=True)
     mono=job/'narration24.wav';mix=job/'mix.wav'
