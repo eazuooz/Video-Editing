@@ -13,12 +13,12 @@ def draft(n):
 class CompactEnglish(unittest.TestCase):
     def test_all_originals_and_proposals(self):
         self.assertIsNone(source(109))
-        self.assertIsNone(source(151))
+        self.assertIsNone(source(205))
         for episodes, path, pin in SOURCES:
             rows = read(path)['episodes']
             self.assertTrue(set(rows) <= set(map(str, episodes)))
             total = sum(len(v) for v in rows.values())
-            self.assertEqual(total, {110:237, 133:352}[episodes.start])
+            self.assertEqual(total, {110:237, 133:352, 151:367, 169:488, 187:527}[episodes.start])
             for n in episodes:
                 self.assertEqual(source(n), (path, pin))
                 lines = draft(n)

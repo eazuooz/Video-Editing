@@ -9,6 +9,12 @@ SOURCES = (
     (range(110, 133), FILE, PIN),
     (range(133, 151), P/'trials/133-150-english-v1.json',
      '1dedb8d68268aed8ac82a56c29a63234c3beece5215c368e8552c1410883ce37'),
+    (range(151, 169), P/'trials/151-168-english-v1.json',
+     '8767f669823cb27551fc63f2335c1132f52730d5eaf0458a16712c54e1ad9184'),
+    (range(169, 187), P/'trials/169-186-english-v1.json',
+     'df3f0dca8584b94592e736146d10a6057bb12ef0f2125e3252bf298d77d9903f'),
+    (range(187, 205), P/'trials/187-204-english-v1.json',
+     'f98e3ec89ec5d907a18fd71b27e7ec11f60b8f6b89627ef4140901d3fa16edeb'),
 )
 
 
