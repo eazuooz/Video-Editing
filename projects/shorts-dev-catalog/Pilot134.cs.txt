@@ -1,0 +1,120 @@
+using System;
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace Yamyam134 {
+public static class Pilot134 {
+    [Serializable]
+    public class Pose {
+        public int id,view,tick,clock,sheet,x,y,z,rawX,rawZ,stamp,scale,origin,ring,reach,path,cross,correction;
+        public int[] counts,xs,zs,centersX,centersZ;
+        public string caseName;
+    }
+
+    [Serializable]
+    public class Reading {
+        public Pose pose;
+        public int frame,orientation,bottles,printed,enlarged,inside,tipVisible,traceSegments;
+        public int[] cells=new int[100];
+        public Vector2 pin,detail;
+        public int[] pixels=new int[16],safe=new int[16];
+        public int minX=1080,minY=1080,maxX=-1,maxY=-1;
+    }
+
+    const int Size=1080,Margin=150;
+
+    static Reading Capture(Pose pose,int index,RenderTexture target,Texture2D photo) {
+        if (pose==null || pose.view<1 || pose.view>17 || pose.tick<0 || pose.tick>60 ||
+            pose.counts.Length!=5 || pose.xs.Length!=pose.zs.Length || pose.xs.Length>100 ||
+            pose.xs.Length!=pose.centersX.Length || pose.xs.Length!=pose.centersZ.Length)
+            throw new InvalidDataException("Invalid print state");
+        var record=new Reading { pose=pose,frame=index };
+        RenderTexture.active=target;
+        GL.sRGBWrite=false;
+        GL.PushMatrix();
+        try {
+            Press134.Draw(pose,record);
+        } finally {
+            GL.PopMatrix();
+        }
+        photo.ReadPixels(new Rect(0,0,Size,Size),0,0,false);
+        var data=photo.GetPixelData<Color32>(0);
+        // Probe all hundred cells after depth testing, before clearing labels.
+        for(int i=0;i<100;i++) {
+            var p=Press134.Cell(i);
+            record.cells[i]=data[(Size-1-p.y)*Size+p.x].a;
+        }
+        for(int i=0;i<data.Length;++i) {
+            int tag=data[i].a;
+            if(tag>=record.pixels.Length)throw new InvalidDataException("Bad printer mask "+tag);
+            int x=i%Size,y=Size-1-i/Size;
+            record.pixels[tag]++;
+            if(y>=Margin && y<Size-Margin && x>=28 && x<Size-28)record.safe[tag]++;
+            if(tag>0) {
+                record.minX=Math.Min(record.minX,x);
+                record.maxX=Math.Max(record.maxX,x);
+                record.minY=Math.Min(record.minY,y);
+                record.maxY=Math.Max(record.maxY,y);
+            }
+            var color=data[i];
+            color.a=255;
+            data[i]=color;
+        }
+        photo.Apply(false,false);
+        return record;
+    }
+
+    public static void Run() {
+        string key=Environment.GetEnvironmentVariable("PRESS134_KEY");
+        if(key==null || !System.Text.RegularExpressions.Regex.IsMatch(key,"^[0-9a-f]{16}$"))
+            throw new InvalidDataException("Missing printer key");
+        string folder="D:/YamyamProduction/shorts-dev-catalog/v1/work/press134-"+key;
+        if(Directory.Exists(folder))throw new IOException("Inspect existing printer capture");
+        string[] props=File.ReadAllLines(folder+".txt");
+        if(props.Length!=1 || !props[0].StartsWith("Assets/ThirdParty/YamyamAssetLibrary/")
+            || !props[0].EndsWith("/EAThe80_ChemBottle_01a.fbx"))throw new InvalidDataException("Wrong ink reservoir");
+        UnityEditor.SceneManagement.EditorSceneManager.NewScene(
+            UnityEditor.SceneManagement.NewSceneSetup.EmptyScene,UnityEditor.SceneManagement.NewSceneMode.Single);
+        Shader shader=AssetDatabase.LoadAssetAtPath<Shader>("Assets/Editor/Press134.shader");
+        if(!shader || !shader.isSupported || ShaderUtil.ShaderHasError(shader))
+            throw new InvalidOperationException("Printer shader unavailable");
+        Directory.CreateDirectory(folder);
+        var saved=RenderTexture.active;
+        bool gamma=GL.sRGBWrite;
+        var material=new Material(shader);
+        var rt=new RenderTexture(Size,Size,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+        var photo=new Texture2D(Size,Size,TextureFormat.RGBA32,false,true);
+        int frame=0;
+        try {
+            if(!rt.Create())throw new IOException("Printer camera target unavailable");
+            RenderTexture.active=rt;
+            GL.sRGBWrite=false;
+            Press134.Open(material,props[0]);
+            File.WriteAllLines(folder+"/geometry.txt",new[]{Press134.Geometry});
+            using(var trace=new StreamWriter(folder+"/trace.jsonl")){
+                foreach(string line in File.ReadLines(folder+".jsonl")) {
+                    var record=Capture(JsonUtility.FromJson<Pose>(line),frame,rt,photo);
+                    using(var file=new FileStream(folder+$"/{frame:D5}.png",FileMode.CreateNew,FileAccess.Write)){
+                        var bytes=photo.EncodeToPNG();
+                        file.Write(bytes,0,bytes.Length);
+                    }
+                    trace.WriteLine(JsonUtility.ToJson(record));
+                    frame++;
+                }
+            }
+            if(frame==0)throw new InvalidDataException("No frames");
+            File.WriteAllText(folder+"/done.txt",Application.unityVersion+" "+frame);
+        } finally {
+            RenderTexture.active=saved;
+            GL.sRGBWrite=gamma;
+            Press134.Close();
+            rt.Release();
+            Object.DestroyImmediate(rt);
+            Object.DestroyImmediate(photo);
+            Object.DestroyImmediate(material);
+        }
+    }
+}
+}

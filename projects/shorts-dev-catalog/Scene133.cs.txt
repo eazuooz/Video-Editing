@@ -1,0 +1,291 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using static UnityEngine.Mathf;
+using static Yamyam133.Dock133;
+
+namespace Yamyam133 {
+// Original parcel sorter. X points across the loading bays and Z runs along
+// each belt. Rebuild the state from the two input edges, even for random seeks.
+public static class Scene133 {
+    const int Ready=32, Roll=16;
+    const int Amber=0xffc349,Blue=0x60b6ff,Mint=0x6bffe0,Coral=0xff756c,
+              Ink=0x112537,Dark=0x172e43,Steel=0x62849b,White=0xe2f7fc;
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+
+    [Serializable]
+    public class Reading {
+        public int phase,ready,gateOpen,pressed=-1,rejected,expired=-1,started=-1,arrived=-1;
+        public int[] pending={-1,-1},left={-1,-1};
+        public int lane,target,active=-1,onBelt,released,stowed;
+        public float progress,wheelDegrees,gripOpen,beltTravel;
+        public float[] body,box,grips;
+        public int[] launches=new int[0];
+    }
+
+    static Reading Run(int k,int first,int second,int keep,int start,int slots,out int earliest){
+        int[] taps={first,second};
+        var queue=new Queue<int>();
+        int through=Ready,rolling=-1,lane=0;
+        earliest=-1;
+        var s=new Reading();
+        for(int t=0;t<=k;t++){
+            if(rolling>=0 && t==through){
+                if(t==k)s.arrived=rolling;
+                lane++;rolling=-1;
+            }
+            while(queue.Count>0 && taps[queue.Peek()]+keep<t){
+                int stale=queue.Dequeue();
+                if(t==k)s.expired=stale;
+            }
+            for(int id=0;id<2;id++){
+                if(taps[id]!=t)continue;
+                int reason=id==1 && first==second ? 4 : t<start ? 3 :
+                    keep==0 && t<through ? 1 : queue.Count==slots ? 2 : 0;
+                if(reason==0)queue.Enqueue(id);
+                if(t==k){s.pressed=id;s.rejected=reason;}
+            }
+            if(t==k)s.ready=t>=through?1:0;
+            if(queue.Count>0 && t>=through){
+                rolling=queue.Dequeue();through=t+Roll;
+                if(earliest<0)earliest=t;
+                if(t==k)s.started=rolling;
+            }
+        }
+        int j=0;
+        foreach(int id in queue){
+            s.pending[j]=id;s.left[j]=taps[id]+keep-k;j++;
+        }
+        s.lane=lane;s.target=lane+(rolling>=0?1:0);s.active=rolling;
+        s.progress=rolling<0?0:(k-through+Roll)/(float)Roll;
+        s.phase=k<24?0:k<28?1:k<Ready?2:rolling>=0?3:4;
+        s.gateOpen=k>=start?1:0;s.stowed=k>=Ready?1:0;
+        s.released=k==24?1:0;s.onBelt=k>=24?1:0;
+        return s;
+    }
+    static float Ease(float f){ f=Clamp01(f);return f*f*(3-2*f); }
+    static Reading Replay(Pilot133.Pose p){
+        int k=p.clock;
+        var s=Run(k,p.first,p.second,p.keep,p.start,p.slots,out _);
+        if(p.tested>=0){
+            s.launches=new int[8];
+            for(int j=0;j<8;j++){
+                s.launches[j]=-2;
+                if(j>=p.tested)continue;
+                int press=25+j;
+                Run(52,press,p.second<0?-1:press+3,p.keep,p.start,p.slots,out int launch);
+                s.launches[j]=launch;
+            }
+        }
+        // The box is picked up by belt 0 as soon as its base reaches 46 cm.
+        float x=1.2f*(s.lane+Ease(s.progress));
+        float by=.61f+.42f*(1-Ease(k/24f));
+        s.body=new[]{x,.24f,-.70f};
+        s.box=new[]{0f,by,.32f+Max(0,k-24)*.008f};
+        s.wheelDegrees=-Rad2Deg*x/.24f;s.beltTravel=k*.008f;
+        s.gripOpen=Ease((k-24)/4f);
+        float stow=Ease((k-28)/4f),dx=.215f+.080f*s.gripOpen;
+        float gy=Lerp(by,.40f,stow),gz=Lerp(.32f,-.70f,stow);
+        s.grips=new[]{x-dx,gy,gz,x+dx,gy,gz};
+        return s;
+    }
+
+    static V At(float[] a,int offset=0)=>new V(a[offset],a[offset+1],a[offset+2]);
+    static void Bays(Reading s){
+        Block(new V(1.2f,-.048f,.115f),new V(4.5f,.09f,2.95f),0x254761,1);
+        // Rubber floor with inset lane marks, and three synchronized raised belts.
+        for(int j=0;j<3;j++){
+            float x=j*1.2f;
+            Block(new V(x,-.002f,-.69f),new V(1.12f,.003f,1.18f),0x305671,1);
+            for(int a=-1;a<=1;a+=2){
+                Block(new V(x+.36f*a,.13f,.10f),new V(.09f,.26f,.13f),0x506c81,7);
+                Block(new V(x+.405f*a,.381f,.55f),new V(.075f,.144f,1.13f),0x829eaf,7);
+                Block(new V(x+.405f*a,.457f,.57f),new V(.038f,.008f,.98f),White,7);
+                Line(new V(x+.38f*a,.002f,-1.15f),new V(x+.38f*a,.002f,-.26f),.019f,Steel,1);
+            }
+            Block(new V(x,.312f,.55f),new V(.92f,.137f,1.17f),0x426680,7);
+            Block(new V(x,.414f,.55f),new V(.75f,.086f,1.1f),0x132b3c,7);
+            for(int i=-1;i<=7;i++){
+                float a=.15f*i+Repeat(s.beltTravel,.15f);
+                float from=Max(0,a),to=Min(1.1f,a+.133f);
+                if(to>from)Block(new V(x,.4585f,(from+to)*.5f),
+                    new V(.718f,.003f,to-from),0x628395,7);
+            }
+            int light=j==s.target?Mint:Steel;
+            Block(new V(x,.308f,-.042f),new V(.64f,.052f,.019f),light,7);
+            // Rising chevron at the rear. Each bay carries one, two or three dots.
+            for(int a=-1;a<=1;a+=2)
+                Line(new V(x+.17f*a,.464f,.896f),new V(x,.464f,1.014f),.038f,White,7);
+            for(int a=0;a<=j;a++)
+                Circle(new V(x+.131f*(a-j*.5f),.002f,-1.192f),0,.041f,light,1,20);
+        }
+    }
+
+    // Face the axle along Z. The index mark rotates by exactly -distance/radius.
+    static void Wheel(V p,float degrees,bool front){
+        int tag=front?4:3;
+        float phase=degrees*Deg2Rad,half=.061f;
+        V near=p-half*Z,far=p+half*Z;
+        V a=X;
+        for(int j=1;j<=48;j++){
+            float t=j*PI/24;
+            V b=new V(Cos(t),Sin(t),0);
+            Surface(near+.24f*a,near+.24f*b,far+.24f*b,far+.24f*a,Ink,tag,.9f+.3f*a.y);
+            Fan(near,near+.24f*a,near+.24f*b,0x152330,tag);
+            if(front){
+                V hub=near-.003f*Z;
+                Surface(hub+.126f*a,hub+.183f*a,hub+.183f*b,hub+.126f*b,0x4d7991,tag);
+                Fan(hub,hub+.081f*a,hub+.081f*b,Mint,tag);
+            }
+            a=b;
+        }
+        if(front){
+            V f=new V(Cos(phase),Sin(phase),0),g=new V(-f.y,f.x,0);
+            Patch(near-.008f*Z+.149f*f,.069f*f,.032f*g,White,15);
+        }
+    }
+
+    // Arms slide on a short mast, telescope away from the camera, open,
+    // then retract clear of the box. Their final outward tips flank the robot.
+    static void Arm(V body,V grip,int side,int tag){
+        V joint=body+.137f*Y+.209f*side*X;
+        V elbow=new V(joint.x,grip.y,joint.z);
+        V wrist=new V(grip.x,grip.y,joint.z);
+        Block((joint+elbow)*.5f,new V(.065f,Abs(joint.y-elbow.y)+.065f,.089f),0xaec5d1,27);
+        Block((elbow+wrist)*.5f,new V(Abs(elbow.x-wrist.x)+.061f,.062f,.088f),0x73b3c6,27);
+        Block((wrist+grip)*.5f,new V(.045f,.053f,Abs(grip.z-wrist.z)+.049f),0xe2eff1,27);
+        Cylinder(wrist-.05f*Y,.05f,.10f,0x347997,27,24);
+        Block(grip,new V(.05f,.146f,.225f),0xff9143,tag);
+        Block(grip+.078f*Y,new V(.05f,.014f,.184f),Amber,tag);
+        Block(grip+.087f*Y,new V(.05f,.005f,.034f),0x633b30,tag);
+    }
+    static void Robot(Reading s){
+        V p=At(s.body);
+        Circle(new V(p.x,.004f,p.z),0,.347f,0x182e3c,1,44);
+        Wheel(p+.182f*Z,s.wheelDegrees,false);
+        Wheel(p-.222f*Z,s.wheelDegrees,true);
+        Cylinder(p+.126f*Y,.224f,.087f,0x1a687a,3,32);
+        Cylinder(p+.213f*Y,.224f,.047f,0x7bcfce,3,32);
+        Block(p+.355f*Y,new V(.355f,.218f,.322f),0x55e1ce,3);
+        Block(p+.367f*Y-.162f*Z,new V(.318f,.153f,.035f),0x132e42,3);
+        for(int side=-1;side<=1;side+=2){
+            Block(p+.377f*Y-.185f*Z+side*.085f*X,new V(.049f,.077f,.013f),Mint,3);
+            Arm(p,At(s.grips,side<0?0:3),side,side<0?5:6);
+        }
+        Block(p+.473f*Y,new V(.272f,.018f,.19f),0xecffff,3);
+        int lamp=s.active==0?Amber:s.active==1?Blue:s.stowed==1?Mint:Steel;
+        Block(p+.494f*Y,new V(.21f,.035f,.089f),lamp,3);
+    }
+    static void Cargo(Reading s){
+        V p=At(s.box);
+        Package(p);
+        // Tape and address sticker are measured separately from the actual FBX.
+        Block(p+.152f*Y-.046f*X,new V(.052f,.004f,.339f),0xab592f,1);
+        Block(p-.172f*Z-.046f*X,new V(.052f,.296f,.004f),0xb66532,1);
+        Block(p+.153f*Y+.094f*X,new V(.116f,.008f,.154f),0xfff2c2,1);
+        for(int j=0;j<3;j++)
+            Block(p+.159f*Y+.094f*X+(j-1)*.034f*Z,new V(.078f,.005f,.013f),0x433e42,1);
+    }
+
+    // Instrument strip parallel to the image plane. All marks go through the
+    // same depth pass, so their alpha masks describe visible pixels only.
+    static readonly V Rise=Y*Cos(40*Deg2Rad)+Z*Sin(40*Deg2Rad);
+    static readonly V Front=Y*Sin(40*Deg2Rad)-Z*Cos(40*Deg2Rad);
+    const float Scale=240;
+    static V Screen(float x,float y,int depth){
+        return new V(1.2f,0,-.42f)+(x-540)/Scale*X+(540-y)/Scale*Rise+(2+.005f*depth)*Front;
+    }
+    static void Panel(float x,float y,float width,float height,int rgb,int tag,int depth){
+        Patch(Screen(x,y,depth),X*(width*.5f/Scale),Rise*(height*.5f/Scale),rgb,tag);
+    }
+    static void Stroke(float x,float y,float xx,float yy,float width,int rgb,int tag,int depth){
+        V a=Screen(x,y,depth),b=Screen(xx,yy,depth);
+        Patch((a+b)*.5f,(b-a)*.5f,
+              V.Cross(b-a,Front).normalized*(width*.5f/Scale),rgb,tag);
+    }
+    static void Disk(float x,float y,float r,int rgb,int tag,int depth){
+        V p=Screen(x,y,depth),a=X;
+        for(int i=1;i<=36;i++){
+            float t=i*PI/18;
+            V b=Cos(t)*X+Sin(t)*Rise;
+            Fan(p,p+a*(r/Scale),p+b*(r/Scale),rgb,tag);
+            a=b;
+        }
+    }
+    static void Cross(float x,float y,int tag){
+        Stroke(x-17,y-17,x+17,y+17,10,Ink,tag,6);
+        Stroke(x-17,y+17,x+17,y-17,10,Ink,tag,6);
+    }
+    static void Chart(Reading s){
+        for(int j=0;j<8;j++){
+            int t=s.launches[j],tag=16+j,x=120+120*j;
+            Disk(x,778,49,0x213c52,tag,1);
+            if(t==-2){
+                Panel(x,778,34,8,Steel,tag,2);
+                continue;
+            }
+            Disk(x,778,40,t<0?Coral:t==Ready?Mint:Amber,t<0?28:t==Ready?29:30,3);
+            if(t<0)Cross(x,778,tag);
+            else if(t==Ready){
+                Stroke(x-22,777,x-5,794,11,Ink,tag,5);
+                Stroke(x-8,794,x+21,760,11,Ink,tag,5);
+            } else {
+                Disk(x,778,30,Ink,tag,4);
+                Stroke(x,757,x,781,8,Amber,tag,5);
+                Stroke(x-2,777,x+17,790,8,Amber,tag,5);
+            }
+        }
+    }
+    static void Commands(Pilot133.Pose p,Reading s){
+        const int y=779;
+        // A press is shown for its actual tick only. A full slot never loses
+        // the older command to a later press, even if a dispatch follows.
+        Disk(136,y,60,0x33536b,8,1);
+        int tapped=s.pressed<0?Steel:s.pressed==0?Amber:Blue;
+        Disk(136,y,s.pressed<0?43:50,s.rejected!=0?Coral:tapped,s.pressed<0?8:31,2);
+        if(s.rejected!=0)Cross(136,y,14);
+        else {
+            Panel(136,y,50,12,Ink,8,4);
+            Panel(136,y,12,50,Ink,8,5);
+        }
+        for(int j=0;j<p.slots;j++){
+            int x=p.slots==1?372:318+108*j;
+            Panel(x,y,98,103,s.gateOpen==1?Steel:Coral,9,1);
+            Panel(x,y,82,87,Ink,9,2);
+            int id=s.pending[j];
+            if(id>=0){
+                Panel(x,y,68,71,id==0?Amber:Blue,10+id,3);
+                for(int k=0;k<=id;k++)Panel(x+24*k-12*id,y,11,42,Ink,10+id,4);
+            } else if(j==0 && s.expired>=0){
+                Disk(x,y,35,Coral,26,3);Cross(x,y,26);
+            } else if(s.gateOpen==0)Stroke(x-27,y+27,x+27,y-27,10,Coral,9,4);
+        }
+        // The bar is a 32-tick ruler. The admission mark and completion stop
+        // are independent. The bar stays filled over both subsequent rolls.
+        Panel(667,y,270,58,Steel,12,1);
+        Panel(667,y,256,42,Ink,12,2);
+        float width=Min(32,p.clock)*8;
+        if(width>0)Panel(539+width*.5f,y,width,42,s.stowed==1?Mint:White,12,3);
+        if(p.start>0)Panel(539+p.start*8,y,11,90,s.gateOpen==1?Blue:Coral,25,4);
+        Panel(796,y,13,85,White,12,4);
+        Disk(930,y,59,0x33536b,13,1);
+        int color=s.active<0?Steel:s.active==0?Amber:Blue;
+        Disk(930,y,49,color,13,2);
+        if(s.active>=0){
+            Stroke(904,y,954,y,10,Ink,24,4);
+            Stroke(932,y-23,956,y+3,11,Ink,24,4);
+            Stroke(932,y+23,956,y-3,11,Ink,24,4);
+        } else Panel(930,y,39,11,Ink,13,3);
+    }
+    public static Reading Draw(Pilot133.Pose pose){
+        View(1.2f,-.42f,4.5f,40f);
+        Reading s=Replay(pose);
+        Bays(s);Cargo(s);Robot(s);
+        Panel(540,779,994,155,Dark,1,0);
+        if(pose.tested>=0)Chart(s);
+        else Commands(pose,s);
+        return s;
+    }
+}
+}

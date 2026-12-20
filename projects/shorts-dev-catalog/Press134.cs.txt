@@ -1,0 +1,394 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Unity.Collections;
+using UnityEditor;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using V4=UnityEngine.Vector4;
+using static UnityEngine.Mathf;
+
+using Pose=Yamyam134.Pilot134.Pose;
+using Reading=Yamyam134.Pilot134.Reading;
+
+namespace Yamyam134 {
+// Orthographic tabletop. World +Z points toward the top of the phone.
+// Alpha is a surface label until readback. It never controls transparency.
+public static class Press134 {
+    public static string Geometry {get; private set;}
+    const int Size=1080;
+    static readonly Rect Frame=new Rect(0,0,Size,Size);
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+
+    const int Mint=0x17a785,Gold=0xffbd30,Coral=0xd55227,Cream=0xfff9e6;
+    const int InkBlue=0x1054cb,Navy=0x193749,Steel=0xa1b8c4,Teal=0x136068;
+    const int Mid=715,Hub=359;
+    const float Bed=.006f;  // 6 projected pixels per mm along X
+    static V Home => Point(540,Hub);
+    static V Aim => Point(row.origin,Mid);
+    static float sine,cosine;
+    static int Orientation;
+    static Material material;
+    static RenderTexture canvas;
+    static Bottle bottle;
+    static Reading log;
+    static Pose row;
+    struct Vertex {
+        public V4 position,paint;
+        public Vertex(V p,V4 c){
+            position=new V4(p.x,p.y,p.z,1);paint=c;
+        }
+    }
+    static readonly List<Vertex> mesh=new List<Vertex>(65536);
+    static ComputeBuffer dynamicMesh;
+    static V4 Ink(int rgb,int tag,float gain=1){
+        return new V4(((rgb>>16)&255)*gain/255,((rgb>>8)&255)*gain/255,(rgb&255)*gain/255,tag);
+    }
+    static void Tri(V a,V b,V c,V4 paint){
+        mesh.Add(new Vertex(a,paint));mesh.Add(new Vertex(b,paint));mesh.Add(new Vertex(c,paint));
+    }
+    static void Quad(V a,V b,V c,V d,V4 paint){
+        Tri(a,b,c,paint);Tri(c,d,a,paint);
+    }
+    static void Face(V p,V u,V v,V4 paint){
+        Quad(p-u-v,p+u-v,p+u+v,p-u+v,paint);
+    }
+    static void Block(V center,V fullSize,int rgb,int tag){
+        V a=X*(fullSize.x*.5f),b=Y*(fullSize.y*.5f),c=Z*(fullSize.z*.5f);
+        Face(center+b,a,c,Ink(rgb,tag));Face(center-b,a,c,Ink(rgb,tag,.54f));
+        Face(center+a,b,c,Ink(rgb,tag,.68f));Face(center-a,b,c,Ink(rgb,tag,.9f));
+        Face(center+c,a,b,Ink(rgb,tag,.83f));Face(center-c,a,b,Ink(rgb,tag,.74f));
+    }
+    static V Radial(int i,int n){
+        float angle=2*PI*i/n;
+        return new V(Cos(angle),0,Sin(angle));
+    }
+    static void Round(V basePoint,float radius,float height,int rgb,int tag,int n){
+        V h=height*Y,a=X;
+        for(int i=1;i<=n;i++){
+            V b=Radial(i,n);
+            V left=basePoint+a*radius,right=basePoint+b*radius;
+            Quad(left,right,right+h,left+h,Ink(rgb,tag,.74f-.18f*a.x));
+            Tri(basePoint+h,left+h,right+h,Ink(rgb,tag));
+            a=b;
+        }
+    }
+    static void Circle(V p,float inner,float outer,int rgb,int tag,int n){
+        V a=X;V4 paint=Ink(rgb,tag);
+        for(int i=1;i<=n;i++){
+            V b=Radial(i,n);
+            if(inner<=0)Tri(p,p+outer*a,p+outer*b,paint);
+            else Quad(p+inner*a,p+outer*a,p+outer*b,p+inner*b,paint);
+            a=b;
+        }
+    }
+
+    // Load every mesh and root-relative transform from the selected FBX,
+    // even if its import settings disable reading in a player build.
+    sealed class Bottle {
+        readonly V[] points;
+        readonly int[] faces;
+
+        readonly float height;
+        public Bottle(string path){
+            var asset=AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if(!asset)throw new FileNotFoundException("Press bottle",path);
+            var all=new List<V>();
+            var indices=new List<int>();
+
+            var names=new List<string>();
+            foreach(var filter in asset.GetComponentsInChildren<MeshFilter>(true)){
+                Mesh source=filter.sharedMesh;
+                if(!source)continue;
+                int offset=all.Count;
+                names.Add(source.name);
+                using(var read=MeshUtility.AcquireReadOnlyMeshData(source)){
+                    var data=read[0];
+                    using(var vertices=new NativeArray<V>(data.vertexCount,Allocator.Temp)){
+                        data.GetVertices(vertices);
+                        for(int i=0;i<vertices.Length;i++)
+                            all.Add(filter.transform.TransformPoint(vertices[i]));
+                    }
+                    for(int i=0;i<data.subMeshCount;i++){
+                        var sub=data.GetSubMesh(i);
+                        if(sub.topology!=MeshTopology.Triangles)throw new InvalidDataException(source.name);
+                        using(var t=new NativeArray<int>(sub.indexCount,Allocator.Temp)){
+                            data.GetIndices(t,i);
+                            for(int j=0;j<t.Length;j++)indices.Add(t[j]+offset);
+                        }
+                    }
+                }
+            }
+            points=all.ToArray();faces=indices.ToArray();
+            if(points.Length<3 || faces.Length<3)throw new InvalidDataException("Empty bottle");
+            Bounds bounds=new Bounds(points[0],V.zero);
+            foreach(var v in points)bounds.Encapsulate(v);
+            var dims=bounds.size;
+            if(Min(dims.x,Min(dims.y,dims.z))<=0)throw new InvalidDataException("Flat bottle");
+            Geometry=path+" | "+string.Join("+",names)+" | "+points.Length+" | "+faces.Length/3+
+                " | "+dims.ToString("R");
+            float span=Max(dims.x,Max(dims.z,dims.y));
+            height=dims.y/span;
+            for(int i=0;i<points.Length;i++){
+                V d=points[i]-bounds.center;
+                points[i]=new V(d.x,points[i].y-bounds.min.y,d.z)/span;
+            }
+        }
+        public void Place(V p,float size){
+            Circle(p+.4f*Y,0,size*.51f,0x0e2423,1,28);
+            V sun=new V(-.41f,.83f,-.34f);
+            for(int i=0;i<faces.Length;i+=3){
+                V a=p+points[faces[i]]*size,b=p+points[faces[i+1]]*size,c=p+points[faces[i+2]]*size;
+                float gain=.62f+.5f*Abs(V.Dot(sun,V.Cross(b-a,c-a).normalized));
+                float u=((a.y+b.y+c.y)/3-p.y)/(height*size);
+                int rgb=u>.81f ? 0xffd279 : u>.68f ? 0x278cd9 : u>.31f ? 0x1457c9 : 0x15438a;
+                Tri(a,b,c,Ink(rgb,4,gain));
+            }
+            log.bottles++;
+        }
+    }
+
+    static void Clear(){
+        if(!canvas || RenderTexture.active!=canvas)
+            throw new InvalidOperationException("Press target changed");
+        GL.sRGBWrite=false;
+        GL.Viewport(Frame);
+        GL.Clear(true,true,new Color(.047f,.105f,.169f,0));
+    }
+    static void View(float angle){
+        sine=Sin(angle*Deg2Rad);cosine=Cos(angle*Deg2Rad);
+        material.SetVector("_Crop134",new V4(0,0,Size,Size));
+        material.SetVector("_View134",new V4(0,0,Size,0));
+        material.SetVector("_Pitch134",new V4(sine,cosine,Orientation,.00044f));
+    }
+    static V Point(float x,float screenY) => new V(x,0,(540-screenY)/sine);
+    static Vector2 Project(V p) => new Vector2(540+p.x,540-p.z*sine-p.y*cosine);
+    static void Draw(int pass,int vertices,int count=1){
+        if(!material.SetPass(pass))throw new InvalidOperationException("Press pass "+pass);
+        Graphics.DrawProceduralNow(MeshTopology.Triangles,vertices,count);
+    }
+    static void DrawMarks(){
+        if(mesh.Count==0)return;
+        if(dynamicMesh==null || dynamicMesh.count<mesh.Count){
+            dynamicMesh?.Release();
+            dynamicMesh=new ComputeBuffer(NextPowerOfTwo(mesh.Count),32);
+        }
+        dynamicMesh.SetData(mesh,0,0,mesh.Count);
+        material.SetBuffer("_Vertices134",dynamicMesh);
+        Draw(1,mesh.Count);
+    }
+    static void Probe(){
+        // Clip-space rendering bypasses the camera's render-target Y correction.
+        // Read two coloured fiducials through the actual overlay pass and camera.
+        Face(270*Z,60*X,60*Z,Ink(0xff0000,9));
+        Face(-270*Z,60*X,60*Z,Ink(0x0000ff,10));
+        var scan=new Texture2D(Size,Size,TextureFormat.RGBA32,false,true);
+        try{
+            foreach(int sign in new[]{1,-1}){
+                Orientation=sign;
+                Clear();View(90);DrawMarks();
+                scan.ReadPixels(Frame,0,0,false);
+                var pixels=scan.GetPixelData<Color32>(0);
+                Color32 top=pixels[810*Size+540],bottom=pixels[270*Size+540];
+                if(top.r>250 && top.a==9 && bottom.b>250 && bottom.a==10)return;
+            }
+            throw new InvalidDataException("Press axes or object masks unavailable");
+        }finally{
+            UnityEngine.Object.DestroyImmediate(scan);
+            mesh.Clear();
+        }
+    }
+
+    public static void Open(Material mat,string path){
+        canvas=RenderTexture.active;
+        if(material || !mat || mat.passCount<2 || !canvas || canvas.width!=Size ||
+           canvas.height!=Size || canvas.depth<16 || canvas.sRGB || canvas.antiAliasing!=1)
+            throw new InvalidOperationException("Press target");
+        material=mat;
+        bottle=new Bottle(path);
+        mesh.Clear();
+        Probe();
+    }
+    public static void Close(){
+        dynamicMesh?.Release();
+        dynamicMesh=null;bottle=null;material=null;canvas=null;
+        mesh.Clear();row=null;log=null;
+    }
+
+
+    static void Line(V a,V b,float width,int color,int tag){
+        V d=b-a;
+        if(d.sqrMagnitude<.001f)return;
+        V n=V.Cross(Y,d).normalized*width*.5f;
+        Quad(a-n,b-n,b+n,a+n,Ink(color,tag));
+    }
+
+    static void Arrow(V a,V b){
+        V dir=(b-a).normalized;
+        if((a-b).magnitude<12)return;
+        V w=V.Cross(Y,dir)*12;
+        Line(a,b-12*dir,9,Mint,15);
+        Tri(b,b-20*dir+w,b-20*dir-w,Ink(Mint,15));
+    }
+
+    static void Press(){
+        V h=Home;
+        V axis=h+Bed*(row.x*X+row.z*Z);
+        V tip=axis+Bed*row.y*Y;
+        log.pin=Project(tip);
+        Block(h-13*Y,new V(966,20,855),Navy,1);
+        Block(h-5*Y,new V(927,6,846),Steel,1);
+        Block(h-1.5f*Y,new V(840,3,840),Cream,2);
+        // Rails and calibrated clips stay still. The gantry slides along Z.
+        foreach(int side in new[]{-1,1}){
+            V track=h+side*443*X;
+            Block(track+5*Y,new V(31,14,830),Teal,1);
+            Block(track+14*Y,new V(10,6,822),Steel,1);
+            foreach(int end in new[]{-1,1}){
+                V stop=track+end*384*Z;
+                Block(stop+14*Y,new V(43,23,37),Navy,1);
+                Round(stop+26*Y,7,4,Gold,1,12);
+            }
+            V foot=track+Bed*row.z*Z+19*Z;
+            Block(foot+42*Y,new V(45,65,52),Teal,1);
+            Block(foot+70*Y,new V(58,23,56),Navy,1);
+            Block(foot+84*Y,new V(40,8,37),Gold,1);
+            for(int k=-8;k<=8;k++){
+                V notch=h+side*400*Z+k*42*X;
+                Face(notch+.1f*Y,2*X,(k%2==0?14:7)*Z,Ink(0xbdad89,2));
+            }
+        }
+        V rail=h+Bed*row.z*Z+19*Z+72*Y;
+        Block(rail,new V(877,17,18),Navy,1);
+        Block(rail+9*Y,new V(875,4,12),Steel,1);
+        // The calibrated radius is in the paper plane, even in the oblique view.
+        float radius=Bed*row.ring;
+        Circle(h+.16f*Y,Max(0,radius-4),radius,Teal,2,52);
+        int n=row.xs.Length;
+        for(int i=n-row.counts[row.sheet];i<n;i++){
+            V p=h+Bed*(row.xs[i]*X+row.zs[i]*Z);
+            Circle(p+.4f*Y,0,7.2f,InkBlue,5,22);
+            Circle(p+.5f*Y,0,4.4f,0x297bde,5,20);
+            log.printed++;
+        }
+        if(row.correction!=0)
+            Arrow(h+Bed*(row.rawX*X+row.rawZ*Z)+Y,axis+Y);
+        // Brass casing rides the carriage. The blue nib alone plunges 4 mm.
+        Block(axis+69*Y+10*Z,new V(69,38,53),Navy,3);
+        Block(axis+71*Y-9*Z,new V(58,39,31),Gold,3);
+        Block(axis+72*Y-25*Z,new V(39,21,4),Navy,3);
+        Block(axis+72*Y-28*Z,new V(26,8,3),row.stamp>0?0x6efad2:0x588ece,3);
+        Block(axis+95*Y,new V(51,9,34),0xffdc77,3);
+        Round(axis+38*Y,17,17,Teal,3,22);
+        Round(tip+7*Y,8,35,Steel,3,20);
+        Round(tip+4*Y,10,7,InkBlue,3,20);
+        Round(tip,5,6,0x122969,3,20);
+        V jar=h+457*X-292*Z;
+        Round(jar,41,8,Teal,1,24);
+        bottle.Place(jar+8*Y,75);
+    }
+
+    public static Vector2Int Cell(int i){
+        return new Vector2Int(680+35*(i%10),548+35*(i/10)+5*(i/20));
+    }
+    static void Ledger(){
+        Face(Point(335,Mid),289*X,197*Z,Ink(Navy,6));
+        Face(Point(335,Mid)+Y,281*X,189*Z,Ink(0xffe7ac,6));
+        Face(Point(335,Mid)+2*Y,273*X,181*Z,Ink(Cream,6));
+        Face(Point(839,Mid),194*X,197*Z,Ink(0x122939,6));
+        int k=0;
+        for(int s=0;s<5;s++){
+            var start=Cell(s*20);
+            Face(Point(657,start.y+17),4*X,31*Z,Ink(s==row.sheet?Gold:0x42576b,6));
+            for(int j=0;j<20;j++){
+                var pos=Cell(20*s+j);
+                V p=Point(pos.x,pos.y)+Y;
+                if(j>=row.counts[s]){
+                    Face(p,11*X,11*Z,Ink(0x304858,12));
+                    continue;
+                }
+                long x=row.xs[k],z=row.zs[k];
+                bool ok=x*x+z*z<=(long)row.ring*row.ring;
+                if(ok){
+                    log.inside++;
+                    Face(p,13*X,13*Z,Ink(0x438eff,10));
+                    Face(p+Y,9*X,9*Z,Ink(0x70caff,10));
+                }else{
+                    Face(p,12*X,12*Z,Ink(0xf78960,11));
+                    Face(p+Y,8*X,8*Z,Ink(0x432d35,11));
+                }
+                k++;
+            }
+        }
+        if(k!=row.xs.Length)throw new InvalidDataException("Print counter");
+    }
+
+    static V Detail(int x,int z,float height){
+        return Aim+(row.scale*.001f)*(x*X+z*Z)+height*Y;
+    }
+    static void Lens(){
+        // All previous marks are preserved in the ledger, even outside the lens.
+        V a=Aim;
+        float radius=row.ring*.001f*row.scale;
+        if(radius<310)
+            Circle(a+8.5f*Y,Max(0,radius-(radius<40?4:6)),radius,Teal,row.ring==1200?14:7,100);
+        V center=Detail(row.x,row.z,0);
+        log.detail=Project(center);
+        int x=row.origin*1000+row.scale*row.x,z=Mid*1000-row.scale*row.z;
+        log.tipVisible=(x>=90000 && x<=580000 && z>=563000 && z<=867000)?1:0;
+        if(row.path!=0){
+            int k=0;
+            for(int s=0;s<5;s++){
+                V prev=a+5*Y;
+                for(int j=0;j<row.counts[s];j++){
+                    V p=Detail(row.centersX[k],row.centersZ[k],5);
+                    if((p-prev).sqrMagnitude>.001f){
+                        Line(prev,p,6,0xe89115,9);
+                        log.traceSegments++;
+                    }
+                    prev=p;
+                    k++;
+                }
+                if(s==row.sheet)Line(prev,center+5*Y,6,0xe89115,9);
+            }
+        }
+        if(row.reach!=0){
+            float r=2*row.scale;
+            Circle(center+6*Y,r-5,r,Coral,13,80);
+        }
+        if(row.correction!=0)
+            Arrow(Detail(row.rawX,row.rawZ,7),center+7*Y);
+        for(int k=0;k<row.xs.Length;k++){
+            V p=Detail(row.xs[k],row.zs[k],8);
+            x=row.origin*1000+row.scale*row.xs[k];
+            z=Mid*1000-row.scale*row.zs[k];
+            if(x>=63000 && x<=607000 && z>=535000 && z<=895000)log.enlarged++;
+            float r=row.scale>=45?8:row.scale<=5?4:7;
+            Circle(p,0,r,InkBlue,8,20);
+            Circle(p+.1f*Y,0,r*.54f,0x217ae5,8,16);
+        }
+        // Leave the centre open for ink. A dark edge keeps gold visible on paper.
+        if(row.cross!=0){
+            foreach(var side in new[]{X,-X,Z,-Z}){
+                Line(center+9*Y+8*side,center+9*Y+24*side,11,Navy,9);
+                Line(center+10*Y+9*side,center+10*Y+23*side,6,Gold,9);
+            }
+        }
+    }
+
+    public static void Draw(Pose p,Reading record){
+        row=p;log=record;log.orientation=Orientation;
+        Clear();
+        View(17.5f);
+        Draw(0,3);
+        Press();
+        DrawMarks();mesh.Clear();
+        View(90);
+        Ledger();
+        DrawMarks();mesh.Clear();
+        material.SetVector("_Crop134",new V4(63,535,607,895));
+        Lens();
+        DrawMarks();mesh.Clear();
+    }
+}
+}
