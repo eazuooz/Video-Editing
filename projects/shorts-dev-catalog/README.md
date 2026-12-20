@@ -2109,3 +2109,13 @@ Unity 시험 촬영 117장과 본 촬영의 같은 자세를 픽셀 단위로 �
 - 103번의 [원음 검수](trials/103-original-listening.json)는 55개와 간격을 둔 112.14초를 포함한다. [재녹음](pickup103.py)은 청취본과 원음이 일치한 뒤 10개만 교체한다. 45개는 같은 파일을 유지한다. 교체본은 다시 들어 보고 화면의 실제 길이와 대조한다.
 - 127번 [항구 시연](pilot127.py)은 1,000척 각각의 이웃 명단을 대조한다. [화면 검사](checks127.py)로 부두 상자와 신호등이 안내 띠에 가려지는지 확인한다. [촬영 순서](harbour_queue.py)와 실황 후보 확인을 구분한다.
 - 128번 [플래닛 주 2 대본](drafts/128-pilot.json)은 [참고작 대조](trials/128-source-listen-v1.json)와 [관람객 이동 구간](inspect_aisle.py)을 사용한다. [보행 실험](aisle128.py)은 한 쌍이 서로 비키는 방향부터 살펴본 뒤, 48명 중 가로 두 줄만 0.1초 늦추는 경우를 비교한다. [상호 충돌 회피 연구](https://gamma-web.iacs.umd.edu/ORCA/)에서 각자가 회피할 몫을 나누는 원리를 참고했다. 측정치는 자체 보행 모형에 한정한다.
+
+### 98편 장기 제작 · 보강판과 다음 시연
+
+[제작 기록 7](trials/remaining98-study-v7.json)은 클로드 7편의 파일 70개와 제작 대상 98편을 대조한 시점의 기록이다. 재개할 때 실제 프로세스와 실행 흔적, 완료 파일을 먼저 확인한다. 검수가 끝난 영상은 기존 [PC 검수표](file:///D:/YamyamProduction/shorts-dev-catalog/v1/output/review.html)에서 이어 본다.
+
+- 100번의 [세 번째 구도](trials/100-assembly-source-v3.json)는 같은 하중에서 복원력만 달리했을 때의 차이를 보여 준다. [두 출력 검사](paired100_v3.py) 후에 혼합 음성과 실제 재생본을 확인한다.
+- 103번은 [음성 55개](trials/103-voice-gate.json) 중 10개를 교체했다. [보강판](trials/103-teaching-source-v1.json)은 같은 비행 영상과 음성을 사용한다. 해당 동작에 맞춰 셰이더, 대기 산란, 레이 마칭, 스카이박스를 소개한다. [미리보기](explain103.py)와 원본의 표식, 자막 및 862개 표본을 대조한 뒤 보강판을 검증한다.
+- 106번은 [관찰](trials/106-observation-v2.json)과 [원본 시각 대조](flight106.py)를 보존한다. 288개 시험 자세와 [설명 표식](guide106.py)을 확인한 뒤 [음성 작업](voice106.py)을 진행한다.
+- [110번 다락](drafts/110-story-v1.json), [111번 악기](trials/111-observation-v1.json), [112번 광산](trials/112-observation-v1.json)은 대본 초안이다. 악기와 손의 접점이 어두운 영상은 보류했다. 광산은 원본의 네 구간을 더 자세히 살핀다.
+- [129번 무리](trials/129-flock-study.json), [130번 지연 판정](trials/130-reference-study.json), [131번 길 연결](trials/131-reference-study.json), [132번 공격 순서](trials/132-reference-study.json)는 실제 플레이에서 드는 질문을 독립 실험으로 검토한다. 실험 수치는 모형의 설정이며 게임 내부의 수치를 추정하지 않는다.
