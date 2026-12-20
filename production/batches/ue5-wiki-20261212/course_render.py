@@ -111,6 +111,7 @@ def piece(key,row,scene,mod,code,folder):
     when=[item[0] for item in row['cues']]
     fps=60 if motion else steps
     updates={int(i*60/fps) for i in range(math.ceil(count*fps/60))}
+    if not motion and hasattr(mod,'times'):updates=mod.times(key,n,scene,row)
     cuts=sorted(set(when)|updates|{count})
     seen=set();sample=False
     try:
@@ -134,6 +135,7 @@ def piece(key,row,scene,mod,code,folder):
     finally:
         if motion:motion.video.close()
         w.close()
+    if hasattr(mod,'end'):mod.end(work)
     if motion:assert len(seen)>25,(key,n,'insufficient motion')
     evidence={k:inspect_piece(work/(k+'.mp4'),count) for k in KINDS}
     evidence.update(scene=n,frames=count,source=path.name,sha256=digest,
@@ -186,4 +188,8 @@ def produce(key):
     mux(key,rows,pieces,job,staged);staged.rename(result)
 if __name__=='__main__':
     rootcheck();key=sys.argv[1]
-    with hold('render-'+key):produce(key)
+    with hold('render-'+key):
+        if (WORK/'continuous'/'enable.json').exists() and key in NEW[1:]:
+            from walk_cut import produce_walk
+            produce_walk(key)
+        else:produce(key)

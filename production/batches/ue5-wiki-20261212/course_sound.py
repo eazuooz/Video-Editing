@@ -75,8 +75,8 @@ def cues(key):
         lines.append(pairs)
     save(cache,dict(recipe=recipe,lines=lines));return lines
 
-def build(key,job,items=None):
-    lines=cues(key)
+def build(key,job,items=None,lines=None):
+    if lines is None:lines=cues(key)
     if items is None:
         assert ready_audio(key)
         items=plan(key)

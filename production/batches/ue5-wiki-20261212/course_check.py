@@ -18,7 +18,11 @@ def check(key,folder,test=False):
         for row in rows:
             assert [cue[1:] for cue in row['cues']]==approved[str(row['scene'])]
     elif not test:
-        for scene,row in zip(lesson(key)['scenes'],rows,strict=True):
+        script=lesson(key)
+        if proof.get('followAlong') and key=='6.2':
+            from walk_cut import current
+            script=current(key)
+        for scene,row in zip(script['scenes'],rows,strict=True):
             for channel,lang in [(1,'ko'),(2,'en')]:
                 assert ' '.join(c[channel] for c in row['cues'])==' '.join(scene[lang].split())
     levels=qa.mixed(proof,{})
@@ -39,18 +43,22 @@ def rate(key,s):
         return re.sub('[^가-힣0-9a-z]+','',x.lower())
     a,b=map(norm,[s['expected'],s['recognized']])
     return max(s['ratio'],difflib.SequenceMatcher(None,a,b,autojunk=False).ratio())
-def finish(key):
-    folder=dest(key)
+def finish(key,folder=None):
+    if folder is None:folder=dest(key)
     proof,rows=setup(key,folder)
+    script=lesson(key);takes=plan(key)
+    if proof.get('followAlong') and key=='6.2':
+        from walk_cut import current,voice_items
+        script=current(key);takes=voice_items(key)
     decoded=read(folder/'decoded-qa.json')
     assert decoded['sha256']==sha(qa.V)
-    qa.transcribe(rows,decoded['sha256'],key)
+    qa.transcribe(rows,decoded['sha256'],key,takes)
     result=read(folder/'asr.json')
     assert len(result['items'])==len(rows)==len(plan(key)) and result['sourceSha256']==decoded['sha256']
     notes=[];points=[];issues=[]
     base='<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{font:16px/1.65 Malgun Gothic,sans-serif;max-width:900px;margin:2em auto;padding:0 4%;word-break:keep-all}video{width:100%;max-height:52vh;position:sticky;top:0;background:#092824}button{padding:.7em;font-weight:bold;color:#03574b}article{border-top:1px solid #aed1c7;padding:1em 0}small{color:#435450}</style>'
     base+=f'<title>UE5 {key} 검수</title><h1>{key} 장면별 청취와 자막 검수</h1><p>자동 전사에서는 영어 노드 이름과 숫자가 다르게 표기될 수 있습니다. 구간을 눌러 직접 확인하세요.</p><video controls playsinline id="v" src="{key}.captioned.mp4"></video>'
-    for item,row,scene,level in zip(result['items'],rows,lesson(key)['scenes'],decoded['audio']['scenes'],strict=True):
+    for item,row,scene,level in zip(result['items'],rows,script['scenes'],decoded['audio']['scenes'],strict=True):
         assert row['scene']==item['scene']
         i=row['scene'];match=round(rate(key,item),3);t=row['start']/60
         flags=sorted({f['kind'] for f in decoded['audio']['reviewRanges'] if f['scene']==i})

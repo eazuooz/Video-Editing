@@ -11,6 +11,16 @@ def busy():
     return ''
 def worker(key):
     assert key in NEW
+    # The short correction has its own GPU guard. Give it the first idle
+    # window after a lesson, without blocking any later work if it exited.
+    if (WORK/'continuous'/'enable.json').is_file():
+        from walk_voice import complete
+        if not complete():
+            try:
+                with hold('repair-62'):pass
+            except OSError:
+                print('Waiting for the 6.2 correction recording',flush=True)
+                sys.exit(75)
     sys.path.insert(0,str(ROOT/'qwen3-tts'))
     import render_narration as q
     from gpu_handoff_guard import schedule_gpu_handoff

@@ -7,29 +7,47 @@
 <main><header><b>얌얌코딩　/　강의 검수실</b><a href="https://www.youtube.com/playlist?list=PLWKwcHKTXy5QnZCqnrARipotYlkLU4m5-" target="_blank" rel="noopener">기존 공개 강의 10편 ↗</a></header>
 <h1>언리얼 엔진 5</h1>
 <div class="line"><div id="summary"></div><small id="stamp"></small></div>
+<div id="notice" role="status"></div>
 <div id="stage"><video id="v" controls playsinline preload="metadata"></video><div id="copy"><span id="tag"></span><h2 id="ttl"></h2><p id="desc"></p><div class="links" id="assets"></div><select id="jump" aria-label="이동할 장면"></select></div></div>
-<p class="quiet">검수본은 이 PC에만 저장됩니다. 영상 재생 버튼은 두 영상과 한영 자막 검사를 통과하면 나타납니다. 재생 중에는 목록만 갱신됩니다.</p>
+<div class="line"><strong><a href="review/course-preflight/guide.html">실습 순서와 장면별 대본</a></strong><label><input type="checkbox" id="advance" checked> 다음 강의가 준비되면 이어서 재생</label></div>
+<p id="next" class="quiet" role="status"></p>
+<p>6.1 편집 미리보기　<a href="review/course-preflight/intro-61.mp4">실행 결과부터 보기 · 39초</a>　<a href="review/course-preflight/walk-61.mp4">노드를 연결하는 과정 · 55초</a></p>
+<p class="quiet">위키의 에디터 캡처 위에 조작을 재구성하고 실제 실습 영상을 연결했습니다. 두 영상과 한영 자막을 검사한 편부터 재생할 수 있습니다.</p>
 <div id="table"></div>
 <footer><p>나이아가라, 랜드스케이프, 텍스처, 시퀀서 응용은 기존 강의가 있어 제작 대상에서 제외했습니다. 5.4는 5.3 다음 순서로 시청하면 좋습니다.</p><a href="index.html#audit">위키 21개 노트와 기존 강의 비교</a>　<a href="review/capture-progress.html">실습 원본 촬영 내역</a></footer></main>
 <script>
 const $=id=>document.getElementById(id);let data=@@DATA@@;const mk=(tag,s,cl)=>{const a=document.createElement(tag);a.textContent=s||'';a.className=cl||'';return a};
 function link(path,title){const a=mk('a',title);a.href=path;return a}
+const route=['5.4','6.1','6.2','6.3','6.4','7.1','7.2','7.3','7.4'];
+let active='';
+function after(){
+ const i=route.indexOf(active);
+ return i<0?null:data.rows.find(row=>row.k===route[i+1])
+}
+function labelNext(){
+ const r=after();
+ $('next').textContent=r?'다음 실습　'+r.k+'　'+r.title+(r.ready?'':'　·　제작 중'):active==='2.3'?'2.3은 에셋 배치와 패키징을 따로 따라 하는 실습입니다.':'';
+}
 function loadRow(r,play){
+ if(!r||!r.ready)return;
+ $('notice').textContent='';$('stage').style.display='';active=r.k;labelNext();
  const video=$('v'),url='review/'+r.k+'-assembly/'+r.k+'.';
  $('tag').textContent=r.k+'　·　'+r.time+'　·　1080p60';$('ttl').textContent=r.title;$('desc').textContent=r.outcome;
  const a=$('assets');a.replaceChildren();
  for(const [ext,t] of [['captioned.mp4','자막본'],['clean.mp4','무자막본'],['ko.srt','한국어'],['en.srt','영어']]){
- let target=link(url+ext,t);if(ext.endsWith('srt'))target.download=r.k+'.'+ext;else target.onclick=e=>{e.preventDefault();let t=video.currentTime;video.src=target.href;video.currentTime=t;video.play().catch(()=>{})};a.append(target)}
- a.append(link('index.html#ep-'+r.k,'장면별 대본'));
+ let target=link(url+ext+(location.protocol==='http:'?'?edit=guided3':''),t);if(ext.endsWith('srt'))target.download=r.k+'.'+ext;else target.onclick=e=>{e.preventDefault();let t=video.currentTime;video.src=target.href;video.currentTime=t;video.play().catch(()=>{})};a.append(target)}
+ a.append(link('review/course-preflight/guide.html#lab-'+r.k,'장면별 대본'));
  if(r.k!=='6.1')a.append(link(url.slice(0,-4)+'listen.html','발음·자막 확인'));
  const detail={'6.1':'도입과 복습에는 공의 이동을 더한 비교 시연이 들어갑니다.','5.4':'상태 전환 도해에 원래 크기의 720p 위키 영상을 넣었습니다.','2.3':'패키지 실행 과정은 에디터 화면과 폴더 구조도로 설명합니다.'};
  if(detail[r.k])$('desc').textContent+=' '+detail[r.k];
- video.src=url+'captioned.mp4';const sel=$('jump');sel.replaceChildren(...r.list.map(([time,s],i)=>new Option(String(i+1)+'. '+s,time)));
+ video.src=a.firstChild.href;const sel=$('jump');sel.replaceChildren(...r.list.map(([time,s],i)=>new Option(String(i+1)+'. '+s,time)));
+ video.onended=()=>{const n=after();if(n&&n.ready&&$('advance').checked)loadRow(n,true)};
  sel.onchange=()=>{video.currentTime=Number(sel.value);video.play().catch(()=>{})};
  video.ontimeupdate=()=>{if(!video.seeking&&document.activeElement!==sel)sel.selectedIndex=Math.max(0,r.list.findLastIndex(([t])=>t<=video.currentTime+.0001))};
  if(play){$('stage').scrollIntoView({block:'center'});video.play().catch(()=>{})}
 }
 function paint(){
+ labelNext();
  const ok=data.rows.filter(r=>r.ready).length;
  $('summary').textContent='검수 대기 '+ok+' / 10편　·　내레이션 '+data.voice+' / 319장면　·　실습 촬영 '+data.takes+' / 9개';
  $('stamp').textContent=data.updated.slice(0,19).replace('T',' ')+' 기준';
@@ -37,12 +55,19 @@ function paint(){
  for(const [key,h] of [['6','6장　블루프린트'],['7','7장　삼인칭 수집 게임'],['p','앞 장에서 이어지는 두 강의']]){
  const sec=mk('section');sec.append(mk('h2',h));box.append(sec);
  for(const r of data.rows.filter(r=>key==='p'?['5','2'].includes(r.k[0]):r.k[0]===key)){
- const el=mk('div','','row');const text=mk('div');text.append(mk('strong',r.title),mk('small',r.n+'장면　'),link('index.html#ep-'+r.k,'대본·자료 보기'),'　',link(r.ready?'review/'+r.k+'-assembly/sample.jpg':'review/course-preflight/'+r.k+'.jpg',r.ready?'영상 장면 모음':'화면 시안'));
+ const el=mk('div','','row');const text=mk('div');text.append(mk('strong',r.title),mk('small',r.n+'장면　'),link('review/course-preflight/guide.html#lab-'+r.k,'실습 대본'),'　',link(r.ready?'review/'+r.k+'-assembly/sample.jpg':'review/course-preflight/'+r.k+'-walk.jpg',r.ready?'영상 장면 모음':'편집 시안'));
  const prog=mk('div','','progress');prog.append(mk('b',r.status,r.ready?'ok':r.problem?'bad':'wait'),mk('small',r.detail));
  const bar=mk('progress');bar.max=r.n;bar.value=r.count;bar.setAttribute('aria-label','완료한 내레이션 수');prog.append(bar);
+ el.id='row-'+r.k;
  const go=r.ready?mk('button','재생'):link(r.wiki,'위키 ↗');if(r.ready)go.onclick=()=>loadRow(r,true);else{go.target='_blank';go.rel='noopener'}
  el.append(mk('span',r.k,'num'),text,prog,go);sec.append(el)
  }}}
-paint();loadRow(data.rows.find(r=>r.ready),false);
-if(location.protocol==='http:')setInterval(async()=>{try{let f=await fetch('/status.json',{cache:'no-store'});if(f.ok){data=await f.json();paint()}}catch(e){$('stamp').textContent='연결 대기 중 · 마지막 확인 상태 유지'}},15000);
+function openEpisode(){
+ const r=data.rows.find(r=>'#'+r.k===location.hash);
+ if(!r||r.ready){loadRow(r||data.rows.find(row=>row.ready),false);return}
+ active='';$('v').pause();$('stage').style.display='none';$('next').textContent='';
+ $('notice').replaceChildren(mk('h2',r.k+'　'+r.title),mk('p',r.status+'　·　'+r.detail),link('review/course-preflight/guide.html#lab-'+r.k,'이 실습 대본 보기'));
+}
+paint();openEpisode();window.addEventListener('hashchange',openEpisode);
+if(location.protocol==='http:')setInterval(async()=>{try{let f=await fetch('/status.json',{cache:'no-store'});if(f.ok){data=await f.json();paint();if(!active)openEpisode()}}catch(e){$('stamp').textContent='연결 대기 중 · 마지막 확인 상태 유지'}},15000);
 </script></html>

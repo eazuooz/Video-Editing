@@ -20,14 +20,15 @@ const results=await page.evaluate(async()=>{
    btn.click();v.muted=true;
    await v.play();v.pause();
    for(const link of document.querySelectorAll('#assets a')){
-     if(link.href.endsWith('.mp4')){
+     const pathname=new URL(link.href).pathname;
+     if(pathname.endsWith('.mp4')){
        link.click();await v.play();v.pause();
        if(v.videoWidth!==1920||v.videoHeight!==1080||v.duration<30)throw Error('video size');
        for(let i of [1,Math.floor(v.duration/2),v.duration-1]){
          await new Promise((ok,no)=>{v.onseeked=ok;v.onerror=no;v.currentTime=i});if(Math.abs(v.currentTime-i)>.1)throw Error('bad seek')
        }
-       all.push([key,link.href.slice(-17),v.duration]);
-     }else if(link.href.endsWith('.srt')){
+       all.push([key,pathname.split('/').at(-1),v.duration]);
+     }else if(pathname.endsWith('.srt')){
        const text=await (await fetch(link.href)).text();if(!text.includes('-->'))throw Error('missing subtitle')
      }
    }
@@ -40,6 +41,22 @@ await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:base+'/review
 await page.setViewport({width:375,height:812,isMobile:true,deviceScaleFactor:1});
 await page.screenshot({path:base+'/review/course-mobile.jpg',quality:93});
 results.overflow=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
+await page.goto(url+'review/course-preflight/guide.html#lab-6.2');
+const guide=await page.evaluate(()=>({lessons:document.querySelectorAll('section').length,steps:document.querySelectorAll('article').length,
+  hasCorrection:document.body.textContent.includes('방금 연결한 칸 바로 아래에 10'),overflow:document.documentElement.scrollWidth-innerWidth}));
+if(guide.lessons!==10||guide.steps!==319||!guide.hasCorrection||guide.overflow)throw Error(JSON.stringify(guide));
+results.guide=guide;
+const waiting=await page.evaluate(async()=>(await (await fetch('/status.json')).json()).rows.find(r=>!r.ready)?.k);
+if(waiting){
+ await page.goto(url+'course.html#'+waiting);
+ await page.waitForFunction(k=>document.querySelector('#notice').textContent.includes(k)&&getComputedStyle(document.querySelector('#stage')).display==='none',{},waiting);
+ results.waiting=waiting;
+}
+for (const name of ['walk-61','intro-61']){
+ await page.goto(url+'review/course-preflight/'+name+'.mp4');
+ await page.waitForFunction(()=>document.querySelector('video')?.readyState>=1);
+ await page.evaluate(async()=>{const v=document.querySelector('video');v.muted=true;await v.play();v.pause();if(v.videoWidth!==1920||v.videoHeight!==1080)throw Error('bad sample size')})
+}
 await page.goto(url+'index.html#ep-6.2');await page.waitForSelector('#screen canvas',{timeout:5000});
 await page.evaluate(async()=>{const vid=document.querySelector('#screen video');await vid.play();vid.pause();if(!vid.videoWidth)throw Error('no lab video')});
 results.errors=errors;

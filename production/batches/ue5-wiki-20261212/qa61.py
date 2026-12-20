@@ -85,7 +85,7 @@ def mixed(proof,flags=None):
         assert info.channels==2 and abs(info.frames-800*proof['frames'])<2048
         return dict(identicalAacSha256=aa,meter=_meter(V),reviewRanges=flags,scenes=levels)
 
-def transcribe(rows,sha,key='6.1'):
+def transcribe(rows,sha,key='6.1',items=None):
     dest=D/'asr.json'
     if dest.exists() and read(dest)['sourceSha256']==sha and len(read(dest)['items'])==len(rows):return
     cache=Path.home()/'.cache/huggingface/hub/models--openai--whisper-large-v3-turbo/snapshots'
@@ -104,7 +104,7 @@ def transcribe(rows,sha,key='6.1'):
     def norm(s):return re.sub('[^가-힣0-9a-z]+','',s.lower())
     if dest.exists() and read(dest)['sourceSha256']==sha:
         result['items']=read(dest)['items']
-    for row,(spoken,_) in zip(rows,plan(key),strict=True):
+    for row,(spoken,_) in zip(rows,plan(key) if items is None else items,strict=True):
         if row['scene']<=len(result['items']):
             assert result['items'][row['scene']-1]['expected']==spoken
             continue
