@@ -9,7 +9,7 @@ from early import BG, WHITE, M, G, Y, R, GRID, Frame, clamp
 REFERENCE_SECONDS = dict(zip((f"{i:02}" for i in range(1,16)),
                              (16,16,15,17,16,17,16,14,18,18,16,18,16,19,10)))
 CUE_FRAMES = {}
-MIN_ACTION = {"01":600, "05":600, "07":360, "08":720, "09":240, "10":360, "15":480}
+MIN_ACTION = {"01":600, "05":720, "07":360, "08":720, "09":240, "10":360, "15":480}
 NAMES = {"goopy":"컵헤드", "margit":"엘든 링", "kraid":"메트로이드 드레드"}
 SOUNDS = {"goopy":"goopyAudio", "margit":"margitAudio", "kraid":"kraid"}
 DARK = "#15251f"
@@ -32,11 +32,14 @@ def shots(scene):
     if count<MIN_ACTION.get(scene,0):
         raise ValueError(f"WE04/{scene} needs {MIN_ACTION[scene]} action frames")
     if scene=="01":
-        # The two question marks appear around 19 seconds in the second excerpt.
+        # The question marks appear around 19 seconds in the second excerpt.
         split=max(240,min(count-360,444,cue(scene,3,.35)-25))
         return (("goopy",0,split,24),("goopy",split,min(count,split+385),1110))
     if scene=="05":
-        return (("margit",0,min(count,744),24),)
+        # Let the question land before the first blow. Then replay the
+        # same windup, not an unrelated attack later in the battle.
+        start=min(count-594, max(60, cue("05",2,.19)))
+        return (("margit",start,start+294,24),("margit",start+294,start+474,180))
     if scene=="07":
         return (("goopy",0,min(count,600,cue(scene,5,.70)),1440),)
     if scene=="08":
@@ -53,9 +56,13 @@ def shots(scene):
     return ()
 
 
+def pace(scene,source_start):
+    return .5 if scene=="05" and source_start==180 else 1
+
+
 def audio_windows(scene):
     count=round(REFERENCE_SECONDS[scene]*60)
-    return tuple((SOUNDS[k],a/count,b/count,x/60,(x+b-a)/60) for k,a,b,x in shots(scene))
+    return tuple((SOUNDS[k],a/count,b/count,x/60,(x+(b-a)*pace(scene,x))/60) for k,a,b,x in shots(scene))
 
 
 def wide(src,k,headline,labels,index,t):
@@ -76,16 +83,16 @@ def wide(src,k,headline,labels,index,t):
 
 
 def actual(scene,k,i,a,b,x,grab):
-    t=(i-a+x)/60
+    t=(x+(i-a)*pace(scene,x))/60
     src=grab(k,t)
     if scene=="01":
         title="크기를 보세요"
         step=0 if a==0 else 1 if t<20.5 else 2
         labels=["처음 크기","물음표","몸집 변화"]
     elif scene=="05":
-        title="구를 순간은?"
-        step=0 if t<4.8 else 1 if t<8.8 else 2
-        labels=["접근","몸의 움직임","무기"]
+        title="구를 순간은?" if x==24 else "다시 · 0.5배속"
+        step=0 if t<3.30 else 1 if t<4.17 else 2
+        labels=["접근","무기를 들 때","내려칠 때"]
     elif scene=="07":
         title="반격할 틈은?"
         labels=["뛰어오를 때","땅에 닿을 때","그다음"]
@@ -254,9 +261,15 @@ def downstream(u,hit):
     return f
 
 
-def roll(grab):
+def roll(i,grab):
+    if i<shots("05")[0][1]:
+        f=Frame("피할 시간은 몇 초면 될까요?", "엘든 링  ·  공격 직전")
+        f.pic(143,187,1120,630,grab("margit",.4),(0,0,1920,1080))
+        f.text(1567,422,"언제 구를지",52,G)
+        f.text(1567,518,"골라 보세요",52,G)
+        return f
     f=Frame("어느 순간 구르고 싶었나요?","엘든 링  ·  정지 화면")
-    for j,(t,label) in enumerate(((2.7,"가까워질 때"),(7.5,"몸이 움직일 때"),(10,"무기가 보일 때"))):
+    for j,(t,label) in enumerate(((2.7,"가까워질 때"),(3.49,"무기를 들 때"),(4.30,"내려칠 때"))):
         x=86+590*j
         f.pic(x,223,560,442,grab("margit",t),(338,24,1606,1025))
         f.text(x+280,728,label,42,WHITE)
@@ -435,7 +448,7 @@ def render(scene,progress,grab):
     if scene=="02":return windup(i,grab).im
     if scene=="03":return mismatch(i,grab).im
     if scene=="04":return downstream(u,hit).im
-    if scene=="05":return roll(grab).im
+    if scene=="05":return roll(i,grab).im
     if scene=="06":return wait_graph(u,hit,grab).im
     if scene=="07":return counter(u,hit,grab).im
     if scene=="08":return heights(grab).im
