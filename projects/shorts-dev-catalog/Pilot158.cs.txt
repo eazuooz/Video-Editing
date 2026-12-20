@@ -1,0 +1,160 @@
+using System;
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace Yamyam158 {
+public static class Pilot158 {
+    [Serializable]
+    public class Pose {
+        public int id,view,tick,clock,az,pitch,scale,detail,marks,axis,selected;
+        public int[] modes;
+    }
+
+    [Serializable]
+    public class Reading {
+        public Pose pose;
+        public string[] profiles;
+        public int[] brightCaps;
+        public int frame, orientation, parcels;
+        public float cx, cz, span, elevation, seconds;
+        public Scene158.Reading state;
+        public int[] left=new int[40],right=new int[40],top=new int[40],bottom=new int[40];
+        public int[] pixels = new int[40];
+        public int[] paint = new int[40];
+        public int[] safe = new int[40];
+    }
+
+    const int Size=1080;
+    const int Margin=150;
+
+    static Reading Capture(Pose pose, int index, RenderTexture target, Texture2D photo) {
+        if (pose==null || pose.view<1 || pose.view>18 || pose.tick<0 || pose.tick>60
+            || pose.clock<0 || pose.clock>120 || pose.id/3!=pose.view || pose.detail<0 || pose.detail>3
+            || pose.modes==null || pose.modes.Length<1 || pose.modes.Length>2)
+            throw new InvalidDataException("Invalid tank pose");
+        RenderTexture.active=target;
+        GL.sRGBWrite=false;
+        Scene158.Reading state;
+        GL.PushMatrix();
+        try {
+            GL.Viewport(new Rect(0,0,Size,Size));
+            Rack158.Begin(pose.clock/60f);
+            state=Scene158.Draw(pose);
+            Rack158.End();
+        } finally {
+            GL.PopMatrix();
+        }
+        var record=new Reading {
+            pose=pose, frame=index, orientation=Rack158.Orientation,
+            parcels=Rack158.Parcels, state=state,
+            cx=Rack158.Cx, cz=Rack158.Cz, span=Rack158.Span, elevation=Rack158.Elevation,
+            seconds=Rack158.TimeSeconds
+        };
+        for(int tag=0;tag<40;tag++){
+            record.left[tag]=record.top[tag]=Size;
+            record.right[tag]=record.bottom[tag]=-1;
+        }
+        photo.ReadPixels(new Rect(0,0,Size,Size),0,0,false);
+        var data=photo.GetPixelData<Color32>(0);
+        // Compare the native body masks in the same coordinates for both bays.
+        record.profiles=new string[pose.modes.Length];
+        record.brightCaps=new int[pose.modes.Length];
+        using(var sha=System.Security.Cryptography.SHA256.Create()){
+            for(int j=0;j<pose.modes.Length;j++){
+                int mid=pose.modes.Length==1?540:(j==0?277:803);
+                int half=pose.modes.Length==1?512:256;
+                var mask=new byte[2*half*780];
+                int n=0;
+                for(int y=150;y<930;y++)for(int x=mid-half;x<mid+half;x++){
+                    var c=data[(1079-y)*1080+x];
+                    mask[n++]=(byte)(c.a==16*j+1?1:0);
+                    if(c.a==16*j+2 && c.r>212 && c.g>151 && c.b<140)record.brightCaps[j]++;
+                }
+                record.profiles[j]=BitConverter.ToString(sha.ComputeHash(mask)).Replace("-","").ToLowerInvariant();
+            }
+        }
+        for(int i=0;i<data.Length;++i) {
+            int tag=data[i].a;
+            if(tag>=record.pixels.Length)throw new InvalidDataException("Bad parcel mask "+tag);
+            record.pixels[tag]++;
+            int x=i%Size,y=Size-1-i/Size;
+            if(x<record.left[tag])record.left[tag]=x;
+            if(x>record.right[tag])record.right[tag]=x;
+            if(y<record.top[tag])record.top[tag]=y;
+            if(y>record.bottom[tag])record.bottom[tag]=y;
+            if(i>=Margin*Size && i<(Size-Margin)*Size && x>=28 && x<Size-28)
+                record.safe[tag]++;
+            var color=data[i];
+            if(tag<32){
+                int kind=tag%16;
+                if(kind==3 && color.r>222 && color.g>100 && color.g<152 && color.b<64)
+                    record.paint[tag]++;
+                if(kind>=6 && kind<=9 && color.r>240 && color.g>240 && color.b>225)
+                    record.paint[tag]++;
+                if(kind>=10 && kind<=13){
+                    bool match=record.state.vessels[tag/16].aligned==4;
+                    if(match?(color.r<150 && color.g>240 && color.b>170):
+                             (color.r>235 && color.g<140 && color.b<165))record.paint[tag]++;
+                }
+            }
+            color.a=255;
+            data[i]=color;
+        }
+        photo.Apply(false,false);
+        return record;
+    }
+
+    public static void Run() {
+        string key=Environment.GetEnvironmentVariable("RACK158_KEY");
+        if(key==null || !System.Text.RegularExpressions.Regex.IsMatch(key,"^[0-9a-f]{16}$"))
+            throw new InvalidDataException("Missing parcel key");
+        string folder="D:/YamyamProduction/shorts-dev-catalog/v1/work/rack158-"+key;
+        if(Directory.Exists(folder))throw new IOException("Inspect existing parcel capture");
+        string[] props=File.ReadAllLines(folder+".txt");
+        if(props.Length!=1 || !props[0].StartsWith("Assets/ThirdParty/YamyamAssetLibrary/")
+            || !props[0].EndsWith("/Box_1.fbx"))throw new InvalidDataException("Wrong parcel asset");
+        UnityEditor.SceneManagement.EditorSceneManager.NewScene(
+            UnityEditor.SceneManagement.NewSceneSetup.EmptyScene,UnityEditor.SceneManagement.NewSceneMode.Single);
+        Shader shader=AssetDatabase.LoadAssetAtPath<Shader>("Assets/Editor/Rack158.shader");
+        if(!shader || !shader.isSupported || ShaderUtil.ShaderHasError(shader))
+            throw new InvalidOperationException("Rack shader unavailable");
+        Directory.CreateDirectory(folder);
+        var saved=RenderTexture.active;
+        bool gamma=GL.sRGBWrite;
+        var material=new Material(shader);
+        var rt=new RenderTexture(Size,Size,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+        var photo=new Texture2D(Size,Size,TextureFormat.RGBA32,false,true);
+        int frame=0;
+        try {
+            if(!rt.Create())throw new IOException("Rack camera target unavailable");
+            RenderTexture.active=rt;
+            GL.sRGBWrite=false;
+            Rack158.Open(material,props[0]);
+            File.WriteAllLines(folder+"/geometry.txt",new[]{Rack158.Geometry});
+            using(var trace=new StreamWriter(folder+"/trace.jsonl")){
+                foreach(string line in File.ReadLines(folder+".jsonl")) {
+                    var record=Capture(JsonUtility.FromJson<Pose>(line),frame,rt,photo);
+                    using(var file=new FileStream(folder+$"/{frame:D5}.png",FileMode.CreateNew,FileAccess.Write)){
+                        var bytes=photo.EncodeToPNG();
+                        file.Write(bytes,0,bytes.Length);
+                    }
+                    trace.WriteLine(JsonUtility.ToJson(record));
+                    frame++;
+                }
+            }
+            if(frame==0)throw new InvalidDataException("No frames");
+            File.WriteAllText(folder+"/done.txt",Application.unityVersion+" "+frame);
+        } finally {
+            RenderTexture.active=saved;
+            GL.sRGBWrite=gamma;
+            Rack158.Close();
+            rt.Release();
+            Object.DestroyImmediate(rt);
+            Object.DestroyImmediate(photo);
+            Object.DestroyImmediate(material);
+        }
+    }
+}
+}

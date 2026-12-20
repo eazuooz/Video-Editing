@@ -1,0 +1,230 @@
+using System;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using R=Yamyam158.Rack158;
+using Pose=Yamyam158.Pilot158.Pose;
+
+namespace Yamyam158 {
+public static class Scene158 {
+    [Serializable]
+    public class Vessel {
+        public float angle,volume,gap;
+        public int contacts,aligned;
+        public float[] local,centre,normal,tip,tipXY;
+        public float[] side=new float[8],points=new float[12],posts=new float[12];
+        public float[] screenPosts=new float[8],screenMarks=new float[8];
+    }
+    [Serializable]
+    public class Reading { public Vessel[] vessels; }
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+    const int Ice=0xd7f2fa, Dark=0x102337, Teal=0x36b7c5, White=0xfffcf1;
+    const int Amber=0xff842c, Gold=0xffd339;
+    static V Pixel(float x,float y,float d=0){return new V(x-540,d,540-y);}
+    static V Layer(V p,float d){p.y=d;return p;}
+    static void Rect(float x,float y,float w,float h,float d,int color,int tag){
+        R.Patch(Pixel(x,y,d),.5f*w*X,.5f*h*Z,color,tag);
+    }
+    static float[] Triple(V v){return new[]{v.x,v.y,v.z};}
+    static void Put(float[] output,int i,V p){
+        output[i*3]=p.x;output[i*3+1]=p.y;output[i*3+2]=p.z;
+    }
+    static void Screen(float[] output,int i,V p){
+        var q=R.Project(p);
+        output[2*i]=q.x;output[2*i+1]=q.y;
+    }
+    static float Ease(float t){return t*t*(3-2*t);}
+
+    // A physical size in metres, independently constructed from the cue.
+    // Local +Z points toward the cap. The former bottom moves to +Z on turn.
+    sealed class Tank {
+        readonly Pose pose;
+        readonly int shift,cx;
+        readonly float length,height,sa,ca,sb,cb;
+        readonly V centre,up,front;
+        public readonly Vessel data=new Vessel();
+
+        public Tank(Pose p,int j){
+            pose=p;
+            shift=16*j;
+            cx=p.modes.Length==1?540:j==0?277:803;
+            float az=Mathf.Deg2Rad*p.az,pitch=Mathf.Deg2Rad*p.pitch;
+            sa=Mathf.Sin(az);ca=Mathf.Cos(az);sb=Mathf.Sin(pitch);cb=Mathf.Cos(pitch);
+            int k=p.modes[j],t=p.clock;
+            bool swap=k==1 && t>=60;
+            length=swap?2:6;height=swap?6:2;
+            float y=1+height/2;
+            if(k==2){
+                y=t<30?2+3*Ease(t/30f):t<=90?5:5-Ease((t-90)/30f);
+                data.angle=t<=30?0:t>=90?-90:-90*Ease((t-30)/60f);
+            }
+            float a=-data.angle*Mathf.Deg2Rad;
+            float c=data.angle==-90?0:Mathf.Cos(a),s=data.angle==-90?1:Mathf.Sin(a);
+            up=new V(0,c,-s);front=new V(0,s,c);
+            centre=Y*y;
+            data.local=new[]{3f,height,length};
+            data.centre=Triple(centre);
+            data.volume=3*height*length;
+            data.normal=Triple(front);
+            V tip=Local(0,0,length/2+.25f);
+            data.tip=Triple(tip);
+            data.tipXY=new float[2];
+            Screen(data.tipXY,0,Proj(tip));
+        }
+        V Local(float x,float y,float z){return centre+x*X+y*up+z*front;}
+        V Proj(V p){
+            float d=ca*p.x+sa*p.z;
+            return Pixel(cx+pose.scale*(ca*p.z-sa*p.x),828-pose.scale*(cb*p.y-sb*d),
+                         .52f*pose.scale*(cb*d+sb*p.y));
+        }
+        void Face(V p,V a,V b,int rgb,int tag,float gain){
+            R.Surface(Proj(p-a-b),Proj(p+a-b),Proj(p+a+b),Proj(p-a+b),rgb,shift+tag,gain);
+        }
+        void Solid(V p,V x,V y,V z,int rgb,int tag){
+            Face(p+x,y,z,rgb,tag,1);
+            Face(p-x,y,z,rgb,tag,.64f);
+            Face(p+y,x,z,rgb,tag,1.15f);
+            Face(p-y,x,z,rgb,tag,.60f);
+            Face(p+z,x,y,rgb,tag,.82f);
+            Face(p-z,x,y,rgb,tag,.66f);
+        }
+        void Cap(){
+            V basePoint=Local(0,0,length/2),tip=basePoint+.25f*front;
+            V prev=.4f*X;
+            for(int i=1;i<=40;i++){
+                float a=i*Mathf.PI/20;
+                V next=.4f*(Mathf.Cos(a)*X+Mathf.Sin(a)*up);
+                R.Surface(Proj(basePoint+prev),Proj(basePoint+next),Proj(tip+next),Proj(tip+prev),
+                          Gold,shift+2,i%4==0?.81f:1);
+                R.Fan(Proj(tip),Proj(tip+prev),Proj(tip+next),0xffe576,shift+2);
+                prev=next;
+            }
+        }
+        void Shell(){
+            V[] section={Local(0,-height/2,-length/2),Local(0,-height/2,length/2),
+                         Local(0,height/2,length/2),Local(0,height/2,-length/2)};
+            data.gap=float.MaxValue;
+            for(int i=0;i<4;i++){
+                data.side[2*i]=section[i].z;data.side[2*i+1]=section[i].y;
+                data.gap=Math.Min(data.gap,section[i].y-1);
+            }
+            if(pose.detail<2){
+                // Exact central section. A uniform prism has this same outline from +X.
+                R.Surface(Proj(section[0]),Proj(section[1]),Proj(section[2]),Proj(section[3]),
+                          0x88dce5,shift+1);
+                if(pose.detail==1){
+                    for(float z=1-length/2;z<length/2;z++)
+                        Rule(Local(0,-height/2,z),Local(0,height/2,z),5,0x275269,5);
+                    for(float y=1-height/2;y<height/2;y++)
+                        Rule(Local(0,y,-length/2),Local(0,y,length/2),5,0x275269,5);
+                }
+                return;
+            }
+            Solid(centre,1.5f*X,height*.5f*up,length*.5f*front,Teal,1);
+            // Paint on the +X service side, inset seams and a steel sill.
+            float w=length/2,h=height/2;
+            foreach(int sign in new[]{-1,1}){
+                Face(Local(1.501f,sign*(h-.11f),0),.06f*up,(w-.075f)*front,Ice,1,.84f);
+                Face(Local(1.502f,0,sign*(w-.13f)),(h-.11f)*up,.055f*front,Ice,1,.75f);
+                Face(Local(0,sign*(h-.11f),w+.002f),1.4f*X,.06f*up,Ice,1,.68f);
+            }
+            for(float z=1.5f-w;z<w-.7f;z+=1.5f)
+                Face(Local(1.501f,0,z),(h-.22f)*up,.027f*front,0x207488,1,1);
+            if(pose.detail>=3){
+                // A painted strip, registered to the front of the local box.
+                V band=Local(0,0,w-.40f);
+                foreach(int sign in new[]{-1,1}){
+                    Face(band+sign*1.506f*X,h*up,.145f*front,Amber,3,1);
+                    Face(band+sign*(h+.006f)*up,1.5f*X,.145f*front,Amber,3,.93f);
+                }
+            }
+            Cap();
+        }
+        void Rule(V a,V b,float width,int rgb,int tag){
+            R.Line(Layer(Proj(a),325),Layer(Proj(b),325),width,rgb,shift+tag);
+        }
+        void Ruler(){
+            if(pose.axis==0)return;
+            V a,b;
+            int color,n;
+            if(pose.axis==1){
+                a=Local(-1.5f,1.4f,3);b=Local(1.5f,1.4f,3);color=0x5ea4ff;n=3;
+            }else if(pose.axis==2){
+                a=Local(1.5f,-1,-3.42f);b=Local(1.5f,1,-3.42f);color=Gold;n=2;
+            }else{
+                a=Local(-1.5f,1.44f,-3);b=Local(-1.5f,1.44f,3);color=0xff665a;n=6;
+            }
+            Rule(a,b,9,color,14);
+            for(int i=0;i<=n;i++){
+                V p=Layer(Proj(V.Lerp(a,b,i/(float)n)),330);
+                R.Circle(p,0,10,color,shift+14,24);
+                R.Circle(p+Y,0,4,Dark,shift+14,16);
+            }
+        }
+        void Fixtures(){
+            for(int i=0;i<4;i++){
+                float x=i<2?-1:1,z=i%2==0?-.75f:.75f;
+                V post=new V(x,1,z),mark=Local(x,-height/2,z);
+                Put(data.posts,i,post);Put(data.points,i,mark);
+                V pp=Proj(post),mp=Proj(mark);
+                Screen(data.screenPosts,i,pp);Screen(data.screenMarks,i,mp);
+                bool match=(post-mark).sqrMagnitude<1e-10f;
+                if(match)data.aligned++;
+                if(data.gap==0 && Mathf.Abs(x)+.25f<=1.5f &&
+                   Mathf.Abs(z)+.25f<=Mathf.Max(data.side[2],data.side[0]))data.contacts++;
+                Solid(post-.5f*Y,.19f*X,.4f*Y,.19f*Z,0x7e9cba,4);
+                foreach(float drop in new[]{.05f,.95f})
+                    Solid(post-drop*Y,.25f*X,.05f*Y,.25f*Z,0xd6e8f3,4);
+                if(pose.marks>=1){
+                    // Deliberately project all four centres through the opaque tank.
+                    R.Circle(Layer(pp,363),0,19,Dark,shift+6+i,32);
+                    R.Circle(Layer(pp,364),12,17,White,shift+6+i,32);
+                }
+                if(pose.marks==2){
+                    R.Circle(Layer(mp,366),0,11,Dark,shift+10+i,32);
+                    R.Circle(Layer(mp,367),0,9,match?0x66ffc7:0xff6a85,shift+10+i,32);
+                }
+            }
+        }
+        public void Draw(){
+            Shell();
+            Fixtures();
+            Ruler();
+        }
+    }
+
+    static void Warehouse(Pose p){
+        Rect(540,540,1080,1080,-510,0x183246,0);
+        Rect(540,802,1000,8,-448,0x516979,37);
+        foreach(int x in new[]{56,1024}){
+            Rect(x,518,14,558,-445,0x284458,37);
+            Rect(x,266,16,54,-443,0xa8dadb,37);
+        }
+        if(p.modes.Length==2){
+            Rect(540,553,8,740,-448,0x7196a6,37);
+            if(p.selected!=0)Rect(p.selected==1?277:803,238,246,7,-435,0xffc942,35);
+        }
+        for(int j=0;j<p.modes.Length;j++){
+            int cx=p.modes.Length==1?540:j==0?277:803;
+            R.Patch(Pixel(cx,833,-406),p.scale*1.4f*X,10*Z,Dark,37);
+            if(p.detail==1)for(int k=0;k<8;k++){
+                Rect(cx-283,828-p.scale*k,24,4,-396,0xa3c7d0,37);
+                Rect(cx+283,828-p.scale*k,24,4,-396,0xa3c7d0,37);
+            }
+        }
+        R.Package(Pixel(105,862,-260),21,32);
+        Rect(48,177,12,12,410,0x5bd8f0,33);
+        Rect(1032,906,12,12,410,0xff8746,34);
+    }
+    public static Reading Draw(Pose p){
+        R.View(0,0,1080);
+        Warehouse(p);
+        var read=new Reading{vessels=new Vessel[p.modes.Length]};
+        for(int i=0;i<p.modes.Length;i++){
+            var tank=new Tank(p,i);
+            tank.Draw();
+            read.vessels[i]=tank.data;
+        }
+        return read;
+    }
+}
+}

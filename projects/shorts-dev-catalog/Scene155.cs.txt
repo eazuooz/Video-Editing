@@ -1,0 +1,154 @@
+using System;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using static UnityEngine.Mathf;
+using F=Yamyam155.Harbor155;
+
+namespace Yamyam155 {
+public static class Scene155 {
+    [Serializable]
+    public class Reading {
+        public int day,lit,sunX,focus,bloom,vignette,dots;
+    }
+    static readonly V X=V.right,Y=V.up,Z=V.forward,U=new V(0,.6f,.8f),Toward=new V(0,.8f,-.6f);
+    const float Scale=64;
+    const int Dark=0x20435a,Gold=0xe0a647;
+    static readonly string[] Figure={
+        "......DDD.......",
+        "....DDLLLD......",
+        "...DLLLLLLD.....",
+        "..DDDDDDDDDD....",
+        "....HSSSSS......",
+        "....HSDSSDS.....",
+        "....HSSSSS......",
+        ".....WWWW.......",
+        "....DDDDLLLL....",
+        "...DDDDDLLLLL...",
+        "...DDDDDLLLLL.D.",
+        "..WDDDDDLLLLLWL.",
+        "..WDDDDDLLLLL.L.",
+        "...DDWWWWWWDD.D.",
+        "...DDDDDLLLLL...",
+        "....DDD..DDD....",
+        "....DDD..DDD....",
+        "....HHH..HHH....",
+        "...HHHH..HHHH...",
+        "...DDDD..DDDD..."
+    };
+    static int Tone(bool day,int morning,int night)=>day?morning:night;
+    static void Box(float x,float y,float z,float w,float h,float d,int color,int tag){
+        F.Block(new V(x,y,z),new V(w,h,d),color,tag);
+    }
+    static void Paint(float x,float y,float z,int tag){
+        for(int j=-1;j<=1;j+=2)
+            F.Patch(new V(x+.25f*j,y,z),X*.25f,Z*.38f,j<0?Dark:Gold,tag);
+    }
+    static void Keeper(Pilot155.Pose p,Reading r){
+        float a=p.yaw*Deg2Rad;
+        V right=new V(Cos(a),0,-Sin(a)), origin=X*(p.slide/Scale);
+        for(int j=0;j<20;j++)for(int i=0;i<16;i++){
+            char c=Figure[j][i];
+            if(c=='.')continue;
+            int ink=c=='D'?Dark:c=='L'?Gold:c=='W'?0xf5e3bc:c=='H'?0x995439:0xd39978;
+            V center=origin+(right*(i-7.5f)+U*(19.5f-j))*(12/Scale);
+            F.Patch(center,right*(6/Scale),U*(6/Scale),ink,10);
+            r.dots++;
+        }
+    }
+
+    static void Sea(bool day){
+        F.Patch(Y*(-.32f),13*X,15*Z,Tone(day,0x439eae,0x103353),2);
+        // Broken wave crests outside the jetty and inset plank seams.
+        for(int j=0;j<38;j++)for(int k=0;k<8;k++){
+            float x=-8.5f+2.3f*k+.44f*Sin(1.3f*j+k), z=-9+j*.58f;
+            F.Patch(new V(x,-.30f,z),(.36f+.16f*Sin(j+k))*X,.035f*Z,
+                    Tone(day,0xa6ebd6,0x246686),2);
+        }
+        F.Patch(1.45f*Z,X*7.19f,Z*6.07f,0xffffff,1);
+        Box(0,-.16f,-4.63f,14.42f,.31f,.12f,Tone(day,0x935630,0x472f2f),13);
+        for(int j=-3;j<=3;j++){
+            F.Cylinder(new V(j*2.25f,-.32f,-4.59f),.15f,.56f,Tone(day,0x80442d,0x614146),13,16);
+            F.Circle(new V(j*2.25f,.25f,-4.59f),0,.102f,0xd3ad76,13,16);
+        }
+        for(int side=-1;side<2;side+=2){
+            Box(side*7.12f,.085f,1.45f,.13f,.17f,12.10f,0x785342,13);
+            for(int k=0;k<5;k++)
+                Box(side*7.12f,.22f,-4+k*2.8f,.22f,.44f,.22f,0xb47850,13);
+        }
+        // A mooring post in front of the plane. Its overlap is part of the experiment.
+        F.Cylinder(new V(-155/Scale,0,-.50f),.28f,3.82f,Tone(day,0x904d33,0x714440),11,24);
+        for(int k=0;k<3;k++){
+            float y=.36f+1.45f*k;
+            F.Cylinder(new V(-155/Scale,y,-.50f),.31f,.12f,0xd5ae74,11,24);
+        }
+        F.Circle(new V(-155/Scale,3.83f,-.50f),0,.25f,0xecba75,11,24);
+        F.Package(new V(4.56f,.53f,-2.93f),-16,14);
+        F.Package(new V(6.03f,.53f,-2.63f),13,15);
+    }
+    static void Shed(bool day,bool on,float lift){
+        const float x=-3.25f,z=6f;
+        int wood=Tone(day,0xd68d4a,0x626282);
+        Box(x,.7f,z,2.50f,1.4f,1.5f,wood,3);
+        for(int j=-4;j<=4;j++)
+            Box(x+j*.29f,.7f,5.24f,.026f,1.38f,.02f,Tone(day,0xc1784a,0x454859),3);
+        Box(x,.59f,5.21f,.43f,1.18f,.07f,Dark,3);
+        Box(x+.12f,.58f,5.16f,.05f,.07f,.03f,Gold,3);
+        // Two front windows on the vertical wall, pinning the centres to half pixels.
+        for(int j=0;j<2;j++){
+            float xx=(j==0?293.5f:370.5f)-540;
+            const float front=5.15f;
+            float height=((636-339.5f)/Scale-.8f*front)/.6f;
+            F.Patch(new V(xx/Scale,height,front+.01f),16*X/Scale,16*Y/(Scale*.6f),Dark,3);
+            F.Patch(new V(xx/Scale,height,front),10.5f*X/Scale,10.5f*Y/(Scale*.6f),
+                    on?0xffde85:Tone(day,0x9ae2df,0x304461),7);
+        }
+        float y=1.5f+lift;
+        Box(x,y-.05f,z,2.50f,.10f,1.50f,Tone(day,0xbc5d41,0x703f56),4);
+        for(int k=-2;k<=2;k++)
+            Box(x+.54f*k,y+.01f,z,.055f,.02f,1.49f,Tone(day,0xe3ae6b,0x916072),4);
+        Paint(x,y+.024f,z,4);
+        // Foreground inspection chest. Same split stripe as the roof and coat.
+        Box(-3,.375f,-3,2,.75f,1.5f,Tone(day,0xbd7349,0x945048),5);
+        for(int k=-1;k<=1;k+=2)
+            Box(-3+.79f*k,.40f,-3,.115f,.78f,1.55f,0xd5ad63,5);
+        Box(-3,.48f,-3.76f,.28f,.21f,.06f,Gold,5);
+        Paint(-3,.754f,-3,5);
+    }
+    static void Tree(bool day){
+        Box(4.25f,.625f,4.5f,.3f,1.25f,.3f,0x865438,8);
+        Box(4.25f,1.875f,4.5f,1.5f,1.25f,1.5f,Tone(day,0x599852,0x28505c),9);
+        for(int j=0;j<4;j++)for(int k=0;k<4;k++){
+            bool warm=((j+k*3)%5<2);
+            int leaf=day?(warm?0xaac660:0x87bb55):(warm?0x4b8076:0x316471);
+            F.Patch(new V(4.25f+(j-1.5f)*.375f,2.505f,4.5f+(k-1.5f)*.375f),
+                    .173f*X,.173f*Z,leaf,9);
+        }
+    }
+    static void Lamp(bool on){
+        V core=new V(2.5f,2.5f,0)+(.5f/Scale)*(X-U);
+        F.Cylinder(2.5f*X,.09f,2.5f,0x5a6573,12,16);
+        F.Cylinder(2.5f*X,.20f,.22f,Dark,12,16);
+        F.Patch(core+.12f*Toward,X*.22f,U*.25f,0x1a2939,12);
+        F.Patch(core+.15f*Toward,X*(10.5f/Scale),U*(10.5f/Scale),on?0xffdc74:0x827a68,6);
+        F.Fan(core+.17f*Toward+.43f*U,core+.17f*Toward+.24f*U-.31f*X,
+              core+.17f*Toward+.24f*U+.31f*X,0x98563a,12);
+    }
+    public static Reading Draw(Pilot155.Pose p){
+        F.View(0,1.875f,1080/Scale,53.130102f);
+        var r=new Reading{
+            day=p.mode<=1?1:0,lit=p.mode>=3?1:0,
+            sunX=p.mode==1?p.clock-60:p.mode==0?-60:0,
+            focus=p.mode==7?120:p.mode==4?p.clock:0,
+            bloom=p.mode==7?120:p.mode==5?p.clock:0,
+            vignette=p.mode==7?120:p.mode==6?p.clock:0
+        };
+        F.Light(r);
+        Sea(r.day==1);
+        Shed(r.day==1,r.lit==1,p.lift/Scale);
+        Tree(r.day==1);
+        Lamp(r.lit==1);
+        Keeper(p,r);
+        return r;
+    }
+}
+}

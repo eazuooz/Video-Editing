@@ -1,0 +1,116 @@
+using System;
+using V=UnityEngine.Vector3;
+using V4=UnityEngine.Vector4;
+using static UnityEngine.Mathf;
+using static Yamyam157.Tank157;
+
+namespace Yamyam157 {
+public static class Scene157 {
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+    const int Deep=0x102639, Brass=0xffc454, Cold=0x66859d;
+
+    [Serializable]
+    public class Reading {
+        public bool pair,gate,glow,joined;
+        public float[] x,y;
+        public float mid;
+    }
+
+    static double Height(int frame) {
+        double y=460,v=0,t=Max(0,frame-24)/60.0;
+        const double g=9810;
+        while(t>0){
+            double time=(v+Math.Sqrt(v*v+2*g*(y-40)))/g;
+            if(time>t)return y+t*(v-.5*g*t);
+            v=(time*g-v)*.22;
+            t-=time;
+            y=40;
+            if(v<30)break;
+        }
+        return y;
+    }
+
+    static Reading Read(Pilot157.Pose p){
+        var a=new Reading();
+        a.pair=p.view>=9 && p.view<=15;
+        a.glow=a.pair && p.id<35;
+        a.gate=!a.pair && p.clock<24;
+        if(a.pair){
+            float x=40+.75f*Abs(60-p.clock);
+            a.x=new[]{-x,x};a.y=new[]{0f,0f};
+        }else{
+            float h=(float)Height(p.clock)-250;
+            a.x=new[]{-180f,-60f,60f,180f};a.y=new[]{210f,h,h,210f};
+        }
+        for(int i=0;i<a.x.Length;i++){
+            float dy=a.y[i]-a.y[1];
+            float z=Clamp01(1-(a.x[i]*a.x[i]+dy*dy)/11025);
+            a.mid+=z*z;
+        }
+        a.joined=a.mid>=.8f;
+        return a;
+    }
+
+    static float Zoom(Reading a) => a.pair ? 1.78f : 1;
+    public static V Probe(Reading a,int j){
+        if(j==0)return new V(256,a.y[1],0);
+        int i=(j-1)%a.x.Length;
+        return new V(256+Zoom(a)*a.x[i],Zoom(a)*a.y[i],0);
+    }
+
+    static V Point(float angle,float phi){
+        return new V(Cos(angle)*Cos(phi),Sin(phi),Sin(angle)*Cos(phi));
+    }
+
+    static void Ball(V p,float r,int tag) {
+        V sun=new V(-.45f,.64f,-.62f);
+        for(int lo=0;lo<28;lo++)for(int la=0;la<18;la++){
+            float a=2*PI*lo/28,b=2*PI*(lo+1)/28;
+            float m=PI*(la-9)/18,n=PI*(la-8)/18;
+            V u=Point(a,m),v=Point(b,m),w=Point(b,n),q=Point(a,n);
+            float gain=.49f+.65f*Max(0,V.Dot((u+v+w+q).normalized,sun));
+            Surface(p+r*u,p+r*v,p+r*w,p+r*q,Brass,tag,gain);
+        }
+    }
+
+    static void Chamber(Reading a,int side){
+        V origin=(side==0 ? -256 : 256)*X;
+        Block(origin+Z*80,new V(480,661,24),Deep,1);
+        for(int sign=-1;sign<=1;sign+=2){
+            Block(origin+X*sign*234,new V(12,634,35),Cold,1);
+            for(int j=-5;j<=5;j++)
+                Block(origin+X*sign*222+Y*j*50-Z*6,new V(13,4,8),Cold,1);
+        }
+        Block(origin-Y*259,new V(464,18,75),Cold,1);
+        if(!a.pair && a.gate)
+            Block(origin+Y*156,new V(250,28,68),0x86ddd4,side+8);
+        if(a.pair){
+            // Locator marks bracket the midpoint, clear of both projected balls.
+            foreach(int direction in new[]{-1,1}){
+                V foot=origin+Y*(direction*148);
+                Fan(foot-X*16,foot+X*16,foot-Y*(direction*28),Brass,12+side);
+            }
+        }
+    }
+
+    public static Reading Draw(Pilot157.Pose p) {
+        View(0,0,1080,24);
+        var a=Read(p);
+        Chamber(a,0);Chamber(a,1);
+        for(int sign=-1;sign<=1;sign+=2){
+            V shelf=new V(-256+sign*180,a.pair?-210:130.5f,0);
+            Package(shelf,0,sign<0?2:3);
+            Block(shelf+512*X,new V(104,79,88),0x967351,sign<0?10:11);
+        }
+        var xs=V4.zero;var ys=V4.zero;
+        for(int i=0;i<a.x.Length;i++){
+            xs[i]=a.x[i];ys[i]=a.y[i];
+            var pt=V.right*(-256+xs[i]*Zoom(a))+Y*(ys[i]*Zoom(a));
+            Ball(pt,40*Zoom(a),4+i);
+        }
+        Fluid(xs,ys,a.x.Length,a.glow);
+        Patch(new V(256,0,0),224*X,302*Y,Deep,20);
+        return a;
+    }
+}
+}

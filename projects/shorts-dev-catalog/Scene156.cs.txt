@@ -1,0 +1,272 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using static System.Math;
+using static Yamyam156.Lift156;
+
+namespace Yamyam156 {
+// An independent fixed-step integration of the laboratory model, not a game solver.
+// All physical states are SI. The 3D crate is a marker for a point mass.
+public static class Scene156 {
+    const double G=9.81, H=4.2, Step=1.0/240;
+    const int White=0xfff8e4, Mint=0x52efad, Navy=0x102033;
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+    static readonly Dictionary<string,Reading[]> simulations=new Dictionary<string,Reading[]>();
+    static readonly double[] predicted=new double[4];
+
+    [Serializable]
+    public sealed class Reading {
+        public string name;
+        public int drop;
+        public bool attached,justReleased,crossed,justCrossed,goal,arrow;
+        public double x,y,vx,vy,pinX,pinV,length,lengthRate,tension,dx,dy;
+        public V Position=>new V((float)x,(float)y,0);
+        public Reading Copy(bool target){
+            var copy=(Reading)MemberwiseClone();
+            copy.goal=target;
+            return copy;
+        }
+    }
+
+    struct Drive {
+        public double p,dp,ddp,L,dL,ddL;
+        public Drive(double t,double pin,double length,double wind,double rail){
+            double q=Max(0,Min(1,t-.10));
+            double f=q*q*q*(10+q*(-15+6*q));
+            double df=30*q*q*(1-q)*(1-q),ddf=60*q*(1-q)*(1-2*q);
+            p=pin+rail*f; dp=rail*df; ddp=rail*ddf;
+            L=length-wind*f; dL=-wind*df; ddL=-wind*ddf;
+        }
+        public double Accel(double a,double w){
+            if(Force(a,w)<=0 || L<=0)throw new InvalidDataException("Slack tether");
+            return (-G*Sin(a)-ddp*Cos(a)-2*dL*w)/L;
+        }
+        public double Force(double a,double w)=>G*Cos(a)-ddp*Sin(a)+L*w*w-ddL;
+    }
+
+    static Reading[] Simulate(string name,int drop=66,double length=3,double pin=0,
+                              double wind=0,double rail=0){
+        var path=new Reading[161];
+        Drive Motor(double t)=>new Drive(t,pin,length,wind,rail);
+        double a=Atan2(pin<0?4:-4,3),w=0;
+        for(int n=0;n<=drop*4;n++){
+            double t=n*Step;
+            Drive p=Motor(t);
+            double b1=p.Accel(a,w);
+            if(n%4==0){
+                var r=path[n/4]=new Reading{
+                    name=name,drop=drop,pinX=p.p,pinV=p.dp,length=p.L,lengthRate=p.dL,
+                    x=p.p+p.L*Sin(a),y=H-p.L*Cos(a),
+                    vx=p.dp+p.dL*Sin(a)+p.L*w*Cos(a),
+                    vy=-p.dL*Cos(a)+p.L*w*Sin(a),
+                    attached=n<drop*4,justReleased=n==drop*4,
+                    tension=n<drop*4?p.Force(a,w):0
+                };
+                if(r.y<=0)throw new InvalidDataException("Premature crossing");
+            }
+            if(n==drop*4)break;
+            Drive half=Motor(t+Step*.5);
+            double w2=w+.5*Step*b1, b2=half.Accel(a+.5*Step*w,w2);
+            double w3=w+.5*Step*b2, b3=half.Accel(a+.5*Step*w2,w3);
+            double w4=w+Step*b3, b4=Motor(t+Step).Accel(a+Step*w3,w4);
+            a+=Step*(w+2*w2+2*w3+w4)/6;
+            w+=Step*(b1+2*b2+2*b3+b4)/6;
+        }
+        var s=path[drop];
+        double flight=(s.vy+Sqrt(s.vy*s.vy+2*G*s.y))/G;
+        int first=(int)Ceiling(drop+flight*60);
+        if(first>=path.Length)throw new InvalidDataException("Crossing after experiment");
+        for(int k=drop+1;k<path.Length;k++){
+            Drive d=Motor(k/60.0);
+            double t=Min((k-drop)/60.0,flight);
+            path[k]=new Reading {
+                name=name,drop=drop,pinX=d.p,pinV=d.dp,length=d.L,lengthRate=d.dL,
+                x=s.x+s.vx*t, y=k>=first?0:s.y+s.vy*t-.5*G*t*t,
+                vx=s.vx,vy=s.vy-G*t,crossed=k>=first,justCrossed=k==first
+            };
+        }
+        for(int k=0;k<=drop+3;k++){
+            Reading r=path[k];
+            double speed=Sqrt(r.vx*r.vx+r.vy*r.vy);
+            if(speed>.35){ r.arrow=true;r.dx=r.vx/speed;r.dy=r.vy/speed; }
+        }
+        return path;
+    }
+    static Reading[] Trial(string name){
+        if(simulations.TryGetValue(name,out var cached))return cached;
+        Reading[] path=null;
+        switch(name){
+            case "manual":path=Simulate(name);break;
+            case "short":path=Simulate(name,length:2);break;
+            case "otherHook":path=Simulate(name,pin:-4.8);break;
+            case "early":path=Simulate(name,drop:36);break;
+            case "late":path=Simulate(name,drop:120);break;
+            case "rail":path=Simulate(name,rail:.75);break;
+            case "reel":path=Simulate(name,wind:.75);break;
+            case "winding":path=Simulate(name,wind:.75,drop:36);break;
+            case "auto":
+                double best=double.PositiveInfinity;
+                for(int index=0;index<4;index++){
+                    var candidate=Simulate(name,wind:index*.25);
+                    predicted[index]=candidate[160].x;
+                    double difference=Abs(candidate[160].x-5);
+                    if(difference<best){ best=difference;path=candidate; }
+                }
+                break;
+            default:throw new InvalidDataException("Unknown rig trial");
+        }
+        simulations.Add(name,path);
+        return path;
+    }
+
+    static V Pin(Reading r)=>new V((float)r.pinX,4.2f,0);
+    public static Vector2 Center(Reading r,int j,bool pin){
+        V c=pin?Pin(r):r.Position;
+        float z=pin?-.32f:-.31f;
+        return new Vector2(646+70*(c.x-Cx),345+390*j-70*(.99f*(c.y-2.1f)+.14106736f*z));
+    }
+
+    static void Disc(V c,float radius,int color,int tag,int segments=28){
+        V Point(double angle)=>c+radius*((float)Cos(angle)*X+(float)Sin(angle)*Y);
+        for(int i=0;i<segments;i++)
+            Fan(c,Point(i*2*PI/segments),Point((i+1)*2*PI/segments),color,tag);
+    }
+    static void Line(V a,V b,float width,int color,int tag){
+        V v=b-a;
+        if(v.sqrMagnitude<1e-9f)return;
+        Patch((a+b)*.5f,v*.5f,V.Cross(Z,v).normalized*(.5f*width),color,tag);
+    }
+    static void Workshop(float cx,Reading r,int tag){
+        V wall=cx*X+1.9f*Y+1.25f*Z;
+        Patch(wall,10*X,4*Y,0x142e43,1);
+        for(int n=-14;n<=14;n++){
+            V c=.5f*n*X+1.91f*Y+1.21f*Z;
+            Patch(c,(n%2==0?.011f:.005f)*X,3*Y,0x234359,1);
+        }
+        for(int n=-2;n<=10;n++)
+            Patch(cx*X+.5f*n*Y+1.21f*Z,10*X,.007f*Y,0x234359,1);
+        for(int n=-3;n<=3;n++){
+            V c=(cx+3*n)*X+.01f*Y+.94f*Z;
+            Block(c+1.9f*Y,new V(.092f,4,.15f),0x39566a,1);
+            Line(c+2.65f*Y,c+4.3f*Y+1.3f*X,.09f,0x345367,1);
+            Line(c+2.65f*Y,c+4.3f*Y-1.3f*X,.09f,0x345367,1);
+        }
+        Block(new V(cx,4.41f,.23f),new V(17,.16f,.32f),0x788fa0,1);
+        Patch(new V(cx,4.42f,.06f),9*X,.028f*Y,0xb1ccd2,1);
+        for(int n=-14;n<=14;n++)
+            Patch(.5f*n*X+4.42f*Y+.045f*Z,.023f*X,.072f*Y,Navy,1);
+        // One measuring plane. The marker reports the first centre crossing.
+        Patch(cx*X+.04f*Z,5.03f*X,.023f*Y,0xa0cbd7,tag+8);
+        for(int n=-9;n<=9;n++){
+            float len=n%2==0?.073f:.042f;
+            Patch((cx+.50f*n)*X+.03f*Z,.016f*X,len*Y,0x8bb3c6,tag+8);
+        }
+        if(r.goal){
+            for(int j=-1;j<=1;j+=2){
+                V c=(5+j*.15f)*X+.43f*Y+.32f*Z;
+                Patch(c,.023f*X,.53f*Y,Mint,tag+9);
+            }
+            Patch(5*X+.95f*Y+.31f*Z,.169f*X,.022f*Y,Mint,tag+9);
+            Fan(5*X+1.02f*Y+.31f*Z,4.88f*X+1.22f*Y+.31f*Z,5.12f*X+1.22f*Y+.31f*Z,Mint,tag+9);
+        }
+        if(r.name=="short" || r.name=="manual"){
+            for(int n=0;n<12;n++)
+                Patch(.76f*Z+(.56f+.28f*n)*Y,.013f*X,.057f*Y,0x6d879b,1);
+        }
+    }
+    static void Winch(Reading s,int tag,int accent){
+        V p=Pin(s);
+        Block(p+.08f*Y,new V(.71f,.37f,.40f),0x758c98,tag+4);
+        Disc(p-.214f*Z,.29f,Navy,tag+4);
+        Disc(p-.23f*Z,.233f,accent,tag+4);
+        Disc(p-.24f*Z,.18f,0x2d5268,tag+4);
+        double angle=(3-s.length)/.21;
+        for(int k=0;k<4;k++){
+            V a=(float)Cos(angle)*X+(float)Sin(angle)*Y;
+            Line(p-.255f*Z+.07f*a,p-.255f*Z+.19f*a,.038f,White,tag+4);
+            angle+=PI*.5;
+        }
+        Disc(p-.32f*Z,.078f,White,tag+5);
+        if(s.attached){
+            // Draw the strap behind the load's centre. The mathematical
+            // tether is exactly between the two model points.
+            Line(p+.02f*Z,s.Position+.02f*Z,.093f,Navy,tag+3);
+            Line(p+.01f*Z,s.Position+.01f*Z,.058f,accent,tag+3);
+        }
+    }
+    // Predictions float above the gate. They disappear before the release.
+    // Each diamond has its own mask and a separately checked horizontal position.
+    static void Preview(Pilot156.Pose p,int j,int tag){
+        if(p.id<33 || p.id>39)return;
+        if(p.id<=36){
+            bool hook=p.id==33 || p.id==36;
+            float x=hook?0:5;
+            float y=hook?3.65f:1.65f;
+            V c=x*X+y*Y-.46f*Z;
+            float d=.21f+.064f*(float)Sin(p.tick*PI/30);
+            for(int side=-1;side<=1;side+=2)
+                Line(c+side*d*X+.15f*Y,c+side*.06f*X,.07f,White,tag+14);
+            return;
+        }
+        if(j==1 && p.id==37)return;
+        int count=j==0?1:4;
+        for(int n=0;n<count;n++){
+            double x=j==0?Trial("manual")[160].x:predicted[n];
+            bool chosen=j==1 && p.id==39 && Abs(x-Trial("auto")[160].x)<1e-7;
+            V c=(float)x*X+1.65f*Y-.47f*Z;
+            float size=chosen?.101f:.072f;
+            Patch(c,size*(X+Y),size*(X-Y),chosen?Mint:White,tag+10+n);
+        }
+    }
+    static void DrawLoad(Reading r,int tag,int accent){
+        V c=r.Position;
+        Cargo(c,X,Z,tag);
+        for(int n=-1;n<=1;n+=2){
+            Block(c+n*.32f*Y,new V(.78f,.08f,.55f),accent,tag+1);
+            Block(c+n*.351f*X,new V(.05f,.56f,.54f),0xc6d8db,tag+1);
+            Patch(c-.273f*Z+n*.223f*X,.024f*X,.28f*Y,0x463932,tag+1);
+            Patch(c-.275f*Z+n*.223f*X,.013f*X,.28f*Y,accent,tag+1);
+        }
+        Disc(c-.295f*Z,.128f,Navy,tag+1);
+        int centre=r.crossed && r.goal?(Abs(r.x-5)<=.15?Mint:0xff7d66):White;
+        Disc(c-.31f*Z,.075f,centre,tag+2);
+        if(r.arrow){
+            V dir=(float)r.dx*X+(float)r.dy*Y,across=V.Cross(Z,dir);
+            V p=c-.31f*Z;
+            Line(p+.64f*dir,p+1.30f*dir,.09f,White,tag+6);
+            Fan(p+1.56f*dir,p+1.23f*dir-.18f*across,p+1.23f*dir+.18f*across,White,tag+6);
+        }
+    }
+    static void Trail(Reading[] frames,int k,int tag){
+        int end=k;
+        while(end>0 && frames[end-1].crossed)end--;
+        for(int i=0;i<end;i++){
+            bool air=i>=frames[i].drop;
+            V a=frames[i].Position+.50f*Z;
+            V b=frames[i+1].Position+.50f*Z;
+            Line(a,b,air?.047f:.028f,air?0xffc662:0x709aaf,tag+7);
+            if(i%5==0)Disc(a-.01f*Z,air?.055f:.036f,air?White:0xb9d6da,tag+7,12);
+        }
+    }
+    public static Reading[] Draw(Pilot156.Pose pose){
+        float cx=pose.id<=8?-2.4f:1.3f;
+        var output=new Reading[2];
+        for(int j=0;j<2;j++){
+            int tag=2+23*j;
+            int accent=j==0?0xffbc52:0x48d9f1;
+            var path=Trial(pose.trials[j]);
+            var r=output[j]=path[pose.clock].Copy(pose.id>=33 && pose.id<=41);
+            View(345+390*j,70,new V(cx,2.1f,0),X,new V(0,.99f,.14106736f));
+            Workshop(cx,r,tag);
+            Trail(path,pose.clock,tag);
+            Winch(r,tag,accent);
+            Preview(pose,j,tag);
+            DrawLoad(r,tag,accent);
+            Flush();
+        }
+        return output;
+    }
+}
+}

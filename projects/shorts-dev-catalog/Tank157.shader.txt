@@ -1,0 +1,64 @@
+Shader "Hidden/Yamyam/Tank157" {
+ SubShader {
+  CGINCLUDE
+  #include "UnityCG.cginc"
+  // _View157 = centre X, centre Z, horizontal metres, scenario seconds.
+  // _Pitch157 = sin(elevation), cos(elevation), readback Y sign, depth scale.
+  float4 _View157, _Pitch157;
+
+  struct Surface157 { float4 clipPos:SV_POSITION; float2 pos:TEXCOORD1; float4 paint:TEXCOORD0; };
+  struct Corner157 { float4 position; float4 paint; };
+  Surface157 Project157(float3 world, float4 paint) {
+   float2 delta=world.xz-_View157.xy;
+   float h=delta.y*_Pitch157.x+world.y*_Pitch157.y;
+   float depth=.5+(world.y*_Pitch157.x-delta.y*_Pitch157.y)*_Pitch157.w;
+   #if !defined(UNITY_REVERSED_Z)
+    depth=1-depth;
+   #endif
+   Surface157 o;
+   o.clipPos=float4((2/_View157.z)*float2(delta.x,_Pitch157.z*h),depth,1);
+   o.pos=world.xy;
+   o.paint=float4(saturate(paint.rgb),paint.a*(1.0/255));
+   return o;
+  }
+  float4 _BallsX, _BallsY, _Settings;
+  float4 Paint157(Surface157 i):SV_Target {
+   if(abs(i.paint.a*255.0-20.0)>0.1)return i.paint;
+   float zoom=_Settings.x<3?1.78:1.0;
+   float2 p=(i.pos-float2(256,0))/zoom;
+   float field=0;
+   [unroll] for(int k=0;k<4;k++){
+     float2 d=p-float2(_BallsX[k],_BallsY[k]);
+     float a=saturate(1-dot(d,d)/11025.0);
+     field+=(k<_Settings.x)?a*a:0;
+   }
+   float3 ink=float3(.06,.15,.23);
+   float tag=20;
+   if(_Settings.y>.5) {
+     ink=lerp(ink,float3(1,.985,.88),saturate(field));
+     if(field>.025)tag=21;
+   } else if(field>=.8){
+     ink=lerp(float3(.21,.82,1),float3(.15,.5,.94),saturate((field-.8)*4));
+     tag=22;
+   }
+   return float4(ink,tag/255.0);
+  }
+  ENDCG
+
+  Pass {
+   Cull Off ZWrite On ZTest LEqual Blend Off
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex Geometry157
+   #pragma fragment Paint157
+   StructuredBuffer<Corner157> _Vertices157;
+   Surface157 Geometry157(uint vertex:SV_VertexID){
+    Corner157 v=_Vertices157[vertex];
+    return Project157(v.position.xyz,v.paint);
+   }
+   ENDCG
+  }
+
+ }
+ Fallback Off
+}
