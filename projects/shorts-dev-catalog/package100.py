@@ -7,7 +7,7 @@ import urllib.parse
 from html.parser import HTMLParser
 from pathlib import Path
 from PIL import Image
-import edit100 as e
+import edit100_v2 as e
 import verify100 as verify
 import timing100 as clock
 from series import D, O, P, Q, read, refs, reserve, sha, source, store
@@ -16,9 +16,11 @@ from run_remaining import sibling_exists, scope_check
 FOLDER=O/'100'
 ROOT=Q/'100'
 METHOD=P/'probe_catalog.cjs'
-SHORT={2:'This mail van',7:'At each wheel.',8:'measure the gap.',14:'Compress it more. It pushes harder.',
-       15:'The right rises first.',26:'Tyre and curb overlap.',47:'Triple the force at equal tilt.',
-       59:'The sides can flex.',67:'We just measured four gaps',68:'to show the van tilt.'}
+SHORT={2:'Watch this mail van.',7:'At all four wheels,',8:'measure the gap to the ground.',14:'Compress it more. It pushes up harder.',
+       27:'It rises as its centre crosses.',28:'Can height alone reveal slip?',
+       34:'That’s 2 m of wheel slip.',46:'At the same tilt,',47:'we tripled the force righting the van.',
+       53:'Place points with mass on the car body.',70:'track gaps between points on the body.',
+       59:'The sidewall can flex.',67:'We just measured four gaps',68:'to show the van tilt.'}
 class Links(HTMLParser):
     def __init__(self):
         super().__init__()
@@ -45,7 +47,7 @@ def english():
         first,timecode,text=row.splitlines()
         assert first==str(i) and timecode==e.stamp(c['start'])+' --> '+e.stamp(c['end'])
         assert text==c['en']==e.plan['lines'][i-1]['en']
-        if i in (67,68) or len(text)*60>18*(c['end']-c['start']) or len(text)>42:
+        if i in SHORT:
             text=SHORT[i]
             corrections[str(i)]=text
             entries[i-1]='\n'.join((first,timecode,text))
@@ -65,7 +67,7 @@ def check_master():
     encoded=verify.validate_encoded()
     qa=e.qa
     gate=read(e.GATE)
-    assembly=read(P/'trials/100-assembly-source-v1.json')
+    assembly=read(P/'trials/100-assembly-source-v2.json')
     assert gate['reviewed']==assembly['reviewed']==list(range(1,71))
     assert assembly['plan']==e.h and assembly['voice']==gate['voice']==e.pins['voice']
     assert assembly['voiceGate']==sha(e.GATE) and gate['listened'] and gate['acceptedRaw'] and not gate['holds']
@@ -76,7 +78,9 @@ def check_master():
         assert sha(ROOT/evidence['path'])==evidence['sha256']
         if key!='grid':assert e.pins[key]==evidence['sha256']
     grid=read(ROOT/assembly['grid']['path'])
-    assert grid['driver']==sha(P/'review100.py') and all(sha(qa/k)==v for k,v in grid['sheets'].items())
+    assert assembly['patch']==e.pins['patch'] and assembly['cropSource']==sha(P/'framing100.py')
+    assert assembly['gridSource']==sha(P/'teach100.py')
+    assert grid['driver']==sha(P/'review100_v2.py') and all(sha(qa/k)==v for k,v in grid['sheets'].items())
     assert {i for i,f in grid['samples']}==set(range(1,71))
     assert [row['source'] for row in read(qa/'levels.json')['items']]==[c['sha256'] for c in e.cues]
     frames=e.timeline['frames']

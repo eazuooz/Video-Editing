@@ -75,7 +75,7 @@ class Masters(unittest.TestCase):
             c = dict(id=i, shot=name, start=100, sourcePts=[t for t in points for _ in range(2)])
             for local, point in enumerate(c['sourcePts']):
                 source.add(point)
-                box = list(v.vanfocus100.box_for(100, name, local//2))
+                box = list(v.framing100.box_for(name, local//2))
                 row = dict(frame=100+local, shot=name, id=i, sourcePts=point,
                            sourceIndex=local//2, detailBox=box)
                 markers = v.game_match(row, c, local)

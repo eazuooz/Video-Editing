@@ -1,7 +1,9 @@
 """Blind recognition and level checks of the 100 AAC, including every join and pause."""
-import edit100 as edition
+import soundfile as sf
+import numpy as np
+import edit100_v2 as edition
 edition.configure()
-from edit100 import *
+from edit100_v2 import *
 key=qa.name.removeprefix('edition-')
 sha_inputs=sha(qa/'inputs.json')
 from speech_review import clean,model
@@ -14,7 +16,7 @@ def check_mix():
  rendered=read(qa/'encoded.json')
  pin=read(qa/'levels.json')
  assert sha(media/'master.m4a')==pin['aac'] and rendered['plan']==h
- assert rendered['source']==sha(P/'edit100.py')
+ assert rendered['source']==sha(P/'edit100_v2.py')
  wav=qa/'listen-24k.wav'
  rec=read(qa/'listening-source.json')
  assert rec['pcm']==sha(wav) and rec['file']==sha(dest/'captioned.mp4')

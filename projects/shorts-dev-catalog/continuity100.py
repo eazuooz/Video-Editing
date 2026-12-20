@@ -1,7 +1,9 @@
 """Compare narration, edit and decoded AAC on identical 400 ms windows, 100 ms apart."""
-import edit100 as edition
+import soundfile as sf
+import numpy as np
+import edit100_v2 as edition
 edition.configure()
-from edit100 import *
+from edit100_v2 import *
 key=qa.name.removeprefix('edition-')
 sha_inputs=sha(qa/'inputs.json')
 import statistics

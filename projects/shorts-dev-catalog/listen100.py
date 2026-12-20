@@ -1,7 +1,7 @@
 """Extract the decoded narration and music for review without changing the local movie."""
-import edit100 as edition
+import edit100_v2 as edition
 edition.configure()
-from edit100 import *
+from edit100_v2 import *
 key=qa.name.removeprefix('edition-')
 sha_inputs=sha(qa/'inputs.json')
 import wave

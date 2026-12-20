@@ -10,12 +10,12 @@ import av
 import numpy as np
 from PIL import Image, ImageDraw
 
-import edit100 as e
+import edit100_v2 as e
 import cue100 as cue
 import film100
 import layout100
 import score100
-import vanfocus100
+import framing100
 from series import D, P, read, reserve, sha, source, store, prev, v3
 
 
@@ -53,8 +53,9 @@ def validate_encoded():
     require(__debug__ and e.pins == read(e.qa/'inputs.json') and e.pins['sources'] == e.source_pins()
             and doc['plan'] == e.h == sha(P/'plans/100.json') and doc['dest'] == e.dest.as_posix()
             and doc['frames'] == e.timeline['frames'] and doc['approved'] is False, 'Changed assembly')
-    for key, name in [('source', 'edit100.py'), ('annotation', 'guide100.py'), ('simulation', 'score100.py')]:
+    for key, name in [('source', 'edit100_v2.py'), ('annotation', 'teach100.py'), ('framing', 'framing100.py'), ('simulation', 'score100.py')]:
         require(doc[key] == e.pins['sources'][name], name)
+    require(doc['patch'] == e.pins['patch'] == sha(e.qa/'patch.json'), 'Changed G2/G3')
     require(set(doc['files']) == ENCODED and
             all(sha(e.dest/name) == digest for name, digest in doc['files'].items()), 'Changed master')
     levels = read(e.qa/'levels.json')
@@ -95,7 +96,7 @@ def centres_of(parts, state, idx):
 
 def game_match(row, c, local):
     shot, j = c['shot'], local//2
-    box = list(vanfocus100.box_for(100, shot, j))
+    box = list(framing100.box_for(shot, j))
     require(row['frame'] == c['start']+local and row['shot'] == shot and row['id'] == c['id']
             and row['sourceIndex'] == j and row['detailBox'] == box
             and row['sourcePts'] == c['sourcePts'][local] == c['sourcePts'][local ^ 1],
