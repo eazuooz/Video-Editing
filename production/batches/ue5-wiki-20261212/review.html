@@ -7,14 +7,14 @@
 <main>
 <section class="hero"><div><div class="pre">강의 검수표　/　2026. 12. 12.</div><h1>언리얼 엔진 5<br>어디서 이어갈까?</h1>
 <p><a href="https://www.youtube.com/watch?v=W1s_Om_5FU4&t=503s" target="_blank" rel="noopener">5.3 마지막 예고 · 8분 23초 ↗</a>에서 애니메이션 블루프린트를 예고했습니다. 제작은 새로 추가된 6.1부터, 권장 시청 순서는 5.3 → 5.4 → 6.1입니다.</p>
-<a class="cta" href="#audit">21개 노트 대조표 ↓</a>@@SAMPLE@@<p style="font-size:14px;margin-top:12px"><a href="review/capture-progress.html">6.1 음성 및 6·7장 촬영 현황 ↗</a></p></div>
+<a class="cta" href="#audit">21개 노트 대조표 ↓</a>@@SAMPLE@@<p style="font-size:14px;margin-top:12px"><a href="review/capture-progress.html">6·7장 촬영 현황 ↗</a>　<a href="review/assembly-status.html">6.1 본편 편집 현황 ↗</a>@@EXCERPT@@</p></div>
 <a class="fig" href="#ep-7.4"><img src="review/hero.jpg" alt="초록 원뿔을 모으며 빨간 구를 피하는 미니게임"><b>7.4　마지막 아이템과 성공 판정 →</b></a></section>
 <div class="stats"><span><strong>10</strong>유튜브 공개 강의</span><span><strong>8</strong>새 노트 실습</span><span><strong>2</strong>별도 강의 미확인</span><span><strong>4</strong>기존 강의 보충</span></div>
 <div id="story" class="head"><h2>장면별 대본 검수</h2><a id="wiki" class="pre" target="_blank" rel="noopener">해당 노트 ↗</a></div>
 <small>한·영 대본 @@COUNT@@장면 · 연결 자료 @@ASSETS@@개. 아래 영상은 위키에 실린 무음 실습 클립이며 강의 완성본은 제작 중입니다.</small>
 <section id="viewer"><nav class="side" aria-label="강의 목록" id="nav"></nav><div class="body">
 <div id="group" class="pre"></div><h3 id="title"></h3><small id="outcome"></small>
-<div class="screen" id="screen"></div>
+<div class="screen" id="screen"></div><div id="art" hidden style="font-size:14px;color:#185851;margin:8px 0"><b>6.1 자막·도해 시안</b>　<a id="src" rel="noopener" target="_blank" style="text-decoration:underline">위키 원본 보기 ↗</a></div>
 <div class="buttons"><button id="prev">← 이전</button><select id="select" aria-label="장면을 선택하세요"></select><button id="next">다음 →</button></div>
 <p id="ko"></p><details id="lang"><summary>영어 자막 초안</summary><p id="en" lang="en"></p></details>
 <div id="extra"></div>
@@ -39,7 +39,7 @@ let t=document.createElement('div');t.className='shot';let b=document.createElem
 document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('sel',a.hash==='#ep-'+cur.key));let focus=document.querySelector('nav .sel');$('nav').scrollTop=focus.offsetTop-$('nav').offsetTop-45;show(0);if(scroll)$('story').scrollIntoView()}
 function show(i){
 shot=Math.max(0,Math.min(i,cur.scenes.length-1));let s=cur.scenes[shot];$('ko').textContent=s.ko;$('en').textContent=s.en;$('select').value=shot;$('prev').disabled=shot===0;$('next').disabled=shot===cur.scenes.length-1;
-$('screen').replaceChildren();if(s.type==='video'){let v=document.createElement('video');v.src=s.path;v.controls=true;v.playsInline=true;v.poster='review/'+s.path.split('/').pop().replace('.mp4','-0.jpg');v.preload='metadata';v.muted=true;v.setAttribute('aria-label',s.label);$('screen').append(v)}else{let a=document.createElement('a');a.href=s.path;a.target='_blank';a.rel='noopener';let x=new Image();x.alt=s.label;x.src=s.path;a.append(x);$('screen').append(a)}}
+$('art').hidden=!s.layout;$('src').href=s.path;$('screen').replaceChildren();if(s.type==='video'){let v=document.createElement('video');v.src=s.path;v.controls=true;v.playsInline=true;v.poster='review/'+s.path.split('/').pop().replace('.mp4','-0.jpg');v.preload='metadata';v.muted=true;v.setAttribute('aria-label',s.label);$('screen').append(v)}else{let a=document.createElement('a');a.href=s.layout||s.path;a.target='_blank';a.rel='noopener';let x=new Image();x.alt=s.label;x.src=s.layout||s.path;a.append(x);$('screen').append(a)}}
 $('select').onchange=e=>show(+e.target.value);$('prev').onclick=()=>show(shot-1);$('next').onclick=()=>show(shot+1);
 document.addEventListener('keydown',e=>{if(e.altKey||e.ctrlKey||e.metaKey||/SELECT|VIDEO/.test(e.target.nodeName))return;if(e.key==='ArrowLeft')show(shot-1);if(e.key==='ArrowRight')show(shot+1)});
 let filtered=false;$('filter').onclick=()=>{filtered=!filtered;document.querySelectorAll('tbody tr').forEach(tr=>tr.hidden=filtered&&!!tr.querySelector('.done'));$('filter').textContent=filtered?'전체 목차 보기':'보강할 부분만 보기'};

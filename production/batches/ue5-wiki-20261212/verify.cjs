@@ -12,14 +12,14 @@ await page.goto(pathToFileURL(path.join(base,'index.html')).href,{waitUntil:'loa
 await page.waitForSelector('nav .sel',{timeout:5000});
 await page.screenshot({path:base+'/review/desktop.jpg',quality:86});
 const stats=await page.evaluate(async()=>{
- const res={pages:document.querySelectorAll('tbody tr').length,episodes:episodes.length,shots:0,previews:0,frames:0};
+ const res={pages:document.querySelectorAll('tbody tr').length,episodes:episodes.length,shots:0,previews:0,frames:0,mockups:0};
  for(const ep of episodes){
   if(cur.key!==ep.key)openEpisode(ep.key,false);
   if(cur.key!==ep.key)throw Error(ep.key);
   for(const [n,s] of cur.scenes.entries()){
    if(n!==0)show(n);
    if($('ko').innerText!==s.ko||$('en').textContent!==s.en||!$('select').value||Number($('select').value)!==n)throw Error(ep.key+' '+n);
-   let img=document.querySelector('#screen img');if(img){await img.decode();if(!img.naturalWidth)throw Error(img.src);res.frames++;}
+   let img=document.querySelector('#screen img');if(img){await img.decode();if(!img.naturalWidth)throw Error(img.src);res.frames++;if(s.layout){if(img.naturalWidth!==1920||img.naturalHeight!==1080||!$('src').href.endsWith(s.path))throw Error('layout');res.mockups++;}}
    const v=document.querySelector('#screen video');if(v){await v.play();if(!v.videoWidth)throw Error(v.src);v.pause();let mid=v.duration/2;await new Promise((ok,no)=>{v.onseeked=ok;v.onerror=no;v.currentTime=mid});if(v.error||v.readyState<2||Math.abs(v.currentTime-mid)>.1)throw Error('seek '+v.src);res.previews++;}
    res.shots++;
   }
@@ -30,7 +30,7 @@ await page.setViewport({width:375,height:812,isMobile:true,deviceScaleFactor:1})
 await page.screenshot({path:base+'/review/mobile.jpg',quality:92});
 stats.mobileOverflow=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
 await page.waitForFunction(()=>document.querySelector('video').readyState>=1);const sample=await page.evaluate(async()=>{let l=document.querySelector('.sample');if(!l)return null;let v=document.createElement('video');v.muted=true;v.src=l.href;document.body.append(v);await v.play();const res=[v.videoWidth,v.videoHeight,v.duration];v.pause();return res});
-console.log({stats,faults,sample});if(faults.length||stats.pages!==21||stats.episodes!==14||stats.shots!==372||stats.filtered!==14||stats.mobileOverflow!==0)throw Error('verify site');
-fs.writeFileSync(base+'/review/site-check.json',JSON.stringify({stats,faults,aborted,sample},null,2))
+const placement=await page.evaluate(async()=>{const l=document.querySelector('a.placement');if(!l)return null;let v=document.createElement('video');v.muted=true;v.src=l.href;document.body.append(v);await v.play();v.pause();return [v.videoWidth,v.videoHeight,v.duration]});if(placement&&(placement[0]!==1920||placement[1]!==1080||placement[2]<45))throw Error('placement preview');console.log({stats,faults,sample,placement});if(faults.length||stats.pages!==21||stats.episodes!==14||stats.shots!==372||stats.filtered!==14||stats.mobileOverflow!==0)throw Error('verify site');
+fs.writeFileSync(base+'/review/site-check.json',JSON.stringify({stats,faults,aborted,sample,placement},null,2))
 }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

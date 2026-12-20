@@ -50,6 +50,9 @@ for key in batch['order']:
             assets[f.name]=dict(wiki=notes[src]['wiki'],index=s['asset'],source=n,sha256=digest(f),**dims)
         s['path']='captures/'+f.name
         s['type']=t
+        if key=='6.1' and t=='image':
+            layout=f'review/6.1-frames/{j+1}.jpg'
+            if (BASE/layout).is_file():s['layout']=layout
         if j and r['scenes'][j-1]['ko']==s['ko']: errors.append((key,j))
     ep.append(r)
 assert not errors,errors
@@ -73,6 +76,11 @@ shots=sum(len(e['scenes']) for e in ep)
 raw=(HERE/'review.html').read_text(encoding='utf8')
 preview=BASE/'review'/'6.1-opening.mp4'
 raw=raw.replace('@@ROWS@@',''.join(links)).replace('@@SCRIPTS@@',json.dumps(ep,ensure_ascii=False).replace('</','<\\/')).replace('@@COUNT@@',str(shots)).replace('@@ASSETS@@',str(len(assets))).replace('@@SAMPLE@@','<a class="sample" href="review/6.1-opening.mp4">6.1 도입부 시안 재생 ↗</a>' if preview.exists() else '')
+excerpt=BASE/'review/6.1-placement/6.1.captioned.mp4'
+raw=raw.replace('@@EXCERPT@@','　<a href="review/6.1-placement/6.1.captioned.mp4" class="placement">카메라와 공 배치 · 45초 ↗</a>' if excerpt.exists() else '')
+if (BASE/'review/6.1-assembly/verification.json').exists():
+    assets61='<p style="padding-top:12px;font-size:14px">6.1 전체 가편집 · 청취 및 화면 검수 전<br>'+ '　'.join('<a href="review/6.1-assembly/6.1.'+ext+'">'+title+' ↗</a>' for ext,title in [('captioned.mp4','자막본'),('clean.mp4','무자막본'),('ko.srt','한국어'),('en.srt','영어')])+'</p>'
+    raw=raw.replace('<div class="stats">',assets61+'<div class="stats">')
 (BASE/'index.html').write_text(raw,encoding='utf8')
 (BASE/'review/asset-audit.json').write_text(json.dumps(assets,ensure_ascii=False,indent=2),encoding='utf8')
 print('shots',shots,'unique assets',len(assets),'episodes',len(ep),'videos',sum(a.endswith('.mp4') for a in assets))

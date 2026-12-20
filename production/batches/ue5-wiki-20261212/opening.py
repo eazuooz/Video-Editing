@@ -63,7 +63,6 @@ def prepare_audio():
     (W/'op-levels.json').write_text(json.dumps(measure,indent=2))
     sp.run(['ffmpeg','-loglevel','error','-y','-i',W/'op.wav','-af','loudnorm=I=-16:TP=-1.5:LRA=9','-ar','48000',W/'op-master.wav'],check=True)
     return timing
-timeline=prepare_audio()
 heads=[header(1,'문구가 사라지면 게임도 멈출까?','실습 비교   /   UE 5.8  ·  C++ 재현'),
        header(2,'한 번만 실행되는 안내 문구 만들기','Level Blueprint   /   레벨 블루프린트'),
        header(3,'도착한 순간과 문이 열려 있는 동안','Event   /   이벤트'),
@@ -153,24 +152,26 @@ def make(i,t,clip=None):
     elif i==2:elevator(im,t)
     else:node(im,t)
     sub(im,i,t);return im
-clip=sp.Popen(['ffmpeg','-loglevel','error','-i',C/'6.1-24.mp4','-pix_fmt','rgb24','-f','rawvideo','-'],stdout=sp.PIPE)
-if '--proof' in sys.argv:
-    sheet=Image.new('RGB',(1280,1080))
-    for h,(i,t) in enumerate([(0,0),(1,3.4),(1,6.5),(2,5.4),(3,1),(3,9.1)]):
-        im=make(i,t,Image.frombytes('RGB',(1280,720),clip.stdout.read(1280*720*3)) if i==0 else None)
-        sheet.paste(im.resize((640,360)),(640*(h%2),360*(h//2)))
-    sheet.save(V/'sample-check.png');clip.communicate();sys.exit()
-tmp=W/'6.1-opening.partial.mp4'
-enc=sp.Popen(['ffmpeg','-y','-loglevel','error','-f','rawvideo','-pix_fmt','rgb24','-s','1920x1080','-framerate','60','-i','-','-i',W/'op-master.wav','-vf','scale=out_color_matrix=bt709,format=yuv420p','-colorspace','bt709','-color_trc','bt709','-color_primaries','bt709','-threads','4','-c:v','libx264','-preset','veryfast','-crf','16','-c:a','aac','-b:a','192k','-movflags','+faststart',tmp],stdin=sp.PIPE)
-for i,(frames,length,lead) in enumerate(timeline):
-    last=None
-    for j in range(frames):
-        if i==0 and j%2==0:last=Image.frombytes('RGB',(1280,720),clip.stdout.read(1280*720*3))
-        im=make(i,max(0,j/F-lead),last)
-        enc.stdin.write(im.tobytes())
-    print(i,frames,flush=True)
-    if i==0:clip.communicate()
-enc.stdin.close()
-if enc.wait():raise RuntimeError('Encoder failed')
-sp.run(['ffmpeg','-v','error','-xerror','-i',tmp,'-f','null','-'],check=True)
-tmp.replace(V/'6.1-opening.mp4')
+if __name__ == '__main__':
+    timeline=prepare_audio()
+    clip=sp.Popen(['ffmpeg','-loglevel','error','-i',C/'6.1-24.mp4','-pix_fmt','rgb24','-f','rawvideo','-'],stdout=sp.PIPE)
+    if '--proof' in sys.argv:
+        sheet=Image.new('RGB',(1280,1080))
+        for h,(i,t) in enumerate([(0,0),(1,3.4),(1,6.5),(2,5.4),(3,1),(3,9.1)]):
+            im=make(i,t,Image.frombytes('RGB',(1280,720),clip.stdout.read(1280*720*3)) if i==0 else None)
+            sheet.paste(im.resize((640,360)),(640*(h%2),360*(h//2)))
+        sheet.save(V/'sample-check.png');clip.communicate();sys.exit()
+    tmp=W/'6.1-opening.partial.mp4'
+    enc=sp.Popen(['ffmpeg','-y','-loglevel','error','-f','rawvideo','-pix_fmt','rgb24','-s','1920x1080','-framerate','60','-i','-','-i',W/'op-master.wav','-vf','scale=out_color_matrix=bt709,format=yuv420p','-colorspace','bt709','-color_trc','bt709','-color_primaries','bt709','-threads','4','-c:v','libx264','-preset','veryfast','-crf','16','-c:a','aac','-b:a','192k','-movflags','+faststart',tmp],stdin=sp.PIPE)
+    for i,(frames,length,lead) in enumerate(timeline):
+        last=None
+        for j in range(frames):
+            if i==0 and j%2==0:last=Image.frombytes('RGB',(1280,720),clip.stdout.read(1280*720*3))
+            im=make(i,max(0,j/F-lead),last)
+            enc.stdin.write(im.tobytes())
+        print(i,frames,flush=True)
+        if i==0:clip.communicate()
+    enc.stdin.close()
+    if enc.wait():raise RuntimeError('Encoder failed')
+    sp.run(['ffmpeg','-v','error','-xerror','-i',tmp,'-f','null','-'],check=True)
+    tmp.replace(V/'6.1-opening.mp4')
