@@ -212,6 +212,24 @@ def frame_index(key,n,scene,u,total):
     if key.startswith('7'):return seven.frame_index(key,n,scene,u,total)
     return min(total-1,round(u*(total-1)))
 
+def trigger_route(im,t):
+    # The narration previews the path before the ball reaches the boxes.
+    # Keep the guide outside its path, distinct from the yellow live counter.
+    if t>=3.12:return
+    guide=im.copy()
+    corners=((428,187,752,525),(1144,187,1428,525),(1190,548,1570,888))
+    marker(guide,corners[0 if t<.9 else 1 if t<1.78 else 2],GREEN)
+    for t0,x,y,dx,dy in [(.78,610,146,672,0),(1.64,1620,327,0,413)]:
+        p=ramp(t,t0,t0+.56)
+        if p<.05:continue
+        a,b=round(x+p*dx),round(y+p*dy)
+        h=min(21,round(p*190))
+        head=[(a-h,b-h),(a,b),(a-h,b+h)] if dx else [(a-h,b-h),(a,b),(a+h,b-h)]
+        for ink,stroke in [('#102428',12),(GREEN,6)]:
+            ln(guide,[(x,y),(a,b)],ink,stroke)
+            ln(guide,head,ink,stroke)
+    im.paste(Image.blend(im,guide,ramp(t,0,.13)*(1-ramp(t,2.8,3.12))))
+
 def live(key,n,scene,u,pic):
     f=scene['_frame']
     if key=='5.4':
@@ -254,6 +272,7 @@ def live(key,n,scene,u,pic):
         # entries from zero, so label the replay and each actual HUD change.
         count=sum(f>=a for a in (107,271,407))
         if n==24:
+            trigger_route(im,u*(_row['frames']-1)/60)
             label='처음부터 다시 보기'
             note=('진입 전 0회','왼쪽 위 진입 1회','오른쪽 위까지 2회','오른쪽 아래까지 3회')[count]
         else:
