@@ -1,0 +1,121 @@
+using System;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using O=UnityEngine.Object;
+using static UnityEngine.Mathf;
+
+namespace Yamyam117 {
+public static partial class Exposure117 {
+    // Reuse both unchanged original partial sources, including all viewports,
+    // linear shutter accumulation, alpha profiles, toy mesh and zoom sampling.
+    [Serializable] sealed class AxisV3 {
+        public int h,x,y;
+        public Color linear;
+        public int red,green,blue;
+    }
+    static void ProbeV3(StreamWriter writer,Target target,int x,int y,int color,int alpha){
+        int k=(target.h-1-y)*1080+x;
+        Color raw=target.data.GetPixelData<Color>(0)[k];
+        Color32 rgb=target.rgb.GetPixelData<Color32>(0)[k];
+        writer.WriteLine(JsonUtility.ToJson(new AxisV3{
+            h=target.h,x=x,y=y,linear=raw,red=rgb.r,green=rgb.g,blue=rgb.b
+        }));
+        bool Channel(float f,int channel,int srgb){
+            float v=srgb/255f;
+            return Abs(f-GammaToLinearSpace(v))<=.012f && Abs(channel-srgb)<=6;
+        }
+        if(!(Abs(raw.a-alpha)<=.001f && Channel(raw.r,rgb.r,(color>>16)&255)
+             && Channel(raw.g,rgb.g,(color>>8)&255) && Channel(raw.b,rgb.b,color&255)))
+            throw new InvalidDataException("Linear/display orientation "+target.h+" "+x+" "+y+
+                " sensor "+raw.ToString("R")+" display "+rgb);
+    }
+    static void CalibrationV3(string folder,Target mill,Target car){
+        // Two frozen controls use the real renderer; no calibration pixels
+        // are copied into the pilot. Integrate clears both targets on each call.
+        using(var log=new StreamWriter(folder+"/axis.jsonl")){
+            void Check(Target target,bool road){
+                if(target.sample.format!=RenderTextureFormat.ARGBFloat ||
+                   target.sum.format!=RenderTextureFormat.ARGBFloat ||
+                   target.data.format!=TextureFormat.RGBAFloat || target.sample.sRGB ||
+                   target.sum.sRGB || target.display.sRGB || target.sample.antiAliasing!=1)
+                    throw new InvalidDataException("Unexpected sensor target");
+                var l=new Lane{fps=30,frame=0,shutter=0,turns=1};
+                var s=new Shot{road=road,following=road,lanes=road?new[]{l}:new[]{l,l}};
+                var readings=Enumerable.Range(0,s.lanes.Length).Select(j=>Measure(-1,s,j)).ToArray();
+                RenderTexture.active=target.sample;
+                GL.Viewport(new Rect(0,0,1080,target.h));
+                target.Integrate(s,readings);
+                void At(int x,int y,int color,int alpha=0)=>ProbeV3(log,target,x,y,color,alpha);
+                if(!road){
+                    At(270,110,0xffdc31,1); At(810,110,0xffdc31,1);
+                    At(540,207,0xffda6a); At(516,492,0x95533c);
+                    At(12,539,0x142d41); At(12,540,0x102236);
+                    At(270,810,0xffdc31,1); At(238,810,0xffdc31,1); At(237,810,0x102536);
+                    At(270,954,0xdaf5ec); At(810,954,0xdaf5ec);
+                }else{
+                    At(540,310,0xffd743,1); At(540,286,0xffd743,1);
+                    At(558,310,0xffd743,1); At(559,310,0x132847);
+                    At(427,388,0xe4b27d);
+                    At(604,99,0xffbb63,1); At(611,99,0xffbb63,1);
+                    At(612,99,0x123249); At(604,173,0xaddbda);
+                }
+            }
+            Check(mill,false);
+            Check(car,true);
+        }
+    }
+    public static void RunV3(){
+        string key=Environment.GetEnvironmentVariable("EXPOSURE117_V3_KEY");
+        if(key==null || !System.Text.RegularExpressions.Regex.IsMatch(key,"^[0-9a-f]{16}$"))
+            throw new InvalidDataException("Missing exposure key");
+        string folder="D:/YamyamProduction/shorts-dev-catalog/v1/work/exposure117-v3-"+key;
+        if(Directory.Exists(folder))throw new IOException("Preserve the previous capture");
+        UnityEditor.SceneManagement.EditorSceneManager.NewScene(
+            UnityEditor.SceneManagement.NewSceneSetup.EmptyScene,UnityEditor.SceneManagement.NewSceneMode.Single);
+        Shader shader=AssetDatabase.LoadAssetAtPath<Shader>("Assets/Editor/Exposure117_v3.shader");
+        if(!shader || !shader.isSupported || ShaderUtil.ShaderHasError(shader) ||
+            !SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.ARGBFloat))
+            throw new InvalidOperationException("Missing linear sensor");
+        Directory.CreateDirectory(folder);
+        Load(folder);
+        var saved=RenderTexture.active;
+        bool gamma=GL.sRGBWrite;
+        mat=new Material(shader);
+        var png=new Texture2D(1080,1080,TextureFormat.RGBA32,false,true);
+        int frame=0;
+        Target mill=null,car=null;
+        try {
+            mill=new Target(1080);
+            car=new Target(540);
+            CalibrationV3(folder,mill,car);
+            using(var log=new StreamWriter(folder+"/trace.jsonl")){
+                foreach(string line in File.ReadLines(folder+".jsonl")){
+                    var s=JsonUtility.FromJson<Shot>(line);
+                    if(s==null || s.view<1 || s.view>16 || s.lanes.Length!=(s.road?(s.view==16?3:1):2))
+                        throw new InvalidDataException("Invalid exposure pose");
+                    var traces=Enumerable.Range(0,s.lanes.Length).Select(j=>Measure(frame,s,j)).ToArray();
+                    if(s.road){
+                        foreach(var lane in traces){car.Integrate(s,new[]{lane});car.Composite(png,s,lane);}
+                    } else {mill.Integrate(s,traces);mill.Composite(png,s,traces[0]);}
+                    foreach(var lane in traces)log.WriteLine(JsonUtility.ToJson(lane));
+                    png.Apply(false,false);
+                    using(var dest=new FileStream(folder+$"/{frame:D5}.png",FileMode.CreateNew,FileAccess.Write)){
+                        var bytes=png.EncodeToPNG();dest.Write(bytes,0,bytes.Length);
+                    }
+                    frame++;
+                }
+            }
+            if(frame==0)throw new InvalidDataException("Empty pilot");
+            File.WriteAllText(folder+"/done.txt",Application.unityVersion+" "+frame);
+        } finally {
+            // Neither ARGBFloat source nor display may be active at Release().
+            RenderTexture.active=saved;GL.sRGBWrite=gamma;
+            car?.Dispose();mill?.Dispose();
+            O.DestroyImmediate(png);O.DestroyImmediate(mat);
+        }
+    }
+}
+}

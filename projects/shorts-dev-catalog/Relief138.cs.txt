@@ -1,0 +1,398 @@
+using System;
+using System.IO;
+using System.Collections.Generic;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using static UnityEngine.Mathf;
+using static Yamyam138.Valley138;
+
+namespace Yamyam138 {
+// A hand-built stepped relief. All locations and lengths are in metres.
+// Reconstruct candidate points and the nearest-centre field from the seed.
+// The input supplies biome decisions, planned links and the CPU walks.
+public static class Relief138 {
+    const int W=21,Count=315,Probe=154,Spring=58;
+    const int Ink=0x102939,White=0xfff8de,Amber=0xffc846,Mint=0x65ffe3,
+              Coral=0xff6658,Blue=0x47cfee;
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+    static readonly int[] Wave={0,2,4,5,5,4,2,0,-2,-4,-5,-5,-4,-2};
+    static readonly int[] Paint={0xda9745,0x8885c1,0x459f99,0x77a66b,0xc97161};
+    static readonly int[] Habitat={0x328da1,0xa8b560,0x47795d};
+
+    [Serializable]
+    public class Reading {
+        public int[] sites=new int[5],phase=new int[2],owner=new int[Count],planned=new int[4];
+        public int attempt=-1,distance2=-1,prior=-1,accept=-1,visible,changed,borders,queryX,
+                   assigned,ties,legal,steps,cost,edges,total,reached,links,crossings,habitats;
+    }
+    // High 64 bits of state * n, using only small positive n.
+    static int Next(ref ulong state,int n){
+        state=unchecked(state*6364136223846793005UL+1442695040888963407UL);
+        ulong hi=(state>>32)*(ulong)n,lo=(state&0xffffffffUL)*(ulong)n;
+        return (int)((hi+(lo>>32))>>32);
+    }
+    static int Sq(int d)=>d*d;
+    static int D2(int a,int b)=>Sq(a%W-b%W)+Sq(a/W-b/W);
+    static int Level(int c)=>Max(0,5-Abs(c%W-10)-Abs(c/W-7));
+    static V Ground(int c,float lift=0)=>new V(c%W,.3f*Level(c)+lift,c/W);
+    static int Price(int a,int b){
+        if(a<0 || a>=Count || b<0 || b>=Count || D2(a,b)!=1)
+            throw new InvalidDataException("Invalid step");
+        return 1+Max(Level(a),Level(b));
+    }
+    static void Scatter(Pilot138.Pose p,Reading r){
+        ulong state=(ulong)p.seed;
+        int i=0;
+        for(int n=0;n<256 && i<5;n++){
+            int c=2+Next(ref state,W-4)+(2+Next(ref state,11))*W;
+            int min=Int32.MaxValue,j=-1;
+            for(int a=0;a<i;a++){
+                int d=D2(c,r.sites[a]);
+                if(d<min){min=d;j=a;}
+            }
+            bool ok=min>=25;
+            if(p.clock<210 && p.clock/30==n){
+                r.attempt=c;r.prior=j;r.distance2=j<0?-1:min;r.accept=ok?1:0;
+                r.visible=i+(ok && p.clock%30>=15?1:0);
+            }
+            if(ok)r.sites[i++]=c;
+        }
+        if(i!=5)throw new InvalidDataException("Scatter budget");
+        if(p.clock>=210)r.visible=5;
+        r.phase[0]=Next(ref state,14);r.phase[1]=Next(ref state,14);
+        int camp=0;
+        for(int j=1;j<5;j++)if(D2(r.sites[j],0)<D2(r.sites[camp],0))camp=j;
+        r.planned[0]=camp;
+        for(int m=1;m<4;m++){
+            var group=new List<int>();
+            for(int j=0;j<5;j++){
+                if(Array.IndexOf(r.planned,j,0,m)>=0)continue;
+                if(m==1 && D2(r.sites[j],r.sites[camp])<100)continue;
+                if(m==2 && D2(r.sites[j],r.sites[r.planned[1]])<64)continue;
+                if(m==1)r.legal|=1<<j;
+                group.Add(j);
+            }
+            if(group.Count==0)throw new InvalidDataException("No free site");
+            r.planned[m]=group[Next(ref state,group.Count)];
+        }
+        for(int m=0;m<4;m++)
+            if(p.places[m]>=0 && p.places[m]!=r.planned[m])
+                throw new InvalidDataException("Landmark is out of sequence");
+        if(p.candidates!=0 && p.candidates!=r.legal)throw new InvalidDataException("Boss sites");
+    }
+    static int Winner(Reading r,int c,int bend,out bool tied){
+        int x=c%W*240+bend*Wave[(c/W+r.phase[0])%14];
+        int z=c/W*240+bend*Wave[(c%W+r.phase[1])%14];
+        int best=Int32.MaxValue,winner=-1;
+        tied=false;
+        for(int j=0;j<5;j++){
+            int d=Sq(x-r.sites[j]%W*240)+Sq(z-r.sites[j]/W*240);
+            if(d<best){winner=j;best=d;tied=false;}
+            else if(d==best)tied=true;
+        }
+        return winner;
+    }
+    static void Fields(Pilot138.Pose p,Reading r){
+        int maximum=0;
+        for(int c=0;c<Count;c++){
+            int j=Winner(r,c,0,out _);
+            maximum=Max(maximum,D2(c,r.sites[j]));
+        }
+        for(int c=0;c<Count;c++){
+            int old=Winner(r,c,0,out _),j=Winner(r,c,p.bend,out bool tied);
+            if(p.clock<210 || (p.clock<270 &&
+                D2(c,r.sites[old])*3600>maximum*Sq(p.clock-210))){
+                r.owner[c]=-1;
+                continue;
+            }
+            r.owner[c]=j;r.assigned++;
+            if(tied)r.ties++;
+            if(j!=old)r.changed++;
+        }
+        r.queryX=7*240+p.bend*Wave[(7+r.phase[0])%14];
+        for(int j=0;j<5;j++)if(p.zones[j]>=0)r.habitats++;
+    }
+    static void Network(Pilot138.Pose p,Reading r){
+        r.steps=Max(0,p.active.Length-1);
+        for(int i=1;i<p.active.Length;i++)r.cost+=Price(p.active[i-1],p.active[i]);
+        r.links=p.trees.Length/2;r.crossings=p.gates.Length/2;
+        var unique=new HashSet<int>();
+        foreach(int[] pairs in new[]{p.gates,p.roads}){
+            for(int j=0;j<pairs.Length;j+=2){
+                int a=pairs[j],b=pairs[j+1];
+                int cost=Price(a,b);
+                if((r.owner[a]==r.owner[b])!=(pairs==p.roads))
+                    throw new InvalidDataException("Crossing or interior route");
+                if(unique.Add(Min(a,b)*Count+Max(a,b)))r.total+=cost;
+            }
+        }
+        r.edges=unique.Count;
+        if(p.places[0]<0)return;
+        var reached=new HashSet<int>{r.sites[r.planned[0]]};
+        for(int k=0;k<(p.spread<0?Count:p.spread);k++){
+            var old=new HashSet<int>(reached);
+            foreach(int edge in unique){
+                int a=edge/Count,b=edge%Count;
+                if(old.Contains(a))reached.Add(b);
+                if(old.Contains(b))reached.Add(a);
+            }
+            if(old.Count==reached.Count)break;
+        }
+        for(int j=0;j<5;j++)if(reached.Contains(r.sites[j]))r.reached|=1<<j;
+    }
+
+    // Relief tiles have lit caps, dark vertical faces and a fine grout line.
+    static int Tone(int rgb,float t){
+        return Clamp(RoundToInt((rgb>>16)*t),0,255)*65536+
+               Clamp(RoundToInt(((rgb>>8)&255)*t),0,255)*256+
+               Clamp(RoundToInt((rgb&255)*t),0,255);
+    }
+    static void Rim(int a,int b,Reading r){
+        if(r.owner[a]<0 || r.owner[b]<0 || r.owner[a]==r.owner[b])return;
+        r.borders++;
+        V mid=(Ground(a)+Ground(b))*.5f;
+        mid.y=.3f*Max(Level(a),Level(b))+.033f;
+        V side=b==a+1?Z:X;
+        Patch(mid,.51f*side,.083f*V.Cross(side,Y),Ink,3);
+        Patch(mid+.008f*Y,.505f*side,.046f*V.Cross(side,Y),White,3);
+    }
+    static void Board(Pilot138.Pose p,Reading r){
+        Block(new V(10,-.58f,7),new V(21.56f,.37f,15.56f),0x483b34,1);
+        Block(new V(10,-.38f,7),new V(21.42f,.052f,15.42f),0xe4a758,1);
+        Block(new V(10,-.3f,7),new V(21.26f,.11f,15.26f),0x203c47,1);
+        for(int c=0;c<Count;c++){
+            int j=r.owner[c],kind=j<0?-1:p.zones[j];
+            int baseColor=j<0?0x516975:kind<0?Paint[j]:Habitat[kind];
+            if(p.view>=13 && p.view<=15)baseColor=j==0?0xa2ac68:0x527b76;
+            int stage=Level(c);
+            float t=.85f+.053f*stage+.022f*((c*43+c/11)%4);
+            float h=.3f*stage+.265f;
+            Block(Ground(c)-Y*(h*.5f),new V(.987f,h,.987f),Tone(baseColor,t),j<0?1:41+j);
+            if(c%W>0)Rim(c-1,c,r);
+            if(c>=W)Rim(c-W,c,r);
+            if(p.view==6 && Winner(r,c,0,out _)!=j)
+                Patch(Ground(c,.076f),.18f*(X+Z),.18f*(X-Z),White,17);
+        }
+        // Two real fixed stone meshes, clear of all walking paths.
+        foreach(int c in new[]{114,200}){
+            V a=Ground(c);
+            Circle(a+.012f*Y+.048f*X,0,.445f,0x465247,1,24);
+            Boulder(a+.285f*Y);
+        }
+    }
+    static void Cone(V p,float radius,float height,int color,int tag){
+        V a=X;
+        for(int k=1;k<=8;k++){
+            V b=new V(Cos(k*PI/4),0,Sin(k*PI/4));
+            Fan(p+height*Y,p+a*radius,p+b*radius,Tone(color,.84f-.15f*a.x),tag);
+            a=b;
+        }
+    }
+    static void Garden(Pilot138.Pose p,Reading r){
+        if(p.view>=13 && p.view<=15)return;
+        // Deterministic scenery, away from facilities and the measured hill.
+        for(int c=0;c<Count;c++){
+            if((c*37+c/7)%13>=3 || Level(c)>0 || D2(c,Spring)<4)continue;
+            int owner=r.owner[c];
+            if(owner<0 || p.zones[owner]<0 || D2(c,r.sites[owner])<=2)continue;
+            if(Array.IndexOf(p.roads,c)>=0 || Array.IndexOf(p.gates,c)>=0)continue;
+            V v=Ground(c,.018f);
+            switch(p.zones[owner]){
+                case 0:
+                    Circle(v,.14f,.25f,0x8ed5d2,28,20);
+                    Block(v+.14f*Y-.13f*X,new V(.05f,.28f,.06f),0xcbe895,28);
+                    break;
+                case 1:
+                    for(int j=-1;j<=1;j++){
+                        V basePt=v+.19f*j*X;
+                        Cone(basePt,.098f,.25f+.06f*j,0xe8d871,29);
+                    }
+                    break;
+                case 2:
+                    Cylinder(v,.07f,.32f,0x62483a,30,8);
+                    Cone(v+.16f*Y,.34f,.57f,0x124d47,30);
+                    Cone(v+.39f*Y,.26f,.57f,0x2a8466,30);
+                    break;
+            }
+        }
+    }
+
+    static void Tent(V p,int tag){
+        V north=p+.52f*Z,south=p-.52f*Z,peak=1.04f*Y;
+        foreach(int side in new[]{-1,1}){
+            V edge=.62f*side*X;
+            Surface(south+edge,south+peak,north+peak,north+edge,0xffa542,tag,side<0?1:.8f);
+            Line(south+edge,south+peak,.072f,White,tag);
+        }
+        Fan(south-.62f*X,south+.62f*X,south+peak,0xfbd28b,tag);
+        Fan(south-.22f*X-.01f*Z,south+.22f*X-.01f*Z,south+.60f*Y-.01f*Z,Ink,tag);
+        Block(north+.78f*Y,new V(.068f,1.56f,.068f),Ink,tag);
+        Fan(north+1.56f*Y,north+1.18f*Y,north+1.34f*Y+.57f*X,Amber,tag);
+    }
+    static void Landmark(V point,int kind){
+        int tag=18+kind;
+        V p=point+.09f*Y;
+        Cylinder(p,.71f,.15f,Ink,tag,40);
+        p+=.16f*Y;
+        Circle(p,.58f,.70f,kind==1?Coral:White,tag,36);
+        if(kind==0)Tent(p,tag);
+        if(kind==1){
+            Cylinder(p,.47f,.63f,0xdf4e40,tag,8);
+            Cylinder(p+.63f*Y,.55f,.12f,0xff8060,tag,8);
+            for(int a=-1;a<=1;a+=2)
+                for(int b=-1;b<=1;b+=2)
+                    Block(p+.83f*Y+.31f*a*X+.31f*b*Z,new V(.26f,.31f,.26f),0xfe594c,tag);
+            Block(p+.25f*Y-.446f*Z,new V(.21f,.51f,.065f),Ink,tag);
+            Cone(p+.76f*Y,.19f,.56f,Amber,tag);
+        }
+        if(kind==2){
+            Block(p+.29f*Y,new V(1.05f,.58f,.77f),0xc46d28,tag);
+            Block(p+.58f*Y,new V(1.1f,.20f,.81f),Amber,tag);
+            for(int a=-1;a<=1;a+=2)
+                Block(p+.4f*Y+.35f*a*X,new V(.105f,.72f,.84f),0x663826,tag);
+            Block(p+.34f*Y-.452f*Z,new V(.23f,.23f,.102f),White,tag);
+        }
+        if(kind==3){
+            Cylinder(p,.5f,.26f,Blue,tag,28);
+            for(int j=-1;j<=1;j+=2)
+                Block(p+.51f*Y+.43f*j*X,new V(.21f,1.02f,.32f),0x5aa9bb,tag);
+            Block(p+.96f*Y,new V(1.15f,.21f,.40f),Mint,tag);
+            Cone(p+.20f*Y,.25f,.68f,Mint,tag);
+        }
+    }
+    static void Badges(Pilot138.Pose p,Reading r){
+        bool lens=p.view==4 || p.view==5,walk=p.view>=13 && p.view<=15;
+        for(int i=0;i<r.visible;i++){
+            if((lens && i!=0 && i!=2) || (walk && i!=0))continue;
+            int tag=4+i;
+            V a=Ground(r.sites[i]);
+            int kind=Array.IndexOf(p.places,i);
+            if(kind<0){
+                Cylinder(a+.07f*Y,.626f,.36f,Ink,tag,40);
+                Circle(a+.435f*Y,.522f,.622f,White,tag,40);
+            } else Landmark(a,kind);
+            if((p.candidates&(1<<i))!=0)
+                Circle(a+.419f*Y,.77f,.971f,Amber,31+i,48);
+            if(p.spread>=0 && (r.reached&(1<<i))!=0)
+                Circle(a+.416f*Y,.85f,1.024f,Mint,36+i,48);
+        }
+        if(p.view==7 || p.view==8){
+            V water=Ground(Spring,.19f);
+            Circle(water,0,.68f,Ink,15,36);
+            Circle(water+.01f*Y,.42f,.58f,Blue,15,36);
+            Cylinder(water+.02f*Y,.25f,.22f,0x77ebf5,15,28);
+            if(p.blocked>=0){
+                V b=Ground(r.sites[p.blocked],.4f);
+                Circle(b,.72f,.92f,Coral,16,44);
+                Line(b+.63f*X-.63f*Z,b+1.63f*X-1.63f*Z,.24f,Coral,16);
+                Line(b+.63f*X-1.63f*Z,b+1.63f*X-.63f*Z,.24f,Coral,16);
+            }
+        }
+        if(p.view==2){
+            V a=Ground(r.attempt,.52f);
+            bool done=p.clock%30>=15;
+            int color=done?(r.accept==1?Mint:Coral):Amber;
+            Circle(a,.765f,.91f,color,9,40);
+            if(r.prior>=0){
+                V b=Ground(r.sites[r.prior],.51f);
+                V d=(b-a).normalized;
+                Line(a+.95f*d,b-.76f*d,.112f,White,10);
+            }
+            if(done && r.accept==0){
+                Line(a+.46f*(X+Z),a-.46f*(X+Z),.22f,Coral,46);
+                Line(a+.46f*(X-Z),a-.46f*(X-Z),.22f,Coral,46);
+            }
+        }
+    }
+
+    static void Outline(V point,int tag){
+        foreach(int i in new[]{-1,1}){
+            Patch(point+i*.451f*X,.054f*X,.504f*Z,White,tag);
+            Patch(point+i*.451f*Z,.504f*X,.054f*Z,White,tag);
+        }
+    }
+    static void Ruler(Reading r){
+        // The horizontal ruler sits above the stepped relief. X measures
+        // plan distance from C to A. The physical tile itself never moves.
+        float q=r.queryX/240f;
+        V c=new V(3,2.12f,8.83f),a=new V(12,2.12f,8.83f),s=new V(q,2.12f,8.83f);
+        Line(c-.15f*X,a+.15f*X,.49f,Ink,11);
+        Line(c+.02f*Y,s+.02f*Y,.24f,0x6fffe2,11);
+        Line(s+.02f*Y,a+.02f*Y,.24f,0xffb140,12);
+        for(int j=0;j<=9;j++){
+            V at=c+j*X+.041f*Y;
+            Patch(at,.021f*X,.15f*Z,White,11);
+        }
+        Circle(s+.06f*Y,0,.263f,Amber,13,28);
+        V mark=new V(q,1.25f,7);
+        Line(s-.3f*Z,mark+.22f*Z,.056f,Amber,13);
+        Circle(mark,0,.213f,Ink,13,28);
+        Circle(mark+.018f*Y,0,.145f,Amber,13,28);
+        Outline(Ground(Probe,.076f),14);
+    }
+
+    // A dashed chord says which endpoints to connect. It is never counted as a walk.
+    static void Plans(Pilot138.Pose p){
+        if(p.view==11 || p.view==12){
+            for(int i=0;i<p.trees.Length;i+=2){
+                V a=Ground(p.trees[i],.22f),b=Ground(p.trees[i+1],.22f);
+                float len=V.Distance(a,b);
+                int n=CeilToInt(1.7f*len);
+                for(int j=0;j<n;j++){
+                    V x=V.Lerp(a,b,(j+.12f)/n),y=V.Lerp(a,b,(j+.78f)/n);
+                    // Lift long chords gently to keep them legible over ridges.
+                    x.y+=.77f*Sin(PI*(j+.12f)/n);
+                    y.y+=.77f*Sin(PI*(j+.78f)/n);
+                    Line(x,y,.18f,Amber,23);
+                }
+            }
+        }
+        if(p.view>=13 && p.view<=15)return;
+        for(int i=0;i<p.gates.Length;i+=2){
+            V a=Ground(p.gates[i],.246f),b=Ground(p.gates[i+1],.246f);
+            Line(a,b,.41f,Ink,22);
+            Line(a+.009f*Y,b+.009f*Y,.25f,Amber,22);
+            foreach(V v in new[]{a,b})Circle(v+.015f*Y,0,.299f,Amber,22,24);
+        }
+    }
+    static void Brush(int a,int b,float lift,float width,int rgb,int tag){
+        V x=Ground(a,lift),y=Ground(b,lift);
+        Line(x,y,width,rgb,tag);
+        Circle(x,0,width*.5f,rgb,tag,16);
+        Circle(y,0,width*.5f,rgb,tag,16);
+    }
+    static void Walks(Pilot138.Pose p){
+        for(int i=0;i<p.roads.Length;i+=2){
+            int a=p.roads[i],b=p.roads[i+1];
+            Brush(a,b,.192f,.386f,0x493a27,27);
+            Brush(a,b,.226f,.23f,Amber,27);
+        }
+        for(int i=1;i<p.ghost.Length;i++)
+            Brush(p.ghost[i-1],p.ghost[i],.252f,p.id==4?.307f:.107f,p.id==4?Mint:Coral,26);
+        if(p.active.Length==0)return;
+        Outline(Ground(Probe,.062f),14);
+        for(int i=1;i<p.active.Length;i++){
+            int a=p.active[i-1],b=p.active[i];
+            Brush(a,b,.198f,.386f,Ink,24);
+            Brush(a,b,.226f,.257f,p.view==15?Mint:Coral,24);
+        }
+        int end=p.active[p.active.Length-1];
+        V head=Ground(end,.388f);
+        if(end==159)Circle(head,.769f,.902f,White,25,44);
+        else {
+            Circle(head,0,.248f,Ink,25,32);
+            Cylinder(head+.016f*Y,.167f,.09f,White,25,28);
+        }
+    }
+    public static Reading Draw(Pilot138.Pose p){
+        if(p.view==4 || p.view==5)View(7.5f,7f,13.5f,79f);
+        else if(p.view>=13 && p.view<=15)View(9.5f,8.2f,11f,53f);
+        else View(10f,7f,23.5f,66f);
+        var r=new Reading();
+        Scatter(p,r);Fields(p,r);Network(p,r);
+        Board(p,r);Garden(p,r);Plans(p);Walks(p);Badges(p,r);
+        if(p.view==4 || p.view==5)Ruler(r);
+        return r;
+    }
+}
+}
