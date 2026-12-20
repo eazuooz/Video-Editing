@@ -1,0 +1,121 @@
+using System;
+using V=UnityEngine.Vector3;
+using static UnityEngine.Mathf;
+using static Yamyam174.Lift174;
+
+namespace Yamyam174 {
+public static class Scene174 {
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+    const int Ink=0x132339,Rock=0x365671,Brass=0xffb848,Mint=0x6cf0cc;
+    const float Floor=-2.16f;
+    [Serializable]
+    public class Reading {
+        public bool gate,flash,dust,launch,goal,blocked;
+        public float x,y,height;
+    }
+    static V At(float x,float h,float z=0)=>new V(x,Floor+h,z);
+    static V Body(Reading a)=>At(a.x,a.y+.30f);
+    static V Target(Reading a)=>At(4.78f,(a.gate?0:3.70f)+.27f);
+    public static V Probe(Reading a,int j)=>j==0?Body(a):Target(a);
+
+    static void Disk(V center,float r,int color,int tag,int pieces=24){
+        V last=center+X*r;
+        for(int j=1;j<=pieces;j++){
+            float t=j*2*PI/pieces;
+            V point=center+(Cos(t)*X+Sin(t)*Y)*r;
+            Fan(center,last,point,color,tag);
+            last=point;
+        }
+    }
+    static void Arrow(V p,V dir,float l,int col,int tag){
+        V n=V.Cross(Z,dir);
+        Patch(p+dir*l*.35f,dir*l*.35f,n*l*.07f,col,tag);
+        Fan(p+dir*l,p+dir*l*.63f+n*l*.23f,p+dir*l*.63f-n*l*.23f,col,tag);
+    }
+    static void Wall(float x,float w,float h,int col){
+        if(h<=.0001f)return;
+        Block(At(x,h*.5f),new V(w,h,1.28f),col,3);
+        Block(At(x,h-.035f),new V(w,.07f,1.32f),0xa6d8dc,3);
+        for(int k=1;k*.49f<h-.1f;k++)
+            Block(At(x,k*.49f,-.65f),new V(w,.03f,.025f),0x263d58,3);
+        for(int sign=-1;sign<=1;sign+=2)
+            Block(At(x+sign*(w*.5f-.04f),h*.49f,-.66f),new V(.055f,h*.98f,.025f),0x6989a3,3);
+    }
+    static void Bot(Pilot174.Pose p,Reading a){
+        V q=Body(a);
+        int light=a.blocked?0xff6a53:a.goal?Mint:Brass;
+        int direction=p.vx<0?-1:1;
+        // Wheel follows horizontal travel. The two side graspers tuck in during flight.
+        float turn=-a.x/.082f;
+        V axle=q-.215f*Y;
+        Disk(axle,.085f,0x0d1925,6);
+        Disk(axle-.01f*Z,.046f,Mint,6);
+        Disk(axle-.02f*Z+.05f*(X*Cos(turn)+Y*Sin(turn)),.016f,0xffffff,6);
+        Block(q,new V(.35f,.38f,.36f),0x99b8c7,6);
+        Block(q+.064f*Y,new V(.43f,.32f,.46f),0xfff1d0,6);
+        V screen=q+.06f*Y-.238f*Z;
+        Block(screen,new V(.365f,.21f,.025f),Ink,7);
+        for(int sign=-1;sign<=1;sign+=2){
+            Disk(screen+X*(sign*.073f+direction*.025f)-.021f*Z,.038f,Mint,7);
+            bool contact=p.side==sign && (a.dust || a.launch);
+            V hand=q+sign*X*(contact?.27f:.225f)+Y*(contact?.078f:Clamp(p.vy*.02f,-.11f,.10f));
+            Block(hand,new V(.06f,.128f,.23f),light,6);
+            if(contact)Block(hand-X*sign*.055f,new V(.068f,.053f,.13f),Ink,6);
+        }
+        Block(q+.25f*Y,new V(.19f,.05f,.26f),light,6);
+        if(a.dust || a.launch){
+            for(int k=0;k<6;k++){
+                float u=((p.clock+k*3)%18)/18f;
+                V spark=q+X*p.side*(.3f-.38f*u)+Y*(.1f+.37f*u)-.82f*Z;
+                Disk(spark,.06f*(1-u)+.012f,k%2==0?Brass:0xffefbe,9,9);
+            }
+        }
+        if(a.launch)Arrow(q-X*p.side*.29f+.26f*Y-.95f*Z,(Y-X*p.side).normalized,.64f,Mint,10);
+    }
+
+    public static Reading Draw(Pilot174.Pose p){
+        bool gate=p.caseName=="low"||p.caseName=="high"||p.caseName=="pulse";
+        var a=new Reading{
+            gate=gate,x=p.x,y=p.y,height=gate?p.height:3.70f,goal=p.exit,blocked=p.blocked,
+            flash=p.pulse && p.clock<31,dust=p.sliding&&p.view>=12,launch=p.kick
+        };
+        View(2,0,8.4f,8);
+        Block(At(2,2,2.25f),new V(10,9,.22f),0x15283d,1);
+        Block(At(2,-.21f),new V(7.61f,.42f,1.55f),Rock,2);
+        Block(At(2,-.036f),new V(7.61f,.072f,1.61f),0xd9d4ba,2);
+        // A stationary ruler behind the course at half-metre intervals.
+        for(int j=0;j<=9;j++){
+            float h=j*.5f;
+            Block(At(-1.55f,h,1.45f),new V(j%2==0?.5f:.24f,.045f,.06f),0x9db9d2,2);
+        }
+        if(gate){
+            Wall(2.20f,.40f,a.height,a.blocked?0xc05944:Rock);
+            if(p.id<=11){
+                for(int k=0;k<3;k++)
+                    Arrow(At(.43f+k*.50f,1.95f,-.62f),X,.39f,
+                          p.tick/21==k?Brass:0x70879b,11);
+            }else{
+                for(int j=0;j<16;j++)
+                    Block(At(-.38f+j*.235f,1.5f,1.25f),new V(.115f,.036f,.02f),0xe9b259,11);
+            }
+            if(a.flash){
+                float u=(p.clock-12)/18f;
+                Disk(At(p.x+(2-p.x)*u,p.y+.31f+.41f*Sin(PI*u),-.92f),.105f,Mint,8);
+            }
+        }else{
+            Wall(-.49f,.98f,4.56f,Rock);
+            Wall(4.32f,2.64f,3.7f,Rock);
+            Block(At(1.5f,3.7f,1.34f),new V(2.99f,.04f,.03f),Mint,11);
+            for(int j=1;j<=7;j++){
+                Disk(At(3.24f,j*.50f,-.71f),.063f,0x93aaba,3);
+                Disk(At(-.24f,j*.50f,-.71f),.063f,0x93aaba,3);
+            }
+        }
+        Package(Target(a),-24,5);
+        V beacon=Target(a)+Y*(.63f+.06f*Sin(p.tick*.105f));
+        Arrow(beacon,-Y,.27f,a.goal?Mint:Brass,4);
+        Bot(p,a);
+        return a;
+    }
+}
+}

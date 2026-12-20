@@ -1,0 +1,46 @@
+Shader "Hidden/Yamyam/Drum172" {
+ SubShader {
+  CGINCLUDE
+  #include "UnityCG.cginc"
+  // Direct orthographic projection. The sign is measured on the actual
+  // target before the first frame. The view axes are shared with the CPU projection.
+  float4 _View172, _Film172, _Across172, _Up172;
+  struct Surface172 { float4 clipPos:SV_POSITION; float4 paint:TEXCOORD0; float vertical:TEXCOORD1; };
+  struct Corner172 { float4 position; float4 paint; };
+  Surface172 Project172(float3 world,float4 paint){
+   float u=dot(world,_Across172.xyz)+_Across172.w;
+   float v=dot(world,_Up172.xyz)+_Up172.w;
+   float depth=.5-dot(world,cross(_Across172.xyz,_Up172.xyz))*.045;
+   #if !defined(UNITY_REVERSED_Z)
+    depth=1-depth;
+   #endif
+   Surface172 o;
+   float sx=_View172.z+u*_View172.y;
+   o.vertical=v*_View172.y;
+   o.clipPos=float4(sx/540-1,_View172.w*(540-_Film172.x+o.vertical)/540,depth,1);
+   o.paint=float4(saturate(paint.rgb),paint.a*(1.0/255));
+   return o;
+  }
+  float4 Paint172(Surface172 i):SV_Target {
+   clip(_Film172.y-abs(i.vertical));
+   return i.paint;
+  }
+  ENDCG
+
+  Pass {
+   Cull Off ZWrite On ZTest LEqual Blend Off
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex Geometry172
+   #pragma fragment Paint172
+   StructuredBuffer<Corner172> _Vertices172;
+   Surface172 Geometry172(uint vertex:SV_VertexID){
+    Corner172 v=_Vertices172[vertex];
+    return Project172(v.position.xyz,v.paint);
+   }
+   ENDCG
+  }
+
+ }
+ Fallback Off
+}

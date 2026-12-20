@@ -1,0 +1,224 @@
+using System;
+using System.IO;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using V4=UnityEngine.Vector4;
+using static UnityEngine.Mathf;
+using static Yamyam173.Nook173;
+
+namespace Yamyam173 {
+public static class Scene173 {
+    [Serializable]
+    public class Reading {
+        public float[] camera,boxes,window,probe,metres,projected;
+        public int[] mask;
+        public int full,inside;
+        public bool overhead;
+    }
+    const int Mint=0x50eed4, Amber=0xff894a, Ink=0x10263b, Gold=0xffeb63;
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+    static readonly V[] coarse=Directions(4,8),fine=Directions(16,64);
+    static readonly V4[] inverse=Inverse();
+    static float cx,cy,scale,ca,sa,cb,sb;
+
+    static V[] Directions(int rings,int sectors) {
+        var all=new V[rings*sectors];
+        for(int i=0;i<rings;i++) for(int j=0;j<sectors;j++) {
+            double u=(i+.5)/rings,a=2*Math.PI*(j+.5)/sectors;
+            all[i*sectors+j]=new V((float)(Math.Sqrt(u)*Math.Cos(a)),(float)Math.Sqrt(1-u),
+                                 (float)(Math.Sqrt(u)*Math.Sin(a)));
+        }
+        return all;
+    }
+    static V4[] Inverse() {
+        var r=new V4[32];
+        for(int i=0;i<32;i++)r[i]=new V4(1/coarse[i].x,1/coarse[i].y,1/coarse[i].z,0);
+        return r;
+    }
+    static V At(float x,float y,float d) => new V(x-540,d,540-y);
+    static V Project(V p,float offset=0) {
+        float run=sa*p.x+ca*p.z;
+        return At(cx+scale*(ca*p.x-sa*p.z),cy-scale*(cb*p.y+sb*run),
+                  100*(sb*p.y-cb*run)+offset);
+    }
+    static void Write(float[] dest,int j,V p) {
+        dest[j]=p.x+540;dest[j+1]=540-p.z;
+    }
+    static float Depth(float x,float y) => -100*cb*(cy-y)/(scale*sb);
+    static void Chip(float x,float y,float w,float h,int rgb,int tag,float depth=240) {
+        Patch(At(x,y,depth),X*(w/2),Z*(h/2),rgb,tag);
+    }
+    static void Panel(V p,V u,V v,int rgb,int tag,float extra=0) {
+        V a=Project(p-u-v,extra),b=Project(p+u-v,extra),c=Project(p+u+v,extra),d=Project(p-u+v,extra);
+        Surface(a,b,c,d,rgb,tag);
+    }
+    static void Cabinet(V lo,V hi) {
+        // All motifs are flush paint on the six faces of one 40 x 20 x 40 cm body.
+        V p=(lo+hi)*.5f, r=(hi-lo)*.5f;
+        V front=p-r.z*Z,left=p-r.x*X,top=p+r.y*Y;
+        Panel(front,X*r.x,Y*r.y,0x10414e,2);
+        Panel(p+r.z*Z,X*r.x,Y*r.y,0x163646,2);
+        Panel(left,Z*r.z,Y*r.y,0x2b8c8b,2);
+        Panel(p+r.x*X,Z*r.z,Y*r.y,0x1b5262,2);
+        Panel(p-r.y*Y,X*r.x,Z*r.z,0x103e46,2);
+        Panel(top,X*r.x,Z*r.z,0x8f512b,2);
+        Panel(top,X*.194f,Z*.194f,0xe19b4f,3,.01f);
+        for(int j=0;j<5;j++){
+            Panel(top+Z*(j-2)*.076f,X*.188f,Z*.036f,j%2==0?0xf3bb68:0xf9c879,3,.02f);
+            Panel(top+Z*((j-2)*.076f+.018f)+X*(j%2==0?-.06f:.06f),X*.091f,Z*.0015f,0xe7ae5d,3,.03f);
+        }
+        Panel(left,Z*.171f,Y*.064f,0x15676d,3,.01f);
+        for(int j=-2;j<=2;j++)
+            Panel(left+Z*(j*.067f),Z*.031f,Y*.059f,0x3da59c,3,.02f);
+        for(int sign=-1;sign<=1;sign+=2){
+            V p2=front+Y*(sign*.04f);
+            Panel(p2,X*.187f,Y*.036f,0x38989a,3,.01f);
+            Panel(p2+Y*.031f,X*.181f,Y*.003f,0x82d4bc,3,.02f);
+            Panel(p2-Y*.004f,X*.048f,Y*.012f,0x164650,3,.02f);
+            Panel(p2,X*.039f,Y*.007f,0xffda82,3,.03f);
+        }
+        foreach(int j in new[]{-1,1}){
+            Panel(front+Y*(.09f*j),X*r.x,Y*.01f,j<0?0x123644:0x995132,3,.01f);
+            Panel(left+Y*(.09f*j),Z*r.z,Y*.01f,j<0?0x154454:0xc77738,3,.01f);
+        }
+    }
+    static void Wall(V lo,V hi,int index) {
+        V p=(lo+hi)*.5f,r=(hi-lo)*.5f;
+        int tag=4+index;
+        V u=index==0?Z*r.z:X*r.x;
+        V f=p-(index==0?X*r.x:Z*r.z);
+        // Only the two inward faces, two visible end caps and tops face the camera.
+        Panel(p-X*r.x,Z*r.z,Y*r.y,index==0?0x32768b:0x2b596b,tag);
+        Panel(p-Z*r.z,X*r.x,Y*r.y,index==0?0x23475b:0x4c9a9d,tag);
+        Panel(p+Y*r.y,X*r.x,Z*r.z,0x99dece,tag);
+        Panel(f-Y*.222f,u,Y*.028f,0x233d55,tag,.012f);
+        Panel(f-Y*.192f,u,Y*.003f,0xf2bc72,tag,.017f);
+        Panel(f+Y*.22f,u,Y*.005f,0x9ed8c6,tag,.012f);
+        for(int j=-2;j<=2;j++)
+            Panel(f+u*(j*.38f)+Y*.014f,u*.007f,Y*.198f,index==0?0x255e70:0x358489,tag,.01f);
+    }
+
+    // Slab entry in metres, independent of the Python decision and the pixel shader.
+    static float First(float[] bounds,V p,V d) {
+        float first=1;
+        for(int k=0;k<bounds.Length;k+=6) {
+            float lo=0,hi=.50f;
+            for(int j=0;j<3;j++){
+                float a=bounds[k+j]-p[j],b=bounds[k+j+3]-p[j];
+                if(d[j]==0){
+                    if(a>0 || b<0){hi=-1;break;}
+                } else {
+                    a/=d[j];b/=d[j];
+                    lo=Max(lo,Min(a,b));hi=Min(hi,Max(a,b));
+                }
+            }
+            if(hi>0 && lo<=hi)first=Min(first,lo);
+        }
+        return first;
+    }
+    public static Vector2 Cell(int j,bool dense) {
+        return dense ? new Vector2(746+16*(j/64),259+9*(j%64))
+                     : new Vector2(769+69*(j/8),274+76*(j%8));
+    }
+    public static bool Meter(int v) => v>=4 && v<=8 || v==10 || v==13 || v==15 || v==16;
+
+    static void Chart(int i,bool hit,bool dense) {
+        Vector2 p=Cell(i,dense);
+        if(dense) Chip(p.x,p.y,14,7,hit?Amber:Mint,hit?7:6,262);
+        else if(hit) Chip(p.x,p.y,45,45,Amber,7,262);
+        else Circle(At(p.x,p.y,262),15,24,Mint,6,32);
+    }
+    static void Frame(float[] win) {
+        V point(float x,float z) {
+            var q=Project(new V(x,0,z));q.y=158;return q;
+        }
+        var a=point(win[0],win[2]);var b=point(win[1],win[2]);
+        var c=point(win[1],win[3]);var d=point(win[0],win[3]);
+        Line(a,b,5,0xfffbdb,12);Line(b,c,5,0xfffbdb,12);
+        Line(c,d,5,0xfffbdb,12);Line(d,a,5,0xfffbdb,12);
+    }
+    static void Stroke(V a,V b,int rgb,int tag,float width,bool overlay) {
+        if((a-b).sqrMagnitude<.0001f)return;
+        if(overlay)a.y=b.y=135;
+        Line(a+.022f*Y,b+.022f*Y,width+3,0x172d45,tag);
+        Line(a+.04f*Y,b+.04f*Y,width,rgb,tag);
+        Circle(b+.06f*Y,0,width+2,0x172d45,tag,16);
+        Circle(b+.08f*Y,0,width,rgb,tag,16);
+    }
+
+    public static Reading Draw(Pilot173.Sample data) {
+        var s=data.pose;
+        int v=s.view;
+        bool meter=Meter(v), plan=v>=11 && v<=16;
+        float[] cam=data.camera, b=data.boxes, win=data.window;
+        if(cam.Length!=5 || b.Length%6!=0 || b.Length>12 || win.Length!=4 ||
+           cam[2]<=0 || cam[4]<=0 || cam[4]>90)throw new InvalidDataException("Room inputs");
+        cx=cam[0];cy=cam[1];scale=cam[2];
+        ca=Cos(cam[3]*Deg2Rad);sa=Sin(cam[3]*Deg2Rad);
+        cb=cam[4]==90?0:Cos(cam[4]*Deg2Rad);sb=Sin(cam[4]*Deg2Rad);
+        View(0,0,1080);
+        Lab(data,inverse);
+        float top=Depth(540,150),bottom=Depth(540,930);
+        Surface(At(0,150,top),At(1080,150,top),At(1080,930,bottom),At(0,930,bottom),0xffffff,1);
+        for(int k=0;k<b.Length;k+=6){
+            var lo=new V(b[k],b[k+1],b[k+2]);var hi=new V(b[k+3],b[k+4],b[k+5]);
+            if(v==8 || v==9)Wall(lo,hi,k/6);else Cabinet(lo,hi);
+        }
+        if(plan)Frame(win);
+        if(meter || plan){
+            Chip(871,540,307,670,Ink,14);
+            Chip(871,218,274,4,0x376078,14,241);
+            Chip(871,862,274,4,0x376078,14,241);
+            if(!meter){
+                Chip(871,351,216,99,s.depth?0xffebb5:0xf3bb68,16,242);
+                Chip(871,655,216,99,s.depth?0x4a688f:0xe6c79e,16,242);
+            }
+        }
+        var origin=new V((20-s.gap)*.001f,0,0);
+        V q=Project(origin);
+        var dirs=s.dense?fine:coarse;
+        var rec=new Reading{camera=cam,boxes=b,window=win,probe=new float[2],projected=new float[64],
+                            metres=new float[dirs.Length],mask=new int[dirs.Length],
+                            overhead=First(b,origin,Y)>.50f};
+        Write(rec.probe,0,q);
+        for(int j=0;j<dirs.Length;j++){
+            V dir=dirs[j];
+            float entry=First(b,origin,dir);
+            float length=Min(.5f,entry);
+            V end=origin+dir*length;
+            bool hit=entry<=.5f;
+            bool visible=hit && end.x>=win[0] && end.x<win[1] && end.z>=win[2] && end.z<win[3];
+            rec.mask[j]=!hit?0:visible?1:2;
+            rec.metres[j]=length;
+            if(hit)rec.full++;
+            if(visible)rec.inside++;
+            if(j<32)Write(rec.projected,j*2,Project(end));
+            bool counted=s.limited?visible:hit;
+            if(meter)Chart(j,counted,s.dense);
+            bool side=s.id==11 && (j==0 || j==3);
+            bool rays=v==4 && s.id>12 || v>=5 && v<=8 || v==10 && !s.dense ||
+                      v==15 && !s.limited || v==16 && !s.limited;
+            if((side || rays) && s.length>0)
+                Stroke(q,Project(origin+dir*(length*s.length/60f)),hit?Amber:Mint,
+                       hit?9:8,side?7:3.6f,plan);
+        }
+        if(s.id==10 && s.length>0 || s.id==11)
+            Stroke(q,Project(origin+Y*(s.id==10?s.length/120f:.5f)),Gold,11,7,true);
+        if(s.sweep>=0){
+            float a=2*PI*s.sweep/60;
+            Stroke(q,Project(origin+.44f*(Cos(a)*X+Sin(a)*Z)),Gold,13,7,true);
+        }
+        if(v==3 || meter || plan){
+            q.y=173;
+            float radius=plan?6:11;
+            Circle(q,0,radius+2,Ink,10,32);
+            Circle(q+Y,0,radius,Gold,10,32);
+        }
+        Circle(At(84,864,337),0,48,Ink,17,40);
+        Package(At(84,864,400),-32,32);
+        Chip(48,177,12,12,0x5bd8f0,33,450);
+        Chip(1032,906,12,12,0xff8746,34,450);
+        return rec;
+    }
+}
+}

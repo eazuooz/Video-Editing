@@ -1,0 +1,389 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using static Yamyam172.Drum172;
+
+namespace Yamyam172 {
+// Festival bench in metres. The stalk, two mechanical links and drum share
+// the local clock. The shutter, indicators, camera and paper use display ticks.
+public static class Scene172 {
+    [Serializable]
+    public class Reading {
+        public string name;
+        public int tick,local,remaining;
+        public bool touching,held;
+        public string[] events;
+        public double armDeg,pitchDeg,gap,flash,clockDeg,trail,opacity;
+        public double[] pivot,bulb,center,face,normal,nearest,origin,cameraOffset,particles;
+        public double[] shoulder,elbow,grip;
+    }
+    static readonly string[] Menu={"bare","flash","stop","recoil","camera","trail","burst","full","miss","late"};
+    static readonly double[] Flashes={1,.65,.30},DX={.03,-.018,.012,-.007,.003},DY={-.009,.006,-.004,.003,-.001};
+    const double ToRad=Math.PI/180;
+    static double Norm(double x,double y,double z=0)=>Math.Sqrt(x*x+y*y+z*z);
+    static void Mechanism(Reading r,double z){
+        r.armDeg=38;
+        if(r.local<=24)r.armDeg=64*(1-r.local*r.local/576.0);
+        else if(r.local<42){
+            double u=(r.local-24)/18.0;
+            r.armDeg=38*u*(2-u);
+        }
+        r.pivot=new[]{-.10,.36,z};
+        r.bulb=new[]{-.10-.88*Math.Sin(r.armDeg*ToRad),.36+.88*Math.Cos(r.armDeg*ToRad),z};
+        r.shoulder=new[]{-1.31,.86,z};
+        r.grip=new[]{-.10+.26*(r.bulb[0]+.10),.36+.26*(r.bulb[1]-.36),z};
+        double dx=r.grip[0]+1.31,dy=r.grip[1]-.86,d=Norm(dx,dy);
+        if(d<=.06 || d>=1.30)throw new InvalidDataException("Grip outside linkage reach");
+        double h=(.62*.62-.68*.68+d*d)/(2*d),side=Math.Sqrt(.62*.62-h*h);
+        r.elbow=new[]{-1.31+(h*dx+side*dy)/d,.86+(h*dy-side*dx)/d,z};
+    }
+    static void DrumPose(Reading r,int age){
+        double q=age<=0 || age>=24?0:age<=6?Math.Sin(Math.PI*age/12):.5+.5*Math.Cos(Math.PI*(age-6)/18);
+        r.pitchDeg=-6*q;
+        r.normal=new[]{-Math.Cos(r.pitchDeg*ToRad),-Math.Sin(r.pitchDeg*ToRad),0.0};
+        r.center=new[]{.23+.10*q,1.16,0.0};
+        r.face=new[]{r.center[0]+.23*r.normal[0],1.16+.23*r.normal[1],0.0};
+        double x=r.bulb[0]-r.face[0],y=r.bulb[1]-r.face[1],z=r.bulb[2];
+        double axial=x*r.normal[0]+y*r.normal[1];
+        x-=axial*r.normal[0];y-=axial*r.normal[1];
+        double radius=Norm(x,y,z),s=radius>.53?.53/radius:1;
+        r.nearest=new[]{r.face[0]+s*x,r.face[1]+s*y,z*s};
+        r.gap=Norm(axial,Math.Max(0,radius-.53))-.10;
+        if(axial<0 || r.gap < -1e-10)throw new InvalidDataException("Drum penetration");
+        r.touching=r.gap<=1e-10;
+    }
+    static Reading Solve(Pilot172.Pose row,int j) {
+        int t=row.clock,level=Array.IndexOf(Menu,row.trials[j]);
+        if(level<0)throw new InvalidDataException("Unknown strike");
+        bool miss=level==8,late=level==9;
+        var r=new Reading{name=Menu[level],tick=t,clockDeg=t*6};
+        // Confirm actual arrival on the free approach. Only the first touch
+        // produces an event, even if the contact pose is then held on screen.
+        int hit=-1;
+        for(int k=0;k<=24;k++){
+            r.local=k;
+            Mechanism(r,miss?.70:.12);DrumPose(r,0);
+            if(r.touching){hit=k;break;}
+        }
+        if(miss?hit!=-1:hit!=24)throw new InvalidDataException("Unexpected first touch");
+        r.origin=hit>=0 && t>=hit?r.nearest:Array.Empty<double>();
+        int age=hit<0?-1:t-hit;
+        r.local=t-(level>=2?Math.Min(4,Math.Max(0,age)):0);
+        r.held=level>=2 && age>0 && age<=4;
+        Mechanism(r,miss?.70:.12);
+        DrumPose(r,level>=3 && age>=0?r.local-hit:0);
+        r.remaining=age<0?100:70;
+        r.trail=level>=5?100-30*Math.Min(1,Math.Max(0,(age-8)/12.0)):r.remaining;
+        r.flash=level>=1 && age>=0 && age<3?Flashes[age]:0;
+        r.cameraOffset=new double[3];
+        if(level>=4 && age>=0 && age<5){
+            r.cameraOffset[0]=DX[age];r.cameraOffset[1]=DY[age];
+        }
+        var events=new List<string>();
+        if(level>=7 && t==18)events.Add("whoosh");
+        if(age==0){
+            events.Add("hit");events.Add("award");
+            if(level>=1)events.Add("flash");
+            if(level>=2)events.Add("stop");
+            if(level>=4)events.Add("camera");
+            if(level>=6)events.Add("burst");
+        }
+        if(level>=7 && age==(late?6:0))events.Add("drum");
+        if(level>=5 && age==8)events.Add("follow");
+        r.events=events.ToArray();
+        var papers=new List<double>();
+        if(level>=6 && age>=0 && age<15){
+            double dt=age/60.0;
+            r.opacity=1-age/15.0;
+            for(int k=0;k<8;k++){
+                double a=Math.PI*k/4;
+                papers.Add(r.origin[0]-.09*dt);
+                papers.Add(r.origin[1]+(.47+2.25*Math.Cos(a))*dt-4.905*dt*dt);
+                papers.Add(r.origin[2]+2.25*Math.Sin(a)*dt);
+            }
+        }
+        r.particles=papers.ToArray();
+        return r;
+    }
+
+    const int Gold=0xffce58,Mint=0x65ffcf,White=0xfff6df,Amber=0xff8d3a,Ink=0x142234;
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+    static V right,deep,origin,stage;
+    static V Vec(double[] p,int k=0)=>new V((float)p[k],(float)p[k+1],(float)p[k+2]);
+    static V Aim(float degrees)=>new V(Mathf.Sin(degrees*Mathf.Deg2Rad),Mathf.Cos(degrees*Mathf.Deg2Rad),0);
+    static V Crown(Reading r){
+        V n=Vec(r.normal);
+        return Vec(r.face)+.31f*new V(n.y,-n.x,0)-.17f*Z;
+    }
+    static float Base(int j)=>345+390*j;
+    static void Lens(Pilot172.Pose row,Reading r){
+        bool side=row.view==14;
+        right=side?new V(.6f,0,-.8f):new V(.8f,0,-.6f);
+        deep=V.Cross(right,Y);
+        stage=new V(side?-.78f:-.38f,.94f,0);
+        origin=stage+Vec(r.cameraOffset);
+    }
+    static V Billboard(float x,float y,float z)=>stage+(x-646)/196f*right-y/196f*Y+deep*z;
+    static V Hud(float x,float y,float z=0)=>origin+(x-646)/196f*right-y/196f*Y-(5+z)*deep;
+    static V Hand(Reading r){
+        V a=Aim((float)r.clockDeg);
+        return Hud(970+29*a.x,-117-29*a.y,.12f);
+    }
+    static V Target(Reading r,int index){
+        switch(index){
+            case 0:return Vec(r.bulb);
+            case 1:return Crown(r);
+            case 2:return Billboard(899,-78,1.55f);
+            case 3:return Hand(r);
+            default:return Vec(r.pivot);
+        }
+    }
+    public static Vector2 Probe(Pilot172.Pose row,Reading r,int j,int k){
+        Lens(row,r);
+        V d=Target(r,k)-origin;
+        return new Vector2(646+196*V.Dot(d,right),Base(j)-196*d.y);
+    }
+    static void Disc(V p,float radius,int color,int tag,int steps=36){
+        V a=radius*right;
+        for(int i=1;i<=steps;i++){
+            float t=2*Mathf.PI*i/steps;
+            V b=radius*(Mathf.Cos(t)*right+Mathf.Sin(t)*Y);
+            Fan(p,p+a,p+b,color,tag);
+            a=b;
+        }
+    }
+    static void Stroke(V a,V b,float width,int color,int tag){
+        V d=b-a;
+        V perp=V.Cross(deep,d).normalized;
+        Patch((a+b)*.5f,d*.5f,perp*(width*.5f),color,tag);
+    }
+    static void Tube(V a,V b,float radius,int color,int tag,int steps=24){
+        V axis=(b-a).normalized;
+        V u=V.Cross(axis,Mathf.Abs(axis.y)<.93f?Y:Z).normalized*radius;
+        V v=V.Cross(axis,u);
+        V last=u;
+        V sun=new V(-.56f,.71f,-.42f);
+        for(int k=1;k<=steps;k++){
+            float f=2*Mathf.PI*k/steps;
+            V w=u*Mathf.Cos(f)+v*Mathf.Sin(f);
+            float light=.59f+.56f*Mathf.Max(0,V.Dot((last+w).normalized,sun));
+            Surface(a+last,b+last,b+w,a+w,color,tag,light);
+            Fan(a,a+last,a+w,color,tag);
+            Fan(b,b+last,b+w,color,tag);
+            last=w;
+        }
+    }
+    static void Ball(V c,float radius,int color,int tag,int slices=20){
+        V sun=new V(-.6f,.66f,-.45f);
+        for(int l=0;l<10;l++){
+            float a=(l-5)*Mathf.PI/10,b=a+Mathf.PI/10;
+            float ca=Mathf.Cos(a),cb=Mathf.Cos(b);
+            V p=Y*Mathf.Sin(a),q=Y*Mathf.Sin(b),u=X;
+            for(int k=1;k<=slices;k++){
+                float t=2*Mathf.PI*k/slices;
+                V v=X*Mathf.Cos(t)+Z*Mathf.Sin(t);
+                V n=p+ca*u,m=p+ca*v,s=q+cb*v,w=q+cb*u;
+                float gain=.56f+.58f*Mathf.Max(0,V.Dot((n+m+s+w).normalized,sun));
+                Surface(c+radius*n,c+radius*m,c+radius*s,c+radius*w,color,tag,gain);
+                u=v;
+            }
+        }
+    }
+    static void Stage(int tag) {
+        // A festival canopy, raised plinth and hanging lamps. The active
+        // lamp and stage move with the view, the time dial does not.
+        Patch(Billboard(540,0,6),3.0f*right,1.1f*Y,0x11283d,1);
+        for(int k=0;k<19;k++){
+            float x=225+48*k;
+            Patch(Billboard(x,-8,5.6f),.07f*right,.92f*Y,0x1c384e,1);
+            Patch(Billboard(x+18,-8,5.5f),.012f*right,.92f*Y,0x24516b,1);
+        }
+        for(int k=0;k<3;k++){
+            V p=Billboard(360+230*k,-171,4.7f);
+            for(int h=-4;h<4;h++){
+                V a=p+right*(h*.15f)-Y*(16-h*h)*.009f;
+                V b=p+right*((h+1)*.15f)-Y*(16-(h+1)*(h+1))*.009f;
+                Stroke(a,b,.012f,0xab8360,1);
+                Fan(a,b,(a+b)*.5f-Y*.10f,h%2==0?0x944548:0x367a77,1);
+            }
+        }
+        Patch(Billboard(560,168,2.25f),right*3,.13f*Y,0x6b4a42,1);
+        for(int k=0;k<10;k++){
+            float x=192+89*k;
+            Stroke(Billboard(x,149,2.20f),Billboard(x-55,187,2.20f),.012f,0x36263a,1);
+        }
+        V lamp=Billboard(899,-78,1.55f);
+        Tube(lamp+.11f*Y,lamp+.49f*Y,.008f,Gold,tag+8,10);
+        Tube(lamp-.105f*Y,lamp+.105f*Y,.077f,0xff6937,tag+8);
+        Ball(lamp,.094f,0xff8834,tag+8);
+        foreach(float sign in new[]{-1f,1f}){
+            V q=lamp+sign*.104f*Y;
+            Tube(q-.018f*Y,q+.018f*Y,.066f,Gold,tag+8);
+        }
+        Tube(lamp-.13f*Y,lamp-.205f*Y,.018f,0xe44545,tag+8);
+        Disc(lamp-.117f*deep,.032f,White,tag+8);
+        Cargo(Billboard(965,125,.46f),.943f*right+.333f*deep,.943f*deep-.333f*right,tag+9,.30f);
+        // Graduations are world geometry. They reveal the motion of the
+        // support carriage relative to a stationary base on the stage.
+        Block(new V(.27f,.206f,0),new V(.89f,.084f,.52f),0x26333d,tag+3);
+        for(int k=0;k<7;k++) {
+            float x=.03f+.10f*k;
+            Block(new V(x,.212f,-.27f),new V(.021f,.066f,.018f),Gold,tag+20);
+        }
+    }
+    static void Performer(Reading r,int tag) {
+        float z=(float)r.pivot[2];
+        V root=new V(-1.61f,.59f,z);
+        V head=root+.589f*Y;
+        // A wind-up automaton on two short spring legs. Its arm reaches
+        // the prescribed grip by link lengths, independently of camera angle.
+        foreach(float k in new[]{-.16f,.16f}){
+            V foot=root+k*X-.393f*Y;
+            Tube(foot,foot+.28f*Y,.068f,0xa66b43,tag+6);
+            Tube(foot-.054f*Y,foot+.05f*Y,.124f,0x124252,tag+6);
+            Tube(foot+.10f*Y,foot+.139f*Y,.078f,Gold,tag+6);
+        }
+        Tube(root-.23f*Y,root+.292f*Y,.243f,0x159995,tag+6,32);
+        Tube(root-.205f*Y,root-.146f*Y,.256f,0xf26438,tag+6);
+        Tube(root+.249f*Y,root+.303f*Y,.256f,Gold,tag+6);
+        Tube(root+.26f*Y,head,.094f,Steel,tag+6);
+        Ball(head,.254f,0x2ed2bb,tag+6);
+        Tube(head+.161f*Y,head+.226f*Y,.252f,0xe34830,tag+6);
+        Tube(head+.145f*Y,head+.166f*Y,.291f,Gold,tag+6);
+        V visor=head-.242f*deep;
+        Patch(visor,.182f*right,.092f*Y,Ink,tag+6);
+        foreach(float k in new[]{-.105f,.105f}){
+            V eye=visor+.030f*right+k*right-.018f*deep;
+            Disc(eye,.039f,White,tag+6);
+            Disc(eye+.014f*right-.012f*deep,.019f,0x147e88,tag+6);
+        }
+        Disc(root-.245f*deep,.136f,Gold,tag+6);
+        Disc(root-.252f*deep,.10f,0x1b4154,tag+6);
+        V dial=Aim((float)(2*r.armDeg));
+        Stroke(root-.26f*deep,root-.26f*deep+.085f*(dial.x*right+dial.y*Y),.022f,Mint,tag+6);
+        V shoulder=Vec(r.shoulder),elbow=Vec(r.elbow),grip=Vec(r.grip);
+        Tube(root+.20f*Y,shoulder,.096f,0x205059,tag+7);
+        Tube(shoulder,elbow,.065f,0x22bdbb,tag+7);
+        Tube(elbow,grip,.057f,Steel,tag+7);
+        Tube(elbow,elbow+.42f*(grip-elbow),.073f,0x27a09b,tag+7);
+        foreach(V a in new[]{shoulder,elbow,grip}){
+            Ball(a,.093f,0xd48742,tag+7);
+            Disc(a-.10f*deep,.054f,Ink,tag+7);
+            Disc(a-.107f*deep,.027f,Gold,tag+7);
+        }
+        V pivot=Vec(r.pivot),bulb=Vec(r.bulb),shaft=(bulb-pivot).normalized;
+        Tube(pivot,bulb-.056f*shaft,.027f,0xfdd491,tag+5);
+        Tube(bulb-.167f*shaft,bulb-.117f*shaft,.041f,Amber,tag+5);
+        Tube(pivot-.21f*Y,pivot,.062f,0x32606e,tag+5);
+        Ball(pivot,.080f,0x9c633d,tag+5);
+        Disc(pivot-.088f*deep,.037f,Mint,tag+21);
+        Ball(bulb,.10f,Gold,tag+4,32);
+        Disc(bulb-.105f*deep,.027f,White,tag+16);
+    }
+    const int Steel=0x94c1cb;
+    static void Instrument(Reading r,int tag) {
+        V center=Vec(r.center),face=Vec(r.face),n=Vec(r.normal);
+        V up=new V(n.y,-n.x,0),back=center-.23f*n;
+        float x=center.x;
+        V bottom=new V(x,.295f,0);
+        Block(bottom,new V(.33f,.093f,.32f),0xe79838,tag+3);
+        Tube(bottom,center,.103f,Steel,tag+3);
+        Tube(bottom,bottom+.176f*Y,.146f,0x663729,tag+3);
+        Tube(face-.010f*n,back,.504f,0xbe3e2b,tag,56);
+        for(int k=0;k<18;k++){
+            float theta=k*Mathf.PI/9;
+            V a=.51f*(Mathf.Sin(theta)*up+Mathf.Cos(theta)*Z);
+            V b=.51f*(Mathf.Sin(theta+.17453f)*up+Mathf.Cos(theta+.17453f)*Z);
+            Tube(face+a-.023f*n,back+b+.021f*n,.012f,0xffcf79,tag,8);
+            Ball(face+a-.050f*n,.018f,Gold,tag,10);
+        }
+        Tube(face-.012f*n,face-.039f*n,.53f,0xe9a040,tag,60);
+        Tube(back,back+.037f*n,.53f,0xeb9c43,tag,60);
+        Tube(face,face-.011f*n,.505f,0xe8c786,tag+1,72);
+        Tube(face+.001f*n,face,.447f,0xf4dcac,tag+1,72);
+        // Only the struck patch lights up. The first material contact is
+        // independent of the repeated pose and the camera motion.
+        if(r.flash>0) {
+            V spot=Vec(r.origin)+.006f*n;
+            int tone=r.flash>.9?0xffffed:r.flash>.5?0xfff7ad:0xffdd79;
+            Tube(spot,spot-.002f*n,.262f,tone,tag+2,48);
+            for(int k=0;k<8;k++){
+                float f=k*Mathf.PI*.25f;
+                V a=up*Mathf.Cos(f)+Z*Mathf.Sin(f);
+                V b=up*Mathf.Sin(f)-Z*Mathf.Cos(f);
+                V c=spot+.004f*n;
+                Fan(c+a*.223f+b*.048f,c+a*.223f-b*.048f,c+a*.336f,tone,tag+2);
+            }
+        }
+        V trim=Crown(r)+.012f*n;
+        Tube(trim+.006f*n,trim,.078f,0xa93828,tag+1,8);
+        // Keep the complete witness disc in front of the raised octagonal
+        // trim even at the shallowest of the two viewing angles.
+        Disc(Crown(r)-.115f*deep,.030f,Gold,tag+17);
+    }
+    static void Confetti(Reading r,int tag){
+        int[] colors={0x1dffc0,0xf34183,0xffcf32,0xff7348,0x7bd7ff,0xf5718e,0xffde42,0x2ad7ca};
+        for(int k=0;k<r.particles.Length;k+=3){
+            int i=k/3;
+            float a=.15f*r.tick+i*.73f;
+            float size=.020f+.015f*(float)r.opacity;
+            V p=Vec(r.particles,k);
+            V u=(right*Mathf.Cos(a)+Y*Mathf.Sin(a))*size;
+            V v=(-right*Mathf.Sin(a)+Y*Mathf.Cos(a))*(.65f*size);
+            Patch(p,u,v,colors[i],tag+15);
+        }
+    }
+    static void Interface(Pilot172.Pose p,Reading r,int tag) {
+        V dial=Hud(970,-117);
+        Disc(dial,41/196f,0x446077,tag+10,64);
+        Disc(dial-.012f*deep,38/196f,Ink,tag+10,64);
+        for(int k=0;k<12;k++){
+            V a=Aim(k*30);
+            V q=right*a.x+Y*a.y;
+            Stroke(dial+q*.160f-.04f*deep,dial+q*.182f-.04f*deep,.012f,Steel,tag+10);
+        }
+        V hand=Hand(r);
+        Stroke(dial-.09f*deep,hand,.022f,Gold,tag+11);
+        Disc(dial-.12f*deep,.023f,White,tag+11);
+        Disc(hand,.027f,Mint,tag+11);
+        if(p.view==10 || p.view==11 || p.view>=17){
+            Patch(Hud(448,-147),128/196f*right,17/196f*Y,Ink,tag+14);
+            float a=r.remaining*2.4f,b=(float)r.trail*2.4f;
+            if(b>a)Patch(Hud(328+(a+b)/2,-147,.05f),(b-a)/392*right,11/196f*Y,Gold,tag+13);
+            Patch(Hud(328+a/2,-147,.06f),a/392*right,11/196f*Y,Mint,tag+12);
+        }
+        if(p.view>=13 && p.view<=16) {
+            // Planned audio timeline only. No playback or audio files.
+            Patch(Hud(465,-146),160/196f*right,15/196f*Y,Ink,tag+14);
+            Stroke(Hud(315,-146,.03f),Hud(615,-146,.03f),.014f,Steel,tag+14);
+            int now=315+5*r.tick;
+            Fan(Hud(now,-157,.10f),Hud(now-8,-172,.10f),Hud(now+8,-172,.10f),White,tag+14);
+            if(r.name=="full" || r.name=="miss" || r.name=="late") {
+                Disc(Hud(405,-146,.09f),(r.tick==18?12:8)/196f,Mint,tag+18);
+                if(r.name!="miss"){
+                    int beat=r.name=="late"?30:24;
+                    Disc(Hud(315+beat*5,-146,.09f),(r.tick==beat?12:8)/196f,Amber,tag+19);
+                }
+            }
+        }
+    }
+    public static Reading[] Draw(Pilot172.Pose p){
+        var states=new Reading[2];
+        for(int j=0;j<2;j++){
+            int tag=2+23*j;
+            var r=states[j]=Solve(p,j);
+            Lens(p,r);
+            View(Base(j),196,origin,right,Y);
+            Stage(tag);
+            Instrument(r,tag);
+            Performer(r,tag);
+            Confetti(r,tag);
+            Interface(p,r,tag);
+            Flush();
+        }
+        return states;
+    }
+}
+}

@@ -1,0 +1,228 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Unity.Collections;
+using UnityEditor;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using V4=UnityEngine.Vector4;
+using static UnityEngine.Mathf;
+
+namespace Yamyam172 {
+// Festival rig in metres. The caller owns both the linear target and material.
+// Visible surface IDs occupy alpha until Pilot172 extracts the masks.
+public static class Drum172 {
+    public static int Orientation { get; private set; }
+    public static int Crates { get; private set; }
+    public static float Cx { get; private set; }
+    public static float Scale { get; private set; }
+    public static float TimeSeconds { get; private set; }
+    public static string Geometry { get; private set; }
+
+    const int Size=1080;
+    static readonly Rect Frame=new Rect(0,0,Size,Size);
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+    static V4 film,across,up;
+    static Material material;
+    static RenderTexture canvas;
+    static bool begun;
+    struct Vertex {
+        public V4 position,paint;
+        public Vertex(V p,V4 c){
+            position=new V4(p.x,p.y,p.z,0);paint=c;
+        }
+    }
+    static readonly List<Vertex> mesh=new List<Vertex>(16384);
+    static ComputeBuffer dynamicMesh;
+    static Crate crate;
+
+    static V4 Ink(int rgb,int tag,float gain=1){
+        return new V4(((rgb>>16)&255)*gain/255,((rgb>>8)&255)*gain/255,(rgb&255)*gain/255,tag);
+    }
+    static void Tri(V a,V b,V c,V4 paint){
+        mesh.Add(new Vertex(a,paint));mesh.Add(new Vertex(b,paint));mesh.Add(new Vertex(c,paint));
+    }
+    static void Quad(V a,V b,V c,V d,V4 paint){
+        Tri(a,b,c,paint);Tri(c,d,a,paint);
+    }
+    static void Face(V p,V u,V v,V4 paint){
+        Quad(p-u-v,p+u-v,p+u+v,p-u+v,paint);
+    }
+    public static void Block(V center,V fullSize,int rgb,int tag){
+        Box(center,fullSize,X,Z,rgb,tag);
+    }
+    public static void Box(V center,V size,V right,V front,int rgb,int tag){
+        V a=right*(size.x*.5f),b=Y*(size.y*.5f),c=front*(size.z*.5f);
+        Face(center+b,a,c,Ink(rgb,tag));Face(center-b,a,c,Ink(rgb,tag,.54f));
+        Face(center+a,b,c,Ink(rgb,tag,.68f));Face(center-a,b,c,Ink(rgb,tag,.9f));
+        Face(center+c,a,b,Ink(rgb,tag,.83f));Face(center-c,a,b,Ink(rgb,tag,.74f));
+    }
+    public static void View(float baseY,float scale,V origin,V right,V vertical,float limit=187){
+        Cx=origin.x;Scale=scale;
+        film=new V4(baseY,limit,0,0);
+        across=new V4(right.x,right.y,right.z,-V.Dot(origin,right));
+        up=new V4(vertical.x,vertical.y,vertical.z,-V.Dot(origin,vertical));
+    }
+    // Preserve every submesh, scale the imported crate to the measured fixture.
+    sealed class Crate {
+        readonly V[] points;
+        readonly int[] faces;
+        readonly bool[] metal;
+        public Crate(string path){
+            var asset=AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if(!asset)throw new FileNotFoundException("Ink crate",path);
+            var all=new List<V>();
+            var indices=new List<int>();
+            var steel=new List<bool>();
+            var names=new List<string>();
+            foreach(var filter in asset.GetComponentsInChildren<MeshFilter>(true)){
+                Mesh source=filter.sharedMesh;
+                if(!source)continue;
+                int offset=all.Count;
+                names.Add(source.name);
+                var renderer=filter.GetComponent<MeshRenderer>();
+                Material[] paints=renderer?renderer.sharedMaterials:Array.Empty<Material>();
+                using(var read=MeshUtility.AcquireReadOnlyMeshData(source)){
+                    var data=read[0];
+                    using(var vertices=new NativeArray<V>(data.vertexCount,Allocator.Temp)){
+                        data.GetVertices(vertices);
+                        for(int i=0;i<vertices.Length;i++)
+                            all.Add(filter.transform.TransformPoint(vertices[i]));
+                    }
+                    for(int i=0;i<data.subMeshCount;i++){
+                        var sub=data.GetSubMesh(i);
+                        if(sub.topology!=MeshTopology.Triangles)throw new InvalidDataException(source.name);
+                        bool dark=i<paints.Length && paints[i] &&
+                            paints[i].name.IndexOf("Metal",StringComparison.OrdinalIgnoreCase)>=0;
+                        using(var t=new NativeArray<int>(sub.indexCount,Allocator.Temp)){
+                            data.GetIndices(t,i);
+                            for(int j=0;j<t.Length;j++)indices.Add(t[j]+offset);
+                            for(int j=0;j<t.Length;j+=3)steel.Add(dark);
+                        }
+                    }
+                }
+            }
+            points=all.ToArray();faces=indices.ToArray();metal=steel.ToArray();
+            if(points.Length<3 || faces.Length<3)throw new InvalidDataException("Empty crate");
+            Bounds bounds=new Bounds(points[0],V.zero);
+            foreach(var v in points)bounds.Encapsulate(v);
+            var dims=bounds.size;
+            if(Min(dims.x,Min(dims.y,dims.z))<=0)throw new InvalidDataException("Flat crate");
+            Geometry=path+" | "+string.Join("+",names)+" | "+points.Length+" | "+faces.Length/3+
+                " | "+dims.ToString("R");
+            for(int i=0;i<points.Length;i++){
+                V d=points[i]-bounds.center;
+                points[i]=new V(d.x/dims.x,.81f*d.y/dims.y,.87f*d.z/dims.z);
+            }
+        }
+        public void Place(V p,V right,V front,int tag,float width){
+            V Pose(int index){
+                V d=points[index];
+                return p+width*(d.x*right+d.y*Y+d.z*front);
+            }
+            V sun=new V(-.43f,.81f,-.39f);
+            for(int i=0;i<faces.Length;i+=3){
+                V a=Pose(faces[i]),b=Pose(faces[i+1]),c=Pose(faces[i+2]);
+                float gain=.56f+.54f*Abs(V.Dot(sun,V.Cross(b-a,c-a).normalized));
+                Tri(a,b,c,Ink(metal[i/3]?0x685447:0xffb654,tag,gain));
+            }
+        }
+    }
+    public static void Cargo(V center,V right,V front,int tag,float width){
+        crate.Place(center,right,front,tag,width);
+        Crates++;
+    }
+    public static void Surface(V a,V b,V c,V d,int rgb,int tag,float gain=1){
+        Quad(a,b,c,d,Ink(rgb,tag,gain));
+    }
+    public static void Patch(V p,V u,V v,int rgb,int tag){
+        Face(p,u,v,Ink(rgb,tag));
+    }
+    public static void Fan(V p,V a,V b,int rgb,int tag){
+        Tri(p,a,b,Ink(rgb,tag));
+    }
+    static void Clear(){
+        if(!canvas || RenderTexture.active!=canvas)
+            throw new InvalidOperationException("Ink target changed");
+        GL.sRGBWrite=false;
+        GL.Viewport(Frame);
+        GL.Clear(true,true,new Color(.047f,.105f,.169f,0));
+    }
+    static void SetCamera(){
+        material.SetVector("_View172",new V4(Cx,Scale,646,Orientation));
+        material.SetVector("_Film172",film);
+        material.SetVector("_Across172",across);
+        material.SetVector("_Up172",up);
+    }
+    static void Draw(int pass,int vertices,int count=1){
+        if(!material.SetPass(pass))throw new InvalidOperationException("Ink pass "+pass);
+        Graphics.DrawProceduralNow(MeshTopology.Triangles,vertices,count);
+    }
+    static void DrawMarks(){
+        if(mesh.Count==0)return;
+        if(dynamicMesh==null || dynamicMesh.count<mesh.Count){
+            dynamicMesh?.Release();
+            dynamicMesh=new ComputeBuffer(NextPowerOfTwo(mesh.Count),32);
+        }
+        dynamicMesh.SetData(mesh,0,0,mesh.Count);
+        material.SetBuffer("_Vertices172",dynamicMesh);
+        Draw(0,mesh.Count);
+    }
+    static void Probe(){
+        // Clip-space rendering bypasses the camera's render-target Y correction.
+        // Read two coloured fiducials through the actual overlay pass and camera.
+        View(540,384,X,X,Z,540);
+        Face(X+.625f*Z,.14f*X,.14f*Z,Ink(0xff0000,9));
+        Face(X-.625f*Z,.14f*X,.14f*Z,Ink(0x0000ff,10));
+        var scan=new Texture2D(Size,Size,TextureFormat.RGBA32,false,true);
+        try{
+            foreach(int sign in new[]{1,-1}){
+                Orientation=sign;
+                Clear();SetCamera();DrawMarks();
+                scan.ReadPixels(Frame,0,0,false);
+                var pixels=scan.GetPixelData<Color32>(0);
+                Color32 top=pixels[780*Size+625],bottom=pixels[240*Size+625];
+                if(top.r>250 && top.a==9 && bottom.b>250 && bottom.a==10)return;
+            }
+            throw new InvalidDataException("Ink axes or object masks unavailable");
+        }finally{
+            UnityEngine.Object.DestroyImmediate(scan);
+            mesh.Clear();
+        }
+    }
+
+    public static void Open(Material mat,string propPath){
+        if(material || !mat || mat.passCount!=1)throw new InvalidOperationException("Ink material");
+        canvas=RenderTexture.active;
+        if(!canvas || canvas.width!=Size || canvas.height!=Size || canvas.depth<16 ||
+           canvas.sRGB || canvas.antiAliasing!=1)throw new InvalidOperationException("Ink target");
+        material=mat;
+        crate=new Crate(propPath);
+        mesh.Clear();
+        Probe();
+    }
+    public static void Begin(float timeSeconds){
+        if(!material || begun)throw new InvalidOperationException("Ink frame is not ready");
+        Clear();
+        Crates=0;
+        TimeSeconds=timeSeconds;
+        Scale=0;
+        mesh.Clear();
+        begun=true;
+    }
+    public static void Flush(){
+        if(!begun || !(Scale>0))throw new InvalidOperationException("Missing perspective");
+        SetCamera();DrawMarks();mesh.Clear();
+    }
+    public static void End(){
+        if(!begun || !(Scale>0) || Crates!=2 || mesh.Count!=0)throw new InvalidOperationException("Incomplete festival rig");
+        begun=false;
+    }
+    public static void Close(){
+        dynamicMesh?.Release();
+        dynamicMesh=null;
+        material=null;canvas=null;crate=null;begun=false;
+        mesh.Clear();
+    }
+}
+}

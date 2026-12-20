@@ -1,0 +1,51 @@
+Shader "Hidden/Yamyam/Ring171" {
+ SubShader {
+  CGINCLUDE
+  #include "UnityCG.cginc"
+  float4 _View171, _Pitch171;
+  struct Corner171 { float4 position; float4 paint; };
+  StructuredBuffer<Corner171> _Vertices171;
+  struct Surface171 {
+   float4 clipPos:SV_POSITION;
+   float4 paint:TEXCOORD0;
+   float3 world:TEXCOORD1;
+  };
+  Surface171 Geometry171(uint id:SV_VertexID){
+   Corner171 v=_Vertices171[id];
+   float3 p=v.position.xyz;
+   float2 delta=p.xz-_View171.xy;
+   float h=delta.y*_Pitch171.x+p.y*_Pitch171.y;
+   float depth=.5+(p.y*_Pitch171.x-delta.y*_Pitch171.y)*_Pitch171.w;
+   #if !defined(UNITY_REVERSED_Z)
+    depth=1-depth;
+   #endif
+   Surface171 o;
+   o.clipPos=float4((2/_View171.z)*float2(delta.x,_Pitch171.z*h),depth,1);
+   o.paint=v.paint;
+   o.world=p;
+   return o;
+  }
+  float4 Paint171(Surface171 s):SV_Target {
+   int tag=(int)round(s.paint.w);
+   float3 c=s.paint.rgb;
+   if(tag==1){
+    float2 p=s.world.xz;
+    float2 tile=abs(frac(p)-.5);
+    float edge=step(.487,max(tile.x,tile.y));
+    float halo=saturate(1-length(p+float2(0,2.5))*.19);
+    c+=halo*float3(.034,.076,.072)+edge*.023;
+   }
+   return float4(saturate(c),tag/255.);
+  }
+  ENDCG
+  Pass {
+   Cull Off ZWrite On ZTest LEqual Blend Off
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex Geometry171
+   #pragma fragment Paint171
+   ENDCG
+  }
+ }
+ Fallback Off
+}

@@ -1,0 +1,102 @@
+Shader "Hidden/Yamyam/Nook173" {
+ SubShader {
+  Pass {
+   Cull Off ZWrite On ZTest LEqual Blend Off
+   CGPROGRAM
+   #include "UnityCG.cginc"
+   #pragma target 4.5
+   #pragma vertex Vertex173
+   #pragma fragment Pixel173
+
+   float4 _View173, _Pitch173;
+   float4 _Lab173, _Axes173, _Window173, _Mode173;
+   float4 _LowA173, _LowB173, _HighA173, _HighB173, _Inverse173[32];
+   struct Input173 { float4 position; float4 paint; };
+   StructuredBuffer<Input173> _Vertices173;
+   struct Output173 {
+     float4 position:SV_POSITION;
+     nointerpolation float4 paint:TEXCOORD0;
+     float3 xyDepth:TEXCOORD1;
+   };
+   Output173 Vertex173(uint index:SV_VertexID) {
+     Input173 v=_Vertices173[index];
+     Output173 o;
+     o.paint=v.paint;
+     o.xyDepth=float3(v.position.xz*float2(1,-1)+540,v.position.y);
+     float2 p=(v.position.xz-_View173.xy)*2/_View173.z;
+     float d=.5+v.position.y*_Pitch173.w;
+     #if !defined(UNITY_REVERSED_Z)
+       d=1-d;
+     #endif
+     o.position=float4(p.x,p.y*_Pitch173.z,d,1);
+     return o;
+   }
+   bool Visible173(float2 q) {
+     return q.x>=_Window173.x && q.x<_Window173.y && q.y>=_Window173.z && q.y<_Window173.w;
+   }
+   // All 32 quadrature directions have non-zero components. A miss is farther than 50 cm.
+   float Entry173(float3 p,float3 inv,float3 lo,float3 hi) {
+     float3 a=(lo-p)*inv,b=(hi-p)*inv;
+     float3 n=min(a,b),f=max(a,b);
+     float t=max(0,max(n.x,max(n.y,n.z))),last=min(f.x,min(f.y,f.z));
+     return t<=last && last>0 ? t : 1;
+   }
+   float Hits173(float2 q) {
+     if(_Mode173.x<.5) return 0;
+     float3 p=float3(q.x,0,q.y);
+     if(q.x<_LowA173.x-.5 && _Mode173.x<1.5) return 0;
+     int count=0;
+     [loop] for(int j=0;j<32;j++) {
+        float3 inv=_Inverse173[j].xyz;
+        float d=Entry173(p,inv,_LowA173.xyz,_HighA173.xyz);
+        if(_Mode173.x>1.5) d=min(d,Entry173(p,inv,_LowB173.xyz,_HighB173.xyz));
+        if(d<=.5 && (_Mode173.w<.5 || Visible173(q+d/inv.xz))) count++;
+     }
+     return count;
+   }
+   float3 Ash173(float2 q) {
+     float2 board=(q+float2(.21,.073))/float2(.58,.16);
+     board.x+=.5*fmod(abs(floor(board.y)),2);
+     float2 edge=abs(frac(board)-.5);
+     float grain=sin(q.y*560+1.7*sin(28*q.y+19*q.x)+sin(14*q.x));
+     float light=.964+.016*grain+.018*cos(6*floor(board.x)+2*floor(board.y));
+     if(edge.x>.498 || edge.y>.494) light*=.79;
+     return float3(237,205,164)*(light/255);
+   }
+   float4 Pixel173(Output173 i):SV_Target {
+     int tag=(int)(i.paint.a+.5);
+     float3 rgb=i.paint.rgb;
+     float2 xy=i.xyDepth.xy;
+     if((tag==8 || tag==9 || tag==12 || tag==13) &&
+        (xy.x<34 || xy.x>=704 || xy.y<167 || xy.y>=913)) discard;
+     if(tag>=1 && tag<=5) {
+       // Inverse projection onto the horizontal floor. The viewport test only
+       // runs for overhead views, so it also applies to the furniture top.
+       float2 d=(xy-_Lab173.xy)*float2(1,-1)/_Lab173.z;
+       float run=d.y/_Axes173.z;
+       float2 q=float2(d.x*_Axes173.x+run*_Axes173.y,run*_Axes173.x-d.x*_Axes173.y);
+       bool outside=_Mode173.z>.5 && !Visible173(q);
+       if(outside) {
+          if(tag==1) rgb=float3(.112,.187,.247);
+          else {
+            rgb=_Mode173.y>.5 ? float3(.112,.187,.247) : rgb*.49+float3(.025,.077,.12);
+            tag=15;
+          }
+       } else if(_Mode173.y>.5) {
+          // The top-down camera sees two depths, separated by exactly 20 cm.
+          rgb=lerp(float3(74,104,143),float3(255,235,181),saturate(i.xyDepth.z/20))/255;
+       } else if(tag==1) {
+          float hits=Hits173(q);
+          // Gain is illustrative. Store the independent hit count before the
+          // display gain in an alpha channel that never reaches the PNG.
+          rgb=Ash173(q)*(1-_Lab173.w*.84*hits/32);
+          tag=64+(int)hits;
+       }
+     }
+     return float4(saturate(rgb),tag/255.0);
+   }
+   ENDCG
+  }
+ }
+ Fallback Off
+}
