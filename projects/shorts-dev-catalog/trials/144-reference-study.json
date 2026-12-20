@@ -1,0 +1,685 @@
+{
+  "n": 144,
+  "code": "C10",
+  "game": "렉페스트",
+  "clip": "3hZJdG5fbIY",
+  "title": "렉페스트처럼 차가 부딪힐 때, 두 화면의 위치가 다르면 어떻게 맞출까?",
+  "primary": "https://create.roblox.com/docs/physics/network-ownership",
+  "why": "차끼리 부딪힌 직후를 보고 같은 상황을 서로 다른 컴퓨터에서 표시하는 문제로 옮긴다. 로블록스 자료로 물리 계산 분담과 소유권만 설명한다. 두 화면이 어긋난 수치와 부드러운 위치 보정은 자체 실험이며, 렉페스트 구현 또는 실제 네트워크 측정치로 부르지 않는다.",
+  "watch": "옆 차와의 충돌 전후를 끊김 없이 따라갈 수 있는 장면, 다시 같은 속도로 달리기 시작할 때까지 확인한다. 싱글플레이 자료를 네트워크 지연 증거로 쓰지 않는다.",
+  "reference": {
+    "url": "https://www.youtube.com/shorts/s68m7XuGAbg",
+    "channel": "Gamit",
+    "videoSeconds": 40.266667,
+    "sheetFrames": 64,
+    "survey": "6d7f2dc346c96a2b9ed74ca273c166773687a94a8a22d1d7cfa666167a5b9dfd",
+    "sources": {
+      "ref": "C10",
+      "source": "f7e180344062e2965227585462fc341d9962c6a4b2c67d40dc299b5ae72083f5",
+      "audio": "9a93250dcd2e43c8cdc459542771bcd055dcd0125fb187a86a017fa7097dbb9a",
+      "transcript": "d47a6a232d0211a3316fa27d8bf92d8ab6109b19b674cac85a2151e50f4ea024",
+      "times": [
+        0.3333,
+        0.9667,
+        1.6,
+        2.2333,
+        2.8333,
+        3.4667,
+        4.1,
+        4.7333,
+        5.3667,
+        6.0,
+        6.6333,
+        7.2667,
+        7.8667,
+        8.5,
+        9.1333,
+        9.7667,
+        10.4,
+        11.0333,
+        11.6667,
+        12.3,
+        12.9,
+        13.5333,
+        14.1667,
+        14.8,
+        15.4333,
+        16.0667,
+        16.7,
+        17.3333,
+        17.9333,
+        18.5667,
+        19.2,
+        19.8333,
+        20.4667,
+        21.1,
+        21.7333,
+        22.3667,
+        22.9667,
+        23.6,
+        24.2333,
+        24.8667,
+        25.5,
+        26.1333,
+        26.7667,
+        27.4,
+        28.0,
+        28.6333,
+        29.2667,
+        29.9,
+        30.5333,
+        31.1667,
+        31.8,
+        32.4333,
+        33.0333,
+        33.6667,
+        34.3,
+        34.9333,
+        35.5667,
+        36.2,
+        36.8333,
+        37.4667,
+        38.0667,
+        38.7,
+        39.3333,
+        39.9667
+      ],
+      "sheet": "1a5f0ca86ec7db5a3e248c506a6a3acae9c8df4014f505406888edb6da9cda68"
+    },
+    "pcm": "9a93250dcd2e43c8cdc459542771bcd055dcd0125fb187a86a017fa7097dbb9a",
+    "slices": [
+      "8fe59d18079538d1469556202135ea9a9d476901e4087ebc0b2a09d63d1a4ac4",
+      "b33cc605f232fa99598072c9f900cc58c7c8181bf38bdf13451138693e7d9e07",
+      "5f782e6e1145695179cb9027df970861f2746ee5801caec33763e16efd316aea",
+      "2ab3b0de04877a5482dd33b70e2463d327ef315790546fbda527781db5ad00ae"
+    ],
+    "samples": 967994,
+    "rate": 24000,
+    "starts": [
+      0,
+      12,
+      24,
+      36
+    ],
+    "check": [
+      "0~7초 · 여러 장치가 물리 계산을 나눠 맡을 때 무엇을 기준으로 할지 생각하게 한다.",
+      "7~14초 · 같은 충격에서 두 예측이 갈라지는 과정을 나란한 선로와 공통 시계에 놓는다.",
+      "14~19초 · 한쪽이 멀리 가고 다른 쪽이 짧게 가는 예측 차이를 같은 눈금으로 잰다.",
+      "19~24초 · 늦게 온 과거 좌표로 그대로 돌리면 왜 튀는지, 표본을 현재로 진행시키고 남은 거리만 보정해 본다.",
+      "24~30초 · 서로 다른 표시 위치가 이동 중인 기준으로 붙는다. 가운데에서 오차가 절반, 끝에서 0이 되는 순간을 확인한다.",
+      "30~34초 · 즉시 교정의 이동량과 완만한 보정을 비교한다. 큰 지연에서 같은 길이의 보정이 되레 뒤로 움직이는 반례도 확인한다.",
+      "34초~끝 · 화면의 위치와 통과 판정을 나눠 센서가 실제로 언제 한 번만 반응하는지 답하고 차로 돌아간다."
+    ]
+  },
+  "fullAudioReviewedByAssistant": true,
+  "continuousReferencePlayback": false,
+  "lead": "faf89933ac575d238faacefafbab33abf0bb39b18fe4c83d50979996c2857dfa",
+  "query": "144-cc-ac05117d6b8ea6.json",
+  "querySha": "cae6952552dc097a2c80af8ac36776e7fe06c1cd4864cd83f42b8fc670de3ea7",
+  "credit": {
+    "url": "https://www.youtube.com/watch?v=3hZJdG5fbIY",
+    "title": "This Didn't Go Well Wreckfest Gameplay Custom Event Hilltop Stadium PS5",
+    "author": "Monkey Gamer",
+    "channel": "https://www.youtube.com/channel/UC_T77eHMH5iokZxvR4Ly7yA",
+    "license": "Creative Commons Attribution license (reuse allowed)"
+  },
+  "formatCandidate": {
+    "format_id": "299",
+    "vcodec": "avc1.64002A",
+    "ext": "mp4",
+    "fps": 60,
+    "filesize": 100215095,
+    "filesize_approx": 100215082
+  },
+  "experiment": {
+    "source": "e6191a64739267594b2029c0bfea7e33a68c5c3e682c1c2f43d19969e29390ef",
+    "tests": "c800cfa1d8aec8ab73d585cd6f2c53cc547d1cd0d821fd1453c1204b460ef86f",
+    "results": {
+      "hz": 60,
+      "end": 150,
+      "impact": 12,
+      "massKg": 1,
+      "width": 0.6,
+      "impulses": {
+        "A": 6,
+        "B": 2
+      },
+      "referenceImpulse": 4,
+      "sent": 18,
+      "gateX": 2.3,
+      "wallX": 8.3,
+      "stopCenterX": 8.0,
+      "cases": {
+        "snap": {
+          "delay": 12,
+          "arrival": 30,
+          "intervals": 0,
+          "finish": 30,
+          "packet": {
+            "stamp": 18,
+            "received": 30,
+            "age": 12,
+            "x": 0.4,
+            "vx": 4.0
+          },
+          "targetOnArrival": {
+            "x": 1.2,
+            "vx": 4.0,
+            "staleError": -0.8
+          },
+          "targetOnFinish": {
+            "x": 1.2,
+            "vx": 4.0,
+            "staleError": -0.8
+          },
+          "gateTick": 42,
+          "wallTick": 132,
+          "gateDisplay": {
+            "A": 2.0,
+            "B": 2.0
+          },
+          "clients": {
+            "A": {
+              "before": {
+                "tick": 29,
+                "reference": 1.1333333333333333,
+                "display": 1.7,
+                "error": 0.5666666666666667,
+                "simulation": 1.7
+              },
+              "arrival": {
+                "tick": 30,
+                "reference": 1.2,
+                "display": 1.2,
+                "error": 0.0,
+                "simulation": 1.2
+              },
+              "mid": {
+                "tick": 30,
+                "reference": 1.2,
+                "display": 1.2,
+                "error": 0.0,
+                "simulation": 1.2
+              },
+              "finish": {
+                "tick": 30,
+                "reference": 1.2,
+                "display": 1.2,
+                "error": 0.0,
+                "simulation": 1.2
+              },
+              "initialOffset": 0.6,
+              "simulationCorrection": -0.6,
+              "displayCorrection": -0.6,
+              "arrivalStep": -0.5,
+              "finishStep": -0.5,
+              "maxAbsStep": 0.5,
+              "maxAbsStepTick": 30,
+              "minimumStep": -0.5,
+              "minimumStepTick": 30,
+              "reverseSteps": 1,
+              "retreatFrom": {
+                "tick": 29,
+                "reference": 1.1333333333333333,
+                "display": 1.7,
+                "error": 0.5666666666666667,
+                "simulation": 1.7
+              },
+              "retreatTo": {
+                "tick": 30,
+                "reference": 1.2,
+                "display": 1.2,
+                "error": 0.0,
+                "simulation": 1.2
+              },
+              "retreatMetres": 0.5,
+              "firstVisibleGate": 42,
+              "visibleWall": 132
+            },
+            "B": {
+              "before": {
+                "tick": 29,
+                "reference": 1.1333333333333333,
+                "display": 0.5666666666666667,
+                "error": -0.5666666666666667,
+                "simulation": 0.5666666666666667
+              },
+              "arrival": {
+                "tick": 30,
+                "reference": 1.2,
+                "display": 1.2,
+                "error": 0.0,
+                "simulation": 1.2
+              },
+              "mid": {
+                "tick": 30,
+                "reference": 1.2,
+                "display": 1.2,
+                "error": 0.0,
+                "simulation": 1.2
+              },
+              "finish": {
+                "tick": 30,
+                "reference": 1.2,
+                "display": 1.2,
+                "error": 0.0,
+                "simulation": 1.2
+              },
+              "initialOffset": -0.6,
+              "simulationCorrection": 0.6,
+              "displayCorrection": 0.6,
+              "arrivalStep": 0.6333333333333333,
+              "finishStep": 0.6333333333333333,
+              "maxAbsStep": 0.6333333333333333,
+              "maxAbsStepTick": 30,
+              "minimumStep": 0.6333333333333333,
+              "minimumStepTick": 30,
+              "reverseSteps": 0,
+              "retreatFrom": null,
+              "retreatTo": null,
+              "retreatMetres": 0,
+              "firstVisibleGate": 42,
+              "visibleWall": 132
+            }
+          }
+        },
+        "blend": {
+          "delay": 12,
+          "arrival": 30,
+          "intervals": 24,
+          "finish": 54,
+          "packet": {
+            "stamp": 18,
+            "received": 30,
+            "age": 12,
+            "x": 0.4,
+            "vx": 4.0
+          },
+          "targetOnArrival": {
+            "x": 1.2,
+            "vx": 4.0,
+            "staleError": -0.8
+          },
+          "targetOnFinish": {
+            "x": 2.8,
+            "vx": 4.0,
+            "staleError": -2.4
+          },
+          "gateTick": 42,
+          "wallTick": 132,
+          "gateDisplay": {
+            "A": 2.3,
+            "B": 1.7
+          },
+          "clients": {
+            "A": {
+              "before": {
+                "tick": 29,
+                "reference": 1.1333333333333333,
+                "display": 1.7,
+                "error": 0.5666666666666667,
+                "simulation": 1.7
+              },
+              "arrival": {
+                "tick": 30,
+                "reference": 1.2,
+                "display": 1.8,
+                "error": 0.6,
+                "simulation": 1.2
+              },
+              "mid": {
+                "tick": 42,
+                "reference": 2.0,
+                "display": 2.3,
+                "error": 0.3,
+                "simulation": 2.0
+              },
+              "finish": {
+                "tick": 54,
+                "reference": 2.8,
+                "display": 2.8,
+                "error": 0.0,
+                "simulation": 2.8
+              },
+              "initialOffset": 0.6,
+              "simulationCorrection": -0.6,
+              "displayCorrection": 0.0,
+              "arrivalStep": 0.1,
+              "finishStep": 0.06362847222222222,
+              "maxAbsStep": 0.1,
+              "maxAbsStepTick": 30,
+              "minimumStep": 0.029253472222222222,
+              "minimumStepTick": 42,
+              "reverseSteps": 0,
+              "retreatFrom": null,
+              "retreatTo": null,
+              "retreatMetres": 0,
+              "firstVisibleGate": 34,
+              "visibleWall": 132
+            },
+            "B": {
+              "before": {
+                "tick": 29,
+                "reference": 1.1333333333333333,
+                "display": 0.5666666666666667,
+                "error": -0.5666666666666667,
+                "simulation": 0.5666666666666667
+              },
+              "arrival": {
+                "tick": 30,
+                "reference": 1.2,
+                "display": 0.6,
+                "error": -0.6,
+                "simulation": 1.2
+              },
+              "mid": {
+                "tick": 42,
+                "reference": 2.0,
+                "display": 1.7,
+                "error": -0.3,
+                "simulation": 2.0
+              },
+              "finish": {
+                "tick": 54,
+                "reference": 2.8,
+                "display": 2.8,
+                "error": 0.0,
+                "simulation": 2.8
+              },
+              "initialOffset": -0.6,
+              "simulationCorrection": 0.6,
+              "displayCorrection": 0.0,
+              "arrivalStep": 0.03333333333333333,
+              "finishStep": 0.06970486111111111,
+              "maxAbsStep": 0.10407986111111112,
+              "maxAbsStepTick": 42,
+              "minimumStep": 0.03333333333333333,
+              "minimumStepTick": 30,
+              "reverseSteps": 0,
+              "retreatFrom": null,
+              "retreatTo": null,
+              "retreatMetres": 0,
+              "firstVisibleGate": 45,
+              "visibleWall": 132
+            }
+          }
+        },
+        "late": {
+          "delay": 42,
+          "arrival": 60,
+          "intervals": 24,
+          "finish": 84,
+          "packet": {
+            "stamp": 18,
+            "received": 60,
+            "age": 42,
+            "x": 0.4,
+            "vx": 4.0
+          },
+          "targetOnArrival": {
+            "x": 3.2,
+            "vx": 4.0,
+            "staleError": -2.8
+          },
+          "targetOnFinish": {
+            "x": 4.8,
+            "vx": 4.0,
+            "staleError": -4.4
+          },
+          "gateTick": 42,
+          "wallTick": 132,
+          "gateDisplay": {
+            "A": 3.0,
+            "B": 1.0
+          },
+          "clients": {
+            "A": {
+              "before": {
+                "tick": 59,
+                "reference": 3.1333333333333333,
+                "display": 4.7,
+                "error": 1.5666666666666667,
+                "simulation": 4.7
+              },
+              "arrival": {
+                "tick": 60,
+                "reference": 3.2,
+                "display": 4.8,
+                "error": 1.6,
+                "simulation": 3.2
+              },
+              "mid": {
+                "tick": 72,
+                "reference": 4.0,
+                "display": 4.8,
+                "error": 0.8,
+                "simulation": 4.0
+              },
+              "finish": {
+                "tick": 84,
+                "reference": 4.8,
+                "display": 4.8,
+                "error": 0.0,
+                "simulation": 4.8
+              },
+              "initialOffset": 1.6,
+              "simulationCorrection": -1.6,
+              "displayCorrection": 0.0,
+              "arrivalStep": 0.1,
+              "finishStep": 0.05856481481481481,
+              "maxAbsStep": 0.1,
+              "maxAbsStepTick": 60,
+              "minimumStep": -0.033101851851851855,
+              "minimumStepTick": 72,
+              "reverseSteps": 14,
+              "retreatFrom": {
+                "tick": 65,
+                "reference": 3.533333333333333,
+                "display": 4.953935185185185,
+                "error": 1.420601851851852,
+                "simulation": 3.533333333333333
+              },
+              "retreatTo": {
+                "tick": 79,
+                "reference": 4.466666666666667,
+                "display": 4.646064814814815,
+                "error": 0.17939814814814814,
+                "simulation": 4.466666666666667
+              },
+              "retreatMetres": 0.30787037037,
+              "firstVisibleGate": 32,
+              "visibleWall": 132
+            },
+            "B": {
+              "before": {
+                "tick": 59,
+                "reference": 3.1333333333333333,
+                "display": 1.5666666666666667,
+                "error": -1.5666666666666667,
+                "simulation": 1.5666666666666667
+              },
+              "arrival": {
+                "tick": 60,
+                "reference": 3.2,
+                "display": 1.6,
+                "error": -1.6,
+                "simulation": 3.2
+              },
+              "mid": {
+                "tick": 72,
+                "reference": 4.0,
+                "display": 3.2,
+                "error": -0.8,
+                "simulation": 4.0
+              },
+              "finish": {
+                "tick": 84,
+                "reference": 4.8,
+                "display": 4.8,
+                "error": 0.0,
+                "simulation": 4.8
+              },
+              "initialOffset": -1.6,
+              "simulationCorrection": 1.6,
+              "displayCorrection": 0.0,
+              "arrivalStep": 0.03333333333333333,
+              "finishStep": 0.07476851851851851,
+              "maxAbsStep": 0.16643518518518519,
+              "maxAbsStepTick": 72,
+              "minimumStep": 0.03333333333333333,
+              "minimumStepTick": 60,
+              "reverseSteps": 0,
+              "retreatFrom": null,
+              "retreatTo": null,
+              "retreatMetres": 0,
+              "firstVisibleGate": 65,
+              "visibleWall": 132
+            }
+          }
+        },
+        "long": {
+          "delay": 42,
+          "arrival": 60,
+          "intervals": 48,
+          "finish": 108,
+          "packet": {
+            "stamp": 18,
+            "received": 60,
+            "age": 42,
+            "x": 0.4,
+            "vx": 4.0
+          },
+          "targetOnArrival": {
+            "x": 3.2,
+            "vx": 4.0,
+            "staleError": -2.8
+          },
+          "targetOnFinish": {
+            "x": 6.4,
+            "vx": 4.0,
+            "staleError": -6.0
+          },
+          "gateTick": 42,
+          "wallTick": 132,
+          "gateDisplay": {
+            "A": 3.0,
+            "B": 1.0
+          },
+          "clients": {
+            "A": {
+              "before": {
+                "tick": 59,
+                "reference": 3.1333333333333333,
+                "display": 4.7,
+                "error": 1.5666666666666667,
+                "simulation": 4.7
+              },
+              "arrival": {
+                "tick": 60,
+                "reference": 3.2,
+                "display": 4.8,
+                "error": 1.6,
+                "simulation": 3.2
+              },
+              "mid": {
+                "tick": 84,
+                "reference": 4.8,
+                "display": 5.6,
+                "error": 0.8,
+                "simulation": 4.8
+              },
+              "finish": {
+                "tick": 108,
+                "reference": 6.4,
+                "display": 6.4,
+                "error": 0.0,
+                "simulation": 6.4
+              },
+              "initialOffset": 1.6,
+              "simulationCorrection": -1.6,
+              "displayCorrection": 0.0,
+              "arrivalStep": 0.1,
+              "finishStep": 0.06461226851851852,
+              "maxAbsStep": 0.1,
+              "maxAbsStepTick": 60,
+              "minimumStep": 0.01669560185185185,
+              "minimumStepTick": 84,
+              "reverseSteps": 0,
+              "retreatFrom": null,
+              "retreatTo": null,
+              "retreatMetres": 0,
+              "firstVisibleGate": 32,
+              "visibleWall": 132
+            },
+            "B": {
+              "before": {
+                "tick": 59,
+                "reference": 3.1333333333333333,
+                "display": 1.5666666666666667,
+                "error": -1.5666666666666667,
+                "simulation": 1.5666666666666667
+              },
+              "arrival": {
+                "tick": 60,
+                "reference": 3.2,
+                "display": 1.6,
+                "error": -1.6,
+                "simulation": 3.2
+              },
+              "mid": {
+                "tick": 84,
+                "reference": 4.8,
+                "display": 4.0,
+                "error": -0.8,
+                "simulation": 4.8
+              },
+              "finish": {
+                "tick": 108,
+                "reference": 6.4,
+                "display": 6.4,
+                "error": 0.0,
+                "simulation": 6.4
+              },
+              "initialOffset": -1.6,
+              "simulationCorrection": 1.6,
+              "displayCorrection": 0.0,
+              "arrivalStep": 0.03333333333333333,
+              "finishStep": 0.06872106481481481,
+              "maxAbsStep": 0.11663773148148149,
+              "maxAbsStepTick": 84,
+              "minimumStep": 0.03333333333333333,
+              "minimumStepTick": 60,
+              "reverseSteps": 0,
+              "retreatFrom": null,
+              "retreatTo": null,
+              "retreatMetres": 0,
+              "firstVisibleGate": 66,
+              "visibleWall": 132
+            }
+          }
+        }
+      },
+      "assumptions": [
+        "Time is shared. Velocity after the one impulse stays constant until the wall.",
+        "The packet is sampled once and advanced by its age using known geometry.",
+        "An immediate simulation correction is separate from the optional visual offset.",
+        "Offset equals arrival prediction minus current target, scaled by 1 - smoothstep.",
+        "Position continuity does not imply a matched entry velocity.",
+        "Presentation speed is a frame difference, not the simulation velocity.",
+        "Only the reference triggers the optical gate and resolves wall contact.",
+        "Clock times describe this experiment, not a network benchmark."
+      ],
+      "measuredNetwork": false,
+      "gameInternals": false
+    }
+  },
+  "localReviewOnly": true,
+  "publicUseConfirmed": false,
+  "selected": false,
+  "gameTrialsComplete": false,
+  "framesReviewedInContinuity": false,
+  "uploaded": false,
+  "humanApproved": false,
+  "finalCapture": false,
+  "videoComplete": false
+}
