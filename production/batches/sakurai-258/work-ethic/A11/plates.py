@@ -11,7 +11,7 @@ from early import BG, G, GRID, M, R, WHITE, Y, Frame, clamp
 REFERENCE_SECONDS = dict(zip((f"{n:02d}" for n in range(1, 13)),
                              (17, 16, 18, 19, 13, 16, 21, 17, 18, 19, 19, 10)))
 CUE_FRAMES = {}
-MIN_ACTION = {"01": 600, "02": 450, "05": 480, "06": 540, "10": 510, "12": 540}
+MIN_ACTION = {"01": 600, "02": 450, "05": 480, "06": 540, "10": 510, "12": 600}
 PITCH = "#153a2d"
 BLUE = "#9ac8fc"
 FEET = ((207, 565, 780, 915), (1150, 565, 1723, 915))
@@ -50,11 +50,33 @@ def field_frame(grab, n, label):
     return f
 
 
+def follow_turn(f, n, x, y, width):
+    # Centres of the near-side white shirt in the uncropped 1920 x 1080 picture.
+    # Follow the same runner across the full view and the smaller replay.
+    first = 156
+    centres = ((765,620), (804,614), (855,614), (906,602), (933,587),
+               (954,584), (1002,578), (1050,578), (1086,578), (1101,578),
+               (1092,581), (1056,578), (1014,575), (951,566), (912,551),
+               (843,542), (786,533), (744,530), (696,512), (663,491))
+    k, delta = divmod(n-first, 6)
+    if not 0 <= k < len(centres)-1:
+        return
+    scale = width/1920
+    ax, ay = centres[k]
+    bx, by = centres[k+1]
+    cx = x+round((ax+(bx-ax)*delta/6)*scale)
+    cy = y+round((ay+(by-ay)*delta/6)*scale)
+    radius = round(83*scale)
+    f.dot(cx, cy, BG, radius+2, True)
+    f.dot(cx, cy, Y, radius, True)
+
+
 def opening(grab, i, total):
     start = min(total-600, max(0, cue("01", 5, .54)-372))
     t = i - start
     n = 15 + max(0, min(299, t//2))
     f = field_frame(grab, n, "1배속" if 0 <= t < 600 else "정지 화면")
+    follow_turn(f, n, 30, 40, 1440)
     if t < 0:
         lines = ("좋은 안이", "두 개라면?")
     elif t < 372:
@@ -94,6 +116,7 @@ def rule(grab, i):
     f = Frame("선 바로 앞에 멈추는 게임", "새 게임 기획")
     f.text(551, 218, "FC 25  ·  " + rate, 44, M)
     f.pic(83, 292, 944, 531, game_frame(grab, n), (0,0,1920,1080))
+    follow_turn(f, n, 83, 292, 944)
     f.text(1458, 218, "가상의 연습장", 44, G)
     pitch(f, 1087, 296, 747, 389, (i-cue("02", 2, .19))/138)
     f.text(1460, 771, "선을 넘지 않고 가장 가까이", 46, Y)
@@ -143,11 +166,13 @@ def movements(grab, n, title, rate, show_gap=False):
         x = 167 + j*877
         f.pic(x, 188, 710, 701, src, crop)
         if show_gap:
-            # Only at frame 24. Point to the floor between the boots, not a hitbox.
-            end = (541, 812) if j == 0 else (1480, 812)
-            start = (252, 668) if j == 0 else (1650, 668)
+            # Keep both arrows off the legs. Mark the projected soles on the floor.
+            end = (551, 822) if j == 0 else (1552, 813)
+            start = (551, 677) if j == 0 else (1687, 678)
             f.arrow(*start, *end, BG, 10)
             f.arrow(*start, *end, "#ba3529", 6)
+            for a, b in (((403,487), (616,704)) if j == 0 else ((1439,1539),)):
+                f.line(a, 865, b, 865, "#ba3529", 10)
     return f.im
 
 
@@ -156,8 +181,12 @@ def repeat(grab, i):
         j, n = divmod(i, 120)
         title = ("같은 걷기에서 멈추기", "두 발 사이를 보세요", "마지막 자세는 어떨까요?")[j]
         return movements(grab, n, title, f"1배속  ·  {j+1}/3")
-    if i < cue("05", 5, .75):
+    resume = cue("05", 5, .75)
+    if i < resume:
         return movements(grab, 24, "두 발 사이의 간격", "0.4초 정지", True)
+    n = 25 + i - resume
+    if n < 90:
+        return movements(grab, n, "두 발이 멈출 때까지", "1배속")
     return movements(grab, 90, "나란히 앞을 보고 선 순간", "1.5초 정지")
 
 
@@ -167,13 +196,14 @@ def compare(grab, i):
     f = Frame("마지막 자세만 보면 놓치는 차이", "언리얼  ·  같은 시각의 두 동작")
     for j, row in enumerate(("왼쪽", "오른쪽")):
         f.text(170, 416+307*j, row, 48, G if not j else BLUE)
+    # The narration has already described the ending during slow motion.
+    focus = 0 if i < cue("06", 6, .59) else 1 if i < cue("06", 8, .85) else 2
     for col, (n, label) in enumerate(((0, "시작"), (24, "0.4초"), (90, "1.5초"))):
         x = 330 + 503*col
         src = pair(grab, n)
         f.text(x+230, 207, label, 42, WHITE)
         for j, crop in enumerate(FEET):
             f.pic(x, 271+307*j, 460, 281, src, crop)
-        focus = 2 if i < cue("06", 4, .44) else 0 if i < cue("06", 6, .69) else 1
         if col == focus:
             f.d.rectangle((x-9,262,x+469,868), outline=Y, width=6)
     return f.im
@@ -205,21 +235,55 @@ def blend_question(grab, i):
     return f.im
 
 
-def experiment(grab, i):
-    f = Frame("두 안을 어떻게 시험할까요?", "검증 계획")
+def disputed_call(f, i, start):
+    # Hypothetical discrepancy from the proposed rules, never a measured input.
+    f.text(461, 237, "가정  ·  기록은 선 앞에", 47, Y)
+    f.d.rectangle((84, 309, 838, 689), fill=PITCH)
+    f.line(580, 309, 580, 689, WHITE, 10)
+    f.text(615, 363, "선", 35, WHITE, "l")
+    f.line(139, 419, 485, 419, Y, 7)
+    f.dot(485, 419, Y, 18)
+    f.text(312, 366, "기록한 위치", 37, Y)
+    # The shoe slides past the line as the recorded position stays put.
+    u = clamp((i-start)/82)
+    x = 485 + round(210*u*u*(3-2*u))
+    color = G if x < 580 else R
+    f.d.polygon(((x-243, 515), (x-193, 532), (x-157, 501), (x-85, 552),
+                 (x-24, 564), (x-4, 582), (x, 614), (x-251, 614)), fill=color)
+    for j in range(3):
+        f.line(x-150+21*j, 519+14*j, x-170+21*j, 544+14*j, BG, 7)
+    f.line(x-251, 612, x, 612, WHITE, 10)
+    if x > 580:
+        f.line(580, 651, x, 651, R, 6)
+        for xx in (580, x):
+            f.line(xx, 638, xx, 664, R, 6)
+        f.text(461, 776, "발끝은 선을 넘었어요", 47, R)
+
+
+def synchronized_inputs(f, grab, i):
     f.text(461, 243, "두 번 다 똑같이", 48, G)
+    head = 286 + round(277*clamp(i / max(1, cue("09", 2, .15)-12)))
     for j, label in enumerate(("두 동작", "한 동작")):
         y = 380 + j*149
         f.text(106, y, label, 38, G if not j else BLUE, "l")
         f.line(286, y, 828, y, GRID, 13)
-        f.line(286, y, 563, y, G if not j else BLUE, 13)
-        f.dot(563, y, Y, 14)
+        f.line(286, y, head, y, G if not j else BLUE, 13)
+        f.dot(head, y, Y, 14)
     f.line(563, 306, 563, 607, Y, 5)
     f.text(553, 682, "같은 시점에 손 떼기", 42, Y)
     if i >= cue("09", 3, .27):
         f.pic(117, 712, 198, 121, pair(grab, 24), FEET[0])
         f.pic(341, 712, 198, 121, pair(grab, 24), FEET[1])
         f.text(672, 777, "발끝 확인", 37, M)
+
+
+def experiment(grab, i):
+    f = Frame("두 안을 어떻게 시험할까요?", "검증 계획")
+    start = cue("09", 4, .42)
+    if i >= start:
+        disputed_call(f, i, start)
+    else:
+        synchronized_inputs(f, grab, i)
     f.line(915, 213, 915, 788, GRID, 4)
     for j, text in enumerate(("기록된 위치가 같은가?", "발끝이 미끄러져 보이나?", "판정을 납득할 수 있나?")):
         if i >= cue("09", (2, 4, 6)[j], (.15, .42, .73)[j]):
@@ -292,6 +356,9 @@ def recap(grab, i):
         f.text(988, 600, "발끝과 기록이 어긋나지 않게", 49, WHITE, "l")
     if i >= cue("12", 3, .52):
         f.text(961, 807, "더 좋은 방법은 함께 시험하고 채택하기", 46, G)
+    if i >= cue("12", 4, .71):
+        amount = clamp((i-cue("12", 4, .71))/121)
+        f.line(563, 855, 563+round(795*amount), 855, G, 5)
     return f.im
 
 
