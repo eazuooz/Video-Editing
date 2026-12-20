@@ -1,0 +1,172 @@
+using System;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEngine;
+using V = UnityEngine.Vector3;
+using O = UnityEngine.Object;
+using static UnityEngine.Mathf;
+
+namespace Yamyam111 {
+public static partial class Concertina111 {
+    // Share the calibrated skinned performer, grip rig, furniture and screen
+    // projection with the pinned original pilot. RunV2 uses its own shader.
+    [Serializable] sealed class ReadingV2 {
+        public int frame,id,view,index,panel;
+        public string group;
+        public int[] visible,axis,spots;
+        public float[] pixels,measurements;
+    }
+
+    // Exercise both GPU passes on each real render target. Before any shot,
+    // verify red above blue in the row order consumed by Texture2D.EncodeToPNG.
+    // These swatches are cleared before the scene and never enter the PNG.
+    static int[] ProbeV2(Material material,RenderTexture target,Texture2D raw){
+        int h=target.height;
+        RenderTexture.active=target;
+        GL.sRGBWrite=false;
+        material.SetFloat("_Height",h);
+        GL.Clear(true,true,Color.black);
+        GL.PushMatrix();
+        try {
+            for(int pass=0;pass<2;pass++){
+                int x=32+pass*64;
+                Pass(material,pass,()=>{
+                    void Chip(int y,Color color){
+                        var p=new V(x,y,0);
+                        Flat(p-16*X-12*Y,p+16*X-12*Y,p+16*Y,color);
+                    }
+                    Chip(32,Color.red);
+                    Chip(h-32,Color.blue);
+                });
+            }
+            raw.ReadPixels(new Rect(0,0,1080,h),0,0,false);
+            var data=raw.GetPixelData<Color32>(0);
+            int[] axis=new int[4];
+            for(int pass=0;pass<2;pass++){
+                int x=32+pass*64;
+                var top=data[(h-1-32)*1080+x];
+                var bottom=data[32*1080+x];
+                axis[2*pass]=top.r-top.b;
+                axis[2*pass+1]=bottom.b-bottom.r;
+            }
+            if(axis.Any(delta=>delta<240))
+                throw new InvalidDataException("Check scene and overlay Y at panel height "+h);
+            return axis;
+        } finally {GL.PopMatrix();}
+    }
+
+    // Nearby frontmost surfaces in the unannotated target. A line drawn
+    // over an unrelated visible sleeve cannot stand in for this arm.
+    static int NearbyV2(Texture2D raw,V p,int tag) {
+        var data=raw.GetPixelData<Color32>(0);
+        float radius=5*scale;
+        int count=0;
+        for(int y=Max(0,FloorToInt(p.y-radius));y<=Min(raw.height-1,CeilToInt(p.y+radius));y++){
+            float dy=y+.5f-p.y;
+            int row=raw.width*(raw.height-1-y);
+            for(int x=Max(0,FloorToInt(p.x-radius));x<=Min(raw.width-1,CeilToInt(p.x+radius));x++){
+                float dx=x+.5f-p.x;
+                if(dx*dx+dy*dy<=radius*radius && data[row+x].a==tag)count++;
+            }
+        }
+        return count;
+    }
+
+    static ReadingV2 DrawV2(int frame,Frame q,int panel,Material material,Player player,Barrel barrel,
+                        RenderTexture target,Texture2D raw,Texture2D png,int[] axis) {
+        int height=target.height;
+        Camera(panel==0?q.s.wide:q.s.detail,height);
+        material.SetFloat("_Height",height);
+        RenderTexture.active=target;
+        GL.sRGBWrite=false;
+        GL.Clear(true,true,new Color(.053f,.1f,.14f,0));
+        GL.PushMatrix();
+        try {
+            Pass(material,0,()=>{
+                // D4's normal to the elbow plane looks through the rear
+                // wall. Leave the set out of this cutaway only. Keep the
+                // complete actor, both hands and the instrument depth-tested.
+                if(panel!=1 || q.s.view!=4)Backdrop(barrel);
+                player.Draw();
+                Instrument(q);
+                Hand(q.lw,q.lg,1);
+                Hand(q.rw,q.rg,-1);
+            });
+            Rect crop=new Rect(0,0,1080,height);
+            // Read the nearest visible surface, before drawing any IK marks.
+            raw.ReadPixels(crop,0,0,false);
+            var pixels=raw.GetPixelData<Color32>(0);
+            int[] counts=new int[8];
+            for(int i=0;i<pixels.Length;i++){
+                int tag=pixels[i].a;
+                if(tag>=counts.Length)throw new InvalidDataException("Unknown visibility tag");
+                counts[tag]++;
+            }
+            int[] spots=panel==1 && (q.s.view==4 || q.s.view==5)
+                ? new[]{NearbyV2(raw,Screen(q.le),1),NearbyV2(raw,Screen(q.lw),2)}
+                : Array.Empty<int>();
+            Pass(material,1,()=>Mark(q,panel));
+            png.ReadPixels(crop,0,panel==0?432:0,false);
+            return new ReadingV2{axis=axis,spots=spots,frame=frame,id=q.s.id,view=q.s.view,index=q.s.index,group=q.s.group,
+                panel=panel,visible=counts,measurements=q.measurements,pixels=q.Pixels(panel)};
+        } finally {GL.PopMatrix();}
+    }
+
+    public static void RunV2(){
+        var key=Environment.GetEnvironmentVariable("CONCERTINA111_V2_KEY");
+        if(key==null || !System.Text.RegularExpressions.Regex.IsMatch(key,"^[0-9a-f]{16}$"))
+            throw new ArgumentException("Missing concertina identity");
+        string path=Root+"v2-"+key;
+        if(Directory.Exists(path))throw new IOException("Preserve the existing capture");
+        UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene,
+            UnityEditor.SceneManagement.NewSceneMode.Single);
+        var assets=File.ReadAllLines(path+".txt");
+        var shader=AssetDatabase.LoadAssetAtPath<Shader>("Assets/Editor/Concertina111V2.shader");
+        if(!shader || !shader.isSupported || ShaderUtil.ShaderHasError(shader))
+            throw new InvalidOperationException("Missing concertina shader");
+        var actor=AssetDatabase.LoadAssetAtPath<Texture2D>(assets[2]);
+        var stage=AssetDatabase.LoadAssetAtPath<Texture2D>(assets[3]);
+        if(!actor || !stage)throw new InvalidDataException("Missing imported atlases");
+        var barrel=new Barrel(assets[1]);
+        using(var player=new Player(assets[0])){
+            var material=new Material(shader);
+            material.SetTexture("_Player",actor);material.SetTexture("_Stage",stage);
+            var saved=RenderTexture.active;
+            bool gamma=GL.sRGBWrite;
+            var targets=new[]{648,432}.Select(h=>new RenderTexture(1080,h,24,RenderTextureFormat.ARGB32,
+                RenderTextureReadWrite.Linear)).ToArray();
+            var raw=targets.Select(t=>new Texture2D(1080,t.height,TextureFormat.RGBA32,false,true)).ToArray();
+            var png=new Texture2D(1080,1080,TextureFormat.RGB24,false,true);
+            int frame=0;
+            try{
+                if(targets.Any(t=>!t.Create()))throw new IOException("Missing render target");
+                var axes=new[]{ProbeV2(material,targets[0],raw[0]),ProbeV2(material,targets[1],raw[1])};
+                Directory.CreateDirectory(path);
+                File.WriteAllLines(path+"/geometry.txt",player.Geometry().Concat(new[]{barrel.Geometry()}));
+                using(var log=new StreamWriter(path+"/trace.jsonl")){
+                    foreach(var line in File.ReadLines(path+".jsonl")){
+                        var s=JsonUtility.FromJson<Shot>(line);
+                        if(s.view<1 || s.view>8 || s.index<0 || s.index>121 || s.width<34 || s.width>66 ||
+                           s.rail<0 || s.rail>18)throw new InvalidDataException("Unexpected pose");
+                        var pose=new Frame(s);
+                        player.Pose(pose);
+                        for(int panel=0;panel<2;panel++)
+                            log.WriteLine(JsonUtility.ToJson(DrawV2(frame,pose,panel,material,player,barrel,
+                                targets[panel],raw[panel],png,axes[panel])));
+                        png.Apply(false,false);
+                        File.WriteAllBytes(path+"/"+frame.ToString("D5")+".png",png.EncodeToPNG());
+                        frame++;
+                    }
+                }
+                File.WriteAllText(path+"/done.txt",Application.unityVersion+" "+frame);
+            } finally {
+                RenderTexture.active=saved; GL.sRGBWrite=gamma;
+                foreach(var t in targets){t.Release();O.DestroyImmediate(t);}
+                foreach(var t in raw)O.DestroyImmediate(t);
+                O.DestroyImmediate(png);O.DestroyImmediate(material);
+            }
+        }
+    }
+}
+}

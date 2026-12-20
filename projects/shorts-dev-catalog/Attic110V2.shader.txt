@@ -1,0 +1,256 @@
+Shader "Hidden/Yamyam/Attic110V2"
+{
+ Properties {
+  [HideInInspector] _MainTex ("Blit source", 2D) = "black" {}
+  _Atlas ("Wood and hoops", 2D) = "white" {}
+  _Grid ("Cumulative scattering and transmission", 3D) = "" {}
+ }
+ SubShader {
+  CGINCLUDE
+  #include "UnityCG.cginc"
+  // Linear radiance until the last pass. +Y up, +Z toward the window.
+  float2 _Yaw; // sin, cos
+  float _MappingCheck, _Dust, _Board, _Rows, _Compare, _ShowMask, _Kind;
+  float3 _Tint;
+  float4x4 _World110, _Normal110;
+  sampler2D _Atlas;
+  sampler3D _Grid;
+  Texture2D<float4> _Geometry, _Optics;
+  static const float3 SUN = float3(-.4,0,1);
+  static const float3 AMBER = float3(1,.59,.205);
+  static const float3 EYE = float3(0,1.5,0);
+
+  float2 UV110(float2 position) {
+   float2 uv=position/1080;
+   #if UNITY_UV_STARTS_AT_TOP
+    uv.y=1-uv.y;
+   #endif
+   return uv;
+  }
+  float4 At110(Texture2D<float4> buffer110,float2 uv) {
+   #if UNITY_UV_STARTS_AT_TOP
+    uv.y=1-uv.y;
+   #endif
+   return buffer110.Load(int3(clamp(floor(1080*uv),0,1079),0));
+  }
+  float3 Ray110(float2 uv) {
+   float x=uv.x-.5;
+   return float3(x*_Yaw.y+_Yaw.x,uv.y-.5,_Yaw.y-x*_Yaw.x);
+  }
+  bool Window110(float2 p) {
+   return p.x>=-1.8 && p.x<=-.6 && p.y>=.6 && p.y<=2.4;
+  }
+  bool Open110(float2 p) {
+   return Window110(p) && !(_Board>0 && p.x<=-1.8+1.2*_Board+1e-6 && abs(p.y-1.5)<=.050001);
+  }
+  float Direct110(float3 p) {
+   return Open110(p.xy+SUN.xy*(6-p.z)) ? 1 : 0;
+  }
+  float Mask110(float2 uv) {
+   float3 d=Ray110(uv);
+   if(any(uv<0) || any(uv>1) || d.z<=0) return 0;
+   return Open110(EYE.xy+6*d.xy/d.z) ? 1 : 0;
+  }
+  float Filter110(float2 uv) {
+   float sunX=.5+(-.4*_Yaw.y-_Yaw.x)/(_Yaw.y-.4*_Yaw.x);
+   float accum=0, total=0, weight=1;
+   [loop] for(int i=0;i<32;i++){
+    accum+=weight*Mask110(lerp(uv,float2(sunX,.5),(i+.5)/32));
+    total+=weight;
+    weight*=.95;
+   }
+   return accum/total;
+  }
+  float2 March110(float3 ray,float depth) {
+   float scale=length(ray), sigma=.16*_Dust;
+   float accum=0;
+   [unroll] for(int i=0;i<12;i++){
+    float a=i*.5, b=min(a+.5,depth);
+    float z=(a+b)*.5;
+    float3 p=EYE+ray*z;
+    float optical=sigma*(length(SUN)*(6-z)+scale*z);
+    accum+=Direct110(p)*exp(-optical)*max(0,b-a);
+   }
+   return float2(accum*(8*.12*_Dust*scale/(4*UNITY_PI)),exp(-sigma*scale*depth));
+  }
+  float Hash110(float2 p) {
+   float3 q=frac(float3(p.xyx)*float3(.1031,.1030,.0973));
+   q+=dot(q,q.yzx+33.33);
+   return frac((q.x+q.y)*q.z);
+  }
+  float Grain110(float2 p) {
+   float row=floor(p.y);
+   float t=p.y+.04*sin(6*p.x+row)+.025*sin(3*p.x-row);
+   return (.67+.24*Hash110(float2(row,8))+.052*sin(55*t)+.03*sin(152*t))
+           *(.52+.48*smoothstep(.009,.04,min(frac(p.y),1-frac(p.y))));
+  }
+  // Rear wall, pitched roof, side walls and plank floor. Return the first
+  // opaque world Z, so even the nearest beams terminate their own light ray.
+  float RoomZ110(float3 r) {
+   float flank=3.25/max(1e-6,abs(r.x));
+   float roof=2.65/max(1e-6,r.y+.46*abs(r.x));
+   float floorZ=1.5/max(1e-6,-r.y);
+   return min(6,min(flank,min(roof,floorZ)));
+  }
+  float3 Room110(float3 r,float z) {
+   float3 p=EYE+r*z;
+   float3 cool=float3(.059,.082,.128);
+   float3 oak=float3(.14,.077,.043);
+   float edge=length(max(abs(p.xy-float2(-1.2,1.5))-float2(.6,.9),0));
+   float bounce=exp(-2.6*edge);
+   float3 result=cool;
+   if(z>=5.99998){
+    if(Open110(p.xy)){
+     float hill=.87+.12*sin(p.x*6)+.038*sin(p.x*18);
+     float haze=smoothstep(hill-.018,hill+.018,p.y);
+     result=lerp(float3(.42,.30,.14),float3(2.5,1.53,.74)-p.y*float3(.23,.19,.03),haze);
+    } else if(Window110(p.xy)) result=oak*(.8+.3*sin(240*p.y));
+    else {
+    float board=Grain110(float2(p.y,p.x*3.5+.3));
+    float fade=.62+.38*smoothstep(0,.35,p.y);
+    float seam=1-.39*exp(-21*min(abs(p.y-.26),abs(p.y-2.83)));
+     result=(.29*cool+oak*(.24+1.36*bounce))*board*fade*seam+AMBER*.018*bounce;
+    }
+   } else if(p.y<.0001){
+    float grain=Grain110(float2(p.z,4*p.x));
+    float ao=1-.89*exp(-3.4*dot(p.xz-float2(.855,3.22),p.xz-float2(.855,3.22)));
+    float sheen=exp(-1.55*abs(p.x+1.2*p.z/6));
+    result=(oak*(.27+.6*sheen)+cool*.36)*grain*ao;
+   } else {
+    float rib=abs(frac(p.z*.69)-.5);
+    float plank=Grain110(float2(p.z,3*(abs(p.x)>3.249?p.y:p.x)));
+    result=(.34*cool+.20*oak)*plank*lerp(.35,1,smoothstep(.04,.065,rib));
+   }
+   return result;
+  }
+  float4 Surface110(float2 uv,float3 ray) {
+   float4 obj=At110(_Geometry,uv);
+   float z=RoomZ110(ray);
+   if(obj.a>0 && obj.a<=z) return obj;
+   return float4(Room110(ray,z),z);
+  }
+  float3 Encode110(float3 c) {
+   return pow(saturate(1-exp(-2.55*max(0,c))),.454545);
+  }
+  ENDCG
+
+  // 0. The authentic mesh instances write linear RGB plus world depth.
+  Pass {
+   Cull Off ZWrite On ZTest LEqual Blend Off
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex MeshVert110
+   #pragma fragment MeshFrag110
+   struct Vary110 { float4 pos:SV_POSITION; float3 p:TEXCOORD0; float3 n:TEXCOORD1; float2 uv:TEXCOORD2; };
+   Vary110 MeshVert110(appdata_base v){
+    Vary110 o;
+    o.p=mul(_World110,v.vertex).xyz;
+    o.n=mul((float3x3)_Normal110,v.normal);
+    o.uv=v.texcoord.xy;
+    float3 q=o.p-EYE;
+    float f=q.x*_Yaw.x+q.z*_Yaw.y;
+    o.pos=float4(2*(q.x*_Yaw.y-q.z*_Yaw.x),2*q.y,.08,f);
+    #if !defined(UNITY_REVERSED_Z)
+     o.pos.z=f-.08;
+    #endif
+    return o;
+   }
+   float4 MeshFrag110(Vary110 i):SV_Target {
+    float3 p=i.p;
+    if(_Kind>1.5 && (!Window110(p.xy) || Open110(p.xy))) discard;
+    float3 n=normalize(i.n);
+    float3 eye=normalize(EYE-p);
+    float3 albedo=tex2D(_Atlas,i.uv).rgb*_Tint;
+    float sun=Direct110(p);
+    float nl=dot(n,normalize(SUN));
+    float rim=pow(1-saturate(dot(n,eye)),3);
+    float3 ambient=float3(.13,.17,.24)*(.95+.47*n.y)+float3(.065,.033,.012);
+    float3 light=ambient+sun*AMBER*(3.7*saturate(nl)+.35*rim);
+    float3 rgb=albedo*light;
+    if(_Kind<.5){
+     float grain=Grain110(float2(p.y,atan2(p.x-.855,p.z-3.22)*2.54648+4.1));
+     rgb*=.76+.42*grain;
+     rgb+=sun*AMBER*(.38*rim+.045)*saturate(2*nl+.65);
+     rgb*=.65+.35*smoothstep(.0,.18,p.y);
+    } else {
+     float groove=.80+.20*sin(85*p.y+9*p.x);
+     rgb=albedo*(ambient+.10*AMBER)*groove;
+    }
+    return float4(rgb,p.z);
+   }
+   ENDCG
+  }
+  // 1. Keep ungraded values available to the readback probes.
+  Pass {
+   Cull Off ZWrite Off ZTest Always Blend Off
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex vert_img
+   #pragma fragment Optics110
+   float4 Optics110(v2f_img i):SV_Target {
+    float2 uv=UV110(i.pos.xy);
+    if(_MappingCheck>.5) return float4(uv,1,1);
+    float3 ray=Ray110(uv); ray/=ray.z;
+    float z=Surface110(uv,ray).a;
+    float2 light;
+    if(_Rows>0) light=tex3Dlod(_Grid,float4(uv,(2*z+.5)/13,0)).rg;
+    else light=March110(ray,z);
+    float screen=0;
+    if(_Compare>.5) screen=Filter110(uv);
+    return float4(light,screen,z);
+   }
+   ENDCG
+  }
+  // 2. The two camera methods share a single surface and projection.
+  Pass {
+   Cull Off ZWrite Off ZTest Always Blend Off
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex vert_img
+   #pragma fragment Compose110
+   float4 Compose110(v2f_img i):SV_Target {
+    float2 uv=UV110(i.pos.xy);
+    if(_MappingCheck>.5) return float4(uv,1,1);
+    bool left=uv.x<.5;
+    bool detail=false;
+    if(_Compare>.5){
+     float2 pair=float2(frac(uv.x*2),frac(uv.y*2));
+     if(any(abs(pair-.5)>.486)) return float4(.044,.074,.12,1);
+     detail=uv.y<.5;
+     uv=(pair-.5)/.972+.5;
+     if(detail){
+      float2 track=float2(.5-_Yaw.x/_Yaw.y,.5+.1/_Yaw.y);
+      uv=track+.18*(uv-.5);
+     }
+     if(left && _ShowMask>.5) return float4(Mask110(uv).xxx,1);
+    }
+    float4 m=At110(_Optics,uv);
+    float3 ray=Ray110(uv); ray/=ray.z;
+    float3 base=Surface110(uv,ray).rgb;
+    float beam=_Compare>.5 && left ? .195*m.b : m.r;
+    float3 color=base*m.g+AMBER*beam;
+    float2 v=uv-.5;
+    float vignette=1-.53*dot(v,v);
+    return float4(Encode110(color*vignette),1);
+   }
+   ENDCG
+  }
+  // 3. Crisp vector callouts drawn only after the numerical probes.
+  Pass {
+   Cull Off ZWrite Off ZTest Always Blend SrcAlpha OneMinusSrcAlpha
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex Mark110
+   #pragma fragment Ink110
+   struct Vertex110 { float4 p:SV_POSITION; float4 c:COLOR; };
+   Vertex110 Mark110(float4 p:POSITION,float4 c:COLOR){
+    Vertex110 o;
+    o.p=float4(p.xy/540-1,0,1); o.c=c;
+    return o;
+   }
+   float4 Ink110(Vertex110 i):SV_Target { return i.c; }
+   ENDCG
+  }
+ }
+ Fallback Off
+}

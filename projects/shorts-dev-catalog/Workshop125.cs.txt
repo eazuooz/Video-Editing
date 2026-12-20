@@ -1,0 +1,253 @@
+using System;
+using System.IO;
+using System.Linq;
+using UnityEngine;
+using UnityEditor;
+using Unity.Collections;
+using V=UnityEngine.Vector3;
+using static UnityEngine.Mathf;
+
+namespace Yamyam125 {
+public static partial class Walker125 {
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+    static V eye,forward,right,up;
+    static float scale;
+    static Prop cone;
+    static readonly V origin=new V(48,0,46);
+    static string Camera(Shot s,State q,int panel){
+        string kind=panel==0?"robot":s.view==1 || s.view==8 || s.view==17?"plan":
+                    s.view<=7?"toe":s.view==14 || s.view==15?"edge":"triangle";
+        float width;
+        right=X;up=Y;
+        if(kind=="robot"){
+            V look=new V(-.35f,-.65f,-1).normalized;
+            right=V.Cross(look,Y).normalized;
+            up=V.Cross(right,look);
+            eye=new V(q.body.x+5,21,s.view==16?15:0);
+            width=s.view==16?304:264;
+        }else if(kind=="plan"){
+            eye=new V(q.body.x+5,0,0);up=-Z;width=260;
+        }else if(kind=="toe"){
+            eye=new V(60,8,46);up=(Y-.32f*Z).normalized;width=78;
+        }else if(kind=="edge"){
+            eye=new V(60,10,46);width=66;
+        }else{
+            var l=q.legs[0];
+            right=V.ProjectOnPlane(l.foot-l.hip,Y).normalized;
+            if(s.view==9){
+                eye=(l.hip+l.foot)/2;eye.y=25;width=146;
+            }else if(s.view==16){
+                eye=new V(48,20,51);width=144;
+            }else{
+                eye=new V(48,20,31);width=130;
+            }
+        }
+        forward=V.Cross(up,right);
+        scale=1080/width;
+        return kind;
+    }
+    static float[] Marks(State q){
+        Limb l=q.legs[0];
+        V[] fixedPoints={l.hip,l.knee,l.foot,l.target,origin,q.ring,q.goal,q.other,
+                         new V(66,8,46),new V(66,q.edgeHeight,46),
+                         new V(48,20,46),new V(72,20,46),new V(72,8,46)};
+        return fixedPoints.Concat(q.legs.Select(leg=>leg.foot)).SelectMany(p=>
+            new[]{540+scale*V.Dot(p-eye,right),270-scale*V.Dot(p-eye,up)}).ToArray();
+    }
+    static Color Ink(int rgb,int id=0,float gain=1){
+        return new Color((rgb>>16)*gain/255,((rgb>>8)&255)*gain/255,(rgb&255)*gain/255,id/255f);
+    }
+    static void Vertex(V p){
+        V d=p-eye;
+        GL.Vertex3(V.Dot(d,right)*scale/540,V.Dot(d,up)*scale/270,V.Dot(d,forward));
+    }
+    static void Triangle(V a,V b,V c,Color tint){
+        GL.Color(tint);Vertex(a);Vertex(b);Vertex(c);
+    }
+    static void Face(V p,V u,V v,Color tint){
+        Triangle(p-u-v,p+u-v,p+u+v,tint);
+        Triangle(p+u+v,p-u+v,p-u-v,tint);
+    }
+    static void Box(V p,float w,float h,float d,int rgb,int id=0){
+        V a=X*(w/2),b=Y*(h/2),c=Z*(d/2);
+        Face(p+b,a,c,Ink(rgb,id,1.09f));Face(p-b,a,c,Ink(rgb,id,.69f));
+        Face(p+a,b,c,Ink(rgb,id,.91f));Face(p-a,b,c,Ink(rgb,id,.84f));
+        Face(p+c,a,b,Ink(rgb,id));Face(p-c,a,b,Ink(rgb,id,.79f));
+    }
+    // Axle-oriented cylinders with lit sides and two solid caps.
+    static V Perp(V axis)=>V.Cross(axis,Abs(axis.y)>.93f?X:Y).normalized;
+    static void Rod(V a,V b,float r,int rgb,int id,int sides=12){
+        V axis=(b-a).normalized,u=Perp(axis),v=V.Cross(axis,u);
+        V Ray(int i)=>r*(u*Cos(2*PI*i/sides)+v*Sin(2*PI*i/sides));
+        V light=new V(.31f,.81f,.5f);
+        for(int j=0;j<sides;j++){
+            V w=Ray(j),z=Ray(j+1);
+            float gain=.78f+.29f*V.Dot((w+z).normalized,light);
+            Face((a+b+w+z)/2,(w-z)/2,(b-a)/2,Ink(rgb,id,gain));
+            Triangle(a,a+w,a+z,Ink(rgb,id,.92f));Triangle(b,b+w,b+z,Ink(rgb,id,1.06f));
+        }
+    }
+    static void Ring(V p,float r,float thick,int rgb,int id){
+        V Ray(int i)=>X*Cos(PI*i/16)+Z*Sin(PI*i/16);
+        for(int j=0;j<32;j++){
+            V a=Ray(j),b=Ray(j+1);var c=Ink(rgb,id);
+            Triangle(p+r*a,p+(r+thick)*a,p+(r+thick)*b,c);
+            Triangle(p+r*a,p+(r+thick)*b,p+r*b,c);
+        }
+    }
+    sealed class Prop {
+        public readonly Mesh mesh;
+        public readonly string info;
+        readonly V[] points;
+        readonly int[][] faces;
+        public Prop(string path){
+            mesh=AssetDatabase.LoadAssetAtPath<GameObject>(path).GetComponentsInChildren<MeshFilter>(true)
+                 .Select(f=>f.sharedMesh).Where(m=>m).OrderByDescending(m=>m.vertexCount).First();
+            using(var source=MeshUtility.AcquireReadOnlyMeshData(mesh)){
+                var data=source[0];
+                using(var p=new NativeArray<V>(data.vertexCount,Allocator.Temp)){
+                    data.GetVertices(p);points=p.ToArray();
+                }
+                faces=new int[data.subMeshCount][];
+                for(int j=0;j<faces.Length;j++){
+                    var sub=data.GetSubMesh(j);
+                    if(sub.topology!=MeshTopology.Triangles)throw new InvalidDataException(mesh.name);
+                    using(var t=new NativeArray<int>(sub.indexCount,Allocator.Temp)){
+                        data.GetIndices(t,j);faces[j]=t.ToArray();
+                    }
+                }
+            }
+            var bounds=mesh.bounds;
+            V[] axes=new[]{Y,X,Z}.OrderByDescending(a=>V.Dot(a,bounds.size)).ToArray();
+            float h=V.Dot(axes[0],bounds.size);
+            if(h<=0 || points.Length<3 || faces.Length==0)throw new InvalidDataException(mesh.name);
+            for(int i=0;i<points.Length;i++){
+                V p=points[i]-bounds.center;
+                points[i]=new V(V.Dot(p,axes[1]),V.Dot(p,axes[0])+h/2,V.Dot(p,axes[2]))*(18/h);
+            }
+            info=path+" | "+mesh.name+" | "+points.Length+" | "+faces.Sum(f=>f.Length)/3+" | "+bounds.size.ToString("R");
+        }
+        public void Draw(V p,int id){
+            foreach(var inds in faces)for(int i=0;i<inds.Length;i+=3){
+                V a=points[inds[i]],b=points[inds[i+1]],c=points[inds[i+2]];
+                float h=(a.y+b.y+c.y)/3;
+                int rgb=h<1.7f?0x293448:h>7 && h<11?0xffefd1:0xff6a2b;
+                float gain=.70f+.56f*Abs(V.Dot(V.Cross(b-a,c-a).normalized,new V(.39f,.75f,-.53f)));
+                Triangle(p+a,p+b,p+c,Ink(rgb,id,gain));
+            }
+        }
+    }
+    const int InkBlue=0x152338,Steel=0x7792a9,White=0xe5f3f7,Cyan=0x39d7c4,Amber=0xffb63a;
+    static void Bench(Shot s,State q,string kind){
+        if(kind=="triangle"){
+            for(int j=-10;j<=10;j++){
+                V p=eye+forward*60;
+                Face(p+right*(j*10),up*48,right*.09f,Ink(0x25425d));
+                Face(p+up*(j*10),right*90,up*.09f,Ink(0x25425d));
+            }
+            return;
+        }
+        if(kind=="edge"){
+            // Cut the platform back in depth only. The side view keeps
+            // the exact riser and toe heights even when the toe goes inside.
+            Box(new V(60,-5,27),80,10,10,0x466582);
+            Box(new V(86,4,27),40,8,10,0x63819d,7);
+            Box(new V(86,7.65f,32.1f),40,.7f,.12f,Amber,7);
+            Box(new V(66.3f,4,32.13f),.6f,8,.1f,Amber,7);
+            for(int j=0;j<7;j++)
+                Face(new V(69+4*j,4,32.21f),X*.92f,new V(-1.5f,2.2f,0),Ink(InkBlue,7));
+            return;
+        }
+        Box(new V(60,-6,0),520,12,300,0x354b64);
+        if(s.raised){
+            Box(new V(176,4,0),220,8,292,0x58758d,7);
+            Box(new V(67,8.035f,0),2,.07f,292,0xffbe42,7);
+        }
+        for(int j=-14;j<=23;j++){
+            float x=j*12;
+            Face(Ground(x,0,s.raised)+Y*.05f,X*.22f,Z*140,Ink(j%4==0?0x7691a9:0x48647e));
+        }
+        foreach(int side in new[]{-1,1}){
+            Box(new V(24,0,side*85),460,1,2,0xedb341);
+            for(int j=-10;j<14;j++){
+                float x=j*18;
+                Face(Ground(x,side*74,s.raised)+Y*.1f,X*5,Z*1.4f,Ink(0x91abc4));
+            }
+        }
+        foreach(float x in new[]{-70,32,130}){
+            V p=Ground(x,64,s.raised);
+            cone.Draw(p,4);
+            Box(p+Y*.25f,12,.5f,12,InkBlue,4);
+        }
+        V shadow=Ground(q.body.x,q.body.z,s.raised)+Y*.13f;
+        Face(shadow,X*42,Z*15,Ink(0x243b50));
+        foreach(var leg in q.legs){
+            V floor=Ground(leg.foot.x,leg.foot.z,s.raised)+Y*.14f;
+            Rod(floor,floor+Y*.05f,4.8f,0x1f344a,0);
+        }
+        if(s.view>=2 && s.view<=7){
+            Ring(origin+Y*.31f,4.1f,.9f,White,5);
+            if(s.view>=5)Ring(q.ring+Y*.35f,5.2f,.91f,Cyan,6);
+            if(s.view>=6)Ring(q.goal+Y*.31f,3.2f,.76f,Amber,6);
+        }
+        if(s.view==16)Ring(q.legs[0].target+Y*.2f,3.7f,1.5f,0xff775a,6);
+    }
+    static void Body(V c){
+        Box(c,97,12,28,InkBlue,1);
+        Box(c+Y*6,84,6,32,0x42627d,1);
+        Box(c+Y*9,72,5,28,0xffa832,1);
+        Box(c+Y*12,38,4,23,0xffc44d,1);
+        Box(c+X*39+Y*11,14,11,23,White,1);
+        Box(c+X*46+Y*11,2.5f,9,21,InkBlue,1);
+        foreach(int side in new[]{-1,1}){
+            V lens=c+X*47+Y*11+Z*(side*5);
+            Rod(lens,lens+X*2,3.4f,Steel,1);
+            Rod(lens+X*2,lens+X*2.6f,2.3f,Cyan,1);
+            Box(c+Z*(side*15),66,6,2,Amber,1);
+            Box(c+Z*(side*16)+X*20,15,3,1.5f,White,1);
+            for(int j=0;j<5;j++)Box(c+Z*(side*16)+X*(j*4-25),2,4,1.5f,InkBlue,1);
+        }
+        for(int j=0;j<6;j++)Box(c+Y*14+X*(j*4-12),2.7f,.9f,15,0x2c455e,1);
+        Rod(c-X*31+Y*11,c-X*31+Y*14,4,InkBlue,1);
+        Rod(c-X*31+Y*14,c-X*31+Y*18,3,0xff6a43,1);
+    }
+    static void Leg(Limb l,int j,bool groupColors){
+        V a=l.hip,b=l.knee,c=l.foot;
+        V axis=V.Cross(Y,c-a).normalized;
+        int upper=groupColors?(j<3?Amber:Cyan):Cyan;
+        int lower=groupColors?upper:Amber;
+        void Drum(V p,float r,int id){
+            Rod(p-axis*4,p+axis*4,r,InkBlue,id);
+            foreach(int sign in new[]{-1,1}){
+                V u=axis*sign;
+                Rod(p+4*u,p+4.5f*u,r*.8f,Steel,id);
+                Rod(p+4.5f*u,p+4.8f*u,r*.46f,White,id);
+            }
+        }
+        Rod(a,b,2.7f,InkBlue,2);
+        Rod(V.Lerp(a,b,.19f),V.Lerp(a,b,.82f),3.75f,upper,2);
+        Rod(V.Lerp(a,b,.29f),V.Lerp(a,b,.35f),3.82f,White,2);
+        Rod(b,c,1.7f,Steel,3);
+        Rod(V.Lerp(b,c,.09f),V.Lerp(b,c,.62f),2.96f,lower,3);
+        Rod(V.Lerp(b,c,.62f),V.Lerp(b,c,.71f),3.17f,InkBlue,3);
+        Rod(V.Lerp(b,c,.86f),V.Lerp(b,c,.97f),2.45f,InkBlue,3);
+        Drum(a,4.1f,2);Drum(b,4.6f,8);
+        Rod(c,c+Y*1.65f,3.45f,InkBlue,10+j);
+        Rod(c+Y*1.65f,c+Y*2.83f,3.12f,l.contact?White:0xff7953,10+j);
+    }
+    static Reading Photograph(Shot s,State q,int frame,int j,Material mat){
+        string kind=Camera(s,q,j);
+        var reading=new Reading{frame=frame,id=s.id,view=s.view,tick=s.tick,clock=s.clock,panel=j,
+                                state=q,marks=Marks(q),kind=kind};
+        if(!mat.SetPass(0))throw new InvalidOperationException("Walker pass");
+        GL.Begin(GL.TRIANGLES);
+        try{
+            Bench(s,q,kind);
+            bool all=kind=="robot" || kind=="plan";
+            if(all)Body(q.body);
+            for(int k=0;k<(all?6:1);k++)Leg(q.legs[k],k,kind=="plan" || s.view==8);
+        }finally{GL.End();}
+        return reading;
+    }
+}
+}

@@ -1,0 +1,106 @@
+using System;
+using V=UnityEngine.Vector3;
+using static UnityEngine.Mathf;
+
+namespace Yamyam125 {
+public static partial class Walker125 {
+    [Serializable] sealed class Shot {
+        public int id,view,tick,clock;
+        public float shift;
+        public bool low,raised;
+    }
+    [Serializable] sealed class Limb {
+        public string name,phase;
+        public V hip,knee,foot,target;
+        public float angle,requested,miss,upper,lower,gap;
+        public bool contact;
+    }
+    [Serializable] sealed class State {
+        public V body,ring,goal,other;
+        public Limb[] legs=new Limb[6];
+        public int contacts,edgeHeight;
+        public float slip,lag;
+    }
+    [Serializable] sealed class Reading {
+        public int frame,id,view,tick,clock,panel;
+        public string kind;
+        public State state;
+        public int[] visible=new int[16];
+        public float[] marks;
+    }
+    static readonly string[] labels={"LF","RM","LR","RF","LM","RR"};
+    static float FloorAt(float x,bool raised)=>raised && x>=66?8:0;
+    static V Ground(float x,float z,bool raised)=>new V(x,FloorAt(x,raised),z);
+
+    static Limb Solve(string name,string phase,V p,V target,Shot s,out V other){
+        // Intersect the two radius circles in the vertical reach plane.
+        // Reflect the knee about the chord for the other solution. Saturate
+        // the physical endpoint only; keep the requested point for inspection.
+        V axis=(target-p).normalized;
+        float d=V.Distance(p,target);
+        if(d<.001f)throw new ArgumentException("No reach axis");
+        float used=Clamp(d,10,70);
+        float along=(900-1600+used*used)/(2*used);
+        float h=Sqrt(Max(0,900-along*along));
+        V middle=p+axis*along;
+        V bend=V.ProjectOnPlane(Y,axis).normalized*(s.low && name=="LF"?-h:h);
+        V foot=d==used?target:p+axis*used;
+        V knee=middle+bend;
+        other=middle-bend;
+        float gap=foot.y-FloorAt(foot.x,s.raised);
+        return new Limb{name=name,phase=phase,hip=p,target=target,knee=knee,foot=foot,
+            upper=V.Distance(p,knee),lower=V.Distance(knee,foot),
+            angle=Acos(Clamp((2500-used*used)/2400,-1,1))*Rad2Deg,
+            requested=d,miss=Abs(d-used),gap=gap,contact=d==used && Abs(gap)<.00001f};
+    }
+
+    static State Evaluate(Shot s){
+        var q=new State{body=new V(.5f*s.clock,40,s.shift),edgeHeight=s.view==14?6:s.view==15?20:0};
+        for(int j=0;j<6;j++){
+            string name=labels[j];
+            int side=name[0]=='L'?1:-1;
+            int row=name[1]=='F'?48:name[1]=='R'?-48:0;
+            V hip=q.body+X*row+Z*(16*side);
+            // Re-play real threshold events. On a new step, freeze the
+            // destination 12 cm ahead of the hip, even as the body advances.
+            V start=Ground(row+(j>=3?12:0),46*side,s.raised),goal=start;
+            int launch=-1000;
+            for(int t=0;t<=s.clock;t++){
+                if(t-launch>=16 && .5f*t+row-goal.x>=12){
+                    start=goal;goal=Ground(row+.5f*t+12,46*side,s.raised);launch=t;
+                }
+            }
+            int age=s.clock-launch;
+            V toe=goal;
+            string phase=age==0?"launch":age<16?"swing":age==16?"land":"stance";
+            if(age<16){
+                float top=Max(start.y,goal.y)+12;
+                toe=new V(SmoothStep(start.x,goal.x,(age-4)/8f),
+                    age<=8?SmoothStep(start.y,top,age/4f):SmoothStep(top,goal.y,(age-12)/4f),goal.z);
+            }
+            if(s.view==3){
+                toe=new V(hip.x+(j>=3?12:0),0,46*side);
+                phase="carry";
+            }
+            if(j==0){
+                q.goal=goal;q.ring=Ground(hip.x,46,s.raised);
+                if(s.view==14){
+                    toe=V.Lerp(new V(48,0,46),new V(72,8,46),(s.clock-24)/16f);
+                    phase="direct";
+                }
+                if(s.view==16){
+                    toe=new V(48,0,16+Sqrt(4800));
+                    phase="reach";
+                }
+            }
+            var limb=Solve(name,phase,hip,toe,s,out V alternative);
+            if(j==0){
+                q.other=alternative;q.slip=limb.foot.x-48;q.lag=hip.x-limb.foot.x;
+            }
+            if(limb.contact)q.contacts++;
+            q.legs[j]=limb;
+        }
+        return q;
+    }
+}
+}

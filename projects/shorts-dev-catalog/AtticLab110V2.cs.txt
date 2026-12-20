@@ -1,0 +1,300 @@
+using System;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using Unity.Collections;
+using UnityEditor;
+using UnityEngine;
+using V = UnityEngine.Vector3;
+using O = UnityEngine.Object;
+using static UnityEngine.Mathf;
+
+namespace Yamyam110V2 {
+public static partial class AtticLab110 {
+    [Serializable] public sealed class Shot {
+        public int id,view,tick,rows;
+        public float phase,yaw,dust,board;
+        public bool mask;
+    }
+
+    const string Root="D:/YamyamProduction/shorts-dev-catalog/v1/work/attic110-v2-";
+    const int Size=1080;
+    static readonly V Eye=new V(0,1.5f,0);
+    static readonly V Barrel=new V(.855f,.85f,3.22f);
+    static readonly V Track=new V(0,.1f,1);
+    static readonly V Centre=new V(-.5f/Size,-.5f/Size,1);
+    static string F(float x)=>x.ToString("R",CultureInfo.InvariantCulture);
+
+    static Vector2 Project(V d,float yaw) {
+        float angle=yaw*Deg2Rad, a=Sin(angle), b=Cos(angle);
+        float depth=d.z*b+d.x*a;
+        if(depth<=0)throw new InvalidDataException("Projection behind camera");
+        return new Vector2(.5f+(d.x*b-d.z*a)/depth,.5f+d.y/depth);
+    }
+
+    static V Wall(V p)=>p+new V(-.4f,0,1)*(6-p.z);
+    static bool Open(V w,float board) {
+        return w.x>=-1.8f && w.x<=-.6f && w.y>=.6f && w.y<=2.4f &&
+               !(board>0 && w.x<=-1.8f+1.2f*board+1e-6f && Abs(w.y-1.5f)<=.050001f);
+    }
+
+    // Cumulative quantities on the 13 depth boundaries. The shader samples this
+    // actual volume in the grid views, without blurring the wall or the barrel.
+    static int Integrate(V ray,float dust,float board,Color[] cells,int first,int stride) {
+        float sum=0, scale=ray.magnitude, sigma=.16f*dust;
+        int bits=0;
+        cells[first]=new Color(0,1,0,1);
+        for(int i=0;i<12;i++){
+            float z=(i+.5f)*.5f;
+            V p=Eye+z*ray, w=Wall(p);
+            bool lit=Open(w,board);
+            float incoming=Exp(-sigma*(w-p).magnitude);
+            float outgoing=Exp(-sigma*scale*z);
+            float added=lit ? 8*.12f*dust/(4*PI)*incoming*outgoing*(.5f*scale) : 0;
+            if(lit) bits|=1<<i;
+            sum+=added;
+            cells[first+(i+1)*stride]=new Color(sum,Exp(-sigma*scale*(z+.25f)),added,1);
+        }
+        return bits;
+    }
+
+    static Texture3D Volume(Shot s) {
+        int n=45*s.rows;
+        var cells=new Color[n*13];
+        for(int j=0;j<s.rows;j++)for(int i=0;i<45;i++) {
+            V ray=new V((i+.5f)/45-.5f,(j+.5f)/s.rows-.5f,1);
+            Integrate(ray,s.dust,s.board,cells,j*45+i,n);
+        }
+        var grid=new Texture3D(45,s.rows,13,TextureFormat.RGBAFloat,false);
+        grid.wrapMode=TextureWrapMode.Clamp;
+        grid.filterMode=FilterMode.Bilinear;
+        grid.SetPixels(cells);
+        grid.Apply(false,true);
+        return grid;
+    }
+
+    // Material assignments are resolved through the imported prefab, including
+    // the original atlas for the hoops. Never mutate the source meshes/materials.
+    sealed class Prop {
+        public readonly Mesh mesh;
+        readonly Material[] surfaces;
+        readonly Texture atlas;
+        public Prop(string path,Material wood,Material painted,Texture expectedAtlas) {
+            GameObject root=AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            var filter=root.GetComponentsInChildren<MeshFilter>(true).Single();
+            mesh=filter.sharedMesh;
+            surfaces=filter.GetComponent<MeshRenderer>().sharedMaterials;
+            atlas=expectedAtlas;
+            if(!mesh || surfaces.Length!=mesh.subMeshCount ||
+               surfaces.Any(m=>m!=wood && m!=painted) ||
+               painted.GetTexture("_BaseMap")!=atlas)
+                throw new InvalidDataException("Check the original material remaps "+path);
+        }
+        public void Draw(Material m,V center,V size,Quaternion turn,int kind) {
+            var b=mesh.bounds;
+            var scale=new V(size.x/b.size.x,size.y/b.size.y,size.z/b.size.z);
+            var world=Matrix4x4.TRS(center,turn,scale)*Matrix4x4.Translate(-b.center);
+            m.SetMatrix("_World110",world);
+            m.SetMatrix("_Normal110",world.inverse.transpose);
+            m.SetFloat("_Kind",kind);
+            for(int i=0;i<surfaces.Length;i++) {
+                var src=surfaces[i];
+                m.SetColor("_Tint",src.GetColor("_BaseColor").linear);
+                m.SetTexture("_Atlas",src.GetTexture("_BaseMap")==atlas ? atlas : Texture2D.whiteTexture);
+                if(!m.SetPass(0)) throw new InvalidOperationException("Missing mesh pass");
+                Graphics.DrawMeshNow(mesh,Matrix4x4.identity,i);
+            }
+        }
+    }
+
+    static void Scene(Shot s,Material m,Prop plank,Prop barrel,RenderTexture target) {
+        RenderTexture.active=target;
+        GL.sRGBWrite=false;
+        GL.Clear(true,true,Color.clear);
+        GL.PushMatrix();
+        try {
+            GL.LoadIdentity();
+            GL.LoadProjectionMatrix(Matrix4x4.identity);
+            barrel.Draw(m,Barrel,new V(1.09f,1.70f,1.04f),Quaternion.Euler(0,5,0),0);
+            // The source plank's long axis is X and its thin axis is Y.
+            void Board(float x,float y,float z,float w,float h,float thickness,float roll=0,int kind=1) {
+                plank.Draw(m,new V(x,y,z),new V(w,thickness,h),Quaternion.Euler(0,0,roll)*Quaternion.Euler(90,0,0),kind);
+            }
+            Board(-1.2f,.52f,5.92f,1.68f,.16f,.12f);
+            Board(-1.2f,2.48f,5.92f,1.68f,.16f,.12f);
+            Board(-1.90f,1.5f,5.94f,2.16f,.17f,.11f,90);
+            Board(-.51f,1.5f,5.94f,2.16f,.17f,.11f,90);
+            Board(1.79f,1.6f,5.91f,3.8f,.22f,.16f,90);
+            Board(-2.63f,1.6f,5.91f,3.8f,.22f,.16f,90);
+            Board(0,2.84f,5.88f,6.7f,.19f,.17f);
+            Board(0,.16f,5.92f,6.58f,.26f,.13f);
+            Board(-1.8f,3.23f,5.45f,3.72f,.23f,.18f,24.7f);
+            Board(1.8f,3.23f,5.45f,3.72f,.23f,.18f,-24.7f);
+            // The window mask trims the sliding board flush with the aperture.
+            if(s.board>0)Board(-2.4f+1.2f*s.board,1.5f,5.999f,1.20f,.10f,.001f,0,2);
+        } finally { GL.PopMatrix(); }
+    }
+
+    static RenderTexture Target(RenderTextureFormat format,int depth=0) {
+        var rt=new RenderTexture(Size,Size,depth,format,RenderTextureReadWrite.Linear);
+        rt.filterMode=FilterMode.Point;
+        rt.wrapMode=TextureWrapMode.Clamp;
+        if(!rt.Create())throw new IOException("Cannot allocate attic target");
+        return rt;
+    }
+
+    // Calibrate *both* blits using UV values, independently of the room,
+    // before recording any depth or colour. Reject non-matching render paths.
+    static int ReadY(int y,bool flipped)=>flipped ? Size-1-y : y;
+    static bool Mapping(Texture2D image) {
+        bool flip=image.GetPixel(109,91).g>.5f;
+        foreach(int y in new[]{91,761})foreach(int x in new[]{109,865}){
+            Color a=image.GetPixel(x,ReadY(y,flip));
+            if(Abs(a.r-(x+.5f)/Size)>.004f || Abs(a.g-(y+.5f)/Size)>.004f || a.b<.99f)
+                throw new InvalidDataException("Inconsistent XY mapping");
+        }
+        return flip;
+    }
+    static bool Calibrate(Material m,RenderTexture optics,RenderTexture output,Texture2D raw,Texture2D image) {
+        GL.sRGBWrite=false;
+        m.SetFloat("_MappingCheck",1);
+        try{
+            Graphics.Blit(null,optics,m,1);
+            RenderTexture.active=optics;
+            raw.ReadPixels(new Rect(0,0,Size,Size),0,0,false);
+            bool flip=Mapping(raw);
+            m.SetTexture("_Optics",optics);
+            Graphics.Blit(null,output,m,2);
+            RenderTexture.active=output;
+            GL.PushMatrix();
+            try{
+                if(!m.SetPass(3))throw new InvalidOperationException("Missing guide calibration");
+                GL.Begin(GL.TRIANGLES);
+                try{Box(479,150,80,40,Gold);}finally{GL.End();}
+            }finally{GL.PopMatrix();}
+            image.ReadPixels(new Rect(0,0,Size,Size),0,0,false);
+            if(Mapping(image)!=flip || image.GetPixel(500,ReadY(170,flip)).b>.5f ||
+                    image.GetPixel(500,ReadY(Size-171,flip)).b<.99f)
+                throw new InvalidDataException("Guide and blit origins disagree");
+            return flip;
+        }finally{m.SetFloat("_MappingCheck",0);}
+    }
+    static void Upright(Texture2D image,NativeArray<byte> row) {
+        var data=image.GetPixelData<byte>(0);
+        int width=Size*3;
+        if(data.Length!=width*Size)throw new InvalidDataException("Expected RGB24");
+        for(int y=0;y<Size/2;y++){
+            int a=y*width,b=(Size-1-y)*width;
+            NativeArray<byte>.Copy(data,a,row,0,width);
+            NativeArray<byte>.Copy(data,b,data,a,width);
+            NativeArray<byte>.Copy(row,0,data,b,width);
+        }
+    }
+    static void Trace(StreamWriter log,int frame,Shot s,Texture2D raw,int bits,float accumulated,bool flip) {
+        var track=Project(Track,s.yaw);
+        var barrel=Project(Barrel-Eye,s.yaw);
+        var edge=Project(new V(-.6f,0,6),s.yaw);
+        float peak=0;
+        if(s.view==7 || s.view==8){
+            var data=raw.GetPixelData<Color>(0);
+            for(int i=0;i<data.Length;i++)peak=Max(peak,data[i].b);
+        }
+        void Probe(string name,int x,int y) {
+            if(x<0 || y<0 || x>=Size || y>=Size)throw new InvalidDataException("Lost "+name);
+            int row=ReadY(y,flip);
+            Color v=raw.GetPixel(x,row);
+            float reflected=raw.GetPixel(x,Size-1-row).a;
+            log.WriteLine(string.Join(",",frame,s.id,s.view,s.tick,name,x,y,F(v.r),F(v.g),F(v.b),F(v.a),
+                                      F(track.x),F(track.y),F(edge.x),F(barrel.x),F(barrel.y),bits,F(accumulated),F(peak),row,flip?1:0,F(reflected)));
+        }
+        Probe("center",539,539);
+        Probe("above",539,647);
+        Probe("below",539,431);
+        Probe("track",FloorToInt(Size*track.x),FloorToInt(Size*track.y));
+        Probe("barrel",FloorToInt(Size*barrel.x),FloorToInt(Size*barrel.y));
+    }
+
+    public static void Run() {
+        string key=Environment.GetEnvironmentVariable("ATTIC110_V2_KEY");
+        if(key==null || !System.Text.RegularExpressions.Regex.IsMatch(key,"^[0-9a-f]{16}$"))
+            throw new ArgumentException("Missing capture identity");
+        string path=Root+key;
+        if(Directory.Exists(path))throw new IOException("Existing capture");
+        UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene,
+            UnityEditor.SceneManagement.NewSceneMode.Single);
+        var files=File.ReadAllLines(path+".txt");
+        var wood=AssetDatabase.LoadAssetAtPath<Material>(files[2]);
+        var painted=AssetDatabase.LoadAssetAtPath<Material>(files[3]);
+        var atlas=AssetDatabase.LoadAssetAtPath<Texture2D>(files[4]);
+        if(!wood || !painted || !atlas)throw new InvalidDataException("Missing attic materials");
+        var plank=new Prop(files[0],wood,painted,atlas);
+        var barrel=new Prop(files[1],wood,painted,atlas);
+        var shader=AssetDatabase.LoadAssetAtPath<Shader>("Assets/Editor/Attic110V2.shader");
+        if(!shader || !shader.isSupported || ShaderUtil.ShaderHasError(shader))
+            throw new InvalidOperationException("Check Attic110 shader");
+        var m=new Material(shader);
+        var saved=RenderTexture.active;
+        bool gamma=GL.sRGBWrite;
+        var geometry=Target(RenderTextureFormat.ARGBFloat,24);
+        var optics=Target(RenderTextureFormat.ARGBFloat);
+        var output=Target(RenderTextureFormat.ARGB32);
+        var raw=new Texture2D(Size,Size,TextureFormat.RGBAFloat,false,true);
+        var image=new Texture2D(Size,Size,TextureFormat.RGB24,false,true);
+        Texture3D grid=null;
+        int rows=-1,frame=0;
+        float board=-1,dust=-1;
+        try {
+            bool flip=Calibrate(m,optics,output,raw,image);
+            using var scratch=new NativeArray<byte>(Size*3,Allocator.Persistent);
+            Directory.CreateDirectory(path);
+            File.WriteAllLines(path+"/geometry.txt",new[]{plank,barrel}.Select(o=>
+                o.mesh.name+" "+o.mesh.vertexCount+" "+o.mesh.subMeshCount+" "+o.mesh.bounds.size.ToString("F6")));
+            using(var log=new StreamWriter(path+"/trace.csv")) {
+                log.WriteLine("frame,id,view,tick,probe,x,y,scatter,through,screen,depth,trackU,trackV,edgeU,barrelU,barrelV,bits,total,screenPeak,rawY,flipped,otherDepth");
+                foreach(string line in File.ReadLines(path+".jsonl")) {
+                    var s=JsonUtility.FromJson<Shot>(line);
+                    if(s.view<1 || s.view>12 || s.tick<0 || s.tick>60 || s.dust<0 || s.dust>1 ||
+                       s.board<0 || s.board>1 || (s.rows!=0 && (s.yaw!=0 || (s.rows!=8 && s.rows!=64))))
+                        throw new InvalidDataException("Invalid shot "+s.id);
+                    if(s.rows>0 && (rows!=s.rows || board!=s.board || dust!=s.dust)) {
+                        if(grid)O.DestroyImmediate(grid);
+                        grid=Volume(s);
+                        m.SetTexture("_Grid",grid);
+                        rows=s.rows;board=s.board;dust=s.dust;
+                    }
+                    m.SetVector("_Yaw",new Vector4(Sin(s.yaw*Deg2Rad),Cos(s.yaw*Deg2Rad),0,0));
+                    m.SetFloat("_Dust",s.dust);
+                    m.SetFloat("_Board",s.board);
+                    m.SetFloat("_Rows",s.rows);
+                    m.SetFloat("_Compare",s.view==7 || s.view==8 ? 1 : 0);
+                    m.SetFloat("_ShowMask",s.mask?1:0);
+                    Scene(s,m,plank,barrel,geometry);
+                    m.SetTexture("_Geometry",geometry);
+                    Graphics.Blit(null,optics,m,1);
+                    RenderTexture.active=optics;
+                    raw.ReadPixels(new Rect(0,0,Size,Size),0,0,false);
+                    var samples=new Color[13];
+                    int bits=Integrate(Centre,s.dust,s.board,samples,0,1);
+                    Trace(log,frame,s,raw,bits,samples[12].r,flip);
+                    m.SetTexture("_Optics",optics);
+                    Graphics.Blit(null,output,m,2);
+                    RenderTexture.active=output;
+                    DrawGuide(m,s,samples,bits);
+                    image.ReadPixels(new Rect(0,0,Size,Size),0,0,false);
+                    if(flip)Upright(image,scratch);
+                    image.Apply(false,false);
+                    File.WriteAllBytes(path+"/"+frame.ToString("D5")+".png",image.EncodeToPNG());
+                    frame++;
+                }
+            }
+            File.WriteAllText(path+"/done.txt",Application.unityVersion+" "+frame);
+        } finally {
+            RenderTexture.active=saved;
+            GL.sRGBWrite=gamma;
+            foreach(var target in new[]{geometry,optics,output}){ target.Release();O.DestroyImmediate(target); }
+            if(grid)O.DestroyImmediate(grid);
+            O.DestroyImmediate(raw); O.DestroyImmediate(image); O.DestroyImmediate(m);
+        }
+    }
+}
+}

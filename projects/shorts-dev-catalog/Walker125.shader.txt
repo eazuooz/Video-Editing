@@ -1,0 +1,26 @@
+Shader "Hidden/Yamyam/Walker125" {
+ SubShader {
+  Pass {
+   ZWrite On ZTest LEqual Blend Off Cull Off
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex Project
+   #pragma fragment Paint
+   #include "UnityCG.cginc"
+   struct Pixel125 { float4 pos:SV_POSITION; float4 color:COLOR; };
+   Pixel125 Project(float4 p:POSITION,float4 c:COLOR){
+    Pixel125 o;
+    float d=.5-p.z/1400;
+    #if !defined(UNITY_REVERSED_Z)
+     d=1-d;
+    #endif
+    o.pos=float4(p.xy,d,1);
+    o.color=c;
+    return o;
+   }
+   // Keep integer object IDs in linear alpha until the visibility readback.
+   float4 Paint(Pixel125 i):SV_Target { return i.color; }
+   ENDCG
+  }
+ }
+}
