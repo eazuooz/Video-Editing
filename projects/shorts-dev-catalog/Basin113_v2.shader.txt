@@ -1,0 +1,97 @@
+Shader "Hidden/Yamyam/Basin113_v2" {
+ Properties { _Atlas ("Swimmers",2D)="white"{} }
+ SubShader {
+  CGINCLUDE
+  #include "UnityCG.cginc"
+  sampler2D _Atlas;
+  float4 _Cut;
+  float _Grid;
+  struct Out113 {
+    float4 pos:SV_POSITION;
+    float4 tint:COLOR;
+    float3 uv:TEXCOORD0;
+    float3 field:TEXCOORD1;
+    float2 screen:TEXCOORD2;
+  };
+  Out113 Tank113(float4 p:POSITION,float4 tint:COLOR,float3 uv:TEXCOORD0,float3 field:TEXCOORD1){
+    Out113 o;
+    float depth=.5+p.z/12800;
+    #ifndef UNITY_REVERSED_Z
+      depth=1-depth;
+    #endif
+    // Deck, pool and guide use top-left pixels in the same 1080 square.
+    // Writing SV_POSITION directly skips the camera's render-target flip.
+    float clipY=1-p.y/540;
+    #if UNITY_UV_STARTS_AT_TOP
+      clipY=-clipY;
+    #endif
+    o.pos=float4(p.x/540-1,clipY,depth,1);
+    o.tint=tint;o.uv=uv;o.field=field;o.screen=p.xy;
+    return o;
+  }
+  void Window113(float2 p){
+    clip(float4(p-_Cut.xy,_Cut.zw-p));
+  }
+  float Seams113(float2 p,float weight){
+    float2 s=abs(frac(p+.5)-.5)/max(fwidth(p),.00001);
+    return 1-smoothstep(weight,weight+1,min(s.x,s.y));
+  }
+  float3 Pond113(float2 cell,float3 field){
+    // Horizontal cell spacing 50 mm. The signed tint and the highlight
+    // reveal small disturbances without inflating the physical mesh.
+    float h=field.x;
+    float2 grad=field.yz;
+    float2 p=(cell-60)*.05;
+    float2 floorUV=4*p+grad*3;
+    float grout=Seams113(floorUV,.36);
+    float tile=frac(dot(floor(floorUV),float2(.337,.671)));
+    float stripe=1-smoothstep(.045,.065,abs(p.x-2.36*sign(p.x)));
+    float light=.5+.5*sin(2.1*p.x+.8*p.y);
+    float3 colour=lerp(float3(.024,.215,.30),float3(.10,.42,.49),.4*light+.23*tile+.15+.04*p.y);
+    colour+=grout*.043+stripe*float3(.09,.12,.105);
+    float3 up=float3(.12,.73,.99);
+    float3 down=float3(.95,.40,.12);
+    colour=lerp(colour,h>=0?up:down,.83*(1-exp(-abs(h)*.58)));
+    float slope=length(grad);
+    float sheen=saturate(.5+dot(grad,float2(-19,24)));
+    float foam=(1-exp(-slope*39))*sheen*sheen;
+    colour+=foam*float3(.64,.57,.42);
+    colour=lerp(colour,float3(.76,.96,.95),.48*_Grid*Seams113(cell+.5,.7));
+    return saturate(colour);
+  }
+  float4 Pool113(Out113 i):SV_Target{
+    Window113(i.screen);
+    if(i.uv.z>1.5)return float4(Pond113(i.uv.xy,i.field),i.tint.a);
+    if(i.uv.z>.5){
+      float3 paint=tex2D(_Atlas,i.uv.xy).rgb;
+      #ifndef UNITY_COLORSPACE_GAMMA
+        paint=LinearToGammaSpace(paint);
+      #endif
+      return float4(saturate(paint*i.tint.rgb),i.tint.a);
+    }
+    return i.tint;
+  }
+  float4 Guide113(Out113 i):SV_Target{
+    Window113(i.screen);
+    return i.tint;
+  }
+  ENDCG
+  Pass {
+   Cull Off ZWrite On ZTest LEqual Blend Off
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex Tank113
+   #pragma fragment Pool113
+   ENDCG
+  }
+  Pass {
+   Cull Off ZWrite Off ZTest Always Blend SrcAlpha OneMinusSrcAlpha
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex Tank113
+   #pragma fragment Guide113
+   ENDCG
+  }
+ }
+ Fallback Off
+}

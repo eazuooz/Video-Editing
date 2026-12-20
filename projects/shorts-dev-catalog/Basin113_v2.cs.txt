@@ -1,0 +1,86 @@
+using System;
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+using O=UnityEngine.Object;
+
+namespace Yamyam113 {
+public static partial class Basin113 {
+    // Reuse the original Frame, including its visibility tags, camera cuts,
+    // shoe projections and PNG row order. Test the two passes on the same
+    // render target before its first frame. Frame clears these colours.
+    static int[] CheckAxesV2(Material mat,Texture2D raw){
+        left=0; width=1080;
+        GL.Clear(true,true,Color.black);
+        GL.PushMatrix();
+        try{
+            for(int pass=0;pass<2;pass++){
+                int x=32+pass*64;
+                Pass(mat,pass,0,480,()=>Rect113(x-12,0,24,1080,Color.red));
+                Pass(mat,pass,480,1080,()=>Rect113(x-12,0,24,1080,Color.blue));
+            }
+            raw.ReadPixels(new Rect(0,0,1080,1080),0,0,false);
+            var data=raw.GetPixelData<Color32>(0);
+            int[] rows={32,479,480,1047};
+            var scores=new int[8];
+            for(int pass=0;pass<2;pass++){
+                for(int i=0;i<rows.Length;i++){
+                    int x=32+pass*64;
+                    var c=data[(1079-rows[i])*1080+x];
+                    int margin=i<2 ? c.r-c.b : c.b-c.r;
+                    if(margin<240)throw new InvalidDataException(
+                        "Basin orientation or front/overhead boundary, pass "+pass+" y="+rows[i]);
+                    scores[pass*4+i]=margin;
+                }
+            }
+            return scores;
+        }finally{GL.PopMatrix();}
+    }
+
+    public static void RunV2(){
+        string key=Environment.GetEnvironmentVariable("BASIN113_V2_KEY");
+        if(key==null || !System.Text.RegularExpressions.Regex.IsMatch(key,"^[0-9a-f]{16}$"))
+            throw new ArgumentException("Missing basin identity");
+        string path=Root+"v2-"+key;
+        if(Directory.Exists(path))throw new IOException("Preserve the earlier pilot");
+        UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene,
+            UnityEditor.SceneManagement.NewSceneMode.Single);
+        string[] paths=File.ReadAllLines(path+".txt");
+        var shader=AssetDatabase.LoadAssetAtPath<Shader>("Assets/Editor/Basin113_v2.shader");
+        var atlas=AssetDatabase.LoadAssetAtPath<Texture2D>(paths[4]);
+        if(!atlas || !shader || !shader.isSupported || ShaderUtil.ShaderHasError(shader))
+            throw new InvalidDataException("Check basin shader and atlas");
+        using(var first=new Diver(paths[0],paths))
+        using(var second=new Diver(paths[1],paths)){
+            var mat=new Material(shader);mat.SetTexture("_Atlas",atlas);
+            var cast=new[]{first,second};
+            var target=new RenderTexture(1080,1080,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+            var raw=new Texture2D(1080,1080,TextureFormat.RGBA32,false,true);
+            var png=new Texture2D(1080,1080,TextureFormat.RGB24,false,true);
+            var prior=RenderTexture.active;bool srgb=GL.sRGBWrite;
+            try{
+                if(!target.Create())throw new IOException("No render target");
+                RenderTexture.active=target;GL.sRGBWrite=false;
+                Directory.CreateDirectory(path);
+                int[] calibration=CheckAxesV2(mat,raw);
+                File.WriteAllText(path+"/axis.csv",string.Join(",",calibration));
+                File.WriteAllLines(path+"/geometry.csv",new[]{
+                    "asset,vertices,triangles,walkSeconds,jumpSeconds,walkDeltaMm,jumpDeltaMm,phase,stride,left,right",
+                    first.info,second.info});
+                int serial=0;
+                using(var log=new StreamWriter(path+"/trace.jsonl")){
+                    foreach(var line in File.ReadLines(path+".jsonl")){
+                        var s=JsonUtility.FromJson<Shot>(line);
+                        Frame(s,serial++,cast,mat,raw,png,log,path);
+                    }
+                }
+                File.WriteAllText(path+"/done.txt",Application.unityVersion+" "+serial);
+            }finally{
+                RenderTexture.active=prior;GL.sRGBWrite=srgb;
+                target.Release();O.DestroyImmediate(target);O.DestroyImmediate(raw);
+                O.DestroyImmediate(png);O.DestroyImmediate(mat);
+            }
+        }
+    }
+}
+}
