@@ -9,7 +9,7 @@ CUE_FRAMES = {}
 MIN_ACTION = {"01":720, "03":360, "04":585, "05":300, "09":666, "12":840, "14":600}
 NAMES = {"luigi":"루이지 맨션 3", "hug":"스피릿페어러", "door":"얌얌코딩  ·  Unity 시연"}
 # source, first frame, duration in sixtieths. The door uses the same single recording on both sides.
-CUTS = {"01":("luigi",30,720), "03":("luigi",2400,300), "04":("door",0,585),
+CUTS = {"01":("luigi",147,600), "03":("luigi",2400,300), "04":("door",0,585),
         "05":("door",240,300), "09":("hug",306,666)}
 CHEST, CHAIR, WOOD, RIM = "#653c2b", "#a46942", "#8c5036", "#fff1d0"
 
@@ -23,14 +23,24 @@ def cut(scene):
     count=round(REFERENCE_SECONDS[scene]*60)
     if count < MIN_ACTION.get(scene,0):
         raise ValueError((scene,count,MIN_ACTION[scene]))
-    if scene=="12":
-        # Keep the beam and gear even on a short take. End at the dog watching the light.
-        duration=min(1080,max(840,cue(scene,4,.78)))
-        return "luigi", max(1050,1932-duration), duration
     return CUTS.get(scene)
 
 
+def equipment_shots():
+    """Play each gesture once at 1x. Keep the corresponding sound with each cut."""
+    shoulder = min(186, max(134, cue("12",2,.14)+40))
+    light = min(364, max(shoulder+93, cue("12",3,.32)-9))
+    stop = light+246
+    return ((0, shoulder, 1050),
+            (shoulder, light, 1557-(light-shoulder)),
+            (light, stop, 1662))
+
+
 def audio_windows(scene):
+    if scene=="12":
+        count=round(REFERENCE_SECONDS[scene]*60)
+        return [("luigiAudio",a/count,b/count,x/60,(x+b-a)/60)
+                for a,b,x in equipment_shots()]
     shot=cut(scene)
     if not shot or shot[0]=="door":
         return []
@@ -70,7 +80,7 @@ def live(scene,i,source,n):
     f=Frame("", "")
     # Full width for movement. The annotation stays off the image, including text in the recording.
     if scene=="09":
-        panel(f,source,0,0,1920,880,(376,215,2056,985))
+        panel(f,source,0,0,1920,880,(660,408,1812,936))
         title="스피릿페어러  ·  포옹  ·  1배속 확대"
     else:
         panel(f,source,86,0,1536,864)
@@ -104,6 +114,19 @@ def triptych(scene,i,grab):
         strips(f,grab,[("luigi",21,"장비를 꺼내고"),("luigi",31.7,"불을 비췄다"),
                        ("luigi",5.55,"놀라서 넘어졌다")],stage)
         f.note("무엇을 얻었는지, 무슨 일이 있었는지")
+    elif scene=="02" and i>=cue(scene,3,.32):
+        f=Frame("출시 전 반나절, 어디에 쓸까요?", "가상의 개발팀  ·  작업 선택")
+        once=cue(scene,5,.66)<=i<cue(scene,6,.84)
+        many=i>=cue(scene,6,.84)
+        for x,title,label,active,color in (
+                (487,"매번 여는 문","문 앞에서 기다리는 시간",many,G),
+                (1433,"한 번 보는 작별","빈자리를 돌아보는 순간",once,Y)):
+            f.text(x,230,title,49,color if active else WHITE)
+            f.line(x-266,660,x+266,660,color if active else GRID,9)
+            f.text(x,733,label,41,color if active else M)
+        photo(f,grab,"door",6.5,221,286,532,344)
+        tea(f,1167,286,1)
+        f.text(960,462,"또는",40,M)
     else:
         f=Frame("루이지가 마음을 놓는 순간",NAMES["luigi"]+"  ·  정지 비교")
         strips(f,grab,[("luigi",4.1,"강아지 등장"),("luigi",4.95,"화들짝"),("luigi",10.5,"안심")],
@@ -111,8 +134,7 @@ def triptych(scene,i,grab):
         if scene=="01":
             f.note("몇 년 뒤에도 남는 한 컷")
         else:
-            f.note("마감 전 반나절  ·  한 번 볼 장면과 매번 겪는 불편" if i>=cue(scene,4,.48)
-                   else "짧은 표정에도 여러 사람의 손이 갑니다.")
+            f.note("짧은 표정에도 여러 사람의 손이 갑니다.")
     return f
 
 
@@ -315,6 +337,10 @@ def memory(scene,i,grab):
 def render(scene, u, grab):
     i=round(60*REFERENCE_SECONDS[scene]*u)
     shot=cut(scene)
+    if scene=="12":
+        for a,b,x in equipment_shots():
+            if a <= i < b:
+                return live(scene,i-a,grab("luigi",(x+i-a)/60),b-a).im
     if shot and shot[0]!="door" and i<shot[2]:
         name,offset,n=shot
         frame=live(scene,i,grab(name,(offset+i)/60),n)

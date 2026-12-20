@@ -1,6 +1,7 @@
 """Audit a rendered take before recording editorial decisions or sharing it on localhost."""
 import argparse
 from pathlib import Path
+import re
 import subprocess
 
 import av
@@ -8,6 +9,22 @@ from PIL import Image
 
 from inventory import HERE, load, save
 from inspect_design import audio_hash, check, readcues, sha
+
+
+def decode(movie, *, check_picture=False):
+    """Decode both streams. Flag sustained blank action areas even with bright overlays."""
+    args = ['ffmpeg', '-hide_banner', '-nostats', '-v', 'info' if check_picture else 'error',
+            '-xerror', '-nostdin', '-threads', '3', '-filter_threads', '1',
+            '-i', str(movie), '-map', '0:v:0', '-map', '0:a:0']
+    if check_picture:
+        args += ['-vf', 'fps=10,crop=iw*0.56:ih*0.54:iw*0.22:ih*0.15,'
+                        'scale=160:90:flags=fast_bilinear,blackdetect=d=0.3:pic_th=.995:pix_th=.04']
+    result = subprocess.run(args+['-f', 'null', '-'], stderr=subprocess.PIPE,
+                            creationflags=subprocess.BELOW_NORMAL_PRIORITY_CLASS)
+    log = result.stderr.decode(errors='replace')
+    if result.returncode:
+        raise RuntimeError(f'{movie.name} decode failed: {log[-1200:]}')
+    return [[float(a),float(b)] for a,b in re.findall(r'black_start:([\d.]+) black_end:([\d.]+)',log)]
 
 
 def contact_sheet(movie, clock, target):
@@ -43,11 +60,9 @@ def inspect(work):
         for (a,b,words),cue in zip(entries,clock['cues'],strict=True):
             assert (round(a*60),round(b*60)) == (cue['startFrame'],cue['endFrameExclusive'])
             assert words == ''.join(cue[lang].splitlines())
-    for kind in ('clean','captioned'):
-        movie = folder/f'{ep}.{kind}.mp4'
-        subprocess.run(['ffmpeg','-v','error','-xerror','-nostdin','-threads','3','-i',str(movie),
-                        '-map','0:v','-map','0:a','-f','null','-'],check=True,
-                       creationflags=subprocess.BELOW_NORMAL_PRIORITY_CLASS)
+    dark = decode(folder/f'{ep}.clean.mp4', check_picture=True)
+    movie = folder/f'{ep}.captioned.mp4'
+    decode(movie)
     mix = work/'audio/mix.m4a'
     assert sha(mix)==load(work/'audio/mix.json')['sha256'] and audio_hash(movie)==audio_hash(mix)
     record = dict(rec,duration=rec['frames']/60,cues=rec['captionPairs'])
@@ -55,9 +70,12 @@ def inspect(work):
     qa = work/'qa'
     qa.mkdir(exist_ok=True)
     contact_sheet(movie,clock,qa/'captioned.jpg')
-    result.update(receipt=sha(folder/'receipt.json'),decodedBoth=True,stage='pending-editorial-review')
+    result.update(receipt=sha(folder/'receipt.json'),decodedBoth=True,
+                  darkPictureSeconds=dark,stage='pending-editorial-review')
     save(qa/'delivery-audit.json',result)
     print(ep,result['frames'],result['cues'],'check by ear:',result['inspect'])
+    if dark:
+        print('Check for blank shots at', dark)
 
 
 if __name__=='__main__':
