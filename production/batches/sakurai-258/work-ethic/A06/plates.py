@@ -125,10 +125,16 @@ def notebook(grab, i):
     if paper:
         f.d.rectangle((804, 197, 1803, 838), outline=G, width=4)
         f.arrow(676, 517, 780, 517, G)
-    net(f, grab, LOSS if empty else HOLD, 1303, 368, 270)
-    branch(f, 1303, 520, 233)
     if empty:
+        net(f, grab, HOLD, 1038, 400, 254)
+        net(f, grab, LOSS, 1568, 400, 254)
+        f.arrow(1195, 400, 1411, 400, Y)
+        f.text(1038, 593, "잡은 한 마리", 42, G)
+        f.text(1568, 593, "빈 어망", 42, R)
         f.text(1303, 757, "놓치면 이 한 마리도 잃는다.", 46, R)
+    else:
+        net(f, grab, HOLD, 1303, 368, 270)
+        branch(f, 1303, 520, 233)
     return f.im
 
 
@@ -234,7 +240,10 @@ def compare(grab, i):
     if i < 720:
         f = Frame("", "")
         f.im.paste(full_river(grab, i))
-        f.text(1833, 76, "첫 번째  ·  던진 뒤" if i < 360 else "두 번째  ·  던지기 전", 38, G, "r")
+        # The Unity plate already says "해설용 시연" in this area.
+        f.d.rectangle((1260, 14, 1919, 135), fill=f.im.getpixel((1270, 17)))
+        phase = "첫 번째  ·  던진 뒤" if i < 360 else "두 번째  ·  던지기 전"
+        f.text(1833, 76, phase, 43, G, "r")
         return f.im
     f = Frame("같은 선택 직전, 보이는 게 달라요", "우리 낚시 게임  ·  두 장면 정지")
     for x, n, title, text, color in ((88, 112, "던진 뒤 그림자", "수면이 조용해요", M),

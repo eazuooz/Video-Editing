@@ -79,6 +79,16 @@ ffprobe -v error -show_entries stream=codec_type,width,height,avg_frame_rate,nb_
 Get-FileHash -Algorithm SHA256 -LiteralPath $movie
 ```
 
+## 실제 촬영과 표본 확인
+
+[Unity 시연](D:/YamyamProduction/sakurai-258/we06-v1/captures/WE06/render/unity.mp4) · [표본 27장](D:/YamyamProduction/sakurai-258/we06-v1/captures/WE06/pilot.jpg) · [화면 구성](D:/YamyamProduction/sakurai-258/we06-v1/review/we06-plates.jpg) · [어망 비교 수정](D:/YamyamProduction/sakurai-258/we06-v1/review/we06-stakes.jpg) · [검사 결과](D:/YamyamProduction/sakurai-258/we06-v1/captures/WE06/render/qa.json)
+
+Unity가 별도 프로젝트에 RiverChoice 1.unity를 저장했다. 1080p60 무음 27초 전체를 디코드해 시간 순서와 1,620행의 입력·선택·그림자 좌표·득점을 검증했다. 27개 표본에서 각 프레임의 RGB 평균 절대 차이는 1.40/255 미만이다.
+
+- 첫 선택은 180번 입력 뒤 216~305번, 다음 선택은 540번 입력 전 414~503번에 같은 경로로 그림자가 지나간다. 입력 68프레임 전인 112·472를 나란히 비교한다.
+- 어망 유지·성공·실패는 930·1234·1534번의 어망과 점수를 대조했다. 결과만 비어 있던 설명 컷에 작은 물고기 한 마리와 빈 어망을 함께 놓았다.
+- 대조용 화면 오른쪽에 겹친 ‘해설용 시연’과 ‘던지기 전’은 표시 영역을 교체해 해결했다. 실제 표본 15장과 변경된 어망 그림을 확인했다. 발화 길이 세 가지에서 486개 경계를 검사했다. 최종 음성·자막과 맞춘 뒤 09와 11에서 선택 전에 큰 물고기가 지나가는지 다시 확인한다.
+
 ## 준비 단계에서 확인한 범위
 
-기존 Unity 참조 427개와 공통 `DsLessonStage.cs`를 사용해 메모리에서 C# 9 컴파일 오류가 없음을 확인했다. 프레임 상태 1,620개를 계산해 입력, 90프레임씩 두 차례의 동일한 이동 경로, 비교 정지와 점수 전환을 검증했다. `--check`로 입력 77개를 확인했다. 실제 에디터 실행과 프리팹의 외관, 시연 화면과 합성본은 촬영 뒤 확인한다.
+기존 Unity 참조 427개와 공통 `DsLessonStage.cs`를 사용해 메모리에서 C# 9 컴파일 오류가 없음을 확인했다. 프레임 상태 1,620개를 계산해 입력, 90프레임씩 두 차례의 동일한 이동 경로, 비교 정지와 점수 전환을 검증했다. `--check`로 입력 77개를 확인했다. 이후 에디터·시연 검사는 위에 기록했다.
