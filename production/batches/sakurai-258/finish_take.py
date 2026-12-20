@@ -48,6 +48,11 @@ def main():
             report=folder/'voice'/(name+'.asr-review.json')
             asr=load(report)
             if not asr['complete']:raise ValueError('ASR incomplete')
+            from check_scenes import pending_retakes
+            redo=pending_retakes(folder,load(ROOT/manifest['paths']['script']))
+            if redo:
+                note('retake-voice',scenes=redo)
+                return
             check=[r['scene'] for r in asr['scenes'] if r['similarity']<.93 or not r['acousticChecks']['endingHeuristicPassed']]
             if check:
                 from inspect_design import sha

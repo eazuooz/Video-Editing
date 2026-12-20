@@ -619,6 +619,19 @@ def assemble_scene_outputs(jobs: list[Job]) -> None:
     print(f"Duration: {position:.2f}s")
 
 
+def selected_retake_items(items, forced):
+    """Keep the other reviewed clips byte-for-byte, including approved short tails."""
+    if not forced:
+        raise ValueError("--keep-other-scenes requires --force-scenes")
+    chosen = []
+    for item in items:
+        if item.key.split("-")[0] in forced:
+            chosen.append(item)
+        elif not valid_wav(item.path):
+            raise FileNotFoundError(f"Missing unselected recording: {item.path}")
+    return chosen
+
+
 def main() -> None:
     global INFERENCE_DEVICE
     parser = argparse.ArgumentParser()
@@ -631,6 +644,7 @@ def main() -> None:
     parser.add_argument("--manifest", help="Repository-relative alternate manifest for additive revisions; preserves the delivered project's manifest")
     parser.add_argument("--device", choices=["cuda:0", "cpu"], default="cuda:0", help="Same approved model/reference on GPU (default) or CPU")
     parser.add_argument("--force-scenes", default="", help="Comma-separated scene IDs to regenerate after content review; previous takes are preserved")
+    parser.add_argument("--keep-other-scenes", action="store_true", help="Regenerate only forced scenes and assemble with all other existing clips")
     parser.add_argument(
         "--dry-run",
         action="store_true",
@@ -652,11 +666,15 @@ def main() -> None:
     unknown = force_scenes - {job.scene_id for job in jobs}
     if unknown:
         raise ValueError(f"Unknown forced scene IDs: {sorted(unknown)}")
+    if args.keep_other_scenes and not force_scenes:
+        parser.error("--keep-other-scenes requires --force-scenes")
     if args.dry_run:
         print(f"Dry run passed: {len(jobs)} narration lines")
         return
     load_tts_dependencies()
     items = build_render_items(jobs)
+    if args.keep_other_scenes:
+        items = selected_retake_items(items, force_scenes)
     effective_batch_size = 1 if RENDER_MODE == "scene" else args.batch_size
     print(f"Render mode: {RENDER_MODE} ({len(items)} synthesis jobs)")
     render_chunks(items, effective_batch_size, force_scenes)

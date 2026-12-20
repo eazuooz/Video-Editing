@@ -10,6 +10,23 @@ def normalized(s):
     return ' '.join(s.split())
 
 
+def pending_retakes(work, script):
+    """A listening rejection belongs to a particular audio file, not future takes."""
+    path = work/'listening-rejects.json'
+    if not path.is_file():
+        return []
+    scenes = {s['id'] for s in script['scenes']}
+    failed = set()
+    for row in load(path):
+        sid = row['scene']
+        if sid not in scenes or not row['reason'].strip() or len(row['sha256']) != 64:
+            raise ValueError(f"Invalid listening note: {row}")
+        wav = work/'voice'/'chunks'/(sid+'-scene.wav')
+        if hashlib.sha256(wav.read_bytes()).hexdigest() == row['sha256']:
+            failed.add(sid)
+    return sorted(failed)
+
+
 def check(code, *, files=False, subtitles=False):
     state = load(HERE/'state.json')
     row = next(x for x in load(HERE/'queue.json') if x['id'] == code)

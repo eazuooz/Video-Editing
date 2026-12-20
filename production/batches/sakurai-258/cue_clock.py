@@ -17,7 +17,7 @@ ROOT = BATCH.parents[2]
 DS = BATCH.parent / "design-specifics-18-20261111/teaching-v2"
 GRID = ROOT / "projects/animation-breaking-down-attack-animations/production/grid-v1"
 sys.path[:0] = [str(BATCH), str(DS), str(GRID)]
-from check_scenes import check
+from check_scenes import check, pending_retakes
 from config import load, save, sha
 from timing_integrity import validate_voice_timing
 import caption_pipeline as captions
@@ -289,6 +289,9 @@ def main():
             print("Input checks passed. Awaiting complete ASR.", work)
             return
         raise FileNotFoundError("Run the full per-scene ASR review first")
+    rejected = pending_retakes(work, script)
+    if rejected:
+        raise ValueError(f"Replace rejected audio before assembly: {rejected}")
     clock, samples = build(voice, stem, script, blocks, gap, folder, pilot, first)
     print(len(clock["cues"]), "timed cue pairs.", clock["bodyFrames"], "body frames.")
     for issue in clock["timingReview"]:

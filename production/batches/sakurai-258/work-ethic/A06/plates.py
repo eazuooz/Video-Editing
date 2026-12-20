@@ -49,7 +49,7 @@ def net(f, grab, n, x, y, w=318):
     f.pic(x - w // 2, y - h // 2, w, h, native(grab, n), NET)
 
 
-def gameplay(grab, game, n, speed, label="", mark=None):
+def gameplay(grab, game, n, speed, label=""):
     # Preserve the facecam, credit, HUD and the full 16:9 view.
     f = Frame("", "")
     f.d.rectangle((0, 0, 1919, 889), fill=BG)
@@ -65,12 +65,6 @@ def gameplay(grab, game, n, speed, label="", mark=None):
     if label:
         for j, row in enumerate(label.splitlines()):
             f.text(1832, 437 + 51*j, row, 33, Y)
-    if mark:
-        # Mark verified stills only. The point on the lance is left of the hand.
-        x, y, r = mark
-        x, y = round(176 + x * 49 / 60), round(4 + y * 49 / 60)
-        f.d.ellipse((x-r-2, y-r-2, x+r+2, y+r+2), outline=BG, width=10)
-        f.dot(x, y, Y, r, True)
     return f.im
 
 
@@ -152,9 +146,14 @@ def notes(grab, i):
     for j, (text, target, color) in enumerate((("어망에 넣기", (898, 337), G),
                                               ("미끼로 쓰기", (1493, 337), Y),
                                               ("놓치면 빈손", (1493, 699), R))):
-        amount = slide(i, cue("04", 4 if j < 2 else 5, .46 if j < 2 else .61))
-        x = round((1 - amount) * (711 + j * 436) + amount * target[0])
-        y = round((1 - amount) * 519 + amount * target[1])
+        begin = cue("04", 4 if j < 2 else 5, .46 if j < 2 else .61)
+        # Clear the bottom row before the bait note moves above the loss.
+        vertical = slide(i, begin, 18)
+        across = slide(i, begin + 18, 19)
+        x = round((1 - across) * (711 + j * 436) + across * target[0])
+        y = round((1 - vertical) * 519 + vertical * target[1])
+        if j == 2 and i >= begin + 37:
+            f.arrow(1493, 446, 1493, 590, R, 7)
         f.d.rectangle((x-191, y-87, x+191, y+87), fill=GRID)
         f.line(x-191, y-87, x+191, y-87, color, 7)
         f.text(x, y, text, 44, color)
@@ -226,14 +225,22 @@ def hunt(grab, i, total):
     return f.im
 
 
-def lance_replay(grab, i, total):
+def lance_replay(grab, i):
     if i < 228:
         return gameplay(grab, "lance", 42 + i, "1배속")
     if i < 684:
         return gameplay(grab, "lance", 42 + (i - 228) // 2, "0.5배속", "다시 보기")
-    if i < (684 + total) // 2:
-        return gameplay(grab, "lance", 127, "정지", "방패", (789, 746, 114))
-    return gameplay(grab, "lance", 171, "정지", "랜스 끝", (511, 660, 60))
+    f = Frame("어느 순간에 찌를까요?", "몬스터 헌터 월드  ·  Annex  ·  정지 비교")
+    for x, shot, text, color, px, py, radius in (
+            (90, 127, "방패를 보세요", G, 789, 746, 74),
+            (990, 171, "랜스 끝을 보세요", Y, 511, 660, 44)):
+        f.text(x+420, 236, text, 49, color)
+        f.im.paste(grab("lance", shot/60).resize((840, 473), Image.Resampling.LANCZOS), (x, 291))
+        cx, cy = x + round(px*840/1920), 291 + round(py*473/1080)
+        f.dot(cx, cy, BG, radius+3, True)
+        f.dot(cx, cy, color, radius, True)
+    f.note("조금 더 버틸까, 지금 찌를까?")
+    return f.im
 
 
 def compare(grab, i):
@@ -245,12 +252,19 @@ def compare(grab, i):
         phase = "첫 번째  ·  던진 뒤" if i < 360 else "두 번째  ·  던지기 전"
         f.text(1833, 76, phase, 43, G, "r")
         return f.im
-    f = Frame("같은 선택 직전, 보이는 게 달라요", "우리 낚시 게임  ·  두 장면 정지")
-    for x, n, title, text, color in ((88, 112, "던진 뒤 그림자", "수면이 조용해요", M),
-                                     (984, 472, "던지기 전 그림자", "큰 물고기가 보여요", Y)):
-        f.text(x+424, 267, title, 54, color)
-        f.pic(x, 361, 848, 350, native(grab, n), (88, 155, 1832, 875))
-        f.text(x+424, 809, text, 44, color)
+    f = Frame("던지기 1초 전, 무엇이 보이나요?", "우리 낚시 게임  ·  같은 시점")
+    for x, n, title, start in ((88, 120, "던진 뒤에야 보이는 판", 216),
+                              (984, 480, "미리 보고 고르는 판", 54)):
+        f.text(x+424, 222, title, 46, WHITE)
+        f.pic(x, 283, 848, 350, native(grab, n), (88, 155, 1832, 875))
+        # Each strip spans six seconds. Cyan marks just the 90 visible frames.
+        left = x+64
+        f.line(left, 742, left+720, 742, GRID, 12)
+        f.line(left+2*start, 742, left+2*(start+90), 742, G, 20)
+        f.text(left+2*start+90, 809, "그림자", 40, G)
+        f.line(left+360, 696, left+360, 760, Y, 7)
+        f.text(left+360, 809, "투척", 40, Y)
+        f.arrow(left+240, 655, left+240, 723, WHITE, 6)
     return f.im
 
 
@@ -312,7 +326,7 @@ def render(scene, progress, grab):
     if scene == "07":
         return hunt(grab, i, total)
     if scene == "08":
-        return lance_replay(grab, i, total)
+        return lance_replay(grab, i)
     if scene == "09":
         return compare(grab, i)
     if scene == "10":
