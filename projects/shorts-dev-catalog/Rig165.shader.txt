@@ -1,0 +1,53 @@
+Shader "Hidden/Yamyam/Rig165" {
+ SubShader {
+  Pass {
+   Cull Off ZWrite On ZTest LEqual Blend Off
+   CGPROGRAM
+   #include "UnityCG.cginc"
+   #pragma target 4.5
+   #pragma vertex Vertex165
+   #pragma fragment Pixel165
+   float4 _View165, _Pitch165;
+   struct Input165 { float4 position; float4 paint; };
+   StructuredBuffer<Input165> _Vertices165;
+   struct Output165 {
+     float4 position:SV_POSITION;
+     nointerpolation float4 paint:TEXCOORD0;
+     float2 xy:TEXCOORD1;
+   };
+   Output165 Vertex165(uint index:SV_VertexID) {
+     Input165 v=_Vertices165[index];
+     Output165 o;
+     o.paint=v.paint;
+     o.xy=v.position.xz*float2(1,-1)+540;
+     float2 p=(v.position.xz-_View165.xy)*2/_View165.z;
+     float d=.5+v.position.y*_Pitch165.w;
+     #if !defined(UNITY_REVERSED_Z)
+       d=1-d;
+     #endif
+     o.position=float4(p.x,p.y*_Pitch165.z,d,1);
+     return o;
+   }
+   float4 Pixel165(Output165 i):SV_Target {
+      int tag=(int)(i.paint.a+.5);
+      float3 rgb=i.paint.rgb;
+      if(tag==0){
+         float2 p=i.xy;
+         if(p.y<908){
+             float skylight=saturate(1-abs(p.x-540)/580);
+             rgb*=.84+.20*skylight+.10*saturate((820-p.y)/560);
+             float2 joints=frac((p-float2(0,180))/float2(135,124));
+             if(min(joints.x,joints.y)<.012)rgb*=.78;
+         }else{
+             float2 paving=frac(float2((p.x-540)/(p.y-340)*3.1,(p.y-908)/48));
+             rgb=lerp(float3(.19,.29,.34),float3(.12,.21,.27),saturate((p.y-810)/150));
+             if(min(paving.x,paving.y)<.025)rgb*=.72;
+         }
+      }
+      return float4(saturate(rgb),i.paint.a/255);
+   }
+   ENDCG
+  }
+ }
+ Fallback Off
+}

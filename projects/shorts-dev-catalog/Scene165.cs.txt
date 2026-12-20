@@ -1,0 +1,265 @@
+using System;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using R=Yamyam165.Rig165;
+using Pose=Yamyam165.Pilot165.Pose;
+using static UnityEngine.Mathf;
+
+namespace Yamyam165 {
+public static class Scene165 {
+    [Serializable]
+    public class Arm {
+        public float lift,bend,miss,seam,cuff;
+        public float[] joints=new float[9],vertices=new float[216],weights=new float[72],screen;
+    }
+    [Serializable]
+    public class Reading { public Arm[] arms; public float[] controls; }
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+    const int Dark=0x0c1f33,Ice=0x54caff,Gold=0xffb34a,White=0xfff8ec;
+    const int Mint=0x72efbf,Coral=0xff7463;
+    // Front orthographic display. Render depth is +Y, the model's front is +Z.
+    static V At(float x,float y,float d) => new V(x-540,d,540-y);
+    static V Layer(V p,float d) => new V(p.x,d,p.z);
+    static void Rect(float x,float y,float w,float h,float d,int rgb,int tag=0){
+        R.Patch(At(x,y,d),.5f*w*X,.5f*h*Z,rgb,tag);
+    }
+    static void Dot(V p,float r,int rgb,int tag=0) => R.Circle(p,0,r,rgb,tag,48);
+    static void Rule(V a,V b,float width,int color,int tag){
+        if((a-b).sqrMagnitude>.0001f)R.Line(a,b,width,color,tag);
+    }
+    static void Pivot(V p,float r,int rgb,int tag){
+        Dot(p,r,Dark,tag);
+        Dot(p+Y*2,r*.84f,rgb,tag);
+        Dot(p+Y*4,r*.40f,Dark,tag);
+        Dot(p+Y*6,r*.21f,White,tag);
+    }
+    static void Strut(V a,V b,float w,int color,int tag){
+        Rule(a,b,w+8,Dark,tag);
+        Rule(a+Y*2,b+Y*2,w,color,tag);
+        Rule(a+Y*4,b+Y*4,w*.17f,Dark,tag);
+    }
+    static float Ease(float t){
+        t=Clamp01(t);
+        return t*t*(3-2*t);
+    }
+    sealed class Sleeve {
+        readonly Arm result=new Arm();
+        readonly int shift,mode;
+        readonly float cx,cy,scale;
+        readonly Pose s;
+        readonly V[] mesh=new V[72];
+        readonly V[] joints=new V[3];
+        V Project(V p) => At(cx+p.x*scale,cy-p.y*scale,p.z*scale);
+        void Measure(V p,int k){
+            Vector2 q=R.Project(p);
+            result.screen[2*k]=q.x;
+            result.screen[2*k+1]=q.y;
+        }
+        static void Store(float[] dst,int n,V p){
+            dst[3*n]=p.x;dst[3*n+1]=p.y;dst[3*n+2]=p.z;
+        }
+        static V Rotate(V p,double a){
+            double c=Math.Cos(a),sn=Math.Sin(a);
+            return new V((float)(c*p.x-sn*p.y),(float)(sn*p.x+c*p.y),p.z);
+        }
+
+        public Sleeve(Pose pose,int j){
+            s=pose;shift=12*j;mode=s.modes[j];
+            if(s.view<=3 || s.view==18){cx=195;cy=420;scale=8.8f;}
+            else if(s.view==7 || s.view==8){cx=228;cy=803;scale=7;}
+            else if(s.modes.Length==2){cx=72+530*j;cy=655;scale=5;}
+            else {cx=166;cy=662;scale=9;}
+            result.screen=new float[s.pair>0?10:6];
+        }
+        void Solve(){
+            // Absolute lift and parent-relative hinge angle, plus the two-bone IK branch.
+            double t=s.clock/60.0;
+            if(mode==5)t=Math.Max(0,(s.clock-30)/30.0);
+            double u=t*t*(3-2*t),offset=0,a=0,b=0;
+            if(mode==1 || mode==2){
+                offset=mode==1?16*u*u:-10*u;
+                a=-Math.Acos(Math.Min(1,(80-offset)/80));
+                b=-2*a;
+            }else if(mode==0)a=u*Math.PI*.5;
+            else b=u*Math.PI*.5;
+            result.lift=(float)(a*180/Math.PI);
+            result.bend=(float)(b*180/Math.PI);
+            joints[0]=(float)offset*X;
+            joints[1]=joints[0]+Rotate(40*X,a);
+            joints[2]=joints[1]+Rotate(40*X,a+b);
+            if(mode==1 || mode==2)result.miss=V.Distance(joints[2],80*X);
+            for(int k=0;k<3;k++){
+                Store(result.joints,k,joints[k]);
+                Measure(Project(joints[k]),k);
+            }
+            // Bind once at x=0 and x=40. Every case keeps the same vertex numbers.
+            for(int k=0;k<72;k++){
+                float angle=(k%8)*PI*.25f;
+                V bind=new V(10*(k/8),10*Cos(angle),10*Sin(angle));
+                V upper=joints[0]+Rotate(bind,a);
+                V lower=joints[1]+Rotate(bind-40*X,a+b);
+                float weight=mode==4 && k==68?0:Clamp01((bind.x-20)/40);
+                V point=V.Lerp(upper,lower,weight);
+                result.weights[k]=weight;
+                Store(result.vertices,k,point);
+                mesh[k]=Project(point);
+            }
+            result.seam=V.Distance(mesh[32],mesh[36])/scale;
+            result.cuff=V.Distance(mesh[60],mesh[68])/scale;
+        }
+        void Cloth(){
+            // 8 longitudinal intervals, 8 sectors, 128 triangles; no topology switch.
+            for(int j=0;j<8;j++)for(int l=0;l<8;l++){
+                int a=8*j+l,b=8*j+((l+1)%8);
+                V p=mesh[a],q=mesh[b],r=mesh[b+8],z=mesh[a+8];
+                int rgb=j<3?0x1788a8:j<5?0x487ebc:j==7?0xf07a3e:0xd29045;
+                if(mode==4 && (a+8==68 || b+8==68))rgb=Coral;
+                V sun=new V(-.29f,.70f,.65f);
+                float shade=.62f+.43f*Abs(V.Dot(sun,V.Cross(q-p,r-p).normalized));
+                R.Surface(p,q,r,z,rgb,shift+1,shade);
+                Rule(p+Y*2,q+Y*2,3,Dark,shift+1);
+                Rule(p+Y*2,z+Y*2,3,Dark,shift+1);
+                if(j==7)Rule(r+Y*2,z+Y*2,4,Dark,shift+1);
+                if(s.view==8 || s.view==9 || s.view==12 || s.view==13)
+                    Rule(p+Y*1.5f,r+Y*1.5f,1.8f,0x18354f,shift+1);
+            }
+            if(s.view==8 || s.view==9)
+                for(int k=0;k<72;k++)if(k%8<=4)Dot(mesh[k]+Y*4,6,White,shift+1);
+        }
+        void Reference(V hand){
+            if(mode!=1 && mode!=2)return;
+            V goal=Project(80*X);
+            R.Circle(Layer(goal,132),46,55,Mint,10,72);
+            if(mode==2){
+                Dot(Layer(goal,134),9,Mint,10);
+                Rule(Layer(hand,128),Layer(goal,128),5,White,10);
+            }
+            // A carriage under the moving shoulder; the target stays on the stand.
+            float x=cx+scale*joints[0].x;
+            Rect(cx+40,cy+120,336,14,-206,0x7c99af,11);
+            Rect(x,cy+63,67,134,-201,0x40566c,11);
+            Rect(x,cy+118,103,31,-199,Ice,11);
+            if(s.view==2){
+                V p=Project(joints[1]);
+                Rule(Layer(p,-122),At(540+p.x,cy,-122),6,White,11);
+                Rule(At(cx,cy,-125),At(cx+80*scale,cy,-125),5,White,11);
+                for(int i=0;i<=3;i++)Rect(540+p.x,cy+i*8*scale,24,5,-119,White,11);
+            }
+        }
+        public Arm Draw(){
+            Solve();
+            if(s.sleeve)Cloth();
+            V a=Project(joints[0]),b=Project(joints[1]),c=Project(joints[2]);
+            Reference(c);
+            float size=s.modes.Length==2?21:31;
+            // X-ray controls sit above the cloth, projected from the real joints.
+            Strut(Layer(a,154),Layer(b,154),size,Ice,shift+2);
+            Strut(Layer(b,159),Layer(c,159),size,Gold,shift+3);
+            Pivot(Layer(a,180),size*1.18f,Ice,shift+4);
+            Pivot(Layer(b,180),size*1.18f,White,shift+5);
+            Pivot(Layer(c,180),size*1.18f,Mint,shift+6);
+            if(s.pair!=0){
+                V p=Layer(mesh[s.pair==1?32:60],212);
+                V q=Layer(mesh[s.pair==1?36:68],212);
+                Measure(p,3);Measure(q,4);
+                Rule(p,q,13,Dark,9);
+                Rule(p+Y*2,q+Y*2,7,mode==4?Coral:White,9);
+                Dot(p+Y*4,19,Dark,7);Dot(p+Y*6,14,White,7);
+                Dot(q+Y*4,19,Dark,8);Dot(q+Y*6,14,mode==4?Coral:0xffdb4b,8);
+            }
+            return result;
+        }
+    }
+
+    static void Slider(float x,float t,int color,int tag){
+        Rect(x,528,33,446,-80,Dark,tag);
+        Rect(x,528,6,430,-70,0x9eabbd,tag);
+        for(int i=0;i<=6;i++)Rect(x,318+70*i,46,4,-68,0xb3c1bd,tag);
+        Pivot(At(x,738-420*t,-42),36,color,tag);
+    }
+
+    static float[] Console(Pose s){
+        int k=s.clock;
+        float h=240,brow=0,smile=0;
+        if(s.view==4)h=240-90*Ease(k/30f)+140*Ease((k-30)/30f);
+        if(s.view==5){brow=30*Ease(k/30f);smile=46*Ease((k-30)/30f);}
+        if(s.view==6){
+            h=240-90*Ease(k/20f);
+            brow=30*Ease((k-20)/20f);
+            smile=46*Ease((k-40)/20f);
+        }
+        // A mechanical expression display on a telescopic bellows.
+        float top=830-h,cy=top-165;
+        Rect(359,840,383,33,-150,0x6e99ae,25);
+        Rect(359,top+h/2,245,h,-146,Dark,25);
+        for(int i=0;i<6;i++){
+            float py=top+(i+.5f)*h/6;
+            Rect(359,py,290,h*.135f,-130,0x297ea1,25);
+            Rect(359,py-h*.053f,290,h*.028f,-125,Ice,25);
+        }
+        Rect(359,top-14,96,52,-101,0x73abc0,25);
+        Rect(359,cy,467,291,-98,0x456788,25);
+        Rect(359,cy,433,260,-93,Dark,25);
+        foreach(int side in new[]{-1,1}){
+            float x=359+side*95;
+            Dot(At(x,cy,-71),25,White,25);
+            Dot(At(x,cy,-68),13,Dark,25);
+            Rule(At(x-side*52,cy-60-brow*.5f,-45),At(x+side*52,cy-60+brow*.5f,-45),15,Gold,26);
+        }
+        V last=At(266,cy+75-smile,-44);
+        for(int i=1;i<=24;i++){
+            float u=i/12f-1;
+            V point=At(359+93*u,cy+75-smile*u*u,-44);
+            Rule(last,point,13,Mint,27);
+            last=point;
+        }
+        Slider(718,(h-150)/140,Ice,28);
+        Slider(821,brow/30,Gold,28);
+        Slider(924,smile/46,Mint,28);
+        return new[]{h,brow,smile};
+    }
+
+    static void Link(V a,V b,V c,int tag){
+        Strut(a,b,37,Ice,tag);
+        Strut(b,c,37,Gold,tag);
+        Pivot(a+Y*22,36,Ice,tag);
+        Pivot(c+Y*22,36,Mint,tag);
+        Pivot(b+Y*26,41,White,tag+1);
+    }
+    static float[] Knee(int k){
+        V a=At(398,327,-54),c=At(398,759,-54);
+        float x=504+170*Ease(k/60f);
+        V b=At(x,543,-54);
+        Rect(398,543,8,430,-200,0x44637a,25);
+        Rect(591,543,315,12,-201,0x7e9cb0,25);
+        R.Circle(Layer(b,-130),51,60,Coral,25,64);
+        Link(a,b,c,26);
+        return new[]{x,543,V.Distance(a,b)};
+    }
+    static float[] Modules(int k){
+        float dx=56*(1-Ease(k/30f)),dy=68*(1-Ease((k-30)/30f));
+        Rect(540,547,6,562,-168,0x44708a,25);
+        R.Circle(At(107,565,-121),48,58,dx>0?Coral:Mint,25,72);
+        R.Circle(At(734,304,-121),48,58,dy>0?Coral:Mint,25,72);
+        Link(At(107+dx,565,-60),At(271+dx,421,-60),At(422+dx,565,-60),26);
+        Link(At(734,304+dy,-60),At(875,494+dy,-60),At(734,684+dy,-60),28);
+        return new[]{dx,dy};
+    }
+    public static Reading Draw(Pose s){
+        R.View(0,0,1080);
+        Rect(540,540,1080,1080,-510,0x183749);
+        R.Package(At(84,864,-260),21,32);
+        Rect(48,177,12,12,413,0x5bd8f0,33);
+        Rect(1032,906,12,12,413,0xff8746,34);
+        var result=new Reading{arms=new Arm[s.modes.Length],controls=Array.Empty<float>()};
+        if(s.view>=4 && s.view<=6)result.controls=Console(s);
+        else if(s.view==16)result.controls=Knee(s.clock);
+        else if(s.view==17)result.controls=Modules(s.clock);
+        else {
+            if(s.modes.Length==2)Rect(540,540,5,571,-298,0x6997ac,30);
+            for(int i=0;i<s.modes.Length;i++)result.arms[i]=new Sleeve(s,i).Draw();
+        }
+        return result;
+    }
+}
+}

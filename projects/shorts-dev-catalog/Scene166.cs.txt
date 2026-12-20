@@ -1,0 +1,158 @@
+using System;
+using V=UnityEngine.Vector3;
+using Rot=UnityEngine.Quaternion;
+using static UnityEngine.Mathf;
+using static Yamyam166.Cook166;
+
+namespace Yamyam166 {
+public static class Scene166 {
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+    const int Ink=0x152642,White=0xfffaf0, Gold=0xffb435, Peach=0xe9a06e;
+    [Serializable]
+    public class Panel {
+        public int moment,yaw;
+        public bool low,delayed,berry,rig,mitt,spoon,normal,lit,soft;
+        public V[] hands=new V[2];
+    }
+    [Serializable]
+    public class Reading {
+        public Panel[] panels=new Panel[2];
+    }
+
+    static Panel Read(Pilot166.Pose p,int side){
+        int v=p.view,i=p.id,t=p.clock;
+        bool right=side==1;
+        bool freeze=v==1 || v==9 && right || v==10 || v==15 || v==17;
+        return new Panel {
+            moment=freeze?(t%120)/10*10:t,
+            low=freeze || (v>=6 && v<=8) || right && (v==2 || v==4 || v==5),
+            delayed=v>=13 && right,
+            berry=right && (v==1 || v==10 || v==11 || v==12),
+            yaw=v==2 && !right?90-2*t:0,
+            rig=v==3 && !right, mitt=v==12 && (right?i>=37:i==36),
+            spoon=v>=16,normal=right && i>=23 && i<=25,
+            lit=v==8 && !right,soft=v==6 && !right
+        };
+    }
+
+    static float Sway(Panel a) {
+        int t=a.moment,k=t%60;
+        float u=a.delayed?t-k+(k<=45?k*2f/3:30+2*(k-45)):t;
+        return Sin(u*PI/60);
+    }
+    static V Centre(int side) => new V(side==0?-252:252,35,0);
+    static V Place(Panel a,V local) => Rot.Euler(0,a.yaw,0)*(local-19*Y)*10;
+    public static V Probe(Reading s,int j){
+        int side=j/2;
+        Panel a=s.panels[side];
+        return Centre(side)+Place(a,a.hands[j%2]);
+    }
+
+    static void Prism(V a,V b,float radius,int colour,int tag,int edges=10){
+        V axis=(b-a).normalized;
+        V u=V.Cross(axis,Abs(axis.z)<.9f?Z:X).normalized;
+        V v=V.Cross(axis,u);
+        V prev=u*radius;
+        for(int k=1;k<=edges;k++){
+            float angle=PI*2*k/edges;
+            V next=radius*(Cos(angle)*u+Sin(angle)*v);
+            float light=.6f+.45f*Max(0,V.Dot((next+prev).normalized,new V(-.42f,.55f,-.64f)));
+            Surface(a+prev,a+next,b+next,b+prev,colour,tag,light);
+            Fan(a,a+next,a+prev,colour,tag);
+            Fan(b,b+prev,b+next,colour,tag);
+            prev=next;
+        }
+    }
+
+    static void Body(Panel a,int side,V origin){
+        float swing=Sway(a),x=2*swing,h=13+1.5f*swing*swing;
+        int first=10*side,body=first+2;
+        V At(V v)=>origin+Place(a,v);
+        void Bone(V l,V r,float width,int rgb,int id){
+            Prism(At(l),At(r),width*10,rgb,id);
+        }
+        V hip=new V(x,h,0),neck=new V(x+2*swing,h+11,0);
+        if(a.rig) {
+            Bone(hip,neck,.45f,White,body);
+            Bone(neck,neck+Y*9,.38f,Gold,body);
+            Bone(neck-4*X-2*Y,neck+4*X-2*Y,.38f,White,body);
+            Bone(hip-2*X,hip+2*X,.38f,White,body);
+        } else {
+            Bone(hip-2*Y,neck,4.4f,White,body);
+            Bone(hip-2*Y,neck-3*Y,4.65f,a.berry?0xdd4060:0x2bcfba,first+6);
+            Bone(neck+Y*.2f,neck+Y*7.2f,4.8f,Peach,body);
+            Bone(neck+Y*6,neck+Y*8.5f,5.25f,0xd9edf2,first+7);
+            for(int l=-1;l<=1;l++){
+                V cap=neck+X*(3*l)+Y*(9-Abs(l));
+                Bone(cap,cap+Y*2.8f,3.1f,White,first+7);
+                if(l==0)continue;
+                V eye=neck+X*(l*1.9f)+Y*4-Z*4.55f;
+                Bone(eye-.72f*Y,eye+.64f*Y,.47f,Ink,body);
+                V moustache=neck+X*l+Y*1.75f-Z*5;
+                Bone(moustache-X*.95f,moustache+X*.95f,.58f,0x43262c,body);
+            }
+            Bone(neck+Y*2.65f-Z*4.6f,neck+Y*2.65f-Z*5.6f,.78f,0xff9550,body);
+        }
+        for(int j=0;j<2;j++){
+            int sign=j*2-1;
+            V pelvis=hip+X*(2*sign),foot=new V(6*sign,1,0);
+            V knee=(pelvis+foot)*.5f-Z*Sqrt(7.8f*7.8f-(pelvis-foot).sqrMagnitude*.25f);
+            V shoulder=neck+X*(4*sign)-Y*2;
+            float angle=(-28+sign*68*swing)*Deg2Rad;
+            V Extend(float theta)=>6*(sign*Cos(theta)*X+Sin(theta)*Y);
+            V elbow=shoulder+Extend(angle);
+            V hand=elbow+Extend(angle+48*Deg2Rad);
+            a.hands[j]=hand;
+            float thick=a.rig ? .45f : 1.62f;
+            Bone(pelvis,knee,thick,0x95b5e2,body);
+            Bone(knee,foot,thick,0x87a0ce,body);
+            Bone(foot-Y,foot+Y*2,a.rig?1:2.15f,0xd97745,first+3);
+            Bone(shoulder,elbow,thick,White,body);
+            Bone(elbow,hand,thick,0xd1e1ea,body);
+            if(a.rig){
+                foreach(V point in new[]{knee,pelvis,shoulder,elbow})
+                    Bone(point-Z*.8f,point+Z*.8f,1,Gold,body);
+            }
+            if(a.spoon && j==1){
+                V end=hand+Y*5+2*X;
+                Bone(hand,end,.46f,Gold,first+9);
+                Bone(end-Y*.4f,end+Y*1.7f,1.8f,0xffcd5b,first+9);
+            }
+            bool glove=a.mitt && j==1;
+            Bone(hand-Z*3,hand+Z,glove?3:2.05f,glove?0xff9126:Peach,glove?first+8:first+4+j);
+        }
+    }
+
+    public static Reading Draw(Pilot166.Pose p){
+        View(0,0,1080,0);
+        var s=new Reading();
+        for(int side=0;side<2;side++){
+            var panel=Read(p,side);
+            s.panels[side]=panel;
+            int which=side;
+            V centre=Centre(side);
+            Patch(centre+Z*125,244*X,244*Y,0x142a3d,1);
+            if(panel.low) {
+                // The archive contains actual 48 x 48 PNGs. Include costume and prop in the key.
+                string key=which+"_"+panel.moment+"_"+panel.berry+"_"+panel.delayed+"_"+panel.spoon;
+                // Hands are per-frame diagnostics even when an earlier cel is reused.
+                float sw=Sway(panel);
+                for(int k=0;k<2;k++){
+                    int sign=2*k-1;
+                    float b=(-28+sign*68*sw)*Deg2Rad,c=b+48*Deg2Rad;
+                    panel.hands[k]=new V(4*sw+4*sign+6*sign*(Cos(b)+Cos(c)),
+                        22+1.5f*sw*sw+6*(Sin(b)+Sin(c)),0);
+                }
+                Present(centre,key,()=>Body(panel,which,V.zero),panel.normal,panel.soft,
+                        panel.lit?(p.id==24?-1:1):0);
+            } else {
+                Body(panel,side,centre);
+            }
+            int outward=2*side-1;
+            Package(centre+outward*X*162-Y*303,15*outward,20+side);
+            Block(centre-Y*353,new V(480,13,96),0x916449,22);
+        }
+        return s;
+    }
+}
+}

@@ -1,0 +1,342 @@
+using System;
+using System.IO;
+using System.Collections.Generic;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using static Yamyam164.Cart164;
+
+namespace Yamyam164 {
+// Two quasi-static rigs. World +Y is up. The camera looks through the section
+// along +Z, with independently chosen apertures for the two final views.
+public static class Scene164 {
+    [Serializable]
+    public class Reading {
+        public string name,device;
+        public double cx,cy,scale,blueDeg,orangeDeg,angle,remaining,loss;
+        public int touching;
+        public double[] gap=new double[3],x,y;
+    }
+    const double Radius=.30, Rise=.18, Arm=.90;
+    const double Degrees=180/Math.PI;
+    const int Blue=0x42beff,Orange=0xffa530,Light=0xfff6da,Steel=0xacc8dc;
+    const int Green=0x62ffac,Red=0xff5362;
+    static readonly V X=V.right,Y=V.up,Z=V.forward;
+    struct P {
+        public double x,y;
+        public P(double u,double v){x=u;y=v;}
+        public static P operator +(P a,P b)=>new P(a.x+b.x,a.y+b.y);
+        public P Tilt(double a)=>new P(x*Math.Cos(a)-y*Math.Sin(a),x*Math.Sin(a)+y*Math.Cos(a));
+    }
+    static double Hypot(double u,double v)=>Math.Sqrt(u*u+v*v);
+    static readonly double Edge=-Math.Sqrt(Rise*(2*Radius-Rise));
+    static double Floor(double u) {
+        if(u<=Edge)return Radius;
+        if(u>=0)return Radius+Rise;
+        return Rise+Math.Sqrt(Radius*Radius-u*u);
+    }
+    static double Root(Func<double,double> f) {
+        double lo=0,hi=Math.Asin(Rise/Arm);
+        if(f(lo)<=0)return 0;
+        if(f(hi)>1e-9)throw new InvalidDataException("Step exceeds axle span");
+        for(int n=0;n<50;n++){
+            double a=(lo+hi)*.5;
+            if(f(a)>0)lo=a;
+            else hi=a;
+        }
+        return .5*(lo+hi);
+    }
+    static Reading Solve(Pilot164.Pose row,int j){
+        var r=new Reading{name=row.trials[j],device=row.displays[j]};
+        var p=new List<P>();
+        bool locked=r.name=="rigid",cart=r.device=="cart",bowl=r.device=="bowl";
+        if(!locked && r.name!="hinged")throw new InvalidDataException("Unknown pivot");
+        if(!cart && r.device!="link" && !bowl)throw new InvalidDataException("Unknown rig");
+        if(!cart && row.clock>180)throw new InvalidDataException("Invalid tilt clock");
+        double blue,orange;
+        P pivot;
+        if(cart){
+            // Prescribe the centre axle's X. The leading wheel follows the
+            // profile, then the locked beam settles on the first available support.
+            double x=(row.clock-120)/80.0;
+            double middle=Floor(x);
+            double Lead(double a)=>Floor(x+Arm*Math.Cos(a));
+            double Trail(double a)=>Floor(x-Arm*Math.Cos(a));
+            if(locked) {
+                blue=orange=Root(a=>{
+                    double dz=Arm*Math.Sin(a),h=Lead(a)-dz;
+                    return Math.Min(h-middle,h-dz-Trail(a));
+                });
+                middle=Lead(orange)-Arm*Math.Sin(orange);
+            } else {
+                blue=Root(a=>middle-Arm*Math.Sin(a)-Trail(a));
+                orange=Root(a=>Lead(a)-Arm*Math.Sin(a)-middle);
+            }
+            pivot=new P(x,middle);
+            r.cx=x;r.cy=.37;r.scale=284;
+        } else {
+            orange=Math.Atan(Math.Min(row.clock,180-row.clock)/300.0);
+            blue=locked?orange:0;
+            pivot=new P(0,0);
+            r.cy=bowl?-.085:0;
+            r.scale=bowl?1240:556;
+        }
+        r.blueDeg=blue*Degrees;
+        r.orangeDeg=orange*Degrees;
+        r.angle=r.orangeDeg-r.blueDeg;
+        double arm=bowl?.066:.275;
+        p.Add(pivot+new P(-arm,0).Tilt(blue));
+        p.Add(pivot);
+        p.Add(pivot+new P(arm,0).Tilt(orange));
+        if(cart){
+            p.Add(pivot+new P(-Arm,0).Tilt(blue));
+            p.Add(pivot);
+            p.Add(pivot+new P(Arm,0).Tilt(orange));
+            for(int k=0;k<3;k++) {
+                P w=p[3+k];
+                bool low=w.x<0 && w.y<=Hypot(w.x,w.y-Rise);
+                P ground=low?new P(w.x,0):new P(Math.Max(w.x,0),Rise);
+                double gap=Hypot(w.x-ground.x,w.y-ground.y)-Radius;
+                if(gap < -1e-9)throw new InvalidDataException("Wheel clips ledge");
+                if(gap<=1e-9)r.touching++;
+                else r.gap[k]=gap;
+                p.Add(ground);
+            }
+        } else if(bowl){
+            // A level fluid surface and a balanced hanging vessel. The largest
+            // previous tilt limits the remaining volume, even after levelling.
+            double peak=locked?Math.Min(90,row.clock)/300.0:0;
+            double mean=Math.Min(.06,.08-.1*peak);
+            r.remaining=Math.Round(20000*mean,8);
+            r.loss=Math.Round(20000*(.06-mean),8);
+            p.Add(new P(-.10,0).Tilt(blue));
+            p.Add(new P(-.10,-.08).Tilt(blue));
+            p.Add(new P(.10,-.08).Tilt(blue));
+            p.Add(new P(.10,0).Tilt(blue));
+            p.Add(new P(-.10,mean+.1*Math.Tan(blue)-.08).Tilt(blue));
+            p.Add(new P(.10,mean-.1*Math.Tan(blue)-.08).Tilt(blue));
+            p.Add(new P(-.17,-.16).Tilt(orange));
+            p.Add(new P(.17,-.16).Tilt(orange));
+        } else {
+            for(int k=0;k<2;k++)p.Add(new P((2*k-1)*(.275+.11*(1-row.slide[k]/60.0)),0));
+        }
+        r.x=p.ConvertAll(q=>q.x).ToArray();
+        r.y=p.ConvertAll(q=>q.y).ToArray();
+        return r;
+    }
+    static float Base(int j)=>345+390*j;
+    static V Point(Reading r,int i)=>new V((float)r.x[i],(float)r.y[i],0);
+    public static Vector2 Center(Reading r,int j,int i) {
+        return new Vector2((float)(646+(r.x[i]-r.cx)*r.scale),(float)(Base(j)-(r.y[i]-r.cy)*r.scale));
+    }
+    static V Rad(float a)=>X*Mathf.Cos(a)+Y*Mathf.Sin(a);
+    static V Perp(V p)=>new V(-p.y,p.x,0);
+    static void Disk(V p,float radius,int rgb,int tag,int n=48) {
+        V a=p+radius*X;
+        for(int i=1;i<=n;i++){
+            V b=p+radius*Rad(2*Mathf.PI*i/n);
+            Fan(p,a,b,rgb,tag);a=b;
+        }
+    }
+    static void Ring(V p,float radius,float width,int rgb,int tag,int n=64) {
+        V a=X;
+        for(int i=1;i<=n;i++){
+            V b=Rad(2*Mathf.PI*i/n);
+            Surface(p+a*radius,p+b*radius,p+b*(radius-width),p+a*(radius-width),rgb,tag);
+            a=b;
+        }
+    }
+    static void Stroke(V a,V b,float w,int rgb,int tag){
+        Patch((a+b)*.5f,(b-a)*.5f,Perp((b-a).normalized)*(.5f*w),rgb,tag);
+    }
+    static void Beam(V a,V b,float w,float d,int rgb,int tag){
+        V n=Perp((b-a).normalized)*(.5f*w);
+        V back=d*Z;
+        Surface(a-n,b-n,b+n,a+n,rgb,tag);
+        Surface(a+n,b+n,b+n+back,a+n+back,rgb,tag,1.1f);
+        Surface(a-n,b-n,b-n+back,a-n+back,rgb,tag,.74f);
+        Surface(a-n,a+n,a+n+back,a-n+back,rgb,tag,.68f);
+        Surface(b-n,b+n,b+n+back,b-n+back,rgb,tag,.68f);
+        Surface(a-n+back,a+n+back,b+n+back,b-n+back,rgb,tag,.80f);
+        Stroke(a+.74f*n-.001f*Z,b+.74f*n-.001f*Z,.12f*w,Light,tag);
+    }
+    static void Cylinder(V p,float r,float depth,int color,int tag) {
+        V a=X;
+        for(int i=1;i<=72;i++){
+            V b=Rad(2*Mathf.PI*i/72);
+            Surface(p+r*a,p+r*b,p+r*b+depth*Z,p+r*a+depth*Z,color,tag,.72f);
+            a=b;
+        }
+        Disk(p,r,color,tag,72);
+    }
+    static void Workshop(Reading r,int tag) {
+        V center=new V((float)r.cx,(float)r.cy,4);
+        float px=1/Scale;
+        Patch(center,680*px*X,200*px*Y,0x172f45,1);
+        for(int k=-12;k<=7;k++){
+            V f=center+56*k*px*X-.06f*Z;
+            Patch(f,1*px*X,194*px*Y,0x203b51,1);
+            for(int t=-3;t<=3;t++)
+                Disk(f+56*t*px*Y-.08f*Z,3*px,0x0e2135,1,10);
+        }
+        for(int k=-3;k<=3;k++)Patch(center+56*k*px*Y-.05f*Z,680*px*X,px*Y,0x203b51,1);
+        V shelf=center+337*px*X+124*px*Y-.52f*Z;
+        Patch(shelf,53*px*X,4*px*Y,0x7b6d60,1);
+        Cargo(shelf+21*px*Y-.20f*Z,.939693f*X+.34202f*Z,.939693f*Z-.34202f*X,tag+9,42*px);
+    }
+    static void Vessel(Pilot164.Pose row,Reading r,int tag,int j){
+        V footA=Point(r,9),footB=Point(r,10),u=(footB-footA).normalized,up=Perp(u);
+        V a=Point(r,3),b=Point(r,4),c=Point(r,5),d=Point(r,6);
+        V l=Point(r,7),h=Point(r,8);
+        V along=(d-a).normalized,normal=Perp(along);
+        // Rear support yoke, out of the cutaway plane. It follows only the stand.
+        Beam(footA+.17f*Z,footB+.17f*Z,.014f,.05f,Orange,tag+1);
+        Beam((footA+footB)*.5f+.19f*Z,.19f*Z,.019f,.03f,Orange,tag+1);
+        for(int k=0;k<2;k++) {
+            V s=(k==0?-.145f:.145f)*u;
+            Beam(s-.15f*up+.18f*Z,s-.129f*up+.18f*Z,.023f,.025f,Orange,tag+1);
+            V f=s-.129f*up+.18f*Z;
+            Beam(f,f-.73f*s+.129f*up,.010f,.024f,Orange,tag+1);
+        }
+        // The open side of the rectangular trough exposes the liquid polygon.
+        Surface(a+.05f*Z,b+.05f*Z,c+.05f*Z,d+.05f*Z,0x244d68,tag+5);
+        Surface(l,b,c,h,0x29e0c6,tag+3);
+        Surface(l,h,h+.05f*Z,l+.05f*Z,0xb1fff0,tag+3);
+        Stroke(l-.008f*Z,h-.008f*Z,.004f,0xe2ffef,tag+4);
+        Beam(a-.005f*along-.015f*Z,b-.005f*along-.015f*Z,.010f,.105f,Blue,tag);
+        Beam(d+.005f*along-.015f*Z,c+.005f*along-.015f*Z,.010f,.105f,Blue,tag);
+        Beam(b-.005f*normal-.015f*Z,c-.005f*normal-.015f*Z,.010f,.105f,Blue,tag);
+        foreach(V p in new[]{a,d})
+            Stroke(p-.012f*along-.020f*Z,p+.002f*along-.020f*Z,.005f,0xc9ecff,tag);
+        for(int k=-4;k<=4;k++){
+            if(k==0)continue;
+            V p=k*.041f*X+.34f*Z;
+            Stroke(p-.014f*X,p+.014f*X,.0025f,0x81a5bf,1);
+        }
+        if(r.loss>0 && row.clock<=90){
+            // A lip indicator, not a simulated water jet.
+            V p=a-.021f*along-.05f*Z;
+            Fan(p-.008f*Y,p+.007f*X+.007f*Y,p-.007f*X+.007f*Y,Red,tag+6);
+        }
+        if(row.id>=11 && row.id<=14 && j==0)
+            Ring(a-.065f*Z,.021f,.0034f,Light,tag+10);
+    }
+    static void Join(Pilot164.Pose row,Reading r,int tag) {
+        if(row.view!=9)return;
+        for(int k=0;k<2;k++){
+            V p=Point(r,3+k)+.19f*Z,axis=(k==0?-X:X);
+            int color=k==0?Blue:Orange;
+            Beam(p,p+.206f*axis,.134f,.060f,color,tag+3+k);
+            Cylinder(p,.068f,.05f,color,tag+3+k);
+            Beam(p+.075f*axis+.056f*Y,p+.205f*axis+.056f*Y,.034f,.055f,Steel,tag+3+k);
+            Ring(p-.02f*Z,.047f,.014f,Steel,tag+3+k);
+            for(int h=0;h<3;h++)
+                Disk(p+(.091f+.043f*h)*axis-.018f*Y-.01f*Z,.012f,0x112d42,tag+3+k,12);
+        }
+    }
+    static void Wheel(V p,int tag){
+        // Smooth circular tyres. The fixture does not prescribe wheel spin.
+        Cylinder(p,.30f,.185f,0x112032,tag);
+        Ring(p-.006f*Z,.30f,.013f,0x61768b,tag);
+        Ring(p-.010f*Z,.25f,.009f,0x455f74,tag);
+        Disk(p-.014f*Z,.211f,0xa4bfd1,tag);
+        Disk(p-.019f*Z,.178f,0x2d4b67,tag);
+        Ring(p-.023f*Z,.136f,.018f,0x5e8197,tag);
+        Disk(p-.026f*Z,.089f,0xbed1d5,tag);
+    }
+    static void Vehicle(Pilot164.Pose row,Reading r,int tag){
+        // Terrain is never displaced for a gap marker.
+        Block(new V(0,-.45f,.74f),new V(12,.90f,1.2f),0x324859,1);
+        Block(new V(2.5f,.09f,.74f),new V(5,.18f,1.2f),0x587082,1);
+        Stroke(-5*X+.11f*Z,.11f*Z,.017f,Steel,1);
+        Stroke(.18f*Y+.11f*Z,.11f*Z,.018f,Steel,1);
+        Stroke(.18f*Y+.11f*Z,5*X+.18f*Y+.11f*Z,.017f,Steel,1);
+        for(int n=-30;n<30;n++){
+            V p=X*(n*.14f+.06f)+(n<0?0:.18f)*Y+.09f*Z;
+            Stroke(p-.043f*Y,p-.118f*Y-.04f*X,.026f,0x243d4d,1);
+        }
+        V center=Point(r,1);
+        for(int k=0;k<3;k++){
+            V w=Point(r,k+3),road=Point(r,k+6);
+            Wheel(w,tag+3+k);
+            V n=(w-road).normalized;
+            if(r.gap[k]>0){
+                V end=w-.30f*n;
+                Stroke(road-.25f*Z,end-.25f*Z,.024f,Red,tag+6+k);
+                Stroke(road-.054f*Perp(n)-.25f*Z,road+.054f*Perp(n)-.25f*Z,.016f,Red,tag+6+k);
+                Stroke(end-.054f*Perp(n)-.25f*Z,end+.054f*Perp(n)-.25f*Z,.016f,Red,tag+6+k);
+            } else {
+                Disk(road-.25f*Z,.026f,Green,tag+6+k);
+            }
+        }
+        for(int k=0;k<2;k++){
+            V p=Point(r,k*2+3);
+            V along=(p-center).normalized,up=Perp(along)*(k==0?-1:1);
+            int color=k==0?Blue:Orange;
+            V f=center-.050f*Z;
+            Beam(f+along*.275f,p-.050f*Z,.105f,.047f,color,tag+k);
+            Beam(f+along*.26f+up*.33f,f+along*.89f+up*.33f,.064f,.14f,color,tag+k);
+            for(int h=0;h<2;h++){
+                V p0=f+along*(h==0?.405f:.80f);
+                Beam(p0,p0+up*.33f,.055f,.05f,color,tag+k);
+            }
+            for(int h=0;h<3;h++){
+                V cap=f+along*(.325f+h*.237f)+.33f*up-.008f*Z;
+                Disk(cap,.013f,0xdceef5,tag+k,8);
+            }
+            Cylinder(p-.074f*Z,.066f,.065f,Steel,tag+11);
+            Disk(p-.081f*Z,.038f,0x293744,tag+11,6);
+        }
+        int i=row.id;
+        int focus=i==4 || i==5 || i>=39 && i<=41?1:
+            i>=44 && i<=47 && i!=46?0:i==35 || i==36?2:-1;
+        if(focus>=0){
+            V p=Point(r,3+focus)-.045f*Z;
+            Ring(p,.295f,.016f,Light,tag+10);
+        }
+    }
+    static void Pivot(Pilot164.Pose row,Reading r,int tag){
+        V hub=Point(r,1);
+        bool dish=r.device=="bowl",joint=r.device=="link";
+        float px=1/Scale;
+        float outer=joint?34:17;
+        for(int k=0;k<2;k++){
+            int idx=2*k;
+            V end=Point(r,idx);
+            int rgb=k==0?Blue:Orange;
+            float w=(dish?8:joint?42:26)*px;
+            Beam(hub-.105f*Z,end-.105f*Z,w,.021f,rgb,tag+k);
+            Cylinder(end-.108f*Z,w*.64f,.024f,rgb,tag+k);
+            bool bolted=r.device=="cart" || row.view==9 && row.slide[k]==60;
+            if(bolted){
+                Disk(end-.123f*Z,(joint?21:13)*px,Steel,tag+11,6);
+                Disk(end-.128f*Z,(joint?13:9)*px,0x2b4355,tag+11,6);
+            }
+            if(row.id==29)Ring(end-.138f*Z,34*px,5*px,Light,tag+10);
+        }
+        Cylinder(hub-.131f*Z,outer*px,.025f,0x142134,tag+2);
+        Ring(hub-.133f*Z,(outer-1)*px,4*px,r.name=="rigid"?0xff7954:Green,tag+2);
+        int i=row.id;
+        if((i>=15 && i<=17) || i==26 || (i>=30 && i<=32) || i==46 || i>=54)
+            Ring(hub-.140f*Z,(outer+(dish?4:12))*px,3.6f*px,Light,tag+10);
+        for(int n=0;n<3;n++){
+            int ink=n==1?Light:n==0?0x92edff:0xffdc85;
+            Disk(Point(r,n)-.15f*Z,6*px,ink,tag+12+n);
+        }
+    }
+    public static Reading[] Draw(Pilot164.Pose row){
+        var states=new Reading[2];
+        for(int j=0;j<2;j++){
+            var r=states[j]=Solve(row,j);
+            View(Base(j),(float)r.scale,new V((float)r.cx,(float)r.cy,0),X,Y);
+            int tag=2+23*j;
+            Workshop(r,tag);
+            if(r.device=="bowl")Vessel(row,r,tag,j);
+            else if(r.device=="link")Join(row,r,tag);
+            else Vehicle(row,r,tag);
+            Pivot(row,r,tag);
+            Flush();
+        }
+        return states;
+    }
+}
+}

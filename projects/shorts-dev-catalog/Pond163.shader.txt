@@ -1,0 +1,56 @@
+Shader "Hidden/Yamyam/Pond163" {
+ SubShader {
+  CGINCLUDE
+  #include "UnityCG.cginc"
+  float4 _View163, _Pitch163;
+  struct Corner163 { float4 position; float4 paint; };
+  StructuredBuffer<Corner163> _Vertices163;
+  struct Surface163 {
+   float4 clipPos:SV_POSITION;
+   float4 paint:TEXCOORD0;
+   float3 world:TEXCOORD1;
+  };
+  Surface163 Geometry163(uint id:SV_VertexID){
+   Corner163 v=_Vertices163[id];
+   float3 p=v.position.xyz;
+   float2 delta=p.xz-_View163.xy;
+   float h=delta.y*_Pitch163.x+p.y*_Pitch163.y;
+   float depth=.5+(p.y*_Pitch163.x-delta.y*_Pitch163.y)*_Pitch163.w;
+   #if !defined(UNITY_REVERSED_Z)
+    depth=1-depth;
+   #endif
+   Surface163 o;
+   o.clipPos=float4((2/_View163.z)*float2(delta.x,_Pitch163.z*h),depth,1);
+   o.paint=v.paint;
+   o.world=p;
+   return o;
+  }
+  float4 Paint163(Surface163 s):SV_Target {
+   int tag=(int)round(s.paint.w);
+   float3 c=s.paint.rgb;
+   if(tag==1){
+    float2 p=s.world.xz;
+    float seam=step(.975,frac((p.x+p.y*.02)*1.7));
+    c*=.92+.045*sin(p.y*30+2*sin(p.x*2))-.24*seam;
+   }
+   if(tag==2 || tag==3){
+    float2 p=s.world.xz;
+    float a=sin(p.y*14+sin(p.x*6)+sin(4*p.y+p.x*3));
+    float b=sin(2*p.x+3.3*p.y);
+    c+=.024*a+.032*b;
+    if(tag==2)c+=float3(.10,.11,.10)*step(.965,a)*step(.45,b);
+   }
+   return float4(saturate(c),tag/255.);
+  }
+  ENDCG
+  Pass {
+   Cull Off ZWrite On ZTest LEqual Blend Off
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex Geometry163
+   #pragma fragment Paint163
+   ENDCG
+  }
+ }
+ Fallback Off
+}

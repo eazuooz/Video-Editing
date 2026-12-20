@@ -1,0 +1,45 @@
+Shader "Hidden/Yamyam/Cook166" {
+ SubShader {
+  CGINCLUDE
+  #include "UnityCG.cginc"
+  // _View166 = centre X, centre Z, horizontal metres, scenario seconds.
+  // _Pitch166 = sin(elevation), cos(elevation), readback Y sign, depth scale.
+  float4 _View166, _Pitch166;
+
+  struct Surface166 { float4 clipPos:SV_POSITION; float2 pos:TEXCOORD1; float4 paint:TEXCOORD0; };
+  struct Corner166 { float4 position; float4 paint; };
+  Surface166 Project166(float3 world, float4 paint) {
+   float2 delta=world.xz-_View166.xy;
+   float h=delta.y*_Pitch166.x+world.y*_Pitch166.y;
+   float depth=.5+(world.y*_Pitch166.x-delta.y*_Pitch166.y)*_Pitch166.w;
+   #if !defined(UNITY_REVERSED_Z)
+    depth=1-depth;
+   #endif
+   Surface166 o;
+   o.clipPos=float4((2/_View166.z)*float2(delta.x,_Pitch166.z*h),depth,1);
+   o.pos=world.xy;
+   o.paint=float4(saturate(paint.rgb),paint.a*(1.0/255));
+   return o;
+  }
+  float4 Paint166(Surface166 i):SV_Target {
+    return i.paint;
+  }
+  ENDCG
+
+  Pass {
+   Cull Off ZWrite On ZTest LEqual Blend Off
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex Geometry166
+   #pragma fragment Paint166
+   StructuredBuffer<Corner166> _Vertices166;
+   Surface166 Geometry166(uint vertex:SV_VertexID){
+    Corner166 v=_Vertices166[vertex];
+    return Project166(v.position.xyz,v.paint);
+   }
+   ENDCG
+  }
+
+ }
+ Fallback Off
+}

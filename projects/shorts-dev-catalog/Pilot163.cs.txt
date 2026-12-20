@@ -1,0 +1,123 @@
+using System;
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace Yamyam163 {
+public static class Pilot163 {
+    [Serializable]
+    public class Pose {
+        public int id, view, tick, clock, upper, lower;
+    }
+
+    [Serializable]
+    public class Reading {
+        public Pose pose;
+        public int frame,orientation,parcels;
+        public float cx,cz,span,elevation,seconds;
+        public Scene163.State[] states;
+        public int[] pixels=new int[26],safe=new int[26],left=new int[26],right=new int[26],
+                     top=new int[26],bottom=new int[26],sumX=new int[26],sumY=new int[26];
+        public int[] floor=new int[6],button=new int[2];
+    }
+    const int Size=1080;
+    static Reading Capture(Pose p,int frame,RenderTexture target,Texture2D photo){
+        if(p==null || p.id/3!=p.view || p.view<1 || p.view>18 || p.tick<0 || p.tick>60)
+            throw new InvalidDataException("Bad canal cue");
+        RenderTexture.active=target;GL.sRGBWrite=false;
+        Scene163.State[] states;
+        GL.PushMatrix();
+        try{
+            GL.Viewport(new Rect(0,0,Size,Size));
+            Pond163.Begin(p.clock/60f);
+            states=Scene163.Draw(p);
+            Pond163.End();
+        }finally{GL.PopMatrix();}
+        var r=new Reading{pose=p,frame=frame,orientation=Pond163.Orientation,
+                           parcels=Pond163.Parcels,states=states,
+                           cx=Pond163.Cx,cz=Pond163.Cz,span=Pond163.Span,
+                           elevation=Pond163.Elevation,seconds=Pond163.TimeSeconds};
+        for(int i=0;i<26;i++){
+            r.left[i]=r.top[i]=Size;
+            r.right[i]=r.bottom[i]=-1;
+        }
+        photo.ReadPixels(new Rect(0,0,Size,Size),0,0,false);
+        var data=photo.GetPixelData<Color32>(0);
+        for(int j=0;j<2;j++){
+            int y=420+360*j;
+            // Three physical samples of the channel away from the moving model.
+            for(int k=0;k<3;k++)
+                r.floor[j*3+k]=data[(1079-y-73)*Size+new[]{91,415,815}[k]].a;
+            Color32 c=data[(1079-y+10)*Size+915];
+            r.button[j]=(c.r<<16)|(c.g<<8)|c.b;
+        }
+        for(int i=0;i<data.Length;i++){
+            Color32 c=data[i];
+            int tag=c.a,x=i%Size,y=Size-1-i/Size;
+            if(tag>=26)throw new InvalidDataException("Unknown tag "+tag);
+            r.pixels[tag]++;
+            if(y>=150 && y<930 && x>=28 && x<1052)r.safe[tag]++;
+            r.left[tag]=Math.Min(x,r.left[tag]);
+            r.top[tag]=Math.Min(y,r.top[tag]);
+            r.right[tag]=Math.Max(x,r.right[tag]);
+            r.bottom[tag]=Math.Max(y,r.bottom[tag]);
+            r.sumX[tag]+=x;r.sumY[tag]+=y;
+            c.a=255;data[i]=c;
+        }
+        photo.Apply(false,false);
+        return r;
+    }
+
+    public static void Run() {
+        string key=Environment.GetEnvironmentVariable("POND163_KEY");
+        if(key==null || !System.Text.RegularExpressions.Regex.IsMatch(key,"^[0-9a-f]{16}$"))
+            throw new InvalidDataException("Missing parcel key");
+        string folder="D:/YamyamProduction/shorts-dev-catalog/v1/work/pond163-"+key;
+        if(Directory.Exists(folder))throw new IOException("Inspect existing parcel capture");
+        string[] props=File.ReadAllLines(folder+".txt");
+        if(props.Length!=1 || !props[0].StartsWith("Assets/ThirdParty/YamyamAssetLibrary/")
+            || !props[0].EndsWith("/Box_1.fbx"))throw new InvalidDataException("Wrong parcel asset");
+        UnityEditor.SceneManagement.EditorSceneManager.NewScene(
+            UnityEditor.SceneManagement.NewSceneSetup.EmptyScene,UnityEditor.SceneManagement.NewSceneMode.Single);
+        Shader shader=AssetDatabase.LoadAssetAtPath<Shader>("Assets/Editor/Pond163.shader");
+        if(!shader || !shader.isSupported || ShaderUtil.ShaderHasError(shader))
+            throw new InvalidOperationException("Canal shader unavailable");
+        Directory.CreateDirectory(folder);
+        var saved=RenderTexture.active;
+        bool gamma=GL.sRGBWrite;
+        var material=new Material(shader);
+        var rt=new RenderTexture(Size,Size,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear);
+        var photo=new Texture2D(Size,Size,TextureFormat.RGBA32,false,true);
+        int frame=0;
+        try {
+            if(!rt.Create())throw new IOException("Canal camera target unavailable");
+            RenderTexture.active=rt;
+            GL.sRGBWrite=false;
+            Pond163.Open(material,props[0]);
+            File.WriteAllLines(folder+"/geometry.txt",new[]{Pond163.Geometry});
+            using(var trace=new StreamWriter(folder+"/trace.jsonl")){
+                foreach(string line in File.ReadLines(folder+".jsonl")) {
+                    var record=Capture(JsonUtility.FromJson<Pose>(line),frame,rt,photo);
+                    using(var file=new FileStream(folder+$"/{frame:D5}.png",FileMode.CreateNew,FileAccess.Write)){
+                        var bytes=photo.EncodeToPNG();
+                        file.Write(bytes,0,bytes.Length);
+                    }
+                    trace.WriteLine(JsonUtility.ToJson(record));
+                    frame++;
+                }
+            }
+            if(frame==0)throw new InvalidDataException("No frames");
+            File.WriteAllText(folder+"/done.txt",Application.unityVersion+" "+frame);
+        } finally {
+            RenderTexture.active=saved;
+            GL.sRGBWrite=gamma;
+            Pond163.Close();
+            rt.Release();
+            Object.DestroyImmediate(rt);
+            Object.DestroyImmediate(photo);
+            Object.DestroyImmediate(material);
+        }
+    }
+}
+}

@@ -1,0 +1,46 @@
+Shader "Hidden/Yamyam/Cart164" {
+ SubShader {
+  CGINCLUDE
+  #include "UnityCG.cginc"
+  // Direct orthographic projection. The sign is measured on the actual
+  // target before the first frame. The view axes are shared with the CPU projection.
+  float4 _View164, _Film164, _Across164, _Up164;
+  struct Surface164 { float4 clipPos:SV_POSITION; float4 paint:TEXCOORD0; float vertical:TEXCOORD1; };
+  struct Corner164 { float4 position; float4 paint; };
+  Surface164 Project164(float3 world,float4 paint){
+   float u=dot(world,_Across164.xyz)+_Across164.w;
+   float v=dot(world,_Up164.xyz)+_Up164.w;
+   float depth=.5-dot(world,cross(_Across164.xyz,_Up164.xyz))*.045;
+   #if !defined(UNITY_REVERSED_Z)
+    depth=1-depth;
+   #endif
+   Surface164 o;
+   float sx=_View164.z+u*_View164.y;
+   o.vertical=v*_View164.y;
+   o.clipPos=float4(sx/540-1,_View164.w*(540-_Film164.x+o.vertical)/540,depth,1);
+   o.paint=float4(saturate(paint.rgb),paint.a*(1.0/255));
+   return o;
+  }
+  float4 Paint164(Surface164 i):SV_Target {
+   clip(_Film164.y-abs(i.vertical));
+   return i.paint;
+  }
+  ENDCG
+
+  Pass {
+   Cull Off ZWrite On ZTest LEqual Blend Off
+   CGPROGRAM
+   #pragma target 4.5
+   #pragma vertex Geometry164
+   #pragma fragment Paint164
+   StructuredBuffer<Corner164> _Vertices164;
+   Surface164 Geometry164(uint vertex:SV_VertexID){
+    Corner164 v=_Vertices164[vertex];
+    return Project164(v.position.xyz,v.paint);
+   }
+   ENDCG
+  }
+
+ }
+ Fallback Off
+}

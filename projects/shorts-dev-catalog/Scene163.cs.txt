@@ -1,0 +1,143 @@
+using System;
+using System.IO;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using F=Yamyam163.Pond163;
+using static UnityEngine.Mathf;
+
+namespace Yamyam163 {
+public static class Scene163 {
+    static readonly V X=V.right,Y=V.up,Z=V.forward,U=.8f*Y+.6f*Z,Toward=.6f*Y-.8f*Z;
+    const int Ink=0x102c40,White=0xffefd1,Gold=0xffc367,Mint=0x58edcf;
+
+    [Serializable] public class State {
+        public int slot,motion,ripple,paddle,modeLeft,actionLeft,wet,xCm,yCm,
+                   pressed,elapsed,waterEndCm,stepCm,cancelled;
+    }
+
+    // Closed-form counterpart to borrow163's step integrator. Case codes
+    // bird, turtle, button, shared, dry, short, late, wrong.
+    public static State Evaluate(int code,int t){
+        if(code<0 || code>7 || t<0 || t>240)throw new InvalidDataException("Invalid canal time");
+        bool bird=code==0,late=code==6,wrong=code==7;
+        int press=late?120:60;
+        bool loan=!bird && t>=30 && t<150;
+        bool walk=code==1 || (wrong && t>=150);
+        int travel=Clamp(t-press,0,late?30:60);
+        int shore=code==4?0:code==5?150:600;
+        int x=bird?2*travel:code==2?0:Min(shore,5*travel);
+        x+=Clamp(t-180,0,60)*(walk?1:2);
+        bool active=t>=180?t<240:t>=press && t<Min(150,press+60);
+        int e=active?t-(t>=180?180:press):0;
+        int motion=!active?0:!loan?(walk?5:4):code==2?1:x>=shore?2:3;
+        return new State{
+            slot=loan?2:walk?1:0,motion=motion,
+            ripple=active && loan?1:0,paddle=loan && code!=2?1:0,
+            modeLeft=loan?150-t:0,actionLeft=active?60-e:0,
+            wet=x<shore?1:0,xCm=x,yCm=motion==4?RoundToInt(e*(60-e)/9f):0,
+            pressed=t==press || t==180?1:0,elapsed=e,waterEndCm=shore,
+            stepCm=motion==3?5:motion==4?2:motion==5?1:0,cancelled=late && t==150?30:0
+        };
+    }
+    // Markers are small plates over the edge of the waterway. Their
+    // horizontal span is in native pixels at this fixed camera scale.
+    static void Plate(V lane,float x,float y,float w,float h,float lift,int rgb,int tag){
+        if(w<=0)return;
+        V c=lane+((x-222)*X-y*U)/120+Toward*lift;
+        F.Patch(c,X*(w/240),U*(h/240),rgb,tag);
+    }
+    static void Channel(V o,State s,int tag,bool time){
+        void Strip(float lo,float hi,int rgb,int id){
+            if(hi>lo)F.Patch(o+X*((lo+hi)/2-222)/120,X*(hi-lo)/240,Z*1.12f,rgb,id);
+        }
+        float x=s.waterEndCm==0?56:s.waterEndCm==150?402:836;
+        Strip(56,x,0x25799d,2);Strip(x,836,0xc58a59,3);
+        for(int k=-1;k<=1;k+=2)
+            F.Block(o+X*1.8667f+Z*(1.16f*k),new V(6.65f,.068f,.07f),0xe3b37c,4);
+        Plate(o,446,111,798,64,1.2f,Ink,4);
+        for(int j=0;j<5;j++)Plate(o,222+120*j,91,6,17,1.3f,White,tag+6);
+        // A small notch can cover a ruler tick but never the digits.
+        Plate(o,222+1.2f*s.xCm,89,24,14,1.45f,Gold,tag+7);
+        Plate(o,946,-35,200,187,1.7f,Ink,4);
+        if(time){
+            for(int i=0;i<2;i++){
+                float y=i==0?-63:21;
+                Plate(o,946,y,166,22,1.75f,0x36556b,4);
+                int n=i==0?s.modeLeft:s.actionLeft*2;
+                Plate(o,866+n*2/3f,y,n*4/3f,16,1.8f,i==0?Gold:Mint,tag+8+i);
+            }
+        }else{
+            V c=o+(724*X+10*U)/120+Toward*1.8f;
+            int color=s.slot==0?Gold:s.slot==1?0xb0cf65:Mint;
+            F.Badge(c,.37f,s.pressed==1?White:0x35516a,4);
+            F.Badge(c+.02f*Toward,.29f,color,tag+8);
+            // Wing, footprint or water chevron. This is an indicator only.
+            V d=c+.045f*Toward;
+            if(s.slot==0){
+                F.Fan(d-.14f*U,d+.22f*U-.17f*X,d-.02f*U+.05f*X,Ink,4);
+                F.Fan(d-.14f*U,d+.18f*U+.20f*X,d-.03f*U+.13f*X,Ink,4);
+            }else if(s.slot==1){
+                F.Badge(d-.07f*U,.116f,Ink,4);
+                for(int j=-1;j<=1;j++)F.Badge(d+.11f*U+.12f*j*X,.047f,Ink,4);
+            }else{
+                for(int j=-1;j<=1;j+=2)
+                    F.Fan(d-.08f*U,d+.11f*U+j*.23f*X,d+.015f*U,Ink,4);
+            }
+        }
+    }
+
+    static void Actor(V o,State s,bool turtle,int tag){
+        V p=o+.01f*(s.xCm*X+s.yCm*Y);
+        float phase=s.elapsed*PI/10;
+        float stroke=s.motion>=3?Sin(phase):0;
+        void Ball(V c,float w,float h,float d,float angle,int rgb,int n){
+            F.Oval(p+c,new V(w,h,d),angle,rgb,tag+n);
+        }
+        V head=turtle?.54f*X+.49f*Y:.42f*X+.88f*Y;
+        if(s.ripple==1){
+            F.Ring(o+.01f*s.xCm*X+.018f*Y,.85f+.065f*Sin(phase),.075f,0xbafaf4,tag+5);
+            F.Ring(o+.01f*s.xCm*X+.019f*Y,.67f+.036f*Cos(phase),.035f,White,tag+5);
+        }
+        for(int k=-1;k<=1;k+=2){
+            float foot=s.motion==5?.077f*Max(0,stroke*k):0;
+            float slide=s.motion==5?.09f*stroke:.025f*stroke;
+            Ball((k*.23f+slide)*X+(.103f+foot)*Y-.14f*Z,.16f,.094f,.13f,0,
+                 turtle?0x89b363:0xe69640,turtle?4:0);
+        }
+        if(turtle){
+            Ball(.37f*Y,.57f,.32f,.4f,0,0xe8bf71,0);
+            Ball(.49f*Y,.55f,.37f,.417f,0,0x4d895c,0);
+            for(int j=-1;j<=1;j++)
+                Ball(j*.255f*X+.682f*Y-.205f*Z,.125f,.097f,.105f,0,0xa8c658,0);
+            Ball(-.14f*X+.337f*Y-.37f*Z,.29f,.115f,.14f,19+38*stroke,0x86af62,2);
+            Ball(head,.274f,.236f,.26f,0,0xa1ce73,1);
+            Ball(.68f*X+.405f*Y,.185f,.092f,.20f,0,0xf1d484,4);
+        }else{
+            Ball(-.50f*X+.57f*Y,.235f,.102f,.17f,-32,0x2e607a,0);
+            Ball(.457f*Y,.52f,.377f,.36f,4,0xffe2ae,0);
+            Ball(.356f*X+.68f*Y,.215f,.211f,.24f,0,0xfb9254,0);
+            Ball(head,.292f,.299f,.285f,0,0xffeabc,1);
+            Ball(.741f*X+.834f*Y,.164f,.082f,.148f,-8,0xff9e37,4);
+            float angle=s.motion==4?-25+60*stroke:s.motion==3?30+43*stroke:11+18*stroke;
+            Ball(-.127f*X+.535f*Y-.322f*Z,.361f,.154f,.095f,angle,0x3084a6,2);
+            Ball(-.093f*X+.535f*Y-.424f*Z,.066f,.066f,.03f,0,Gold,2);
+        }
+        F.Badge(p+head+.32f*Toward,.114f,White,tag+1);
+        F.Badge(p+head+.34f*Toward,.077f,Ink,tag+3);
+    }
+
+    public static State[] Draw(Pilot163.Pose p){
+        F.Patch(2.58f*X-.17f*Y,5.6f*X,9.3f*Z,0x654338,1);
+        F.Package(new V(6,.23f,-.26f),-12,5);
+        var states=new State[2];
+        for(int j=0;j<2;j++){
+            int code=j==0?p.upper:p.lower;
+            V o=(j==0?2.5f:-2.5f)*Z;
+            var s=states[j]=Evaluate(code,p.clock);
+            Channel(o,s,6+10*j,p.view==9 || p.view==10);
+            Actor(o,s,code==1,6+10*j);
+        }
+        return states;
+    }
+}
+}
