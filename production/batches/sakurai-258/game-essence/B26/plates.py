@@ -291,22 +291,51 @@ def reach(t):
 
 
 def guard(t,grab):
-    dt=phase(t,'11',2,.21,7,-.14)
-    elapsed=min(420,max(0,round(dt*60)))
-    f=Frame('일곱 초 동안 길을 지킬 수 있을까요?', '유니티  ·  '+('기본 속도' if 0<=dt<7 else '정지'))
-    for i,(start,label,c) in enumerate(((0,'사격 유지',R),(720,'사격 중지',G))):
-        y=182+346*i
-        f.pic(385,y,984,317,grab('lane',(start+elapsed)/60),(266,344,1610,777))
-        f.text(230,y+143,label,43,c)
-        result='전진'
-        if elapsed==0:
-            result='출발 전'
-        elif not i and elapsed>=229:
-            result='견제 중' if elapsed<420 else '물건이 남음'
-        elif i and elapsed>=377:
-            result='물건 획득'
-        f.text(1594,y+132,result,49,c)
-        f.text(1594,y+230,f'{elapsed/60:.2f}초',40,M)
+    # Play both attacks without a cut. Keep the map coordinates fixed on replay.
+    dt=phase(t,'11',4,.31,4.5,-.45)
+    if dt<4.5:
+        playing=dt>=0
+        f=Frame('좁은 길에서 누가 움직일까요?', '구조대 DX  ·  '+('기본 속도' if playing else '정지'))
+        stamp=158+max(0,round(dt*60)//2)/30
+        f.pic(82,180,1216,684,grab('rescue',stamp),(310,127,1430,757))
+        if not playing:
+            for x,y,c in ((358,461,Y),(788,530,G),(995,540,R)):
+                f.dot(x,y,BG,92,True)
+                f.dot(x,y,c,86,True)
+        f.text(1565,263,'구구',46,Y)
+        f.line(1350,352,1780,352,GRID,5)
+        f.text(1565,425,'앞줄   치코리타',45,G)
+        if dt>=.2:
+            f.text(1565,515,'잎날가르기',43)
+        f.text(1565,653,'뒷줄   아차모',45,R)
+        if dt>=2.17:
+            f.text(1565,743,'불꽃세례',43)
+        return f
+    if t<cue('11',7,.69):
+        f=Frame('구구만 한 칸 가까워졌습니다', '구조대 DX  ·  두 공격 순간')
+        for i,(stamp,caption,c,unit) in enumerate(((159.5,'앞줄의 잎날가르기',G,960),
+                                                    (161.5,'뒷줄의 불꽃세례',R,1152))):
+            x=86+i*900
+            f.text(x+424,220,caption,46,c)
+            f.pic(x,272,848,448,grab('rescue',stamp),(368,190,1368,718))
+            # Mark the attacking ally just below its feet, clear of the damage number.
+            px=x+round((unit-368)*.848)
+            f.line(px-51,548,px+51,548,BG,18)
+            f.line(px-48,548,px+48,548,c,10)
+            f.d.polygon(((px-22,590),(px+22,590),(px,551)),fill=BG)
+            f.line(px,630,px,580,BG,19)
+            f.arrow(px,625,px,558,c,10)
+        f.note('통로를 지킨 4.5초 동안 두 동료가 번갈아 공격했습니다')
+        return f
+    f=Frame('뒷줄의 공격이 한 칸만 닿는다면?', '가상 규칙  ·  구구가 다가온 뒤')
+    for x,label,c in ((410,'구구',Y),(960,'앞줄',G),(1510,'뒷줄',R)):
+        f.d.rounded_rectangle((x-198,386,x+198,570),radius=12,outline=c,width=6)
+        f.text(x,477,label,59,c)
+    f.arrow(1510,307,960,307,R,10)
+    f.text(1235,231,'한 칸 앞은 동료',43,R)
+    f.arrow(960,647,410,647,G,10)
+    f.text(685,716,'앞줄만 공격 가능',43,G)
+    f.note('같은 길에 둘을 보냈지만, 구구까지 닿는 건 앞줄뿐입니다')
     return f
 
 

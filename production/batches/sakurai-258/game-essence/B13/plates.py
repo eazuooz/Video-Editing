@@ -1,9 +1,9 @@
-"""GE13. Compare actual viewing times, preserving the original Unity pickup event."""
+"""GE13. An empty stretch, a growing purse and a new way to use the next field."""
 from PIL import Image
 from early import Frame, G, R, M, Y, WHITE, GRID
 
 REFERENCE_SECONDS = dict(zip((f"{n:02d}" for n in range(1,12)),
-                             (20,21,21,23,19,20,23,17,21,23,10)))
+                             (20,21,21,23,19,20,21,21,24,23,10)))
 CUE_FRAMES = {}
 CREDIT="젤다의 전설 브레스 오브 더 와일드  ·  Archive 64"
 HADES="하데스 II  ·  Jamaiplays"
@@ -12,14 +12,31 @@ LIVE={"01":("hill",30,360,"정상에서 검을 얻는다면?"),
       "04":("hill",60,720,"어느 순간 상자가 보였나요?"),
       "05":("siren",990,750,"셋 중에 누구부터 노릴까?"),
       "06":("siren",1830,690,"바닥의 붉은 원과 그 사이"),
-      "09":("pepper",630,660,"설산에 가기 전, 잠깐 들른 냄비")}
+}
+
+
+OCARINA="시간의 오카리나  ·  LongplayArchive"
+FIELD_CREDIT="Archive 64  /  LongplayArchive"
+
+
+def village_frame():
+    # If the voice lingers on the sword, hold the reveal until the village cue.
+    last=round(60*REFERENCE_SECONDS["09"])-390
+    return max(720,min(cue("09",4,.5),last))
 
 
 def audio_windows(scene):
-    if scene not in ("01","04","09"):
+    length=REFERENCE_SECONDS[scene]
+    if scene=="08":
+        return (("kokiri",0.,14/length,126,140),)
+    if scene=="09":
+        t=village_frame()/60
+        return (("kokiri",0.,12/length,141.5,153.5),
+                ("kokiri",t/length,(t+6.5)/length,193.5,200))
+    if scene not in ("01","04"):
         return ()
     key,start,count,_=LIVE[scene]
-    return ((key,0.,count/(60*REFERENCE_SECONDS[scene]),start/60,(start+count)/60),)
+    return ((key,0.,count/(60*length),start/60,(start+count)/60),)
 
 
 def cue(scene,n,ratio):
@@ -161,51 +178,86 @@ def pearl(grab):
     f.text(1402,763,"보상 설명도",34,M)
     return f
 
-def test(grab,idx,tag,note,answer=False):
-    f=Frame("빨간 물건을 챙길 틈이 있을까?", "Unity 직접 시연  ·  "+tag)
-    for n,(label,col) in enumerate((("발사 유지",R),("잠시 중단",G))):
-        x=90+n*923
-        f.text(x+407,222,label,48,col)
-        raw=grab("pause",(idx+n*720)/60)
-        f.pic(x,317,814,260,raw,(296,342,1624,767))
-        if answer:
-            f.dot(x+407,468,col,67,True)
-            f.text(x+407,683,"획득" if n and idx>=377 else "물건이 남아 있음",42,col)
-        else:
-            f.text(x+407,679,("피격 발생" if idx>=229 else "접근 중") if not n
-                   else ("획득" if idx>=377 else "접근 중"),42,col)
+def hallway(i,grab):
+    if i<720:
+        take=i//240
+        frame=810+i%240
+        speed=f"1배속  {take+1}/3"
+        note=("노란 선을 넘으면 무엇이 기다릴까요?",
+              "이 방에선 공격을 피할 필요가 없어요.",
+              "오른쪽 상자까지 길이 열려 있습니다.")[take]
+    else:
+        frame=min(1020,900+(i-720)//2)
+        speed="절반 속도" if i<960 else "정지"
+        note="피할 자리를 찾던 눈이 상자를 찾습니다."
+    f=Frame("전투 뒤에 비워 둔 방","Unity 직접 시연  ·  "+speed)
+    f.pic(140,230,1640,339,grab("hall",frame/60),(50,320,1870,696))
+    # The camera follows the actor. Mark room order independently of screen coordinates.
+    for x,label,c in ((312,"이전 방",M),(922,"경계선",Y),(1520,"다음 상자 앞",G)):
+        reached=frame>=(810 if c==M else 900 if c==Y else 1020)
+        f.text(x,675,label,46,c if reached else M)
+    f.arrow(512,676,743,676,Y if frame>=900 else GRID)
+    f.arrow(1102,676,1302,676,G if frame>=1020 else GRID)
     f.note(note)
     return f
 
 
-def pickup(i,grab):
-    if i<1260:
-        take=i//420+1
-        note=("양쪽 모두 왼쪽 인물이 출발합니다.","같은 명령으로 가운데까지 이동합니다.",
-              "빨간 물건이 먼저 사라지는 쪽을 보세요.")[take-1]
-        return test(grab,i%420,f"1배속  {take}/3",note)
-    return test(grab,419,"정지","두 사람의 출발 위치와 이동 명령은 같습니다.",True)
+def ocarina(f,raw):
+    # Retain the full 4:3 field and its rupee meter, without stretching.
+    f.im.paste(raw.resize((928,696),Image.Resampling.BILINEAR),(93,175))
 
 
 def compare(i,grab):
-    if i<252:
-        return test(grab,336+i//3,"1/3배속","물건을 줍는 순간을 다시 보세요.")
-    return test(grab,377,"같은 순간  ·  시작 후 6.28초",
-                "싸움이 쉬어 가는 동안 보상을 챙깁니다.",True)
+    if i<840:
+        f=Frame("싸우지 않고 얻은 것은?",OCARINA+"  ·  1배속")
+        raw=grab("kokiri",126+i/60)
+        ocarina(f,raw)
+        # The HUD disappears during the crawl cutscene. Keep its opening count as a reference.
+        baseline=i<336
+        f.text(1423,290,"구멍을 나오기 전" if baseline else "왼쪽 아래를 보세요",44,M)
+        meter=grab("kokiri",126) if baseline else raw
+        f.pic(1202,385,442,270,meter,(85,903,306,1038))
+        f.text(1423,751,"출발할 때의 루피" if baseline else "지금 가진 루피",47,G)
+        return f
+    f=Frame("상자에 닿기 전, 벌써 두 루피",OCARINA+"  ·  1초 간격")
+    for j,t in enumerate((134,135,136)):
+        x=107+598*j
+        raw=grab("kokiri",t)
+        f.pic(x,218,480,360,raw,(0,0,1440,1080))
+        f.pic(x+100,619,280,171,raw,(85,903,306,1038))
+        if j<2:
+            f.arrow(x+505,694,x+573,694,G,6)
+    return f
 
 
-def prep(grab):
-    f=Frame("미리 들른 곳이 다음 길을 바꿉니다",CREDIT)
-    f.pic(90,254,799,451,grab("pepper",18.5),(463,237,1467,804))
-    f.pic(1029,254,799,451,grab("hill",2.8),(0,0,1920,1080))
-    f.arrow(916,475,1000,475,Y)
-    f.text(489,784,"요리 효과  ·  추위 가드 5분",46,G)
-    f.text(1428,784,"나중에 만나는 설산",46,Y)
+def prep(i,grab):
+    start=village_frame()
+    if i<start:
+        still=i>=720
+        f=Frame("상자를 열어 보니",OCARINA+("  ·  정지" if still else "  ·  1배속"))
+        raw=grab("kokiri",151 if still else 141.5+i/60)
+        ocarina(f,raw)
+        if i<540:
+            f.text(1424,423,"이번에도",51,M)
+            f.text(1424,549,"루피일까요?",60,Y)
+        else:
+            f.pic(1132,260,600,420,grab("kokiri",151),(456,196,1086,637))
+            f.text(1432,766,"코키리의 검",50,G)
+        return f
+    still=i>=start+390
+    f=Frame("잠시 뒤  ·  마을 풀밭에서",OCARINA+("  ·  정지" if still else "  ·  1배속"))
+    raw=grab("kokiri",199.5 if still else 193.5+(i-start)/60)
+    ocarina(f,raw)
+    f.text(1424,267,"검을 쓸 곳이 생깁니다",48,G)
+    f.text(1424,382,"풀밭에 들어올 때",36,M)
+    f.pic(1254,425,340,208,grab("kokiri",193.5),(85,903,306,1038))
+    f.pic(1254,654,340,208,raw,(85,903,306,1038))
+    f.text(1182,756,"지금",34,Y)
     return f
 
 
 def paths(i,grab):
-    f=Frame("멀리 돌아온 보람이 남을까?", "레벨 스케일링  ·  가상 전투")
+    f=Frame("멀리 돌아온 보람이 남을까?", "가상 전투  ·  "+FIELD_CREDIT)
     f.text(167,464,"입구",47,M)
     f.dot(280,464,M,19)
     f.line(280,464,475,302,R,8)
@@ -223,16 +275,16 @@ def paths(i,grab):
         hits(f,1514,642,2,G)
         f.text(1634,742,"2대",46,G)
     f.pic(421,400,232,131,grab("hill",10.2),(0,0,1920,1080))
-    f.pic(678,400,232,131,grab("pepper",18.5),(0,0,1920,1080))
-    f.text(967,466,"준비의 보람을 검에 적용하면?",40,Y,"l")
+    f.pic(678,400,232,131,grab("kokiri",151),(240,250,1200,790))
+    f.text(967,466,"검을 얻고 돌아왔다면?",40,Y,"l")
     return f
 
 
 def finish(i,grab):
-    f=Frame("다음 고개는 수월해지도록",CREDIT)
+    f=Frame("다음 고개는 수월해지도록",FIELD_CREDIT)
     parts=(("hill",2.8,"고비에서 궁리하기",(235,54,1635,1034)),
            ("hill",7.9,"평지에서 챙기기",(314,54,1714,1034)),
-           ("pepper",18.5,"미리 준비해 두기",(320,92,1580,974)))
+           ("kokiri",151,"미리 준비해 두기",(215,181,1225,889)))
     active=2 if i>=cue("11",3,.5) else int(i>=cue("11",2,.23))
     for j,(key,t,word,crop) in enumerate(parts):
         x=91+j*595
@@ -262,11 +314,11 @@ def render(scene,progress,grab):
     elif scene=="06":
         f=pearl(grab)
     elif scene=="07":
-        f=pickup(i,grab)
+        f=hallway(i,grab)
     elif scene=="08":
         f=compare(i,grab)
     elif scene=="09":
-        f=prep(grab)
+        f=prep(i,grab)
     elif scene=="10":
         f=paths(i,grab)
     elif scene=="11":

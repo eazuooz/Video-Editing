@@ -35,7 +35,16 @@ def check(code, *, files=False, subtitles=False):
     assert script['boardId'] == board['boardId'] == ref['boardId'] == code
     assert ref['reference']['url'] == row['source']
     decision = board['nativeDecision']
-    assert decision['selected'] in ('Unity','Unreal') and decision['alternative'] and decision['pilot']
+    assert decision['alternative'] and decision['pilot']
+    if decision['selected'] == 'gameplay':
+        # A live play example can carry the lesson without an engine recreation.
+        assert decision.get('used') is False
+        samples = [(ref['media'][c['media']], c) for s in board['scenes'] for c in s['clips']]
+        assert not any(src.get('kind', '').startswith('native-') for src, _ in samples)
+        assert any('gameplay' in src.get('kind', '') and src.get('fps') and
+                   clip['endSec'] - clip['startSec'] >= .5 for src, clip in samples)
+    else:
+        assert decision['selected'] in ('Unity','Unreal') and decision.get('used', True)
     scenes = script['scenes']
     assert len(set(s['id'] for s in scenes)) == len(scenes) > 0
     for s, plan in zip(scenes, board['scenes'], strict=True):
