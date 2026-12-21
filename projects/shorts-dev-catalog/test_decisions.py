@@ -1,8 +1,20 @@
 """Regression checks for the scene gate and the offline PC review page."""
 from decisions import *
 from copy import deepcopy
-import unittest, csv, urllib.parse
+import unittest, csv, urllib.parse, re
 from html.parser import HTMLParser
+
+def named_demos(refmap):
+ # Both D2~3 and D2~D3 are inclusive. D10 alone must never count as D1.
+ names=set()
+ for notes in refmap.values():
+  for note in notes:
+   for a,b in re.findall(r'(?<![A-Za-z0-9_])D([1-9]\d*)(?:\s*~\s*D?([1-9]\d*))?(?![A-Za-z0-9_])',note):
+    start,end=int(a),int(b or a)
+    if end<start:raise ValueError('Reversed demo range')
+    names.update(f'D{i}' for i in range(start,end+1))
+ return names
+
 class Page(HTMLParser):
  def __init__(self):
   super().__init__();self.cards=[];self.links=[];self.videos=0
@@ -88,6 +100,10 @@ class Verify(unittest.TestCase):
   for field,value in [('note','wrong'),('cuts',[]),('cuts',[{'id':1,'shot':'D2'}]),('cuts',[{'id':2,'shot':'G1'}])]:
    broken=deepcopy(sections);broken[0][field]=value
    with self.assertRaises(AssertionError):self.verify_reference_shots(plan,broken)
+ def test_numbered_demos(self):
+  self.assertEqual(named_demos({'A':['G1, D2~3과 D10','D6~D8.'], 'B':['D11에서']}),{'D2','D3','D6','D7','D8','D10','D11'})
+  self.assertEqual(named_demos({'A':['G1~3, D10, ID5, D2x']}),{'D10'})
+  with self.assertRaises(ValueError):named_demos({'A':['D4~D2']})
  def test_demo_sources(self):
   from timing019 import simulate
   self.assertEqual(simulate(),read(P/'fixtures/019-timing.json'))
@@ -105,9 +121,9 @@ class Verify(unittest.TestCase):
     self.assertEqual(record['reference'],sha(P/f'trials/{n:03}-reference-listening.json'))
     mapped=self.verify_reference_shots(x,record['sections'])
    else:
-    mapped=' '.join(t for m in x['refmap'].values() for t in m)
+    mapped=named_demos(x['refmap'])
    for sh in x['experiments']:
-    self.assertIn(sh['shot'],mapped)
+    self.assertIn(sh['shot'],mapped, f'{n:03} missing {sh["shot"]}')
    if n<=19:
     ev=read(D/'game'/x['clip']/'evidence.json')
     self.assertEqual(ev['id'],x['clip'])
