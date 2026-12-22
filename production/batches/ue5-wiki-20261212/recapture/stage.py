@@ -13,7 +13,8 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[3]
 MEDIA = Path("D:/YamyamProduction/ue5-wiki/v1")
 BASE = MEDIA / "work/ue-native-v1"
-ORIGINAL = Path(os.environ["LOCALAPPDATA"]) / "Temp"
+# Engine project copies moved from %LOCALAPPDATA%\Temp to E on 2026-12-21 (no C-drive engine work).
+ORIGINAL = Path(r"E:\YamyamProduction\ue5-wiki\engine-projects")
 ENGINE = Path("C:/Program Files/Epic Games/UE_5.8/Engine")
 EDITOR = ENGINE / "Binaries/Win64/UnrealEditor-Cmd.exe"
 DOTNET = ENGINE / "Binaries/ThirdParty/DotNet/10.0/win-x64/dotnet.exe"

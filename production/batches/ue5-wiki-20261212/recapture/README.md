@@ -31,7 +31,7 @@ $tool = '.\production\batches\ue5-wiki-20261212\recapture'
 
 ## 재현 범위
 
-- 원본 위치는 `%LOCALAPPDATA%\Temp` 아래의 `YamUE6Videos`, `YamUE7Video`, `YamUE7Contact`다. 원본을 보관한 상위 경로가 바뀌면 세 명령에 같은 `--sources` 값을 지정한다. 원본 프로젝트의 Source, Config, Content, uproject만 읽는다. 7.3은 별도 프로젝트에서 충돌 처리까지 재현한다.
+- 원본 위치는 `E:\YamyamProduction\ue5-wiki\engine-projects` 아래의(2026-12-21 C 임시 폴더에서 이동) `YamUE6Videos`, `YamUE7Video`, `YamUE7Contact`다. 원본을 보관한 상위 경로가 바뀌면 세 명령에 같은 `--sources` 값을 지정한다. 원본 프로젝트의 Source, Config, Content, uproject만 읽는다. 7.3은 별도 프로젝트에서 충돌 처리까지 재현한다.
 - 6장은 30Hz 원본의 카메라 경로와 이동 구간을 초 단위로 보존한다. 6.2는 원본의 Yaw 회전을 위키의 로컬 X축 Roll로 고쳤다. 한 틱에 10도씩 72틱, 60Hz에서 1.2초 동안 두 바퀴를 돈다. 시점 이동은 이전 촬영본의 경로를 더 촘촘하게 기록한다. 6.1의 시작 메시지는 촬영이 시작될 때 한 번 보이도록 시점을 맞췄다.
 - 7장은 원본에서 이미 60Hz로 움직였다. 짝수 프레임만 저장하던 조건을 없애고 매 프레임을 저장한다. 물리 이벤트가 종료를 결정하는 장면은 실제 프레임 수를 검증해 기록한다. 기대한 길이와 다르면 정지 화면으로 채우지 않는다.
 - 4.2의 `YamUE5Wiki1220/pair/spray`에는 좌우 분수 비교 150프레임이, 5.4의 `YamUE5Wiki1220/focus/record`에는 애니메이션 에디터의 미리 보기 137프레임이 남아 있다. 둘 다 720p이며 위 런타임 프로젝트와 다른 촬영 방식이다. 4.2는 Niagara의 좌우 생성 시간, 5.4는 에디터의 프리뷰 인스턴스와 상태 전환을 별도로 다시 촬영해야 한다.

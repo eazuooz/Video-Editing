@@ -1,27 +1,27 @@
-// New production media paths and the shared D-drive output guard.
+// New production media paths and the shared output-drive guard (E for new media; D kept for legacy/junction paths; never C).
 const fs = require('node:fs');
 const path = require('node:path');
 const config = JSON.parse(fs.readFileSync(path.join(__dirname, '../shared/production-storage.json'), 'utf8'));
 
+const allowedDrives = (config.allowedOutputDrives || [config.requiredOutputDrive]).map(d => d[0].toUpperCase());
+const onAllowedDrive = value => /^[A-Za-z]:[\\/]/.test(value) && allowedDrives.includes(value[0].toUpperCase());
+
 function assertDDriveOutputs(outputs) {
   if (!Array.isArray(outputs) || !outputs.length) throw Error('Provide explicit output paths.');
   return outputs.map(value => {
-    if (typeof value !== 'string' || !/^[dD]:[\\/]/.test(value)) {
-      throw Error('Production outputs must use an absolute D-drive path; C-drive fallback is disabled.');
+    if (typeof value !== 'string' || !onAllowedDrive(value)) {
+      throw Error(`Production outputs must use an absolute ${allowedDrives.join('/')}-drive path; C-drive fallback is disabled.`);
     }
     const resolved = path.win32.normalize(value);
-    if (path.win32.parse(resolved).root.toUpperCase() !== config.requiredOutputDrive.toUpperCase() + '\\') {
-      throw Error('Unexpected output drive.');
-    }
     if (process.platform === 'win32') {
       let ancestor = resolved;
       while (!fs.existsSync(ancestor)) {
         const next = path.win32.dirname(ancestor);
-        if (next === ancestor) throw Error('D drive is unavailable; do not fall back to C.');
+        if (next === ancestor) throw Error('Production drive is unavailable; do not fall back to C.');
         ancestor = next;
       }
       const physical = fs.realpathSync.native(ancestor);
-      if (!/^[dD]:[\\/]/.test(physical)) throw Error('Output resolves through a link to another drive.');
+      if (!onAllowedDrive(physical)) throw Error('Output resolves through a link to a drive outside the production drives.');
     }
     return resolved;
   });
@@ -55,7 +55,7 @@ function productionJobSettings(slug, version) {
   return {policyId: config.jobEnvironmentPolicyId, paths, environment, unityGiCache, directories};
 }
 
-module.exports = {assertDDriveOutputs, projectStoragePaths, productionJobSettings};
+module.exports = {assertDDriveOutputs, assertProductionOutputs: assertDDriveOutputs, projectStoragePaths, productionJobSettings};
 if (require.main === module) {
   const args = process.argv.slice(2);
   const result = args[0] === '--job'

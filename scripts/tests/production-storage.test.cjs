@@ -2,11 +2,11 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const {assertDDriveOutputs, projectStoragePaths, productionJobSettings} = require('../production-storage.cjs');
 
-test('new media, review and temporary outputs all use the D production root', () => {
+test('new media, review and temporary outputs all use the E production root', () => {
   const paths = projectStoragePaths('storage-check', 'v1');
-  assert.equal(paths.root, 'D:\\YamyamProduction\\storage-check\\v1');
+  assert.equal(paths.root, 'E:\\YamyamProduction\\storage-check\\v1');
   assert.equal(Object.keys(paths).length, 8);
-  for (const value of Object.values(paths)) assert.match(value, /^D:\\YamyamProduction\\/);
+  for (const value of Object.values(paths)) assert.match(value, /^E:\\YamyamProduction\\/);
 });
 
 test('job cache overrides leave the current process and model/source locations untouched', () => {
@@ -29,7 +29,7 @@ test('existing repository output roots on D are retained', () => {
 });
 test('C, relative, drive-relative and network destinations are rejected', () => {
   for (const value of ['C:/Users/1/Videos/out', 'output', 'D:output', '\\\\server\\share\\out']) {
-    assert.throws(() => assertDDriveOutputs([value]), /absolute D-drive/);
+    assert.throws(() => assertDDriveOutputs([value]), /absolute E\/D-drive/);
   }
   assert.throws(() => assertDDriveOutputs([]), /explicit output paths/);
 });

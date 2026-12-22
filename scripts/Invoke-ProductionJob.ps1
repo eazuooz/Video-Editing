@@ -27,7 +27,7 @@ foreach ($directory in $settings.directories) {
 }
 # Recheck physical paths after creation, rejecting junctions to C or other drives.
 & node $helper @($settings.directories) | Out-Null
-if ($LASTEXITCODE -ne 0) { throw 'Created storage path does not resolve to D.' }
+if ($LASTEXITCODE -ne 0) { throw 'Created storage path does not resolve to a production drive (E or D).' }
 $previous = @{}
 $jobExitCode = 1
 try {
