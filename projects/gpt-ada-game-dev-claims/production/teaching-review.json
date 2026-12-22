@@ -1,0 +1,71 @@
+{
+  "policyId": "teaching-visual-review-loop-v1",
+  "comparedAgainst": "storyboard in production/scene_plan.py and planning/production-plan.json (no single reference video is reproduced; the third-party video the user pasted was used only to identify the news items)",
+  "method": "frame sampling by the production agent, not continuous human viewing",
+  "rounds": [
+    {
+      "round": 1,
+      "material": "storyboard composites of every paragraph before the overlay render (production/local/review/sheets/story-1..5.jpg)",
+      "findings": [
+        "a top card covered an article headline that the narration was reading",
+        "term chips overlapped their own definition cards",
+        "several cards were on screen too briefly to read",
+        "one wide quote wrapped to three lines"
+      ],
+      "fixes": [
+        "card positions moved off the read line; quote width limited (scene_plan.py)",
+        "a chip now waits until the definition card that overlaps its own run has left (prepare-edit.py)",
+        "card cues moved earlier in the sentence so each card stays for the clause it explains"
+      ],
+      "recheck": "collision check over the built layer bounds: 0 collisions"
+    },
+    {
+      "round": 2,
+      "material": "contact sheets of the first overlaid body (production/local/review/overlaid/sheet-1..4.jpg)",
+      "findings": [
+        "the three date cards on the developer's post appeared out of order: the cue for the third card matched an earlier word",
+        "the 375,000-line number card was visible for 1.57 s only",
+        "card reveal times were proportional estimates inside a caption, up to about 0.7 s away from the spoken word"
+      ],
+      "fixes": [
+        "cue words corrected for the third date card and the number card",
+        "reveal times now come from the whole-narration ASR word timestamps of the same take"
+      ],
+      "recheck": "overlay rendered again; fix sheet viewed: date cards at 241.5 / 243.9 / 244.8 s in spoken order, number card 71.4-74.4 s"
+    },
+    {
+      "round": 3,
+      "material": "all 20 decoded contact sheets of the first captioned master (every cue midpoint and cut in/out, 236 samples) plus shot-change detection on the six official source videos against every cut edge",
+      "findings": [
+        "the first shot after the branding began 0.3 s inside the previous shot of the source video (an underwater frame flashed before the cliff shot)",
+        "five more cuts had a sliver of a neighbouring source shot shorter than 0.6 s at their start or end (cut-027 end, cut-030 end, cut-031 start, cut-032 start, cut-037 start, cut-041 start)",
+        "the extortion quote card faded in over the article headline 0.4 s before the cut to the quoted sentence",
+        "the heading of the three-item recap appeared 3 s after its first item",
+        "the shot after the Vogel quote was a monitor insert that did not show a game"
+      ],
+      "fixes": [
+        "source in-points moved to shot boundaries (critterz 33.5 s and 11.55 s; bite-size-town 11.8 s and a shorter first clip; behind-the-scenes 172.72 s and 120.6 s)",
+        "the headline clip of the Valve article shortened so the quote card arrives after the cut",
+        "recap heading and dim now start with the first item",
+        "the shot after the Vogel quote replaced by Bite Size Town gameplay (source 6.2-10.8 s)"
+      ],
+      "recheck": "cuts, overlay and the clean/captioned pair rendered again; first and last frames of every re-cut shot sampled from the new body (no neighbouring-shot slivers left except the accepted trailer cut); contact sheets 00, 07, 08, 10, 11, 14 and 17 of the new captioned master viewed: opening starts on the cliff shot, quote card arrives after the cut, recap heading arrives with its first item; verify-output and final-mix ASR repeated on the new pair (pass, same AAC stream hash as before)"
+    }
+  ],
+  "acceptedAsIs": [
+    "the SPGP store trailer is cut fast by its maker; a clip of it necessarily ends inside one of its shots (cut-004 ends 0.5 s into a new trailer shot) and starts on the developer's logo",
+    "term chips cover part of some site mastheads in the top-left corner",
+    "some recorded article pages show blank areas where advertising and sign-up blocks were hidden before recording",
+    "the card '퍼진 말' sits over part of the glider for about 4 s in scene 01"
+  ],
+  "notClaimed": "This is a production review of sampled frames and measurements. It is not a comprehension test with viewers and not the user's review.",
+  "finalRound": 3,
+  "remainingGaps": [
+    "At a 375 px-wide reduction the captions, card headings, list items and numbers are readable; chip sub-lines and card footnotes (26-28 px at 1080p) are too small to read.",
+    "Continuous human viewing and listening have not been done.",
+    "accepted as is: the SPGP store trailer is cut fast by its maker; a clip of it necessarily ends inside one of its shots (cut-004 ends 0.5 s into a new trailer shot) and starts on the developer's logo",
+    "accepted as is: term chips cover part of some site mastheads in the top-left corner",
+    "accepted as is: some recorded article pages show blank areas where advertising and sign-up blocks were hidden before recording",
+    "accepted as is: the card '퍼진 말' sits over part of the glider for about 4 s in scene 01"
+  ]
+}

@@ -1,0 +1,97 @@
+"""Single source for the KO narration (spoken spellings), EN caption translation and aliases."""
+import json, pathlib
+P = pathlib.Path(__file__).resolve().parent
+S = [
+ ("01", "개론 — 2주 만에 만든 게임과 20분 만에 베낀 게임", "Overview — a game built in two weeks and a game copied in twenty minutes", [
+  ("안녕하세요, 얌얌코딩입니다.",
+   "Hello, this is Yamyam Coding."),
+  ("보시는 게임은 에이아이 모델이 캐릭터와 애니메이션, 지형, 퀘스트까지 만든 프로토타입입니다. 오픈에이아이가 12월 21일에 공개한 영상이고, 이런 게임 두 편을 만드는 데 약 2주가 걸렸다고 밝혔어요.",
+   "The game on screen is a prototype whose character, animation, terrain and quests were made by an AI model. OpenAI published this footage on December 21 and said two games like this took about two weeks to build."),
+  ("그런데 그 사흘 전에, 5년 넘게 레이싱 게임을 만들어 온 인디 개발자가 업계를 떠나겠다고 썼습니다. 누군가 챗지피티로 자기 게임을 20분 만에 베꼈다는 이유였죠.",
+   "Three days earlier, an indie developer who had spent more than five years on a racing game wrote that he is leaving the industry. His reason: someone copied his game in twenty minutes with ChatGPT."),
+  ("그러면 이제 게임은 에이아이가 통째로 만들고, 남이 5년 걸린 게임도 20분이면 가져갈 수 있는 걸까요?",
+   "So can AI now build a whole game, and can anyone take a five-year game in twenty minutes?"),
+  ("오늘은 발표문과 당사자의 글에 실제로 적힌 내용을 확인합니다. 먼저 오픈에이아이가 무엇을 발표했는지, 다음으로 그 게임 두 편에서 모델과 사람이 각각 무엇을 했는지, 마지막으로 복제 사건에서 확인된 것이 무엇인지 차례로 보겠습니다.",
+   "Today we check what the announcement and the developer's own posts actually say. First, what OpenAI announced. Next, what the model did and what people did in those two games. Finally, what is actually confirmed in the cloning case."),
+ ]),
+ ("02", "발표 — 선정된 곳만 쓰는 모델", "The announcement — a model only selected partners can use", [
+  ("발표의 이름은 오픈에이아이 보이저입니다. 아직 공개하지 않은 최신 모델을, 선정한 기업과 연구 기관에 먼저 열어 주는 프로그램이에요. 첫 모델이 지피티 에이다이고, 일반 사용자에게는 아직 열려 있지 않습니다.",
+   "The announcement is called OpenAI Voyager. It is a program that opens unreleased frontier models to selected companies and research organizations first. The first model is GPT-Ada, and it is not open to general users yet."),
+  ("발표문에는 숫자가 여럿 있습니다. 엔지니어 한 명이 에이전트 약 일흔 개를 동시에 돌려 이틀 만에 자바스크립트 엔진을 만들었고, 코드와 테스트가 37만 5천 줄을 넘었습니다.",
+   "The post carries several numbers. One engineer ran about 70 agents at once and built a JavaScript engine in two days, with more than 375,000 lines of code and tests."),
+  ("문서로 된 사양만 받아 처음부터 설계한 씨피유 코어는, 검증을 통과한 설계의 추정 처리량이 기준 코어의 평균 다섯 배였습니다. 지피유에서 도는 추론 소프트웨어를 최적화해서, 같은 트래픽에 드는 하드웨어 비용 1억 달러를 최저 2천8백만 달러까지 줄일 수 있다는 결과도 실었어요.",
+   "For a CPU core designed from scratch from a written specification, the designs that passed verification averaged five times the estimated throughput of the reference core. The post also says optimized inference software on GPUs could cut a 100 million dollar hardware bill for the same traffic to as low as 28 million dollars."),
+  ("다만 이 숫자들은 오픈에이아이가 직접 낸 결과입니다. 일부 벤치마크는 외부 기관이 검증했다고 적혀 있지만, 모델을 써 볼 수 있는 곳이 에이엠디, 쇼피파이, 에픽게임즈 같은 초기 파트너뿐이라 바깥에서 다시 확인하기는 어렵습니다.",
+   "These numbers are OpenAI's own results. The post says an outside firm validated some benchmarks, but only early partners such as AMD, Shopify and Epic Games can try the model, so outsiders cannot easily check again."),
+  ("소개 영상도 프롬프트 하나로 한 번에 만들었다고 하지만, 그 프롬프트는 여러 차례 다듬었다고 함께 적어 두었어요. 이 가운데 게임 개발자에게 가장 가까운 것이 게임 두 편입니다.",
+   "The intro video was made in one run from a single prompt, and the same caption notes that the prompt was refined several times. Of all this, the part closest to game developers is the two games."),
+ ]),
+ ("03", "게임 두 편 — 모델이 만든 것, 사람이 고른 것", "Two games — what the model made and what people chose", [
+  ("첫 번째는 크리터즈입니다. 개봉 예정인 애니메이션 영화의 섬을, 언리얼 엔진에서 직접 돌아다닐 수 있는 게임으로 옮겼어요.",
+   "The first is CRITTERZ. It turns the island of an upcoming animated film into a game you can walk around in Unreal Engine."),
+  ("모델은 영화 클립과 투디 콘셉트 아트를 보고 주인공 스카이의 쓰리디 모델과 머티리얼, 애니메이션을 만들었습니다. 연못에서 올라와 몸을 흔들어 물기를 터는 동작처럼, 영화에 나오지 않은 움직임도 같은 몸짓으로 만들었고요.",
+   "From film clips and 2D concept art, the model built the 3D model, materials and animation of the lead character, Skye. It also animated movements the film never showed, such as shaking off water after a pond, in the same manner."),
+  ("지형과 풀이 휘는 셰이더, 글라이더의 물리도 모델이 맡았습니다. 제작진이 쓰리디 지도 위에 캐릭터와 대사, 이동 경로를 그려 넘기자, 한 시간 뒤에는 그 퀘스트를 직접 플레이하고 있었다고 해요.",
+   "The model also made the terrain, the shader that bends grass, and the glider physics. When the team drew characters, dialogue and routes on a 3D map and handed it over, they were playing that quest an hour later."),
+  ("두 번째는 바이트 사이즈 타운입니다. 나무 사과를 한 입 베어 물 만큼 작은 스테이플러로 시작해서, 나중에는 집 한 채를 통째로 삼킬 만큼 커지는 게임이에요. 팀은 첫 주를 게임 잼처럼 보내며 프로토타입 수십 개를 시험한 끝에 이 아이디어를 골랐습니다.",
+   "The second is Bite Size Town. You start as a stapler small enough to take one bite of a wooden apple and grow until you can swallow a whole house. The team ran the first week like a game jam, tested dozens of prototypes and picked this idea."),
+  ("이 게임의 핵심은 부서지는 물체입니다. 나무 오리 하나를 큰 조각 열여섯 개와 작은 파편 서른일곱 개로 나누고, 조각 사이에서 나뭇결이 이어지게 만든 뒤, 언리얼의 카오스 피직스가 쓸 수 있는 묶음으로 구성했어요.",
+   "The heart of this game is breakable objects. One wooden duck was split into 16 large pieces and 37 small fragments, with the wood grain continuing across pieces, then grouped so Unreal's Chaos Physics could simulate it."),
+  ("아티스트 한 명이 꼬박 일주일 걸릴 수 있는 에셋을 네 시간에 끝냈고, 같은 수준으로 다른 물체 약 600개를 만들었다고 합니다.",
+   "An asset that could take one artist a full week was finished in four hours, and about 600 other objects were made to the same level."),
+  ("여기서 모델과 사람의 역할이 갈립니다. 에셋과 애니메이션, 물리 설정처럼 양이 많은 제작은 모델이 했습니다. 어떤 게임을 만들지 정하고, 수십 개 가운데 재미있는 것을 가려내고, 표정과 부서지는 모양을 다듬은 것은 사람이었어요.",
+   "This is where the roles divide. The model did the high-volume production: assets, animation and physics setup. People chose which game to make, picked the fun one out of dozens, and refined the expressions and the fracture patterns."),
+  ("그래서 2주 만에 게임이 완성됐다는 말은 정확하지 않습니다. 발표문의 표현은 프로토타입이고, 내려받는 버전에는 연구 프리뷰라는 표시가 붙어 있어요.",
+   "So saying a game was finished in two weeks is not accurate. The post calls them prototypes, and the downloadable build is labeled a research preview."),
+  ("에픽게임즈의 다니엘 보겔 최고운영책임자가 가장 기대된다고 꼽은 것도 완성 속도가 아니라, 이제 바로 시도해 볼 수 있는 아이디어의 개수였습니다.",
+   "What Epic Games COO Daniel Vogel called most exciting was not the speed of finishing either, but how many ideas can now simply be tried."),
+ ]),
+ ("04", "복제 사건 — 확인된 것과 아닌 것", "The cloning case — confirmed and unconfirmed", [
+  ("이제 그 사흘 전에 나온 두 번째 소식입니다. 로즈 게임즈는 에스피지피 슈퍼 폴리곤 그랑프리라는 레트로 레이싱 게임을 만들어 온 인디 개발자입니다. 2024년 8월부터 스팀 앞서 해보기로 팔고 있고, 평가는 매우 긍정적이에요.",
+   "Now the second story, from three days earlier. Rozz Games is the indie developer of a retro racer called SPGP Super Polygon Grand Prix. It has been in Steam Early Access since August 2024 with a Very Positive rating."),
+  ("12월 18일, 그는 정식 버전을 내년 1월 말에 내고 2월에 업계를 떠나겠다고 썼습니다. 누군가 챗지피티에 돈을 내고 자기 게임을 복제했고, 5년 치 작업을 11달러와 20분에 도둑맞았다는 겁니다.",
+   "On December 18 he wrote that he will release version 1.0 in late January and exit the industry in February. Someone paid ChatGPT and cloned his game, he said: five years of work stolen with 11 dollars and 20 minutes."),
+  ("여기서 확인된 것과 아닌 것을 나눠야 합니다. 11달러와 20분은 개발자가 전한 숫자이고, 복제본을 직접 받아 검증했다고 밝힌 매체는 찾지 못했습니다. 그래서 복제본이 원작과 얼마나 같은지는 확인되지 않았어요.",
+   "Here we need to separate what is confirmed from what is not. The 11 dollars and 20 minutes are figures the developer relayed, and I found no outlet that said it obtained and verified the clone. So how close the clone is to the original is not confirmed."),
+  ("그런데도 그가 떠나는 이유는 그가 쓴 글에 그대로 있습니다. 밤낮으로 바보라고 조롱하는 메시지가 왔고, 30분과 약간의 돈이면 네가 한 일을 다 할 수 있다는 말을 들었고, 이제는 재미가 없다는 겁니다.",
+   "Yet his reasons for leaving are right there in his posts. Messages calling him an idiot came night and day, he was told that everything he did could be done in 30 minutes with some money, and it is not fun anymore."),
+  ("20분짜리 복제본이 5년 치 완성도까지 가져갔는지는 알 수 없습니다. 분명한 것은, 만드는 사람의 의욕이 사라졌다는 사실이에요.",
+   "Whether the twenty-minute clone took five years of polish is unknown. What is clear is that the maker's motivation is gone."),
+  ("비슷한 일은 이미 있었습니다. 10월 한국에서 열린 행사에서 한 개발자가, 돈을 내지 않으면 에이아이로 게임을 복제해 먼저 출시하겠다는 협박 사례를 밸브에 전했어요.",
+   "Something similar had already happened. At an event in Korea in October, a developer told Valve about threats saying: pay, or we will clone your game with AI and release it first."),
+  ("밸브의 톰 지아디노는 그런 협박은 플랫폼보다 수사 기관이 다룰 문제에 가깝다고 답했습니다. 그리고 쉽게 베낄 수 있는 메커니즘 하나에 기대지 말고, 자기 관점에서 나온 기능과 개성을 계속 더하라고 조언했어요.",
+   "Valve's Tom Giardino answered that such extortion is closer to a matter for law enforcement than for a platform. He also advised developers not to rely on a single easily copied mechanic, and to keep adding features and personality that come from their own perspective."),
+ ]),
+ ("05", "업계 — 숨기는 개발자, 의무로 만드는 회사", "The industry — developers who hide it, a company that mandates it", [
+  ("개발자들 사이의 온도 차도 같은 시기에 드러났습니다. 기어스 오브 워를 만든 클리프 블레진스키는 팟캐스트에서, 자기가 아는 개발자 대다수가 어떤 식으로든 에이아이를 쓰지만 아무도 쓴다고 인정하지 않는다고 말했어요.",
+   "The gap among developers also showed in the same days. Gears of War creator Cliff Bleszinski said on a podcast that the vast majority of developers he knows use AI in some manner, and nobody is willing to admit it."),
+  ("업계 통계가 아니라, 한 사람이 자기 주변을 두고 한 말입니다. 그가 든 이유는 주홍글씨예요. 게임 속 포스터 몇 장에 생성형 에이아이를 썼다는 이유만으로 게임 전체에 낙인이 찍힌다는 거죠.",
+   "This is not industry data; it is one person talking about the people he knows. The reason he gave is a scarlet letter: a whole game gets branded because a few in-game posters used generative AI."),
+  ("그래서 그는 도구로 일부만 쓴 작품에는 에이아이 보조라는 말이 쓰이길 바란다고 했습니다.",
+   "So he hopes the term AI assisted will be used for works that only used it as a tool."),
+  ("회사는 반대 방향으로 움직입니다. 패러독스 인터랙티브는 12월 17일 사내 회의에서 생성형 에이아이가 개인의 선택이 아니라 회사의 방향이라고 밝혔고, 어디에 썼는지와 쓰지 않은 곳은 왜 그런지 설명할 준비를 하라고 했다는 보도가 나왔습니다.",
+   "Companies are moving the other way. Reports say that at an internal meeting on December 17, Paradox Interactive called generative AI a company direction, not a personal choice, and told staff to be ready to show where AI is part of their work and explain where it is not."),
+ ]),
+ ("06", "정리 — 빨라진 것과 베낄 수 없는 것", "Wrap-up — what got faster and what cannot be copied", [
+  ("처음 질문으로 돌아가겠습니다. 에이아이가 게임을 통째로 만들고, 5년 걸린 게임도 20분이면 가져갈 수 있을까요?",
+   "Back to the opening question. Can AI build a whole game, and can a five-year game be taken in twenty minutes?"),
+  ("첫째, 발표문에 따르면 만드는 속도는 크게 빨라졌습니다. 일주일 걸리던 부서지는 에셋이 네 시간이 됐고, 오후 한나절이면 아이디어 두 개를 플레이해 볼 수 있다고 해요.",
+   "First, according to the announcement, making things got much faster. A breakable asset that took a week now takes four hours, and two ideas can be played in a single afternoon."),
+  ("둘째, 무엇을 만들지 고르고 다듬는 일은 발표문에서도 사람이 했습니다. 그리고 그 모델은 아직 선정된 파트너만 쓸 수 있어요.",
+   "Second, even in the announcement, people chose what to make and refined it. And that model is still limited to selected partners."),
+  ("셋째, 20분 만에 5년 치 게임이 통째로 넘어갔는지는 확인되지 않았습니다. 확인된 것은 개발자가 의욕을 잃고 떠난다는 사실이고, 그 피해를 막아 줄 장치는 아직 없습니다.",
+   "Third, it is not confirmed that five years of game changed hands in twenty minutes. What is confirmed is that the developer lost his motivation and is leaving, and nothing yet prevents that harm."),
+  ("그래서 게임을 만드는 사람이 지금 할 일은 두 가지입니다. 빨라진 도구는 아이디어를 더 많이 시험하는 데 쓰고, 승부는 한 번에 베낄 수 없는 것, 자기 관점에서 나온 기능과 개성을 쌓는 데 거는 겁니다. 협박이나 도용을 당했다면 혼자 버티지 말고, 플랫폼과 수사 기관에 기록을 남기세요.",
+   "So there are two things a maker can do now. Use the faster tools to test more ideas, and bet on what cannot be copied in one pass: features and personality that come from your own perspective. If you face threats or theft, do not endure it alone; leave a record with the platform and with law enforcement."),
+ ]),
+]
+ALIASES = {"OpenAI": "오픈에이아이", "ChatGPT": "챗지피티", "GPT-Ada": "지피티 에이다", "AI": "에이아이", "CPU": "씨피유", "GPU": "지피유", "AMD": "에이엠디", "3D": "쓰리디", "2D": "투디", "SPGP": "에스피지피", "약 70개": "약 일흔 개", "16개": "열여섯 개", "37개": "서른일곱 개", "4시간": "네 시간", "2,800만 달러": "2천8백만 달러"}
+ko = {"schemaVersion": 1, "slug": "gpt-ada-game-dev-claims", "title": "2주 만에 만든 게임, 20분 만에 베낀 게임 — 발표문에는 실제로 뭐라고 적혀 있을까?", "language": "ko", "revision": 1, "status": "internal-draft-autonomous-one-video", "sourceTextProvidedByUser": False,
+      "userRequest": "2026-12-22: 다른 채널 영상의 자막을 붙여 넣고 '이 대본으로 영상 만들어줘 … 시연영상 유튜브등 영상 가져와서 만들어주면 돼' — 같은 소식을 1차 출처로 확인해 독립적으로 다시 쓴 대본",
+      "scenes": [{"id": i, "title": t, "lines": [k for k, _ in L]} for i, t, _, L in S]}
+en = {"schemaVersion": 1, "slug": "gpt-ada-game-dev-claims", "title": "A Game Built in Two Weeks, a Game Copied in Twenty Minutes — What Do the Sources Actually Say?", "language": "en", "sourceRevision": 1,
+      "scenes": [{"id": i, "title": te, "lines": [e for _, e in L]} for i, _, te, L in S]}
+(P / "narration.ko.json").write_text(json.dumps(ko, ensure_ascii=False, indent=2) + "\n", encoding="utf8")
+(P / "narration.en.json").write_text(json.dumps(en, ensure_ascii=False, indent=2) + "\n", encoding="utf8")
+(P / "pronunciation.json").write_text(json.dumps({"aliases": ALIASES, "policy": "Speech aliases only; captions and cards display canonical spellings. Verify actual generated pronunciation in the whole-PCM ASR before delivery."}, ensure_ascii=False, indent=2) + "\n", encoding="utf8")
+n = sum(len(k) for _, _, _, L in S for k, _ in L); print("paragraphs", sum(len(L) for *_, L in S), "chars", n, "est seconds", round(n / 8.4 + 12))

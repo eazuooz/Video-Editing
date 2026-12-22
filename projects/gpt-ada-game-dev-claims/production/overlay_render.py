@@ -1,0 +1,191 @@
+"""Explanation layers drawn over the footage (research-black-v1 / yamyam-video-ui-v1).
+
+Every element is rendered once with PIL to an RGBA layer and then placed per frame
+with a short fade/slide (cards) or a left-to-right wipe (marks on real page text).
+`frames(elements, start_frame, count)` yields raw RGBA bytes for ffmpeg's stdin;
+frames with the same visible state reuse the same bytes object.
+All text sits above y=880 so the fixed caption box at (960, 970) stays clear.
+"""
+from PIL import Image, ImageDraw, ImageFont
+import math
+
+W, H = 1920, 1080
+BG = (11, 13, 19); INK = (245, 247, 251); MUTED = (184, 192, 204); LINE = (86, 96, 112)
+YELLOW = (232, 207, 131); TEAL = (115, 199, 194); RED = (239, 133, 133); GREEN = (164, 198, 160); MARK = (251, 191, 36)
+ROLE = {'title': YELLOW, 'ink': INK, 'muted': MUTED, 'teal': TEAL, 'red': RED, 'green': GREEN}
+_fonts = {}
+def font(size, bold=False):
+    key = (size, bold)
+    if key not in _fonts: _fonts[key] = ImageFont.truetype('C:/Windows/Fonts/malgunbd.ttf' if bold else 'C:/Windows/Fonts/malgun.ttf', size)
+    return _fonts[key]
+def width(text, f): return f.getlength(text)
+def wrap(text, f, limit):
+    out = []
+    for para in text.split('\n'):
+        line = ''
+        for word in para.split(' '):
+            trial = (line + ' ' + word).strip()
+            if width(trial, f) <= limit or not line: line = trial
+            else: out.append(line); line = word
+        out.append(line)
+    return out
+def ease(p): p = max(0.0, min(1.0, p)); return 1 - (1 - p) ** 3
+
+class Layer:
+    """One drawn element: RGBA image at (x, y), visible from t_in to t_out (seconds)."""
+    def __init__(self, image, x, y, t_in, t_out, kind='card', name=''):
+        self.image, self.x, self.y, self.t_in, self.t_out, self.kind, self.name = image, int(x), int(y), t_in, t_out, kind, name
+        self.a_in = 0.45 if kind == 'mark' else 0.32; self.a_out = 0.2
+    def state(self, t):
+        if t < self.t_in or t >= self.t_out: return None
+        p_in = ease((t - self.t_in) / self.a_in); p_out = ease((self.t_out - t) / self.a_out)
+        return (round(p_in, 3), round(p_out, 3))
+    def paint(self, canvas, state):
+        p_in, p_out = state; img = self.image
+        if self.kind == 'mark':
+            w = max(1, round(img.width * p_in)); img = img.crop((0, 0, w, img.height)); dy = 0
+        elif self.kind == 'dim': dy = 0
+        else: dy = round(14 * (1 - p_in))
+        alpha = (p_in if self.kind != 'mark' else 1.0) * p_out
+        if alpha < 0.999:
+            a = img.getchannel('A').point(lambda v: int(v * alpha)); img = img.copy(); img.putalpha(a)
+        canvas.alpha_composite(img, (self.x, self.y + dy))
+
+def panel(w, h, accent=YELLOW, alpha=238):
+    img = Image.new('RGBA', (w, h), (0, 0, 0, 0)); d = ImageDraw.Draw(img)
+    d.rounded_rectangle((0, 0, w - 1, h - 1), radius=16, fill=BG + (alpha,), outline=LINE + (255,), width=2)
+    if accent: d.rounded_rectangle((0, 0, 9, h - 1), radius=5, fill=accent + (255,))
+    return img, d
+def rich(d, x, y, spans, f_size, bold=False):
+    """Draw [(text, role)] spans on one line; returns the right edge."""
+    for text, role in spans:
+        f = font(f_size, bold or role in ('title',)); d.text((x, y), text, font=f, fill=ROLE.get(role, INK) + (255,)); x += width(text, f)
+    return x
+
+def dim(t_in, t_out, strength=0.55):
+    return Layer(Image.new('RGBA', (W, H), (0, 0, 0, int(255 * strength))), 0, 0, t_in, t_out, 'dim', 'dim')
+def chip(title, sub, t_in, t_out):
+    ft, fs = font(34, True), font(25)
+    w = int(max(width(title, ft), width(sub, fs))) + 62; h = 104 if sub else 68
+    img, d = panel(w, h); d.text((32, 12), title, font=ft, fill=YELLOW + (255,))
+    if sub: d.text((32, 60), sub, font=fs, fill=MUTED + (255,))
+    return Layer(img, 56, 40, t_in, t_out, 'card', 'chip:' + title)
+def text_card(lines, x, y, t_in, t_out, max_width=980, accent=YELLOW, name='card'):
+    """lines: [(text, size, role, bold)] — wrapped, left aligned inside one panel."""
+    rows = []
+    for text, size, role, bold in lines:
+        f = font(size, bold)
+        for part in wrap(text, f, max_width - 76): rows.append((part, f, role, size))
+    h = 36 + sum(int(size * 1.42) for _, _, _, size in rows) + 18
+    w = int(max(width(t, f) for t, f, _, _ in rows)) + 76
+    img, d = panel(w, h, accent); yy = 26
+    for t, f, role, size in rows: d.text((40, yy), t, font=f, fill=ROLE.get(role, INK) + (255,)); yy += int(size * 1.42)
+    if x == 'center': x = (W - w) // 2
+    elif x == 'right': x = W - 96 - w
+    return Layer(img, x, y, t_in, t_out, 'card', name)
+def number_card(big, caption, x, y, t_in, t_out, note=None, color=YELLOW, name='number'):
+    fb, fc, fn = font(92, True), font(36, True), font(26)
+    cap = wrap(caption, fc, 760); w = int(max([width(big, fb)] + [width(c, fc) for c in cap] + ([width(note, fn)] if note else []))) + 84
+    h = 44 + 116 + len(cap) * 52 + (40 if note else 0) + 20
+    img, d = panel(w, h, color); d.text((44, 22), big, font=fb, fill=color + (255,)); yy = 148
+    for c in cap: d.text((44, yy), c, font=fc, fill=INK + (255,)); yy += 52
+    if note: d.text((44, yy + 4), note, font=fn, fill=MUTED + (255,))
+    if x == 'right': x = W - 96 - w
+    elif x == 'center': x = (W - w) // 2
+    return Layer(img, x, y, t_in, t_out, 'card', name)
+def quote_card(ko, who, y, t_in, t_out, original=None, x='center', max_width=1320, name='quote'):
+    fk, fw, fo = font(42, True), font(30, True), font(26)
+    rows = wrap('“' + ko + '”', fk, max_width - 96); orig = wrap(original, fo, max_width - 96) if original else []
+    w = int(max([width(r, fk) for r in rows] + [width(who, fw)] + [width(o, fo) for o in orig])) + 96
+    h = 34 + len(rows) * 60 + len(orig) * 38 + 56 + 22
+    img, d = panel(w, h, TEAL); yy = 26
+    for r in rows: d.text((52, yy), r, font=fk, fill=INK + (255,)); yy += 60
+    for o in orig: d.text((52, yy), o, font=fo, fill=MUTED + (255,)); yy += 38
+    d.text((52, yy + 8), '— ' + who, font=fw, fill=TEAL + (255,))
+    if x == 'center': x = (W - w) // 2
+    return Layer(img, x, y, t_in, t_out, 'card', name)
+def question_card(lines, y, t_in, t_out):
+    f = font(64, True); w = int(max(width(l, f) for l in lines)) + 120; h = 60 + len(lines) * 92 + 30
+    img, d = panel(w, h, YELLOW, 244); yy = 40
+    for l in lines: d.text(((w - width(l, f)) / 2, yy), l, font=f, fill=INK + (255,)); yy += 92
+    return Layer(img, (W - w) // 2, y, t_in, t_out, 'card', 'question')
+def list_item(index, text, x, y, t_in, t_out, width_px=1180, color=YELLOW, sub=None):
+    """One numbered row of a step/recap list; rows are separate layers so each appears with its sentence."""
+    fn, ft, fs = font(44, True), font(40, True), font(28)
+    rows = wrap(text, ft, width_px - 150); subs = wrap(sub, fs, width_px - 150) if sub else []
+    h = 34 + len(rows) * 56 + len(subs) * 40 + 20
+    img, d = panel(width_px, h, color); d.ellipse((34, 26, 94, 86), fill=color + (255,)); n = str(index)
+    d.text((64 - width(n, fn) / 2, 26), n, font=fn, fill=BG + (255,)); yy = 26
+    for r in rows: d.text((122, yy), r, font=ft, fill=INK + (255,)); yy += 56
+    for s in subs: d.text((122, yy + 2), s, font=fs, fill=MUTED + (255,)); yy += 40
+    return Layer(img, x, y, t_in, t_out, 'card', f'list:{index}'), h
+def heading(text, x, y, t_in, t_out, size=46):
+    f = font(size, True); w = int(width(text, f)) + 64; img, d = panel(w, size + 44, None, 244)
+    d.text((32, 18), text, font=f, fill=YELLOW + (255,)); return Layer(img, (W - w) // 2 if x == 'center' else x, y, t_in, t_out, 'card', 'heading')
+def column_card(title, items, x, y, w, t_in, t_out, color=TEAL, mark='•'):
+    ft, fi = font(40, True), font(34, True); rows = []
+    for it in items: rows += [(k == 0, part) for k, part in enumerate(wrap(it, fi, w - 120))]
+    h = 40 + 62 + 14 + len(rows) * 50 + 26
+    img, d = panel(w, h, color); d.text((40, 26), title, font=ft, fill=color + (255,)); d.line((40, 90, w - 40, 90), fill=LINE + (255,), width=2); yy = 106
+    for first, part in rows:
+        if first: d.text((40, yy), mark, font=fi, fill=color + (255,))
+        d.text((84, yy), part, font=fi, fill=INK + (255,)); yy += 50
+    return Layer(img, x, y, t_in, t_out, 'card', 'column:' + title)
+def bars(rows, x, y, t_in, t_out, title=None):
+    """rows: [(label, value_text, fraction, role)] — a labelled bar comparison (durations)."""
+    fl, fv, ft = font(34, True), font(40, True), font(36, True); w = 1040; h = (76 if title else 24) + len(rows) * 96 + 26
+    img, d = panel(w, h, GREEN); yy = 26
+    if title: d.text((40, yy), title, font=ft, fill=YELLOW + (255,)); yy += 58
+    for label, value, frac, role in rows:
+        d.text((40, yy), label, font=fl, fill=INK + (255,)); bw = max(10, int(620 * frac))
+        d.rounded_rectangle((40, yy + 50, 40 + bw, yy + 76), radius=6, fill=ROLE[role] + (255,))
+        d.text((40 + bw + 26, yy + 36), value, font=fv, fill=(INK if role == 'muted' else ROLE[role]) + (255,)); yy += 96
+    return Layer(img, (W - w) // 2 if x == 'center' else x, y, t_in, t_out, 'card', 'bars')
+def marks(line_rects, t_in, t_out, color=MARK, stagger=0.28):
+    """Highlighter + underline on the real on-screen text lines (rects from the recorder)."""
+    out = []
+    for i, r in enumerate(line_rects):
+        pad = 6; w = r['w'] + pad * 2; h = r['h'] + pad * 2 + 6
+        img = Image.new('RGBA', (w, h), (0, 0, 0, 0)); d = ImageDraw.Draw(img)
+        d.rounded_rectangle((0, 2, w - 1, h - 8), radius=6, fill=color + (70,))
+        d.rounded_rectangle((0, h - 8, w - 1, h - 2), radius=3, fill=color + (255,))
+        out.append(Layer(img, r['x'] - pad, r['y'] - pad, t_in + i * stagger, t_out, 'mark', 'mark'))
+    return out
+def tag(text, x, y, t_in, t_out, color=MARK):
+    f = font(28, True); w = int(width(text, f)) + 36; img = Image.new('RGBA', (w, 48), (0, 0, 0, 0)); d = ImageDraw.Draw(img)
+    d.rounded_rectangle((0, 0, w - 1, 47), radius=8, fill=color + (255,)); d.text((18, 5), text, font=f, fill=BG + (255,))
+    return Layer(img, x, y, t_in, t_out, 'card', 'tag:' + text)
+
+EMPTY = bytes(W * H * 4)
+def frames(layers, start_frame, count, fps=60):
+    """Yield raw RGBA frame bytes for frames start_frame..start_frame+count-1 (absolute video frames)."""
+    last_sig, last_bytes = None, None
+    for f in range(start_frame, start_frame + count):
+        t = f / fps; active = [(i, s) for i, l in enumerate(layers) if (s := l.state(t)) is not None]
+        sig = tuple(active)
+        if sig != last_sig:
+            if not active: last_bytes = EMPTY
+            else:
+                canvas = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+                for i, s in sorted(active, key=lambda a: (0 if layers[a[0]].kind == 'dim' else 1 if layers[a[0]].kind == 'mark' else 2)): layers[i].paint(canvas, s)
+                last_bytes = canvas.tobytes()
+            last_sig = sig
+        yield last_bytes
+def preview(layers, t, base=None):
+    canvas = base.convert('RGBA') if base else Image.new('RGBA', (W, H), (40, 44, 52, 255))
+    over = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    for l in sorted(layers, key=lambda l: (0 if l.kind == 'dim' else 1 if l.kind == 'mark' else 2)):
+        s = l.state(t)
+        if s is not None: l.paint(over, s)
+    canvas.alpha_composite(over); return canvas
+
+COLORS = {'yellow': YELLOW, 'title': YELLOW, 'teal': TEAL, 'red': RED, 'green': GREEN, 'ink': INK, 'muted': MUTED, 'mark': MARK}
+FUNCS = {'dim': dim, 'chip': chip, 'text_card': text_card, 'number_card': number_card, 'quote_card': quote_card, 'question_card': question_card,
+         'list_item': list_item, 'heading': heading, 'column_card': column_card, 'bars': bars, 'marks': marks, 'tag': tag}
+def build(spec, t_in=None, t_out=None):
+    """Layers for one planned element {'fn', 'a', 'k', 'tIn', 'tOut'} (colours given by role name)."""
+    k = {key: (COLORS[v] if key in ('color', 'accent') and isinstance(v, str) else v) for key, v in (spec.get('k') or {}).items() if v is not None}
+    out = FUNCS[spec['fn']](*spec['a'], spec['tIn'] if t_in is None else t_in, spec['tOut'] if t_out is None else t_out, **k)
+    if isinstance(out, tuple): out = out[0]
+    return out if isinstance(out, list) else [out]
+def bounds(layer): return (layer.x, layer.y, layer.x + layer.image.width, layer.y + layer.image.height)

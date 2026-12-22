@@ -1,0 +1,213 @@
+{
+  "schemaVersion": 1,
+  "slug": "gpt-ada-game-dev-claims",
+  "policyId": "preproduction-first-v1",
+  "updatedAt": "2026-12-23T00:53:18+09:00",
+  "masterHashes": {
+    "captioned": "bbc858d23b2bf73e6bdd54566a01de6727fdae466e5c259717186e10756dfef8",
+    "clean": "e3f8cfe74433b1bdac484e5a5b3d7feeec617b899909be9d433e9bb97cc0e6b7"
+  },
+  "records": [
+    {
+      "checkId": "source-and-claim-verification",
+      "inputHashes": {
+        "captioned": "bbc858d23b2bf73e6bdd54566a01de6727fdae466e5c259717186e10756dfef8",
+        "clean": "e3f8cfe74433b1bdac484e5a5b3d7feeec617b899909be9d433e9bb97cc0e6b7"
+      },
+      "rangeOrCoverage": "6 scenes / 35 paragraphs",
+      "method": "Every claim re-read on the primary page (OpenAI announcement pages, Steam store page, the developer's X post) or on the cited article; pasted third-party transcript used only to identify the news items; corrections and removed items listed in planning/production-plan.json",
+      "status": "pass",
+      "evidencePath": "projects/gpt-ada-game-dev-claims/sources/SOURCES.md",
+      "observedAt": "2026-12-23T00:53:18+09:00",
+      "reusedFrom": null,
+      "limitations": "the clone itself was not obtained or verified by us or by any outlet we found; the video says so"
+    },
+    {
+      "checkId": "line-level-tts",
+      "inputHashes": {
+        "captioned": "bbc858d23b2bf73e6bdd54566a01de6727fdae466e5c259717186e10756dfef8",
+        "clean": "e3f8cfe74433b1bdac484e5a5b3d7feeec617b899909be9d433e9bb97cc0e6b7"
+      },
+      "rangeOrCoverage": "35 line takes / 6 scenes",
+      "method": "approved Qwen3-TTS 1.7B voice, one take per paragraph line, speech-frame median matched to -22 dBFS before assembly; line median range 10.1 dB -> 0.0 dB",
+      "status": "pass",
+      "evidencePath": "shared/output/narration/gpt-ada-game-dev-claims/qwen3-1.7b-line-level-v1/line-levels.json",
+      "observedAt": "2026-12-23T00:53:18+09:00",
+      "reusedFrom": null,
+      "limitations": "take 01-02 starts with 보시는 게임은 (script and captions were matched to the spoken take)"
+    },
+    {
+      "checkId": "scene-batch-whole-pcm-asr",
+      "inputHashes": {
+        "captioned": "bbc858d23b2bf73e6bdd54566a01de6727fdae466e5c259717186e10756dfef8",
+        "clean": "e3f8cfe74433b1bdac484e5a5b3d7feeec617b899909be9d433e9bb97cc0e6b7"
+      },
+      "rangeOrCoverage": "6 scenes",
+      "method": "qwen3-tts/review_project_narration.py (whisper-large-v3-turbo) on the assembled scene PCM; similarities {'01': 0.987, '02': 0.936, '03': 0.966, '04': 0.979, '05': 1.0, '06': 0.991}; remaining differences read as ASR spellings of correct speech (names, numbers)",
+      "status": "pass",
+      "evidencePath": "shared/output/narration/gpt-ada-game-dev-claims/qwen3-1.7b-line-level-v1/gpt-ada-game-dev-claims-qwen3-1.7b-line-level-v1.asr-review.json",
+      "observedAt": "2026-12-23T00:53:18+09:00",
+      "reusedFrom": null,
+      "limitations": "ASR evidence only"
+    },
+    {
+      "checkId": "final-mix-asr",
+      "inputHashes": {
+        "captioned": "bbc858d23b2bf73e6bdd54566a01de6727fdae466e5c259717186e10756dfef8",
+        "clean": "e3f8cfe74433b1bdac484e5a5b3d7feeec617b899909be9d433e9bb97cc0e6b7"
+      },
+      "rangeOrCoverage": "whole encoded captioned master, per scene",
+      "method": "production/review-final-mix.py on the audio decoded from the captioned MP4 (narration under music); similarities {'01': 0.9866, '02': 0.931, '03': 0.9632, '04': 0.9808, '05': 1.0, '06': 0.9418}",
+      "status": "pass",
+      "evidencePath": "projects/gpt-ada-game-dev-claims/production/local/edit/qa/final-mix-asr.json",
+      "observedAt": "2026-12-23T00:53:18+09:00",
+      "reusedFrom": null,
+      "limitations": "ASR evidence only; human listening pending"
+    },
+    {
+      "checkId": "narration-level-continuity",
+      "inputHashes": {
+        "captioned": "bbc858d23b2bf73e6bdd54566a01de6727fdae466e5c259717186e10756dfef8",
+        "clean": "e3f8cfe74433b1bdac484e5a5b3d7feeec617b899909be9d433e9bb97cc0e6b7"
+      },
+      "rangeOrCoverage": "4006 speech windows + 5 scene joins",
+      "method": "source PCM -> narration stem -> encoded audio compared in 0.4 s speech-active windows; flagged voice-transfer windows 0; sustained local-drop candidates 15 (see limitations); scene-join median differences [-0.25, 0.24, -0.06, -0.04, 0.02] dB; global gain 4.40 dB after onset taming",
+      "status": "pass-measured-listening-pending",
+      "evidencePath": "projects/gpt-ada-game-dev-claims/production/local/edit/qa/audio-continuity.json",
+      "observedAt": "2026-12-23T00:53:18+09:00",
+      "reusedFrom": null,
+      "limitations": "all 15 candidates fall on sentence-final decays (qa/level-candidate-review.json, measured on the previous master whose AAC stream hash is identical to the current one); human contextual listening pending"
+    },
+    {
+      "checkId": "decode-pts-audio-integrity",
+      "inputHashes": {
+        "captioned": "bbc858d23b2bf73e6bdd54566a01de6727fdae466e5c259717186e10756dfef8",
+        "clean": "e3f8cfe74433b1bdac484e5a5b3d7feeec617b899909be9d433e9bb97cc0e6b7"
+      },
+      "rangeOrCoverage": "whole clean + captioned",
+      "method": "verify-output.py: full decode, uniform 1/60 s PTS, 25624 frames each, identical AAC in both files; encoded I -16.12 LUFS, TP -2.11 dBTP, LRA 3.50",
+      "status": "pass",
+      "evidencePath": "projects/gpt-ada-game-dev-claims/production/local/edit/qa/integrity.json",
+      "observedAt": "2026-12-23T00:53:18+09:00",
+      "reusedFrom": null,
+      "limitations": ""
+    },
+    {
+      "checkId": "captions",
+      "inputHashes": {
+        "captioned": "bbc858d23b2bf73e6bdd54566a01de6727fdae466e5c259717186e10756dfef8",
+        "clean": "e3f8cfe74433b1bdac484e5a5b3d7feeec617b899909be9d433e9bb97cc0e6b7"
+      },
+      "rangeOrCoverage": "94 cues KO, same timings EN",
+      "method": "script-aligned cues from whole-narration word timestamps; clause regrouping at 3 boundaries; every cue measured inside the fixed boxed-white-forest-v1 box at 960,970 (max 2 lines); contact sheets of every cue midpoint viewed",
+      "status": "pass",
+      "evidencePath": "projects/gpt-ada-game-dev-claims/production/local/edit/caption-layout.json",
+      "observedAt": "2026-12-23T00:53:18+09:00",
+      "reusedFrom": null,
+      "limitations": "caption-clause-keyword-v1 colour spans as planned in the ASS file; SRT plain"
+    },
+    {
+      "checkId": "picture-review",
+      "inputHashes": {
+        "captioned": "bbc858d23b2bf73e6bdd54566a01de6727fdae466e5c259717186e10756dfef8",
+        "clean": "e3f8cfe74433b1bdac484e5a5b3d7feeec617b899909be9d433e9bb97cc0e6b7"
+      },
+      "rangeOrCoverage": "69 cuts, every cue midpoint and cut in/out",
+      "method": "storyboard composites before the overlay render, contact sheets of the overlaid body, then all 20 decoded contact sheets of the first captioned master; after the round-3 re-cut, the sheets covering every changed range of the current master plus a 12-frame 375 px-wide reduction; shot-change detection on the six official videos against every cut edge; card/caption/highlight collisions computed from layer bounds (0)",
+      "status": "pass-by-production-review",
+      "evidencePath": "projects/gpt-ada-game-dev-claims/production/local/edit/qa",
+      "observedAt": "2026-12-23T00:53:18+09:00",
+      "reusedFrom": null,
+      "limitations": "frame sampling, not continuous human viewing; unchanged ranges of the current master were viewed on the previous master (same cuts, layers and captions there); at 375 px the captions, card headings, list items and numbers are readable, the chip sub-lines and card footnotes (26-28 px at 1080p) are not"
+    }
+  ],
+  "teachingVisualReview": {
+    "policyId": "teaching-visual-review-loop-v1",
+    "comparedAgainst": "storyboard in production/scene_plan.py and planning/production-plan.json (no single reference video is reproduced; the third-party video the user pasted was used only to identify the news items)",
+    "method": "frame sampling by the production agent, not continuous human viewing",
+    "rounds": [
+      {
+        "round": 1,
+        "material": "storyboard composites of every paragraph before the overlay render (production/local/review/sheets/story-1..5.jpg)",
+        "findings": [
+          "a top card covered an article headline that the narration was reading",
+          "term chips overlapped their own definition cards",
+          "several cards were on screen too briefly to read",
+          "one wide quote wrapped to three lines"
+        ],
+        "fixes": [
+          "card positions moved off the read line; quote width limited (scene_plan.py)",
+          "a chip now waits until the definition card that overlaps its own run has left (prepare-edit.py)",
+          "card cues moved earlier in the sentence so each card stays for the clause it explains"
+        ],
+        "recheck": "collision check over the built layer bounds: 0 collisions"
+      },
+      {
+        "round": 2,
+        "material": "contact sheets of the first overlaid body (production/local/review/overlaid/sheet-1..4.jpg)",
+        "findings": [
+          "the three date cards on the developer's post appeared out of order: the cue for the third card matched an earlier word",
+          "the 375,000-line number card was visible for 1.57 s only",
+          "card reveal times were proportional estimates inside a caption, up to about 0.7 s away from the spoken word"
+        ],
+        "fixes": [
+          "cue words corrected for the third date card and the number card",
+          "reveal times now come from the whole-narration ASR word timestamps of the same take"
+        ],
+        "recheck": "overlay rendered again; fix sheet viewed: date cards at 241.5 / 243.9 / 244.8 s in spoken order, number card 71.4-74.4 s"
+      },
+      {
+        "round": 3,
+        "material": "all 20 decoded contact sheets of the first captioned master (every cue midpoint and cut in/out, 236 samples) plus shot-change detection on the six official source videos against every cut edge",
+        "findings": [
+          "the first shot after the branding began 0.3 s inside the previous shot of the source video (an underwater frame flashed before the cliff shot)",
+          "five more cuts had a sliver of a neighbouring source shot shorter than 0.6 s at their start or end (cut-027 end, cut-030 end, cut-031 start, cut-032 start, cut-037 start, cut-041 start)",
+          "the extortion quote card faded in over the article headline 0.4 s before the cut to the quoted sentence",
+          "the heading of the three-item recap appeared 3 s after its first item",
+          "the shot after the Vogel quote was a monitor insert that did not show a game"
+        ],
+        "fixes": [
+          "source in-points moved to shot boundaries (critterz 33.5 s and 11.55 s; bite-size-town 11.8 s and a shorter first clip; behind-the-scenes 172.72 s and 120.6 s)",
+          "the headline clip of the Valve article shortened so the quote card arrives after the cut",
+          "recap heading and dim now start with the first item",
+          "the shot after the Vogel quote replaced by Bite Size Town gameplay (source 6.2-10.8 s)"
+        ],
+        "recheck": "cuts, overlay and the clean/captioned pair rendered again; first and last frames of every re-cut shot sampled from the new body (no neighbouring-shot slivers left except the accepted trailer cut); contact sheets 00, 07, 08, 10, 11, 14 and 17 of the new captioned master viewed: opening starts on the cliff shot, quote card arrives after the cut, recap heading arrives with its first item; verify-output and final-mix ASR repeated on the new pair (pass, same AAC stream hash as before)"
+      }
+    ],
+    "acceptedAsIs": [
+      "the SPGP store trailer is cut fast by its maker; a clip of it necessarily ends inside one of its shots (cut-004 ends 0.5 s into a new trailer shot) and starts on the developer's logo",
+      "term chips cover part of some site mastheads in the top-left corner",
+      "some recorded article pages show blank areas where advertising and sign-up blocks were hidden before recording",
+      "the card '퍼진 말' sits over part of the glider for about 4 s in scene 01"
+    ],
+    "notClaimed": "This is a production review of sampled frames and measurements. It is not a comprehension test with viewers and not the user's review.",
+    "finalRound": 3,
+    "remainingGaps": [
+      "At a 375 px-wide reduction the captions, card headings, list items and numbers are readable; chip sub-lines and card footnotes (26-28 px at 1080p) are too small to read.",
+      "Continuous human viewing and listening have not been done.",
+      "accepted as is: the SPGP store trailer is cut fast by its maker; a clip of it necessarily ends inside one of its shots (cut-004 ends 0.5 s into a new trailer shot) and starts on the developer's logo",
+      "accepted as is: term chips cover part of some site mastheads in the top-left corner",
+      "accepted as is: some recorded article pages show blank areas where advertising and sign-up blocks were hidden before recording",
+      "accepted as is: the card '퍼진 말' sits over part of the glider for about 4 s in scene 01"
+    ]
+  },
+  "humanListening": "pending — not done",
+  "pronunciationListening": "pending — not done",
+  "humanViewing": "pending — not done",
+  "userReview": "pending — local links delivered, no review recorded yet",
+  "publicRights": "OpenAI announcement videos and the SPGP store trailer are third-party media shown muted for news commentary with our narration and marks; no license was obtained; credited at the bottom of the description. Article, store and post screens are our own recordings (non-article elements hidden; audit in sources/recordings.json). Music: YouTube Audio Library track with the stored license file.",
+  "encodedLoudness": {
+    "input_i": "-16.12",
+    "input_tp": "-2.11",
+    "input_lra": "3.50",
+    "input_thresh": "-26.45",
+    "output_i": "-16.19",
+    "output_tp": "-1.50",
+    "output_lra": "3.50",
+    "output_thresh": "-26.39",
+    "normalization_type": "dynamic",
+    "target_offset": "0.19"
+  },
+  "reuseRule": "evidence is reused only for identical master hashes"
+}

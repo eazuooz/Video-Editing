@@ -32,4 +32,10 @@
 - 다른 규칙은 그대로다. 사용자 검수 전에는 업로드하지 않는다. 커밋은 분리된 인덱스로 필요한 경로만 올리고, 미디어 파일은 커밋하지 않는다. GPU는 임대 파일 `shared/output/GPU_HANDOFF.json`으로 협조한다.
 - 이동 기록과 검증 결과는 `E:\YamyamProduction\_move-20261221`(copy/verify/swap 기록)에 있다.
 
+## 이동 뒤에 확인된 것 (2026-12-22~23, Claude)
+
+- **`qwen3-tts/models`는 다시 D의 실제 폴더다.** `qwen3-tts/render_narration.py`는 manifest의 경로를 실제 위치로 풀어 본 뒤 저장소(`D:\Github\VideoEditing`) 밖이면 거부한다. 모델 폴더가 E로 가는 연결 폴더였을 때 이 검사에 걸려서, 검사 코드는 고치지 않고 모델 폴더만 D의 실제 폴더로 되돌렸다. `shared/output/narration/<프로젝트>`도 같은 이유로 D의 실제 폴더로 둔다(현재 연결 폴더 없음). TTS가 읽고 쓰는 경로를 E 연결 폴더로 바꾸지 마.
+- `E:\Github\VideoEditing\qwen3-tts\models`에 같은 모델 복사본(약 6.6 GB)이 남아 있다. 쓰이지 않는다. 지울지는 사용자가 정한다.
+- `scripts/collect-video-output.cjs`는 `output/<slug>`가 연결 폴더면 멈춘다. 새 영상의 완성본을 E에 두려면 `project.json`의 `delivery.localStorageRoot`를 `projects/<slug>/production/local/delivery`로 두고(실제 위치 E), 필요하면 `output/<slug>`에 그 폴더를 가리키는 연결 폴더를 D에 만든다. `gpt-ada-game-dev-claims`가 이 방식이다. 이미 `output/<slug>`가 연결 폴더로 바뀐 옛 프로젝트를 다시 수집할 때도 같은 방법을 쓴다.
+
 ---
