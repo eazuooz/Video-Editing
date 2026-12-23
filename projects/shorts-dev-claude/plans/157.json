@@ -1,0 +1,209 @@
+{
+ "n": 157,
+ "code": "C27",
+ "slug": "water-from-300-balls",
+ "game": "Noita",
+ "gameKo": "노이타",
+ "headline": [
+  "구슬을 쏟았는데",
+  "왜 물처럼 보일까?"
+ ],
+ "title": {
+  "ko": "구슬 300개를 쏟았더니 왜 진짜 물처럼 보일까? #게임개발 #게임물리 #셰이더 #유니티 #노이타",
+  "en": "Why do 300 poured balls look like real water? #gamedev #gamephysics #shaders #unity #noita"
+ },
+ "question": "게임 속에서 흐르는 액체를 작은 공으로도 만들 수 있을까?",
+ "payoff": "공을 잔뜩 쏟으면 물처럼 움직이지만 가까이 보면 구슬이다. 공 대신 끝이 흐릿한 빛을 그리고, 겹쳐서 기준보다 밝아진 곳만 물색으로 칠하면 떨어진 공들이 한 덩어리 물로 이어져 보인다. 움직임을 계산하는 것은 공이고, 물은 겉모습이다.",
+ "reference": {
+  "codes": [
+   "C27"
+  ],
+  "channel": "Gamit",
+  "url": "https://www.youtube.com/shorts/dWv1FMJcqOM",
+  "structure": "흐르는 물을 점으로 만들 수 있을까 → 시제품에서 쓴 구와 상자 → 공마다 중력과 충돌로 움직인다 → 마개를 뺀다 → 공만 보면 빈틈이 보인다 → 흐릿하게 그려 겹친 값이 기준을 넘으면 칠한다 → 두 점이 이어졌다 갈라지는 순간 → 같은 자리에서 공과 물을 번갈아 본다. 이 순서를 지키고, 같은 공 300개로 공과 물을 비교했다. 원작 시제품 이야기는 말하지 않고 원리로 설명했다."
+ },
+ "engineChoice": {
+  "policy": "script-demo-engine-choice-v1",
+  "engine": "Unity 6000.6.0f1 (URP 17.6)",
+  "project": "unity/VideoEditing",
+  "scene": "Assets/Editor/ClaudeShorts/Ep157.cs",
+  "question": "같은 공 300개를 그대로 그릴 때와 겹친 밝기로 칠할 때 무엇이 달라 보이는가",
+  "why": "유니티 물리 계산으로 공을 쏟고, 같은 좌표를 셰이더에 그대로 넘겨 메타볼을 계산할 수 있다. 두 화면이 같은 자료에서 나와 겉모습만 바뀐다는 점을 증명하기 쉽다. Unreal 나이아가라 유체는 완성된 기능이라 중간 단계를 하나씩 보여 주기 어렵다.",
+  "kind": "자체 구현 시연(교육용 모형). 노이타의 실제 코드나 수치가 아니다."
+ },
+ "assetRecords": [
+  {
+   "library": "own",
+   "asset": "Ep157.cs, Goo.shader",
+   "use": "물통, 나무 길, 유리 수조, 장난감 배, 공 300개 물리 계산 기록, 메타볼 셰이더, 밝기 언덕"
+  }
+ ],
+ "aliases": {},
+ "shots": {
+  "G1": {
+   "type": "game",
+   "src": "XLc2JWRePIs",
+   "in": 192.15,
+   "layout": "crop",
+   "crop": [
+    740,
+    130,
+    930,
+    858
+   ],
+   "chip": "무너져 내리는 액체",
+   "sub": "오른쪽 비탈을 보세요",
+   "cat": "puzzled",
+   "catAt": "bottom",
+   "marks": []
+  },
+  "D1": {
+   "type": "demo",
+   "chip": "구슬 300개 쏟기",
+   "sub": "공마다 따로 계산해요",
+   "overlay": []
+  },
+  "D2": {
+   "type": "demo",
+   "chip": "가까이 보기",
+   "sub": "동글동글한 게 보이죠?",
+   "overlay": []
+  },
+  "D3": {
+   "type": "demo",
+   "chip": "흐릿한 빛으로",
+   "sub": "노란 선 = 밝기",
+   "overlay": []
+  },
+  "D4": {
+   "type": "demo",
+   "chip": "밝은 곳만 칠하기",
+   "sub": "메타볼 (Metaballs)",
+   "overlay": []
+  },
+  "D5": {
+   "type": "demo",
+   "chip": "구슬이 물로",
+   "sub": "같은 구슬, 다른 겉모습",
+   "cat": "realize",
+   "catAt": "top",
+   "overlay": []
+  },
+  "G2": {
+   "type": "game",
+   "src": "XLc2JWRePIs",
+   "in": 192.35,
+   "layout": "crop",
+   "crop": [
+    1180,
+    380,
+    480,
+    443
+   ],
+   "chip": "알갱이가 보이죠?",
+   "sub": "같은 장면을 크게",
+   "marks": []
+  },
+  "G3": {
+   "type": "game",
+   "src": "XLc2JWRePIs",
+   "in": 192.7,
+   "layout": "crop",
+   "crop": [
+    1400,
+    560,
+    440,
+    406
+   ],
+   "chip": "비탈을 타고 흘러요",
+   "sub": "알갱이가 모여 한 줄기로",
+   "marks": []
+  }
+ },
+ "lines": [
+  {
+   "id": 1,
+   "shot": "G1",
+   "ko": "흘러내리는 이 액체, {r|작은 공}으로도 만들 수 있을까요?",
+   "en": "This flowing liquid: could we make it from little balls?"
+  },
+  {
+   "id": 2,
+   "shot": "D1",
+   "ko": "공을 잔뜩 모아 문을 열면, {r|물처럼} 쏟아져요.",
+   "en": "Pile up lots of balls, open the gate, and they pour like water."
+  },
+  {
+   "id": 3,
+   "shot": "D1",
+   "ko": "공마다 {t|떨어지고 부딪히는 것}만 계산하면 되거든요.",
+   "en": "We only work out how each ball falls and bumps."
+  },
+  {
+   "id": 4,
+   "shot": "D2",
+   "ko": "그런데 가까이서 보면, {p|그냥 구슬}이죠?",
+   "en": "But up close they are just marbles, right?"
+  },
+  {
+   "id": 5,
+   "shot": "D3",
+   "ko": "그래서 공 대신, 끝이 {t|흐릿한 빛}을 그려요.",
+   "en": "So instead of a ball, we draw a light with soft edges."
+  },
+  {
+   "id": 6,
+   "shot": "D3",
+   "ko": "두 빛이 겹치면, 그 사이가 {t|더 밝아지고요}.",
+   "en": "Where two lights overlap, the space between gets brighter."
+  },
+  {
+   "id": 7,
+   "shot": "D4",
+   "ko": "이제 {t|기준보다 밝은 곳}만 물색으로 칠해요.",
+   "en": "Now we paint only the parts brighter than a set level."
+  },
+  {
+   "id": 8,
+   "shot": "D4",
+   "ko": "그러면 떨어져 있던 둘이, {r|한 방울}로 이어지죠!",
+   "en": "Then the two separate drops join into one!"
+  },
+  {
+   "id": 9,
+   "shot": "D5",
+   "ko": "아까 그 공들도 똑같이 칠하면, {r|물}이 돼요!",
+   "en": "Paint those earlier balls the same way and they become water!"
+  },
+  {
+   "id": 10,
+   "shot": "D5",
+   "ko": "움직이는 건 그대로 {t|공}이고, {r|물처럼} 보일 뿐이에요.",
+   "en": "What moves is still the balls. They only look like water."
+  },
+  {
+   "id": 11,
+   "shot": "G2",
+   "ko": "이 게임은 공 대신, {t|점 하나하나}를 움직여 액체를 만들어요.",
+   "en": "This game moves every single pixel instead of balls."
+  },
+  {
+   "id": 12,
+   "shot": "G3",
+   "ko": "작은 알갱이가 모여 흐르는 건, {r|똑같죠}?",
+   "en": "But tiny pieces flowing together? That part is the same!"
+  }
+ ],
+ "description": {
+  "ko": "작은 공을 물처럼 보이게 만드는 방법을 유니티로 확인했습니다. 공 300개를 물리 계산으로 쏟으면 물처럼 움직이지만 가까이 보면 구슬입니다. 공마다 가장자리로 갈수록 어두워지는 밝기를 그리고, 겹친 값이 기준을 넘는 곳만 칠하면 하나로 이어진 액체처럼 보입니다. 이 방법을 메타볼(Metaballs)이라고 부릅니다. 노이타는 공이 아니라 화면의 모든 픽셀을 시뮬레이션한다고 공식 사이트에서 설명하므로, 이 영상의 공 방식과는 다릅니다.",
+  "en": "We use Unity to see how small balls can look like water. Three hundred balls poured with physics move like water, but up close they are marbles. If every ball adds a brightness that fades toward its edge, and we paint only where the sum passes a set level, they read as one joined liquid. This method is called metaballs. The official Noita site says that every pixel of its world is simulated, so that game does not use the ball method shown here.",
+  "useKo": "노이타의 무음 화면 한 구간을 원래 속도로 세 번 발췌해 확대, 해설 및 자막을 추가했습니다. Unity 시연은 얌얌코딩이 직접 만든 교육용 모형이며, 공의 움직임은 Unity 물리 계산 결과입니다.",
+  "useEn": "Three silent excerpts from one passage of Noita at original speed, cropped with narration and captions added. The Unity demonstration is our own teaching model; the balls are moved by Unity physics.",
+  "tech": [
+   "https://en.wikipedia.org/wiki/Metaballs",
+   "https://noitagame.com/"
+  ]
+ },
+ "coverShot": "G1",
+ "coverAt": 193.1
+}
