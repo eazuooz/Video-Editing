@@ -142,7 +142,11 @@ def caption_sprite(text):
     if tw(probe, plain, f)[0] > 900: f = font(44)
     rows = [parts]
     if tw(probe, plain, f)[0] > 900:      # two balanced rows at a space
-        words = plain.split(' '); best = min(range(1, len(words)), key=lambda i: abs(tw(probe, ' '.join(words[:i]), f)[0] - tw(probe, ' '.join(words[i:]), f)[0])); cut = len(' '.join(words[:best]))
+        words = plain.split(' ')
+        def cost(i):                      # even halves, but rather after a comma or full stop and never before a one-letter word
+            wa, wb = tw(probe, ' '.join(words[:i]), f)[0], tw(probe, ' '.join(words[i:]), f)[0]
+            return abs(wa - wb) - (320 if words[i - 1][-1] in ',.?!' else 0) + (200 if len(words[i].strip(',.?!')) == 1 else 0) + (5000 if max(wa, wb) > 900 else 0)
+        best = min(range(1, len(words)), key=cost); cut = len(' '.join(words[:best]))
         r1, r2, n = [], [], 0
         for s, c in parts:
             if n + len(s) <= cut: r1.append((s, c))
