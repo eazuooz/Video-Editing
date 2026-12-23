@@ -63,4 +63,5 @@
 - 음성 생성기와 인식 대조 도구는 저장소 밖으로 풀리는 경로를 거부한다. 그래서 `prepare_voice.py`는 `shared/output/narration/<slug>/<지문 16자>`(D의 실제 폴더)에서 음성을 만들고, 끝나면 take의 `voice`로 복사한다. 이후 단계는 전처럼 take의 `voice`를 읽는다. 다시 녹음할 때도 같은 자리에서 만들고 복사한다.
 - 공용 GPU 보호 검사(`qwen3-tts/gpu_handoff_guard.py`)는 GPU 사용률이 15% 이상이면 GPU 음성을 거부한다. 원격 화면 전송이 켜져 있으면 늘 그 이상이라, 검사가 받아 줄 때만 GPU를 고르고 아니면 같은 모델과 참조 음성으로 CPU에서 만든다. 검사 자체는 고치지 않았다.
 - `hear.py --work <take>`는 장면별로 인식 결과와 대본의 차이, 첫·끝 음절, 시작과 끝의 음량 변화, 긴 쉼을 출력한다. 사람이 듣는 것이 아니라 기계 대조다. Claude가 만든 편의 review.md에는 “들었다”고 쓰지 않고 기계 대조 범위를 적는다. 사람의 청취와 시청은 사용자 검수로 남는다.
-- 9357과 9355는 `.claude/launch.json`의 `sakurai-review`, `sakurai-board`로 띄운다.
+- 다음 편 음성은 `prepare_voice.py --ahead <다음 편>`으로 미리 녹음할 수 있다(next 바로 다음 한 편만). GPU 사용률은 다섯 번 읽어 판단하고, GPU가 거부되면 끝난 장면을 유지한 채 CPU로 이어 간다. 조립 전에 `state.json`의 `activeVoice`를 그 take로 적는다.
+- 9357과 9355는 `.claude/launch.json`의 `sakurai-review`, `sakurai-board`로 띄운다. 앱을 다시 시작하면 꺼지므로 `verify.py --hash` 전에 확인한다.
