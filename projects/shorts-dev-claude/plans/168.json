@@ -1,0 +1,190 @@
+{
+ "n": 168,
+ "code": "C42",
+ "slug": "thin-wires-that-never-break",
+ "game": "Forza Horizon 6",
+ "gameKo": "포르자 호라이즌 6",
+ "headline": [
+  "멀리 있는 가는 전선",
+  "왜 안 끊길까?"
+ ],
+ "title": {
+  "ko": "달리는 게임 속 가느다란 전선은 왜 안 끊길까? #게임개발 #게임그래픽 #안티에일리어싱 #렌더링 #포르자호라이즌6",
+  "en": "Why do thin wires in a racing game never break up? #gamedev #gamegraphics #antialiasing #rendering #forzahorizon6"
+ },
+ "question": "화면의 점보다 가는 선은 어떻게 끊기지 않고 보일까?",
+ "payoff": "점마다 가운데 한 곳만 보면 가는 선은 비껴간 점에서 빠지고, 움직일 때 빈자리가 바뀌어 반짝인다. 네 곳을 보고, 조금씩 다른 곳을 본 앞 화면까지 자리를 맞춰 섞으면 선이 이어진다.",
+ "reference": {
+  "codes": [
+   "C42"
+  ],
+  "channel": "Gamit",
+  "url": "https://www.youtube.com/shorts/IM83uypmTYk",
+  "structure": "움직일 때 깜빡이는 가는 선과 계단 → 매끄럽게 만드는 목적 → 한 점의 여러 곳을 보는 방법 → 앞 화면을 쓰는 까닭 → 자리가 안 맞을 때의 자국 → 앞 화면을 모아 쓰는 최근 기능. 순서를 지키고, 그린 뒤 경계만 다듬는 방법과 적은 점으로 그려 키우는 방법은 한 질문에 집중하려고 뺐다."
+ },
+ "engineChoice": {
+  "policy": "script-demo-engine-choice-v1",
+  "engine": "Unity 6000.6.0f1 (URP 17.6)",
+  "project": "unity/VideoEditing",
+  "scene": "Assets/Editor/ClaudeShorts/Ep168.cs",
+  "question": "점마다 한 곳, 네 곳, 여러 장을 보았을 때 같은 전선이 어떻게 달라지는가",
+  "why": "같은 장면을 가로 62개, 세로 57개의 점으로 진짜로 찍고 점마다 보는 곳만 바꿀 수 있다. Unreal은 기본 기능이 앞 화면을 섞는 방식이라 하나씩 끄고 켜며 비교하기 번거로워 Unity를 골랐다.",
+  "kind": "자체 구현 시연(교육용 모형). 두 번째 카메라가 실제로 찍은 점을 계산해 보여 주며, 포르자 호라이즌 6의 내부 구현을 옮긴 것이 아니다."
+ },
+ "assetRecords": [
+  {
+   "library": "own",
+   "asset": "Ep168.cs",
+   "use": "산골짜기, 전선, 케이블카, 점 화면 계산"
+  }
+ ],
+ "aliases": {},
+ "shots": {
+  "G1": {
+   "type": "game",
+   "src": "b0iWOZEiwjs",
+   "in": 235.55,
+   "rate": 0.5,
+   "layout": "crop",
+   "crop": [
+    962,
+    0,
+    958,
+    884
+   ],
+   "chip": "멀리 있는 전선",
+   "sub": "다리 위 전선을 보세요",
+   "cat": "puzzled",
+   "catAt": "bottom",
+   "marks": []
+  },
+  "D1": {
+   "type": "demo",
+   "chip": "점으로 그린 전선",
+   "sub": "왼쪽부터 점으로 바꿔요",
+   "overlay": []
+  },
+  "D2": {
+   "type": "demo",
+   "chip": "화면이 움직이면",
+   "sub": "빈자리가 계속 바뀌어요",
+   "overlay": []
+  },
+  "D3": {
+   "type": "demo",
+   "chip": "점마다 네 곳 보기",
+   "sub": "한 곳만 걸려도 연하게",
+   "overlay": []
+  },
+  "D4": {
+   "type": "demo",
+   "chip": "더 가는 전선",
+   "sub": "앞 화면을 모아 볼게요",
+   "overlay": []
+  },
+  "D5": {
+   "type": "demo",
+   "chip": "움직이면서 섞기",
+   "sub": "왼쪽과 오른쪽을 비교해 보세요",
+   "cat": "realize",
+   "catAt": "bottom",
+   "overlay": []
+  },
+  "G2": {
+   "type": "game",
+   "src": "b0iWOZEiwjs",
+   "in": 231.75,
+   "rate": 0.4,
+   "layout": "crop",
+   "crop": [
+    0,
+    0,
+    958,
+    884
+   ],
+   "chip": "달려도 이어진 전선",
+   "sub": "앞 화면을 모아 쓰는 기능",
+   "marks": []
+  }
+ },
+ "lines": [
+  {
+   "id": 1,
+   "shot": "G1",
+   "ko": "차가 달리는데, 저 멀리 {t|가는 전선}은 안 끊기죠?",
+   "en": "The car is racing along, yet those thin wires far away never break up."
+  },
+  {
+   "id": 2,
+   "shot": "D1",
+   "ko": "직접 만들어 볼게요. 화면은 {t|네모난 점}으로 되어 있어요.",
+   "en": "Let us build one. A screen is made of square dots."
+  },
+  {
+   "id": 3,
+   "shot": "D1",
+   "ko": "점마다 {p|가운데 한 곳}만 보면, 선이 비껴간 점은 비어요.",
+   "en": "If each dot checks only its centre, the dots the wire misses stay empty."
+  },
+  {
+   "id": 4,
+   "shot": "D2",
+   "ko": "화면이 움직이면 빈자리도 바뀌어서, {p|반짝거려요}.",
+   "en": "When the view moves, the gaps move too, so the wire flickers."
+  },
+  {
+   "id": 5,
+   "shot": "D3",
+   "ko": "이번엔 점마다 {r|네 곳}을 볼게요.",
+   "en": "Now let each dot check four places."
+  },
+  {
+   "id": 6,
+   "shot": "D3",
+   "ko": "한 곳만 걸려도 연하게 칠하니까, 선이 {r|이어지죠}?",
+   "en": "One hit is enough for a light shade, so the wire joins up."
+  },
+  {
+   "id": 7,
+   "shot": "D4",
+   "ko": "그런데 {p|더 가는 선}은, 네 곳으로도 끊겨요.",
+   "en": "But an even thinner wire still breaks with four."
+  },
+  {
+   "id": 8,
+   "shot": "D4",
+   "ko": "그래서 조금씩 다른 곳을 보고, {t|앞 화면}과 섞어요.",
+   "en": "So we look at slightly different places and mix in the earlier pictures."
+  },
+  {
+   "id": 9,
+   "shot": "D5",
+   "ko": "움직일 땐 {r|자리를 맞춰서} 섞어요. 안 맞추면, {p|번지거든요}.",
+   "en": "While moving, line them up before mixing. Otherwise everything smears."
+  },
+  {
+   "id": 10,
+   "shot": "G2",
+   "ko": "이 게임에도, {t|앞 화면}을 모아 쓰는 기능이 있어요.",
+   "en": "This game also has a feature that gathers earlier pictures."
+  },
+  {
+   "id": 11,
+   "shot": "G2",
+   "ko": "다음엔 멀리 있는 {r|전선}부터 찾아보세요!",
+   "en": "Next time, look for the wires far away first!"
+  }
+ ],
+ "description": {
+  "ko": "멀리 있는 전선은 화면의 점보다 가늘어질 때가 많습니다. 점마다 가운데 한 곳만 확인하면 선이 비껴간 점은 비어 버리고, 화면이 움직이면 빈자리도 바뀌어 전선이 반짝거립니다. 그래서 점마다 네 곳을 보고, 그래도 끊기는 더 가는 선은 조금씩 다른 곳을 본 앞 화면과 섞습니다. 움직일 때는 앞 화면의 자리를 맞춰야 번지지 않습니다.",
+  "en": "A wire far away is often thinner than one dot of the screen. If each dot checks only its centre, the dots the wire misses stay empty, and when the view moves the gaps move too, so the wire flickers. Checking four places per dot helps, and wires that are thinner still are mixed with earlier pictures that looked at slightly different places. While moving, the earlier picture has to be lined up first or it smears.",
+  "useKo": "포르자 호라이즌 6의 무음 화면 두 구간을 느리게 발췌해 확대, 표식, 해설 및 자막을 추가했습니다. 원본 영상은 이 게임에서 앞 화면을 모아 쓰는 두 가지 설정(DLAA와 DLSS)을 나란히 비교한 것이며, 여기서는 화질의 우열을 말하지 않습니다. 점 화면은 얌얌코딩이 만든 Unity 시연이 실제로 찍어 계산한 것입니다.",
+  "useEn": "Two silent excerpts of Forza Horizon 6 slowed down and cropped, with marks, narration and captions added. The original video compares two settings that gather earlier pictures (DLAA and DLSS) side by side; no quality ranking is claimed here. The dotted pictures are really rendered and computed by our own Unity demonstration.",
+  "tech": [
+   "https://developer.nvidia.com/rtx/dlss",
+   "https://learnopengl.com/Advanced-OpenGL/Anti-Aliasing"
+  ]
+ },
+ "coverShot": "G2",
+ "coverAt": 233.65
+}
