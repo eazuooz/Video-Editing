@@ -1,0 +1,210 @@
+{
+ "n": 159,
+ "code": "C29",
+ "slug": "where-the-black-outline-goes",
+ "game": "Borderlands 3",
+ "gameKo": "보더랜드 3",
+ "headline": [
+  "검은 테두리는",
+  "어디에 긋는 걸까?!"
+ ],
+ "title": {
+  "ko": "색이 비슷한 배경에서도 물건이 또렷한 게임, 검은 테두리는 어디에 긋는 걸까? #게임개발 #게임제작 #셰이더 #외곽선 #보더랜드3",
+  "en": "Objects stay readable against a background of the same colour. Where does the black outline go? #gamedev #gamedesign #shader #outline #borderlands3"
+ },
+ "question": "물건마다 검은 테두리가 둘러진 게임이 있다. 컴퓨터는 선을 그을 자리를 어떻게 찾을까?",
+ "payoff": "화면의 점마다 카메라까지의 거리와 면이 바라보는 방향을 저장해 두고, 이웃한 점과 거리가 크게 달라지는 곳과 방향이 크게 꺾이는 곳에 선을 칠한다. 거리만 보면 바깥 윤곽만 잡히고 꺾인 모서리는 빠지기 때문에 두 가지를 함께 쓴다. 기준값을 너무 낮추면 둥근 면과 비스듬한 바닥까지 선이 생긴다.",
+ "reference": {
+  "codes": [
+   "C29"
+  ],
+  "channel": "Gamit",
+  "url": "https://www.youtube.com/shorts/kxJsKtS2lkU",
+  "structure": "색이 비슷한 물체를 선 하나로 찾기 쉬워지는지 질문 → 깊이 값에서 이웃한 두 칸의 차이가 큰 경계에 선 → 접힌 면은 깊이가 비슷해 면의 방향을 추가 → 두 결과를 합침 → 모델을 키워 뒷면만 남기는 다른 방법 → 어떤 선이 언제 필요한지 비교. 여기서는 화면 후처리 방식에 집중하고, 모델을 키우는 방법은 설명란에서만 구분했다."
+ },
+ "engineChoice": {
+  "policy": "script-demo-engine-choice-v1",
+  "engine": "Unity 6000.6.0f1 (URP 17.6)",
+  "project": "unity/VideoEditing",
+  "scene": "Assets/Editor/ClaudeShorts/Ep159.cs",
+  "question": "같은 장면에서 거리만 볼 때, 방향만 볼 때, 둘을 합칠 때, 기준값을 낮출 때 선이 어디에 생기는가",
+  "why": "색, 거리, 면의 방향을 같은 카메라로 실제로 세 번 렌더링하고 화면 전체 셰이더가 이웃한 점을 비교해야 한다. 한 장면에서 선의 종류와 기준값만 바꿔 비교하기에 Unity의 렌더 텍스처와 직접 작성한 셰이더가 맞다.",
+  "kind": "자체 구현 시연. 화면에 표시한 거리는 거리 그림에서 읽은 값이고, 장면과 기준값, 선 굵기는 직접 정했다."
+ },
+ "assetRecords": [
+  {
+   "library": "own",
+   "asset": "Ep159.cs, InkObj.shader, InkScreen.shader",
+   "use": "마당과 로봇, 색·거리·방향 렌더, 이웃 비교 선 셰이더"
+  }
+ ],
+ "sfx": true,
+ "shots": {
+  "G1": {
+   "type": "game",
+   "src": "vJt4WwviLDY",
+   "in": 2.6,
+   "layout": "crop",
+   "crop": [
+    420,
+    0,
+    1014,
+    860
+   ],
+   "chip": "검은 테두리",
+   "sub": "간판에도 총에도 선이 둘러져 있어요",
+   "marks": []
+  },
+  "P1": {
+   "type": "game",
+   "src": "vJt4WwviLDY",
+   "in": 39.0,
+   "layout": "crop",
+   "crop": [
+    300,
+    60,
+    1140,
+    966
+   ],
+   "chip": "또렷한 모양",
+   "sub": "색이 비슷해도 구분돼요",
+   "cat": "puzzled",
+   "catAt": "top",
+   "marks": []
+  },
+  "D1": {
+   "type": "demo",
+   "chip": "숨은 로봇",
+   "sub": "색이 거의 같은 마당",
+   "overlay": []
+  },
+  "D2": {
+   "type": "demo",
+   "chip": "Depth 깊이",
+   "sub": "점마다 카메라까지의 거리",
+   "overlay": []
+  },
+  "D3": {
+   "type": "demo",
+   "chip": "거리 차이",
+   "sub": "이웃한 점끼리 비교해요",
+   "overlay": []
+  },
+  "D4": {
+   "type": "demo",
+   "chip": "꺾인 모서리",
+   "sub": "두 면의 거리는 거의 같아요",
+   "overlay": []
+  },
+  "D5": {
+   "type": "demo",
+   "chip": "Normal 법선",
+   "sub": "면이 바라보는 방향",
+   "overlay": []
+  },
+  "D6": {
+   "type": "demo",
+   "chip": "합치기",
+   "sub": "거리 선 + 방향 선",
+   "overlay": []
+  },
+  "D7": {
+   "type": "demo",
+   "chip": "기준값",
+   "sub": "얼마나 달라야 선일까",
+   "overlay": []
+  },
+  "G2": {
+   "type": "game",
+   "src": "vJt4WwviLDY",
+   "in": 7.3,
+   "layout": "crop",
+   "crop": [
+    420,
+    0,
+    1014,
+    860
+   ],
+   "chip": "다시 실제 게임",
+   "sub": "선이 모양을 알려 줘요",
+   "cat": "realize",
+   "catAt": "top",
+   "marks": []
+  }
+ },
+ "lines": [
+  {
+   "id": 1,
+   "shot": "G1",
+   "ko": "이 게임은, 물건마다 검은 {t|테두리}가 그려져 있어요!",
+   "en": "In this game every object has a black outline drawn around it!"
+  },
+  {
+   "id": 2,
+   "shot": "P1",
+   "ko": "그래서 모양이 또렷하죠. 선은 어디에 긋는 걸까요?",
+   "en": "That keeps shapes clear. So where do the lines go?"
+  },
+  {
+   "id": 3,
+   "shot": "D1",
+   "ko": "색이 비슷한 장면이에요. 로봇이 배경에 {p|묻혀 버렸죠}.",
+   "en": "Here is a scene of similar colours. The robot is lost in the background."
+  },
+  {
+   "id": 4,
+   "shot": "D2",
+   "ko": "컴퓨터는 화면의 점마다, 카메라까지의 {t|거리}를 알아요.",
+   "en": "For every point on screen, the computer knows its distance from the camera."
+  },
+  {
+   "id": 5,
+   "shot": "D3",
+   "ko": "옆 점과 거리가 {t|확 달라지는 곳}에, 선을 그어요.",
+   "en": "Where the distance jumps between neighbouring points, it draws a line."
+  },
+  {
+   "id": 6,
+   "shot": "D4",
+   "ko": "그런데 꺾인 모서리는, 거리가 거의 같아서 {p|선이 없어요}.",
+   "en": "But at a folded corner the distances are almost equal, so there is no line."
+  },
+  {
+   "id": 7,
+   "shot": "D5",
+   "ko": "그래서 면이 {t|바라보는 방향}도 봐요. 방향이 꺾이는 곳에도 선!",
+   "en": "So it also looks at which way each surface faces. A line where the direction turns!"
+  },
+  {
+   "id": 8,
+   "shot": "D6",
+   "ko": "두 선을 합치면, 묻혔던 로봇이 {r|또렷해져요}!",
+   "en": "Put the two together, and the lost robot stands out!"
+  },
+  {
+   "id": 9,
+   "shot": "D7",
+   "ko": "기준을 너무 낮추면, 둥근 면과 바닥까지 {p|선투성이}가 돼요.",
+   "en": "Set the threshold too low, and even round surfaces and the floor fill with lines."
+  },
+  {
+   "id": 10,
+   "shot": "G2",
+   "ko": "거리와 방향이 확 바뀌는 곳. 테두리를 긋는 {r|한 가지 방법}이에요!",
+   "en": "Where distance and direction change sharply. That is one way to place an outline!"
+  }
+ ],
+ "description": {
+  "ko": "보더랜드 3는 물건과 캐릭터마다 굵은 검은 선이 둘러져 있어, 색이 비슷한 배경 앞에서도 모양이 또렷하게 보입니다. 이런 선을 긋는 대표적인 방법 가운데 하나는 화면을 그린 뒤 이웃한 점끼리 비교하는 것입니다. 장면을 그릴 때 점마다 카메라까지의 거리(깊이, Depth)와 면이 바라보는 방향(법선, Normal)을 따로 저장해 두고, 옆 점과 거리가 크게 달라지는 곳이나 방향이 크게 꺾이는 곳을 선으로 칠합니다. 거리만 보면 물체의 바깥 윤곽은 잡히지만 상자의 꺾인 모서리처럼 두 면의 거리가 거의 같은 곳은 빠지기 때문에 방향을 함께 봅니다. 하이파이 러시의 제작진은 2023년 강연에서 배경에는 거리 선과 방향 선을 화면 후처리로 그리고, 캐릭터에는 모델을 뒤집어 키우는 다른 방법을 썼다고 설명했습니다. 시연은 이 원리를 직접 구현한 것입니다. 같은 마당을 색, 거리, 방향 세 가지로 실제로 렌더링하고, 화면 전체에 적용한 셰이더가 이웃한 점을 비교해 선을 칠합니다. 화면에 표시한 거리는 그 거리 그림에서 읽은 값입니다. 마당과 로봇, 일부러 비슷하게 맞춘 색, 선을 긋는 기준값과 선 굵기는 모두 직접 정한 것입니다. 보더랜드 3가 실제로 어떤 방법으로 선을 그리는지는 확인하지 못했습니다. 시리즈 첫 작품에 대해서는 손으로 그린 텍스처와 주요 윤곽에 선을 그리도록 고친 엔진을 함께 썼다는 설명만 확인했습니다.",
+  "en": "Borderlands 3 draws a thick black line around objects and characters, so shapes stay readable even against a background of similar colours. One common way to place such lines is to compare neighbouring points after the picture is drawn. While rendering, the distance from the camera (depth) and the direction each surface faces (normal) are stored for every point, and a point is inked where the distance jumps or the direction turns sharply between neighbours. Distance alone finds the outer silhouette but misses a folded corner of a box, where both faces are at almost the same distance, which is why direction is used as well. The developers of Hi-Fi RUSH explained in a 2023 talk that their backgrounds use depth and normal outlines drawn as a post-process pass, while characters use a different method that enlarges a flipped copy of the model. The demonstration is our own implementation of the idea. The same yard is really rendered three times, as colour, distance and direction, and a full-screen shader compares neighbouring points and inks the lines. The distances shown on screen are read back from that distance picture. The yard, the robot, the deliberately similar colours, the thresholds and the line width are all our own choices. How Borderlands 3 itself draws its lines was not confirmed. For the first game of the series we only confirmed a description that it combined hand-drawn textures with engine changes that outline major features.",
+  "useKo": "보더랜드 3 플레이 영상의 무음 화면 세 구간을 원래 속도로 발췌해 확대하고 표시, 해설과 자막을 추가했습니다. Unity 시연은 얌얌코딩이 직접 구현한 것입니다.",
+  "useEn": "Three silent excerpts of Borderlands 3 gameplay at original speed, cropped, with callouts, narration and captions added. The Unity demonstration is our own implementation.",
+  "tech": [
+   "https://en.wikipedia.org/wiki/Cel_shading",
+   "https://gamemakers.jp/article/2023_08_01_46072/",
+   "https://en.wikipedia.org/wiki/Borderlands_(video_game)"
+  ]
+ },
+ "coverShot": "G1",
+ "coverAt": 3.2
+}
