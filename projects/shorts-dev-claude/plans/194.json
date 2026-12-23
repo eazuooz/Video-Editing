@@ -1,0 +1,191 @@
+{
+ "n": 194,
+ "code": "B35",
+ "slug": "a-belt-moved-by-its-two-end-gaps",
+ "game": "Factorio",
+ "gameKo": "팩토리오",
+ "headline": [
+  "물건 2만 개를",
+  "숫자 몇 개로?"
+ ],
+ "title": {
+  "ko": "벨트 위 물건 2만 개를 어떻게 한꺼번에 움직일까? #게임개발 #최적화 #자료구조 #인디게임 #팩토리오",
+  "en": "How do you move 20,000 items on belts at once? #gamedev #optimization #datastructures #indiegame #factorio"
+ },
+ "question": "벨트 위에 물건이 수만 개 있어도 게임이 버티는 이유는 무엇일까?",
+ "payoff": "물건마다 자리를 적으면 움직일 때마다 전부 다시 적어야 한다. 물건 사이 간격을 적으면 벨트가 움직여도 그대로라서, 한 줄의 양쪽 끝 간격 두 개만 바꾸면 줄 전체가 움직인 셈이 된다. 맨 앞이 막히면 뒤에 남은 빈틈만 줄인다. 팩토리오 개발 글에서는 물건 이동 처리가 50~100배 빨라졌다고 설명했다.",
+ "reference": {
+  "codes": [
+   "B35"
+  ],
+  "channel": "데브조생",
+  "url": "https://www.youtube.com/shorts/SuxTbdfZv7M",
+  "structure": "길게 늘어선 물건이 흐르면 몇 번 고쳐 써야 하는지 질문 → 2만 개의 위치를 각각 바꾸는 계산 → 막히지 않은 줄에서는 간격이 일정 → 양끝 빈 길이만 갱신, 막힌 예외 → 구간을 이어 한 줄로 → 개발 글의 개선 폭. 이 순서를 지킨다. 간격을 더해 좌표를 복원하는 부분은 설명 글에만 적는다."
+ },
+ "engineChoice": {
+  "policy": "script-demo-engine-choice-v1",
+  "engine": "Unity 6000.6.0f1 (URP 17.6)",
+  "project": "unity/VideoEditing",
+  "scene": "Assets/Editor/ClaudeShorts/Ep194.cs",
+  "question": "간격과 양쪽 끝 숫자만으로 빵 다섯 개와 천 개의 줄을 똑같이 움직일 수 있는가, 맨 앞이 막히면 어느 숫자가 줄어드는가",
+  "why": "빵의 위치를 실제로 간격 숫자에서 계산해 움직이므로, 화면의 숫자와 움직임이 같은 값에서 나온다.",
+  "kind": "자체 구현 시연(교육용 모형). 팩토리오의 실제 코드가 아니라 개발 글이 설명한 원리를 빵 공장으로 옮긴 것이다."
+ },
+ "assetRecords": [
+  {
+   "library": "own",
+   "asset": "Ep194.cs",
+   "use": "컨베이어, 얼굴 달린 빵, 단추, 차단문, 요리사 모자, 빵 천 개의 긴 벨트"
+  },
+  {
+   "library": "001-cartoon-city-massive-pack",
+   "asset": "Character_9_1_1, Idle_A, Runing_A",
+   "use": "요리사"
+  },
+  {
+   "library": "007-kitchen-restaurant-megapack-unity-godot-fbx",
+   "asset": "Bread_1, Bread_2, BreadEgg",
+   "use": "빵집 배경의 빵"
+  }
+ ],
+ "aliases": {
+  "2만": "이만",
+  "50배": "오십 배"
+ },
+ "sfx": true,
+ "shots": {
+  "G1": {
+   "type": "game",
+   "src": "tjZc_kWKhd8",
+   "in": 140.6,
+   "layout": "crop",
+   "crop": [
+    500,
+    190,
+    760,
+    701
+   ],
+   "gamma": 1.3,
+   "chip": "벨트 가득한 물건",
+   "sub": "작은 병이 전부 물건이에요",
+   "cat": "puzzled",
+   "catAt": "bottom",
+   "marks": []
+  },
+  "D1": {
+   "type": "demo",
+   "chip": "자리를 적어 두면",
+   "sub": "숫자는 빵이 있는 자리예요",
+   "overlay": []
+  },
+  "D2": {
+   "type": "demo",
+   "chip": "간격을 적어 두면",
+   "sub": "숫자는 빵 사이 거리예요",
+   "overlay": []
+  },
+  "D3": {
+   "type": "demo",
+   "chip": "양쪽 끝만 바꾸기",
+   "sub": "단추 한 번에 한 칸씩 움직여요",
+   "overlay": []
+  },
+  "D4": {
+   "type": "demo",
+   "chip": "맨 앞이 막혔다면",
+   "sub": "노란 숫자만 바뀌어요",
+   "overlay": []
+  },
+  "D5": {
+   "type": "demo",
+   "chip": "빵이 천 개라면",
+   "sub": "한 줄로 이어진 벨트예요",
+   "overlay": []
+  },
+  "G2": {
+   "type": "game",
+   "src": "tjZc_kWKhd8",
+   "in": 198.6,
+   "layout": "crop",
+   "crop": [
+    500,
+    190,
+    760,
+    701
+   ],
+   "gamma": 1.3,
+   "chip": "쉬지 않고 도는 벨트",
+   "sub": "그래도 끄떡없어요",
+   "cat": "realize",
+   "catAt": "bottom",
+   "marks": []
+  }
+ },
+ "lines": [
+  {
+   "id": 1,
+   "shot": "G1",
+   "ko": "이 게임의 큰 공장에는, 벨트 위 물건이 {t|2만 개}쯤 된대요!",
+   "en": "Big factories in this game have about 20,000 items on their belts!"
+  },
+  {
+   "id": 2,
+   "shot": "G1",
+   "ko": "이걸 하나하나 다 옮기면, 컴퓨터가 너무 {p|바쁘겠죠}?",
+   "en": "Moving them one by one would keep the computer far too busy, right?"
+  },
+  {
+   "id": 3,
+   "shot": "D1",
+   "ko": "빵마다 자리를 적어 두면, 움직일 때마다 {p|전부} 다시 적어야 해요. 헉헉!",
+   "en": "Write down where each bun is, and you must rewrite them all every time they move. Phew!"
+  },
+  {
+   "id": 4,
+   "shot": "D2",
+   "ko": "그래서 자리 대신, 빵과 빵 사이 {t|간격}을 적어 봤어요.",
+   "en": "So write down the gaps between the buns instead."
+  },
+  {
+   "id": 5,
+   "shot": "D2",
+   "ko": "어? 벨트가 움직여도, 이 숫자들은 {r|그대로}예요!",
+   "en": "Huh? The belt moves, but these numbers stay the same!"
+  },
+  {
+   "id": 6,
+   "shot": "D3",
+   "ko": "그럼 {r|양쪽 끝} 숫자 두 개만 바꾸면, 전부 움직인 셈이죠!",
+   "en": "Then change just the two end numbers, and everything has moved!"
+  },
+  {
+   "id": 7,
+   "shot": "D4",
+   "ko": "맨 앞이 막히면, 바로 뒤에 남은 {t|빈틈}만 줄이면 돼요. 콩!",
+   "en": "If the front is blocked, just shrink the next gap behind it. Bump!"
+  },
+  {
+   "id": 8,
+   "shot": "D5",
+   "ko": "한 줄에 빵이 천 개여도, 바꾸는 숫자는 {r|두 개}뿐!",
+   "en": "Even with a thousand buns in one line, only two numbers change!"
+  },
+  {
+   "id": 9,
+   "shot": "G2",
+   "ko": "그래서 물건을 옮기는 계산이, {r|50배} 넘게 빨라졌대요!",
+   "en": "That made moving the items more than 50 times faster, they say!"
+  }
+ ],
+ "description": {
+  "ko": "팩토리오처럼 벨트 위에 물건이 아주 많은 게임은 물건의 자리를 하나하나 고쳐 적지 않습니다. 물건 사이 간격을 적어 두면 벨트가 움직여도 간격은 그대로라서, 한 줄의 양쪽 끝 간격 두 개만 바꾸면 됩니다. 맨 앞이 막히면 0이 아닌 다음 간격만 줄입니다. 화면에 그릴 때는 간격을 차례로 더해 자리를 다시 구합니다. 팩토리오 개발 글(2017년 2월)은 물건 이동 처리가 50~100배, 벨트 전체로는 5~10배 정도 빨라질 것으로 설명했습니다. 빵 공장 시연은 이 원리를 옮긴 교육용 모형이며 실제 게임 코드가 아닙니다.",
+  "en": "A game with huge numbers of belt items, like Factorio, does not rewrite the place of every item. Store the gaps between items instead: they stay the same while the belt moves, so only the two end gaps of a line change. When the front is blocked, only the next gap that is not zero shrinks. To draw the items, the gaps are added up again. The Factorio development post (February 2017) reported item movement 50 to 100 times faster, and expected about 5 to 10 times overall for belts. The bakery is our own teaching model of that idea, not the game code.",
+  "useKo": "팩토리오 플레이 영상의 무음 화면 두 구간을 원래 속도로 발췌해 확대하고 밝기를 조절한 뒤 해설과 자막을 추가했습니다. Unity 시연은 얌얌코딩이 직접 만든 교육용 모형입니다.",
+  "useEn": "Two silent excerpts of Factorio gameplay at original speed, cropped and brightened, with narration and captions added. The Unity demonstration is our own teaching model.",
+  "tech": [
+   "https://www.factorio.com/blog/post/fff-176"
+  ]
+ },
+ "coverShot": "G1",
+ "coverAt": 143
+}
