@@ -1,0 +1,188 @@
+{
+ "n": 150,
+ "code": "C18",
+ "slug": "eight-blocks-one-ship",
+ "game": "Trailmakers",
+ "gameKo": "트레일메이커스",
+ "headline": [
+  "조각을 붙였을 뿐인데",
+  "왜 한 몸처럼 움직일까?"
+ ],
+ "title": {
+  "ko": "조각조각 붙여 만든 배는 왜 한 몸처럼 움직일까? #게임개발 #물리엔진 #게임제작 #유니티 #트레일메이커스",
+  "en": "Why does a ship built from many blocks move as one? #gamedev #physics #gameprogramming #unity #trailmakers"
+ },
+ "question": "조각을 하나하나 붙여 만든 배가 왜 한 몸처럼 돌까?",
+ "payoff": "맞대 놓기만 한 조각은 따로 계산되어 흩어진다. 연결로 묶으면 물리 계산이 여러 조각을 한 덩어리로 다루어 무게 한가운데를 중심으로 함께 움직인다. 연결 하나가 끊기면 남은 연결을 따라가 이어진 것끼리 다시 묶고, 길이 끊긴 쪽만 따로 떨어진다.",
+ "reference": {
+  "codes": [
+   "C18"
+  ],
+  "channel": "Gamit",
+  "url": "https://www.youtube.com/shorts/H-Fa94alBX0",
+  "structure": "붙인 배가 한 몸처럼 돈다 → 맞닿기만 한 것과 고정한 것의 차이 → 고정하면 거리와 방향이 안 변한다 → 한 조각에 준 힘이 전체로 간다 → 하나만 잡아도 나머지가 버틴다 → 연결 하나를 끊으면 어느 쪽이 떨어질까 → 길이 하나 더 있으면 버틴다 → 실제 배로 돌아온다. 이 순서를 지키고, 같은 배와 같은 주먹으로 붙이기 전후를 유니티 물리로 계산해 비교했다."
+ },
+ "engineChoice": {
+  "policy": "script-demo-engine-choice-v1",
+  "engine": "Unity 6000.6.0f1 (URP 17.6)",
+  "project": "unity/VideoEditing",
+  "scene": "Assets/Editor/ClaudeShorts/Ep150.cs",
+  "question": "같은 주먹으로 밀 때, 따로 있는 여덟 조각과 붙인 여덟 조각은 어떻게 다르게 움직이는가",
+  "why": "유니티의 물리 계산(PhysX)을 그대로 써서 흩어짐, 함께 밀림, 떨어짐을 구할 수 있다. 상자 여덟 개로 된 장난감이라 별도 에셋이 필요 없고, 같은 조건에서 연결만 바꿔 비교하기 쉽다. Unreal 물리로도 같은 비교는 되지만 결과가 더 분명해지지는 않는다.",
+  "kind": "자체 구현 시연(교육용 모형). 트레일메이커스의 실제 코드나 수치가 아니다."
+ },
+ "assetRecords": [
+  {
+   "library": "own",
+   "asset": "Ep150.cs",
+   "use": "장난감 배, 책상, 권투 장갑, 가위, 집게, 트램펄린, 물리 계산 기록"
+  }
+ ],
+ "aliases": {},
+ "shots": {
+  "G1": {
+   "type": "game",
+   "src": "KM7HdT3qD2E",
+   "in": 311.45,
+   "layout": "crop",
+   "crop": [
+    400,
+    60,
+    1100,
+    1015
+   ],
+   "chip": "조각으로 만든 비행선",
+   "sub": "날개와 꼬리를 보세요",
+   "cat": "puzzled",
+   "catAt": "bottom",
+   "marks": []
+  },
+  "D1": {
+   "type": "demo",
+   "chip": "맞대 놓기만",
+   "sub": "같은 주먹으로 밀어요",
+   "overlay": []
+  },
+  "D2": {
+   "type": "demo",
+   "chip": "딱 붙이기",
+   "sub": "용접 연결 (Weld)",
+   "overlay": []
+  },
+  "D3": {
+   "type": "demo",
+   "chip": "한 덩어리로 계산",
+   "sub": "강체 (Rigid Body)",
+   "overlay": []
+  },
+  "D4": {
+   "type": "demo",
+   "chip": "연결 하나 끊기",
+   "sub": "어느 쪽이 떨어질까요?",
+   "overlay": []
+  },
+  "D5": {
+   "type": "demo",
+   "chip": "길이 하나 더",
+   "sub": "보라색 받침을 보세요",
+   "cat": "realize",
+   "catAt": "top",
+   "overlay": []
+  },
+  "G2": {
+   "type": "game",
+   "src": "KM7HdT3qD2E",
+   "in": 361.6,
+   "layout": "crop",
+   "crop": [
+    660,
+    400,
+    600,
+    554
+   ],
+   "chip": "맞은 조각만 뚝",
+   "sub": "아래로 떨어지는 조각",
+   "marks": []
+  }
+ },
+ "lines": [
+  {
+   "id": 1,
+   "shot": "G1",
+   "ko": "조각을 하나하나 붙인 배인데, {r|한 몸처럼} 돌죠?",
+   "en": "This ship is built block by block, yet it turns as one, right?"
+  },
+  {
+   "id": 2,
+   "shot": "D1",
+   "ko": "그냥 맞대 놓고 밀면, {p|와르르} 흩어져요.",
+   "en": "Just place the blocks side by side, push, and they scatter."
+  },
+  {
+   "id": 3,
+   "shot": "D2",
+   "ko": "그래서 맞닿은 곳을 {t|딱 붙여} 둬요.",
+   "en": "So we join them where they touch."
+  },
+  {
+   "id": 4,
+   "shot": "D2",
+   "ko": "이제 한 조각만 밀어도, {r|다 같이} 가죠?",
+   "en": "Now push just one block and they all go together."
+  },
+  {
+   "id": 5,
+   "shot": "D3",
+   "ko": "붙은 조각들은, 컴퓨터가 {t|한 덩어리}로 계산하거든요.",
+   "en": "That is because the computer treats joined blocks as one body."
+  },
+  {
+   "id": 6,
+   "shot": "D3",
+   "ko": "던져 보면, {t|무게 한가운데}를 중심으로 다 같이 돌아요.",
+   "en": "Throw it and everything turns around the centre of its weight."
+  },
+  {
+   "id": 7,
+   "shot": "D4",
+   "ko": "그럼 연결을 하나 {p|끊으면} 어떻게 될까요?",
+   "en": "So what happens if we cut one link?"
+  },
+  {
+   "id": 8,
+   "shot": "D4",
+   "ko": "남은 연결을 {t|따라가} 보고, 끊긴 쪽만 {p|떨어뜨려요}.",
+   "en": "It follows the links that are left and drops only the part that is cut off."
+  },
+  {
+   "id": 9,
+   "shot": "D5",
+   "ko": "이어진 길이 {r|하나 더} 있으면, 끊어도 안 떨어지고요!",
+   "en": "If there is one more path, cutting it does not make it fall!"
+  },
+  {
+   "id": 10,
+   "shot": "G2",
+   "ko": "그래서 맞은 조각만 떨어지고, 배는 {r|계속} 나는 거예요.",
+   "en": "So only the blocks that were hit fall off, and the ship keeps flying."
+  },
+  {
+   "id": 11,
+   "shot": "G2",
+   "ko": "다음엔 {t|어디가 붙어 있는지} 찾아보세요!",
+   "en": "Next time, look for where things are joined!"
+  }
+ ],
+ "description": {
+  "ko": "조각을 붙여 만든 배가 왜 한 몸처럼 움직이는지 장난감 배로 확인했습니다. 맞대 놓기만 한 여덟 조각은 흩어지고, 연결한 여덟 조각은 한 덩어리로 계산되어 함께 움직입니다. 게임 엔진에서는 이런 고정 연결을 용접(Weld), 한 덩어리로 계산하는 물체를 강체(Rigid Body)라고 부릅니다. 연결이 끊기면 남은 연결을 따라가 이어진 것끼리 다시 묶습니다. 트레일메이커스 화면은 실제 사례로만 썼고, 이 게임의 내부 계산 방식은 확인하지 않았습니다.",
+  "en": "We use a toy ship to see why something built from blocks moves as one. Eight blocks that only touch scatter; eight joined blocks are calculated as one body and move together. Game engines call the fixed link a weld and the single unit a rigid body. When a link is cut, the links that are left decide which blocks still belong together. The Trailmakers footage is only an example; we did not check how that game calculates it.",
+  "useKo": "트레일메이커스의 무음 화면 두 구간을 원래 속도로 발췌해 확대, 표식, 해설 및 자막을 추가했습니다. Unity 시연은 얌얌코딩이 직접 만든 교육용 모형이며, 움직임은 Unity 물리 계산 결과입니다.",
+  "useEn": "Two silent excerpts of Trailmakers at original speed, cropped with marks, narration and captions added. The Unity demonstration is our own teaching model, moved by Unity physics.",
+  "tech": [
+   "https://create.roblox.com/docs/physics/assemblies",
+   "https://create.roblox.com/docs/physics/constraints/weld"
+  ]
+ },
+ "coverShot": "G1",
+ "coverAt": 312.0
+}
