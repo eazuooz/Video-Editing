@@ -328,7 +328,7 @@ def pilotsheet(ep, picks=None):
             marks = {k: v for k, v in r.items() if isinstance(v, list)}; vals = {k: v for k, v in r.items() if isinstance(v, (int, float, str))}
             st = list(cue_starts(planned_seconds(pl, r['shot'])).values()); draw_items(Kit(ImageDraw.Draw(im)), sh.get('overlay'), u, r['f'] / FPS, marks, vals, sum(1 for v in st if v <= u + 1e-6))
             custom = hook(ep)
-            if custom: custom(Kit(ImageDraw.Draw(im)), r['shot'], u, r['f'] / FPS, marks, vals, None)
+            if custom: said = [l for l in pl['lines'] if l['shot'] == r['shot']]; custom(Kit(ImageDraw.Draw(im)), r['shot'], u, r['f'] / FPS, marks, vals, said[max(0, sum(1 for v in st if v <= u + 1e-6) - 1)])
         im = im.resize((w, h), Image.Resampling.LANCZOS); ImageDraw.Draw(im).text((6, 4), f.stem, font=font(22), fill='#ffff00', stroke_width=2, stroke_fill='#000000'); sheet.paste(im, ((i % cols) * w, (i // cols) * h))
     out = REV / f'{ep:03}'; out.mkdir(parents=True, exist_ok=True); sheet.save(out / 'pilot.jpg', quality=88); print(out / 'pilot.jpg')
 if __name__ == '__main__':
