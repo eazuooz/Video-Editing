@@ -76,14 +76,25 @@ def voice(code,manifest,identity,live,home,retake=False):
         # The shared guard in qwen3-tts/gpu_handoff_guard.py refuses GPU voice at 15% utilization or more.
         # Screen encoders for remote viewing keep the card above that, so ask for the GPU only when the
         # guard would accept it. Otherwise the same model and reference voice run on the CPU.
-        free,busy=gpu()
-        return 'cuda:0' if free>=data['tts']['gpuMinimumFreeMiB'] and busy<15 else 'cpu'
+        # One reading can catch a short spike (a page repaint, a preview), so read five times over four seconds.
+        quiet=0
+        for i in range(5):
+            free,busy=gpu()
+            quiet+=free>=data['tts']['gpuMinimumFreeMiB'] and busy<15
+            if i<4:time.sleep(1)
+        return 'cuda:0' if quiet>=3 else 'cpu'
     dev=device()
-    if dev=='cpu':
-        threads=str(max(4,min(12,(os.cpu_count() or 8)//2)))
-        os.environ.update(CUDA_VISIBLE_DEVICES='-1',OMP_NUM_THREADS=threads,MKL_NUM_THREADS=threads)
-    record('synthesis',dev)
-    subprocess.run(tts+['--device',dev],check=True,cwd=ROOT,creationflags=subprocess.BELOW_NORMAL_PRIORITY_CLASS)
+    def synthesize(dev):
+        if dev=='cpu':
+            threads=str(max(4,min(12,(os.cpu_count() or 8)//2)))
+            os.environ.update(CUDA_VISIBLE_DEVICES='-1',OMP_NUM_THREADS=threads,MKL_NUM_THREADS=threads)
+        record('synthesis',dev)
+        subprocess.run(tts+['--device',dev],check=True,cwd=ROOT,creationflags=subprocess.BELOW_NORMAL_PRIORITY_CLASS)
+    try:synthesize(dev)
+    except subprocess.CalledProcessError:
+        # The shared guard may still refuse the card between the reading and the start. Finished scenes are kept.
+        if dev=='cpu':raise
+        dev='cpu';print('GPU voice was refused or failed; continuing on the CPU',flush=True);synthesize(dev)
     mirror(manifest,home)
     if retake:
         after=fingerprints()
