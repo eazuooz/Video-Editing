@@ -19,7 +19,7 @@ def sound_events(ep, pl, runs):
         if pl['shots'][r['shot']]['type'] != 'demo': continue
         for i in range(r['b'] - r['a']):
             assert rows[g]['shot'] == r['shot'], ('capture does not match the narration timing', r['shot'], rows[g]['shot'])
-            if rows[g].get('snd'): out.append(((r['a'] + i) * 800, rows[g]['snd']))
+            if rows[g].get('snd') and not (i and rows[g - 1].get('snd') == rows[g]['snd']): out.append(((r['a'] + i) * 800, rows[g]['snd']))
             g += 1
     assert g == len(rows) and out; return out
 def mix(ep):
