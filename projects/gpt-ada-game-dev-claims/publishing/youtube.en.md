@@ -1,10 +1,10 @@
-# AI built two games in two weeks, and a five-year game was cloned in 20 minutes? — English publishing draft
+# GPT-Ada arrives… and a dev quits, saying a 5-year game was cloned in 20 minutes | Fact-check — English publishing draft
 
-Status: draft before local final review. Not an upload approval.
+Status: the user reviewed the local master on 2026-12-23 and asked for the upload, scheduled for the same day at 08:00 Asia/Seoul. The saved result is recorded in `publishing/youtube-upload.json`.
 
 ## Title
 
-- Selected: **AI built two games in two weeks, and a five-year game was cloned in 20 minutes? We read the sources**
+- Selected: **GPT-Ada arrives… and a dev quits, saying a 5-year game was cloned in 20 minutes | Fact-check** (matches the Korean title the user asked for; the clone claim stays attributed to the developer)
 - Alternatives: "What the 'AI makes whole games' announcement actually says" · "A five-year game copied in 20 minutes — how much of that is confirmed?"
 
 ## Description
