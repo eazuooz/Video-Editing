@@ -1,0 +1,194 @@
+{
+ "n": 135,
+ "code": "B90",
+ "slug": "a-dungeon-is-a-table-of-numbers",
+ "game": "Shattered Pixel Dungeon",
+ "gameKo": "섀터드 픽셀 던전",
+ "headline": [
+  "납작한 도트 그림인데",
+  "왜 벽이 서 보일까?"
+ ],
+ "title": {
+  "ko": "납작한 도트 그림인데 왜 벽이 서 있는 것처럼 보일까? #게임개발 #도트게임 #타일맵 #로그라이크 #섀터드픽셀던전",
+  "en": "Why do flat pixel walls look like they stand up? #gamedev #pixelart #tilemap #roguelike #shatteredpixeldungeon"
+ },
+ "question": "납작한 그림뿐인 도트 던전에서 벽은 왜 서 있는 것처럼 보일까?",
+ "payoff": "던전은 0과 1이 적힌 숫자 표에서 시작한다. 벽 칸마다 바로 아래 칸을 보고, 바닥이면 벽돌 앞면을 그리고 벽이면 윗면만 그린다. 그 차이가 높이처럼 보인다. 숫자를 바꾸면 그림이 저절로 바뀌고, 빛과 길도 같은 숫자를 보고 벽에서 막힌다.",
+ "reference": {
+  "codes": [
+   "B90"
+  ],
+  "channel": "Gamit",
+  "url": "https://www.youtube.com/shorts/mgZLqV_yipQ",
+  "structure": "평면 그림이 벽처럼 보이는 질문 → 바닥, 윗면, 앞면을 층으로 구분 → 벽 아래로 내려온 앞면이 높이 단서 → 이웃 칸을 보고 그림 고르기 → 빛과 이동이 같은 칸 값을 읽어야 하는 까닭 → 처음 벽으로 돌아와 마무리. 이 순서를 지키고, 숫자 표에서 시작해 한 단계씩 그려지는 과정과 옆에서 보면 정말 납작한 모습을 직접 만든 던전으로 보였다. 게임 사례는 앞면과 테두리가 한 벽 덩어리에 함께 보이는 섀터드 픽셀 던전 장면을 골랐다."
+ },
+ "engineChoice": {
+  "policy": "script-demo-engine-choice-v1",
+  "engine": "Unity 6000.6.0f1 (URP 17.6)",
+  "project": "unity/VideoEditing",
+  "scene": "Assets/Editor/ClaudeShorts/Ep135.cs",
+  "question": "같은 숫자 표에서 아래 칸만 보고 벽 그림을 골랐을 때 높이가 보이는가, 숫자를 바꾸면 그림과 빛과 길이 함께 바뀌는가",
+  "why": "도트 그림을 칸마다 실제로 계산해 책상 위 종이 한 장에 그리고, 카메라를 기울여 납작함을 보여 준다. 155편의 도트 인물을 바로 쓸 수 있어 Unity를 골랐다. Unreal로도 가능하지만 얻는 점이 없다.",
+  "kind": "자체 구현 시연(교육용 모형). 섀터드 픽셀 던전의 실제 그림이나 코드가 아니다."
+ },
+ "assetRecords": [
+  {
+   "library": "own",
+   "asset": "Pix.cs",
+   "use": "도트 인물과 무늬를 코드로 직접 그림(155편과 공용)"
+  },
+  {
+   "library": "own",
+   "asset": "Ep135.cs",
+   "use": "숫자 표, 칸 그림 고르기, 빛 계산, 책상과 필기구"
+  }
+ ],
+ "aliases": {},
+ "shots": {
+  "G1": {
+   "type": "game",
+   "src": "0sLNBBkcyhY",
+   "in": 326.8,
+   "layout": "crop",
+   "crop": [
+    560,
+    130,
+    790,
+    729
+   ],
+   "chip": "벽돌이 보이는 벽",
+   "sub": "위쪽 벽을 보세요",
+   "cat": "puzzled",
+   "catAt": "bottom",
+   "marks": []
+  },
+  "D1": {
+   "type": "demo",
+   "chip": "숫자로 된 지도",
+   "sub": "타일맵 (Tilemap)",
+   "overlay": []
+  },
+  "D2": {
+   "type": "demo",
+   "chip": "아래 칸 보기",
+   "sub": "벽 바로 아래에 뭐가 있죠?",
+   "overlay": []
+  },
+  "D3": {
+   "type": "demo",
+   "chip": "옆에서 보면?",
+   "sub": "정말로 솟아 있을까요?",
+   "overlay": []
+  },
+  "D4": {
+   "type": "demo",
+   "chip": "숫자 바꾸기",
+   "sub": "오토타일 (Autotile)",
+   "overlay": []
+  },
+  "D5": {
+   "type": "demo",
+   "chip": "빛과 길도 숫자로",
+   "sub": "벽에서 멈춰요",
+   "cat": "realize",
+   "catAt": "bottom",
+   "overlay": []
+  },
+  "G2": {
+   "type": "game",
+   "src": "0sLNBBkcyhY",
+   "in": 358.7,
+   "layout": "crop",
+   "crop": [
+    690,
+    30,
+    790,
+    729
+   ],
+   "chip": "벽 한 덩어리의 위와 아래",
+   "sub": "어디에 벽돌이 있나요?",
+   "marks": []
+  }
+ },
+ "lines": [
+  {
+   "id": 1,
+   "shot": "G1",
+   "ko": "납작한 도트 그림인데, 벽이 {t|서 있는} 것 같죠?",
+   "en": "It is a flat pixel picture, yet the walls seem to stand up, right?"
+  },
+  {
+   "id": 2,
+   "shot": "D1",
+   "ko": "시작은 숫자 표예요. {t|바닥은 0, 벽은 1}.",
+   "en": "It starts as a table of numbers. Floor is 0, wall is 1."
+  },
+  {
+   "id": 3,
+   "shot": "D1",
+   "ko": "그대로 색만 칠하면, 그냥 {p|납작하죠}.",
+   "en": "Just colour it in and it looks flat."
+  },
+  {
+   "id": 4,
+   "shot": "D2",
+   "ko": "그런데 벽 아래가 바닥이면, {r|벽돌 앞면}을 그려요.",
+   "en": "But where the cell below a wall is floor, we draw a brick front."
+  },
+  {
+   "id": 5,
+   "shot": "D2",
+   "ko": "아래도 벽이면, {t|윗면}만 그리고요.",
+   "en": "If the cell below is wall too, we draw only its top."
+  },
+  {
+   "id": 6,
+   "shot": "D3",
+   "ko": "갑자기 {r|높이}가 생겼죠?",
+   "en": "Suddenly there is height!"
+  },
+  {
+   "id": 7,
+   "shot": "D3",
+   "ko": "옆에서 보면, 사실 {p|종이 한 장}이에요!",
+   "en": "From the side it is really one sheet of paper!"
+  },
+  {
+   "id": 8,
+   "shot": "D4",
+   "ko": "숫자 하나만 바꿔도, 둘레 그림이 {r|저절로} 바뀌어요.",
+   "en": "Change one number and the pictures around it change by themselves."
+  },
+  {
+   "id": 9,
+   "shot": "D5",
+   "ko": "{t|빛}도 {t|길}도, 같은 숫자를 보고 벽에서 막혀요.",
+   "en": "Light and movement read the same numbers and stop at the walls."
+  },
+  {
+   "id": 10,
+   "shot": "G2",
+   "ko": "이 게임도 {r|아래가 바닥}인 벽에만, 벽돌 앞면을 그려요.",
+   "en": "This game too draws the brick front only where the cell below is not a wall."
+  },
+  {
+   "id": 11,
+   "shot": "G2",
+   "ko": "다음엔 벽 {t|아래쪽}을 잘 보세요!",
+   "en": "Next time, look at the bottom of the walls!"
+  }
+ ],
+ "description": {
+  "ko": "도트 던전의 벽은 왜 서 있는 것처럼 보일까요? 0과 1이 적힌 숫자 표(타일맵, Tilemap)에서 시작해, 벽 칸이 바로 아래 칸을 보고 앞면과 윗면 중 무엇을 그릴지 고르는 과정(오토타일, Autotile)을 직접 만들어 봤습니다. 숫자를 바꾸면 그림이 저절로 바뀌고, 빛과 길도 같은 숫자를 읽습니다. 섀터드 픽셀 던전은 코드가 공개되어 있어, 아래 칸이 벽이 아닐 때만 앞면 그림을 고르는 부분을 직접 확인했습니다.",
+  "en": "Why do the walls of a flat pixel dungeon look like they stand up? We start from a table of zeros and ones (a tilemap) and let each wall cell look at the cell below to choose a brick front or a plain top (autotiling). Change a number and the pictures around it change by themselves, and light and movement read the same numbers. Shattered Pixel Dungeon is open source, so we checked that its code picks the front picture only when the cell below is not a wall.",
+  "useKo": "섀터드 픽셀 던전의 무음 화면 두 구간을 원래 속도로 발췌해 확대, 표식, 해설 및 자막을 추가했습니다. Unity 시연은 얌얌코딩이 직접 만든 교육용 모형이며 게임의 실제 그림이나 코드가 아닙니다.",
+  "useEn": "Two silent excerpts of Shattered Pixel Dungeon at original speed, cropped with marks, narration and captions added. The Unity demonstration is our own teaching model, not the game's art or code.",
+  "tech": [
+   "https://github.com/00-Evan/shattered-pixel-dungeon/blob/master/core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/tiles/DungeonTileSheet.java",
+   "https://github.com/00-Evan/shattered-pixel-dungeon/blob/master/core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/tiles/DungeonTerrainTilemap.java",
+   "https://github.com/00-Evan/shattered-pixel-dungeon/blob/master/core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.java"
+  ]
+ },
+ "coverShot": "G2",
+ "coverAt": 361.5
+}

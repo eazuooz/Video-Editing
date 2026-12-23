@@ -35,7 +35,7 @@ def trim(a, sr):
 def tts(ep, redo=()):
     pl = plan(ep); dest = AUD / f'{ep:03}'; dest.mkdir(parents=True, exist_ok=True); takes = takes_of(pl)
     sys.path.insert(0, str(R / 'qwen3-tts')); import render_narration as e
-    e.CHUNK_DIR = e.OUTPUT_DIR = dest; e.MAX_RENDER_ATTEMPTS = 3; e.MAX_NEW_TOKENS = 2048
+    e.CHUNK_DIR = e.OUTPUT_DIR = dest; e.MAX_RENDER_ATTEMPTS = 3; e.MAX_NEW_TOKENS = 480  # about 38 s of speech; one sentence is under 10 s, so a runaway take ends early
     items = []
     for i, tk in enumerate(takes, 1):
         text = take_text(pl, tk); name = f'{ep:03}-{i:02}-{hashlib.sha256(text.encode()).hexdigest()[:10]}'; f = dest / (name + '.wav')
