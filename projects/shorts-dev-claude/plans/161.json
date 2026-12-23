@@ -1,0 +1,235 @@
+{
+ "n": 161,
+ "code": "C32",
+ "slug": "the-roof-that-is-only-skipped",
+ "game": "Project Zomboid",
+ "gameKo": "프로젝트 좀보이드",
+ "headline": [
+  "들어가면 사라지는",
+  "지붕의 비밀?!"
+ ],
+ "title": {
+  "ko": "건물에 들어가면 지붕이 사라지는 게임, 지붕은 어디로 갔을까? #게임개발 #게임제작 #게임카메라 #인디게임 #프로젝트좀보이드",
+  "en": "Walk into a building and the roof disappears. Where did it go? #gamedev #gamedesign #gamecamera #indiegame #projectzomboid"
+ },
+ "question": "건물에 들어가면 왜 지붕이 사라지고, 나오면 다시 생길까?",
+ "payoff": "지붕은 없어진 것이 아니라, 주인공이 그 집 안에 있는 동안만 그리지 않는 것이다. 카메라 쪽 벽은 낮게 그리고, 벽 뒤에서는 주인공 둘레만 동그랗게 그리지 않는 방법도 있다.",
+ "reference": {
+  "codes": [
+   "C32"
+  ],
+  "channel": "Gamit",
+  "url": "https://www.youtube.com/shorts/pDOXchYtZAw",
+  "structure": "가려진 주인공이 보이는 실제 장면으로 질문 → 가리는 원인(카메라와 주인공 사이의 물체) → 주인공 위치를 기준으로 그리지 않을 곳을 정함 → 물체는 그대로 남아 있다는 확인 → 화면의 원으로 뚫는 방법 → 실제 게임으로 돌아와 답. 참고작은 화면의 원형 마스크를 중심에 두지만, 확보한 실제 플레이에서 직접 보이는 것은 지붕과 카메라 쪽 벽을 그리지 않는 장면이므로 그것을 앞에 두고 원형 창은 관련 방법으로 한 장면에 담았다."
+ },
+ "engineChoice": {
+  "policy": "script-demo-engine-choice-v1",
+  "engine": "Unity 6000.6.0f1 (URP 17.6)",
+  "project": "unity/VideoEditing",
+  "scene": "Assets/Editor/ClaudeShorts/Ep161.cs",
+  "question": "같은 집과 같은 카메라에서, 주인공이 안에 있는지에 따라 무엇을 그리지 않으면 주인공이 보이는가",
+  "why": "집과 카메라를 고정하고 지붕 그리기, 앞쪽 벽 높이, 화면의 원형 창만 하나씩 바꿔 결과를 비교한다. 화면 좌표의 원으로 픽셀을 버리는 셰이더는 엔진에서 직접 실행해야 보인다.",
+  "kind": "자체 구현 시연(교육용 모형). 실제 게임의 내부 구현은 확인하지 못했다."
+ },
+ "assetRecords": [
+  {
+   "library": "own",
+   "asset": "Ep161.cs",
+   "use": "집, 가구, 지붕, 캐릭터, 비"
+  },
+  {
+   "library": "own",
+   "asset": "Cut.shader",
+   "use": "화면의 원 안쪽 픽셀을 그리지 않는 셰이더"
+  }
+ ],
+ "sfx": true,
+ "shots": {
+  "G1": {
+   "type": "game",
+   "src": "PvoNqcFc4AE",
+   "in": 128.7,
+   "layout": "crop",
+   "crop": [
+    460,
+    90,
+    1040,
+    881
+   ],
+   "chip": "건물 안으로",
+   "sub": "창문을 넘어 들어가요",
+   "marks": []
+  },
+  "P1": {
+   "type": "game",
+   "src": "PvoNqcFc4AE",
+   "in": 141.4,
+   "layout": "crop",
+   "crop": [
+    560,
+    285,
+    840,
+    711
+   ],
+   "chip": "다시 밖으로",
+   "sub": "문으로 걸어 나와요",
+   "cat": "puzzled",
+   "catAt": "top",
+   "marks": []
+  },
+  "D1": {
+   "type": "demo",
+   "chip": "위에서 보는 카메라",
+   "sub": "지붕 아래로 들어가면?",
+   "overlay": []
+  },
+  "D2": {
+   "type": "demo",
+   "chip": "안에 있나 확인",
+   "sub": "집 둘레의 선을 넘었는지 봐요",
+   "overlay": []
+  },
+  "D3": {
+   "type": "demo",
+   "chip": "지붕 그리기 끄기",
+   "sub": "그 집 지붕만 건너뛰어요",
+   "overlay": []
+  },
+  "D4": {
+   "type": "demo",
+   "chip": "지붕은 그대로",
+   "sub": "안 그릴 뿐, 없어진 게 아니에요",
+   "overlay": []
+  },
+  "D5": {
+   "type": "demo",
+   "chip": "앞쪽 벽 낮추기",
+   "sub": "카메라와 주인공 사이의 벽",
+   "overlay": []
+  },
+  "D6": {
+   "type": "demo",
+   "chip": "동그란 창",
+   "sub": "화면에서 주인공 둘레만 안 그려요",
+   "overlay": []
+  },
+  "D7": {
+   "type": "demo",
+   "chip": "다시 그리기",
+   "sub": "선 밖으로 나오면 원래대로",
+   "overlay": []
+  },
+  "G2": {
+   "type": "game",
+   "src": "PvoNqcFc4AE",
+   "in": 134.0,
+   "layout": "crop",
+   "crop": [
+    460,
+    90,
+    1040,
+    881
+   ],
+   "chip": "벽도 달라져요",
+   "sub": "카메라 쪽 벽을 잘 보세요",
+   "marks": []
+  },
+  "G3": {
+   "type": "game",
+   "src": "PvoNqcFc4AE",
+   "in": 124.3,
+   "layout": "crop",
+   "crop": [
+    400,
+    30,
+    1140,
+    966
+   ],
+   "chip": "잠깐 안 그린 지붕",
+   "sub": "멀어지면 다시 그려요",
+   "cat": "realize",
+   "catAt": "top",
+   "marks": []
+  }
+ },
+ "lines": [
+  {
+   "id": 1,
+   "shot": "G1",
+   "ko": "건물에 들어갔더니, 지붕이 싹 사라졌어요!",
+   "en": "Step into a building, and the roof just vanishes!"
+  },
+  {
+   "id": 2,
+   "shot": "P1",
+   "ko": "밖으로 나오면 다시 생기고요. 지붕은 어디 갔을까요?",
+   "en": "Step out, and it is back. Where did the roof go?"
+  },
+  {
+   "id": 3,
+   "shot": "D1",
+   "ko": "위에서 내려다보는 게임은, 지붕이 주인공을 {p|가려 버려요}.",
+   "en": "In a game seen from above, the roof hides your character."
+  },
+  {
+   "id": 4,
+   "shot": "D2",
+   "ko": "그래서 게임은, 주인공이 {t|집 안에 있는지} 계속 확인해요.",
+   "en": "So the game keeps checking whether you are inside."
+  },
+  {
+   "id": 5,
+   "shot": "D3",
+   "ko": "안에 있으면, 그 집 지붕을 {r|그리지 않는} 거예요!",
+   "en": "While you are inside, it simply skips drawing that roof!"
+  },
+  {
+   "id": 6,
+   "shot": "D4",
+   "ko": "없어진 건 아니에요. 비는 여전히 {t|막아 주니까요}.",
+   "en": "It is not gone. It still keeps the rain out."
+  },
+  {
+   "id": 7,
+   "shot": "D5",
+   "ko": "카메라 쪽 벽도 주인공을 가리면, {t|낮게 잘라} 그려요.",
+   "en": "Walls on the camera side are drawn low when they hide you."
+  },
+  {
+   "id": 8,
+   "shot": "D6",
+   "ko": "벽 뒤에 숨었을 땐, 주인공 둘레만 {t|동그랗게} 뚫기도 하죠.",
+   "en": "Behind a wall, some games open a round window around you."
+  },
+  {
+   "id": 9,
+   "shot": "D7",
+   "ko": "밖으로 나오면, 지붕과 벽을 {r|다시 그려요}.",
+   "en": "Walk out, and the roof and walls are drawn again."
+  },
+  {
+   "id": 10,
+   "shot": "G2",
+   "ko": "실제 게임에서도, 들어가면 앞쪽 벽이 {t|투명해져요}.",
+   "en": "In the real game too, the front wall turns see-through."
+  },
+  {
+   "id": 11,
+   "shot": "G3",
+   "ko": "지붕은 사라진 게 아니라, 잠깐 {r|안 그린} 거였네요!",
+   "en": "The roof never left. It just was not drawn for a while!"
+  }
+ ],
+ "description": {
+  "ko": "프로젝트 좀보이드에서 주인공이 건물에 들어가면 지붕이 보이지 않고, 밖으로 나오면 다시 보입니다. 영상의 실제 플레이에서는 창문으로 들어가는 순간 지붕이 사라지고, 안쪽으로 걸어가면 카메라 쪽 벽이 투명하게 바뀌며, 문으로 나오면 건물이 원래 모습으로 돌아옵니다. 위에서 내려다보는 카메라에서는 지붕과 앞쪽 벽이 주인공을 가리기 때문에, 주인공이 안에 있는 동안 그 부분을 그리지 않거나 낮게 그리는 방법이 널리 쓰입니다. 시연은 이 원리를 보여 주려고 직접 만든 모형입니다. 집 둘레의 선으로 안과 밖을 판단하는 방식, 벽을 낮추는 높이, 비가 지붕에서 멈추는 장면, 화면에서 주인공 둘레의 원 안쪽 픽셀을 그리지 않는 셰이더는 모두 직접 정한 값과 구현입니다. 동그란 창은 관련된 일반 기법이며 영상에 쓴 실제 플레이 구간에는 나오지 않습니다. 프로젝트 좀보이드가 내부에서 어떤 방식으로 구현했는지는 확인하지 못했습니다.",
+  "en": "In Project Zomboid the roof is not shown while your character is inside a building, and it is shown again when you step out. In the gameplay used here the roof disappears the moment the character climbs in through a window, the camera-side wall turns see-through as the character walks further in, and the building returns to normal when the character leaves by the door. With a camera that looks down from above, roofs and near walls hide the character, so a widely used approach is to skip or lower those parts while the character is inside. The demonstration is our own model built to show the idea. Deciding inside and outside with a line around the house, the lowered wall height, the rain stopping at the roof, and the shader that skips pixels inside a circle around the character on the screen are all our own values and implementation. The round window is a related general technique and does not appear in the gameplay excerpts used here. How Project Zomboid implements this internally was not confirmed.",
+  "useKo": "프로젝트 좀보이드 플레이 영상의 무음 화면 네 구간을 원래 속도로 발췌해 확대하고 표시, 해설과 자막을 추가했습니다. Unity 시연은 얌얌코딩이 직접 만든 교육용 모형입니다.",
+  "useEn": "Four silent excerpts of Project Zomboid gameplay at original speed, cropped, with callouts, narration and captions added. The Unity demonstration is our own teaching model.",
+  "tech": [
+   "https://learn.microsoft.com/en-us/windows/win32/direct3dhlsl/dx-graphics-hlsl-clip",
+   "https://docs.unity3d.com/ScriptReference/Renderer-enabled.html"
+  ]
+ },
+ "coverShot": "G1",
+ "coverAt": 131.2
+}
