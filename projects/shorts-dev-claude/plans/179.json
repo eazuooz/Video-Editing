@@ -1,0 +1,221 @@
+{
+ "n": 179,
+ "code": "C58",
+ "slug": "the-net-made-of-dots-and-strings",
+ "game": "EA SPORTS FC 26",
+ "gameKo": "EA 스포츠 FC 26",
+ "headline": [
+  "골망은 어떻게",
+  "출렁이는 걸까?!"
+ ],
+ "title": {
+  "ko": "골이 들어가면 출렁이는 골망, 게임은 그물을 어떻게 움직일까? #게임개발 #게임제작 #물리엔진 #천시뮬레이션 #EA스포츠FC26",
+  "en": "The goal net ripples when a shot goes in. How do games move a net? #gamedev #gamedesign #physics #clothsimulation #eafc26"
+ },
+ "question": "공이 들어가면 골망이 출렁였다가 제자리로 돌아온다. 게임은 그물을 어떻게 움직일까?",
+ "payoff": "그물을 점으로 나누고 이웃한 점을 길이가 정해진 줄로 잇는다. 공이 점을 밀면 늘어난 줄이 양쪽 점을 원래 길이 쪽으로 당기고, 이 과정을 매우 빠르게 반복하면 출렁이는 그물이 된다. 줄이 늘어나는 정도만 바꿔도 공이 들어가는 깊이가 달라진다.",
+ "reference": {
+  "codes": [
+   "C58"
+  ],
+  "channel": "Gamit",
+  "url": "https://www.youtube.com/shorts/FS4EQMeBecQ",
+  "structure": "공이 닿은 골망이 밀렸다 돌아오는 실제 장면으로 질문 → 그물을 점과 연결로 나눔 → 테두리 고정 → 힘을 받은 점의 위치를 예측하고 연결 길이를 여러 번 보정 → 늘어나는 정도(강성)를 바꿔 비교 → 실제 장면으로 돌아와 답. 참고작은 줄이 끊어지는 실험까지 가지만, 실제 게임에 파열 규칙이 있는지 알 수 없어 다루지 않았고 늘어나는 정도 하나만 바꿔 비교했다."
+ },
+ "engineChoice": {
+  "policy": "script-demo-engine-choice-v1",
+  "engine": "Unity 6000.6.0f1 (URP 17.6)",
+  "project": "unity/VideoEditing",
+  "scene": "Assets/Editor/ClaudeShorts/Ep179.cs",
+  "question": "같은 그물과 같은 공에서, 줄이 늘어나는 정도만 바꾸면 그물이 받아 내는 깊이가 어떻게 달라지는가",
+  "why": "점 150개와 줄 275개의 위치를 매 프레임 직접 계산해야 하고, 공과 그물이 서로 밀고 당기는 결과를 같은 카메라에서 비교해야 한다. 계산은 에피소드 코드 안에서 직접 구현했고 엔진의 천 기능은 쓰지 않았다.",
+  "kind": "자체 구현 시연(교육용 모형). 화면의 깊이 수치는 이 모형에서 계산된 값이며 실제 게임의 값이 아니다."
+ },
+ "assetRecords": [
+  {
+   "library": "own",
+   "asset": "Ep179.cs",
+   "use": "골대, 그물(점과 줄), 공, 위치 기반 계산"
+  }
+ ],
+ "sfx": true,
+ "shots": {
+  "G1": {
+   "type": "game",
+   "src": "o6v5mCt0xiU",
+   "in": 492.12,
+   "layout": "crop",
+   "crop": [
+    0,
+    110,
+    1140,
+    966
+   ],
+   "chip": "골!",
+   "sub": "골망 뒤에서 본 장면",
+   "marks": []
+  },
+  "P1": {
+   "type": "game",
+   "src": "eDfmglfTRcs",
+   "in": 40.85,
+   "layout": "crop",
+   "crop": [
+    390,
+    100,
+    1140,
+    966
+   ],
+   "chip": "골망을 가까이",
+   "sub": "어떻게 움직일까요?",
+   "cat": "puzzled",
+   "catAt": "top",
+   "marks": []
+  },
+  "D1": {
+   "type": "demo",
+   "chip": "그물은 점",
+   "sub": "줄을 지우면 점만 남아요",
+   "overlay": []
+  },
+  "D2": {
+   "type": "demo",
+   "chip": "점과 점 사이의 줄",
+   "sub": "길이가 정해져 있어요",
+   "overlay": []
+  },
+  "D3": {
+   "type": "demo",
+   "chip": "테두리는 고정",
+   "sub": "골대에 닿은 점은 안 움직여요",
+   "overlay": []
+  },
+  "D4": {
+   "type": "demo",
+   "chip": "공이 밀면",
+   "sub": "닿은 점만 먼저 움직여요",
+   "overlay": []
+  },
+  "D5": {
+   "type": "demo",
+   "chip": "줄이 당겨요",
+   "sub": "늘어난 줄을 원래 길이 쪽으로",
+   "overlay": []
+  },
+  "D6": {
+   "type": "demo",
+   "chip": "빠르게 반복",
+   "sub": "공을 놓고, 새 공을 받아 봐요",
+   "overlay": []
+  },
+  "D7": {
+   "type": "demo",
+   "chip": "잘 늘어나는 줄",
+   "sub": "같은 공, 줄만 바꿨어요",
+   "overlay": []
+  },
+  "D8": {
+   "type": "demo",
+   "chip": "뻣뻣한 줄",
+   "sub": "이번에도 줄만 바꿨어요",
+   "overlay": []
+  },
+  "G2": {
+   "type": "game",
+   "src": "eDfmglfTRcs",
+   "in": 81.99,
+   "layout": "crop",
+   "crop": [
+    300,
+    100,
+    1140,
+    966
+   ],
+   "chip": "다시 실제 게임",
+   "sub": "공을 받아 내는 골망",
+   "cat": "realize",
+   "catAt": "top",
+   "marks": []
+  }
+ },
+ "lines": [
+  {
+   "id": 1,
+   "shot": "G1",
+   "ko": "골이 들어가면, 골망이 출렁 하고 흔들려요!",
+   "en": "When a goal goes in, the net ripples!"
+  },
+  {
+   "id": 2,
+   "shot": "P1",
+   "ko": "이 그물은, 어떻게 움직이는 걸까요?",
+   "en": "How does this net move?"
+  },
+  {
+   "id": 3,
+   "shot": "D1",
+   "ko": "게임 속 그물은 보통, 수많은 {t|점}으로 되어 있어요.",
+   "en": "A net in a game is usually a lot of dots."
+  },
+  {
+   "id": 4,
+   "shot": "D2",
+   "ko": "이웃한 점끼리는, 길이가 정해진 {t|줄}로 잇고요.",
+   "en": "Neighbouring dots are joined by strings of a set length."
+  },
+  {
+   "id": 5,
+   "shot": "D3",
+   "ko": "골대에 닿은 점은, 움직이지 못하게 {t|고정}해요.",
+   "en": "Dots on the goal frame are pinned in place."
+  },
+  {
+   "id": 6,
+   "shot": "D4",
+   "ko": "여기에 공이 날아와 점을 밀면, 줄이 {p|늘어나죠}.",
+   "en": "When the ball pushes some dots, their strings get stretched."
+  },
+  {
+   "id": 7,
+   "shot": "D5",
+   "ko": "그러면 줄마다, 양쪽 점을 원래 길이로 {t|당겨요}.",
+   "en": "Then each string pulls its two dots back towards its length."
+  },
+  {
+   "id": 8,
+   "shot": "D6",
+   "ko": "이걸 아주 빠르게 반복하면, {r|출렁이는} 그물이 돼요!",
+   "en": "Repeat that very fast, and you get a rippling net!"
+  },
+  {
+   "id": 9,
+   "shot": "D7",
+   "ko": "줄을 {t|잘 늘어나게} 하면, 공이 더 깊이 들어가고요.",
+   "en": "Make the strings stretchy, and the ball sinks in deeper."
+  },
+  {
+   "id": 10,
+   "shot": "D8",
+   "ko": "{t|뻣뻣하게} 하면, 그물이 조금만 밀려요.",
+   "en": "Make them stiff, and the net barely gives."
+  },
+  {
+   "id": 11,
+   "shot": "G2",
+   "ko": "골망의 비밀은, {r|점과 줄}이었어요!",
+   "en": "The secret of the net was dots and strings!"
+  }
+ ],
+ "description": {
+  "ko": "EA 스포츠 FC 26에서 공이 골망에 닿으면 그물이 밀렸다가 출렁이며 제자리로 돌아옵니다. 게임에서 그물이나 천을 움직일 때 널리 쓰이는 방법은, 그물을 많은 점으로 나누고 이웃한 점 사이의 거리를 일정하게 유지하도록 위치를 직접 고치는 것입니다. 2006년에 발표된 위치 기반 동역학 논문은 점의 새 위치를 먼저 예측한 뒤 거리 조건을 여러 번 되풀이해 맞추는 순서를 설명하고, 이 방법으로 게임용 물리 라이브러리의 실시간 천 시뮬레이터를 만들었다고 밝힙니다. 2016년의 후속 논문은 늘어나는 정도를 반복 횟수나 시간 간격과 상관없이 정할 수 있게 고쳤습니다. 시연은 이 원리를 보여 주려고 직접 만든 모형입니다. 점 150개와 줄 275개, 공의 크기와 속도, 줄이 늘어나는 정도 세 가지, 화면에 표시한 깊이는 모두 이 모형에서 정하거나 계산한 값이며, 공은 그물코를 빠져나가지 않도록 실제보다 크게 만들었습니다. EA 스포츠 FC 26이 골망을 내부에서 어떤 방식으로 계산하는지는 확인하지 못했습니다. 실제 게임 장면은 게임의 리플레이 화면이라 재생 속도가 실제 경기 속도와 다를 수 있습니다.",
+  "en": "In EA SPORTS FC 26 the goal net is pushed back by the ball, ripples and returns to its place. A widely used way to move nets and cloth in games is to split them into many points and directly correct the positions so that neighbouring points keep their distance. The 2006 paper on position based dynamics describes predicting the new positions first and then satisfying the distance constraints over several iterations, and says the authors built a real-time cloth simulator for a game physics library with it. A 2016 follow-up made the amount of stretch independent of the iteration count and time step. The demonstration is our own model built to show the idea. The 150 dots and 275 strings, the size and speed of the ball, the three stretch settings and the depths shown on screen are all chosen or computed in this model, and the ball is larger than a real one so that it cannot slip through the mesh. How EA SPORTS FC 26 computes its goal nets internally was not confirmed. The gameplay excerpts are in-game replays, so their playback speed may differ from match speed.",
+  "useKo": "EA 스포츠 FC 26 플레이 영상 두 편의 무음 리플레이 화면 세 구간을 영상 그대로의 속도로 발췌해 확대하고 표시, 해설과 자막을 추가했습니다. Unity 시연은 얌얌코딩이 직접 만든 교육용 모형입니다.",
+  "useEn": "Three silent replay excerpts from two EA SPORTS FC 26 gameplay videos at the speed of the source, cropped, with callouts, narration and captions added. The Unity demonstration is our own teaching model.",
+  "tech": [
+   "https://matthias-research.github.io/pages/publications/posBasedDyn.pdf",
+   "https://mmacklin.com/xpbd.pdf"
+  ]
+ },
+ "coverShot": "G1",
+ "coverAt": 494.9
+}
