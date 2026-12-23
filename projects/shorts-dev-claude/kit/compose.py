@@ -185,9 +185,9 @@ def game_views(shot):
         return [dict(crop=(0, 0, 1920, 1080), x=(CW - fw) // 2, y=top, w=fw, h=fh), dict(crop=(x, y, w, h), x=0, y=top + fh + gap, w=CW, h=zh)], top + fh
     x, y, w, h = shot.get('crop', (0, 0, 1920, 1080)); ch = round(CW * h / w); ch -= ch % 2; assert ch <= CHh, 'crop too tall'
     return [dict(crop=(x, y, w, h), x=0, y=(CHh - ch) // 2, w=CW, h=ch)], None
-def game_reader(src, start, frames, views):
+def game_reader(src, start, frames, views, rate=1):
     chain = ';'.join(f"[v{i}]crop={v['crop'][2]}:{v['crop'][3]}:{v['crop'][0]}:{v['crop'][1]},scale={v['w']}:{v['h']}:flags=lanczos,pad={CW}:{v['h']}:{v['x']}:0:color=0x101d32[o{i}]" for i, v in enumerate(views))
-    fc = f'[0:v]fps={FPS},split={len(views)}' + ''.join(f'[v{i}]' for i in range(len(views))) + ';' + chain + ';' + ''.join(f'[o{i}]' for i in range(len(views))) + (f'vstack={len(views)}[o]' if len(views) > 1 else 'null[o]')
+    fc = f'[0:v]' + (f'setpts=(PTS-STARTPTS)/{rate},' if rate != 1 else '') + f'fps={FPS},split={len(views)}' + ''.join(f'[v{i}]' for i in range(len(views))) + ';' + chain + ';' + ''.join(f'[o{i}]' for i in range(len(views))) + (f'vstack={len(views)}[o]' if len(views) > 1 else 'null[o]')
     tot = sum(v['h'] for v in views)
     p = subprocess.Popen(['ffmpeg', '-v', 'error', '-ss', f'{start:.4f}', '-i', str(src), '-filter_complex', fc, '-map', '[o]', '-frames:v', str(frames), '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], stdout=subprocess.PIPE, bufsize=1 << 24)
     return p, tot
@@ -269,7 +269,7 @@ def render(ep, only=None, part=None):
         sh = pl['shots'][r['shot']]; n = r['b'] - r['a']; kind = sh['type']
         if kind == 'demo': step += 1; left = sh.get('engine', 'Unity 3D'); right = f"{step:02}   {sh['chip']}"
         else:
-            left = sh.get('gameKo') or pl['gameKo']; right = sh['chip']; src, ev = source_file(sh['src']); views, split_y = game_views(sh); reader, tot = game_reader(src, sh['in'], n, views)
+            left = sh.get('gameKo') or pl['gameKo']; right = sh['chip']; src, ev = source_file(sh['src']); views, split_y = game_views(sh); reader, tot = game_reader(src, sh['in'], n, views, sh.get('rate', 1))
         sprites = {c['id']: caption_sprite(c['ko']) for c in r['cues']}
         for i in range(n):
             fidx = r['a'] + i; cue = next(c for c in r['cues'] if c['a'] <= fidx < c['b']); u = i / max(1, n - 1); t = i / FPS
@@ -307,12 +307,12 @@ def gameprev(ep, times=(0.0, 1.5, 3.0, 4.5, 6.0)):
         if sh['type'] != 'game': continue
         src, ev = source_file(sh['src']); views, split_y = game_views(sh); tot = sum(v['h'] for v in views)
         for t in times:
-            reader, _ = game_reader(src, sh['in'] + t, 1, views); raw = reader.stdout.read(CW * tot * 3); reader.wait()
+            reader, _ = game_reader(src, sh['in'] + t * sh.get('rate', 1), 1, views); raw = reader.stdout.read(CW * tot * 3); reader.wait()
             if len(raw) != CW * tot * 3: continue
             buf = np.frombuffer(raw, np.uint8).reshape(tot, CW, 3); stage = np.zeros((CHh, CW, 3), np.uint8); stage[...] = (16, 29, 50); paste_views(stage, buf, views)
             im = Image.fromarray(stage); d = ImageDraw.Draw(im); K = Kit(d); game_overlay(d, K, sh, views, split_y, t); on_game = hook(ep, 'game')
             if on_game: on_game(K, name, t)
-            d.text((10, 8), f'{name} +{t:.1f}s (src {sh["in"] + t:.1f})', font=font(26), fill='#ffff00', stroke_width=3, stroke_fill='#000000'); cells.append(im.resize((492, 454)))
+            d.text((10, 8), f'{name} +{t:.1f}s (src {sh["in"] + t * sh.get("rate", 1):.2f})', font=font(26), fill='#ffff00', stroke_width=3, stroke_fill='#000000'); cells.append(im.resize((492, 454)))
     if not cells: return
     cols = len(times); sheet = Image.new('RGB', (492 * cols, 454 * ((len(cells) + cols - 1) // cols)))
     for i, c in enumerate(cells): sheet.paste(c, ((i % cols) * 492, (i // cols) * 454))
