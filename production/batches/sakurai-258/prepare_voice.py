@@ -6,11 +6,19 @@ from check_scenes import check, pending_retakes
 from datetime import datetime
 ROOT=HERE.parents[2]
 DIR=Path('D:/YamyamProduction/sakurai-258/quality-20261220')
+# The renderer and the read-back tool refuse paths that resolve outside the repository. Since the
+# 2026-12-21 move the take folders are on E, so voice is made here and mirrored into the take.
+BENCH=ROOT/'shared/output/narration'
 def digest(file):
     with file.open('rb') as handle:return hashlib.file_digest(handle,'sha256').hexdigest()
-def setup():
+def setup(ahead=None):
     state=load(HERE/'state.json')
     code=state['next']
+    if ahead and ahead!=code:
+        # The voice of the following episode may be recorded while the current one is assembled and reviewed.
+        order=[row['id'] for row in load(HERE/'queue.json')]
+        if order.index(ahead)!=order.index(code)+1:raise ValueError('Only the episode right after the current one can be recorded ahead')
+        code=ahead
     path,script=check(code)
     base=load(HERE.parent/'design-specifics-18-20261111/teaching-v2/local/DS07/tts-manifest.json')
     settings=base['tts']
@@ -21,14 +29,22 @@ def setup():
                                           digest(ROOT/settings['referenceText']),settings['sceneGapSeconds']],ensure_ascii=False).encode()).hexdigest()
     work=HERE/'local'/name/identity[:16]
     work.mkdir(exist_ok=True,parents=True)
-    settings.update(outputDir=(work/'voice').relative_to(ROOT).as_posix(),filenameStem=name)
-    manifest=work/'tts-manifest.json'
-    save(manifest,dict(slug=name,paths={'script':path.relative_to(ROOT).as_posix()},editing=base['editing'],tts=settings))
-    return code,manifest,identity
-def voice(code,manifest,identity,live,retake=False):
+    bench=BENCH/name/identity[:16]
+    bench.mkdir(exist_ok=True,parents=True)
+    assert bench.resolve().is_relative_to(ROOT.resolve())
+    settings.update(outputDir=(bench/'voice').relative_to(ROOT).as_posix(),filenameStem=name)
+    manifest=bench/'tts-manifest.json'
+    for target in (manifest,work/'tts-manifest.json'):
+        save(target,dict(slug=name,paths={'script':path.relative_to(ROOT).as_posix()},editing=base['editing'],tts=settings))
+    if (work/'voice').is_dir() and not (bench/'voice').exists():
+        shutil.copytree(work/'voice',bench/'voice')
+    return code,manifest,identity,work
+def mirror(manifest,home):
+    """Copy the finished voice files from the bench on D into the take."""
+    shutil.copytree(manifest.parent/'voice',home/'voice',dirs_exist_ok=True)
+def voice(code,manifest,identity,live,home,retake=False):
     data=load(manifest)
     params=['--project',data['slug'],'--manifest',manifest.relative_to(ROOT).as_posix()]
-    home=manifest.parent
     cmd=[sys.executable,'-B','-u','-X','utf8']
     tts=cmd+['qwen3-tts/render_narration.py',*params,'--batch-size','1']
     if retake:
@@ -39,7 +55,7 @@ def voice(code,manifest,identity,live,retake=False):
         if not selected:
             raise ValueError('No current recording was rejected by ear')
         def fingerprints():
-            return {p.name:digest(p) for p in (home/'voice/chunks').glob('*-scene.wav')}
+            return {p.name:digest(p) for p in (manifest.parent/'voice/chunks').glob('*-scene.wav')}
         before=fingerprints()
         tts+=['--force-scenes',','.join(selected),'--keep-other-scenes']
         print('Retaking only',selected,flush=True)
@@ -50,36 +66,46 @@ def voice(code,manifest,identity,live,retake=False):
     if len(list((DIR/'output').glob('DS*/checks.json')))!=16:raise RuntimeError('D repairs still pending')
     def record(stage,device=None):
         save(home/'stage.json',dict(code=code,stage=stage,device=device,identity=identity,time=datetime.now().isoformat(timespec='seconds')))
-    def device():
-        # The least disruptive path during any encoder session is local CPU.
+    def gpu():
         try:
-            response=subprocess.check_output(['nvidia-smi','--query-gpu=encoder.stats.sessionCount,memory.free,utilization.gpu',
-                                              '--format=csv,noheader,nounits'],text=True,timeout=10)
-            enc,free,busy=map(int,response.strip().split(','))
-            if not enc and free>=data['tts']['gpuMinimumFreeMiB'] and busy<25:return 'cuda:0'
-        except (ValueError,OSError,subprocess.SubprocessError):pass
-        return 'cpu'
+            raw=subprocess.check_output(['nvidia-smi','--query-gpu=memory.free,utilization.gpu','--format=csv,noheader,nounits'],
+                                        text=True,timeout=10)
+            return tuple(map(int,raw.strip().split(',')))
+        except (ValueError,OSError,subprocess.SubprocessError):return 0,100
+    def device():
+        # The shared guard in qwen3-tts/gpu_handoff_guard.py refuses GPU voice at 15% utilization or more.
+        # Screen encoders for remote viewing keep the card above that, so ask for the GPU only when the
+        # guard would accept it. Otherwise the same model and reference voice run on the CPU.
+        free,busy=gpu()
+        return 'cuda:0' if free>=data['tts']['gpuMinimumFreeMiB'] and busy<15 else 'cpu'
     dev=device()
     if dev=='cpu':
-        os.environ.update(CUDA_VISIBLE_DEVICES='-1',OMP_NUM_THREADS='4',MKL_NUM_THREADS='4')
+        threads=str(max(4,min(12,(os.cpu_count() or 8)//2)))
+        os.environ.update(CUDA_VISIBLE_DEVICES='-1',OMP_NUM_THREADS=threads,MKL_NUM_THREADS=threads)
     record('synthesis',dev)
     subprocess.run(tts+['--device',dev],check=True,cwd=ROOT,creationflags=subprocess.BELOW_NORMAL_PRIORITY_CLASS)
+    mirror(manifest,home)
     if retake:
         after=fingerprints()
         changed={k for k in before if before[k]!=after.get(k)}
         if before.keys()!=after.keys() or changed!={sid+'-scene.wav' for sid in selected}:
             raise RuntimeError('Inspect the changed takes before proceeding')
         save(home/'retake-audit.json',dict(scenes=selected,before=before,after=after))
-    record('transcribing','cpu')
-    subprocess.run(cmd+['qwen3-tts/review_project_narration.py',*params,'--device','cpu'],check=True,cwd=ROOT,creationflags=subprocess.BELOW_NORMAL_PRIORITY_CLASS)
+    ear='cuda' if dev!='cpu' and gpu()[0]>=6000 else 'cpu'
+    record('transcribing',ear)
+    subprocess.run(cmd+['qwen3-tts/review_project_narration.py',*params,'--device',ear],check=True,cwd=ROOT,creationflags=subprocess.BELOW_NORMAL_PRIORITY_CLASS)
+    mirror(manifest,home)
     record('review-asr-differences-and-listen')
 if __name__=='__main__':
-    code,manifest,identifier=setup()
+    argv=sys.argv[1:]
+    ahead=None
+    if argv[:1]==['--ahead']:ahead,argv=argv[1],argv[2:]
+    code,manifest,identifier,home=setup(ahead)
     print(code,identifier,manifest,flush=True)
-    if len(sys.argv)==1:voice(code,manifest,identifier,None)
+    if not argv:voice(code,manifest,identifier,None,home)
     else:
-        assert sys.argv[1]=='--after-design' and sys.argv[2]==identifier and sys.argv[3:] in ([],['--retake'])
-        with (manifest.parent/'voice.lock').open('a+b') as lock:
+        assert argv[0]=='--after-design' and argv[1]==identifier and argv[2:] in ([],['--retake'])
+        with (home/'voice.lock').open('a+b') as lock:
             msvcrt.locking(lock.fileno(),msvcrt.LK_NBLCK,1)
             while True:
                 job=load(DIR/'job.json')
@@ -87,8 +113,8 @@ if __name__=='__main__':
                 if not __import__('psutil').pid_exists(job['pid']):raise RuntimeError('Check stopped D job')
                 time.sleep(30)
             if job['status']!='rendered':raise RuntimeError(job)
-            if load(HERE/'state.json')['next']!=code or setup()[2]!=identifier:raise RuntimeError('Recheck changed inputs')
+            if setup(ahead)[0]!=code or setup(ahead)[2]!=identifier:raise RuntimeError('Recheck changed inputs')
             # Confirm the selected demonstration can be assembled before the long voice pass.
             subprocess.run([sys.executable, '-B', '-X', 'utf8', str(HERE/'probe_scenes.py'), code],
                            check=True, cwd=ROOT, creationflags=subprocess.BELOW_NORMAL_PRIORITY_CLASS)
-            voice(code,manifest,identifier,sys.argv[2],retake='--retake' in sys.argv)
+            voice(code,manifest,identifier,argv[1],home,retake='--retake' in argv)

@@ -12,7 +12,7 @@ import av
 from PIL import Image
 from check_scenes import check
 from inspect_design import ROOT, TEACH, sha, audio_hash
-from inventory import HERE, load, save
+from inventory import HERE, LOCAL, DRIVES, load, save
 from lesson_sound import make_mix
 
 GRID=ROOT/'projects/animation-breaking-down-attack-animations/production/grid-v1'
@@ -216,5 +216,5 @@ if __name__=='__main__':
     parser.add_argument('--render',action='store_true')
     args=parser.parse_args()
     folder=args.work.resolve()
-    assert folder.drive.lower()=='d:' and folder.is_relative_to(HERE/'local')
+    assert folder.drive.upper() in DRIVES and folder.is_relative_to(LOCAL)
     (render if args.render else sample)(args.code,folder)

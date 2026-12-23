@@ -7,7 +7,7 @@ import subprocess
 import av
 from PIL import Image, ImageDraw
 
-from inventory import HERE, load, save
+from inventory import HERE, LOCAL, DRIVES, load, save
 from inspect_design import audio_hash, check, readcues, sha
 
 
@@ -75,7 +75,7 @@ def contact_sheet(movie, clock, target):
 
 def inspect(work):
     work = work.resolve()
-    assert work.is_relative_to(HERE/'local') and work.drive.upper()=='D:'
+    assert work.is_relative_to(LOCAL) and work.drive.upper() in DRIVES
     clock = load(work/'clock/clock.json')
     ep = clock['episode']
     folder = work/'output'/ep

@@ -276,7 +276,14 @@ def main():
     voice = work / "voice"
     assert stem == manifest["slug"] == tts["filenameStem"]
     assert ROOT / manifest["paths"]["script"] == path
-    assert ROOT / tts["outputDir"] == voice and tts["edgeFadeSeconds"] == .006
+    # Since the 2026-12-21 move the voice is made in a real folder on D and mirrored into the take
+    # (see prepare_voice.py). Accept that bench only while every scene file matches its copy here.
+    made = (ROOT / tts["outputDir"]).resolve()
+    bench = (ROOT / "shared/output/narration" / stem / work.name / "voice").resolve()
+    assert made in (voice.resolve(), bench) and tts["edgeFadeSeconds"] == .006
+    if made == bench:
+        takes = sorted((bench / "chunks").glob("*-scene.wav"))
+        assert takes and all(sha(f) == sha(voice / "chunks" / f.name) for f in takes)
     gap = tts["sceneGapSeconds"]
     assert gap == .72
     pilot = first = None

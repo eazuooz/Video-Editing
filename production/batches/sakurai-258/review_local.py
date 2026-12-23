@@ -1,7 +1,7 @@
 """Live review on 9357. Show only checked MP4s, and retain a separate previous-version link."""
 from repair import OUTPUT,TEMP,BASE,TEACH,V3,OLD,folder,edits,regions
 import collection_review as old
-from inventory import load,HERE
+from inventory import load,HERE,LOCAL
 from urllib.parse import urlsplit
 from http.server import ThreadingHTTPServer
 import json,html,re
@@ -42,7 +42,7 @@ def reviewed_take(code,state):
     selected=state['delivered'].get(code)
     if not selected:return None
     take=(HERE/selected['folder']).resolve()
-    if not take.is_relative_to(HERE/'local'):return None
+    if not take.is_relative_to(LOCAL):return None
     ep=selected['episode']
     if not re.fullmatch(r'[A-Z]{1,5}[0-9]{2}',ep):return None
     folder=take/'output'/ep

@@ -127,8 +127,8 @@ def music_pauses(module, clock, cuts):
 def make_mix(work: Path, module, clock: dict, sources: dict, narration: Path) -> Path:
     """Return an AAC mix. Inputs are a body-only mono WAV and absolute video frames."""
     work = Path(work).resolve()
-    if work.drive.upper() != 'D:':
-        raise ValueError('Audio work belongs on D:')
+    if work.drive.upper() not in ('D:', 'E:'):
+        raise ValueError('Audio work belongs on the production drives')
     work.mkdir(parents=True, exist_ok=True)
     music = ROOT/'shared/assets/music/youtube-audio-library/Nimbus-Eveningland.mp3'
     if not music.is_file() or not music.with_suffix('.LICENSE.md').is_file():

@@ -1,6 +1,6 @@
 """Add a reviewed take to the local board after checking its evidence. No upload."""
 import argparse
-from inventory import HERE, load, save
+from inventory import HERE, LOCAL, load, save
 from inspect_design import sha
 
 
@@ -18,7 +18,7 @@ def register(code, receipt_sha):
     script = load(source/'narration.json')
     episode = script['episode']
     take = (HERE/active['folder']).resolve()
-    assert take.is_relative_to(HERE/'local')
+    assert take.is_relative_to(LOCAL)
     folder = take/'output'/episode
     receipt = folder/'receipt.json'
     data = load(receipt)

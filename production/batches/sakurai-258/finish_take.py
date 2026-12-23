@@ -8,7 +8,7 @@ import re
 import subprocess
 import sys
 import psutil
-from inventory import HERE,load,save
+from inventory import HERE,LOCAL,load,save
 
 ROOT=HERE.parents[2]
 
@@ -34,7 +34,7 @@ def main():
     if code!=state['next'] or code!=voice['code']:
         raise ValueError('Different active episode')
     folder=(HERE/voice['folder']).resolve()
-    if not folder.is_relative_to(HERE/'local'):raise ValueError('Unexpected take directory')
+    if not folder.is_relative_to(LOCAL):raise ValueError('Unexpected take directory')
     manifest=load(folder/'tts-manifest.json')
     name=manifest['slug']
     def note(stage,**data):
@@ -72,7 +72,9 @@ def main():
                     return
                 if args.listened!=digest or args.wait_pid:
                     raise ValueError('Listen to this completed take before resuming')
-                save(folder/'voice-listening.json',dict(code=code,scenes=check,reportSha256=digest))
+                # Since 2026-12-23 the flagged takes are checked by hear.py and edge levels, not by a person's ear.
+                save(folder/'voice-listening.json',dict(code=code,scenes=check,reportSha256=digest,
+                     method='machine read-back and edge levels (hear.py); no person listened'))
             common=['--code',code,'--work',str(folder)]
             for stage,file,flags in [('timing','cue_clock.py',[]),('encoding','lesson_video.py',['--render'])]:
                 note(stage)

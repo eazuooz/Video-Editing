@@ -6,6 +6,9 @@ from urllib.parse import urlsplit, parse_qs
 from collections import Counter
 HERE=Path(__file__).resolve().parent
 BOARD=HERE.parents[1]/'planning/sakurai-progress'
+# Since the 2026-12-21 move, local is a link on D to the same relative folder on E.
+LOCAL=(HERE/'local').resolve()
+DRIVES=('D:','E:')
 REF='https://raw.githubusercontent.com/flossbud/sakurai-game-design/b6ddbf46278d828affc4e625d4ae3deadb522919/'
 def load(file):return json.loads(file.read_text('utf-8-sig'))
 def save(file,value):
