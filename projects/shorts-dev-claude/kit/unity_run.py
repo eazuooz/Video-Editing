@@ -18,6 +18,7 @@ def run(ep, job, log):
     try:
         env = dict(os.environ, CLAUDE_EP=f'{int(ep):03}', CLAUDE_JOB=str(job)); t = time.time()
         rc = subprocess.call([EDITOR, '-batchmode', '-quit', '-projectPath', str(proj), '-executeMethod', 'ClaudeShorts.Stage.Run', '-giCustomCacheLocation', os.environ['YAMYAM_UNITY_GI'], '-logFile', str(log)], env=env)
+        (proj / 'Temp/UnityLockfile').unlink(missing_ok=True)  # our editor has exited; after a compile error it leaves its lock behind and the next run would wait for it
     finally: lock.unlink(missing_ok=True)
     print('unity exit', rc, round(time.time() - t, 1), 's (waited', round(t - t0, 1), 's)'); return rc
 if __name__ == '__main__':
