@@ -1,0 +1,196 @@
+{
+ "n": 132,
+ "code": "B86",
+ "slug": "why-enemies-take-turns",
+ "game": "Sifu",
+ "gameKo": "시푸",
+ "headline": [
+  "적은 여럿인데",
+  "왜 한 명씩 덤빌까?"
+ ],
+ "title": {
+  "ko": "적이 여럿인데 왜 꼭 한 명씩만 덤빌까? #게임개발 #게임AI #액션게임 #유니티 #시푸",
+  "en": "Why do game enemies attack one at a time? #gamedev #gameai #actiongame #unity #sifu"
+ },
+ "question": "여러 적이 둘러쌌는데 왜 한꺼번에 덤비지 않을까?",
+ "payoff": "적이 때리려면 공격 표가 있어야 하고, 표가 없으면 둘러서서 기다린다. 때린 뒤에는 표를 돌려준다. 표의 수를 늘리면 어려워지고, 센 공격에 표를 더 많이 받으면 센 공격이 겹치지 않는다.",
+ "reference": {
+  "codes": [
+   "B86"
+  ],
+  "channel": "데브조생",
+  "url": "https://www.youtube.com/shorts/yPMb2kzZtPE",
+  "structure": "여럿에게 둘러싸였는데 실제 공격은 몇 번뿐이다 → 한 명씩 오면 읽기 쉽다 → 수를 늘리면 누가 들어오는지가 문제다 → 공격마다 비용을 다르게 한다 → 한도로 난이도를 바꾼다 → 자리를 돌려받아 다음 차례로 넘긴다. 이 순서를 지키되 한도와 비용을 표 한 장, 두 장으로 바꿔 숫자 계산 없이 보여 준다."
+ },
+ "engineChoice": {
+  "policy": "script-demo-engine-choice-v1",
+  "engine": "Unity 6000.6.0f1 (URP 17.6)",
+  "project": "unity/VideoEditing",
+  "scene": "Assets/Editor/ClaudeShorts/Ep132.cs",
+  "question": "표가 없을 때, 한 장일 때, 두 장일 때 같은 상대들이 어떻게 다르게 덤비는가",
+  "why": "같은 캐릭터와 주먹 동작을 그대로 두고 표의 수만 바꿔 비교할 수 있다. 캐릭터 동작과 표의 이동을 프레임 단위로 맞추기 쉽다.",
+  "kind": "자체 구현 시연(교육용 모형). 시푸의 실제 규칙이나 수치가 아니다."
+ },
+ "assetRecords": [
+  {
+   "library": "001-cartoon-city-massive-pack",
+   "asset": "Character_*.fbx, FightM_Idle.fbx, FightM_Punch_A.fbx, FightM_Hit_A.fbx",
+   "use": "주인공과 상대 캐릭터, 대기·주먹·맞는 동작"
+  },
+  {
+   "library": "own",
+   "asset": "Ep132.cs",
+   "use": "도장 무대, 공격 표와 표 게시판, 순서 규칙"
+  }
+ ],
+ "aliases": {},
+ "sfx": true,
+ "shots": {
+  "G1": {
+   "type": "game",
+   "src": "4QpGoxefmVw",
+   "in": 35.8,
+   "layout": "crop",
+   "crop": [
+    650,
+    125,
+    1035,
+    955
+   ],
+   "chip": "넷이 둘러쌌어요",
+   "sub": "누가 공격하는지 보세요",
+   "cat": "puzzled",
+   "catAt": "bottom",
+   "marks": []
+  },
+  "D1": {
+   "type": "demo",
+   "chip": "규칙이 없다면",
+   "sub": "여섯 명이 한꺼번에",
+   "overlay": []
+  },
+  "D2": {
+   "type": "demo",
+   "chip": "공격 표 한 장",
+   "sub": "표가 있어야 때릴 수 있어요",
+   "overlay": []
+  },
+  "D3": {
+   "type": "demo",
+   "chip": "공격 표 두 장",
+   "sub": "표가 늘면 난이도도 올라요",
+   "overlay": []
+  },
+  "D4": {
+   "type": "demo",
+   "chip": "센 주먹 = 표 두 장",
+   "sub": "덩치는 표가 더 필요해요",
+   "overlay": []
+  },
+  "G2": {
+   "type": "game",
+   "src": "4QpGoxefmVw",
+   "in": 14.35,
+   "layout": "crop",
+   "crop": [
+    500,
+    125,
+    1035,
+    955
+   ],
+   "chip": "차례로 들어와요",
+   "sub": "왼쪽 사람은 계속 기다려요",
+   "marks": []
+  },
+  "G3": {
+   "type": "game",
+   "src": "4QpGoxefmVw",
+   "in": 36.95,
+   "layout": "crop",
+   "crop": [
+    585,
+    60,
+    1105,
+    1020
+   ],
+   "chip": "처음 그 장면",
+   "sub": "노란 표시 = 기다리는 적",
+   "cat": "realize",
+   "catAt": "bottom",
+   "marks": []
+  }
+ },
+ "lines": [
+  {
+   "id": 1,
+   "shot": "G1",
+   "ko": "넷이나 둘러쌌는데, 왜 {r|한 명씩만} 덤빌까요?",
+   "en": "Four of them surround you. Why do they attack one at a time?"
+  },
+  {
+   "id": 2,
+   "shot": "D1",
+   "ko": "{p|한꺼번에} 덤비면, 피할 틈이 전혀 없겠죠?",
+   "en": "If they all came at once, you could never dodge."
+  },
+  {
+   "id": 3,
+   "shot": "D2",
+   "ko": "그래서 때릴 수 있는 {t|표}를, 딱 한 장만 만들어요.",
+   "en": "So we make just one ticket that allows a punch."
+  },
+  {
+   "id": 4,
+   "shot": "D2",
+   "ko": "표를 받은 사람만 때리고, 나머지는 {t|둘러서서} 기다려요.",
+   "en": "Only the ticket holder attacks. The rest circle and wait."
+  },
+  {
+   "id": 5,
+   "shot": "D2",
+   "ko": "때리고 나면 표를 {t|돌려주고}, 다음 사람이 받죠.",
+   "en": "After the punch the ticket goes back, and the next one gets it."
+  },
+  {
+   "id": 6,
+   "shot": "D3",
+   "ko": "표를 {t|두 장}으로 늘리면, 훨씬 {p|어려워져요}!",
+   "en": "With two tickets, it gets much harder!"
+  },
+  {
+   "id": 7,
+   "shot": "D4",
+   "ko": "덩치 큰 상대는, 한 번 때릴 때 표를 {t|두 장} 써요.",
+   "en": "A big opponent spends two tickets for one punch."
+  },
+  {
+   "id": 8,
+   "shot": "D4",
+   "ko": "그래서 센 주먹 둘이 {r|겹쳐서} 날아오지 않아요.",
+   "en": "So two heavy punches never land together."
+  },
+  {
+   "id": 9,
+   "shot": "G2",
+   "ko": "하나가 물러나니까, {t|다음 사람}이 들어오죠?",
+   "en": "One backs off, and the next one steps in."
+  },
+  {
+   "id": 10,
+   "shot": "G3",
+   "ko": "뒤에서 {r|차례를 기다리는} 적들, 이제 보이시죠?",
+   "en": "Now can you see the ones waiting for their turn?"
+  }
+ ],
+ "description": {
+  "ko": "액션 게임에서 여러 적이 둘러싸고도 한 명씩 덤비는 이유를 유니티로 재현했습니다. 때리려면 공격 표가 있어야 하고, 표가 없으면 둘러서서 기다립니다. 표를 늘리면 어려워지고, 센 공격에 표를 더 많이 쓰게 하면 센 공격이 겹치지 않습니다. 이런 방식은 「킹덤즈 오브 아말러: 레코닝」 개발자가 쓴 글에 자세히 나옵니다. 시푸의 실제 규칙은 확인하지 못했으며, 영상에서는 보이는 움직임만 설명했습니다.",
+  "en": "We rebuild in Unity why enemies in action games surround you but attack one at a time. An attacker needs a ticket to punch; the others circle and wait. More tickets make it harder, and a heavy attack that costs more tickets can never overlap with another. A developer of Kingdoms of Amalur: Reckoning describes a system of this kind in detail. We could not confirm the actual rules inside Sifu, so the video only describes what is visible.",
+  "useKo": "시푸의 무음 화면 두 구간을 원래 속도로 세 번 발췌해 확대, 해설, 표시 및 자막을 추가했습니다. Unity 시연은 얌얌코딩이 직접 만든 교육용 모형입니다.",
+  "useEn": "Three silent excerpts from two passages of Sifu at original speed, cropped with narration, marks and captions added. The Unity demonstration is our own teaching model.",
+  "tech": [
+   "https://www.gameaipro.com/GameAIPro/GameAIPro_Chapter28_Beyond_the_Kung-Fu_Circle_A_Flexible_System_for_Managing_NPC_Attacks.pdf"
+  ]
+ },
+ "coverShot": "G1",
+ "coverAt": 36.05
+}
