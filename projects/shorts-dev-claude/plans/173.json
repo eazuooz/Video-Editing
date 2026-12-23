@@ -1,0 +1,187 @@
+{
+ "n": 173,
+ "code": "C49",
+ "slug": "the-shade-under-the-furniture",
+ "game": "Minecraft",
+ "gameKo": "마인크래프트",
+ "headline": [
+  "그늘만 지웠는데",
+  "왜 가구가 떠 보일까?"
+ ],
+ "title": {
+  "ko": "구석의 그늘을 지우면 왜 가구가 둥둥 떠 보일까? #게임개발 #게임그래픽 #그림자 #유니티 #마인크래프트",
+  "en": "Why does furniture seem to float without the shade in the corners? #gamedev #gamegraphics #shadows #unity #minecraft"
+ },
+ "question": "구석과 가구 밑의 그늘을 지우면 왜 가구가 떠 보일까?",
+ "payoff": "빛은 사방에서 오는데, 구석과 가구 밑은 벽과 가구가 빛을 막아 조금만 받는다. 이 그늘이 물건이 바닥에 닿아 있다는 단서가 된다. 게임은 화면에 보이는 깊이만 보고 빠르게 그늘을 칠하기도 하는데, 이때 화면 밖 물건의 그늘은 빠진다. 빛줄기를 직접 쏘면 화면 밖까지 셀 수 있다.",
+ "reference": {
+  "codes": [
+   "C49"
+  ],
+  "channel": "Gamit",
+  "url": "https://www.youtube.com/shorts/rQ558kUS9Do",
+  "structure": "구석의 명암이 깊이감에 주는 차이 → 틈과 닿는 곳은 주변 빛을 덜 받는다 → 화면의 깊이로 가까운 이웃을 찾는 방법 → 화면 밖을 놓치는 한계 → 공간으로 빛줄기를 보내는 방법 → 가구 밑 명암으로 돌아온다. 이 순서를 지키고, 같은 방에서 그늘만 켜고 끄기, 점 하나가 받는 빛 세기, 카메라를 돌려 옷장을 화면 밖으로 보내기를 직접 계산해 보였다."
+ },
+ "engineChoice": {
+  "policy": "script-demo-engine-choice-v1",
+  "engine": "Unity 6000.6.0f1 (URP 17.6)",
+  "project": "unity/VideoEditing",
+  "scene": "Assets/Editor/ClaudeShorts/Ep173.cs",
+  "question": "같은 방에서 그늘만 끄면 떠 보이는가, 화면 깊이만 쓰는 방법은 화면 밖 옷장의 그늘을 정말 잃는가",
+  "why": "상자와 공으로 된 장난감 방에서 세 가지 계산(없음, 화면 깊이, 빛줄기)을 한 셰이더로 바꿔 가며 비교한다. 다른 조건을 모두 고정할 수 있어 직접 만든 셰이더가 맞다. Unreal의 내장 기능으로도 비슷한 비교는 되지만 계산 과정을 따로 떼어 보이기 어렵다.",
+  "kind": "자체 구현 시연(교육용 모형). 마인크래프트나 셰이더 팩의 실제 계산이 아니다."
+ },
+ "assetRecords": [
+  {
+   "library": "own",
+   "asset": "Ep173.cs",
+   "use": "장난감 방(상자와 공 목록), 카메라, 빛줄기 세기"
+  },
+  {
+   "library": "own",
+   "asset": "Room.shader",
+   "use": "주변광 가림 세 가지 계산, 깊이 보기, 무늬"
+  }
+ ],
+ "aliases": {},
+ "shots": {
+  "G1": {
+   "type": "game",
+   "src": "xNVCP97mmvs",
+   "in": 317.7,
+   "layout": "crop",
+   "crop": [
+    420,
+    40,
+    980,
+    904
+   ],
+   "chip": "침대를 놓는 순간",
+   "sub": "어두운 구석을 보세요",
+   "cat": "puzzled",
+   "catAt": "bottom",
+   "marks": []
+  },
+  "D1": {
+   "type": "demo",
+   "chip": "그늘 끄고 켜기",
+   "sub": "주변광 가림 (Ambient Occlusion)",
+   "overlay": []
+  },
+  "D2": {
+   "type": "demo",
+   "chip": "빛은 사방에서",
+   "sub": "점 하나가 받는 빛",
+   "overlay": []
+  },
+  "D3": {
+   "type": "demo",
+   "chip": "화면 깊이로 칠하기",
+   "sub": "화면 공간 주변광 가림 (SSAO)",
+   "overlay": []
+  },
+  "D4": {
+   "type": "demo",
+   "chip": "화면 밖 옷장",
+   "sub": "옷장이 화면에서 나가면?",
+   "cat": "realize",
+   "catAt": "bottom",
+   "overlay": []
+  },
+  "G2": {
+   "type": "game",
+   "src": "xNVCP97mmvs",
+   "in": 361.4,
+   "layout": "crop",
+   "crop": [
+    480,
+    150,
+    980,
+    904
+   ],
+   "chip": "화로를 놓은 뒤",
+   "sub": "벽에 붙은 자리의 그늘",
+   "marks": []
+  }
+ },
+ "lines": [
+  {
+   "id": 1,
+   "shot": "G1",
+   "ko": "구석마다 있는 이 {t|그늘}, 지우면 어떻게 될까요?",
+   "en": "See the shade in every corner? What if we erase it?"
+  },
+  {
+   "id": 2,
+   "shot": "D1",
+   "ko": "어? 가구가 {p|둥둥 떠} 보이죠?",
+   "en": "Oh? The furniture seems to float, right?"
+  },
+  {
+   "id": 3,
+   "shot": "D1",
+   "ko": "그늘을 켜면, {r|바닥에 딱} 붙고요.",
+   "en": "Turn the shade on and it sits firmly on the floor."
+  },
+  {
+   "id": 4,
+   "shot": "D2",
+   "ko": "빛은 사방에서 와요. 탁 트인 곳은 {t|많이} 받는데,",
+   "en": "Light comes from all around. An open spot gets plenty,"
+  },
+  {
+   "id": 5,
+   "shot": "D2",
+   "ko": "구석은 벽과 옷장이 막아서, {p|조금만} 받거든요.",
+   "en": "but in the corner the wall and the wardrobe block most of it."
+  },
+  {
+   "id": 6,
+   "shot": "D3",
+   "ko": "그런데 점마다 다 재면, 게임이 {p|느려져요}.",
+   "en": "But measuring every point like this slows the game down."
+  },
+  {
+   "id": 7,
+   "shot": "D3",
+   "ko": "그래서 {t|화면에 보이는 깊이}만 보고, 움푹한 곳을 {r|어둡게} 칠해요.",
+   "en": "So it looks only at the depth on screen and darkens the hollows."
+  },
+  {
+   "id": 8,
+   "shot": "D4",
+   "ko": "대신 {p|화면 밖}은 몰라요. 옷장이 나가면, 옷장 옆 그늘도 사라지죠.",
+   "en": "But it knows nothing outside the screen. When the wardrobe leaves, its shade goes too."
+  },
+  {
+   "id": 9,
+   "shot": "D4",
+   "ko": "이럴 땐 {t|빛줄기}를 직접 쏴서, 화면 밖까지 확인해요.",
+   "en": "Then we shoot real rays and check beyond the screen as well."
+  },
+  {
+   "id": 10,
+   "shot": "G2",
+   "ko": "작은 그늘 하나가, 물건을 {r|바닥에 붙여} 주는 거예요.",
+   "en": "One small shade is what holds things to the floor."
+  },
+  {
+   "id": 11,
+   "shot": "G2",
+   "ko": "다음엔 {t|가구 밑}을 한번 보세요!",
+   "en": "Next time, take a look under the furniture!"
+  }
+ ],
+ "description": {
+  "ko": "구석과 가구 밑의 그늘을 지우면 왜 물건이 떠 보이는지 장난감 방으로 확인했습니다. 빛은 사방에서 오지만 구석은 주변 물체가 막아 적게 받습니다. 이를 주변광 가림(Ambient Occlusion)이라고 합니다. 화면에 보이는 깊이만 쓰는 방법(SSAO)은 빠르지만 화면 밖 물체의 그늘을 놓치고, 빛줄기를 쏘는 방법(레이 트레이싱)은 화면 밖까지 셀 수 있습니다. 마인크래프트 화면은 그늘이 보이는 사례로만 썼고, 그 화면이 어떤 계산으로 그려졌는지는 확인하지 않았습니다.",
+  "en": "We erase the shade in the corners of a toy room to see why things seem to float. Light arrives from all around, but nearby objects block much of it in corners and under furniture. This is ambient occlusion. A method that uses only the depth on screen (SSAO) is fast but misses objects outside the screen, while shooting rays can count them too. The Minecraft footage is only an example of visible shade; we did not check how that picture was calculated.",
+  "useKo": "마인크래프트의 무음 화면 두 구간을 원래 속도로 발췌해 확대, 표식, 해설 및 자막을 추가했습니다. Unity 시연은 얌얌코딩이 직접 만든 교육용 모형입니다.",
+  "useEn": "Two silent excerpts of Minecraft at original speed, cropped with marks, narration and captions added. The Unity demonstration is our own teaching model.",
+  "tech": [
+   "https://github.com/Unity-Technologies/Graphics/blob/master/Packages/com.unity.render-pipelines.high-definition/Documentation~/Override-Ambient-Occlusion.md",
+   "https://learnopengl.com/Advanced-Lighting/SSAO"
+  ]
+ },
+ "coverShot": "G1",
+ "coverAt": 319.9
+}
