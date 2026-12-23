@@ -39,14 +39,21 @@ def timeline(ep):
     names = [r['shot'] for r in runs]; assert len(set(names)) == len(names), 'a shot id must be one contiguous run'
     return pl, cues, runs, cues[-1]['b']
 
+def planned_seconds(pl, shot): return [max(1.2, len(spoken(l['ko'])) * 0.17) for l in pl['lines'] if l['shot'] == shot]
+def cue_starts(lengths):
+    """Start of each cue inside its shot as a 0..1 fraction (k1 = 0), so the scene can act on the spoken line."""
+    tot = sum(lengths); acc = 0; out = {}
+    for i, n in enumerate(lengths, 1): out[f'k{i}'] = acc / tot; acc += n
+    return out
 def job(ep, mode='full', samples=3):
     """Write the Unity job (demo shots in timeline order). In pilot mode before narration exists, use planned seconds."""
     from unity_run import write_job
     pl = plan(ep)
-    if mode == 'full': _, _, runs, _ = timeline(ep); shots = [dict(name=r['shot'], frames=r['b'] - r['a'], p=pl['shots'][r['shot']].get('p', {})) for r in runs if pl['shots'][r['shot']]['type'] == 'demo']
+    if mode == 'full': _, _, runs, _ = timeline(ep); shots = [dict(name=r['shot'], frames=r['b'] - r['a'], p=dict(pl['shots'][r['shot']].get('p', {}), **cue_starts([c['b'] - c['a'] for c in r['cues']]))) for r in runs if pl['shots'][r['shot']]['type'] == 'demo']
     else:
         order = []; [order.append(l['shot']) for l in pl['lines'] if l['shot'] not in order]
-        shots = [dict(name=k, frames=round(60 * sum(max(1.2, len(spoken(l['ko'])) * 0.17) for l in pl['lines'] if l['shot'] == k)), p=pl['shots'][k].get('p', {})) for k in order if pl['shots'][k]['type'] == 'demo']
+        secs = {k: planned_seconds(pl, k) for k in order}
+        shots = [dict(name=k, frames=round(60 * sum(secs[k])), p=dict(pl['shots'][k].get('p', {}), **cue_starts(secs[k]))) for k in order if pl['shots'][k]['type'] == 'demo']
     out = CAP / f'{ep:03}' / mode; out.mkdir(parents=True, exist_ok=True); write_job(out / 'job.txt', mode, out, shots, samples); return out
 
 # ---------- drawing toolkit ----------
@@ -78,8 +85,9 @@ class Kit:
         if frac > 0.01: self.d.rounded_rectangle((x + 3, y + 3, x + 3 + (w - 6) * min(1, frac), y + h - 3), max(1, h // 2 - 3), fill=col(color))
         if label: self.text(x - self.ox + w / 2, y - self.oy - 24, label, 'white', 28, 2)
 
-def draw_items(K, items, u, t, marks, vals):
+def draw_items(K, items, u, t, marks, vals, ci=None):
     for it in items or []:
+        if ci is not None and 'c' in it and not (it['c'][0] <= ci <= it['c'][1]): continue
         a, b = it.get('u', [0, 1]); ts = it.get('s')
         if ts is not None and not (ts[0] <= t <= ts[1]): continue
         if not (a <= u <= b): continue
@@ -210,25 +218,54 @@ def game_overlay(d, K, sh, views, split_y, t):
             q = map_mark(it, v)
             if q is not None: draw_items(K, [q], 0, 0, {}, {})
 # ---------- render ----------
-def hook(ep):
+def hook(ep, name='draw'):
     f = P / 'plans' / f'{ep:03}_draw.py'
     if not f.exists(): return None
-    spec = importlib.util.spec_from_file_location(f'draw{ep}', f); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m); return m.draw
-def render(ep, only=None):
-    check_storage(); pl, cues, runs, total = timeline(ep); cap = CAP / f'{ep:03}' / 'full'; custom = hook(ep)
+    spec = importlib.util.spec_from_file_location(f'draw{ep}', f); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m); return getattr(m, name, None)
+PARTS = 4
+def split_runs(runs, n):
+    """Contiguous groups of shots with the smallest possible longest group."""
+    from itertools import combinations
+    sizes = [r['b'] - r['a'] for r in runs]; n = min(n, len(runs))
+    cuts = min(combinations(range(1, len(runs)), n - 1), key=lambda c: max(sum(sizes[a:b]) for a, b in zip((0,) + c, c + (len(runs),))))
+    return list(zip((0,) + cuts, cuts + (len(runs),)))
+def render_parallel(ep):
+    """Render groups of shots in separate processes, join the encoded parts without re-encoding, then add the mixed audio."""
+    pl, cues, runs, total = timeline(ep); groups = split_runs(runs, PARTS); out = WORK / f'{ep:03}'; out.mkdir(parents=True, exist_ok=True)
+    ps = [subprocess.Popen([sys.executable, '-X', 'utf8', __file__, str(ep), 'part', str(i), str(len(groups))]) for i in range(len(groups))]
+    codes = [p.wait() for p in ps]; assert not any(codes), ('a render part failed', codes)
+    for name in ('clean', 'captioned'):
+        lst = out / f'parts-{name}.txt'; lst.write_text(''.join(f"file 'part{i}-{name}.mp4'\n" for i in range(len(groups))), encoding='utf-8', newline='\n')
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', str(lst), '-i', str(AUD / f'{ep:03}' / 'master.m4a'), '-map', '0:v', '-map', '1:a', '-c', 'copy', '-movflags', '+faststart', str(out / f'{name}.mp4')], check=True)
+        n = int(subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v', '-show_entries', 'stream=nb_frames', '-of', 'csv=p=0', str(out / f'{name}.mp4')], capture_output=True, text=True, check=True).stdout.strip()); assert n == total, (name, n, total)
+        for i in range(len(groups)): (out / f'part{i}-{name}.mp4').unlink()
+        lst.unlink()
+    write_records(ep, pl, cues, runs, total, out)
+def write_records(ep, pl, cues, runs, total, out):
+    shots_meta = [dict(shot=r['shot'], type=pl['shots'][r['shot']]['type'], a=r['a'], b=r['b'], seconds=(r['b'] - r['a']) / FPS) for r in runs]
+    def stamp(fr): ms = round(fr * 1000 / FPS); return f'{ms // 3600000:02}:{ms // 60000 % 60:02}:{ms // 1000 % 60:02},{ms % 1000:03}'
+    for lang in ('ko', 'en'):
+        (out / f'{lang}.srt').write_text('\n'.join(f"{i}\n{stamp(c['a'])} --> {stamp(c['b'])}\n{spoken(c[lang])}\n" for i, c in enumerate(cues, 1)), encoding='utf-8', newline='\n')
+    game_frames = sum(s['b'] - s['a'] for s in shots_meta if s['type'] == 'game')
+    store(out / 'edit.json', dict(ep=ep, frames=total, seconds=total / FPS, shots=shots_meta, gameFrames=game_frames, demoFrames=total - game_frames, gameShare=round(game_frames / total, 4), cues=[dict(id=c['id'], a=c['a'], b=c['b'], shot=c['shot']) for c in cues], planSha=sha(P / 'plans' / f'{ep:03}.json')))
+    print('rendered', total, 'frames', round(total / FPS, 2), 's  game share', round(game_frames / total, 3))
+def render(ep, only=None, part=None):
+    check_storage(); pl, cues, runs, total = timeline(ep); cap = CAP / f'{ep:03}' / 'full'; custom = hook(ep); on_game = hook(ep, 'game')
     trace = [json.loads(l) for l in (cap / 'trace.jsonl').read_text(encoding='utf-8').splitlines()] if (cap / 'trace.jsonl').exists() else []
     demo_total = sum(r['b'] - r['a'] for r in runs if pl['shots'][r['shot']]['type'] == 'demo'); assert len(trace) == demo_total, ('capture does not match the narration timing', len(trace), demo_total)
     out = WORK / f'{ep:03}'; out.mkdir(parents=True, exist_ok=True); audio = AUD / f'{ep:03}' / 'master.m4a'
-    enc = lambda name: subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-', '-i', str(audio), '-map', '0:v', '-map', '1:a', '-vf', 'scale=out_color_matrix=bt709:out_range=tv', '-c:v', 'libx264', '-preset', 'fast', '-crf', '17', '-pix_fmt', 'yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:a', 'copy', '-frames:v', str(total), '-movflags', '+faststart', str(out / name)], stdin=subprocess.PIPE, bufsize=1 << 24)
-    clean, capd = (None, None) if only else (enc('clean.mp4'), enc('captioned.mp4'))
-    demo = subprocess.Popen(['ffmpeg', '-v', 'error', '-i', str(cap / 'demo.mp4'), '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], stdout=subprocess.PIPE, bufsize=1 << 24) if demo_total else None
-    g = 0; step = 0; shots_meta = []; samples = {}
+    enc = lambda name: subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-', *(['-i', str(audio), '-map', '0:v', '-map', '1:a'] if part is None else []), '-vf', 'scale=out_color_matrix=bt709:out_range=tv', '-c:v', 'libx264', '-preset', 'fast', '-crf', '17', '-pix_fmt', 'yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', *(['-c:a', 'copy'] if part is None else []), '-frames:v', str(sum(r['b'] - r['a'] for r in runs)), '-movflags', '+faststart', str(out / name)], stdin=subprocess.PIPE, bufsize=1 << 24)
+    g = 0; step = 0
+    if part is not None:
+        lo, hi = split_runs(runs, part[1])[part[0]]; before = [r for r in runs[:lo] if pl['shots'][r['shot']]['type'] == 'demo']; g = sum(r['b'] - r['a'] for r in before); step = len(before); runs = runs[lo:hi]; demo_total = sum(r['b'] - r['a'] for r in runs if pl['shots'][r['shot']]['type'] == 'demo')
+    pre = '' if part is None else f'part{part[0]}-'; clean, capd = (None, None) if only else (enc(pre + 'clean.mp4'), enc(pre + 'captioned.mp4'))
+    demo = subprocess.Popen(['ffmpeg', '-v', 'error', *(['-ss', f'{(g - 0.5) / FPS:.6f}'] if g else []), '-i', str(cap / 'demo.mp4'), '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], stdout=subprocess.PIPE, bufsize=1 << 24) if demo_total else None
+    samples = {}
     for r in runs:
         sh = pl['shots'][r['shot']]; n = r['b'] - r['a']; kind = sh['type']
         if kind == 'demo': step += 1; left = sh.get('engine', 'Unity 3D'); right = f"{step:02}   {sh['chip']}"
         else:
             left = sh.get('gameKo') or pl['gameKo']; right = sh['chip']; src, ev = source_file(sh['src']); views, split_y = game_views(sh); reader, tot = game_reader(src, sh['in'], n, views)
-        shots_meta.append(dict(shot=r['shot'], type=kind, a=r['a'], b=r['b'], seconds=n / FPS))
         sprites = {c['id']: caption_sprite(c['ko']) for c in r['cues']}
         for i in range(n):
             fidx = r['a'] + i; cue = next(c for c in r['cues'] if c['a'] <= fidx < c['b']); u = i / max(1, n - 1); t = i / FPS
@@ -238,15 +275,16 @@ def render(ep, only=None):
                 stage[...] = np.frombuffer(raw, np.uint8).reshape(CHh, CW, 3); tr = trace[g]; assert tr['shot'] == r['shot'], (tr['shot'], r['shot']); g += 1
                 marks = {k: v for k, v in tr.items() if isinstance(v, list)}; vals = {k: v for k, v in tr.items() if isinstance(v, (int, float, str))}
                 if sh.get('overlay') or custom:
-                    im = Image.fromarray(stage); K = Kit(ImageDraw.Draw(im)); draw_items(K, sh.get('overlay'), u, t, marks, vals)
+                    im = Image.fromarray(stage); K = Kit(ImageDraw.Draw(im)); draw_items(K, sh.get('overlay'), u, t, marks, vals, r['cues'].index(cue) + 1)
                     if custom: custom(K, r['shot'], u, t, marks, vals, cue)
                     stage[...] = np.asarray(im)
             else:
                 raw = reader.stdout.read(CW * tot * 3); assert len(raw) == CW * tot * 3, ('game stream ended early', r['shot'], i)
                 buf = np.frombuffer(raw, np.uint8).reshape(tot, CW, 3); paste_views(stage, buf, views)
                 im = Image.fromarray(stage); d = ImageDraw.Draw(im); K = Kit(d); game_overlay(d, K, sh, views, split_y, t)
+                if on_game: on_game(K, r['shot'], t)
                 stage[...] = np.asarray(im)
-            if sh.get('cat') and t < sh.get('catSeconds', 2.4): blend(frame, cat(sh['cat']), CX + 14, CY + 10)
+            if sh.get('cat') and t < sh.get('catSeconds', 2.4): cs = cat(sh['cat']); blend(frame, cs, CX + 14, CY + 10 if sh.get('catAt') != 'bottom' else CY + CHh - cs.shape[0] - 12)   # 'bottom' keeps evidence in the top-left corner visible
             if only is not None:
                 if fidx in only: sp = sprites[cue['id']]; fr = frame.copy(); blend(fr, sp, (W - sp.shape[1] + 20) // 2, 1600 - sp.shape[0] // 2); samples[fidx] = fr
                 continue
@@ -256,12 +294,7 @@ def render(ep, only=None):
     if only is not None: return samples
     for p in (clean, capd): p.stdin.close(); assert p.wait() == 0
     if demo: demo.stdout.close(); demo.wait()
-    def stamp(fr): ms = round(fr * 1000 / FPS); return f'{ms // 3600000:02}:{ms // 60000 % 60:02}:{ms // 1000 % 60:02},{ms % 1000:03}'
-    for lang in ('ko', 'en'):
-        (out / f'{lang}.srt').write_text('\n'.join(f"{i}\n{stamp(c['a'])} --> {stamp(c['b'])}\n{spoken(c[lang])}\n" for i, c in enumerate(cues, 1)), encoding='utf-8', newline='\n')
-    game_frames = sum(s['b'] - s['a'] for s in shots_meta if s['type'] == 'game')
-    store(out / 'edit.json', dict(ep=ep, frames=total, seconds=total / FPS, shots=shots_meta, gameFrames=game_frames, demoFrames=total - game_frames, gameShare=round(game_frames / total, 4), cues=[dict(id=c['id'], a=c['a'], b=c['b'], shot=c['shot']) for c in cues], planSha=sha(P / 'plans' / f'{ep:03}.json')))
-    print('rendered', total, 'frames', round(total / FPS, 2), 's  game share', round(game_frames / total, 3))
+    if part is None: write_records(ep, pl, cues, runs, total, out)
 
 def gameprev(ep, times=(0.0, 1.5, 3.0, 4.5, 6.0)):
     """Preview every game shot in the stage layout (with marks) at a few offsets; no narration needed."""
@@ -273,7 +306,8 @@ def gameprev(ep, times=(0.0, 1.5, 3.0, 4.5, 6.0)):
             reader, _ = game_reader(src, sh['in'] + t, 1, views); raw = reader.stdout.read(CW * tot * 3); reader.wait()
             if len(raw) != CW * tot * 3: continue
             buf = np.frombuffer(raw, np.uint8).reshape(tot, CW, 3); stage = np.zeros((CHh, CW, 3), np.uint8); stage[...] = (16, 29, 50); paste_views(stage, buf, views)
-            im = Image.fromarray(stage); d = ImageDraw.Draw(im); K = Kit(d); game_overlay(d, K, sh, views, split_y, t)
+            im = Image.fromarray(stage); d = ImageDraw.Draw(im); K = Kit(d); game_overlay(d, K, sh, views, split_y, t); on_game = hook(ep, 'game')
+            if on_game: on_game(K, name, t)
             d.text((10, 8), f'{name} +{t:.1f}s (src {sh["in"] + t:.1f})', font=font(26), fill='#ffff00', stroke_width=3, stroke_fill='#000000'); cells.append(im.resize((492, 454)))
     if not cells: return
     cols = len(times); sheet = Image.new('RGB', (492 * cols, 454 * ((len(cells) + cols - 1) // cols)))
@@ -292,12 +326,15 @@ def pilotsheet(ep, picks=None):
         if r and im.size == (CW, CHh):  # draw the planned overlay so label placement is reviewed before the full capture
             sh = pl['shots'].get(r['shot'], {}); u = r['f'] / max(1, frames.get(r['shot'], 1) - 1)
             marks = {k: v for k, v in r.items() if isinstance(v, list)}; vals = {k: v for k, v in r.items() if isinstance(v, (int, float, str))}
-            draw_items(Kit(ImageDraw.Draw(im)), sh.get('overlay'), u, r['f'] / FPS, marks, vals)
+            st = list(cue_starts(planned_seconds(pl, r['shot'])).values()); draw_items(Kit(ImageDraw.Draw(im)), sh.get('overlay'), u, r['f'] / FPS, marks, vals, sum(1 for v in st if v <= u + 1e-6))
+            custom = hook(ep)
+            if custom: custom(Kit(ImageDraw.Draw(im)), r['shot'], u, r['f'] / FPS, marks, vals, None)
         im = im.resize((w, h), Image.Resampling.LANCZOS); ImageDraw.Draw(im).text((6, 4), f.stem, font=font(22), fill='#ffff00', stroke_width=2, stroke_fill='#000000'); sheet.paste(im, ((i % cols) * w, (i // cols) * h))
     out = REV / f'{ep:03}'; out.mkdir(parents=True, exist_ok=True); sheet.save(out / 'pilot.jpg', quality=88); print(out / 'pilot.jpg')
 if __name__ == '__main__':
     ep = int(sys.argv[1]); cmd = sys.argv[2] if len(sys.argv) > 2 else 'render'
     if cmd == 'job': print(job(ep, sys.argv[3] if len(sys.argv) > 3 else 'full', int(sys.argv[4]) if len(sys.argv) > 4 else 3))
-    elif cmd == 'render': render(ep)
+    elif cmd == 'render': render_parallel(ep)
+    elif cmd == 'part': render(ep, part=(int(sys.argv[3]), int(sys.argv[4])))
     elif cmd == 'gameprev': gameprev(ep)
     elif cmd == 'pilotsheet': pilotsheet(ep, sys.argv[3].split(',') if len(sys.argv) > 3 else None)

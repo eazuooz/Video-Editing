@@ -17,5 +17,7 @@ def sha(p):
     return h.hexdigest()
 def plan(n): return read(P / 'plans' / f'{int(n):03}.json')
 def check_storage():
-    assert str(Path(tempfile.gettempdir()).resolve()).upper().startswith('D:'), 'run through run.sh so TEMP resolves to D:'
-    import shutil; assert shutil.disk_usage(D).free > 24 * 1024 ** 3, 'keep 24 GiB free on D:'
+    """Media and temp live on E: since 2026-12-22 (old D: paths are junctions into it); never fall back to C:."""
+    import shutil
+    assert str(Path(tempfile.gettempdir()).resolve()).upper()[:2] in ('E:', 'D:'), 'run through run.sh so TEMP leaves C:'
+    assert shutil.disk_usage(D.resolve()).free > 24 * 1024 ** 3, 'keep 24 GiB free on the media drive'

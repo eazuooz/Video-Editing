@@ -7,9 +7,23 @@ from common import *
 import numpy as np
 from PIL import Image
 from compose import timeline, HEAD, FPS
-from voice import takes_of, take_text, norm
+from voice import takes_of, take_text, norm, spoken
 def probe(f):
     return json.loads(subprocess.check_output(['ffprobe', '-v', 'error', '-count_frames', '-show_entries', 'stream=codec_name,codec_type,width,height,r_frame_rate,nb_read_frames,pix_fmt,sample_rate,channels:format=duration', '-of', 'json', str(f)]))
+ONES, TENS = ['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉'], ['', '열', '스물', '서른', '마흔', '쉰', '예순', '일흔', '여든', '아흔']; SINO = '영일이삼사오육칠팔구'
+def spelled(heard, native):
+    """Whisper writes spoken numbers as digits; give back the native (서른세) or sino (삼십삼) reading so the comparison is about sound."""
+    def word(m):
+        n = int(m.group(0))
+        if native and 0 < n < 100: return TENS[n // 10] + ONES[n % 10]
+        if n == 0: return '영'
+        out = ''; digits = str(n)
+        for i, ch in enumerate(digits):
+            k = len(digits) - 1 - i; v = int(ch)
+            if v: out += ('' if v == 1 and k % 4 else SINO[v]) + ['', '십', '백', '천'][k % 4]
+            if k == 4: out += '만'
+        return out[1:] if out.startswith('일만') else out
+    return re.sub(r'\d+', word, heard)
 def verify(ep):
     check_storage(); pl, cues, runs, total = timeline(ep); out = OUT / f'{ep:03}'; q = REV / f'{ep:03}'; q.mkdir(parents=True, exist_ok=True); rec = read(P / 'records' / f'{ep:03}.json'); checks = []
     def add(cid, status, method, evidence, limits=''): checks.append(dict(checkId=cid, status=status, method=method, evidence=evidence, limitations=limits))
@@ -33,11 +47,13 @@ def verify(ep):
     asr = pipeline('automatic-speech-recognition', model=model, tokenizer=proc.tokenizer, feature_extractor=proc.feature_extractor, device='cuda:0')
     wav = q / 'final-16k.wav'; subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(out / 'captioned.mp4'), '-vn', '-ac', '1', '-ar', '16000', str(wav)], check=True)
     import soundfile as sf
-    x, sr = sf.read(wav, dtype='float32'); byid = {c['id']: c for c in cues}; rows = []
-    for i, tk in enumerate(takes_of(pl), 1):
-        a = max(0, byid[tk[0]['id']]['a'] / FPS - 0.12); b = min(len(x) / sr, byid[tk[-1]['id']]['b'] / FPS + 0.12); seg = x[int(a * sr):int(b * sr)]
-        heard = asr(dict(raw=seg, sampling_rate=sr), generate_kwargs={'language': 'korean', 'task': 'transcribe'})['text'].strip(); expect = take_text(pl, tk)
-        rows.append(dict(take=i, start=round(a, 2), end=round(b, 2), similarity=round(SequenceMatcher(None, norm(expect), norm(heard), autojunk=False).ratio(), 3), expect=expect, heard=heard))
+    x, sr = sf.read(wav, dtype='float32'); byid = {c['id']: c for c in cues}; rows = []; segs = []
+    for tk in takes_of(pl):
+        a = max(0, byid[tk[0]['id']]['a'] / FPS - 0.12); b = min(len(x) / sr, byid[tk[-1]['id']]['b'] / FPS + 0.12); segs.append((a, b, tk))
+    texts = asr([dict(raw=x[int(a * sr):int(b * sr)], sampling_rate=sr) for a, b, _ in segs], batch_size=8, generate_kwargs={'language': 'korean', 'task': 'transcribe'})
+    for i, ((a, b, tk), res) in enumerate(zip(segs, texts), 1):
+        heard = res['text'].strip(); expect = take_text(pl, tk); shown = ' '.join(spoken(l['ko']) for l in tk); best = max((SequenceMatcher(None, norm(x), norm(h), autojunk=False).ratio() for x in (expect, shown) for h in (heard, spelled(heard, True), spelled(heard, False))))   # captions may show digits that are spoken as words
+        rows.append(dict(take=i, start=round(a, 2), end=round(b, 2), similarity=round(best, 3), expect=expect, heard=heard))
     wav.unlink(); low = [r for r in rows if r['similarity'] < 0.8]; store(q / 'final-mix-asr.json', dict(model=mid, takes=rows, mean=round(float(np.mean([r['similarity'] for r in rows])), 4)))
     add('final-mix-asr', 'pass' if not low else 'issue', 'whisper-large-v3-turbo on each sentence window of the encoded mix (complete context, no chunk stitching) against the script', dict(mean=round(float(np.mean([r['similarity'] for r in rows])), 4), minimum=min(r['similarity'] for r in rows), low=[r['take'] for r in low], file=str(q / 'final-mix-asr.json')), 'number and loan-word spellings differ in ASR; pronunciation needs human listening')
     # 4 contact sheets: the middle frame of every cue, plus a 375 px wide mobile strip
