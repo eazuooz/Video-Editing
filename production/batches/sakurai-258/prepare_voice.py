@@ -76,6 +76,17 @@ def voice(code,manifest,identity,live,home,retake=False):
         # The shared guard in qwen3-tts/gpu_handoff_guard.py refuses GPU voice at 15% utilization or more.
         # Screen encoders for remote viewing keep the card above that, so ask for the GPU only when the
         # guard would accept it. Otherwise the same model and reference voice run on the CPU.
+        # While another registered voice job holds the card, ask for it too: the shared guard queues callers
+        # behind a live lease, which is far quicker than a whole episode on the CPU beside it.
+        try:
+            import psutil
+            lease=json.loads((ROOT/'shared/output/GPU_HANDOFF.json').read_text(encoding='utf-8-sig'))
+            owner=lease.get('coordinator') or {}
+            if lease.get('state') in ('gpu_granted_to_tts','tts_running') and \
+               abs(psutil.Process(owner['pid']).create_time()-owner['createTime'])<.01:
+                print('Queueing behind',lease.get('project'),'on the GPU',flush=True)
+                return 'cuda:0'
+        except Exception:pass
         # One reading can catch a short spike (a page repaint, a preview), so read five times over four seconds.
         quiet=0
         for i in range(5):
@@ -92,9 +103,17 @@ def voice(code,manifest,identity,live,home,retake=False):
         subprocess.run(tts+['--device',dev],check=True,cwd=ROOT,creationflags=subprocess.BELOW_NORMAL_PRIORITY_CLASS)
     try:synthesize(dev)
     except subprocess.CalledProcessError:
-        # The shared guard may still refuse the card between the reading and the start. Finished scenes are kept.
+        # The shared guard may still refuse the card between the reading and the start: the read-back of the
+        # voice job before this one uses the card for about a minute and counts as foreign work. Finished
+        # scenes are kept, so wait and ask again a few times before giving the episode to the CPU.
         if dev=='cpu':raise
-        dev='cpu';print('GPU voice was refused or failed; continuing on the CPU',flush=True);synthesize(dev)
+        for attempt in range(6):
+            time.sleep(20)
+            if device()!='cuda:0':continue
+            try:synthesize('cuda:0');break
+            except subprocess.CalledProcessError:print('GPU voice refused again',attempt+1,flush=True)
+        else:
+            dev='cpu';print('GPU voice was refused or failed; continuing on the CPU',flush=True);synthesize(dev)
     mirror(manifest,home)
     if retake:
         after=fingerprints()
