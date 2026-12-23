@@ -1,0 +1,199 @@
+{
+ "n": 144,
+ "code": "C10",
+ "slug": "whose-screen-is-right",
+ "game": "Wreckfest",
+ "gameKo": "렉페스트",
+ "headline": [
+  "둘이 동시에 쾅!",
+  "누구 화면이 맞을까?"
+ ],
+ "title": {
+  "ko": "온라인에서 둘이 동시에 부딪히면 누구 화면이 맞을까? #게임개발 #멀티플레이 #게임서버 #유니티 #렉페스트",
+  "en": "Two players crash at once online. Whose screen is right? #gamedev #multiplayer #netcode #unity #wreckfest"
+ },
+ "question": "두 사람이 온라인에서 동시에 부딪히면 누구 화면의 자리가 맞을까?",
+ "payoff": "소식이 늦게 오기 때문에 두 컴퓨터가 따로 계산하면 상자가 다른 자리에 간다. 그래서 계산을 맡을 심판 컴퓨터를 하나 정하고, 모두 그 결과를 따라간다. 받은 자리 사이는 채워서 부드럽게 보여 주고, 내 차는 먼저 움직인 뒤 틀리면 살짝 고친다.",
+ "reference": {
+  "codes": [
+   "C10"
+  ],
+  "channel": "Gamit",
+  "url": "https://www.youtube.com/shorts/s68m7XuGAbg",
+  "structure": "여러 장치가 물리 계산을 어떻게 나눠 맡을까 → 같은 충격에서 두 예측이 갈라진다 → 갈라진 거리를 같은 눈금으로 본다 → 늦게 온 자리로 바로 옮기면 튄다 → 사이를 채워 부드럽게 붙인다 → 판정은 한 곳에서 한 번만 한다 → 차로 돌아간다. 이 순서를 지키고, 같은 출발을 세 컴퓨터에서 따로 계산한 결과를 비교했다."
+ },
+ "engineChoice": {
+  "policy": "script-demo-engine-choice-v1",
+  "engine": "Unity 6000.6.0f1 (URP 17.6)",
+  "project": "unity/VideoEditing",
+  "scene": "Assets/Editor/ClaudeShorts/Ep144.cs",
+  "question": "출발 신호가 늦게 도착하는 것만 다른 세 컴퓨터에서 같은 상자는 어디에 서는가",
+  "why": "같은 차와 상자의 힘을 한 코드로 세 번 계산하고 신호가 도착하는 때만 바꿔 비교할 수 있다. 처음에는 PhysX로 계산했지만 좌우가 똑같은 조건에서도 상자가 한쪽으로 밀려, 좌우를 똑같이 다루는 직선 충돌 계산을 직접 짰다. 보유한 CC0 자동차 에셋을 바로 쓸 수 있다. Unreal의 네트워크 기능을 켜면 여러 조건이 한꺼번에 바뀌어 이 한 가지 차이를 떼어 보이기 어렵다.",
+  "kind": "자체 구현 시연(교육용 모형). 실제 통신을 하지 않으며, 늦는 시간은 눈에 보이도록 크게 늘렸다. 렉페스트의 실제 코드나 측정값이 아니다."
+ },
+ "assetRecords": [
+  {
+   "library": "009",
+   "asset": "Assets/ThirdParty/YamyamAssetLibrary/009-cars-2-low-poly-cute-unity-godot-project/Low Poly Cars Stylized/Prefabs/Car 1",
+   "use": "빨간 차와 파란 차",
+   "license": "CC0 1.0 (제품 페이지 표기, 2026-12-23 확인)",
+   "source": "https://rg-poly.itch.io/cars-2-low-poly-cute"
+  },
+  {
+   "library": "own",
+   "asset": "Ep144.cs",
+   "use": "길, 나무, 상자, 편지, 단추, 물리 계산 기록"
+  }
+ ],
+ "aliases": {},
+ "shots": {
+  "G1": {
+   "type": "game",
+   "src": "3hZJdG5fbIY",
+   "in": 79.35,
+   "layout": "crop",
+   "crop": [
+    420,
+    40,
+    1100,
+    1015
+   ],
+   "chip": "차끼리 부딪히는 순간",
+   "sub": "온라인이라면 누가 맞을까요?",
+   "cat": "puzzled",
+   "catAt": "bottom",
+   "marks": []
+  },
+  "D1": {
+   "type": "demo",
+   "chip": "따로 계산하기",
+   "sub": "상자가 어디에 설까요?",
+   "overlay": []
+  },
+  "D2": {
+   "type": "demo",
+   "chip": "심판 컴퓨터",
+   "sub": "계산 담당 (Network Ownership)",
+   "overlay": []
+  },
+  "D3": {
+   "type": "demo",
+   "chip": "사이 채우기",
+   "sub": "보간 (Interpolation)",
+   "overlay": []
+  },
+  "D4": {
+   "type": "demo",
+   "chip": "먼저 가고 고치기",
+   "sub": "예측과 보정 (Prediction)",
+   "cat": "realize",
+   "catAt": "top",
+   "overlay": []
+  },
+  "G2": {
+   "type": "game",
+   "src": "3hZJdG5fbIY",
+   "in": 25.3,
+   "layout": "crop",
+   "crop": [
+    300,
+    40,
+    1100,
+    1015
+   ],
+   "chip": "옆 차에 끼인 빨간 차",
+   "sub": "한 자리로 정해야 해요",
+   "marks": []
+  },
+  "G3": {
+   "type": "game",
+   "src": "3hZJdG5fbIY",
+   "in": 110.6,
+   "layout": "crop",
+   "crop": [
+    420,
+    40,
+    1100,
+    1015
+   ],
+   "chip": "옆 차가 쾅!",
+   "sub": "오른쪽에서 밀려와요",
+   "marks": []
+  }
+ },
+ "lines": [
+  {
+   "id": 1,
+   "shot": "G1",
+   "ko": "차끼리 쾅! 온라인이라면, {p|누구 화면}이 맞을까요?",
+   "en": "Crash! If this were online, whose screen would be right?"
+  },
+  {
+   "id": 2,
+   "shot": "D1",
+   "ko": "두 컴퓨터가 따로 계산하면, 상자가 {p|다른 곳}에 서요.",
+   "en": "When two computers calculate separately, the crate stops in different places."
+  },
+  {
+   "id": 3,
+   "shot": "D1",
+   "ko": "내 화면에선 친구 차가 {t|조금 늦게} 출발하거든요.",
+   "en": "On my screen, my friend's car starts a little late."
+  },
+  {
+   "id": 4,
+   "shot": "D2",
+   "ko": "그래서 컴퓨터 한 대를 {t|심판}으로 정해요.",
+   "en": "So one computer is chosen as the referee."
+  },
+  {
+   "id": 5,
+   "shot": "D2",
+   "ko": "심판이 계산한 자리를 다 같이 따라가면, {r|똑같아지죠}!",
+   "en": "Everyone follows the place it worked out, and they all match!"
+  },
+  {
+   "id": 6,
+   "shot": "D3",
+   "ko": "그런데 소식은 띄엄띄엄 와서, 그대로 옮기면 {p|뚝뚝} 끊겨요.",
+   "en": "But the news comes in bits, so showing it as it is looks jumpy."
+  },
+  {
+   "id": 7,
+   "shot": "D3",
+   "ko": "받은 자리 {t|사이를 채우면}, 부드럽게 움직이고요.",
+   "en": "Fill in between those places and it moves smoothly."
+  },
+  {
+   "id": 8,
+   "shot": "D4",
+   "ko": "내 차는 기다리지 않고 {t|먼저} 가요. 틀리면 {r|살짝 고치고요}!",
+   "en": "My car goes first without waiting. If it was wrong, it is fixed a little!"
+  },
+  {
+   "id": 9,
+   "shot": "G2",
+   "ko": "그러니까 정답은, {r|심판 컴퓨터}가 계산한 자리예요.",
+   "en": "So the answer is the place the referee worked out."
+  },
+  {
+   "id": 10,
+   "shot": "G3",
+   "ko": "온라인에서 친구 차가 툭 튀면, {t|소식}이 늦은 걸 수도 있어요!",
+   "en": "If a friend's car jumps online, the news may have come late!"
+  }
+ ],
+ "description": {
+  "ko": "온라인 게임에서 두 사람이 동시에 부딪히면 누구 화면이 맞는지 장난감 길에서 확인했습니다. 출발 신호가 늦게 도착하면 같은 상자도 컴퓨터마다 다른 자리에 섭니다. 그래서 계산을 맡을 컴퓨터를 하나 정하고 그 결과를 함께 따라갑니다. 받은 자리 사이를 채우는 방법을 보간(Interpolation), 답을 기다리지 않고 먼저 움직이는 방법을 예측(Prediction)이라고 부릅니다. 늦는 시간은 눈에 보이도록 크게 늘렸습니다. 렉페스트 화면은 차가 부딪히는 실제 사례로만 썼고, 이 게임의 통신 방식은 확인하지 않았습니다.",
+  "en": "Whose screen is right when two players crash at the same moment online? On a toy road, the same crate stops in different places because each start signal arrives late. So one computer is put in charge and everyone follows its result. Filling in between the places received is called interpolation; moving before the answer arrives is called prediction. The delay is enlarged so you can see it. The Wreckfest footage is only an example of cars colliding; we did not check how that game communicates.",
+  "useKo": "렉페스트의 무음 화면 세 구간을 원래 속도로 발췌해 확대, 해설 및 자막을 추가했습니다. Unity 시연은 얌얌코딩이 직접 만든 교육용 모형이며, 움직임은 직접 짠 충돌 계산 결과입니다. 자동차 모델: rg-poly, Cars 2 - Low Poly Cute (CC0) https://rg-poly.itch.io/cars-2-low-poly-cute",
+  "useEn": "Three silent excerpts of Wreckfest at original speed, cropped with narration and captions added. The Unity demonstration is our own teaching model, moved by our own collision calculation. Car models: rg-poly, Cars 2 - Low Poly Cute (CC0) https://rg-poly.itch.io/cars-2-low-poly-cute",
+  "tech": [
+   "https://create.roblox.com/docs/physics/network-ownership",
+   "https://gabrielgambetta.com/entity-interpolation.html",
+   "https://gabrielgambetta.com/client-side-prediction-server-reconciliation.html"
+  ]
+ },
+ "coverShot": "G1",
+ "coverAt": 80.3
+}
