@@ -25,7 +25,7 @@ def cover(ep, pl, out):
     h1, h2 = pl.get('coverHeadline', pl['headline']); center(d, W / 2, 590, h1, font(70 if tw(d, h1, font(70))[0] <= 1000 else 60), col('white')); center(d, W / 2, 694, h2, font(56 if tw(d, h2, font(56))[0] <= 1000 else 48), col('gold'))
     y0 = 770; d.rectangle((48, y0, 1031, y0 + 64 + views[-1]['y'] + views[-1]['h'] - views[0]['y'] + 16), fill='#14233c')
     center(d, W / 2, y0 + 32, f"{pl['gameKo']}  ·  {sh['chip']}", font(34), col('cyan'))
-    raw = subprocess.run(['ffmpeg', '-v', 'error', '-ss', f'{t:.3f}', '-i', str(src), '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], capture_output=True, check=True).stdout
+    raw = subprocess.run(['ffmpeg', '-v', 'error', '-ss', f'{t:.3f}', '-i', str(src), *(['-vf', f"eq=gamma={sh['gamma']}"] if sh.get('gamma') else []), '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], capture_output=True, check=True).stdout
     frame = Image.fromarray(np.frombuffer(raw, np.uint8).reshape(1080, 1920, 3))
     for v in views:
         c = v['crop']; im.paste(frame.crop((c[0], c[1], c[0] + c[2], c[1] + c[3])).resize((v['w'], v['h']), Image.Resampling.LANCZOS), (48 + v['x'], y0 + 64 + v['y'] - views[0]['y']))

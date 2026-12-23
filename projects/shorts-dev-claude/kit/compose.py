@@ -184,9 +184,9 @@ def game_views(shot):
         top = (CHh - fh - gap - zh) // 2
         return [dict(crop=(0, 0, 1920, 1080), x=(CW - fw) // 2, y=top, w=fw, h=fh), dict(crop=(x, y, w, h), x=0, y=top + fh + gap, w=CW, h=zh)], top + fh
     x, y, w, h = shot.get('crop', (0, 0, 1920, 1080)); ch = round(CW * h / w); ch -= ch % 2; assert ch <= CHh, 'crop too tall'
-    return [dict(crop=(x, y, w, h), x=0, y=(CHh - ch) // 2, w=CW, h=ch)], None
+    return [dict(crop=(x, y, w, h), x=0, y=(CHh - ch) // 2, w=CW, h=ch, gamma=shot.get('gamma'))], None   # gamma: optional brightness lift for very dark footage
 def game_reader(src, start, frames, views, rate=1):
-    chain = ';'.join(f"[v{i}]crop={v['crop'][2]}:{v['crop'][3]}:{v['crop'][0]}:{v['crop'][1]},scale={v['w']}:{v['h']}:flags=lanczos,pad={CW}:{v['h']}:{v['x']}:0:color=0x101d32[o{i}]" for i, v in enumerate(views))
+    chain = ';'.join(f"[v{i}]crop={v['crop'][2]}:{v['crop'][3]}:{v['crop'][0]}:{v['crop'][1]},scale={v['w']}:{v['h']}:flags=lanczos{',eq=gamma=' + str(v['gamma']) if v.get('gamma') else ''},pad={CW}:{v['h']}:{v['x']}:0:color=0x101d32[o{i}]" for i, v in enumerate(views))
     fc = f'[0:v]' + (f'setpts=(PTS-STARTPTS)/{rate},' if rate != 1 else '') + f'fps={FPS},split={len(views)}' + ''.join(f'[v{i}]' for i in range(len(views))) + ';' + chain + ';' + ''.join(f'[o{i}]' for i in range(len(views))) + (f'vstack={len(views)}[o]' if len(views) > 1 else 'null[o]')
     tot = sum(v['h'] for v in views)
     p = subprocess.Popen(['ffmpeg', '-v', 'error', '-ss', f'{start:.4f}', '-i', str(src), '-filter_complex', fc, '-map', '[o]', '-frames:v', str(frames), '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], stdout=subprocess.PIPE, bufsize=1 << 24)
