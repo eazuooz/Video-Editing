@@ -1,0 +1,209 @@
+{
+ "n": 131,
+ "code": "B85",
+ "slug": "the-map-built-by-neighbour-rules",
+ "game": "Townscaper",
+ "gameKo": "타운스케이퍼",
+ "headline": [
+  "클릭만 했는데",
+  "마을이 완성?!"
+ ],
+ "title": {
+  "ko": "클릭만 하면 집 모양이 알아서 맞춰지는 게임, 누가 정해 줄까? #게임개발 #게임제작 #절차적생성 #인디게임 #타운스케이퍼",
+  "en": "Click, and the houses shape themselves to fit. Who decides? #gamedev #gamedesign #proceduralgeneration #indiegame #townscaper"
+ },
+ "question": "클릭만 했는데 집과 지붕 모양이 주변에 맞게 정해진다. 무엇이 그 모양을 고를까?",
+ "payoff": "칸마다 놓을 수 있는 조각 후보를 두고, 이웃과 맞지 않는 후보를 지워 나간다. 한 칸이 정해지면 옆 칸의 후보가 줄고, 후보가 하나 남은 칸은 저절로 정해진다. 후보가 적은 칸부터 이 과정을 반복하면 이웃 규칙만으로 전체가 채워진다. 이 방법을 파동 함수 붕괴라고 부른다.",
+ "reference": {
+  "codes": [
+   "B85"
+  ],
+  "channel": "데브조생",
+  "url": "https://www.youtube.com/shorts/80GojeuOJOg",
+  "structure": "맞는 조각끼리만 이어지는 장면으로 질문 → 칸마다 놓을 수 있는 타일 후보 → 한 칸을 정하면 옆 칸의 불가능한 후보가 사라짐 → 후보 수가 줄어 하나가 남는 과정 → 방법의 이름 → 전체가 채워진 결과. 참고작은 구역을 나눠 만들 때 경계가 어긋나는 문제까지 다루지만, 여기서는 한 장의 지도에서 후보를 지우는 과정과 규칙이 없을 때의 비교에 집중했다."
+ },
+ "engineChoice": {
+  "policy": "script-demo-engine-choice-v1",
+  "engine": "Unity 6000.6.0f1 (URP 17.6)",
+  "project": "unity/VideoEditing",
+  "scene": "Assets/Editor/ClaudeShorts/Ep131.cs",
+  "question": "같은 타일 열두 종류로, 이웃 규칙으로 후보를 지우며 채운 지도와 규칙 없이 채운 지도는 어떻게 다른가",
+  "why": "48칸의 후보 집합을 직접 계산해 칸마다 남은 후보 수를 화면에 그대로 보여 줘야 하고, 같은 판에서 규칙이 있을 때와 없을 때를 비교해야 한다. 풀이는 에피소드 코드 안에서 직접 구현했다.",
+  "kind": "자체 구현 시연(교육용 모형). 화면의 숫자는 이 모형의 풀이에서 읽은 값이다."
+ },
+ "assetRecords": [
+  {
+   "library": "own",
+   "asset": "Ep131.cs",
+   "use": "길 타일 열두 종류, 8×6 판, 후보 풀이"
+  }
+ ],
+ "sfx": true,
+ "shots": {
+  "G1": {
+   "type": "game",
+   "src": "iGOJ-Mflxbk",
+   "in": 359.9,
+   "layout": "crop",
+   "crop": [
+    440,
+    100,
+    1040,
+    881
+   ],
+   "chip": "클릭 한 번",
+   "sub": "블록을 쌓기만 해요",
+   "marks": []
+  },
+  "P1": {
+   "type": "game",
+   "src": "iGOJ-Mflxbk",
+   "in": 369.55,
+   "layout": "crop",
+   "crop": [
+    440,
+    150,
+    1040,
+    881
+   ],
+   "chip": "이번엔 옆으로",
+   "sub": "건물 사이를 클릭해요",
+   "cat": "puzzled",
+   "catAt": "top",
+   "marks": []
+  },
+  "D1": {
+   "type": "demo",
+   "chip": "후보 열두 개",
+   "sub": "칸마다 놓을 수 있는 타일",
+   "overlay": []
+  },
+  "D2": {
+   "type": "demo",
+   "chip": "이웃 규칙",
+   "sub": "맞닿은 변에서 길이 이어져야 해요",
+   "overlay": []
+  },
+  "D3": {
+   "type": "demo",
+   "chip": "후보 지우기",
+   "sub": "옆 칸에서 안 맞는 타일을 지워요",
+   "overlay": []
+  },
+  "D4": {
+   "type": "demo",
+   "chip": "점점 줄어요",
+   "sub": "위아래가 풀밭이면?",
+   "overlay": []
+  },
+  "D5": {
+   "type": "demo",
+   "chip": "저절로 결정",
+   "sub": "남은 후보가 하나뿐",
+   "overlay": []
+  },
+  "D6": {
+   "type": "demo",
+   "chip": "반복",
+   "sub": "후보가 적은 칸부터",
+   "overlay": []
+  },
+  "D7": {
+   "type": "demo",
+   "chip": "규칙이 없다면",
+   "sub": "같은 타일을 아무렇게나",
+   "overlay": []
+  },
+  "G2": {
+   "type": "game",
+   "src": "iGOJ-Mflxbk",
+   "in": 886.6,
+   "layout": "crop",
+   "crop": [
+    390,
+    60,
+    1140,
+    966
+   ],
+   "chip": "완성된 마을",
+   "sub": "조각마다 이웃에 맞춘 모양",
+   "cat": "realize",
+   "catAt": "top",
+   "marks": []
+  }
+ },
+ "lines": [
+  {
+   "id": 1,
+   "shot": "G1",
+   "ko": "클릭만 했는데, 지붕이 알아서 뾰족탑이 돼요!",
+   "en": "Just a click, and the roof turns into a spire by itself!"
+  },
+  {
+   "id": 2,
+   "shot": "P1",
+   "ko": "주변에 따라 모양이 달라지죠. 누가 고르는 걸까요?",
+   "en": "The shape depends on what is around it. Who picks it?"
+  },
+  {
+   "id": 3,
+   "shot": "D1",
+   "ko": "길 타일로 볼게요. 빈칸마다 {t|후보}가 열두 개 있어요.",
+   "en": "Let us use road tiles. Every empty cell has twelve candidates."
+  },
+  {
+   "id": 4,
+   "shot": "D2",
+   "ko": "규칙은 하나예요. 이웃끼리 {t|길 끝이 이어져야} 해요.",
+   "en": "There is one rule. Road ends must meet between neighbours."
+  },
+  {
+   "id": 5,
+   "shot": "D3",
+   "ko": "그래서 한 칸을 정하면, 옆 칸의 안 맞는 후보가 {r|지워져요}.",
+   "en": "So deciding one cell removes the candidates next to it that do not fit."
+  },
+  {
+   "id": 6,
+   "shot": "D4",
+   "ko": "주변이 정해질수록, 후보는 점점 {t|줄어들고요}.",
+   "en": "The more neighbours are decided, the fewer candidates remain."
+  },
+  {
+   "id": 7,
+   "shot": "D5",
+   "ko": "하나만 남으면, 그 칸은 {r|저절로} 정해져요!",
+   "en": "When only one is left, that cell decides itself!"
+  },
+  {
+   "id": 8,
+   "shot": "D6",
+   "ko": "후보가 적은 칸부터 반복하면, 지도가 {r|완성}돼요!",
+   "en": "Repeat from the cell with the fewest candidates, and the map completes!"
+  },
+  {
+   "id": 9,
+   "shot": "D7",
+   "ko": "규칙 없이 아무거나 놓으면, 길이 이렇게 {p|끊겨요}.",
+   "en": "Place tiles with no rule, and the roads break like this."
+  },
+  {
+   "id": 10,
+   "shot": "G2",
+   "ko": "이런 방법을 {t|파동 함수 붕괴}라고 해요. 이웃 규칙이 모양을 골라 준 거였네요!",
+   "en": "This kind of method is called wave function collapse. The neighbour rules were picking the shapes!"
+  }
+ ],
+ "description": {
+  "ko": "타운스케이퍼에서는 블록을 놓을 자리만 클릭하면 지붕, 탑, 아치 같은 모양이 주변에 맞게 정해집니다. 영상의 실제 플레이에서는 블록을 위로 쌓자 지붕이 뾰족탑으로 바뀌고, 건물 사이를 채우자 지붕이 하나로 이어집니다. 이런 조각 맞추기에 쓰이는 방법 가운데 하나가 파동 함수 붕괴입니다. 칸마다 놓을 수 있는 조각 후보를 모두 둔 채 시작하고, 한 칸이 정해지면 이웃 칸에서 맞지 않는 후보를 지우며, 후보가 가장 적은 칸부터 다음 조각을 정합니다. 이 알고리즘의 공개 저장소 설명은 이 방법으로 레벨을 만든 게임으로 배드 노스, 타운스케이퍼 등을 듭니다. 시연은 이 원리를 보여 주려고 직접 만든 모형입니다. 길 타일 열두 종류, 맞닿은 변에서 길이 이어져야 한다는 규칙, 타일을 고를 때의 가중치, 처음 정한 세 칸과 난수 시드는 모두 직접 정한 것이고, 화면의 후보 수와 끊긴 곳의 수는 이 모형의 풀이에서 읽은 값입니다. 타운스케이퍼가 내부에서 쓰는 조각의 종류와 규칙, 불규칙한 격자에서의 세부 구현은 이 시연과 다릅니다.",
+  "en": "In Townscaper you only click where a block goes, and roofs, towers and arches take a shape that fits their surroundings. In the gameplay used here a roof turns into a spire as blocks are stacked, and roofs join into one when the gap between buildings is filled. One method used for this kind of piece fitting is wave function collapse. Every cell starts with all the pieces it could hold, deciding a cell removes the candidates in neighbouring cells that no longer fit, and the cell with the fewest candidates is decided next. The public repository of the algorithm lists Bad North and Townscaper among the games whose levels it generates. The demonstration is our own model built to show the idea. The twelve road tiles, the rule that roads must continue across a shared edge, the weights used when picking a tile, the first three cells and the random seeds are all our own choices, and the candidate counts and the number of broken edges on screen are read from this model. The pieces, rules and irregular-grid details that Townscaper uses internally differ from this demonstration.",
+  "useKo": "타운스케이퍼 플레이 영상의 무음 화면 세 구간을 원래 속도로 발췌해 확대하고 표시, 해설과 자막을 추가했습니다. Unity 시연은 얌얌코딩이 직접 만든 교육용 모형입니다.",
+  "useEn": "Three silent excerpts of Townscaper gameplay at original speed, cropped, with callouts, narration and captions added. The Unity demonstration is our own teaching model.",
+  "tech": [
+   "https://github.com/mxgmn/WaveFunctionCollapse",
+   "https://www.gamedeveloper.com/game-platforms/how-townscaper-works-a-story-four-games-in-the-making"
+  ]
+ },
+ "coverShot": "G1",
+ "coverAt": 363.2
+}
