@@ -1,16 +1,20 @@
 """Keep the editor visible. Teach placement, material swaps and packaging in context."""
 from functools import lru_cache
 from PIL import Image,ImageDraw
-from opening import tx,box,ln,ramp,ivory
+from opening import tx,box,ln,ramp,ivory,font
 from visuals_gap import folder_icon
 from math import hypot
 
 GOLD, GREEN, DARK, SUB = '#FFDD71','#74E0BC','#10181F','#BCD0DE'
-EXTRA = (11,13,18,24,25,26,27,32,36)
+BLUE = '#59C9FF'
+EXTRA = (11,13,18,24,25,26,27,32,35,36)
 BEATS = {3:(3,),10:(1,3),13:(3,),15:(1,3),18:(2,),19:(4,),20:(2,3),
-         21:(1,2),22:(1,2),23:(2,3),25:(2,3),26:(2,3),27:(2,4),
-         29:(2,3),30:(3,4),31:(1,3),32:(2,3),33:(2,4),34:(1,3),35:(2,3),36:(2,3)}
-ACTIVE = set(BEATS) | {1,2}
+         21:(1,2),22:(1,2),23:(1,3),25:(2,3),26:(2,3),27:(2,4),
+         29:(2,3),30:(3,4),31:(1,3),32:(2,3),33:(2,4,5),34:(1,3),35:(2,3),36:(2,3)}
+ACTIVE = set(BEATS) | {1,2,14,28}
+# The capture is 1280 x 720 at 1.5x. A step without a focus rect pans it up by 66 px,
+# a step whose rect sits in the upper part shows it from the very top (menu bar visible).
+PAN = 66
 DIAGRAMS = {3,10,13,15,18,19,20,21,22,23,25,26,27,29,30,31,32,33,34,35,36}
 
 
@@ -81,11 +85,9 @@ def package(im,n,j,pos,snap,marker):
         msg='폴더 구조 그대로 복사'
         if n==34 or j==2:marker(im,(1334,208,1850,679))
     tag(im,1595,733,msg,GOLD,31)
-    if n==36:
-        if j<2:
-            marker(im,(65,470,375,536) if j else (784,304,1191,520),GREEN)
-        else:
-            arrow_line(im,(1160,490),(1302,490),ramp(pos,.06,.50),GREEN)
+    if n==36 and j<2:
+        # The finished shot (capture 36): the furniture, then the two chair rows of the Outliner.
+        marker(im,(84,463,300,520) if j else (735,405,1230,653),GREEN)
 
 
 def furniture(im,n,j,pos,snap,marker,drag):
@@ -97,9 +99,11 @@ def furniture(im,n,j,pos,snap,marker,drag):
         icon=(1075,207,1176,308) if table else (552,39,654,141)
         im.paste(cut(snap,11 if table else 13,icon,(97,97)),(508,795))
         tx(im,(633,837),'SM_TableRound' if table else 'SM_Chair',31,ivory)
+        # The stills were taken after everything was placed. Say so instead of hiding it.
+        tx(im,(930,837),'화면은 의자까지 놓은 뒤의 모습' if table else '화면은 두 의자를 이미 놓은 모습',27,SUB)
         if n==15 and j==2:
-            marker(im,(73,516,389,584),GREEN)
-            tx(im,(1020,837),'Chair_A    +    Chair_B',34,GREEN)
+            # Where to look. The count itself is answered in the next scene.
+            marker(im,(14,286,442,682),GREEN)
         for h,p in enumerate([(919,492)] if table else [(763,487),(1062,486)]):
             q=1 if j==2 else ramp(pos,.02+h*.44,.40+h*.48)
             if q>0:drag(im,(555,795),p,q,GREEN if h else GOLD)
@@ -123,19 +127,25 @@ def furniture(im,n,j,pos,snap,marker,drag):
         if j:arrow_line(im,(1045,429),(1276,429),ramp(pos,.05,.66),GREEN)
         return
     if n==20:
+        # The save step brackets the File menu, so that still is shown from the top.
+        dy=PAN if j==1 else 0
         for a,b in [((962,332),(1006,257)),((881,466),(840,536))]:
-            arrow_line(im,a,b,1 if j else ramp(pos,.05,.76),GREEN)
+            arrow_line(im,(a[0],a[1]+dy),(b[0],b[1]+dy),1 if j else ramp(pos,.05,.76),GREEN)
         return
     if n==21 and j<2:return
-    # Same viewpoint, same table. Reveal each material after it is named.
-    for h,label in enumerate(['호두나무','구리','참나무'][:n-20]):
-        x=44+h*435
-        im.paste(cut(snap,25+h,(512,235,732,363),(233,136)),(x,768))
-        tx(im,(x+255,833),label,33,GOLD if h==n-21 else SUB)
+    if n==23 and j==1:return
+    if not (n==23 and j):
+        # Same viewpoint, same table. Reveal each material after it is named,
+        # with the asset name a follower has to pick in the Element 0 dropdown.
+        names=[('호두나무','M_Wood_Walnut'),('구리','M_Metal_Copper'),('참나무','M_Wood_Oak')]
+        for h,(label,asset) in enumerate(names[:n-20]):
+            x=44+h*460
+            im.paste(cut(snap,25+h,(512,235,732,363),(233,136)),(x,768))
+            tx(im,(x+255,798),label,33,GOLD if h==n-21 else SUB)
+            tx(im,(x+255,842),asset,22,ivory if h==n-21 else SUB)
+            # Capture 25 shows the table plain grey although M_Wood_Walnut is assigned.
+            if not h:tx(im,(x+255,880),'촬영 화면은 회색',22,SUB)
     marker(im,(820,376,1016,437),GOLD)
-    if n==23 and j==1:
-        panel(im,1096,237,232,89)
-        tag(im,1212,284,'Save All',GOLD,36)
 
 def strip(im,label,parts,j=0,y=612):
     panel(im,375,y,1170,216)
@@ -145,6 +155,34 @@ def strip(im,label,parts,j=0,y=612):
         x=405+width*h
         tag(im,x+width//2,y+142,part,GOLD if j==h else ivory,35)
         if h:tag(im,x,y+142,'→',SUB,30)
+
+
+def path(im,label,parts,hot=-1,y=802,x=115,w=1170):
+    # One-line click path under the editor. Each name takes the width of its own
+    # text, so an arrow can never touch a long name such as Package Project.
+    panel(im,x,y,w,106)
+    tx(im,(x+36,y+29),label,25,GREEN)
+    size,gap=34,78
+    def total():return sum(font(size).getlength(p) for p in parts)+gap*(len(parts)-1)
+    while total()>w-72:size-=1
+    at=x+(w-total())/2
+    for h,part in enumerate(parts):
+        if h:tag(im,round(at-gap/2),y+73,'→',SUB,28)
+        tx(im,(round(at),y+73),part,size,GOLD if h==hot else ivory)
+        at+=font(size).getlength(part)+gap
+
+
+def magnify(im,snap,marker,k,crop,origin,zoom,label,marks=()):
+    # An enlarged piece of the real capture k, for a row that is too small to read
+    # in the full window. Marks are given in capture pixels.
+    l,t,r,b=crop
+    w,h=round((r-l)*zoom),round((b-t)*zoom)
+    x,y=origin
+    panel(im,x-14,y-52,w+28,h+66)
+    tx(im,(x+4,y-26),label,25,GREEN)
+    im.paste(cut(snap,k,crop,(w,h)),(x,y))
+    for a,c,e,g in marks:
+        marker(im,(x+round((a-l)*zoom),y+round((c-t)*zoom),x+round((e-l)*zoom),y+round((g-t)*zoom)))
 
 
 def paint(n,j,t,row,im,xy,snap,marker,drag):
@@ -159,13 +197,26 @@ def paint(n,j,t,row,im,xy,snap,marker,drag):
     elif n==2 and cue==1:
         marker(im,(65,513,385,576),GREEN)
     elif n==3 and j:
-        strip(im,'UE 5.8에서 열기',['Window  (창)','Fab'],int(cue>=4))
-        return
+        # The UE 5.8 editor itself (capture 36) with its real Window menu bracketed.
+        path(im,'UE 5.8에서 Fab 여는 길',['Window','Fab'],int(cue>=4))
+        return xy
     elif n==10 and j<2:
-        strip(im,'라이브러리에 있는 모델',['지원 버전 확인','Add to Project','파일 확인'],j)
+        path(im,'Fab 상세 페이지에서 하는 일  ·  화면은 가져온 뒤 확인할 Content Browser',
+             ['지원 버전 확인','Add to Project','Content Browser에서 확인'],j,y=790,x=375)
         return
+    elif n==14:
+        # No move gizmo is visible in the capture. Show the direction of its blue Z arrow.
+        start=row['cues'][4][0]/60
+        if j==3 and t>start+.25:
+            arrow_line(im,(922,452),(922,318),ramp(t,start+.25,start+1.0),BLUE)
+            if t>start+1.0:tag(im,958,330,'Z',BLUE,34)
     elif n in (13,15,18,19,20,21,22,23):
         furniture(im,n,j,pos,snap,marker,drag)
+        if n in (20,23) and j==1:
+            # The real File menu is bracketed above. Spell the rest of the path out.
+            if n==20:path(im,'새 레벨을 처음 저장할 때  ·  Ctrl+S',['File','Save Current Level','레벨 이름 입력'],1)
+            else:path(im,'레벨과 바꾼 에셋을 한꺼번에  ·  Ctrl+Shift+S',['File','Save All'],1)
+            return xy
         if (n in (13,15) and j) or (n>=18 and not (n==21 and j<2)):return
     elif n==25 and j:
         panel(im,382,271,1180,387)
@@ -176,31 +227,29 @@ def paint(n,j,t,row,im,xy,snap,marker,drag):
             tx(im,(962,565),'지원 엔진 버전 확인',36,ivory)
         return
     elif n==26 and j==0:
-        strip(im,'샘플은 연습용 프로젝트와 분리',['Library','Create Project','새 폴더'],1)
-        return
-    elif n==27 and j==0:
-        panel(im,61,729,675,114)
-        tx(im,(100,784),'찾아보기 연습용 발판    /    SM_Stairs',31,ivory)
+        strip(im,'에픽게임즈 런처  →  Unreal Engine  ·  화면은 연습용 프로젝트',
+              ['Library','Stack O Bot','Create Project'],0 if cue<1 else 2)
         return
     elif n==27 and j==1:
-        panel(im,923,231,957,618)
-        tx(im,(989,303),'Details   /   Static Mesh',37,GREEN)
-        im.paste(cut(snap,18,(927,451,1279,594),(792,322)),(993,372))
-        marker(im,(1523,529,1572,587))
-        tx(im,(989,766),'탁자 액터로 확인한 찾아보기 위치',32,SUB)
-        return (1560,563)
+        # Steps 0 and 1 show the practice level (capture 18) with the table actor selected.
+        # The real Browse icon is bracketed in Details. This enlarges the same row.
+        magnify(im,snap,marker,18,(940,470,1270,552),(595,694),2.0,
+                '확대  ·  Details의 Static Mesh 줄',[(1161,521,1187,546)])
+    elif n==28 and j==1:
+        # Capture 36 with the real Edit menu bracketed.
+        path(im,'프로젝트 세팅 여는 길',['Edit','Project Settings'],1)
     elif n==29 and j==2:
-        strip(im,'게임을 켜면 열리는 맵',['Game Default Map','가구를 저장한 레벨'],1,y=686)
-        return
+        # Below the row, so the Game Default Map value stays readable.
+        path(im,'게임을 켜면 열리는 맵  ·  화면은 바꾸기 전',['Game Default Map','저장한 레벨 이름'],1,y=762,x=436)
     elif n==30:
-        panel(im,53,222,692,465)
-        tx(im,(102,297),'두 맵으로 나누는 예시',34,GREEN)
-        for h,(name,v) in enumerate([('Editor','MainWorld'),('Game','MainMenu')]):
-            y=425+h*113
-            tx(im,(103,y),name,36,ivory)
-            tx(im,(298,y),'→',34,SUB)
-            tx(im,(394,y),v if j>h else 'Entry',43,GOLD if j==h+1 else ivory)
-        return
+        # Capture 32 again (the real Default Maps rows). The example values sit below them.
+        panel(im,436,758,1170,150)
+        tx(im,(472,785),'예시  ·  샘플의 두 맵을 따로 지정한다면',25,GREEN)
+        for h,(name,v) in enumerate([('Editor Startup Map','MainWorld'),('Game Default Map','MainMenu')]):
+            y=833+h*48
+            tx(im,(581,y),name,32,ivory)
+            tx(im,(966,y),'→',28,SUB)
+            tx(im,(1061,y),v if j>h else 'Entry',34,GOLD if j==h+1 else ivory)
     elif n==31 and j<2:
         panel(im,312,318,1296,272)
         for h,(x,s) in enumerate([(558,'실행 프로그램'),(959,'게임 데이터'),(1367,'패키지 폴더')]):
@@ -208,16 +257,22 @@ def paint(n,j,t,row,im,xy,snap,marker,drag):
         tag(im,758,454,'+',GREEN,42)
         tag(im,1162,454,'→',GREEN,43)
         return
-    elif n==32 and j==2:
-        strip(im,'설정 후 에디터 툴바에서 확인',['Platforms','Windows','SDK 경고 확인'],int(cue>=4)+1)
-        return
-    elif n==33:
+    elif n==32:
         if j<2:
-            strip(im,'에디터 툴바에서 내보내기',['Save All','Platforms','Windows','Package Project'],
-                  0 if not j else 1 if pos<.25 else 2 if cue<3 else 3,y=365)
+            # The docked panel is smaller than the capture. Enlarge its Project rows.
+            magnify(im,snap,marker,35,(0,608,620,716),(60,470),1.8,'확대  ·  Packaging 설정의 Project 항목',
+                    [(322,663,446,685)] if j else [(17,662,451,687)])
         else:
-            strip(im,'출력 위치는 작업 폴더와 따로 지정',['별도 폴더에 출력','실패 시 Output Log 첫 오류'],int(cue>=5),y=365)
-        return
+            # Capture 36: the real Platforms menu of the UE 5.8 editor is bracketed.
+            path(im,'Windows용 개발 도구 확인',['Platforms','Windows','SDK 경고가 없는지 확인'],int(cue>=4)+1)
+    elif n==33:
+        # Capture 36 for the whole scene: File, then Platforms, then the Output Log button.
+        if j==0:
+            path(im,'에디터로 돌아와 먼저 저장  ·  Ctrl+Shift+S',['File','Save All'],1)
+        elif j==1:
+            path(im,'Windows용으로 내보내기',['Platforms','Windows','Package Project'],1 if cue<3 else 2)
+        elif j==2:
+            path(im,'폴더를 고르는 창이 열리면',['Package Project','프로젝트 폴더 밖의 새 폴더'],1)
     elif n in (34,35,36):
         package(im,n,j,pos,snap,marker)
         return

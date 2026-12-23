@@ -94,6 +94,81 @@ def demo(n, row, im, u, f, highlight):
     return 'ITEM  3', '세 번째 원뿔을 획득'
 
 
+MOVE = (0, 16, 1336, 557)  # Sphere Move in 7.4-15 up to the multiply node
+
+
+def place(w, h):
+    """Scale and corner of a graph picture, as walk_frames.stage puts it."""
+    f = min(2.24, 1800/w, 715/h)
+    return f, (1920-round(w*f))//2, 152+(758-round(h*f))//2
+
+
+def inside_hit(src, whole):
+    """7.4-36 wires a level Sphere into Target, but inside Sphere Hit the
+    node receives the function's Actor input (7.4-06, scene 7). Take the
+    level reference away and let both wires arrive from the left."""
+    im = src.copy()
+    assert im.size == (1210, 348) and whole.size == (1752, 485)
+    dx = 1357  # the same node in 7.4-06
+    im.paste(whole.crop((43+dx, 153, 281+dx, 202)), (43, 153))   # body without the wire across it
+    im.paste(whole.crop((42+dx, 99, 70+dx, 111)), (42, 99))      # connected exec pin
+    im.paste(im.crop((0, 64, 42, 128)), (0, 112))                # loop left of the node
+    tile = im.crop((240, 200, 256, 216))
+    for x in range(128, 224, 16):                                # lower edge and its shadow
+        im.paste(tile, (x, 200))
+    im.paste(im.crop((932, 216, 1146, 280)), (36, 216))          # the Sphere reference
+    px = im.load()
+    for x in range(42):
+        shade = min(1, px[x, 120][0]/34)
+        for y, ink in [(103, (107,)*3), (104, (246,)*3), (105, (246,)*3), (106, (107,)*3),
+                       (135, (11, 133, 187)), (136, (14, 123, 171))]:
+            px[x, y] = tuple(round(v*shade) for v in ink)
+    box(im, (44, 222, 300, 264), DARK, 6)
+    tx(im, (172, 243), 'Actor 입력  →  Target', 20, GOLD, 'mm')
+    return im
+
+
+def clear_labels(src, clean):
+    """7.4-41 draws its red boxes through the Msg Value labels and pins. The
+    same node is whole in 7.4-36: take label, pins and box from there and
+    keep each node's own text field."""
+    im = src.copy()
+    assert im.size == (867, 520) and clean.size == (1210, 348)
+    for dy, narrower in [(-2, 0), (243, 7)]:
+        field = src.crop((500, 112+dy, 612, 133+dy))
+        im.paste(clean.crop((861, 86, 1032, 146)), (467, 86+dy))
+        im.paste(clean.crop((1032, 86, 1072, 146)), (638-narrower, 86+dy))
+        im.paste(field, (500, 112+dy))
+    return im
+
+def patch(n, idx, src, other, get):
+    """The capture one step shows, corrected where the wiki picture and the
+    narration disagree. Returns the picture and whether it is a reference."""
+    if (n, idx) == (24, 2):
+        # 7.4-22 is the tick row without the temporary Set. Its first call is
+        # enough here and reads twice as large as the whole row.
+        return src.crop((0, 0, 830, 352)), other
+    if other:
+        return src, other
+    # Dense pictures: show the rows or the half a step talks about, at about
+    # twice the size. The rects in visuals7 are in thousandths of these cuts.
+    if n == 13:
+        return src.crop((0, 0, 1015, 440) if idx == 0 else (0, 425, 1015, 865)), other
+    if n == 41:
+        return src.crop((0, 0, 1060, 501)), other
+    if n == 42:
+        return src.crop((780, 0, 2060, 330)), other
+    if n == 40:
+        return clear_labels(src, get('7.4-36.png')), other
+    if n == 36:
+        return inside_hit(src, get('7.4-06.png')), other
+    if n == 47:
+        # The force now lives in Sphere Move and reads the Actor input. Its
+        # own graph (scene 16) also still shows the starting value 10.
+        return get('7.4-15.png').crop(MOVE), other
+    return src, other
+
+
 def beat_times(n, row):
     """Match the gesture to its cue, including the two mentions of 'four'."""
     starts = {39: [0, 3, 4], 43: [0, 2], 47: [0, 2], 48: [0, 2, 4]}
@@ -131,12 +206,13 @@ def graph(n, row, im, u, j, cursor):
             return b
         return cursor
     if n==47:
-        # The source already shows 18. Restore the three original value
-        # fields first and enter 18 only when the narration reaches it.
+        # Sphere Move (7.4-15) shows the three original value fields. Enter
+        # 18 over them only when the narration reaches it.
         p=at(row,2,u)
-        for i,(cx,axis) in enumerate([(1014,'X'), (1066,'Y'), (1119,'Z')]):
-            x=60+round(cx*1800/1268)
-            y=240+round(150*1800/1268)
+        s,x0,y0=place(MOVE[2]-MOVE[0],MOVE[3]-MOVE[1])
+        for i,(cx,axis) in enumerate([(1080,'X'), (1132,'Y'), (1185,'Z')]):
+            x=x0+round((cx-MOVE[0])*s)
+            y=y0+round((312-MOVE[1])*s)
             start=.31+i*.19
             active=start<=p<start+.19
             value='10.0' if p<start+.09 else '18.0'

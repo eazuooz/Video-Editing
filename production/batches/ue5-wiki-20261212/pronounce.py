@@ -110,6 +110,8 @@ _READ = {
     "Surfaces": "서피시즈", "Table": "테이블", "TexCoord": "텍스코드",
     "Uniform": "유니폼", "Update": "업데이트", "Windows": "윈도우",
     "Wooden": "우든",
+    # Second pass (2026-12-23): editor names said aloud in reworded lines.
+    "Bind": "바인드", "Binding": "바인딩", "Context": "컨텍스트", "Sensitive": "센서티브", "Equal": "이퀄",
 }
 _READ = {word.casefold(): reading for word, reading in _READ.items()}
 

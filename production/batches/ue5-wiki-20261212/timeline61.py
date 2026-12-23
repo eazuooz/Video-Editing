@@ -18,6 +18,7 @@ import numpy as np
 import soundfile as sf
 
 from voice import BASE, HERE, plan, speech
+from take_leveling import level
 
 FPS, RATE, MASTER = 60, 24000, 48000
 SPF = RATE // FPS
@@ -115,9 +116,9 @@ def _assemble(items, script):
         x, sr = sf.read(path, dtype="float32")
         if sr != RATE or x.ndim != 1 or not np.isfinite(x).all() or len(x) < RATE:
             raise ValueError(f"Expected valid 24k mono take at {path}")
-        source_median = _median(x, RATE)
-        gain = float(np.clip(-22 - source_median, -12, 12))
-        tail = _measure(x[-720:], 240, 240)
+        take = x
+        # Phrase levelling changes gain only. Cue estimates below still read
+        # the take as recorded, so the 6.1 timeline stays as it was.
         first = FIRST_LEAD if number == 1 else 0
         # Gap after the *complete* take, quantized up to a video frame.
         frames = first + (len(x) + SPF - 1) // SPF + (27 if number == 30 else 15)
@@ -130,10 +131,16 @@ def _assemble(items, script):
             starts = [0] + [first + round(t * FPS) for t, *_ in fixed[1:]]
             nominal = None
         else:
-            starts, nominal = _align(x, pairs)
+            starts, nominal = _align(take, pairs)
         if starts[0] or len(starts) != len(pairs) or any(
                 b <= a for a, b in zip(starts, starts[1:] + [frames])):
             raise ValueError(f"Invalid cue positions in {number}")
+        # Sentences that run on without a pause are also cut at their aligned start.
+        x, evened = level(take, RATE, [(starts[i] - first) / FPS for i in range(1, len(pairs))
+                                       if pairs[i - 1][0].rstrip()[-1:] in '.?!'])
+        source_median = _median(x, RATE)
+        gain = float(np.clip(-22 - source_median, -12, 12))
+        tail = _measure(x[-720:], 240, 240)
         rows.append(dict(scene=number, start=start, frames=frames,
                          cues=[[f, *pair] for f, pair in zip(starts, pairs)]))
         # Only soften the point of contact. Leave the ending syllable intact.
@@ -146,6 +153,7 @@ def _assemble(items, script):
             scene=number, file=path.name, sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
             startSample24k=(start + first) * SPF, endSample24kExclusive=end,
             sourceSamples=len(x), activeMedianDb=round(source_median, 2), gainDb=round(gain, 2),
+            sourceActiveMedianDb=round(_median(take, RATE), 2), phraseLevelling=evened,
             adjustedMedianDb=round(_median(x, RATE), 2),
             lastThree10msDb=[round(float(v), 2) for v in tail],
             cueMode="opening.cuts" if nominal is None else "speech-weighted valley estimate",

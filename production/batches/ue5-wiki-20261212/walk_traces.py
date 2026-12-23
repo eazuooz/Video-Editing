@@ -13,13 +13,12 @@ WIRES={
  ('6.2',13):((1100,457),(1,149,119,124,297,GREEN)),
  ('6.2',15):((1150,410),(0,409,249,506,249,GREEN)),
  ('6.3',14):((1100,273),(0,602,119,823,134,BLUE),(3,602,119,823,134,BLUE)),
+ ('6.3',15):((1140,310),(0,178,88,347,88,POSE),(1,608,88,850,103,POSE)),
  ('6.3',18):((840,347),(0,157,241,320,248,'#FF51DE'),(0,493,248,590,126,PINK)),
  ('6.4',18):((875,323),(0,147,200,276,175,TEAL),(2,381,194,581,104,TEAL)),
  ('6.4',19):((901,246),(2,185,104,342,120,TEAL),(2,427,120,567,122,'#FF51DE')),
  ('7.2',15):((1150,341),(0,192,201,374,196,BLUE),(2,600,196,848,137,BLUE)),
  ('7.2',16):((1570,547),(0,1160,306,1266,165,VECTOR),(1,146,88,1266,104,POSE)),
- ('7.3',8):((1415,490),(0,613,310,810,121,BOOL),(2,211,90,810,90,POSE),(3,949,90,1103,105,POSE)),
- ('7.3',11):((1760,490),(0,1276,105,1453,105,POSE),(2,210,121,1453,137,BLUE)),
  ('7.4',8):((870,347),(1,209,121,522,121,BLUE),(2,209,152,522,152,BLUE)),
  ('7.4',34):((970,290),(1,493,218,707,134,BLUE),(2,237,87,380,104,GREEN),(3,516,104,707,104,TEAL)),
  ('7.4',39):((1530,402),(3,957,104,1090,249,TEAL)),
@@ -107,7 +106,7 @@ def world(key,n,im,j,cursor,u,src):
                 arrow(714,355,714,197,ramp(u,.5,.63),BLUE)
                 if u>.62:
                     pts=[point(714+97*math.cos(i*.054),352+26*math.sin(i*.054)) for i in range(1+round(115*ramp(u,.62,.9)))]
-                    if len(pts)>1:line(pts,VECTOR)
+                    if len(pts)>1:line(pts,BLUE)
                     return pts[-1]
         else:
             arrow(701,317,646,296,ramp(u,.01,.17),VECTOR)
@@ -116,7 +115,7 @@ def world(key,n,im,j,cursor,u,src):
             # describes which handle to drag, without rotating a flat image.
             if u>.68:
                 pts=[point(704+99*math.cos(i*.032),354+26*math.sin(i*.032)) for i in range(1+round(48*ramp(u,.68,.91)))]
-                if len(pts)>1:line(pts,VECTOR)
+                if len(pts)>1:line(pts,BLUE)
                 return pts[-1]
     if key=='7.1':
         if n==13:
@@ -124,8 +123,8 @@ def world(key,n,im,j,cursor,u,src):
             if u>.54:arrow(687,374,687,243,ramp(u,.54,.79),BLUE)
         if n==18:
             # A brush footprint follows the clear strip in the recorded level.
-            if u>.46:
-                q=ramp(u,.48,.92);x=502+159*q-19*math.sin(math.pi*q);y=475-193*q-22*math.sin(math.pi*q)
+            if u>.69:
+                q=ramp(u,.71,.97);x=502+159*q-19*math.sin(math.pi*q);y=475-193*q-22*math.sin(math.pi*q)
                 halo(x,y,40,1,TEAL)
                 return point(x,y)
         if n==24 and u>.55:

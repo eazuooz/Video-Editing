@@ -79,14 +79,14 @@ def captions(im,s):
     box(im,(left-8,942,left+w+36,1026),'#073C32',0)
     box(im,(left-22,928,left+w+22,1012),'white',0,'#161B18',3)
     tx(im,(left,968),s,48,'#080b09')
-    hit=re.search(r'[A-Za-z][A-Za-z0-9_.]*(?: [A-Z][A-Za-z0-9_]+){0,3}|[0-9]+(?:[.][0-9]+)?(?:초|개|도)?|카메라|캐릭터|블루프린트|트리거|입력값|포즈|충돌|이벤트|거리|점프|위젯|겹침|회전|액터|아이템|시간|속도|중력|패키지|상태|전환|에셋|플레이어|방향|실행|플레이|텍스처|저장|공이|머티리얼|게임 모드|애니메이션|얌얌코딩',s)
+    hit=re.search(r'[0-9]+[A-Za-z][A-Za-z0-9_.]*(?: [A-Z][A-Za-z0-9_]+){0,3}|[A-Za-z][A-Za-z0-9_.]*(?: [A-Z][A-Za-z0-9_]+){0,3}|[0-9]+(?:[.][0-9]+)?(?:초|개|도)?|(?<![가-힣])(?:카메라|캐릭터|블루프린트|트리거|입력값|포즈|충돌|이벤트|거리|점프|위젯|겹침|회전|액터|아이템|시간|속도|중력|패키지|상태|전환|에셋|플레이어|방향|실행|플레이|텍스처|저장|공이|머티리얼|게임 모드|애니메이션|얌얌코딩)',s)
     if hit:
         a,b=hit.span()
         # Redraw the same complete text under a mask, preserving kerning.
         start=left+int(font(48).getlength(s[:a]));end=left+round(font(48).getlength(s[:b]))
-        tint=Image.new('RGB',(end-start+1,80),'white')
         text=Image.new('RGB',(w+10,80),'white');tx(text,(1,40),s,48,'#09624F')
-        im.paste(text.crop((start-left+1,0,end-left+1,80)),(start,928))
+        # Stay inside the plate. The top four rows belong to its outline.
+        im.paste(text.crop((start-left+1,4,end-left+1,80)),(start,932))
     return im
 def inspect_piece(path,count):
     with av.open(str(path)) as m:
