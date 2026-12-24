@@ -1,0 +1,211 @@
+{
+ "n": 165,
+ "code": "C36",
+ "slug": "bones-and-skin-weights",
+ "game": "God of War",
+ "gameKo": "갓 오브 워",
+ "headline": [
+  "팔을 굽혀도",
+  "살이 멀쩡한 이유?!"
+ ],
+ "title": {
+  "ko": "게임 캐릭터는 팔을 굽혀도 왜 팔꿈치가 찢어지지 않을까? #게임개발 #게임제작 #애니메이션 #리깅 #갓오브워",
+  "en": "Why does a game character’s elbow not tear when the arm bends? #gamedev #gamedesign #animation #rigging #godofwar"
+ },
+ "question": "게임 캐릭터가 노를 젓고 팔을 번쩍 들어도 팔꿈치와 어깨의 살이 찢어지지 않고 매끈하게 이어진다. 살은 어떻게 뼈를 따라 움직일까?",
+ "payoff": "몸의 겉면은 점을 이어 만든 껍데기이고, 점마다 어느 뼈를 얼마나 따라갈지 비율(가중치)이 정해져 있다. 관절 근처의 점은 두 뼈를 나눠서 따라가므로 굽혀도 겉면이 이어진다. 비율을 잘못 주면 살이 끌려 나오고, 비틀 때 쪼그라드는 약점은 비틀림을 여러 뼈에 나눠 줄인다.",
+ "reference": {
+  "codes": [
+   "C36"
+  ],
+  "channel": "Gamit",
+  "url": "https://www.youtube.com/shorts/Uepf8utchXc",
+  "structure": "손을 고정하고 몸을 움직이는 캐릭터 → 눌렀다 늘리기와 표정 조절 → 이런 움직임을 조절하는 도구가 리그 → 뼈가 연결돼 위팔을 움직이면 아래팔과 손이 따라옴 → 살과 옷을 연결하는 스키닝 → 잘못 연결하면 팔이 찢어진 듯 늘어남 → 리거와 애니메이터 → 실제 게임과 엔진의 리그 사례 → 마무리. 여기서는 살이 뼈를 따라가는 부분(스키닝과 가중치)만 골라, 팔 하나에서 한 단계씩 직접 계산해 보여 주고 실제 게임 장면으로 시작과 끝을 맺었다."
+ },
+ "engineChoice": {
+  "policy": "script-demo-engine-choice-v1",
+  "engine": "Unity 6000.6.0f1 (URP 17.6)",
+  "project": "unity/VideoEditing",
+  "scene": "Assets/Editor/ClaudeShorts/Ep165.cs",
+  "question": "점마다 뼈 하나만 따라가게 할 때와 두 뼈를 나눠 따라가게 할 때 팔꿈치가 어떻게 달라지는가, 가중치를 잘못 주거나 손목을 비틀면 무슨 일이 생기는가",
+  "why": "같은 팔과 같은 자세에서 가중치만 바꿔 가며 점 하나하나의 위치를 다시 계산해야 한다. 에피소드 코드가 매 프레임 모든 점에 섞기 공식을 직접 적용하고 틈과 굵기를 그 결과에서 읽으므로 Unity의 동적 메시가 맞다.",
+  "kind": "자체 구현 시연. 틈, 가중치, 손목 굵기는 화면의 팔에서 계산한 값이고, 팔 모양과 섞이는 구간의 너비, 잘못 준 부위, 보조 뼈의 몫은 직접 정했다."
+ },
+ "assetRecords": [
+  {
+   "library": "own",
+   "asset": "Ep165.cs, Skin.shader",
+   "use": "직접 만든 팔 메시와 뼈, 점마다 가중치로 섞는 계산, 가중치 색과 격자 표시"
+  }
+ ],
+ "sfx": true,
+ "shots": {
+  "G1": {
+   "type": "game",
+   "src": "sRUrQm-P59g",
+   "in": 343.0,
+   "layout": "crop",
+   "crop": [
+    0,
+    100,
+    1140,
+    966
+   ],
+   "chip": "노 젓는 팔",
+   "sub": "갓 오브 워",
+   "marks": []
+  },
+  "P1": {
+   "type": "game",
+   "src": "sRUrQm-P59g",
+   "in": 1768.9,
+   "layout": "crop",
+   "crop": [
+    0,
+    114,
+    1140,
+    966
+   ],
+   "chip": "번쩍 든 팔",
+   "sub": "같은 게임의 다른 장면",
+   "cat": "puzzled",
+   "catAt": "top",
+   "marks": []
+  },
+  "D1": {
+   "type": "demo",
+   "chip": "Mesh 메시",
+   "sub": "겉면은 점을 이은 껍데기",
+   "overlay": []
+  },
+  "D2": {
+   "type": "demo",
+   "chip": "Bone 뼈",
+   "sub": "안에 넣은 뼈대",
+   "overlay": []
+  },
+  "D3": {
+   "type": "demo",
+   "chip": "뼈 하나만 따라가기",
+   "sub": "팔꿈치에 틈",
+   "overlay": []
+  },
+  "D4": {
+   "type": "demo",
+   "chip": "Weight 가중치",
+   "sub": "두 뼈를 나눠 따라가기",
+   "overlay": []
+  },
+  "D5": {
+   "type": "demo",
+   "chip": "잘못 준 가중치",
+   "sub": "끌려 나오는 살",
+   "overlay": []
+  },
+  "D6": {
+   "type": "demo",
+   "chip": "비틀기",
+   "sub": "손목이 쪼그라든다",
+   "overlay": []
+  },
+  "D7": {
+   "type": "demo",
+   "chip": "보조 뼈",
+   "sub": "비틀림을 나눠 준다",
+   "overlay": []
+  },
+  "G2": {
+   "type": "game",
+   "src": "sRUrQm-P59g",
+   "in": 1421.0,
+   "layout": "crop",
+   "crop": [
+    80,
+    114,
+    1140,
+    966
+   ],
+   "chip": "다시 실제 게임",
+   "sub": "도끼를 겨누는 팔",
+   "cat": "realize",
+   "catAt": "top",
+   "marks": []
+  }
+ },
+ "lines": [
+  {
+   "id": 1,
+   "shot": "G1",
+   "ko": "이 캐릭터, 노를 저으며 팔을 굽혀도 팔꿈치가 {t|매끈하죠}!",
+   "en": "This character rows with bent arms, and the elbows stay smooth!"
+  },
+  {
+   "id": 2,
+   "shot": "P1",
+   "ko": "팔을 번쩍 들어도 그래요. 살은 어떻게 뼈를 따라갈까요?",
+   "en": "It holds even when the arm goes up. How does the skin follow the bones?"
+  },
+  {
+   "id": 3,
+   "shot": "D1",
+   "ko": "캐릭터의 겉면은, 점을 이어 만든 {t|빈 껍데기}예요.",
+   "en": "A character’s surface is a hollow shell made of connected points."
+  },
+  {
+   "id": 4,
+   "shot": "D2",
+   "ko": "그 안에 {t|뼈}를 넣어요. 하지만 뼈만 움직이면, 살은 그대로죠.",
+   "en": "Bones go inside. But if only the bones move, the skin stays where it was."
+  },
+  {
+   "id": 5,
+   "shot": "D3",
+   "ko": "점마다 가까운 뼈 하나만 따라가게 하면, 팔꿈치에 {p|틈이 벌어져요}.",
+   "en": "If every point follows only its nearest bone, a gap opens at the elbow."
+  },
+  {
+   "id": 6,
+   "shot": "D4",
+   "ko": "그래서 관절 근처의 점은, 두 뼈를 나눠서 따라가요. 이 비율이 {t|가중치}예요.",
+   "en": "So points near a joint follow both bones in shares. That share is the weight."
+  },
+  {
+   "id": 7,
+   "shot": "D5",
+   "ko": "가중치를 잘못 주면, 엉뚱한 살이 {p|끌려 나와요}.",
+   "en": "Give a point the wrong weight and the wrong piece of skin gets dragged out."
+  },
+  {
+   "id": 8,
+   "shot": "D6",
+   "ko": "손목을 비틀면, 사탕 껍질처럼 {p|쪼그라들기도} 해요.",
+   "en": "Twist the wrist and it can pinch like a candy wrapper."
+  },
+  {
+   "id": 9,
+   "shot": "D7",
+   "ko": "이럴 땐 비틀림을 여러 뼈에 {t|나눠 주면}, 굵기가 돌아와요.",
+   "en": "Sharing the twist across several bones brings the thickness back."
+  },
+  {
+   "id": 10,
+   "shot": "G2",
+   "ko": "점마다 어느 뼈를 얼마나 따라갈지. 그 {r|비율}이 자연스러운 몸을 만드네요!",
+   "en": "Which bones each point follows, and by how much. Those shares make a body look natural!"
+  }
+ ],
+ "description": {
+  "ko": "게임 캐릭터의 겉면(메시)은 점을 이어 만든 속이 빈 껍데기이고, 그 안에 관절로 이어진 뼈대가 들어 있습니다. 겉면을 뼈에 연결하는 작업을 스키닝이라고 하며, 점마다 어느 뼈를 얼마나 따라갈지 비율(가중치)을 정해 둡니다. 관절 근처의 점은 두 뼈의 영향을 함께 받아 굽혀도 겉면이 이어집니다. 이렇게 뼈마다 움직인 결과를 가중치로 섞는 방식을 선형 블렌드 스키닝이라고 부릅니다. Unity의 기본 구조체는 점 하나에 뼈 네 개까지의 가중치를 담고 합은 1이어야 합니다. 이 방식에는 관절이 꺼지거나 비틀 때 사탕 껍질처럼 쪼그라드는 약점이 알려져 있습니다. 시연은 이 섞기 공식을 직접 구현한 것입니다. 팔 하나의 점 1,568개에 대해 매 프레임 위치를 다시 계산했고, 틈과 손목 굵기는 그 결과에서 읽은 값입니다. 팔 모양과 섞이는 구간의 너비, 잘못 준 부위, 보조 뼈가 나눠 맡는 몫은 직접 정했습니다. 마지막의 보조 뼈는 비틀림을 뼈 길이를 따라 나누는 한 가지 방법을 보인 것으로, 다른 해결 방법도 있습니다. 갓 오브 워의 실제 뼈대 구성과 가중치는 확인하지 못했고, 게임 장면은 이런 기법이 쓰이는 결과를 보여 주는 예로 넣었습니다. 표정, 근육, 옷의 움직임은 다루지 않았습니다.",
+  "en": "A game character’s surface (mesh) is a hollow shell of connected points with a skeleton of jointed bones inside. Connecting the surface to the bones is called skinning: every point stores which bones it follows and by what share (weight). Points near a joint are influenced by both bones, so the surface stays connected when the joint bends. Mixing each bone’s result by the weights is called linear blend skinning. Unity’s basic struct holds weights for up to four bones per point, and they must add up to 1. This method has known weaknesses: joints that collapse and candy-wrapper pinching under a twist. The demonstration is our own implementation of that blend. The positions of the arm’s 1,568 points are recomputed every frame, and the gap and the wrist thickness are read from the result. The arm’s shape, the width of the shared zone, the wrongly weighted patch and the helper bones’ shares are our own choices. The helper bones at the end show one way of spreading a twist along a bone; there are other remedies. God of War’s real skeleton and weights are not confirmed; the game scenes are there as examples of what such techniques produce. Faces, muscles and cloth are not covered.",
+  "useKo": "갓 오브 워 플레이 영상의 무음 화면 세 구간을 원래 속도로 발췌해 확대하고 표시, 해설과 자막을 추가했습니다. Unity 시연은 얌얌코딩이 직접 구현한 것입니다.",
+  "useEn": "Three silent excerpts of God of War gameplay at original speed, cropped, with callouts, narration and captions added. The Unity demonstration is our own implementation.",
+  "tech": [
+   "https://en.wikipedia.org/wiki/Skeletal_animation",
+   "https://docs.unity.com/en-us/engine/current/script-reference/unityengine/boneweight",
+   "https://history.siggraph.org/?p=197630",
+   "https://history.siggraph.org/?p=102760"
+  ]
+ },
+ "coverShot": "G1",
+ "coverAt": 344.5
+}
