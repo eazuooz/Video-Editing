@@ -1,0 +1,197 @@
+{
+ "n": 125,
+ "code": "B79",
+ "slug": "robots-that-practised-walking",
+ "game": "ARC Raiders",
+ "gameKo": "아크 레이더스",
+ "headline": [
+  "걷는 법을 스스로",
+  "배운 로봇이 있다?!"
+ ],
+ "title": {
+  "ko": "게임 속 거대 로봇, 걷는 법을 스스로 배웠다? #게임개발 #게임제작 #인공지능 #강화학습 #아크레이더스",
+  "en": "The giant robots in this game taught themselves to walk? #gamedev #gamedesign #AI #reinforcementlearning #ARCRaiders"
+ },
+ "question": "다리 여러 개인 거대 로봇의 걸음을 왜 손으로 만들지 않고 연습시켰고, 점수만으로 어떻게 걷게 되었을까?",
+ "payoff": "미리 만든 걸음은 부딪혀도 정해진 대로만 움직인다. 그래서 물리로 움직이는 로봇을 여러 대 풀어 놓고, 앞으로 간 만큼 점수를 주고, 점수가 높은 움직임 쪽으로 조금씩 고치는 일을 되풀이한다. 점수만 쫓으면 모양이 이상해지므로 애니메이터가 만든 걸음과 닮을수록 점수를 더 준다.",
+ "reference": {
+  "codes": [
+   "B79"
+  ],
+  "channel": "데브조생",
+  "url": "https://www.youtube.com/shorts/S5XVZ-Msabo",
+  "structure": "다리 많은 로봇이 계단을 걷는 모습 → 언제 발을 떼고 어디를 디딜까 → 발에서 거꾸로 무릎 각도를 계산하기 → 지형에 맞추기. 참고작의 답(발 자리를 정하고 관절을 계산하는 방식)은 같은 질문의 한 가지 답이다. 이 게임의 개발팀은 그런 절차적 방식도 검토했지만 물리와 함께 쓰기 어려워 연습으로 배우는 방식을 골랐다고 발표했으므로, 질문은 그대로 두고 답을 실제 개발 사례로 바꾼다. 실제 게임의 궁금증(문 앞을 걷는 로봇) → 왜 손으로 안 만들었나 → 만들어 둔 걸음의 한계 → 버둥대는 첫 연습 → 점수와 고르기 → 반복한 결과 → 점수만 쫓은 이상한 자세 → 본보기와 닮으면 점수 → 실제 게임 순서다. 참고작의 화면, 대사, 그림, 수치는 쓰지 않는다"
+ },
+ "engineChoice": {
+  "policy": "script-demo-engine-choice-v1",
+  "engine": "Unity 6000.6.0f1 (URP 17.6, PhysX 관절)",
+  "project": "unity/VideoEditing",
+  "scene": "Assets/Editor/ClaudeShorts/Ep125.cs, Hexa.cs(학습)",
+  "question": "점수만 주고 걸음을 알려 주지 않아도 로봇이 정말 걷게 되는가. 점수에 본보기를 섞으면 걸음 모양이 어떻게 달라지는가",
+  "why": "그림으로 흉내 내지 않고, 다리 여섯에 관절 열여덟 개인 로봇 64대를 유니티 물리로 실제로 학습시킨 뒤 그 기록을 그대로 재생한다. 같은 로봇과 같은 바닥에서 점수 규칙만 바꿔 두 번 학습했다."
+ },
+ "assetRecords": [
+  {
+   "library": "own",
+   "asset": "Ep125.cs, Hexa.cs",
+   "use": "직접 만든 여섯 다리 로봇, 학습 코드, 연습장, 상자, 사람"
+  }
+ ],
+ "sfx": true,
+ "shots": {
+  "G1": {
+   "type": "game",
+   "src": "mUFH2CsEX4E",
+   "in": 98.9,
+   "layout": "crop",
+   "crop": [
+    640,
+    34,
+    970,
+    888
+   ],
+   "chip": "문 앞까지 걸어온 로봇",
+   "sub": "아크 레이더스",
+   "marks": []
+  },
+  "P1": {
+   "type": "game",
+   "src": "mUFH2CsEX4E",
+   "in": 48.95,
+   "layout": "crop",
+   "crop": [
+    400,
+    110,
+    860,
+    793
+   ],
+   "chip": "쿵 하고 내딛는 발",
+   "sub": "아크 레이더스",
+   "cat": "puzzled",
+   "catAt": "top",
+   "marks": []
+  },
+  "D1": {
+   "type": "demo",
+   "chip": "Keyframe Animation",
+   "sub": "미리 만들어 둔 걸음 (키프레임)",
+   "overlay": []
+  },
+  "D2": {
+   "type": "demo",
+   "chip": "첫 번째 연습",
+   "sub": "직접 학습시킨 로봇 64대",
+   "overlay": []
+  },
+  "D3": {
+   "type": "demo",
+   "chip": "Reward",
+   "sub": "움직임에 점수 주기 (보상)",
+   "overlay": []
+  },
+  "D4": {
+   "type": "demo",
+   "chip": "Reinforcement Learning",
+   "sub": "점수로 배우기 (강화학습)",
+   "overlay": []
+  },
+  "D5": {
+   "type": "demo",
+   "chip": "점수만 쫓은 결과",
+   "sub": "거리 점수만 받은 로봇",
+   "overlay": []
+  },
+  "D6": {
+   "type": "demo",
+   "chip": "Imitation Reward",
+   "sub": "본보기와 닮으면 추가 점수",
+   "overlay": []
+  },
+  "G2": {
+   "type": "game",
+   "src": "uTkS3WUUzvs",
+   "in": 44.0,
+   "layout": "crop",
+   "crop": [
+    640,
+    300,
+    640,
+    590
+   ],
+   "chip": "다시 실제 게임",
+   "sub": "아크 레이더스",
+   "cat": "realize",
+   "catAt": "top",
+   "marks": []
+  }
+ },
+ "lines": [
+  {
+   "id": 1,
+   "shot": "G1",
+   "ko": "이 게임의 다리 로봇은, 걷는 법을 {t|연습해서} 배웠대요.",
+   "en": "The legged robots in this game learned to walk by practising."
+  },
+  {
+   "id": 2,
+   "shot": "P1",
+   "ko": "사람이 움직임을 만들어 주면 될 텐데, {p|왜} 굳이 연습을 시켰을까요?",
+   "en": "Animators could have just made the walk. So why make the robots practise?"
+  },
+  {
+   "id": 3,
+   "shot": "D1",
+   "ko": "미리 만든 걸음은 정해진 대로만 움직여요. 부딪혀도 {p|그냥} 지나가 버리죠.",
+   "en": "A walk made in advance only does what was set. It goes straight on, even through a crate."
+  },
+  {
+   "id": 4,
+   "shot": "D2",
+   "ko": "그래서 직접 연습을 시켜 봤어요. 로봇 {t|예순네 대}, 처음엔 버둥대기만 하네요.",
+   "en": "So we tried the practice ourselves. Sixty-four robots, and at first they only flail."
+  },
+  {
+   "id": 5,
+   "shot": "D3",
+   "ko": "플레이어 쪽으로 1미터 가면 {t|1점}! 점수가 높은 움직임을 조금씩 따라 하죠.",
+   "en": "One point for every metre towards the player! The next try copies the better ones a little."
+  },
+  {
+   "id": 6,
+   "shot": "D4",
+   "ko": "이걸 여든 번쯤 반복했더니, 이제 제법 {t|달리네요}!",
+   "en": "After about eighty rounds of that, they can really run!"
+  },
+  {
+   "id": 7,
+   "shot": "D5",
+   "ko": "그런데 점수만 쫓다 보니, 자세가 {p|영 이상해요}.",
+   "en": "But they only chased points, so the posture came out all wrong."
+  },
+  {
+   "id": 8,
+   "shot": "D6",
+   "ko": "그래서 개발팀은, 애니메이터가 만든 걸음과 {t|닮을수록} 점수를 더 줬대요.",
+   "en": "So the developers gave extra points for looking like a walk made by an animator."
+  },
+  {
+   "id": 9,
+   "shot": "G2",
+   "ko": "걷는 법 대신 점수를 알려 준 거예요. 그래서 {r|살아 있는} 것처럼 걸었네요!",
+   "en": "They taught the score, not the steps. That is why it walks as if it were alive!"
+  }
+ ],
+ "description": {
+  "ko": "아크 레이더스의 개발사 엠바크 스튜디오는 2026년 3월 GDC 발표와 인터뷰에서, 다리로 걷는 적 로봇의 움직임을 강화학습으로 만들었다고 밝혔습니다. 발표를 정리한 기사에 따르면 손으로 만든 애니메이션은 물리와 부딪히는 상황에 약했고, 키 12미터에 다리가 여섯 개인 로봇에게 모션 캡처 옷을 입힐 수는 없었으며, 절차적 방식은 물리와 함께 쓰려니 너무 복잡해졌다고 합니다. 초기 실험에서는 플레이어 쪽으로 1미터 갈 때마다 1점을 줬고, 나중에는 애니메이터가 만든 걸음과 구별하기 어려울수록 추가 점수를 주는 방식(적대적 모방 학습)으로 걸음의 질을 높였습니다. 학습은 개발 중에 미리 하는 것이며, 게임을 하는 동안 배우는 것은 아닙니다. 어디로 갈지, 무엇을 할지는 행동 트리라는 다른 장치가 정합니다. 기사에는 로봇 이름이 나오지 않습니다. 화면의 로봇은 다리가 네 개인 리퍼이고, 다리 로봇에는 학습 말고 통하는 방법을 찾지 못했다는 인터뷰를 근거로 골랐습니다. 시연은 이 게임의 코드가 아니라 Unity 물리로 직접 해 본 작은 실험입니다. 관절 18개를 움직이는 숫자 54개를 매번 조금씩 바꾼 로봇 64대를 6초씩 걷게 하고, 점수가 높은 14대 쪽으로 다음 출발점을 옮기는 진화 전략을 80번 되풀이했습니다. 개발팀이 쓴 신경망 학습(PPO, SAC)과는 다른 간단한 방법입니다. 본보기와 닮은 정도도 판별 신경망이 아니라 관절 각도의 차이로 쟀습니다.",
+  "en": "Embark Studios, the developer of ARC Raiders, explained in a GDC talk in March 2026 and in interviews that the walking of its legged enemy robots was made with reinforcement learning. According to press coverage of the talk, hand-made animation coped badly with physical contact, a motion-capture suit cannot be put on a twelve-metre robot with six legs, and procedural animation became too complex once full physics was added. An early test gave one point per metre gained towards the player; later the robots earned extra points when their motion was hard to tell from an animator’s example (adversarial imitation learning), which raised the quality. The training happens during development, not while you play, and behaviour trees still decide where to go and what to do. The articles do not name the robots. The one on screen is the four-legged Leaper, chosen because the developer said they found no other way that works for legged robots. The demonstration is not the game’s code but our own small experiment in Unity physics: 64 robots with 18 joints, driven by 54 numbers that change a little each time, walk for six seconds, and the next start moves towards the best 14; this evolution strategy ran for 80 rounds. It is simpler than the neural-network training (PPO, SAC) used by the developers. Likeness to the example is measured from joint angles, not by a discriminator network.",
+  "useKo": "위 두 영상의 무음 화면 세 구간을 원래 속도로 발췌해 확대하고 표시, 해설과 자막을 추가했습니다. Unity 시연은 얌얌코딩이 직접 구현한 것입니다.",
+  "useEn": "Three silent excerpts of the two videos above at original speed, cropped, with callouts, narration and captions added. The Unity demonstration is our own implementation.",
+  "tech": [
+   "https://www.4gamer.net/games/609/G060942/20260312064/",
+   "https://80.lv/articles/inside-the-magic-of-machine-learning-that-powers-enemy-ai-in-arc-raiders",
+   "https://automaton-media.com/articles/newsjp/arc-raiders-20251206-369937/"
+  ]
+ },
+ "coverShot": "G1",
+ "coverAt": 99.6
+}
