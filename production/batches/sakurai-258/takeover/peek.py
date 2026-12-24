@@ -1,8 +1,11 @@
-"""Look at the plates of a recorded take before encoding: start, middle and end of every caption.
+"""Look at the plates before encoding: start, middle and end of every caption.
 
 peek.py CODE TAKE OUTPUT_FOLDER [scene ...]
 TAKE is relative to the batch folder. Nothing is written into the take.
+TAKE '-' previews a draft that has no voice yet: every scene gets its planned length and the captions
+share it by their number of characters, so the timing is only rough. It is meant for layout faults.
 """
+import importlib.util
 import sys
 from pathlib import Path
 from PIL import Image, ImageDraw
@@ -13,18 +16,42 @@ from check_scenes import check
 from cue_clock import build
 from early import font
 from inventory import load
-from lesson_video import bind, model, open_media
+from lesson_video import ROOT, bind, model, open_media
 
 W, H, TEXT, PER_ROW, ROWS = 260, 146, 40, 2, 8
 
 
+def draft(code, path, blocks):
+    media = load(path.parent / 'source-review.json')['media']
+    spec = importlib.util.spec_from_file_location('plates_' + code, path.parent / 'plates.py')
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    least = getattr(module, 'MIN_ACTION', {})
+    scenes, cues, at = [], [], 120
+    for block in blocks:
+        sid = block['id']
+        length = max(round(60 * module.REFERENCE_SECONDS[sid]), least.get(sid, 0))
+        size = [len(c['ko'].replace(' ', '')) for c in block['cues']]
+        head = at
+        for cue, n in zip(block['cues'], size):
+            stop = head + length * n / sum(size)
+            cues.append(dict(scene=sid, startFrame=round(head) + 2, endFrameExclusive=round(stop) - 14, ko=cue['ko']))
+            head = stop
+        scenes.append(dict(id=sid, startFrame=at, actionEndFrameExclusive=at + length))
+        at += length + 43
+    return module, {k: ROOT / v['file'] for k, v in media.items()}, dict(scenes=scenes, cues=cues)
+
+
 def main():
-    code, take, out = sys.argv[1], (HERE / sys.argv[2]).resolve(), Path(sys.argv[3])
+    code, out = sys.argv[1], Path(sys.argv[3])
     path, script = check(code, subtitles=True)
-    stem = 'sakurai-' + script['episode'].lower()
     blocks = load(path.parent / 'subtitle-pairs.json')['scenes']
-    clock, _ = build(take / 'voice', stem, script, blocks, .72, path.parent, None, None)
-    script, module, paths = model(code, take)
+    if sys.argv[2] == '-':
+        module, paths, clock = draft(code, path, blocks)
+    else:
+        take = (HERE / sys.argv[2]).resolve()
+        clock, _ = build(take / 'voice', 'sakurai-' + script['episode'].lower(), script, blocks, .72, path.parent, None, None)
+        _, module, paths = model(code, take)
     bind(module, clock)
     spans = {s['id']: s for s in clock['scenes']}
     chosen = [c for c in clock['cues'] if len(sys.argv) < 5 or c['scene'] in sys.argv[4:]]
