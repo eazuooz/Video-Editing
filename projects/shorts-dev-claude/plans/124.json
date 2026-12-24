@@ -1,0 +1,195 @@
+{
+ "n": 124,
+ "code": "B78",
+ "slug": "too-fast-to-touch-the-door",
+ "game": "Super Mario 64",
+ "gameKo": "슈퍼 마리오 64",
+ "headline": [
+  "잠긴 문을 그냥",
+  "통과해 버렸다?!"
+ ],
+ "title": {
+  "ko": "분명히 잠긴 문인데, 너무 빠르면 그냥 통과한다? #게임개발 #게임제작 #충돌판정 #게임버그 #슈퍼마리오64",
+  "en": "The door is locked, but go too fast and you pass right through? #gamedev #gamedesign #collisiondetection #gamebug #SuperMario64"
+ },
+ "question": "잠겨 있는 문을 마리오는 왜 부딪히지도 않고 통과했을까?",
+ "payoff": "게임은 움직임을 계속 지켜보지 않고 정해진 순간에만 위치를 확인한다. 한 번 확인할 때 문 앞, 다음 확인 때 문 뒤라면 겹친 순간이 없어서 막을 일도 없다. 두 위치 사이를 이어서 검사하면 놓치지 않는다.",
+ "reference": {
+  "codes": [
+   "B78"
+  ],
+  "channel": "데브조생",
+  "url": "https://www.youtube.com/shorts/FTfb3rMBxBg",
+  "structure": "두 캐릭터가 겹쳤는데 아무 일도 안 생긴 장면 → 판정이 켜진 짧은 시간에만 맞기 → 빠른 공격은 두 순간 사이로 지나가 버리기 → 지나온 길 전체를 이어 검사하기. 판정이 켜진 시간은 133편과 139편에서 비슷한 내용을 다뤘으므로, 여기서는 뒤쪽의 핵심인 순간과 순간 사이로 지나가기를 실제 게임의 유명한 버그로 바꿔 깊게 다룬다. 실제 게임의 궁금증(잠긴 문 통과) → 닫힌 채인 문 → 게임은 잠깐씩만 확인한다 → 느리면 겹쳐서 막힌다 → 빠르면 문 앞과 문 뒤만 찍힌다 → 마리오가 빨라지는 까닭 → 사이를 이어 검사하기 → 통과 장면 다시 보기 순서다. 참고작의 화면, 대사, 그림, 수치는 쓰지 않는다"
+ },
+ "engineChoice": {
+  "policy": "script-demo-engine-choice-v1",
+  "engine": "Unity 6000.6.0f1 (URP 17.6)",
+  "project": "unity/VideoEditing",
+  "scene": "Assets/Editor/ClaudeShorts/Ep124.cs",
+  "question": "한 번 확인하는 사이에 움직이는 거리만 바꾸면 같은 문을 정말 통과하는가",
+  "why": "같은 로봇, 같은 문, 같은 검사 코드에서 한 번에 움직이는 거리만 0.55m와 2.7m로 바꾼다. 막힘과 통과는 그림이 아니라 실제 겹침 계산의 결과이고, 마지막은 두 위치 사이를 이어 검사하는 코드로 바꿔 같은 속도에서 막는다."
+ },
+ "assetRecords": [
+  {
+   "library": "own",
+   "asset": "Ep124.cs",
+   "use": "직접 만든 공 로봇, 자물쇠 문, 성 복도, 검사 등"
+  }
+ ],
+ "sfx": true,
+ "shots": {
+  "G1": {
+   "type": "game",
+   "src": "LEDstJV1beU",
+   "in": 1081.35,
+   "layout": "crop",
+   "crop": [
+    360,
+    170,
+    700,
+    646
+   ],
+   "chip": "계단 위의 별 문",
+   "sub": "슈퍼 마리오 64",
+   "marks": []
+  },
+  "P1": {
+   "type": "game",
+   "src": "LEDstJV1beU",
+   "in": 1083.3,
+   "layout": "crop",
+   "crop": [
+    305,
+    52,
+    970,
+    895
+   ],
+   "chip": "문은 닫힌 그대로",
+   "sub": "슈퍼 마리오 64",
+   "cat": "puzzled",
+   "catAt": "bottom",
+   "marks": []
+  },
+  "D1": {
+   "type": "demo",
+   "chip": "위치를 확인하는 순간",
+   "sub": "게임은 끊어서 움직인다",
+   "overlay": []
+  },
+  "D2": {
+   "type": "demo",
+   "chip": "느리게 갈 때",
+   "sub": "한 번 확인할 때마다 0.55m씩",
+   "overlay": []
+  },
+  "D3": {
+   "type": "demo",
+   "chip": "Tunneling",
+   "sub": "확인 사이로 빠져나가기 (터널링)",
+   "overlay": []
+  },
+  "P2": {
+   "type": "game",
+   "src": "LEDstJV1beU",
+   "in": 1079.2,
+   "layout": "crop",
+   "crop": [
+    340,
+    150,
+    760,
+    701
+   ],
+   "chip": "뒤로 뛰며 점점 빨라지는 중",
+   "sub": "슈퍼 마리오 64",
+   "marks": []
+  },
+  "D4": {
+   "type": "demo",
+   "chip": "Continuous Collision Detection",
+   "sub": "두 위치 사이를 이어 검사 (연속 충돌 검사)",
+   "overlay": []
+  },
+  "G2": {
+   "type": "game",
+   "src": "LEDstJV1beU",
+   "in": 1083.2,
+   "layout": "crop",
+   "crop": [
+    455,
+    205,
+    520,
+    480
+   ],
+   "chip": "다시 보면, 닿은 순간이 없다",
+   "sub": "슈퍼 마리오 64",
+   "cat": "realize",
+   "catAt": "bottom",
+   "marks": []
+  }
+ },
+ "lines": [
+  {
+   "id": 1,
+   "shot": "G1",
+   "ko": "별이 모자라서 {t|안 열리는} 문인데, 그냥 통과했어요!",
+   "en": "This door stays shut without enough stars, yet he went straight through!"
+  },
+  {
+   "id": 2,
+   "shot": "P1",
+   "ko": "문은 그대로 닫혀 있는데, 왜 {p|안 부딪혔을까요}?",
+   "en": "The door is still closed. So why did he not hit it?"
+  },
+  {
+   "id": 3,
+   "shot": "D1",
+   "ko": "게임은 움직임을 쭉 지켜보지 않아요. {t|잠깐씩} 위치만 확인하죠.",
+   "en": "A game does not watch the whole movement. It only checks the position now and then."
+  },
+  {
+   "id": 4,
+   "shot": "D2",
+   "ko": "천천히 가면, 확인하는 순간 문과 {r|겹쳐서} 막혀요.",
+   "en": "Go slowly, and one of those checks finds you overlapping the door. You are stopped."
+  },
+  {
+   "id": 5,
+   "shot": "D3",
+   "ko": "그런데 아주 빠르면? 문 앞에서 한 번, 다음 확인 땐 벌써 {p|문 뒤예요}!",
+   "en": "But go really fast? One check before the door, and at the next you are already behind it!"
+  },
+  {
+   "id": 6,
+   "shot": "P2",
+   "ko": "마리오는 뒤로 뛸 때 {p|속도 제한}이 없어서, 계단에서 계속 빨라진 거예요.",
+   "en": "Mario has no speed limit when he jumps backwards, so on the stairs he just kept getting faster."
+  },
+  {
+   "id": 7,
+   "shot": "D4",
+   "ko": "막으려면, 두 위치 사이를 {t|길로 이어서} 검사하면 돼요.",
+   "en": "To stop that, join the two positions and check the whole path between them."
+  },
+  {
+   "id": 8,
+   "shot": "G2",
+   "ko": "문을 뚫은 게 아니라, 문에 닿은 {r|순간}이 없었던 거네요!",
+   "en": "He did not break through the door. There was simply no moment when he touched it!"
+  }
+ ],
+ "description": {
+  "ko": "슈퍼 마리오 64에는 별을 모아야 열리는 문이 있습니다. 화면의 플레이어는 별 16개로, 더 많은 별이 필요한 위층의 별 문을 통과합니다. 계단에서 뒤로 멀리뛰기를 빠르게 되풀이하는 백워드 롱 점프(BLJ)라는 유명한 버그입니다. 게임 분석 자료를 모은 TASVideos에 따르면 이 게임은 초당 30장면으로 움직이고, 땅이나 공중에서는 보통 한 장면에 네 번 위치를 고치며 벽과 바닥을 확인합니다. 1초에 약 120번인 셈입니다. 또 마리오의 속도에는 적절한 상한이 없어, 뒤로 뛰기를 되풀이하면 빨라진 속도가 계속 쌓입니다. 속도가 충분히 빠르면 확인하는 순간마다 벽 안에 있지 않게 되어 문을 지나칩니다. 이후 일부 판에서는 뒤로 가는 속도로 멀리뛰기를 하면 속도를 0으로 되돌려 이 방법을 막았습니다. 빠른 물체가 확인 사이로 빠져나가는 현상을 터널링이라고 부르며, 유니티나 Box2D 같은 물리 엔진은 두 위치 사이를 이어서 검사하는 연속 충돌 검사(CCD)를 제공합니다. 계산이 더 들기 때문에 모든 물체에 쓰지는 않습니다. 시연은 슈퍼 마리오 64의 코드가 아니라 Unity로 직접 만든 장면입니다. 지름 1m인 공 로봇과 두께 24cm인 문으로, 한 번 확인할 때 0.55m씩 가면 막히고 2.7m씩 가면 통과합니다. 보기 쉽게 확인하는 간격을 아주 느리게 늘렸습니다. 두 위치가 문을 사이에 두지 않고 우연히 문과 겹치면 빨라도 막힐 수 있습니다.",
+  "en": "Super Mario 64 has doors that open only when you have collected enough stars. The player on screen passes the upstairs star door with just 16 stars, using a famous glitch called the backwards long jump (BLJ), repeated quickly on the stairs. According to the technical notes collected by TASVideos, the game runs at 30 frames per second and usually moves Mario in four steps per frame on the ground or in the air, checking walls and floors at each step: about 120 checks a second. Mario’s speed also has no reasonable upper limit, so repeated backwards jumps keep adding speed. When he is fast enough, his position is never inside the wall at any check, and he skips past the door. Some later versions reset the speed to zero when a long jump starts with backwards speed. Slipping between checks is called tunneling, and physics engines such as Unity and Box2D offer continuous collision detection (CCD), which examines the path between two positions. It costs more computation, so it is not used for everything. The demonstration is our own Unity scene, not the game’s code: a ball robot one metre wide and a door 24 cm thick. Moving 0.55 m per check it is stopped, moving 2.7 m per check it passes. The time between checks is stretched so that you can see it. A fast object can still be stopped if one of its positions happens to overlap the door.",
+  "useKo": "위 영상의 무음 화면 네 구간을 원래 속도로 발췌해 확대하고 표시, 해설과 자막을 추가했습니다. 녹화한 사람의 기록판은 화면에서 잘라 냈습니다. Unity 시연은 얌얌코딩이 직접 구현한 것입니다.",
+  "useEn": "Four silent excerpts of the video above at original speed, cropped to leave out the timer panel, with callouts, narration and captions added. The Unity demonstration is our own implementation.",
+  "tech": [
+   "https://tasvideos.org/GameResources/N64/SuperMario64",
+   "https://www.mariowiki.com/BLJ",
+   "https://box2d.org/documentation/md_simulation.html",
+   "https://docs.unity3d.com/6000.0/Documentation/Manual/ContinuousCollisionDetection.html"
+  ]
+ },
+ "coverShot": "G1",
+ "coverAt": 1083.75
+}
