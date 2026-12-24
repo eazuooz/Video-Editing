@@ -20,6 +20,7 @@ sys.path[:0] = [str(BATCH), str(DS), str(GRID)]
 from check_scenes import check, pending_retakes
 from config import load, save, sha
 from timing_integrity import validate_voice_timing
+from voice_ride import ride, summary
 import caption_pipeline as captions
 
 PILOT = Path("D:/YamyamProduction/sakurai-258/we01-pilot/review/intro-v2")
@@ -109,10 +110,10 @@ def intro(voice):
 
 
 def figures(unit):
-    """Use the same numerals on a graph and in its caption, retaining the TTS spelling."""
+    """Use the same numerals (or Latin product name, such as Wii U) on screen and in the caption, retaining the TTS spelling."""
     display = unit["ko"]
     for spoken, written in sorted(unit.get("figures", {}).items(), key=lambda pair: -len(pair[0])):
-        assert spoken in display and any(ch.isdigit() for ch in written)
+        assert spoken in display and any(ch.isdigit() or "A" <= ch <= "Z" for ch in written)
         display = display.replace(spoken, written)
     return display
 
@@ -307,7 +308,13 @@ def main():
         target = work / "clock"
         target.mkdir(exist_ok=True)
         path = target / "narration.wav"
+        samples, rides = ride(samples, clock["sampleRate"], clock)
         sf.write(path, samples, clock["sampleRate"], subtype="PCM_16")
+        save(target / "narration-ride.json", rides)
+        before, after = ([r[k] for r in rides] for k in ("offsetDb", "resultDb"))
+        clock["voiceRide"] = dict(rows="narration-ride.json", beforeDb=[min(before), max(before)],
+                                  afterDb=[min(after), max(after)])
+        print(summary(rides))
         clock["narrationSha256"] = sha(path)
         for lang in ("ko", "en"):
             (target / f"{episode}.{lang}.srt").write_text(stamp(clock["cues"], lang), encoding="utf8")

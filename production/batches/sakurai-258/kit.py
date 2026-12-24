@@ -694,3 +694,179 @@ def cross(f, x, y, r, c=R, width=12):
 
 def tick(f, x, y, r, c=G, width=12, u=1.):
     traced(f, [(x-r, y), (x-.25*r, y+.7*r), (x+r, y-.8*r)], u, c, width)
+
+
+# ---- marks on full-screen recordings ----------------------------------------------------------------
+
+def shade(f, box, u=.6, color=BG):
+    """Blend a rectangle towards a colour so that words on a bright recording stay readable."""
+    x0, y0, x1, y1 = max(0, round(box[0])), max(0, round(box[1])), min(1920, round(box[2])), min(1080, round(box[3]))
+    if x1 > x0 and y1 > y0 and u > 0:
+        part = f.im.crop((x0, y0, x1, y1))
+        f.im.paste(Image.blend(part, Image.new("RGB", part.size, color), clamp(u)), (x0, y0))
+
+
+def chip(f, x, y, s, size=40, color=WHITE, align="c", u=1., back=.78, edge=None):
+    """A word on a dark plate, for use on top of footage. u fades it in."""
+    if u <= 0:
+        return None
+    glyph = ink(str(s), size, color)
+    w, h = glyph.width+40, round(size*1.62)
+    left = round({"l": x, "c": x-w/2, "r": x-w}[align])
+    box = (left, round(y-h/2), left+w, round(y-h/2)+h)
+    keep = f.im.crop(box) if u < 1 else None
+    shade(f, box, back)
+    if edge:
+        f.d.rectangle(box, outline=edge, width=4)
+    f.im.paste(glyph, (left+20, round(y-glyph.height/2)), glyph)
+    if keep is not None:
+        f.im.paste(Image.blend(keep, f.im.crop(box), clamp(u)), box[:2])
+    return box
+
+
+def wide(src, title="", by="", sub="실제 플레이   ·   1배속"):
+    """A recording that fills the picture. The words sit on a dark band that fades out downwards."""
+    f = Frame("", "")
+    f.im.paste(src if src.size == (1920, 1080) else src.resize((1920, 1080), Image.Resampling.BILINEAR), (0, 0))
+    if title:
+        band = Image.linear_gradient("L").resize((1920, 190)).point(lambda v: round((255-v)*.86))
+        f.im.paste(Image.new("RGB", (1920, 190), BG), (0, 0), band)
+        f.text(64, 62, title, 50, Y, "l")
+        f.text(1856, 46, sub, 30, WHITE, "r")
+        f.text(1856, 92, by, 28, M, "r")
+    return f
+
+
+# ---- things that fly or drive ------------------------------------------------------------------------
+
+@smooth(-118, -92, 92, 92)
+def glider(f, x, y, k=1., angle=0., tone=G, spread=.62, suit="#e5b34a"):
+    """A person in a wingsuit flying to the right, seen from a little above. A positive angle tips the head down."""
+    d = f.d
+    t = lambda *p: turned([(a, b*spread) for a, b in p], x, y, k, angle)
+    w = lambda n: max(2, round(n*k))
+    dark = {G: "#3f9c8b", Y: "#b8924a", R: "#b9604f", WHITE: "#9fb0a8", M: "#6d8279"}.get(tone, "#5b6a64")
+    d.polygon(t((34, -8), (30, -78), (8, -54), (-24, -12)), fill=dark)
+    d.polygon(t((-18, -10), (-94, -40), (-76, 0), (-94, 40), (-18, 10)), fill=dark)
+    d.polygon(t((36, 8), (30, 82), (6, 56), (-24, 12)), fill=tone)
+    for s in (-1, 1):
+        d.line(t((-20, s*8), (-58, s*22), (-96, s*40)), fill=suit, width=w(15), joint="curve")
+        d.line(t((32, s*10), (40, s*44), (30, s*82)), fill=suit, width=w(13), joint="curve")
+        a, b = t((30, s*84))[0]
+        d.ellipse((a-7*k, b-6*k, a+7*k, b+6*k), fill="#2a3a34")
+        a, b = t((-100, s*42))[0]
+        d.ellipse((a-9*k, b-7*k, a+9*k, b+7*k), fill=SHOE)
+    d.polygon(t((-30, -12), (6, -22), (40, -20), (46, 0), (40, 20), (6, 22), (-30, 12)), fill=suit)
+    d.polygon(t((-10, -13), (24, -14), (24, 14), (-10, 13)), fill=R)
+    a, b = turned([(60, -2)], x, y, k, angle)[0]
+    d.ellipse((a-18*k, b-17*k, a+18*k, b+17*k), fill="#dfe8e4")
+    d.polygon(turned([(64, -13), (78, -6), (78, 6), (66, 10)], x, y, k, angle), fill="#3a6f86")
+
+
+@smooth(-200, -200, 200, 200)
+def airplane(f, x, y, k=1., bank=0., c=G, spin=0.):
+    """A small twin-engined aeroplane seen from behind. bank turns it clockwise, in radians."""
+    d = f.d
+    t = lambda *p: turned(p, x, y, k, bank)
+    w = lambda n: max(2, round(n*k))
+    d.polygon(t((-178, -8), (-32, 8), (32, 8), (178, -8), (176, 4), (32, 26), (-32, 26), (-176, 4)), fill="#dfe8e4")
+    d.polygon(t((-178, -8), (-126, -2), (-126, 11), (-176, 4)), fill=c)
+    d.polygon(t((178, -8), (126, -2), (126, 11), (176, 4)), fill=c)
+    for s in (-1, 1):
+        a, b = t((s*76, 6))[0]
+        d.ellipse((a-40*k, b-40*k, a+40*k, b+40*k), outline="#5f7a72", width=w(3))
+        q = spin+s*.8
+        d.line((a-38*k*cos(q), b-38*k*sin(q), a+38*k*cos(q), b+38*k*sin(q)), fill="#8fa79f", width=w(5))
+        d.ellipse((a-15*k, b-15*k, a+15*k, b+15*k), fill="#4c635a")
+    a, b = t((0, 0))[0]
+    d.ellipse((a-33*k, b-35*k, a+33*k, b+35*k), fill="#f3f6ed", outline="#9fb0a8", width=w(3))
+    d.pieslice((a-25*k, b-31*k, a+25*k, b+20*k), 200+bank*180/pi, 340+bank*180/pi, fill="#4d8ba3")
+    d.polygon(t((-66, -20), (66, -20), (62, -9), (-62, -9)), fill="#c9d6d0")
+    d.polygon(t((-6, -16), (6, -16), (5, -92), (-5, -92)), fill=c)
+    a, b = t((0, 8))[0]
+    d.ellipse((a-9*k, b-9*k, a+9*k, b+9*k), fill="#5f7a72")
+
+
+@smooth(-200, -200, 200, 200)
+def starship(f, x, y, k=1., bank=0., c=G, burn=0.):
+    """A small spaceship seen from behind; its wings are as wide as the aeroplane's."""
+    d = f.d
+    t = lambda *p: turned(p, x, y, k, bank)
+    w = lambda n: max(2, round(n*k))
+    d.polygon(t((-178, 40), (-58, -8), (58, -8), (178, 40), (166, 52), (52, 28), (-52, 28), (-166, 52)), fill="#7f918b")
+    for s in (-1, 1):
+        d.polygon(t((s*178, 40), (s*166, 52), (s*160, -18), (s*172, -22)), fill=c)
+    d.polygon(t((-54, 6), (-34, -34), (34, -34), (54, 6), (36, 40), (-36, 40)), fill="#c9d6d0", outline="#6d8279")
+    d.polygon(t((-17, -34), (17, -34), (9, -58), (-9, -58)), fill="#4d8ba3")
+    for s in (-1, 1):
+        a, b = t((s*22, 6))[0]
+        r = (17+2.5*sin(burn))*k
+        d.ellipse((a-22*k, b-22*k, a+22*k, b+22*k), fill="#2a3a34", outline="#6d8279", width=w(3))
+        d.ellipse((a-r, b-r, a+r, b+r), fill=Y)
+        d.ellipse((a-r*.5, b-r*.5, a+r*.5, b+r*.5), fill=WHITE)
+
+
+@smooth(-132, -118, 150, 60)
+def racer(f, x, y, k=1., wings=0., c=G, angle=0., big=False, roll=0.):
+    """A racing car seen from the side, going right. (x, y) is the ground below its middle.
+    wings 0..1 folds out a wing; big gives it large off-road wheels."""
+    d = f.d
+    r = 38 if big else 25
+    lift = -r-6
+    t = lambda *p: turned(p, x, y, k, angle)
+    w = lambda n: max(2, round(n*k))
+    d.polygon(t((-104, lift-4), (-112, lift-34), (-92, lift-36), (-60, lift-22), (72, lift-16), (116, lift-2),
+                (112, lift+10), (-96, lift+10)), fill=c)
+    d.polygon(t((-34, lift-22), (-18, lift-48), (18, lift-46), (48, lift-19)), fill="#4d8ba3")
+    a, b = t((-2, lift-40))[0]
+    d.ellipse((a-15*k, b-15*k, a+15*k, b+15*k), fill="#dfe8e4")
+    d.line(t((-108, lift-34), (-108, lift-54)), fill="#5b6a64", width=w(7))
+    d.line(t((-128, lift-54), (-86, lift-54)), fill=c, width=w(9))
+    if wings > 0:
+        u = eased(wings)
+        d.polygon(t((30, lift-10), (-34, lift-10), (-34-52*u, lift-10+44*u), (-6-40*u, lift-10+48*u)), fill="#dfe8e4")
+        d.polygon(t((22, lift-24), (-28, lift-24), (-28-40*u, lift-24-58*u), (-6-34*u, lift-24-62*u)), fill="#a9bab2")
+    for s in (-66, 66):
+        a, b = t((s, -r))[0]
+        d.ellipse((a-r*k, b-r*k, a+r*k, b+r*k), fill="#1b2622", outline="#8fa79f", width=w(5))
+        d.ellipse((a-r*.45*k, b-r*.45*k, a+r*.45*k, b+r*.45*k), fill="#8fa79f")
+        for n in range(4 if big else 3):
+            q = roll+n*pi/(4 if big else 3)
+            d.line((a-r*.42*k*cos(q), b-r*.42*k*sin(q), a+r*.42*k*cos(q), b+r*.42*k*sin(q)), fill="#2a3a34", width=w(4))
+
+
+@smooth(-12, -190, 112, 8)
+def flag(f, x, y, k=1., c=R, wave=0., lit=True):
+    """A goal flag on a pole. An unlit one is only a grey outline."""
+    d = f.d
+    d.line((x, y, x, y-178*k), fill=WHITE if lit else GRID, width=max(3, round(8*k)))
+    top = [(x+k*(4+98*n/12), y+k*(-174+7*sin(wave+n*.6)*n/12)) for n in range(13)]
+    low = [(a, b+62*k) for a, b in reversed(top)]
+    if lit:
+        d.polygon(top+low, fill=c)
+    else:
+        d.line(top+low+[top[0]], fill=GRID, width=max(2, round(4*k)))
+
+
+@smooth(-90, -90, 90, 90)
+def burst(f, x, y, k=1., c=R, turn=0.):
+    """A star that marks an impact."""
+    p = [(cos(turn+n*pi/9)*(84 if n % 2 else 44), sin(turn+n*pi/9)*(84 if n % 2 else 44)) for n in range(18)]
+    f.d.polygon(turned(p, x, y, k, 0), fill=c)
+    f.d.polygon(turned(p, x, y, k*.55, .2), fill=Y)
+
+
+@smooth(-190, -230, 190, 40)
+def splash(f, x, y, k=1., u=.5):
+    """Water thrown up where something fell in; u runs from 0 to 1."""
+    if u <= 0 or u >= 1:
+        return
+    d = f.d
+    h = 4*u*(1-u)
+    for n in range(-6, 7):
+        a = x+n*(12+16*u)*k
+        t = h*(150-abs(n)*13)*k
+        r = (13-abs(n)*.8)*k*(1-.4*u)
+        d.polygon([(a-r, y), (a+r, y), (a+n*5*u*k, y-t)], fill="#7fc4d8")
+        d.ellipse((a+n*9*u*k-r*.6, y-t*1.18-r*.6, a+n*9*u*k+r*.6, y-t*1.18+r*.6), fill="#c9edf5")
+    d.ellipse((x-(60+110*u)*k, y-14*k, x+(60+110*u)*k, y+18*k), outline="#c9edf5", width=max(2, round(6*k)))

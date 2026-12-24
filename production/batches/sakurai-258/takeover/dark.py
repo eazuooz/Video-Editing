@@ -33,7 +33,7 @@ def main():
             sid = scene['id']
             rows = module.spans(sid) if hasattr(module, 'spans') else None
             if rows is not None:
-                rows = [(m, x, x + (b - a) / 60) for m, a, b, x in rows]
+                rows = [(r[0], r[3], min(r[3] + (r[2] - r[1]) / 60, *r[4:5], float('inf'))) for r in rows]
             else:
                 rows = [(w[0], w[3], w[4]) for w in (tables(sid) or [])]
             for media, start, stop in rows:
