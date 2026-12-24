@@ -137,14 +137,20 @@ def pair(grab, n, title, tag, labels, note="", baseline=False, choose=False):
 
 
 def takes(grab, i):
-    if i >= 720:
+    # The jump keeps replaying every four seconds; the headings follow the spoken cues
+    # ("한 번 더요", "마지막으로 바닥을") and the replay stops at its apex once the floor line is on screen.
+    again, floor = cue("06", 3, .3), cue("06", 6, .7)
+    apex = floor + (TOP-floor) % 240
+    if apex-floor < 45:
+        apex += 240
+    if i >= apex:
         return pair(grab, TOP, "어느 쪽이 더 높이 뛰는 것 같아요?", "Unity  ·  같은 순간",
-                    ("몸을 따라가는 카메라", "높이를 유지한 카메라"), "점프는 한 번, 카메라는 두 대")
-    cycle, n = divmod(i, 240)
-    return pair(grab, n, ("같은 점프를 두 카메라로 찍으면?", "인물의 위치만 보세요",
-                          "이번엔 바닥을 따라가 보세요")[cycle],
-                f"Unity  ·  1배속  {cycle+1}/3", ("왼쪽", "오른쪽"),
-                ("", "몸은 화면에서 얼마나 올라갈까요?", "점선은 처음 바닥의 높이예요.")[cycle], cycle==2)
+                    ("몸을 따라가는 카메라", "높이를 유지한 카메라"), "점프는 한 번, 카메라는 두 대", True)
+    step = (i >= again) + (i >= floor)
+    return pair(grab, i % 240, ("같은 점프를 두 카메라로 찍으면?", "인물의 위치만 보세요",
+                                "이번엔 바닥을 따라가 보세요")[step],
+                "Unity  ·  1배속", ("왼쪽", "오른쪽"),
+                ("", "몸은 화면에서 얼마나 올라갈까요?", "점선은 처음 바닥의 높이예요.")[step], step==2)
 
 
 def ground(grab, i):
