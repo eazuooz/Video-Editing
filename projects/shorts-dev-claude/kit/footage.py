@@ -20,7 +20,7 @@ def inspect(key):
 def fetch(key):
     check_storage(); i = inspect(key); dest = GAME / key
     assert 'Creative Commons Attribution' in (i['license'] or ''), ('not CC-BY', i['license'])
-    assert i['duration'] <= 3000 and i['formats'], (i['duration'], len(i['formats']))
+    assert i['duration'] <= int(os.environ.get('FOOTAGE_MAX_SECONDS', 3000)) and i['formats'], (i['duration'], len(i['formats']))
     if (dest / 'evidence.json').exists():
         e = read(dest / 'evidence.json'); assert sha(dest / e['name']) == e['sha256']; return e
     dest.mkdir(parents=True, exist_ok=True)
