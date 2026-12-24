@@ -1,0 +1,219 @@
+{
+ "n": 127,
+ "code": "B81",
+ "slug": "five-turns-a-second-time-slicing",
+ "game": "0 A.D.",
+ "gameKo": "제로 에이디",
+ "headline": [
+  "1초에 다섯 번만",
+  "움직이는 군대?!"
+ ],
+ "title": {
+  "ko": "부드럽게 걷는 병사들이 사실은 1초에 다섯 번만 움직인다? #게임개발 #게임프로그래밍 #게임AI #최적화 #제로에이디",
+  "en": "These soldiers walk smoothly, yet they only move five times a second? #gamedev #gameprogramming #gameAI #optimization #0AD"
+ },
+ "question": "게임이 세상을 1초에 다섯 번만 계산하는데, 화면의 병사들은 왜 부드럽게 걸을까?",
+ "payoff": "계산은 1초에 다섯 번만 하고, 화면은 방금 계산한 자리와 그다음 자리 사이를 매번 이어서 그린다. 수백 명이 서로를 찾는 계산은 한 번에 화면 한 장 시간을 넘기 때문에 매번 할 수 없고, 한 장에 몰리면 그 순간 멈춘다. 그래서 병사를 조로 나눠 한 장에 한 조씩 차례로 계산하게 하는 방법도 널리 쓴다.",
+ "reference": {
+  "codes": [
+   "B81"
+  ],
+  "channel": "데브조생",
+  "url": "https://www.youtube.com/shorts/2_NtgVcu86Y",
+  "structure": "휘어지는 대열과 수많은 점 → 이웃을 찾는 거리 재기 → 모두가 모두를 재면 화면 한 장의 시간을 넘긴다 → 격자로 나눠 주변 아홉 칸만 → 횟수가 크게 준다 → 판단만 덜 자주 하기 → 한꺼번에 하면 한 장에 몰리니 조를 나눠 차례로. 여기서는 실제 게임의 궁금증(부드러운 행군인데 1초에 다섯 번만 계산한다) → 실패를 먼저(다섯 번만 옮긴 화면) → 사이를 이어 그리기 → 왜 매번 계산하지 않는지(이웃 찾기) → 격자와 화면 한 장의 시간 → 한 장에 몰렸을 때의 멈춤 → 조를 나눠 차례로 → 실제 게임 순서로, 같은 병사 120명에게 조건 하나씩만 바꿔 직접 실행했다. 원작의 개체 수와 시간은 옮기지 않았고, 우리 장면에서 센 수와 개발자가 직접 적은 값만 화면에 적었다."
+ },
+ "engineChoice": {
+  "policy": "script-demo-engine-choice-v1",
+  "engine": "Unity 6000.6.0f1 (URP 17.6)",
+  "project": "unity/VideoEditing",
+  "scene": "Assets/Editor/ClaudeShorts/Ep127.cs",
+  "question": "1초에 다섯 번 계산한 자리만 그릴 때와 그 사이를 이어 그릴 때 행군은 각각 어떻게 보이는가. 이웃을 찾는 횟수는 격자를 쓰면 얼마나 줄어드는가. 계산이 한 장에 몰릴 때와 열두 장에 나뉠 때 화면은 어떻게 달라지는가",
+  "why": "같은 병사 120명과 같은 카메라에서 그리는 방식과 계산하는 순서만 바꿔야 차이가 어디서 오는지 보인다. 거리를 잰 횟수를 장면의 실제 자리에서 셀 수 있다. 두 엔진 사이에 화면 차이가 날 장면은 아니라 다른 편과 같은 유니티 장면 틀을 다시 썼다.",
+  "kind": "자체 구현 시연. 병사 자리, 이어 그린 자리, 거리를 재는 횟수, 격자 칸, 조 순서는 에피소드 코드가 계산한다. 한 번 계산에 드는 36밀리초는 개발자가 적은 20~40밀리초 안에서 고른 가정값이고, 병사 수, 간격, 찾는 거리도 직접 정했다. 0 A.D.의 코드를 실행한 화면이 아니다."
+ },
+ "assetRecords": [
+  {
+   "library": "own",
+   "asset": "Ep127.cs",
+   "use": "직접 만든 병사 모형과 길, 행군, 격자, 조 나누기"
+  }
+ ],
+ "sfx": true,
+ "shots": {
+  "G1": {
+   "type": "game",
+   "src": "D3vxXZygHIk",
+   "in": 47.1,
+   "layout": "crop",
+   "crop": [
+    330,
+    345,
+    796,
+    734
+   ],
+   "chip": "사막을 행군하는 부대",
+   "sub": "제로 에이디",
+   "marks": []
+  },
+  "G3": {
+   "type": "game",
+   "src": "3MhcRPm7Zhg",
+   "in": 31.45,
+   "layout": "crop",
+   "crop": [
+    230,
+    0,
+    960,
+    870
+   ],
+   "chip": "줄 맞춰 걷는 부대",
+   "sub": "제로 에이디",
+   "marks": []
+  },
+  "P1": {
+   "type": "game",
+   "src": "cDcSXqlDcbA",
+   "in": 197.2,
+   "layout": "crop",
+   "crop": [
+    400,
+    300,
+    780,
+    720
+   ],
+   "chip": "길을 따라 행군",
+   "sub": "제로 에이디",
+   "cat": "puzzled",
+   "catAt": "top",
+   "marks": []
+  },
+  "D1": {
+   "type": "demo",
+   "chip": "계산한 자리만 그리면",
+   "sub": "1초에 5번만 옮긴 화면",
+   "overlay": []
+  },
+  "D2": {
+   "type": "demo",
+   "chip": "Interpolation",
+   "sub": "두 자리 사이를 이어 그리기 (보간)",
+   "overlay": []
+  },
+  "D3": {
+   "type": "demo",
+   "chip": "모두가 모두를 살피면",
+   "sub": "가까이에 누가 있나?",
+   "overlay": []
+  },
+  "D4": {
+   "type": "demo",
+   "chip": "Spatial Grid",
+   "sub": "옆 칸만 찾아보기 (격자)",
+   "overlay": []
+  },
+  "D5": {
+   "type": "demo",
+   "chip": "한 장에 몰아서 계산",
+   "sub": "10배 느리게 본 화면",
+   "overlay": []
+  },
+  "D6": {
+   "type": "demo",
+   "chip": "Time Slicing",
+   "sub": "조를 나눠 차례로 (타임 슬라이싱)",
+   "overlay": []
+  },
+  "G2": {
+   "type": "game",
+   "src": "D3vxXZygHIk",
+   "in": 54.65,
+   "layout": "crop",
+   "crop": [
+    560,
+    0,
+    1170,
+    1080
+   ],
+   "chip": "다시 실제 게임",
+   "sub": "제로 에이디",
+   "cat": "realize",
+   "catAt": "top",
+   "marks": []
+  }
+ },
+ "lines": [
+  {
+   "id": 1,
+   "shot": "G1",
+   "ko": "이 병사들, 걷는 게 참 {t|부드럽죠}?",
+   "en": "Look how smoothly these soldiers walk."
+  },
+  {
+   "id": 2,
+   "shot": "G3",
+   "ko": "그런데 이 세상은, 1초에 {p|다섯 번}만 움직여요.",
+   "en": "Yet this world only moves five times a second."
+  },
+  {
+   "id": 3,
+   "shot": "P1",
+   "ko": "그럼 나머지 시간엔, 화면에 {p|뭘} 보여 주는 걸까요?",
+   "en": "So what is it showing on screen the rest of the time?"
+  },
+  {
+   "id": 4,
+   "shot": "D1",
+   "ko": "정말로 다섯 번만 옮기면, 이렇게 {p|뚝뚝} 끊겨 보여요.",
+   "en": "If they really moved only five times, it would look this choppy."
+  },
+  {
+   "id": 5,
+   "shot": "D2",
+   "ko": "그래서 방금 계산한 자리와 그다음 자리 {t|사이}를, 화면이 매번 이어서 그려 줘요.",
+   "en": "So the picture fills in the space between the last spot and the next one, every single frame."
+  },
+  {
+   "id": 6,
+   "shot": "D3",
+   "ko": "매번 계산하면 되지 않냐고요? 병사마다 가까이에 누가 있는지 찾느라, 일이 {p|엄청} 많거든요.",
+   "en": "Why not work it out every time? Every soldier has to find who is nearby, and that is a lot of work."
+  },
+  {
+   "id": 7,
+   "shot": "D4",
+   "ko": "바둑판처럼 나눠 {t|옆 칸}만 찾아봐도, 개발자 말로는 한 번 계산이 화면 한 장 시간을 {p|넘긴대요}.",
+   "en": "Even if you split the ground into squares and check only the next ones, a developer says one update takes longer than one frame."
+  },
+  {
+   "id": 8,
+   "shot": "D5",
+   "ko": "그 일이 한 장에 몰리면, 그 순간 화면이 {p|덜컥} 멈추죠.",
+   "en": "When all that work lands on one frame, the picture stalls right there."
+  },
+  {
+   "id": 9,
+   "shot": "D6",
+   "ko": "그래서 조를 나눠 한 장에 한 조씩, {t|차례로} 계산하는 방법도 많이 써요.",
+   "en": "So a common trick is to split them into groups and let one group think per frame, in turn."
+  },
+  {
+   "id": 10,
+   "shot": "G2",
+   "ko": "계산은 가끔, 그림은 {r|매번}! 그래서 부드러웠네요.",
+   "en": "Work it out now and then, draw it every time. That is why it looked so smooth!"
+  }
+ ],
+ "description": {
+  "ko": "무료로 공개된 전략 게임 제로 에이디(0 A.D.)의 개발팀 프로그래머는 2023년 공식 포럼에서 이 게임이 세상의 상태를 200밀리초마다, 그러니까 1초에 다섯 번 갱신한다고 적었습니다. 공개된 소스 코드에는 게임 세상은 정해진 간격으로 진행시키고, 화면은 프레임마다 그 사이를 이어서 그리도록(보간) 되어 있습니다. 같은 글에서 이 프로그래머는 한 번 갱신하는 데 보통 20~40밀리초가 걸리고, 움직이는 유닛 수에 따라 달라진다고 했습니다. 1초에 60장을 그리는 화면에서 한 장에 쓸 수 있는 시간은 약 16.7밀리초라서, 매번 계산하면 제시간에 그릴 수 없습니다. 가까운 유닛을 찾을 때는 공간을 나눠 후보를 먼저 줄인 뒤 거리를 정확히 재는 것도 소스 코드에서 확인했습니다. 시연은 0 A.D.의 코드를 실행한 화면이 아니라 직접 만든 장면입니다. 병사 120명의 자리에서 모두가 모두를 재는 횟수와, 찾는 거리만 한 칸으로 삼아 주변 아홉 칸만 재는 횟수를 실제로 셌습니다. 한 번 계산에 드는 36밀리초는 개발자가 적은 범위 안에서 고른 가정값이고, 조를 나누는 시연은 이 비용이 똑같이 나뉜다고 본 것입니다. 조를 나눠 차례로 계산하는 방법(타임 슬라이싱)은 여러 게임에서 쓰는 일반적인 방법으로 소개했으며, 0 A.D.가 이 방법을 쓰는지는 확인하지 못했습니다. 나눠서 계산하면 마지막 조는 최대 0.18초쯤 늦게 반응하고, 이어 그리기는 이미 계산한 자리만 보여 주기 때문에 화면이 실제 계산보다 조금 늦습니다. 갱신 간격은 버전에 따라 달라질 수 있습니다.",
+  "en": "In 2023 a programmer on 0 A.D., a free and open-source strategy game, wrote on the official forum that the game updates its simulation state every 200 milliseconds, that is five times a second. The public source code advances the world in fixed turns and interpolates between them for every rendered frame. The same post says one update usually takes 20 to 40 ms, depending on how many units are doing things. At 60 frames a second there are only about 16.7 ms per frame, so doing it every frame would not fit. We also confirmed in the source that searches for nearby units first narrow the candidates with a spatial subdivision and then test the exact distance. The demonstration is our own scene, not 0 A.D.’s code running. For 120 soldiers we actually counted the distance checks when everyone checks everyone and when each checks only the nine squares around it. The 36 ms per update is an assumed value inside the range the developer gave, and the group demonstration assumes that cost splits evenly. Spreading work over frames (time slicing) is presented as a common technique; we could not confirm that 0 A.D. uses it. With twelve groups, the last one reacts up to about 0.18 seconds late, and because interpolation only shows positions already worked out, the picture trails the simulation slightly. The update interval may differ between versions.",
+  "useKo": "0 A.D. 공식 예고편(알파 25, 알파 26, 알파 27)의 무음 화면 네 구간을 원래 속도로 발췌해 확대하고 표시, 해설과 자막을 추가했습니다. Unity 시연은 얌얌코딩이 직접 구현한 것입니다.",
+  "useEn": "Four silent excerpts of the official 0 A.D. trailers (Alpha 25, 26 and 27) at original speed, cropped, with callouts, narration and captions added. The Unity demonstration is our own implementation.",
+  "tech": [
+   "https://wildfiregames.com/forum/topic/107461-quick-experiment-with-shorter-turn-lengths/",
+   "https://sources.debian.org/src/0ad/0.0.26-3/source/ps/Game.cpp",
+   "https://play0ad.com/new-release-0-a-d-alpha-27-agni/"
+  ]
+ },
+ "coverShot": "G1",
+ "coverAt": 48.7
+}

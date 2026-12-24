@@ -145,8 +145,13 @@ def caption_sprite(text):
         words = plain.split(' ')
         def cost(i):                      # even halves, but rather after a comma or full stop and never next to a one-letter word
             wa, wb = tw(probe, ' '.join(words[:i]), f)[0], tw(probe, ' '.join(words[i:]), f)[0]
-            return abs(wa - wb) - (320 if words[i - 1][-1] in ',.?!' else 0) + (200 if len(words[i].strip(',.?!')) == 1 and words[i - 1][-1] not in ',.?!' else 0) + (200 if len(words[i - 1].strip(',.?!')) == 1 else 0) + (5000 if max(wa, wb) > 900 else 0)
-        best = min(range(1, len(words)), key=cost); cut = len(' '.join(words[:best]))
+            return abs(wa - wb) - (320 if words[i - 1][-1] in ',.?!' else 0) + (200 if len(words[i].strip(',.?!')) == 1 and words[i - 1][-1] not in ',.?!' else 0) + (200 if len(words[i - 1].strip(',.?!')) == 1 else 0) + (5000 if max(wa, wb) > lim else 0)
+        wide = lambda i: max(tw(probe, ' '.join(words[:i]), f)[0], tw(probe, ' '.join(words[i:]), f)[0])
+        for size, lim in ((44, 900), (44, 960), (40, 960)):      # a very long line first gets a little more width, then a smaller font
+            f = font(size); best = min(range(1, len(words)), key=cost)
+            if wide(best) <= lim: break
+        assert wide(best) <= 960, 'caption is too long for two rows: ' + plain
+        cut = len(' '.join(words[:best]))
         r1, r2, n = [], [], 0
         for s, c in parts:
             if n + len(s) <= cut: r1.append((s, c))
