@@ -37,6 +37,8 @@ def main():
             else:
                 rows = [(w[0], w[3], w[4]) for w in (tables(sid) or [])]
             for media, start, stop in rows:
+                if str(paths[media]).lower().endswith(('.wav', '.ogg', '.mp3', '.flac')):
+                    continue
                 dark = []
                 for k in range(int((stop - start) * 10)):
                     t = start + k / 10

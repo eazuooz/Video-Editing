@@ -3,10 +3,11 @@
 Finished episodes import this file, so only add to it. Changing how an existing helper draws
 would change an already reviewed picture the next time that episode is rendered.
 """
-from math import atan2, cos, hypot, pi, sin
+from functools import wraps
+from math import atan2, ceil, cos, floor, hypot, pi, sin
 
-from PIL import Image, ImageEnhance
-from early import Frame, M, G, Y, R, GRID, BG, WHITE
+from PIL import Image, ImageDraw, ImageEnhance
+from early import Frame, M, G, Y, R, GRID, BG, WHITE, ink
 
 BLUE, CREAM, PURPLE, DEEP = "#97cdeb", "#efe7cf", "#c7a6f2", "#24352f"
 
@@ -35,6 +36,58 @@ def pop(i, start, frames=12):
     """Size factor for something that appears: grows a little past 1, then settles."""
     u = clamp((i-start)/frames)
     return 0. if u <= 0 else 1+.16*sin(pi*u)*(1-u) if u >= .55 else u/.55*1.05
+
+
+# ---- smooth edges -----------------------------------------------------------------------------
+
+class Big:
+    """A piece of a frame at ss times its size. Drawing there and shrinking it back gives smooth edges."""
+
+    def __init__(self, f, x0, y0, x1, y1):
+        self.x, self.y = max(0, floor(x0)-2), max(0, floor(y0)-2)
+        self.w, self.h = min(1920, ceil(x1)+2)-self.x, min(1080, ceil(y1)+2)-self.y
+        self.empty = self.w <= 0 or self.h <= 0
+        if self.empty:
+            return
+        self.ss = 2 if self.w*self.h > 160000 else 3
+        part = f.im.crop((self.x, self.y, self.x+self.w, self.y+self.h))
+        self.im = part.resize((self.w*self.ss, self.h*self.ss), Image.Resampling.NEAREST)
+        self.d = ImageDraw.Draw(self.im)
+
+    def at(self, x, y):
+        return (x-self.x)*self.ss, (y-self.y)*self.ss
+
+    def back(self, f):
+        f.im.paste(self.im.resize((self.w, self.h), Image.Resampling.BOX), (self.x, self.y))
+
+    def line(self, x, y, a, b, c=GRID, w=5):
+        self.d.line((x, y, a, b), fill=c, width=w)
+
+    def dot(self, x, y, c=G, r=14, ring=False):
+        self.d.ellipse((x-r, y-r, x+r, y+r), outline=c, fill=None if ring else c, width=6*self.ss)
+
+    def text(self, x, y, s, size=39, color=WHITE, align='c'):
+        glyph = ink(str(s), size, color)
+        self.im.paste(glyph, (round(x-glyph.width*{'l': 0, 'c': .5, 'r': 1}[align]), round(y-glyph.height*.5)), glyph)
+
+
+def smooth(left, top, right, bottom):
+    """For fn(f, x, y, k, ...) whose drawing stays inside these limits, given in units of k."""
+    def wrap(fn):
+        @wraps(fn)
+        def run(f, x, y, k=1., *a, **kw):
+            if k <= 0:
+                return None
+            if isinstance(f, Big):
+                return fn(f, x, y, k, *a, **kw)
+            big = Big(f, x+left*k, y+top*k, x+right*k, y+bottom*k)
+            if big.empty:
+                return None
+            fn(big, *big.at(x, y), k*big.ss, *a, **kw)
+            big.back(f)
+            return None
+        return run
+    return wrap
 
 
 # ---- pictures ---------------------------------------------------------------------------------
@@ -77,14 +130,22 @@ def traced(f, points, u, color, width=7, head=False):
         left -= n
         if left <= 0:
             break
-    f.d.line(done, fill=color, width=width, joint="curve")
+    edge = width+(30 if head else 2)
+    big = Big(f, min(p[0] for p in done)-edge, min(p[1] for p in done)-edge,
+              max(p[0] for p in done)+edge, max(p[1] for p in done)+edge)
+    s = big.ss
+    big.d.line([big.at(*p) for p in done], fill=color, width=round(width*s), joint="curve")
+    for p in done:
+        x, y = big.at(*p)
+        big.d.ellipse((x-width*s/2, y-width*s/2, x+width*s/2, y+width*s/2), fill=color)
     if head and len(done) > 1:
         (x, y), (a, b) = done[-2:]
         if hypot(a-x, b-y) < 1 and len(done) > 2:
             x, y = done[-3]
         t = atan2(b-y, a-x)
-        f.d.polygon([(a+10*cos(t), b+10*sin(t))] +
-                    [(a-24*cos(t+q), b-24*sin(t+q)) for q in (-.55, .55)], fill=color)
+        big.d.polygon([big.at(a+10*cos(t), b+10*sin(t))] +
+                      [big.at(a-24*cos(t+q), b-24*sin(t+q)) for q in (-.55, .55)], fill=color)
+    big.back(f)
     return done[-1]
 
 
@@ -95,7 +156,13 @@ def bow(a, b, lift, n=24):
 
 def ring(f, x, y, r, color, u=1., width=7):
     if u > 0:
-        f.d.arc((x-r, y-r, x+r, y+r), -90, -90+360*min(1., u), fill=color, width=width)
+        big = Big(f, x-r, y-r, x+r, y+r)
+        if big.empty:
+            return
+        a, b = big.at(x, y)
+        big.d.arc((a-r*big.ss, b-r*big.ss, a+r*big.ss, b+r*big.ss), -90, -90+360*min(1., u), fill=color,
+                  width=round(width*big.ss))
+        big.back(f)
 
 
 def frame_box(f, box, color, width=6, radius=12):
@@ -115,13 +182,14 @@ def dashed(f, box, color=GRID, width=4, step=26):
 
 # ---- small objects, all drawn by us -------------------------------------------------------------
 
+@smooth(-2, -1, 2, 2.6)
 def heart(f, x, y, r, c=R):
     if r <= 0:
         return
     for d in (-1, 1):
         f.d.ellipse((x+d*r-r, y-r, x+d*r+r, y+r), fill=c)
-    f.d.polygon([(x-1.97*r, y+.24*r), (x+1.97*r, y+.24*r), (x+1.70*r, y+.72*r), (x, y+2.55*r),
-                 (x-1.70*r, y+.72*r)], fill=c)
+    f.d.polygon([(x-1.99*r, y-.02*r), (x+1.99*r, y-.02*r), (x+1.97*r, y+.24*r), (x+1.70*r, y+.72*r), (x, y+2.55*r),
+                 (x-1.70*r, y+.72*r), (x-1.97*r, y+.24*r)], fill=c)
 
 
 def turned(points, x, y, k, angle):
@@ -129,6 +197,7 @@ def turned(points, x, y, k, angle):
     return [(x+a*c-b*s, y+a*s+b*c) for a, b in points]
 
 
+@smooth(-140, -140, 140, 140)
 def blade(f, x, y, k=1., angle=.6, steel=CREAM, hilt=Y):
     """A sword, point up when the angle is zero."""
     if k <= 0:
@@ -142,6 +211,7 @@ def blade(f, x, y, k=1., angle=.6, steel=CREAM, hilt=Y):
     f.dot(a, b, hilt, max(3, round(13*k)))
 
 
+@smooth(-96, -114, 96, 120)
 def shield(f, x, y, k=1., c=G):
     p = [(0, -110), (92, -78), (84, 26), (0, 116), (-84, 26), (-92, -78)]
     f.d.polygon(turned(p, x, y, k, 0), fill=c)
@@ -149,6 +219,7 @@ def shield(f, x, y, k=1., c=G):
     f.d.line(turned([(-38, 4), (-8, 38), (44, -34)], x, y, k, 0), fill=c, width=max(3, round(16*k)), joint="curve")
 
 
+@smooth(-78, -118, 78, 92)
 def foe(f, x, y, k=1., c=R, step=0.):
     """A horned imp. step moves its feet."""
     if k <= 0:
@@ -168,10 +239,16 @@ def pointer(f, x, y, k=1., press=0.):
     """A mouse pointer; press draws the click ring."""
     if press > 0:
         ring(f, x, y, round(18+34*clamp(press)), WHITE, 1., 5)
+    arrowhead(f, x, y, k)
+
+
+@smooth(-2, -2, 60, 92)
+def arrowhead(f, x, y, k=1.):
     f.d.polygon(turned([(0, 0), (0, 74), (18, 58), (31, 88), (46, 81), (33, 52), (56, 50)], x, y, k, 0),
-                fill=WHITE, outline=BG)
+                fill=WHITE, outline=BG, width=max(1, round(3*k)))
 
 
+@smooth(-64, -132, 64, 80)
 def lock(f, x, y, k=1., c=M, opened=0.):
     d = f.d
     lift = 34*k*clamp(opened)
@@ -184,6 +261,7 @@ def lock(f, x, y, k=1., c=M, opened=0.):
     d.line((x, y+20*k, x, y+48*k), fill=BG, width=max(2, round(9*k)))
 
 
+@smooth(-104, -108, 104, 102)
 def envelope(f, x, y, k=1., mark=None):
     """An opened letter: the flap is up and the sheet sticks out."""
     p = lambda *v: [(x+k*a, y+k*b) for a, b in v]
@@ -199,6 +277,7 @@ def envelope(f, x, y, k=1., mark=None):
         f.text(x, y-44*k, mark, max(24, round(66*k)), "#1d5f52")
 
 
+@smooth(-84, -34, 92, 38)
 def key(f, x, y, k=1., c=Y):
     r = round(30*k)
     if r <= 0:
@@ -209,6 +288,7 @@ def key(f, x, y, k=1., c=Y):
         f.line(x+a*k, y, x+a*k, y+32*k, c, max(4, round(12*k)))
 
 
+@smooth(-1.42, -1.5, 1.42, .66)
 def dial(f, cx, cy, r, value, color=Y, top=9, shown=True, mark=None, hide=None):
     """Half-circle gauge from 0 to top. mark=(value, label, colour) adds a target; hide=(a, b) shades a part."""
     d = f.d
@@ -222,10 +302,10 @@ def dial(f, cx, cy, r, value, color=Y, top=9, shown=True, mark=None, hide=None):
         d.arc(box, deg(hide[0]), deg(hide[1]), fill=DEEP, width=w)
     at = lambda v, k: (cx-r*k*cos(pi*v/top), cy-r*k*sin(pi*v/top))
     for n in range(top+1):
-        d.line((*at(n, .80), *at(n, .73)), fill=M, width=3)
+        d.line((*at(n, .80), *at(n, .73)), fill=M, width=max(2, round(r*.014)))
     if mark:
         v, text, c = mark
-        d.line((*at(v, .74), *at(v, 1.10)), fill=c, width=8)
+        d.line((*at(v, .74), *at(v, 1.10)), fill=c, width=max(4, round(r*.03)))
         x, y = at(v, 1.26)
         f.text(x, y, text, max(30, round(r*.22)), c)
     d.line((cx, cy, *at(value, .68)), fill=WHITE, width=max(5, round(r*.045)))
@@ -234,6 +314,7 @@ def dial(f, cx, cy, r, value, color=Y, top=9, shown=True, mark=None, hide=None):
         f.text(cx, cy+r*.33, f"{value:.1f}", max(40, round(r*.36)), color)
 
 
+@smooth(-220, -110, 220, 304)
 def pot(f, x, y, k=1., level=.5, beat=0):
     """A horned cauldron over a fire. (x, y) is the centre of the rim, level 0..1 is how full it is."""
     d = f.d
@@ -256,6 +337,7 @@ def pot(f, x, y, k=1., level=.5, beat=0):
         d.ellipse((x-110*k*u, y-25*k*u, x+20*k*u, y-2*k*u), fill="#ffb3a6")
 
 
+@smooth(-172, -254, 172, 214)
 def portal(f, x, y, k=1., opened=0., number="5", lit=G):
     """An arched door with a number on it. opened slides the two leaves apart."""
     d = f.d
@@ -278,3 +360,337 @@ def portal(f, x, y, k=1., opened=0., number="5", lit=G):
         d.ellipse((x-r, y-r, x+r, y+r), fill=DEEP, outline=lit, width=max(3, round(8*k)))
         if r > 30:
             f.text(x, y, number, max(30, round(96*k*(1-1.2*u))), lit)
+
+
+# ---- people and props, all drawn by us ------------------------------------------------------------
+
+SKIN, HAIR, CLOTH, SHOE = "#f2c9a0", "#4a3428", "#3f5f56", "#e6ece4"
+# Joint angles in degrees, 0 = straight down, positive = towards the side the person faces.
+# (front thigh, front shin, back thigh, back shin, front arm, front forearm, back arm, back forearm, lean)
+POSES = {
+    "stand": (6, 2, -6, -2, 8, 16, -8, 4, 0),
+    "ready": (24, -12, -20, -34, 34, 84, 18, 74, 6),
+    "point": (6, 2, -6, -2, 84, 92, -10, 4, 0),
+    "cheer": (10, 2, -10, -4, 158, 172, -158, -172, 0),
+    "think": (6, 2, -6, -2, 30, 150, -8, 20, 0),
+    "duck": (70, -34, 40, -58, 30, 96, 10, 80, 20),
+    "strike": (34, 6, -30, -40, 98, 88, -40, -10, 14),
+    "fall": (40, 8, -28, -60, 150, 130, -130, -150, -16),
+    "back": (-10, -20, 22, 4, 60, 110, 40, 100, -14),
+}
+
+
+def gait(phase, reach=30., lean=5.):
+    """Pose of a walking or running person. phase is in turns; reach 30 walks, 48 runs."""
+    a, b = sin(2*pi*phase), cos(2*pi*phase)
+    return (reach*a, reach*a-max(0., b)*reach*1.35, -reach*a, -reach*a-max(0., -b)*reach*1.35,
+            -reach*.9*a, -reach*.9*a+26, reach*.9*a, reach*.9*a+26, lean)
+
+
+def between(a, b, u):
+    """Mix two poses given as names or tuples."""
+    a, b = (POSES[p] if isinstance(p, str) else p for p in (a, b))
+    return tuple(mix(p, q, eased(u)) for p, q in zip(a, b))
+
+
+@smooth(-190, -300, 190, 24)
+def person(f, x, y, k=1., pose="stand", face=1, tone=G, hold=None, hair=HAIR, tilt=0.):
+    """A jointed flat figure about 262k high. (x, y) is the ground between the feet; tilt leans the whole body."""
+    p = POSES[pose] if isinstance(pose, str) else pose
+    d = f.d
+    turn = tilt*pi/180
+
+    def put(a, b):
+        a, b = a*cos(turn)-b*sin(turn), a*sin(turn)+b*cos(turn)
+        return x+face*a*k, y+b*k
+
+    def step(o, angle, n):
+        t = angle*pi/180
+        return o[0]+n*sin(t), o[1]+n*cos(t)
+
+    def limb(points, w, c):
+        q = [put(*o) for o in points]
+        w = max(2, round(w*k))
+        d.line(q, fill=c, width=w, joint="curve")
+        for a, b in q:
+            d.ellipse((a-w/2, b-w/2, a+w/2, b+w/2), fill=c)
+
+    def leg(hip, a, b, c):
+        knee = step(hip, a, 56)
+        foot = step(knee, b, 54)
+        return [hip, knee, foot]
+
+    legs = [leg((-4, 0), p[2], p[3], 0), leg((4, 0), p[0], p[1], 0)]
+    drop = max(q[-1][1] for q in legs)+7
+    legs = [[(a, b-drop) for a, b in q] for q in legs]
+    lean = p[8]*pi/180
+    neck = (86*sin(lean), -drop-86*cos(lean))
+    chest = (72*sin(lean), -drop-72*cos(lean))
+
+    def arm(side):
+        a, b = (p[4], p[5]) if side else (p[6], p[7])
+        elbow = step(chest, a, 42)
+        return [chest, elbow, step(elbow, b, 38)]
+
+    def limb_leg(q, c, shoe):
+        limb(q, 21, c)
+        a, b = q[-1]
+        limb([(a-2, b), (a+15, b+1)], 15, shoe)
+
+    arm_back, arm_front = arm(0), arm(1)
+    limb(arm_back[:2], 17, "#3d8f80" if tone == G else CLOTH)
+    limb(arm_back[1:], 14, "#d9ae86")
+    limb_leg(legs[0], "#2f4841", "#b9c4bb")
+    limb_leg(legs[1], CLOTH, SHOE)
+    limb([(0, -drop), chest], 44, tone)
+    limb([chest, neck], 17, SKIN)
+    head = (neck[0]+6+10*sin(lean), neck[1]-30)
+    a, b = put(*head)
+    r = 29*k
+    d.ellipse((a-r, b-r, a+r, b+r), fill=SKIN)
+    # hair covers the back and the top of the head
+    cap = [put(head[0]+31*cos(q*pi/180), head[1]-31*sin(q*pi/180)) for q in range(34, 236, 8)]
+    d.polygon(cap+[put(head[0]-8, head[1]+2), put(head[0]-2, head[1]-12), put(head[0]+20, head[1]-15)], fill=hair)
+    eye = put(head[0]+14, head[1]-3)
+    e = max(1.5, 3.6*k)
+    d.ellipse((eye[0]-e, eye[1]-e, eye[0]+e, eye[1]+e), fill="#2a1d16")
+    limb(arm_front[:2], 18, tone if tone != G else "#58c4b1")
+    limb(arm_front[1:], 15, SKIN)
+    hand = put(*arm_front[-1])
+    if hold == "sword":
+        t = (p[5]-turn*180/pi)*pi/180
+        out = (sin(t), cos(t))
+        side = (out[1], -out[0])
+        q = lambda along, across: (hand[0]+face*k*(out[0]*along+side[0]*across), hand[1]+k*(out[1]*along+side[1]*across))
+        d.polygon([q(12, -6), q(96, -6), q(110, 0), q(96, 6), q(12, 6)], fill=CREAM)
+        d.polygon([q(8, -19), q(15, -19), q(15, 19), q(8, 19)], fill=Y)
+        d.line([q(-14, 0), q(10, 0)], fill="#8e7243", width=max(2, round(8*k)))
+    elif hold == "potion":
+        potion(f, hand[0], hand[1]+4*k, .42*k)
+
+
+@smooth(-1.06, -1.06, 1.06, 1.06)
+def coin(f, x, y, r, turn=0.):
+    """A gold coin. turn 0 faces us, .5 is edge-on."""
+    w = max(.12, abs(cos(pi*turn)))
+    f.d.ellipse((x-r*w, y-r, x+r*w, y+r), fill="#c9962f")
+    f.d.ellipse((x-r*.9*w, y-r*.9, x+r*.9*w, y+r*.9), fill=Y)
+    f.d.ellipse((x-r*.66*w, y-r*.66, x+r*.66*w, y+r*.66), outline="#c9962f", width=max(1, round(r*.1)))
+    f.d.rounded_rectangle((x-r*.13*w, y-r*.4, x+r*.13*w, y+r*.4), radius=max(1, round(r*.1*w)), fill="#c9962f")
+
+
+@smooth(-62, -112, 62, 72)
+def potion(f, x, y, k=1., c=PURPLE, level=.72):
+    d = f.d
+    d.rectangle((x-15*k, y-84*k, x+15*k, y-40*k), fill="#dfe9e6")
+    d.ellipse((x-56*k, y-46*k, x+56*k, y+66*k), fill="#dfe9e6")
+    if level > 0:
+        top = y+58*k-104*k*clamp(level)
+        big = [(x+48*k*cos(q*pi/30), y+10*k+48*k*sin(q*pi/30)) for q in range(60)]
+        d.polygon([(a, max(b, top)) for a, b in big], fill=c)
+    d.ellipse((x-34*k, y-22*k, x-16*k, y+8*k), fill=WHITE)
+    d.rounded_rectangle((x-22*k, y-104*k, x+22*k, y-78*k), radius=max(1, round(6*k)), fill="#a7774c")
+
+
+@smooth(-128, -196, 128, 92)
+def chest(f, x, y, k=1., opened=0., lit=Y):
+    """A treasure chest; the lid turns up as opened goes to 1."""
+    d = f.d
+    u = clamp(opened)
+    lift = 92*u
+    if u > 0:
+        d.polygon([(x-104*k, y-12*k), (x+104*k, y-12*k), (x+96*k, y-(18+74*u)*k), (x-96*k, y-(18+74*u)*k)], fill="#2a1c12")
+        d.ellipse((x-84*k, y-26*k, x+84*k, y+12*k), fill=lit)
+    h = 74*(1-.45*u)
+    top = y-12*k-lift*k
+    d.pieslice((x-112*k, top-h*k, x+112*k, top+h*k), 180, 360, fill="#9a6338")
+    d.arc((x-112*k, top-h*k, x+112*k, top+h*k), 180, 360, fill=Y, width=max(2, round(9*k)))
+    d.line((x-112*k, top, x+112*k, top), fill=Y, width=max(2, round(9*k)))
+    d.rounded_rectangle((x-112*k, y-10*k, x+112*k, y+86*k), radius=max(1, round(9*k)), fill="#7f4f2b")
+    for q in (-78, 78):
+        d.rectangle((x+(q-9)*k, y-10*k, x+(q+9)*k, y+86*k), fill=Y)
+    d.rounded_rectangle((x-112*k, y-10*k, x+112*k, y+86*k), radius=max(1, round(9*k)), outline=Y, width=max(2, round(7*k)))
+    d.rounded_rectangle((x-22*k, y-2*k, x+22*k, y+42*k), radius=max(1, round(6*k)), fill=CREAM)
+    d.ellipse((x-7*k, y+8*k, x+7*k, y+22*k), fill=BG)
+    d.line((x, y+16*k, x, y+32*k), fill=BG, width=max(2, round(6*k)))
+
+
+@smooth(-1.06, -1.06, 1.06, 1.06)
+def clock(f, x, y, r, u=0., c=R):
+    """A clock face; the sector from 12 o'clock to u turns shows time that has been spent."""
+    d = f.d
+    d.ellipse((x-r, y-r, x+r, y+r), fill=DEEP, outline=WHITE, width=max(3, round(r*.09)))
+    if u > 0:
+        d.pieslice((x-r*.8, y-r*.8, x+r*.8, y+r*.8), -90, -90+360*min(.999, u), fill=c)
+    for n in range(12):
+        t = n*pi/6
+        d.line((x+r*.82*sin(t), y-r*.82*cos(t), x+r*.7*sin(t), y-r*.7*cos(t)), fill=M, width=max(2, round(r*.05)))
+    t = 2*pi*u
+    d.line((x, y, x+r*.64*sin(t), y-r*.64*cos(t)), fill=WHITE, width=max(3, round(r*.08)))
+    d.ellipse((x-r*.09, y-r*.09, x+r*.09, y+r*.09), fill=WHITE)
+
+
+@smooth(-112, -168, 112, 8)
+def house(f, x, y, k=1., roof=R):
+    d = f.d
+    d.rectangle((x-78*k, y-88*k, x+78*k, y), fill=CREAM)
+    d.polygon([(x-108*k, y-84*k), (x, y-164*k), (x+108*k, y-84*k)], fill=roof)
+    d.rounded_rectangle((x-20*k, y-56*k, x+20*k, y), radius=max(1, round(8*k)), fill="#8e6340")
+    for s in (-1, 1):
+        d.rectangle((x+s*48*k-15*k, y-66*k, x+s*48*k+15*k, y-36*k), fill="#7fb7c9", outline="#8e6340", width=max(1, round(4*k)))
+
+
+@smooth(-54, -54, 54, 54)
+def die(f, x, y, k=1., n=5, c=WHITE):
+    d = f.d
+    d.rounded_rectangle((x-50*k, y-50*k, x+50*k, y+50*k), radius=round(16*k), fill=c)
+    spots = {1: "c", 2: "ai", 3: "aci", 4: "agdi", 5: "agdic", 6: "agdibh"}[n]
+    at = {"a": (-26, -26), "b": (-26, 0), "g": (-26, 26), "c": (0, 0), "d": (26, -26), "h": (26, 0), "i": (26, 26)}
+    for s in spots:
+        a, b = at[s]
+        d.ellipse((x+(a-9)*k, y+(b-9)*k, x+(a+9)*k, y+(b+9)*k), fill=BG)
+
+
+@smooth(-92, -84, 92, 8)
+def blob(f, x, y, k=1., squash=0., c="#bcc9d1", look=1):
+    """A shiny lump of metal with two eyes, our own creature. squash widens and lowers it."""
+    d = f.d
+    w, h = 74*(1+.18*squash), 76*(1-.24*squash)
+    dome = [(x+w*k*cos(pi*q/40), y-h*k*sin(pi*q/40)**.72) for q in range(41)]
+    d.polygon(dome, fill="#7f909c")
+    d.polygon([(x+(a-x)*.9-5*k, y-4*k+(b-y)*.9) for a, b in dome], fill=c)
+    d.ellipse((x-46*k, y-(h-12)*k, x-14*k, y-(h-30)*k), fill=WHITE)
+    for s in (-1, 1):
+        a = x+(look*13+s*19)*k
+        d.ellipse((a-8*k, y-44*k, a+8*k, y-20*k), fill=BG)
+
+
+@smooth(-66, -40, 66, 40)
+def puff(f, x, y, k=1., c=M):
+    for a, b, r in ((-36, 8, 22), (-8, -8, 28), (26, 4, 24), (48, 14, 14)):
+        f.d.ellipse((x+(a-r)*k, y+(b-r)*k, x+(a+r)*k, y+(b+r)*k), fill=c)
+
+
+@smooth(-44, -64, 44, 64)
+def bookmark(f, x, y, k=1., c=G):
+    """The mark of a saved moment."""
+    f.d.polygon([(x-38*k, y-58*k), (x+38*k, y-58*k), (x+38*k, y+58*k), (x, y+28*k), (x-38*k, y+58*k)], fill=c)
+    f.d.ellipse((x-14*k, y-34*k, x+14*k, y-6*k), fill=BG)
+
+
+def bricks(f, box, c="#8a5a44", mortar="#5d3b2d", h=34, w=74):
+    """A brick wall that fills the box."""
+    x0, y0, x1, y1 = (round(v) for v in box)
+    f.d.rectangle((x0, y0, x1, y1), fill=c)
+    for n, y in enumerate(range(y0, y1, h)):
+        f.d.line((x0, y, x1, y), fill=mortar, width=4)
+        for x in range(x0+(w//2 if n % 2 else 0), x1, w):
+            f.d.line((x, y, x, min(y1, y+h)), fill=mortar, width=4)
+    f.d.rectangle((x0, y0, x1, y1), outline=mortar, width=4)
+
+
+def gauge(f, x, y, w, h, u, c, back=GRID):
+    """A plain level bar from the left."""
+    f.d.rounded_rectangle((x, y, x+w, y+h), radius=h//2, fill=back)
+    if u > 0:
+        f.d.rounded_rectangle((x, y, x+max(h, w*clamp(u)), y+h), radius=h//2, fill=c)
+
+
+# ---- places and things seen from above ------------------------------------------------------------
+
+@smooth(-72, -72, 72, 72)
+def soldier(f, x, y, k=1., angle=0., c=G):
+    """A soldier seen from above. angle 0 looks right, pi/2 looks down the screen."""
+    d = f.d
+    a, b = cos(angle), sin(angle)
+    at = lambda p, q: (x+(p*a-q*b)*k, y+(p*b+q*a)*k)
+    oval = lambda p, q, w, h: [at(p+w*cos(n*pi/14), q+h*sin(n*pi/14)) for n in range(28)]
+    w = lambda n: max(2, round(n*k))
+    d.line([at(6, 27), at(33, 15)], fill="#d9ae86", width=w(13))
+    d.line([at(4, -27), at(48, 9)], fill="#d9ae86", width=w(13))
+    d.line([at(14, 11), at(68, 11)], fill=M, width=w(8))
+    d.line([at(16, 11), at(40, 11)], fill="#5b6a64", width=w(14))
+    d.polygon(oval(-3, 0, 21, 38), fill=c)
+    d.polygon(oval(-20, 0, 11, 21), fill="#3f5f56")
+    d.polygon(oval(4, 0, 20, 19), fill="#26352f")
+    d.polygon(oval(3, 0, 16, 15), fill="#4c635a")
+    d.line([at(18, -9), at(21, 0), at(18, 9)], fill=CREAM, width=w(5))
+
+
+@smooth(-112, -172, 112, 8)
+def factory(f, x, y, k=1., c=G, build=1.):
+    """A works with a saw-tooth roof. build below 1 shows it going up inside scaffolding."""
+    d = f.d
+    d.rectangle((x+54*k, y-166*k, x+82*k, y-80*k), fill="#7b8a84")
+    d.rectangle((x+50*k, y-168*k, x+86*k, y-154*k), fill=c)
+    d.rectangle((x-100*k, y-84*k, x+100*k, y), fill="#8c9a94")
+    for n in range(3):
+        a = x+(-100+66.7*n)*k
+        d.polygon([(a, y-82*k), (a, y-126*k), (a+66.7*k, y-82*k)], fill=c)
+    for n in range(3):
+        a = x+(-86+44*n)*k
+        d.rectangle((a, y-64*k, a+28*k, y-38*k), fill=Y)
+    d.rectangle((x+46*k, y-58*k, x+86*k, y), fill="#3b4a44")
+    for n in range(3):
+        d.line((x+46*k, y-(14+15*n)*k, x+86*k, y-(14+15*n)*k), fill="#5b6a64", width=max(1, round(3*k)))
+    if build < 1:
+        top = y-168*k*clamp(build)
+        d.rectangle((x-112*k, y-172*k, x+112*k, top), fill=BG)
+        for n in range(5):
+            a = x+(-104+52*n)*k
+            d.line((a, y-150*k, a, y), fill=Y, width=max(2, round(4*k)))
+        for n in range(4):
+            b = y-(146-46*n)*k
+            d.line((x-104*k, b, x+104*k, b), fill=Y, width=max(2, round(4*k)))
+
+
+@smooth(-92, -240, 92, 8)
+def tree(f, x, y, k=1., leaf="#2f6b58", trunk="#6b4f39"):
+    d = f.d
+    d.polygon([(x-13*k, y), (x-8*k, y-110*k), (x+8*k, y-110*k), (x+13*k, y)], fill=trunk)
+    for a, b, r in ((-38, -104, 44), (38, -108, 46), (0, -150, 58), (-26, -178, 40), (28, -186, 38)):
+        d.ellipse((x+(a-r)*k, y+(b-r)*k, x+(a+r)*k, y+(b+r)*k), fill=leaf)
+
+
+@smooth(-150, -210, 150, 8)
+def cave(f, x, y, k=1.):
+    d = f.d
+    d.polygon([(x-146*k, y), (x-128*k, y-96*k), (x-86*k, y-160*k), (x-20*k, y-204*k), (x+52*k, y-192*k),
+               (x+112*k, y-138*k), (x+140*k, y-60*k), (x+146*k, y)], fill="#5e6c66")
+    d.polygon([(x-128*k, y-96*k), (x-86*k, y-160*k), (x-20*k, y-204*k), (x-34*k, y-150*k), (x-92*k, y-88*k)], fill="#74827c")
+    d.pieslice((x-74*k, y-124*k, x+74*k, y+124*k), 180, 360, fill="#060b09")
+
+
+@smooth(-40, -64, 40, 40)
+def wisp(f, x, y, k=1., c="#d8fff6"):
+    """A drifting soul-like light."""
+    d = f.d
+    d.polygon([(x-22*k, y), (x-10*k, y-34*k), (x+4*k, y-58*k), (x+6*k, y-32*k), (x+22*k, y)], fill="#5fb9a8")
+    d.ellipse((x-26*k, y-24*k, x+26*k, y+30*k), fill="#5fb9a8")
+    d.ellipse((x-15*k, y-12*k, x+15*k, y+20*k), fill=c)
+
+
+def bubble(f, box, tail, lines, size=46, color=WHITE, edge=M):
+    """A speech or thought box with a pointed tail."""
+    x0, y0, x1, y1 = box
+    cx = max(x0+50, min(x1-50, tail[0]))
+    side_y = y1 if tail[1] > y1 else y0
+    f.d.polygon([(cx-24, side_y), (cx+24, side_y), tail], fill=edge)
+    f.d.rounded_rectangle(box, radius=26, fill=DEEP, outline=edge, width=5)
+    s = 1 if side_y == y1 else -1
+    f.d.polygon([(cx-17, side_y-6*s), (cx+17, side_y-6*s), (mix(cx, tail[0], .74), mix(side_y, tail[1], .74))], fill=DEEP)
+    for n, line in enumerate(lines):
+        f.text((x0+x1)/2, (y0+y1)/2+(n-(len(lines)-1)/2)*size*1.45, line, size, color)
+
+
+def panel(f, box, fill=DEEP, edge=GRID, width=5, radius=22):
+    f.d.rounded_rectangle(box, radius=radius, fill=fill, outline=edge, width=width)
+
+
+def cross(f, x, y, r, c=R, width=12):
+    traced(f, [(x-r, y-r), (x+r, y+r)], 1, c, width)
+    traced(f, [(x-r, y+r), (x+r, y-r)], 1, c, width)
+
+
+def tick(f, x, y, r, c=G, width=12, u=1.):
+    traced(f, [(x-r, y), (x-.25*r, y+.7*r), (x+r, y-.8*r)], u, c, width)
