@@ -69,16 +69,24 @@ def strip(f,items,active):
 
 
 def trailer(i,grab,intro):
+    again = max(84,cue("02",2,.2))
     if intro:
         t = 69.85+i/60
         rate = "1배속"
-        question = ("양쪽에서","다가옵니다") if i<108 else ("마법을 쓴","바로 뒤는?")
+        question = ("양쪽에서","다가옵니다") if i<cue("01",2,.2) else ("마법을 쓴","바로 뒤는?")
+    elif i<again:
+        # Once at speed, then hold on the approaching enemy until the sentence about it starts.
+        t = 18.77+(i/60 if i<84 else 0)
+        rate = "1배속" if i<84 else "정지"
+        question = ("앞을 막은","적 한 명")
     else:
-        t = 18.77+(i/60 if i<84 else (i-84)/120)
-        rate = "1배속" if i<84 else "0.5배속"
-        question = ("앞을 막은","적 한 명") if i<84 else ("적이 있던","자리를 보세요")
+        t = 18.77+(i-again)/120
+        rate = "0.5배속"
+        question = ("점프할까,","공격할까?")
     f = Frame("","")
     paste(f,grab("ghost",t),0,0,1440,810)
+    if not intro and 84<=i<again:
+        f.d.rectangle((1092,468,1300,660),outline=R,width=8)
     f.d.rectangle((1440,0,1920,850),fill=BG)
     f.text(1675,115,"돌아온 마계촌",48,Y)
     f.text(1675,214,rate,41,M)
@@ -104,7 +112,7 @@ def crowd(i,grab):
 
 
 def single(i,grab):
-    if i<252:
+    if i<max(84,cue("02",2,.2))+168:
         return trailer(i,grab,False)
     f = Frame("적 하나가 사라진 자리","돌아온 마계촌   ·   다른 장면")
     for j,t in enumerate((18.77,19.30,19.91)):
@@ -119,7 +127,7 @@ def single(i,grab):
 
 def gate(f,x,y,t):
     f.line(x,y-106,x,y+107,BG if t else STONE,16)
-    v = round(99*t)
+    v = round(66*t)
     f.line(x,y-108-v,x,y-10-v,R if not t else G,22)
     f.line(x,y+10+v,x,y+108+v,R if not t else G,22)
 
@@ -129,7 +137,7 @@ def paths(i):
     start = cue("03",3,.36)
     lift = cue("03",4,.6)
     release = ease((i-lift)/35)
-    for j,(label,y,c) in enumerate((("열린 길",330,BLUE),("막혔던 길",645,G))):
+    for j,(label,y,c) in enumerate((("열린 길",290,BLUE),("막혔던 길",590,G))):
         f.text(104,y,label,50,c,"l")
         f.line(427,y,1730,y,GRID,16)
         f.dot(1730,y,WHITE,28,True)
@@ -140,7 +148,7 @@ def paths(i):
         f.line(427,y,x,y,c,9)
         f.dot(x,y,c,28)
     if i>=start:
-        f.text(1194,492,"길이 열렸다!" if release else "지나갈 수 있을까?",49,Y)
+        f.text(1194,440,"길이 열렸다!" if release else "지나갈 수 있을까?",49,Y)
     if i>=cue("03",5,.82):
         f.note("긴장과 이완   ·   잠시 망설인 뒤, 막혔던 길을 통과합니다.")
     return f
@@ -187,14 +195,17 @@ def crossing(grab,t):
 
 
 def tower(i,grab):
-    if i<600:
-        t = 68.5+i/60
+    t = max(66.3,4628/60-cue("05",5,.72)/60)+i/60
+    if t<78.5:
         f = Frame("","")
         paste(f,crossing(grab,t),0,0,960,864)
         f.d.rectangle((960,0,1920,884),fill=BG)
         f.text(1440,96,"별의 커비",58,Y)
         f.text(1440,175,"캐슬 로로로   ·   1배속",39,M)
-        if t<75.4:
+        if i<cue("05",2,.17):
+            f.text(1440,430,"성벽을 따라",57,WHITE)
+            f.text(1440,524,"위로 올라갑니다",57,G)
+        elif t<75.4:
             paste(f,grab("kirby",73),1125,247,630,305,(439,145,1069,450))
             f.d.rectangle((1156,275,1294,426),outline=R,width=8)
             f.text(1440,627,"포탄이 날아오는 길",51,WHITE)
@@ -202,7 +213,8 @@ def tower(i,grab):
             paste(f,grab("kirby",76.63),1125,247,630,305,(507,90,1137,395))
             f.d.rectangle((1454,300,1588,532),outline=G,width=8)
             f.text(1440,627,"위쪽에 보이는 문",51,G)
-        f.text(1440,715,"확대 정지 화면",34,M)
+        if i>=cue("05",2,.17):
+            f.text(1440,715,"확대 정지 화면",34,M)
         f.text(1440,817,"LongplayArchive  /  Terua",34,M)
     else:
         f = before_after(grab,"포탄을 피해 올라온 곳")
@@ -221,15 +233,21 @@ def before_after(grab,title):
 
 
 def through(i,grab):
-    if i>=480:
+    if i>=min(480,cue("06",4,.56)):
         return before_after(grab,"다음 방으로 가는 것도 보상입니다")
     f = Frame("","")
-    paste(f,crossing(grab,74.5+(i//2)/60),0,0,960,864)
+    enter = max(0,cue("06",2,.17)-76)
+    paste(f,crossing(grab,4628/60+((i-enter)//2)/60),0,0,960,864)
     f.d.rectangle((960,0,1920,880),fill=BG)
     f.text(1437,113,"문을 지나는 순간",58,Y)
     f.text(1437,218,"별의 커비   ·   0.5배속",39,M)
-    f.text(1437,418,"포탄을 보던 눈이",57,WHITE)
-    f.text(1437,524,"어디로 옮겨 가나요?",57,G)
+    if i<cue("06",3,.31):
+        f.text(1437,418,"포탄을 보던 눈이",57,WHITE)
+        f.text(1437,524,"어디로 옮겨 가나요?",57,G)
+    else:
+        paste(f,grab("kirby",73),1125,300,630,305,(439,145,1069,450))
+        f.d.rectangle((1156,328,1294,479),outline=M,width=8)
+        f.text(1440,680,"방금 지나온 포탄",51,G)
     f.text(1437,809,"LongplayArchive  /  Terua",34,M)
     return f
 
@@ -281,9 +299,9 @@ def ask(i,grab):
 def choose(i,grab):
     if i>=900:
         return pair(grab,"선택과 실행을 나란히 보세요")
-    k = i//300
+    k = (i>=cue("09",3,.44))+(i>=cue("09",4,.53))
     n = 660+i%300
-    f = Frame(("어떤 줄을 골랐나요?","노란 표시의 이동","공은 언제 출발할까요?")[k],f"유니티   ·   1배속   {k+1} / 3")
+    f = Frame(("어떤 줄을 골랐나요?","노란 표시의 이동","공은 언제 출발할까요?")[k],f"유니티   ·   1배속   {i//300+1} / 3")
     y = menu(f,grab,n)
     if k==1:
         f.arrow(263,y,189,y,Y,7)
@@ -311,7 +329,7 @@ def pair(grab,title):
 
 
 def reason(i,grab):
-    if i<240:
+    if i<min(240,max(120,cue("10",2,.24))):
         f = Frame("고른 탄이 나가는 순간","유니티   ·   0.5배속")
         n = 840+i//2
         menu(f,grab,n)
@@ -327,7 +345,7 @@ def reason(i,grab):
     menu(f,grab,770)
     f.text(1481,310,"앞으로도",46,M)
     f.text(1481,413,"빠른 탄만?",62,Y)
-    if i>=cue("10",3,.5):
+    if i>=cue("10",4,.74):
         f.line(1214,516,1754,516)
         f.text(1481,627,"회복이 필요한 때는?",45,G)
         f.d.rounded_rectangle((479,427,754,505),radius=8,outline=G,width=6)
