@@ -1,0 +1,206 @@
+{
+ "n": 134,
+ "code": "B88",
+ "slug": "spray-fixed-table-random-spread",
+ "game": "Counter-Strike 2 / Counter-Strike: Global Offensive",
+ "gameKo": "카운터 스트라이크 2",
+ "headline": [
+  "튀는 총인데",
+  "한곳에 모인다?!"
+ ],
+ "title": {
+  "ko": "계속 튀는 총으로 어떻게 총알을 한곳에 모을까? #게임개발 #게임제작 #게임디자인 #FPS #카운터스트라이크",
+  "en": "The gun keeps kicking, so how do the bullets land in one spot? #gamedev #gamedesign #gamemechanics #FPS #counterstrike"
+ },
+ "question": "연사하면 총구가 계속 튀는데, 어떻게 총알 자국을 한곳에 모을 수 있을까?",
+ "payoff": "총이 튀는 길은 매번 같은 표를 따르기 때문에 익혀서 마우스를 반대로 움직이면 자국이 모이고, 그 위에 따로 더해지는 무작위 퍼짐만큼만 남는다. 쉬면 표의 처음으로 돌아가므로 끊어 쏘면 처음 몇 발의 작은 반동만 쓰게 된다. 연습 맵의 화면에도 연사할 때마다 같은 선이 다시 그려진다.",
+ "reference": {
+  "codes": [
+   "B88"
+  ],
+  "channel": "데브조생",
+  "url": "https://www.youtube.com/shorts/dIu-0HpqGyE",
+  "structure": "반동이 무작위면 못 외운다 → 다섯 탄창이 같은 길 → 무작위로 바꾸면 잘하는 사람만 무너진다 → 다섯 발째부터는 조준점이 표적 밖 → 보정 정확도와 명중률 → 다 외워도 남는 퍼짐 → 점사가 정확한 이유(쉬면 첫 발로) → 결정된 부분과 무작위의 경계. 여기서는 실제 장면의 궁금증(튀는 총, 모인 자국) → 정해진 표 → 다섯 탄창 같은 길 → 무작위라면 → 반대로 움직이기 → 남는 퍼짐 → 쉬면 첫 칸 순서로 하나의 벽에서 조건 하나씩만 바꿔 직접 실행했다. 원작의 명중률 수치는 그쪽 모형의 값이라 옮기지 않았고, 우리 모형에서 센 수만 화면에 적었다."
+ },
+ "engineChoice": {
+  "policy": "script-demo-engine-choice-v1",
+  "engine": "Unity 6000.6.0f1 (URP 17.6)",
+  "project": "unity/VideoEditing",
+  "scene": "Assets/Editor/ClaudeShorts/Ep134.cs",
+  "question": "같은 표를 다시 쓰는 것과 매번 새로 뽑는 것, 조준을 두는 것과 반대로 움직이는 것, 퍼짐을 켜는 것과 끄는 것, 이어 쏘는 것과 쉬는 것은 자국을 어떻게 바꾸는가",
+  "why": "자국 하나하나의 위치가 같은 규칙(조준 + 표 + 퍼짐)에서 실제로 계산돼야 하고, 조건을 하나만 바꿔 같은 벽에서 비교해야 한다. 원 안에 든 수도 그 위치에서 센다. 정면에서 본 고정 화면이라 Unity의 직교 카메라가 맞다.",
+  "kind": "자체 구현 시연. 자국의 위치와 원 안의 수는 에피소드 코드가 계산한다. 표의 모양과 크기, 퍼짐과 원의 크기, 쉬면 곧바로 첫 칸으로 돌아가는 단순화는 직접 정했다."
+ },
+ "assetRecords": [
+  {
+   "library": "own",
+   "asset": "Ep134.cs",
+   "use": "직접 만든 벽과 총, 반동 표와 퍼짐 계산, 탄착 표시"
+  }
+ ],
+ "sfx": true,
+ "shots": {
+  "G1": {
+   "type": "game",
+   "src": "0T8FBjgyC7k",
+   "in": 123.0,
+   "layout": "crop",
+   "crop": [
+    440,
+    80,
+    1040,
+    720
+   ],
+   "chip": "튀는 총, 모인 자국",
+   "sub": "카운터 스트라이크 2",
+   "marks": []
+  },
+  "P1": {
+   "type": "game",
+   "src": "BaxJedZj9mo",
+   "in": 220.6,
+   "layout": "crop",
+   "crop": [
+    580,
+    62,
+    1100,
+    800
+   ],
+   "chip": "연습 맵에서 연사",
+   "sub": "같은 시리즈의 앞선 작품",
+   "gameKo": "카운터 스트라이크: GO",
+   "cat": "puzzled",
+   "catAt": "top",
+   "marks": []
+  },
+  "D1": {
+   "type": "demo",
+   "chip": "반동 순서",
+   "sub": "한 발마다 정해진 만큼",
+   "overlay": []
+  },
+  "D2": {
+   "type": "demo",
+   "chip": "Spray Pattern",
+   "sub": "스프레이 패턴 · 같은 길",
+   "overlay": []
+  },
+  "D3": {
+   "type": "demo",
+   "chip": "무작위라면",
+   "sub": "외울 길이 없다",
+   "overlay": []
+  },
+  "D4": {
+   "type": "demo",
+   "chip": "반대로 움직이기",
+   "sub": "한곳에 모인다",
+   "overlay": []
+  },
+  "D5": {
+   "type": "demo",
+   "chip": "Spread 퍼짐",
+   "sub": "따로 더해지는 무작위",
+   "overlay": []
+  },
+  "D6": {
+   "type": "demo",
+   "chip": "끊어 쏘기",
+   "sub": "쉬면 처음으로",
+   "overlay": []
+  },
+  "G2": {
+   "type": "game",
+   "src": "BaxJedZj9mo",
+   "in": 258.3,
+   "layout": "crop",
+   "crop": [
+    580,
+    62,
+    1100,
+    800
+   ],
+   "chip": "다시 실제 게임",
+   "sub": "연습 맵의 화면",
+   "gameKo": "카운터 스트라이크: GO",
+   "cat": "realize",
+   "catAt": "top",
+   "marks": []
+  }
+ },
+ "lines": [
+  {
+   "id": 1,
+   "shot": "G1",
+   "ko": "총을 연사하면 총구가 계속 튀는데, 자국은 {t|한곳에} 모였어요.",
+   "en": "Hold the trigger and the muzzle keeps kicking, yet the marks land in one spot."
+  },
+  {
+   "id": 2,
+   "shot": "P1",
+   "ko": "튀는 총으로, 어떻게 한곳을 맞힐까요?",
+   "en": "How do you hit one spot with a gun that kicks?"
+  },
+  {
+   "id": 3,
+   "shot": "D1",
+   "ko": "이 게임의 총은 한 발 쏠 때마다, {t|정해진 순서}대로 조준이 밀려요.",
+   "en": "In this game, every shot pushes the aim in a fixed order."
+  },
+  {
+   "id": 4,
+   "shot": "D2",
+   "ko": "그래서 다섯 탄창을 쏴도, 자국이 {r|같은 길}을 그리죠.",
+   "en": "So even five magazines draw the same path."
+  },
+  {
+   "id": 5,
+   "shot": "D3",
+   "ko": "방향이 매번 무작위라면? 외울 길이 {p|없어요}.",
+   "en": "If the direction were random every time? There would be no path to learn."
+  },
+  {
+   "id": 6,
+   "shot": "D4",
+   "ko": "길이 같으니까, 마우스를 반대로 움직이면 {r|한곳에} 모여요.",
+   "en": "Because the path is the same, moving the mouse the opposite way gathers them in one spot."
+  },
+  {
+   "id": 7,
+   "shot": "D5",
+   "ko": "그래도 남는 흩어짐은, 따로 더해지는 {t|무작위 퍼짐}이에요.",
+   "en": "What still scatters is a random spread added on top."
+  },
+  {
+   "id": 8,
+   "shot": "D6",
+   "ko": "잠깐 쉬면 순서가 처음으로 돌아가서, 끊어 쏘면 {r|정확하죠}.",
+   "en": "Rest a moment and the order returns to its start, so short bursts stay accurate."
+  },
+  {
+   "id": 9,
+   "shot": "G2",
+   "ko": "연습 맵의 화면에도, 쏠 때마다 {t|같은 선}이 그려져요.",
+   "en": "On the practice map’s screen too, the same line is drawn with every spray."
+  },
+  {
+   "id": 10,
+   "shot": "G2",
+   "ko": "외울 수 있는 길에, 외울 수 없는 {r|퍼짐}을 더한 총이었네요!",
+   "en": "A gun made of a path you can learn, plus a spread you cannot!"
+  }
+ ],
+ "description": {
+  "ko": "카운터 스트라이크에서 소총을 연사하면 총알이 조준점에서 점점 벗어납니다. 해설 글에 따르면 글로벌 오펜시브와 카운터 스트라이크 2에서 이 반동은 항상 같은 모양을 따르고, 그 위에 무작위 퍼짐이 더해집니다. 그래서 모양을 익혀 마우스를 반대로 움직이면 자국을 모을 수 있고, 퍼짐만큼은 남습니다. 쉬었다 쏘는 부분은 발로란트의 공식 패치 노트를 참고했습니다. 거기서는 소총마다 총기 회복 시간이 있고, 그 시간이 다 지나기 전에 다시 쏘면 부정확함이 쌓인다고 설명합니다. 같은 해설 글은 M4A4의 반동이 AK보다 빨리 처음으로 돌아간다고도 적지만, 카운터 스트라이크에서 그 시간이 얼마인지는 확인하지 못했습니다. 영상의 첫 장면은 카운터 스트라이크 2에서 벽에 연사한 자국이 한곳에 모이는 모습이고, 나머지 두 장면은 글로벌 오펜시브의 연습용 창작 맵입니다. 이 맵의 위쪽에는 AK47이라고 적힌 화면이 걸려 있어서, 연사할 때마다 같은 모양의 선이 다시 그려지고 아래에는 맵이 센 명중 수가 표시됩니다. 그 선이 반동의 모양인지 마우스를 움직일 길인지는 맵의 설명을 확인하지 못해 단정하지 않았습니다. 시연은 직접 만든 모형입니다. 한 발마다 정해진 표만큼 조준이 밀리고 그 위에 무작위 퍼짐을 더하는 규칙 하나로, 표를 그대로 쓸 때와 탄창마다 방향을 새로 뽑을 때, 조준을 그대로 둘 때와 표의 반대로 움직일 때, 퍼짐을 켤 때와 끌 때, 이어 쏠 때와 쉬었다 쏠 때를 같은 벽에서 비교했습니다. 표의 모양과 크기, 퍼짐과 원의 크기, 쉬면 곧바로 첫 칸으로 돌아간다는 단순화는 모두 직접 정한 것이며 실제 게임의 수치가 아닙니다.",
+  "en": "Hold down a rifle’s trigger in Counter-Strike and the bullets drift away from the crosshair. According to the cited write-up, in Global Offensive and Counter-Strike 2 this recoil always follows the same pattern, with a random spread added on top. That is why learning the pattern and moving the mouse the opposite way gathers the marks, while the spread remains. The part about resting draws on VALORANT’s official patch notes, which describe a gun recovery time for each rifle and say inaccuracy builds up when the gun is fired again before that time has fully passed. The same write-up also notes that the M4A4’s recoil resets quicker than the AK’s, but how long that takes in Counter-Strike is not confirmed here. The first shot is Counter-Strike 2, where a spray at a wall lands in one cluster; the other two are a community practice map for Global Offensive, where a screen labelled AK47 hangs overhead and redraws a line of the same shape with every spray, while text below shows the map’s own hit count. Whether that line is the recoil’s shape or the path to move the mouse was not checked against the map’s documentation, so we do not say. The demonstration is our own model: one rule (the aim is pushed by a fixed table each shot, plus a random spread) run on the same wall while changing one thing at a time: reusing the table or redrawing directions per magazine, leaving the aim still or moving it opposite to the table, spread on or off, firing on or resting. The table’s shape and size, the spread and ring sizes, and the simplification that resting returns straight to the first cell are our own choices, not the game’s numbers.",
+  "useKo": "카운터 스트라이크 2와 글로벌 오펜시브 플레이 영상의 무음 화면 세 구간을 원래 속도로 발췌해 확대하고 표시, 해설과 자막을 추가했습니다. 올린 사람의 얼굴 화면과 그림, 로고가 있는 영역은 잘라 냈습니다. Unity 시연은 얌얌코딩이 직접 구현한 것입니다.",
+  "useEn": "Three silent excerpts of Counter-Strike 2 and Global Offensive gameplay at original speed, cropped, with callouts, narration and captions added. Areas with the uploaders’ face camera, graphics and logos were cropped out. The Unity demonstration is our own implementation.",
+  "tech": [
+   "https://refrag.gg/blog/spray-science-how-does-weapon-recoil-function-in-cs2",
+   "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-0-50",
+   "https://win.gg/news/explaining-valorant-weapon-spray-patterns-and-if-theyre-random/"
+  ]
+ },
+ "coverShot": "G1",
+ "coverAt": 126.3
+}
