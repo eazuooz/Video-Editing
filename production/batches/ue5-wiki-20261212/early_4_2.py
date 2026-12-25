@@ -105,7 +105,9 @@ def still_there(im, t, starts, j, dt):
     x, y = at((0., -SIDE, 78.))
     if j in (1, 2):
         sketch(im, [(loop(x, y, 58), GOLD, 6)])
-        tx(im, (x - 90, y - 6), '물이 나오는 곳' if j == 1 else '새 물방울 없음', 44, GOLD, 'rm')
+        base.shaft(im, (470, 730), (x - 72, y + 4), GOLD, 1., 7)
+        box(im, (90, 690, 470, 776), INK, 10, GOLD, 3)
+        tx(im, (280, 734), '물이 나오는 곳' if j == 1 else '새 물방울 없음', 44, GOLD, 'mm')
     if j == 3:
         left = sorted(group(take, -1))
         for who in left[::3]:
@@ -352,7 +354,6 @@ def not_reading(im, t, starts, j, dt):
     """27: the material of 4.1 did not read the particle's colour."""
     if j == 0 or j == 1:
         n = round(t * 60) % 240 + 60
-        two(im, ('4.2-turns', min(n, 88)), ('4.2-turns', min(n, 88)), ('', ''), ()) if False else film(im, '4.2-apart', 180 + n % 300)
         at = film(im, '4.2-apart', 180 + n % 300)
         x, y = at((0., -SIDE, 330.))
         tx(im, (x - 230, 90), 'MyFountain   그대로', 46, GOLD, 'mm')
@@ -373,7 +374,7 @@ def module(im, t, starts, j, dt, scene=32):
     right = [p for p, at in ((PIN_SIZE, 351), (PIN_VALUE, 353)) if now >= at]
     sizes, value, whole = '#4A5560', '#7A3A3A', '#2F6A35'
     first = node(im, 30, 60, 240, 'InputMap', [], ['Input'], value, size=30)
-    get = node(im, 60, 330, 470, 'Map Get', ['Source'], right or ['+'], sizes, lit=tuple(p for p, at in ((PIN_SIZE, 351), (PIN_VALUE, 353)) if now == at), edge=GOLD if now in (320, 350) else LINE, size=32)
+    get = node(im, 30, 330, 590, 'Map Get', ['Source'], right or ['+'], sizes, lit=tuple(p for p, at in ((PIN_SIZE, 351), (PIN_VALUE, 353)) if now == at), edge=GOLD if now in (320, 350) else LINE, size=32)
     put_in = ['Source'] + ([PIN_SIZE] if now >= 381 else ['+'])
     last = node(im, 1270, 60, 400, 'Map Set', put_in, ['Dest'], sizes, lit=(PIN_SIZE,) if now == 381 else (), edge=GOLD if now in (320, 380) else LINE, size=32)
     out = node(im, 1716, 60, 190, 'Output', ['Map'], [], whole, size=30)
@@ -384,15 +385,15 @@ def module(im, t, starts, j, dt, scene=32):
     if now in (321, 322):
         tx(im, (770, 60), '앞 모듈이 정한 값이 지나가는 길', 42, GOLD, 'mm')
     if now >= 362:
-        make = node(im, 640, 600, 330, 'Make Vector 2D', ['X', 'Y'], ['Vector'], '#2F5A4A', edge=GOLD if now == 362 else LINE, size=32)
+        make = node(im, 690, 600, 330, 'Make Vector 2D', ['X', 'Y'], ['Vector'], '#2F5A4A', edge=GOLD if now == 362 else LINE, size=32)
         wire(im, get[PIN_VALUE], make['X'], been(363), GREEN, 7)
         wire(im, get[PIN_VALUE], make['Y'], been(363), GREEN, 7)
     if now >= 370:
-        add = node(im, 1060, 400, 200, 'Add', ['A', 'B'], ['='], '#3F5A3A', edge=GOLD if now in (370, 371) else LINE, size=32)
+        add = node(im, 1090, 400, 200, 'Add', ['A', 'B'], ['='], '#3F5A3A', edge=GOLD if now in (370, 371) else LINE, size=32)
         wire(im, get[PIN_SIZE], add['A'], been(370), GOLD, 7)
         wire(im, make['Vector'], add['B'], been(371), GREEN, 7)
         if now in (372, 373):
-            for (x, y), text, color in (((880, 345), '20, 20', GOLD), ((1010, 760), '1, 1', GREEN), ((1440, 520), '21, 21' if now == 373 else '?', ivory)):
+            for (x, y), text, color in (((880, 345), '20, 20', GOLD), ((1112, 700), '1, 1', GREEN), ((1440, 520), '21, 21' if now == 373 else '?', ivory)):
                 tx(im, (x, y), text, 50, color, 'mm')
     if now >= 382:
         wire(im, add['='], last[PIN_SIZE], been(382) if now == 382 else 0. if now == 383 else 1., GOLD, 8)
@@ -412,6 +413,14 @@ def module(im, t, starts, j, dt, scene=32):
                 w = 400 // len(rows)
                 box(im, (x + 40 + w * i, 600, x + 32 + w * (i + 1), 710), '#0E1418', 8, color, 3)
                 tx(im, (x + 36 + w * i + w / 2, 656), row, 42, ivory, 'mm')
+
+
+def read_count_write(im, t, starts, j, dt):
+    """29: what every module does, in three parts of a real one."""
+    cards(im, t, starts, [
+        (0, 'Map Get', '읽기', '4.2-27', (250, 170, 660, 500)),
+        (1, '노드', '계산하기', '4.2-28', (560, 280, 1260, 580)),
+        (2, 'Map Set', '적기', '4.2-29', (620, 190, 1090, 490))], top=150)
 
 
 def needs(im, t, starts, j, dt):
@@ -435,7 +444,11 @@ def needs(im, t, starts, j, dt):
     if j:
         tx(im, (960, 440), '+', 110, ivory, 'mm')
     else:
-        tx(im, (960, 420), '물방울을 키우려면?', 76, GOLD, 'mm')
+        q = ramp(dt, .3, 1.5)
+        circle(im, 560, 440, 70, '#F6F04A')
+        circle(im, 1320, 440, 70 + 110 * q, '#F6F04A')
+        base.shaft(im, (680, 440), (1080, 440), GOLD, q, 9)
+        tx(im, (880, 360), '?', 90, GOLD, 'mm')
 
 
 def inputs(im, t, starts, j, dt):
@@ -455,7 +468,7 @@ def inputs(im, t, starts, j, dt):
         else:
             box(im, (x + 44, top + 28, x + 44 + (260, 0, 300, 220)[i], top + 48), '#46505A', 6)
     if j == 0 and dt > .3:
-        base.pointer(im, x + w - 60, y + 100 + 124 + 46)
+        base.pointer(im, (x + w - 60, y + 100 + 124 + 46))
     if j >= 1:
         q = ramp(dt, .1, .4) if j == 1 else 1
         if q > 0:
@@ -536,7 +549,7 @@ BLUES = [field((345, 462, 486, 482), '10.0', '#0F0F0F', at=.1), field((345, 497,
 MINE = [field((68, 98, 180, 117), 'MyFountain', tint('4.2-07', 66, 108), at=-1), field((480, 98, 598, 118), 'MyFountain', tint('4.2-07', 478, 108), at=-1)]
 TIME = dict(pic='4.2-07', over=MINE, kind=REMADE)
 SCENES = {
-    1: dict(take='4.2-duet', track=[(0, 75), (75, 240), (90, 170), (170, 299), (300, 470)], steps=[S(0, '왼쪽 분수'), S(1, '한 박자 뒤에 오른쪽 분수'), S(2, '물방울은?', over=[follow('4.2-duet', 60, 100, 3, near=8, r=19)]),
+    1: dict(take='4.2-duet', track=[(0, 75), (75, 240), (90, 170), (100, 285), (300, 470)], steps=[S(0, '왼쪽 분수'), S(1, '한 박자 뒤에 오른쪽 분수'), S(2, '물방울은?', over=[follow('4.2-duet', 60, 100, 3, near=8, r=19)]),
         S(3, '저마다 다른 때에 또렷하다', over=[follow('4.2-duet', 110, 170, 4, near=12, r=19)]), S(4, '이때를 정하는 것은?')]),
     2: [S(0, '4.2 나이아가라 시스템 사용하기', pic=('4.2-duet', 0, 170)), S(1, '분수 두 개를 차례로', pic=('4.2-turns', 0, 200)), S(2, '또렷해지는 때를 곡선으로', pic='4.2-26', view=(0, 160, 372, 300)), S(3, '물방울을 키우는 모듈', '직접 만들기', pic=('4.2-grow', 0, 299))],
     3: dict(board=clocks, every=1, steps=[S(0, '시계 두 개'), S(1, '분수를 켠 뒤로 흐른 시간'), S(2, '물방울이 태어난 뒤로 흐른 시간'), S(3, '나이', 'Age')]),
@@ -573,7 +586,7 @@ SCENES = {
     26: dict(board=everybody, every=1, steps=[S(0, '곡선 하나를 함께 쓴다'), S(1, '왜 한꺼번에 깜박이지 않을까?'), S(2, '나이가 저마다 다르다'), S(3, '곡선에서 읽는 자리도 다르다')]),
     27: dict(board=not_reading, every=1, steps=[S(0, '노란 MyFountain'), S(1, '곡선을 바꿔도 그대로'), S(2, '우리가 만든 머티리얼'), S(3, '파티클의 색을 읽지 않는다'), S(4, 'ParticleColor의 A를 곱하기')]),
     28: [part('rate', 'Spawn Rate 같은 모듈'), part('rate', '오른쪽 클릭', cue=1, over=[mouse(190, 257, 'R', .9)]), S(2, '에셋 열고 포커스', 'Open and Focus Asset', pic='4.2-27'), S(3, '노드가 이어져 있다', pic='4.2-28')],
-    29: dict(board=lambda im, t, starts, j, dt: cards(im, t, starts, [(0, 'Map Get', '읽기', '4.2-27', (250, 170, 660, 500)), (1, '노드', '계산하기', '4.2-28', (560, 280, 1260, 580)), (2, 'Map Set', '적기', '4.2-29', (620, 190, 1090, 490))], top=150), steps=[S(0, 'Map Get', '값을 꺼낸다'), S(1, '가운데에서 계산'), S(2, 'Map Set', '결과를 적는다'), S(3, '읽고, 계산하고, 적기')]),
+    29: dict(board=read_count_write, steps=[S(0, 'Map Get', '값을 꺼낸다'), S(1, '가운데에서 계산'), S(2, 'Map Set', '결과를 적는다'), S(3, '읽고, 계산하고, 적기')]),
     30: [S(0, '하나 만들어 보기', pic=('4.2-small', 0, 100)), S(1, '날아가면서 점점 커지는 빛', pic=('4.2-grow', 0, 200)), S(2, '계속 커져야 한다', pic=('4.2-grow', 200, 299)), part('each', '파티클 업데이트', cue=3)],
     31: [S(0, '파티클 업데이트 옆', 'Particle Update', (5, 5, 236, 27), pic='4.2-33', view=(0, 0, 242, 130)), S(1, '더하기', focus=(212, 5, 234, 27), pic='4.2-33', view=(0, 0, 242, 130)), S(2, '새 스크래치 패드 모듈', 'New Scratch Pad Module', (22, 174, 572, 199), pic='4.2-34'),
          S(3, 'MyModule1', '모듈의 이름', pic='4.2-34', over=[dialog(1050, 120, 760, '스크래치 패드 모듈', [('MyModule1', 'item')], mark=0, at=.1)], kind=REMADE)],
@@ -588,13 +601,13 @@ SCENES = {
          S(3, '너무 빨리 커진다?', pic=('4.2-grow', 140, 299), over=[values(1390, 90, 'MyModule1', [('addValue', '1.0')], 470, -1)])],
     40: dict(board=updates, every=1, steps=[S(0, '1초에 한 번이 아니다'), S(1, '화면을 그릴 때마다'), S(2, '60번 그리면 60'), S(3, '30번 그리면 30')]),
     41: dict(board=seconds, every=1, steps=[S(0, 'addValue에 곱하기'), S(1, 'Engine.DeltaTime'), S(2, '바로 앞 화면 뒤로 흐른 시간'), S(3, '어디서나 똑같이'), S(4, '1초에 커지는 크기')]),
-    42: [S(0, '레벨에 끌어다 놓기', pic=('4.2-placed', 0, 90)), S(1, '차례로 솟았다가 그친다', pic=('4.2-placed', 90, 330)), S(2, 'Once라서 한 번만', pic=('4.2-placed', 330, 420)), S(3, '다시 보려면 플레이', focus=None, pic=('4.2-placed', 400, 479))],
+    42: [S(0, '레벨에 끌어다 놓기', pic=('4.2-placed', 0, 90)), S(1, '차례로 솟았다가 그친다', pic=('4.2-placed', 90, 330)), S(2, 'Once라서 한 번만', pic=('4.2-placed', 330, 420)), S(3, '다시 보려면 플레이', pic=('4.2-placed', 90, 300))],
     43: [S(0, '자동 활성화', 'Auto Activate', (18, 86, 322, 113), pic='4.2-37', view=(0, 30, 420, 131)), S(1, '시작하자마자 솟는다', pic=('4.2-duet', 0, 170)), S(2, '끄면 신호를 기다린다', focus=(18, 86, 322, 113), pic='4.2-37', view=(0, 30, 420, 131), over=[field((301, 92, 317, 108), '', '#101010', at=.2)], kind=REMADE),
          S(3, '문이 열릴 때 켜기', pic=('4.2-placed', 0, 90)), S(4, '블루프린트에서 배운다', pic=('4.2-placed', 90, 300))],
     44: [S(0, '같은 시스템 두 개', pic=('4.2-twins', 0, 100)), S(1, '서로 다르게 튄다', pic=('4.2-twins', 100, 209)), S(2, '결정론', 'Determinism', pic=('4.2-twins', 210, 419)), S(3, '랜덤 시드 오프셋', 'Random Seed Offset', (18, 88, 430, 112), pic='4.2-38', view=(0, 30, 450, 140)), S(4, '서로 다르게', pic=('4.2-twins', 420, 629))],
     45: [S(0, '확인하기', pic=('4.2-turns', 0, 90)), S(1, '하얀 분수를 1초 더 늦게', pic=('4.2-answer', 0, 200)), S(2, '태어나자마자 또렷하게', pic=('4.2-answer', 130, 330)), S(3, '어디를 열어야 할까?', pic=('4.2-answer', 200, 359))],
     46: [S(0, '늦게 켜는 것은 장면의 시계', pic=('4.2-answer', 0, 160)), S(1, 'Loop Delay', 'Emitter State', (26, 247, 245, 272), over=[*ONCE, LENGTH('2.0'), *DELAY('1.0')], **STATE), S(2, 'Loop Delay  2', 'Emitter State', (26, 247, 245, 272), over=[*ONCE, LENGTH('2.0'), *DELAY('2.0', .1)], **STATE),
-         S(3, '또렷해지는 때는 물방울의 시계', pic=('4.2-answer', 130, 300)), part('color', 'Scale Color', cue=4), S(5, '꼭대기를 앞으로', pic='4.2-23')],
+         S(3, '또렷해지는 때는 물방울의 시계', pic=('4.2-answer', 130, 300)), part('color', 'Scale Color', cue=4), S(5, '꼭대기를 앞으로', pic='4.2-26', view=(50, 165, 372, 300), over=[arrow((200, 192), (142, 192), at=.3)])],
     47: dict(board=functools.partial(clocks, lit=((0,), (1,), (0,), (1,))), every=1, steps=[S(0, '분수를 켜는 때는 타임라인'), S(1, '또렷해지는 때는 나이'), S(2, '분수는 차례로'), S(3, '물방울은 저마다')]),
     48: [S(0, '다음 시간', '분수를 놓을 땅', pic=('4.2-duet', 0, 200)), S(1, '4.3 랜드스케이프', 'Landscape', pic=('4.2-duet', 200, 420))],
 }

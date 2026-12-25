@@ -24,6 +24,15 @@ import early
 import second_pass as sp
 
 _wiki_source = r.source
+_times = early.times
+
+
+def times(key, n, scene, row):
+    """The frames to draw. An overlay that is there from the start asks for frames before the first one."""
+    return {i for i in _times(key, n, scene, row) if 0 <= i < row['frames']}
+
+
+early.times = times
 
 
 def source(key, scene):

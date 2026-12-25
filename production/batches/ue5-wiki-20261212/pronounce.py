@@ -143,6 +143,11 @@ _READ = {
     # Two emitters, a curve and a module of our own (4.2).
     "Hanging": "행잉", "Particulates": "파티큘리츠", "Position": "포지션", "Curve": "커브", "Module.addValue": "모듈 닷 애드 밸류",
     "110": "백십", "1.5": "일 점 오", "2.75": "이 점 칠오", "4": "사", "0.2": "영 점 이", "21": "이십일",
+    # A landscape and its painted layers (4.3).
+    "Basic": "베이직", "Floor": "플로어", "MyLandscapeMaterial1": "마이 랜드스케이프 머티리얼 원", "T_Ground_Grass_D": "티 그라운드 그래스 디",
+    "T_Ground_Gravel_D": "티 그라운드 그래블 디", "7x7": "칠 곱하기 칠", "56": "오십육", "2048": "이천사십팔", "500": "오백", "Ramp": "램프",
+    "LandscapeLayerBlend": "랜드스케이프 레이어 블렌드", "Grass": "그래스", "Dirt": "더트", "Layer": "레이어", "Grass_LayerInfo": "그래스 레이어 인포",
+    "Advanced": "어드밴스드", "Weight": "웨이트", "Blending": "블렌딩",
 }
 _READ = {word.casefold(): reading for word, reading in _READ.items()}
 
