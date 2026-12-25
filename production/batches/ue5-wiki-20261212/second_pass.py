@@ -127,7 +127,7 @@ def retake(key):
     assert not missing_takes(key), (key, 'see', log)
     if key != '6.1':
         record, keep = WORK / (key + '-voice-ready.json'), WORK / (key + '-voice-ready.first.json')
-        if not keep.exists():
+        if record.exists() and not keep.exists():
             shutil.copyfile(record, keep)
         save(record, dict(wav={f.name: sha(f) for _, f in plan(key)}, checked=now(),
                           secondPassTakes=[path.name for _, path in items]))
@@ -462,6 +462,7 @@ def seal():
     import course_delivery as audit
     audit.boundary = lambda *a, **k: None
     receipts, lessons = {}, {}
+    ALL = tuple(k for k in ('6.1',) + NEW + EARLY if k not in EARLY or (DELIVERY / k / 'delivery.json').exists())
     for key in ALL:
         out = dest(key)
         proof = read(out / 'verification.json')

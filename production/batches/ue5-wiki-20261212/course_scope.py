@@ -4,7 +4,9 @@ from voice import HERE, ROOT, BASE, plan
 from pathlib import Path
 
 NEW=('6.2','6.3','6.4','7.1','7.2','7.3','7.4','5.4','2.3')
-ALL=('6.1',)+NEW
+# Sections the first uploads covered, made again as one lesson each (REBUILD.md, early_pass.py).
+EARLY=('1.1','1.2','2.1','2.2','3.1','3.2','3.3','3.4','4.1','4.2','4.3','5.1','5.2','5.3')
+ALL=('6.1',)+NEW+EARLY
 WORK=BASE/'work/course'
 REVIEW=BASE/'review'
 CLIPS=BASE/'work/ue-native-v1/clips'

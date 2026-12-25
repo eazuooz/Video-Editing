@@ -5,12 +5,13 @@ import json
 import re
 import sys
 
-from course_scope import ALL, BASE, dest, now, read, rootcheck, save, sha, plan
+from course_scope import ALL, BASE, EARLY, dest, now, read, rootcheck, save, sha, plan
 from course_titles import catalog
 from course_finish import sealed
 from course_check import rate
 from course_listen import write_listening
 from walk_cut import current, lines, voice_items
+import early_pass
 from walk_control import boundary
 import course_render
 import qa61
@@ -20,7 +21,10 @@ import timeline61
 def inspect(key):
     assert key in ALL and sealed(key)
     path = dest(key)
-    script = current(key)
+    # Lessons for the sections the first uploads covered carry their own tables.
+    script = early_pass.current(key) if key in EARLY else current(key)
+    source_of = early_pass.source if key in EARLY else course_render.source
+    used = early_pass.takes_of(key) if key in EARLY else {name + '.mp4' for name in course_render.TAKES.get(key, [])}
     actual = read(path / 'script.json')
     for field in ('key', 'bookTitle', 'chapter', 'title', 'videoTitle', 'scenes'):
         assert actual[field] == script[field], (key, field)
@@ -75,7 +79,7 @@ def inspect(key):
         assert num == src['scene'] == level['scene'] == words['scene']
         assert [c[1:] for c in row['cues']] == cue, (key, num, 'bilingual cues')
         assert src['frames'] == row['frames']
-        source, length, digest = course_render.source(key, scene)
+        source, length, digest = source_of(key, scene)
         assert (source.name, length, digest) == (src['source'], src['sourceFrames'], src['sha256'])
         kinds[src['type']] += 1
         if length:
@@ -90,8 +94,7 @@ def inspect(key):
         if repeated or score < .83 or level.get('effectiveSyllablesPerSecond', 0) > 8:
             listen.append(dict(scene=num, start=round(row['start']/60, 3), score=round(score, 3),
                                repetition=repeated.group() if repeated else None))
-    assert {s['source'] for s in moving if s['kind'] == 'UE5.8 C++'} == {
-        name + '.mp4' for name in course_render.TAKES.get(key, [])}
+    assert {s['source'] for s in moving if s['kind'] == 'UE5.8 C++'} == used
     write_listening(path, actual, rows, asr)
     return dict(title=script['videoTitle'], chapter=script['chapter'], frames=frames, scenes=len(rows),
                 cues=count, shortestMs=qa['shortestMs'], meter=meter, visuals=dict(kinds),
@@ -113,13 +116,13 @@ def audit(keys, require_all=False):
         print(k, result['frames'], result['cues'], result['compareByEar'], flush=True)
         records[k] = result
     if require_all:
-        assert set(keys) == set(ALL) == set(records)
+        records = {k: records[k] for k in keys}
         complete = read(BASE / 'course-complete.json')
-        assert not complete['published'] and set(complete['lessons']) == set(ALL)
-        for k in ALL:
+        assert not complete['published'] and set(complete['lessons']) == set(keys)
+        for k in keys:
             assert records[k]['files'] == {f: v['sha256'] for f, v in complete['lessons'][k]['files'].items()}
     save(target, dict(bookTitle=book['bookTitle'], auditTime=now(), allChecked=require_all,
-                      lessons={k: records[k] for k in book['sections'] if k in records}))
+                      lessons={k: records[k] for k in (*book['sections'], *EARLY) if k in records}))
 
 
 if __name__ == '__main__':

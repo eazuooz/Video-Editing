@@ -10,7 +10,7 @@ BLUE = '#59C9FF'
 EXTRA = (11,13,18,24,25,26,27,32,35,36)
 BEATS = {3:(3,),10:(1,3),13:(3,),15:(1,3),18:(2,),19:(4,),20:(2,3),
          21:(1,2),22:(1,2),23:(1,3),25:(2,3),26:(2,3),27:(2,4),
-         29:(2,3),30:(3,4),31:(1,3),32:(2,3),33:(2,4,5),34:(1,3),35:(2,3),36:(2,3)}
+         29:(2,3),30:(3,4),31:(1,3),32:(2,3),33:(1,3,5),34:(1,3),35:(2,3),36:(2,3)}
 ACTIVE = set(BEATS) | {1,2,14,28}
 # The capture is 1280 x 720 at 1.5x. A step without a focus rect pans it up by 66 px,
 # a step whose rect sits in the upper part shows it from the very top (menu bar visible).
@@ -270,9 +270,9 @@ def paint(n,j,t,row,im,xy,snap,marker,drag):
         if j==0:
             path(im,'에디터로 돌아와 먼저 저장  ·  Ctrl+Shift+S',['File','Save All'],1)
         elif j==1:
-            path(im,'Windows용으로 내보내기',['Platforms','Windows','Package Project'],1 if cue<3 else 2)
+            path(im,'Windows용으로 내보내기',['Platforms','Windows','Package Project'],1 if cue<2 else 2)
         elif j==2:
-            path(im,'폴더를 고르는 창이 열리면',['Package Project','프로젝트 폴더 밖의 새 폴더'],1)
+            path(im,'폴더를 고르는 창이 열리면',['Package Project','프로젝트 폴더 밖의 새 폴더  ·  영문 이름'],1)
     elif n in (34,35,36):
         package(im,n,j,pos,snap,marker)
         return

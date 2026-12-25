@@ -10,7 +10,8 @@ import re
 
 # 6.1 keeps its existing voice.py and PCM cache. Only these episodes opt in.
 LESSONS = ("6.2", "6.3", "6.4", "7.1", "7.2", "7.3", "7.4",
-           "5.4", "2.3", "3.4", "4.2", "4.3", "5.2")
+           "5.4", "2.3", "1.1", "1.2", "2.1", "2.2", "3.1", "3.2", "3.3", "3.4",
+           "4.1", "4.2", "4.3", "5.1", "5.2", "5.3")
 
 # A word boundary (\b) would miss a label immediately followed by a Korean
 # particle. Keep dotted paths, file stems and internal digits as single tokens.
@@ -42,6 +43,7 @@ _READ = {
     "MiniGameUI": "미니 게임 유아이", "TimeValue": "타임 밸류",
     "ItemValue": "아이템 밸류", "MsgValue": "엠에스지 밸류",
     "MainMenu": "메인 메뉴", "MainWorld": "메인 월드",
+    "SM_Rock": "에스엠 록",
     "A": "에이", "B": "비", "D": "디", "E": "이", "F": "에프",
     "R": "알", "W": "더블유", "X": "엑스", "Y": "와이", "Z": "제트",
     "HUD": "에이치 유 디", "UI": "유아이", "UMG": "유엠지", "UV": "유브이",
@@ -49,7 +51,17 @@ _READ = {
     "0": "영", "1": "일", "2": "이", "3": "삼", "10": "십",
     "39": "삼십구", "40": "사십", "48": "사십팔", "50": "오십",
     "59": "오십구", "60": "육십", "100": "백", "600": "육백",
-    "0.3": "영 점 삼", "0.05": "영 점 영 오", "5.8": "오 점 팔",
+    "0.3": "영 점 삼", "0.05": "영 점 영 오", "0.01": "영 점 영 일", "1000": "천", "5.8": "오 점 팔",
+    "5": "오", "8": "팔", "32": "삼십이", "5.6": "오 점 육",
+    # Installing the engine and keeping the project in Git (1.1).
+    "File": "파일", "repository": "레포지토리", "UEClass": "유이 클래스", "Git": "깃", "ignore": "이그노어",
+    "gitignore": "깃이그노어", "Unreal": "언리얼", "Engine": "엔진", "Blank": "블랭크", "Desktop": "데스크톱",
+    "Maximum": "맥시멈", "MyProject": "마이 프로젝트", "MyProject.uproject": "마이 프로젝트 닷 유프로젝트",
+    "Changes": "체인지스", "Config": "컨피그", "Saved": "세이브드", "Intermediate": "인터미디에이트",
+    "Publish": "퍼블리시", "StarterBox": "스타터 박스", "Starter": "스타터",
+    "Minimal_Default": "미니멀 디폴트",
+    "WASD": "더블유 에이 에스 디",
+    "Q": "큐", "C": "씨", "Esc": "이에스씨", "15": "십오", "90": "구십", "45": "사십오", "30": "삼십", "20": "이십", "180": "백팔십", "360": "삼백육십",
     # Blueprint, UI, collision, gameplay and animation editor labels.
     "Activate": "액티베이트", "Active": "액티브", "Actor": "액터", "Add": "애드",
     "addValue": "애드 밸류", "Anim": "애님", "AnimGraph": "애님 그래프",
@@ -140,7 +152,7 @@ def _read(key: str, term: str, suffix: str) -> str:
         # Final rieul takes 로 just like a vowel (일로, 사십팔로).
         use_open = batchim == 0 or (batchim == 8 and suffix in {"로", "으로", "로는", "으로는"})
         suffix = _PARTICLES[suffix][int(use_open)]
-    elif suffix.startswith(("초", "센티미터", "프레임")) and term[0].isdigit():
+    elif suffix.startswith(("초", "센티미터", "프레임", "장에서", "퍼센트", "기가바이트")) and term[0].isdigit():
         word += " "
     return word + suffix
 
@@ -178,6 +190,8 @@ def _audit(show_terms: bool) -> None:
     folder = Path(__file__).resolve().parent / "episodes"
     total = replaced = tokens = 0
     for key in LESSONS:
+        if not (folder / f"{key}.json").exists():
+            continue  # a new section whose script is not written yet
         scenes = json.loads((folder / f"{key}.json").read_text(encoding="utf-8"))["scenes"]
         examples = {}
         for index, scene in enumerate(scenes, 1):
