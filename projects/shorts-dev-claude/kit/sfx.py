@@ -17,9 +17,30 @@ def knock():
 def drum():
     n = int(.55 * SR); t = np.arange(n) / SR
     y = np.sin(2 * np.pi * np.cumsum(78 + 70 * np.exp(-t * 28)) / SR) * np.exp(-t * 8) + .35 * np.sin(2 * np.pi * 168 * t) * np.exp(-t * 14) + .30 * _band(n, 700, 2400, 6) * np.exp(-t * 80); y[:48] *= np.linspace(0, 1, 48); return .52 * y / np.abs(y).max()
-SOUNDS = dict(whoosh=whoosh, hit=hit, knock=knock, drum=drum)
+def psst():
+    """A breathy 'psst': two bursts of wide noise, so a tone that depends on direction has something to change."""
+    n = int(.34 * SR); t = np.arange(n) / SR
+    e = .7 * np.exp(-((t - .05) / .022) ** 2) + np.where(t > .10, np.minimum(1, (t - .10) / .02) * np.exp(-np.maximum(0, t - .20) * 22), 0)
+    y = _band(n, 1800, 11000, 7) * e; return .24 * y / np.abs(y).max()
+def soft(): return .40 * knock()
+SOUNDS = dict(whoosh=whoosh, hit=hit, knock=knock, drum=drum, psst=psst, soft=soft)
+REAR = ([1000, 1500, 2200, 3300, 4800, 7000, 9500, 12000], [-2.9, -2.7, -4.8, -3.6, -3.2, -4.6, -6.1, -11.9])   # back minus front, dB, from the ear-flap wave model of episode 136
+def place(y, az):
+    """Headphone placement of a mono sound: 0 front, 90 right, 180 back, -90 left. Spherical-head delay and shadow (Woodworth; Brown and Duda), duller from behind."""
+    th = np.deg2rad(az); lat = np.arcsin(np.clip(np.sin(th), -1, 1)); w0 = 343.0 / .0875; itd = (abs(lat) + abs(np.sin(lat))) / w0; n = len(y) + 256; F = np.fft.rfft(y, n); f = np.fft.rfftfreq(n, 1 / SR); w = 2 * np.pi * f; out = np.zeros((n, 2), np.float32)
+    back = max(0.0, -np.cos(th)); tone = 10 ** (np.interp(np.log(np.maximum(f, 1)), np.log(REAR[0]), REAR[1]) * back / 20)
+    for ear, side in ((0, -1), (1, 1)):
+        inc = np.degrees(np.arccos(np.clip(side * np.sin(th), -1, 1))); al = 1.05 + .95 * np.cos(np.radians(inc / 150 * 180)); H = (1 + 1j * al * w / (2 * w0)) / (1 + 1j * w / (2 * w0)); late = itd if side * np.sin(th) < -1e-9 else 0.0
+        out[:, ear] = np.fft.irfft(F * H * tone * np.exp(-1j * w * late), n)
+    return out * float(np.abs(y).max() / np.abs(out).max())
 def track(events, samples):
-    """events: (start sample, name). Returns one mono track."""
+    """events: (start sample, name). Returns one mono track, or a left/right pair when a name carries a direction such as psst@-90."""
+    if any('@' in name for _, name in events):
+        out = np.zeros((samples, 2), np.float32)
+        for at, name in events:
+            nm, _, az = name.partition('@'); y = SOUNDS[nm](); y = place(y, float(az)) if az else np.repeat(np.asarray(y, np.float32)[:, None], 2, 1); b = min(samples, at + len(y))
+            if at < samples: out[at:b] += y[:b - at]
+        return out
     out = np.zeros(samples, np.float32); made = {}
     for at, name in events:
         y = made.setdefault(name, SOUNDS[name]()); b = min(samples, at + len(y))

@@ -38,7 +38,7 @@ def mix(ep):
     events = sound_events(ep, pl, runs)
     mono = sf.read(d / 'mix.wav', dtype='float32')[0].mean(axis=1)          # speech levels are read before the effects are added, so a drum hit is not mistaken for a loud word
     if events:          # effects sit under the voice: they are added after the music has been ducked, then the peaks are limited again
-        m, _ = sf.read(d / 'mix.wav', dtype='float32', always_2d=True); fx = sfx.track(events, len(m)); sf.write(d / 'mix-fx.wav', m + fx[:, None], 48000, subtype='FLOAT')
+        m, _ = sf.read(d / 'mix.wav', dtype='float32', always_2d=True); fx = sfx.track(events, len(m)); sf.write(d / 'mix-fx.wav', m + (fx if fx.ndim == 2 else fx[:, None]), 48000, subtype='FLOAT')
         ff('-i', d / 'mix-fx.wav', '-af', 'alimiter=limit=0.72:attack=3:release=60:level=false:latency=true', '-c:a', 'pcm_f32le', d / 'mix.wav'); (d / 'mix-fx.wav').unlink()
     corr = 0.0
     for _ in range(3):
