@@ -5,6 +5,7 @@
   python early_pass.py retake 1.1               record the lines that have no take yet
   python early_pass.py narration 1.1            lay the takes on the timeline (needed before previews)
   python early_pass.py preview 1.1 3 7 --out D  frames of these scenes; "all" for every scene
+  python early_pass.py sweep 1.1                draw every 5th changing frame of all scenes, camera moves included; finds errors before make
   python early_pass.py make 1.1                 render, join, check, deliver, phone copy
 
 Run retake, narration and make through scripts/Invoke-ProductionJob.ps1. Everything after the
@@ -128,6 +129,40 @@ def preview(key, wanted, out):
             motion.video.close()
 
 
+def _sweep(job):
+    key, n = job
+    made = sp.HOME / key / 'timeline.json'
+    script, rows = current(key), read(made) if made.exists() else estimate(key)
+    scene, row = script['scenes'][n - 1], rows[n - 1]
+    count, when = row['frames'], [c[0] for c in row['cues']]
+    path, total, _ = source(key, scene)
+    motion = r.Motion(path, total) if total else None
+    still = None if motion else early.Image.open(path).convert('RGB')
+    early.begin(key, row, None)
+    data = {**scene, '_total': total, '_frame': 0, '_cues': row['cues'], '_duration': count / 60}
+    frames = range(0, count, 5) if motion else sorted(x for x in early.times(key, n, scene, row) if x < count)[::5]
+    for at in frames:
+        u = at / max(1, count - 1)
+        data.update(_frame=at, _cue=bisect.bisect_right(when, at) - 1)
+        try:
+            early.render(key, n, data, u, motion.get(int(early.frame_index(key, n, data, u, total))) if motion else still)
+        except Exception as error:
+            return n, f'scene {n} at {at / 60:.2f} s: {type(error).__name__} {str(error)[:300]}'
+    return n, None
+
+
+def sweep(key):
+    from concurrent.futures import ProcessPoolExecutor
+    began, bad = time.time(), []
+    with ProcessPoolExecutor(6) as pool:
+        for n, error in pool.map(_sweep, [(key, n) for n in range(1, len(lesson(key)['scenes']) + 1)]):
+            if error:
+                bad.append(error)
+                print(error, flush=True)
+    print(key, 'swept in', round(time.time() - began), 's,', len(bad), 'scenes with errors')
+    return not bad
+
+
 def make(key):
     import course_check as qc
     r.source = source
@@ -180,6 +215,8 @@ if __name__ == '__main__':
             print(i, ' / '.join(f'{j}:{x[0]}' for j, x in enumerate(lines)))
     elif mode == 'check':
         check(key)
+    elif mode == 'sweep':
+        raise SystemExit(0 if sweep(key) else 1)
     elif mode == 'preview':
         out = Path(rest[rest.index('--out') + 1]) if '--out' in rest else BASE / 'work' / 'early-preview' / key
         asked = rest[:rest.index('--out')] if '--out' in rest else rest

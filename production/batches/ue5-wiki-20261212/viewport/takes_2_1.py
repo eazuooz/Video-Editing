@@ -2,7 +2,7 @@
 import math
 
 from film import mix, smooth
-from takes_1_2 import CHAIR, CUBE, ROOM, TABLE, linear, path, room
+from takes_1_2 import CHAIR, CUBE, ROOM, SUN, TABLE, linear, path, room
 
 BALL, CONE, TUBE, PLANE = (f'/Engine/BasicShapes/{n}.{n}' for n in ('Sphere', 'Cone', 'Cylinder', 'Plane'))
 PLAIN = '/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial'
@@ -21,7 +21,7 @@ def add(t, name, mesh, loc, rot=(0, 0, 0), scale=(1, 1, 1), mat=None, color=None
 
 
 def bare(t, eye, target, icons=0, settle=60, fov=None):
-    t.do(ROOM, f'show BillboardSprites {icons}', 'show Grid 0', 'select -', 'gizmo none', 'view lit')
+    t.do(ROOM, SUN, f'show BillboardSprites {icons}', 'show Grid 0', 'select -', 'gizmo none', 'view lit')
     t.cam(eye, target, fov=fov)
     return settle
 

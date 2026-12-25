@@ -2,6 +2,7 @@
 // UnrealEditor.exe Yam.uproject -YamStage=<script.txt>; see viewport/film.py for the command list.
 #include "CoreMinimal.h"
 #include "Modules/ModuleManager.h"
+#include "AssetCompilingManager.h"
 #include "Async/Async.h"
 #include "Containers/Ticker.h"
 #include "Editor.h"
@@ -42,6 +43,8 @@ static AActor* Find(const FString& Name)
     if (auto* Seen = Known.Find(Name)) if (Seen->IsValid()) return Seen->Get();
     for (TActorIterator<AActor> It(World()); It; ++It)
         if (It->GetActorLabel().Replace(TEXT(" "), TEXT("_")) == Name || It->GetName() == Name) { Known.Add(Name, *It); return *It; }
+    for (TActorIterator<AActor> It(World()); It; ++It)          // e.g. DirectionalLight, whatever its label is
+        if (It->GetClass()->GetName() == Name) { Known.Add(Name, *It); return *It; }
     Fail(TEXT("no actor ") + Name);
     return nullptr;
 }
@@ -64,6 +67,10 @@ static void Pick()
     static_cast<FSceneViewport*>(View->Viewport)->SetFixedViewportSize(1920, 1080);
     View->bDrawAxes = false;
     View->SetRealtime(true);
+    // Rendering without a window: the 5.8 transform gizmo is made only for a visible viewport with focus.
+    View->VisibilityDelegate.BindLambda([] { return true; });
+    GLevelEditorModeTools().ReceivedFocus(View, View->Viewport);
+    GLevelEditorModeTools().MouseEnter(View, View->Viewport, 8, 8);
     GAreScreenMessagesEnabled = false;
 }
 
@@ -115,6 +122,12 @@ static void Run(const FString& Line)
         const FString File = FPackageName::LongPackageNameToFilename(A[1], FPackageName::GetMapPackageExtension());
         if (!FEditorFileUtils::LoadMap(File, true, false)) Fail(TEXT("map ") + A[1]);
         Pick();
+        if (View)          // nothing of the take before stays
+        {
+            View->SetViewportType(LVT_Perspective);
+            View->EngineShowFlags = FEngineShowFlags(ESFIM_Editor);
+            View->SetViewMode(VMI_Lit);
+        }
     }
     else if (Do == TEXT("mesh"))          // name asset  x y z  pitch yaw roll  sx sy sz
     {
@@ -257,6 +270,14 @@ static bool Tick(float)
     if (FPlatformTime::Seconds() < Ready) return true;
     static bool Clock = false;
     if (!Clock) { Clock = true; FApp::SetFixedDeltaTime(1. / 60.); FApp::SetUseFixedTimeStep(true); Pick(); }
+    // While settling, wait for shaders and meshes: a shadow drawn before its shader exists stays empty.
+    static double Since = 0;
+    if (Wait > 1 && FAssetCompilingManager::Get().GetNumRemainingAssets() > 0)
+    {
+        if (!Since) Since = FPlatformTime::Seconds();
+        if (FPlatformTime::Seconds() - Since < 900) { Redraw(); return true; }
+    }
+    else Since = 0;
     // The engine has drawn the state set at the end of the previous tick.
     if (Wait > 0 && --Wait > 0) { Redraw(); return true; }
     if (Shoot) { Shoot = false; Save(); }

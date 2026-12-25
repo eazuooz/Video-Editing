@@ -1,6 +1,6 @@
 """Lesson 1.2: the camera moves, or the chair moves. Same level, names and places as the captures 1.2-05 and 1.2-32."""
 import math
-from film import aim, mix, smooth
+from film import aim, mix, smooth, wide
 
 ROOM = 'map /Engine/Maps/Templates/Template_Default'
 CHAIR = '/Game/StarterContent/Props/SM_Chair.SM_Chair'
@@ -8,6 +8,7 @@ TABLE = '/Game/StarterContent/Props/SM_TableRound.SM_TableRound'
 CUBE = '/Engine/BasicShapes/Cube.Cube'
 A, B, T = (0., -117., 0.), (0., 117., 0.), (0., 0., 0.)
 HOME = (-430., -190., 190.), (0., 0., 55.)          # the usual view: eye, target
+SUN = 'rot DirectionalLight -42 62 0'               # from behind the usual camera, a little to its left
 
 
 def linear(q):
@@ -15,7 +16,7 @@ def linear(q):
 
 
 def room(t, show='AB', eye=HOME[0], target=HOME[1], settle=60):
-    t.do(ROOM, 'show BillboardSprites 0', 'show Grid 0')
+    t.do(ROOM, SUN, 'show BillboardSprites 0', 'show Grid 0')
     if 'T' in show or 'A' in show or 'B' in show:
         t.do(f'mesh Table {TABLE} {T[0]} {T[1]} {T[2]}').put('Table', T)
     if 'A' in show:
@@ -216,7 +217,7 @@ def snap(t):          # 29: 10 cm steps, then 15 degree steps
 
 
 def near(t):          # 16: a near chair and a far one, then the far one scaled up, then from the side
-    t.do(ROOM, 'show BillboardSprites 0', 'show Grid 0')
+    t.do(ROOM, SUN, 'show BillboardSprites 0', 'show Grid 0')
     p, q0 = (-250., -45., 0.), (170., 75., 0.)
     t.do(f'mesh Near {CHAIR} {p[0]} {p[1]} 0 0 180 0', f'mesh Far {CHAIR} {q0[0]} {q0[1]} 0 0 180 0').put('Near', p, (0, 180, 0)).put('Far', q0, (0, 180, 0))
     t.do('select -', 'gizmo none', 'view lit')
@@ -232,13 +233,13 @@ def near(t):          # 16: a near chair and a far one, then the far one scaled 
 
 
 def flat(t):          # 17: the same two chairs, seen without perspective
-    t.do(ROOM, 'show BillboardSprites 0', 'show Grid 0')
+    t.do(ROOM, SUN, 'show BillboardSprites 0', 'show Grid 0')
     t.do(f'mesh Near {CHAIR} -250 -90 0 0 180 0', f'mesh Far {CHAIR} 170 90 0 0 180 0')
     t.do('select -', 'gizmo none', 'view lit').cam((-520., 0., 75.), (0., 0., 48.)).settle(60)
     t.hold(1.)
-    t.do(f'ortho right {620 * 15} -40 0 60', 'view lit').settle(20)
+    t.do(f'ortho right {wide(780)} -40 0 60', 'view lit').settle(20)
     t.hold(1.)
-    t.do(f'ortho top {760 * 15} -40 0 900', 'view lit').settle(20)
+    t.do(f'ortho top {wide(860)} -40 0 900', 'view lit').settle(20)
     t.hold(1.)
     t.do('ortho persp', 'view lit')
 
@@ -266,7 +267,7 @@ def played(t):        # 41: pushed while playing, back in place after stopping
 
 
 def cube(t):          # 43, 44: X stays while the camera moves, and changes with the red arrow
-    t.do(ROOM, 'show BillboardSprites 0', 'show Grid 0')
+    t.do(ROOM, SUN, 'show BillboardSprites 0', 'show Grid 0')
     t.do(f'mesh Cube {CUBE} 0 0 50').put('Cube', (0, 0, 50))
     t.do('select Cube', 'space world', 'gizmo move', 'view lit')
     look = (60., 0., 50.)
@@ -284,13 +285,13 @@ def cube(t):          # 43, 44: X stays while the camera moves, and changes with
 
 
 def alone(t):         # 12: the original in the drawer
-    t.do(ROOM, 'show BillboardSprites 0', 'show Grid 0', f'mesh One {CHAIR} 0 0 0 0 215 0', 'select -', 'gizmo none', 'view lit')
+    t.do(ROOM, SUN, 'show BillboardSprites 0', 'show Grid 0', f'mesh One {CHAIR} 0 0 0 0 215 0', 'select -', 'gizmo none', 'view lit')
     t.cam((-190., -20., 115.), (0., 0., 48.)).settle(60)
     t.hold(.6)
 
 
 def hidden(t):        # 8: picked by its name while the chair hides it
-    t.do(ROOM, 'show BillboardSprites 0', 'show Grid 0', f'mesh Chair_A {CHAIR} 0 0 0 0 0 0', f'mesh Table {TABLE} 190 0 0',
+    t.do(ROOM, SUN, 'show BillboardSprites 0', 'show Grid 0', f'mesh Chair_A {CHAIR} 0 0 0 0 0 0', f'mesh Table {TABLE} 190 0 0',
          'mesh Statue /Game/StarterContent/Props/SM_Statue.SM_Statue 12 0 44 0 0 0 0.55 0.55 0.55', 'select -', 'gizmo none', 'view lit')
     r, h, target = 285., 105., (20., 0., 62.)
     ring = lambda a: (20 - r * math.cos(math.radians(a)), -r * math.sin(math.radians(a)), h)
@@ -324,5 +325,5 @@ def cave(t):          # 4, 5
 
 TAKES = {'1.2-zoom': zoom, '1.2-wheel': wheel, '1.2-look': look, '1.2-pan': pan, '1.2-walk': walk, '1.2-fov': fov, '1.2-find': find,
          '1.2-modes': modes, '1.2-icons': pick, '1.2-move': move, '1.2-turn': turn, '1.2-axes': axes, '1.2-snap': snap, '1.2-near': near,
-         '1.2-flat': flat, '1.2-lift-top': lift(f'top {560 * 15} 0 0 900'), '1.2-lift-side': lift(f'front {560 * 15} 0 0 70'), '1.2-played': played, '1.2-cube': cube,
+         '1.2-flat': flat, '1.2-lift-top': lift(f'top {wide(620)} 0 0 900'), '1.2-lift-side': lift(f'front {wide(620)} 0 0 90'), '1.2-played': played, '1.2-cube': cube,
          '1.2-alone': alone, '1.2-hidden': hidden, '1.2-village': village, '1.2-cave': cave}

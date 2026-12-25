@@ -43,6 +43,7 @@ r.GenerateMeshDistanceFields=True
 r.DynamicGlobalIlluminationMethod=1
 r.ReflectionMethod=1
 r.Shadow.Virtual.Enable=1
+r.Shadow.Virtual.Cache=0
 r.DefaultFeature.MotionBlur=False
 r.RayTracing=False
 
@@ -102,6 +103,11 @@ def words(*parts):
     return ' '.join(' '.join(f'{x:.4f}' for x in p) if isinstance(p, (tuple, list)) else f'{p:.4f}' if isinstance(p, float) else str(p) for p in parts)
 
 
+def wide(centimetres):
+    """Zoom value for `ortho` that shows this many centimetres across the 1920 pixels (Unreal divides by 15 and scales by width / 500)."""
+    return centimetres * 15 / 3.84
+
+
 class Take:
     """Lines for Stage.cpp and the state of every frame."""
 
@@ -121,12 +127,20 @@ class Take:
         return self.do(words('cam', self.eye, self.turn, self.fov))
 
     def put(self, name, loc=None, rot=None, scale=None):
-        kept = self.values.setdefault(name, dict(loc=(0., 0., 0.), rot=(0., 0., 0.), scale=(1., 1., 1.)))
+        kept = self.values.setdefault(name, {})
+        for word, usual in (('loc', (0., 0., 0.)), ('rot', (0., 0., 0.)), ('scale', (1., 1., 1.))):
+            kept.setdefault(word, usual)
         for word, value in (('loc', loc), ('rot', rot), ('scale', scale)):
             if value is not None:
                 kept[word] = tuple(map(float, value))
                 self.do(words(word, name, kept[word]))
         return self
+
+    def give(self, path, value):
+        """`set Actor.Component.Property value`, remembered as values[Actor][Property] for the lesson's value panels."""
+        name, prop = path.split('.')[0], path.split('.')[-1]
+        self.values.setdefault(name, {})[prop] = value
+        return self.do(f'set {path} ' + (f'{value:.5f}' if isinstance(value, float) else str(value)))
 
     def frame(self):
         self.states.append(json.loads(json.dumps(dict(eye=self.eye, turn=self.turn, fov=self.fov, values=self.values))))

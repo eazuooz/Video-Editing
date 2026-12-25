@@ -293,14 +293,21 @@ def draw_over(im, items, dt, cam, state=None):
         elif o['type'] == 'key':
             cx, cy = o['x'] * s + x, o['y'] * s + y
             w = max(84, font(40).getlength(o['text']) + 46)
+            if not w / 2 < cx < W - w / 2:
+                continue
             box(layer, (round(cx - w / 2), round(cy - 38), round(cx + w / 2), round(cy + 44)), '#090C0F', 12)
             box(layer, (round(cx - w / 2), round(cy - 42), round(cx + w / 2), round(cy + 34)), '#F3F5F4', 12, '#9FB0B8', 3)
             tx(layer, (cx, cy - 4), o['text'], 40, '#12181C', 'mm')
         elif o['type'] == 'field':
             r = onto(o['rect'], (s, x, y))
+            if r[2] <= 0 or r[0] >= W or r[3] <= 0 or r[1] >= EDGE:
+                continue          # the camera has not reached it yet
             box(layer, r, o['bg'], 4)
             size = max(14, min(o['size'], round((r[3] - r[1]) * .62)))
-            tx(layer, (r[0] + round(o['pad'] * s), (r[1] + r[3]) / 2), o['text'], size, o['fg'])
+            tile = Image.new('RGB', (W, size * 2), o['bg'])          # may start left of the screen while the camera moves
+            tx(tile, (0, size), o['text'], size, o['fg'])
+            wide = min(W, round(font(size).getlength(o['text'])) + 4)
+            layer.paste(tile.crop((0, 0, wide, size * 2)), (r[0] + round(o['pad'] * s), round((r[1] + r[3]) / 2) - size))
         elif o['type'] == 'dialog':
             draw_dialog(layer, o)
         elif o['type'] == 'mouse':
