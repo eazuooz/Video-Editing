@@ -101,26 +101,29 @@
 - 촬영은 내 음성 녹음과는 함께 돌고, 다른 세션이 GPU를 예약했으면 기다린다.
 - 스타터 콘텐츠의 텍스처를 PNG로 뽑아 둔 곳: `D:/YamyamProduction/ue5-wiki/v1/work/textures`.
 
-## State 2026-12-26 03:00
+## State 2026-12-26 04:10
 
 Delivered and looked at (captioned master, sha256, length):
 
 - 2.2 `5953b3252fa246e65a84ccbe56a026b43db7c22969fcbde651c80e712b7c60ac` 405.7 s (scene 35 recorded again: the first take had swallowed words)
 - 3.3 `129ee9207b033dbd5ded18aad8b4eb73ca55181b5f2d97170d8c4efc9da76a76` 424.4 s (scene 33 recorded again, it was read too fast)
 - 3.4 `d6e8aae25f369334eb0b8f13d1f21b23832fe7d0b58ee4063d87cd0a7db6ec63` 465.9 s
+- 4.1 `06c51653fcfb205a11fca2ed066b34b5fdf5e80938b2641c2d689eef8f8cdb8f` 456.5 s (scene 50 recorded again)
 - 4.2 `0262d8f274d5fd3b83be88b035b8e626539a3ef891c636b922d127e63a91df00` 496.8 s
 - 7.4 `5c990f9d720d24956e6999e5d09beacbb719f24a1c3ae669eae2997bd9030536` 531.9 s (scene 4 recorded again, it was read too fast)
 - before: 1.1, 1.2, 2.1, 3.1, 3.2 and 2.3, 5.4, 6.4, 7.1
 
 In work:
 
-- 4.1: narrated; scene 50 was recorded again (the first take had swallowed its first clause), the lesson is rendered after it.
-- 4.3: narrated; the landscape commands of Stage.cpp are compiled and work; the takes are being filmed. A layer that reaches a part of the ground for the first time needs a shader and shows a gray checkerboard until it is loaded: `ready()` in takes_4_3.py shows every step to the engine before the film starts.
-- 5.1: script, readings, curves (viewport/curves.py, the formula of the Sequencer), takes and picture table are written; not filmed, not narrated.
-- 5.2, 5.3: not started.
+- 4.3: narrated, swept, being rendered. A layer that reaches a part of the ground for the first time needs a shader and shows a gray checkerboard until it is loaded: `ready()` in takes_4_3.py waits for it.
+- 5.1: filmed (16 takes), 50 scenes checked and previewed, being narrated.
+- 5.2: filmed, 56 scenes checked and previewed, waits for its narration.
+- 5.3: script (52 scenes), takes (viewport/takes_5_3.py) and picture table (early_5_3.py) are written, being filmed. The bones and steps of the practice character are measured from the two animation files (viewport/gait.py, gait.json, made with the `body` commands of Stage.cpp): the walk has four steps in 55 frames, no root motion, and its feet stand still when the body goes about 770 cm in 4 s (the 400 of the wiki makes them slide back).
 
 `hear.py <lesson>` finds swallowed or hurried takes by their speaking rate. Run it after every narration, before `make`.
 
-Wiki after the videos: 3.4 (height comes from M's G, not D's R), 4.3 (5.8 has no menu at the plus; Blend Method sits in the layer info).
+Compiling the plugin: `-MaxParallelActions=2 -UBADisableWaitOnMem`; the slow part is the 2.5 GB precompiled header on disk E.
+
+Wiki, added on 2026-12-26 after the lessons were measured: 3.4 (the G channel of the M texture as height), 4.1 (creation dialog of 5.8), 4.2 (first curve goes from 1 to 0, Position Offset), 4.3 (no menu at the plus, Blend Method), 5.2 (menus, same place at 40 and 60, colour at 25), 5.3 (distance that fits the walk, Mesh instead of Character).
 
 Nothing was uploaded.

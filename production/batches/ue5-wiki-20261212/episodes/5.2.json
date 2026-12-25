@@ -1,79 +1,343 @@
 {
   "key": "5.2",
-  "title": "큐브는 계속 움직이는데 화면은 어떻게 바꿀까? | UE5 Camera Cuts",
-  "outcome": "두 카메라를 같은 시퀀스에 연결하고 반환점 앞뒤로 카메라 컷을 넣는다. 경계 프레임을 대조해 물체의 동작과 시점 전환을 구분한다.",
+  "title": "5.2 시퀀서로 색과 카메라 바꾸기",
+  "outcome": "머티리얼 파라미터 컬렉션의 두 숫자에 키를 찍어 움직이는 큐브의 색을 바꾼다. 카메라 액터의 위치와 요에 키를 찍어 큐브를 따라가고 카메라 컷으로 장면을 바꾼다. 플레이할 때 생기는 공이 기본 폰임을 알고 게임 모드에서 끈다.",
   "scenes": [
     {
-      "asset": 74,
-      "label": "큐브가 순간 이동했을까?",
-      "ko": "큐브가 멀어지다가 갑자기 위에서 내려다본 장면으로 바뀌죠? 금방 다시 첫 화면으로 돌아옵니다. 큐브가 움직이는 도중에 어떻게 시점만 바꿨을까요?",
-      "en": "The cube moves away, then we suddenly see it from above. Soon we're back to the first view. How did we switch viewpoints while the cube kept moving?"
+      "asset": 40,
+      "label": "아무도 놓지 않은 공",
+      "ko": "플레이를 눌렀더니, 큐브 옆에 회색 공이 있습니다. 저는, 놓은 적이 없어요. 이 공은, 누가 만들었을까요?",
+      "en": "I pressed Play, and there is a gray ball next to the cube. I never placed it. So who made this ball?"
     },
     {
-      "asset": 63,
-      "label": "첫 번째 카메라 · 출발점",
-      "ko": "안녕하세요, 얌얌코딩입니다. 오늘은 큐브의 위치 키를 그대로 두고 카메라 두 대로 왕복 동작을 찍어 볼게요. 첫 번째 카메라의 미리 보기에서 출발하는 큐브가 가운데 오는지 확인하세요.",
-      "en": "Hello, this is Yamyam Coding. We'll film the round trip with two cameras, leaving the cube's position keys alone. Check that the cube starts in the center of the first camera's preview."
+      "asset": 23,
+      "label": "오늘 할 일",
+      "ko": "안녕하세요, 얌얌코딩입니다. 오늘은, 큐브의 색과 카메라까지, 시퀀서로 바꿔 봅니다. 그러고 나서, 이 공의 정체도 밝혀 볼게요.",
+      "en": "Hi, this is Yamyam Coding. Today we use Sequencer to change the color of the cube and even the camera. Then we find out where this ball comes from."
     },
     {
-      "asset": 68,
-      "label": "50프레임 · 돌아서는 순간",
-      "ko": "시퀀서의 재생 헤드를 큐브가 방향을 바꾸는 50프레임에 놓습니다. 여기서는 첫 카메라가 큐브를 비스듬히 보고 있죠. 이 순간을 위에서 볼 카메라를 한 대 더 놓아 봅시다.",
-      "en": "Move the Sequencer playhead to frame 50, where the cube reverses direction. The first camera sees it at an angle. Let's place another camera to see this moment from above."
+      "asset": 21,
+      "label": "멀어지면 청록",
+      "ko": "지난 시간에는, 큐브의 위치를 바꿨습니다. 이번에는, 멀어지면 청록색, 돌아오면 분홍색이 되게 해 볼까요?",
+      "en": "Last time we changed the location of the cube. This time, let us make it turn cyan as it goes away and pink again as it comes back."
     },
     {
-      "asset": 69,
-      "label": "CameraActor2 · 높은 시점",
-      "ko": "두 번째 카메라는 위치를 X와 Y는 영, Z는 오백으로 두고 피치를 마이너스 삼십 도로 기울입니다. 자동 활성화는 꺼 두세요. 바닥 선과 그림자가 함께 보이나요?",
-      "en": "Set the second camera's X and Y to zero and Z to 500. Tilt its pitch to minus 30 degrees. Leave auto activation off. Can you see both the floor lines and the shadow?"
+      "asset": 1,
+      "label": "색이 있는 곳",
+      "ko": "위치는, 큐브가 직접 가진 값이에요. 그래서 바로 키를 찍었습니다. 그런데 색은, 머티리얼 안에 들어 있어요.",
+      "en": "Location belongs to the cube itself, so we could key it right away. But the color sits inside the material."
     },
     {
-      "asset": 70,
-      "label": "Camera Cuts · 시점 순서 정하기",
-      "ko": "두 카메라를 시퀀서에 끌어 놓고 Camera Cuts 트랙을 찾으세요. 없다면 추가 메뉴에서 만듭니다. 영 프레임에서 이 트랙의 카메라 추가를 눌러 첫 번째 카메라를 고르세요.",
-      "en": "Drag both cameras into Sequencer and find the Camera Cuts track. Add it if missing. At frame zero, click the track's Add Camera button and pick the first camera."
+      "asset": 3,
+      "label": "머티리얼 파라미터 컬렉션",
+      "ko": "머티리얼이 쓰는 숫자를, 바깥에 꺼내 두는 곳이 있습니다. 머티리얼 파라미터 컬렉션이에요. 이름을 붙인 숫자를, 모아 두는 파일입니다.",
+      "en": "There is a place outside for the numbers a material uses: a Material Parameter Collection. It is a file that holds numbers with names."
     },
     {
-      "asset": 71,
-      "label": "40에서 전환, 60에서 복귀",
-      "ko": "40프레임에서는 두 번째 카메라를 고르고, 60프레임에서는 첫 카메라를 기존 목록에서 다시 고릅니다. 50프레임의 재생 헤드가 가운데 구간 안에 들어가죠?",
-      "en": "Choose the second camera at frame 40. At frame 60, choose the first camera again from the existing bindings. See how the playhead at frame 50 falls inside the middle section?"
+      "asset": 3,
+      "label": "같은 숫자를 읽는 가로등",
+      "ko": "가로등 다섯 개가, 같은 숫자 하나를 읽고 있습니다. 그 숫자만 키우면, 다섯 개가 함께 밝아져요. 하나씩 열어서 고칠 필요가 없습니다.",
+      "en": "Five street lamps read the same number. Raise that one number, and all five get brighter. There is no need to open and change each of them."
     },
     {
-      "asset": 72,
-      "label": "39프레임 · 전환 직전",
-      "ko": "카메라 컷 행의 카메라 아이콘을 눌러 뷰포트를 컷에 고정하세요. 먼저 39프레임에 멈춥니다. 지평선과 큐브 아래 바닥 타일을 기억해 두세요.",
-      "en": "Click the camera icon on the Camera Cuts row to lock the viewport to the cuts. Stop at frame 39 and note the horizon and the floor tiles beneath the cube."
+      "asset": 4,
+      "label": "숫자로 적은 분홍",
+      "ko": "큐브의 분홍은, 빨강 1, 초록 0, 파랑 1입니다. 여기서 빨강을 빼고, 초록을 넣으면, 청록이 돼요. 바꿀 숫자는, 두 개뿐입니다.",
+      "en": "The pink of the cube is red 1, green 0, blue 1. Take out the red and put in green, and it becomes cyan. Only two numbers have to change."
     },
     {
-      "asset": 73,
-      "label": "40프레임 · 한 칸 뒤",
-      "ko": "한 프레임만 넘깁니다. 지평선이 사라지고 바닥 격자가 화면을 채우죠. 큐브가 있던 타일을 찾으면 구도가 달라져도 동작이 이어지는지 확인할 수 있어요.",
-      "en": "Step forward one frame. The horizon disappears and the floor grid fills the view. Find the tile under the cube to check that its movement continues across the change of angle."
+      "asset": 2,
+      "label": "컬렉션 만들기",
+      "ko": "콘텐츠 드로어에서, 추가를 누르세요. 머티리얼 메뉴 안에, 머티리얼 파라미터 컬렉션이 있습니다. MyMaterialCollection1로, 이름을 지으세요.",
+      "en": "In the Content Drawer, press Add. In the Material menu there is Material Parameter Collection. Name it MyMaterialCollection1."
     },
     {
-      "asset": 75,
-      "label": "59프레임 · 두 번째 카메라의 끝",
-      "ko": "이번엔 59프레임으로 가 보세요. 큐브는 이미 반환점을 지나 돌아오고 있어요. 위에서 보는 마지막 장면인데, 그동안 첫 번째 카메라는 어디에 있었을까요?",
-      "en": "Now go to frame 59. The cube has already turned back. This is the last view from above. Where has the first camera been in the meantime?"
+      "asset": 8,
+      "label": "스칼라 두 칸",
+      "ko": "열어 보면, 스칼라와 벡터가 있습니다. 스칼라는 숫자 하나, 벡터는 여러 숫자를 묶은 값이에요. 스칼라의 더하기를, 두 번 누르세요.",
+      "en": "Open it, and you see scalar and vector. A scalar is one number, a vector is several numbers together. Press the plus of the scalars twice."
     },
     {
-      "asset": 76,
-      "label": "60프레임 · 같은 카메라의 현재 위치",
-      "ko": "한 칸 더 가면 첫 카메라로 돌아옵니다. 이 카메라에도 움직이는 키가 있었죠. 화면에 나오지 않는 동안에도 시간은 흘러서 지금은 60프레임의 자리에서 큐브를 봅니다.",
-      "en": "One more step brings us back to the first camera. It has movement keys too. Time kept advancing while it was off screen, so we now see the cube from its frame 60 position."
+      "asset": 9,
+      "label": "이름과 디폴트 값",
+      "ko": "첫 칸의 이름은 Param1, 디폴트 값은 1입니다. 둘째 칸의 이름은 Param2, 디폴트 값은 0이에요. 다 적었으면, 저장하세요.",
+      "en": "Name the first one Param1, with the default value 1. Name the second one Param2, with the default value 0. Then save."
     },
     {
-      "asset": 70,
-      "label": "컷의 경계만 옮기기",
-      "ko": "가운데 구간의 왼쪽 경계만 조금 앞으로 당겨 보세요. 위에서 보는 장면이 일찍 시작돼도 큐브는 여전히 50프레임에 돌아섭니다. 확인한 뒤 경계는 원래대로 돌려놓으세요.",
-      "en": "Drag just the left edge of the middle section earlier. The high view starts sooner, but the cube still turns at frame 50. Restore the original boundary after the test."
+      "asset": 5,
+      "label": "색을 만드는 노드",
+      "ko": "이제, 큐브에 입힌 머티리얼을 여세요. 3장에서 쓴 MakeFloat4가 있습니다. 네 숫자를, 색 하나로 묶는 노드였죠.",
+      "en": "Now open the material of the cube. There is MakeFloat4 from chapter 3, the node that joins four numbers into one color."
     },
     {
-      "asset": 74,
-      "label": "동작은 이어지고 시점만 바뀐다",
-      "ko": "다시 보면 카메라가 바뀌는 순간과 큐브가 돌아서는 순간이 따로 보이죠. 어디서 찍을지는 카메라의 트랜스폼에, 어느 화면을 언제 쓸지는 카메라 컷에 기록했습니다.",
-      "en": "Watch again and distinguish the cuts from the moment the cube turns. The camera transforms determine where we shoot from. Camera Cuts determines which view we show and when."
+      "asset": 6,
+      "label": "CollectionParameter 노드",
+      "ko": "빈 곳을 오른쪽 클릭하고, CollectionParameter를 찾아 놓으세요. 컬렉션에 적힌 숫자를, 읽어 오는 노드입니다.",
+      "en": "Right-click an empty spot and add CollectionParameter. This node reads a number from the collection."
+    },
+    {
+      "asset": 11,
+      "label": "어느 파일의 어느 숫자",
+      "ko": "디테일에서, 컬렉션은 MyMaterialCollection1, 파라미터 이름은 Param1로 고르세요. 어느 파일의, 어느 숫자인지 알려 주는 겁니다.",
+      "en": "In Details, choose MyMaterialCollection1 as the Collection and Param1 as the Parameter Name. This says which file and which number to read."
+    },
+    {
+      "asset": 12,
+      "label": "복제하고 이름 바꾸기",
+      "ko": "이 노드를 복제하고, 이름만 Param2로 바꿉니다. 바꾸지 않으면, 두 노드가 같은 숫자를 읽어서, 빨강과 초록이 늘 같아져요.",
+      "en": "Duplicate the node and change only the name to Param2. If you forget, both nodes read the same number, and red and green are always equal."
+    },
+    {
+      "asset": 16,
+      "label": "빨강과 초록 자리",
+      "ko": "Param1은 X에, Param2는 Y에 이으세요. X는 빨강, Y는 초록 자리입니다. 파랑인 Z와 A는, 1로 둡니다. 그리고 적용을 누르세요.",
+      "en": "Connect Param1 to X and Param2 to Y. X is red and Y is green. Leave Z, which is blue, and A at 1. Then press Apply."
+    },
+    {
+      "asset": 1,
+      "label": "색이 그대로라면",
+      "ko": "큐브는, 아직 그대로 분홍입니다. 잘못된 게 아니에요. 빨강 1, 초록 0. 원래 색과, 같은 숫자를 읽고 있으니까요.",
+      "en": "The cube is still pink. Nothing is wrong. Red 1, green 0: it reads the same numbers as before."
+    },
+    {
+      "asset": 10,
+      "label": "이어졌는지 시험하기",
+      "ko": "잘 이어졌는지, 시험해 볼까요? 컬렉션에서, Param1을 0으로 바꿔 보세요. 빨강이 빠져서, 파란 큐브가 됩니다. 봤으면, 1로 돌려놓으세요.",
+      "en": "Shall we test the connection? In the collection, set Param1 to 0. The red is gone and the cube turns blue. Then set it back to 1."
+    },
+    {
+      "asset": 18,
+      "label": "시퀀서에 컬렉션 넣기",
+      "ko": "이제, 시퀀서의 추가를 누르세요. 머티리얼 파라미터 컬렉션 트랙에서, 방금 만든 컬렉션을 고릅니다. 큐브와는 따로, 한 줄이 생겨요.",
+      "en": "Now press Add in Sequencer. Under Material Parameter Collection Track, choose the collection you just made. It gets a row of its own, apart from the cube."
+    },
+    {
+      "asset": 20,
+      "label": "파라미터 두 줄",
+      "ko": "그 줄의 더하기를 눌러, Param1과 Param2를 넣으세요. 이제, 두 숫자에도 키를 찍을 수 있습니다.",
+      "en": "Press the plus in that row and add Param1 and Param2. Now these two numbers can have keys too."
+    },
+    {
+      "asset": 17,
+      "label": "위치와 같은 시각에",
+      "ko": "키는, 위치와 같은 시각에 찍습니다. Param1은, 1, 0, 1. Param2는, 0, 1, 0이에요. 하나가 내려갈 때, 다른 하나가 올라갑니다.",
+      "en": "Put the keys at the same times as those of the location. Param1 goes 1, 0, 1. Param2 goes 0, 1, 0. While one goes down, the other goes up."
+    },
+    {
+      "asset": 24,
+      "label": "색이 바뀌는 왕복",
+      "ko": "재생해 보세요. 멀어질수록, 빨강이 빠지고 초록이 찹니다. 반환점에서는 청록, 돌아오면 다시 분홍이에요.",
+      "en": "Press play. The farther it goes, the more red it loses and the more green it gains. At the turning point it is cyan, and back at the start it is pink again."
+    },
+    {
+      "asset": 23,
+      "label": "두 선이 만나는 곳",
+      "ko": "25프레임에서, 두 선이 만납니다. 빨강도 절반, 초록도 절반이에요. 파랑은 그대로 1이라, 연한 보라색으로 보입니다.",
+      "en": "At frame 25 the two lines meet. Red is half, green is half. Blue is still 1, so it looks like a light violet."
+    },
+    {
+      "asset": 23,
+      "label": "색만 먼저 도착",
+      "ko": "색의 가운데 키만, 40프레임으로 당겨 볼까요? 반환점에 닿기도 전에, 청록이 됩니다. 위치와 색은, 서로 다른 줄이니까요.",
+      "en": "Let us move only the middle keys of the color to frame 40. The cube is cyan before it reaches the turning point, because location and color are separate rows."
+    },
+    {
+      "asset": 26,
+      "label": "지난 시간의 질문",
+      "ko": "이제, 카메라 차례입니다. 지난 시간에, 질문을 하나 남겼죠. 큐브가 왼쪽으로 지나갔다면, 움직인 것은 무엇일까요?",
+      "en": "Now it is the camera's turn. Last time I left you a question. If a cube passes to the left, what has moved?"
+    },
+    {
+      "asset": 26,
+      "label": "바닥을 함께 보기",
+      "ko": "하늘만 보이면, 구별할 수 없습니다. 바닥을 함께 보세요. 큐브만 움직이면, 큐브가 간 겁니다. 바닥까지 함께 밀리면, 카메라가 간 거예요.",
+      "en": "With only the sky behind it, you cannot tell. Look at the floor too. If only the cube moves, the cube has moved. If the floor slides along, the camera has moved."
+    },
+    {
+      "asset": 26,
+      "label": "누가 봐도 같은 자리",
+      "ko": "지금까지는, 뷰포트를 돌려 가며 봤습니다. 누가 플레이해도, 같은 자리에서 보게 하려면, 카메라를 놓아야 해요.",
+      "en": "So far we looked around freely in the viewport. If everyone should see the level from the same place, you have to put a camera there."
+    },
+    {
+      "asset": 26,
+      "label": "카메라 액터 놓기",
+      "ko": "추가의 모든 클래스에서, 카메라 액터를 고르세요. 위치는, X 마이너스 500, Y 0, Z 100입니다. 회전은, 모두 0으로 두세요.",
+      "en": "Under Add and All Classes, choose Camera Actor. Set the location to X minus 500, Y 0, Z 100. Leave all rotations at 0."
+    },
+    {
+      "asset": 26,
+      "label": "카메라가 보는 방향",
+      "ko": "회전이 모두 0이면, 카메라는 X 방향을 봅니다. 그래서 큐브가, 정면으로 5미터 앞에 있어요.",
+      "en": "When all rotations are 0, a camera looks along X. So the cube is straight ahead, five meters away."
+    },
+    {
+      "asset": 26,
+      "label": "작은 화면",
+      "ko": "카메라를 고르면, 구석에 작은 화면이 뜹니다. 큰 화면은, 우리가 둘러보는 곳. 작은 화면은, 이 카메라에 찍히는 장면이에요.",
+      "en": "Select the camera and a small picture appears in the corner. The big view is where we look around. The small one shows what this camera films."
+    },
+    {
+      "asset": 27,
+      "label": "작아지기만 한다",
+      "ko": "재생해 보세요. 큐브는 5미터를 가는데, 화면에서는 작아지기만 합니다. 카메라가 보는 방향으로, 곧장 멀어지니까요.",
+      "en": "Press play. The cube travels five meters, yet on the screen it only gets smaller, because it moves straight away from the camera."
+    },
+    {
+      "asset": 28,
+      "label": "플레이어 자동 활성화",
+      "ko": "플레이할 때도, 이 카메라로 보이게 할게요. 디테일에서, 플레이어 자동 활성화를, Player 0으로 바꾸세요. 첫 번째 플레이어라는 뜻입니다.",
+      "en": "The game should use this camera too. In Details, set Auto Activate for Player to Player 0. That means the first player."
+    },
+    {
+      "asset": 27,
+      "label": "움직이지 않는 화면",
+      "ko": "이제 플레이하면, 마우스를 움직여도, 화면이 꼼짝하지 않습니다. 고장이 아니에요. 보는 자리를, 이 카메라가 정하고 있습니다.",
+      "en": "Now, when you play, the view does not move even if you move the mouse. It is not broken. This camera decides where we look from."
+    },
+    {
+      "asset": 30,
+      "label": "카메라에도 트랜스폼",
+      "ko": "카메라도, 큐브와 같은 액터입니다. 시퀀서에 끌어다 놓으면, 트랜스폼이 나와요. 키를 찍는 방법도, 똑같습니다.",
+      "en": "A camera is an actor, just like the cube. Drag it into Sequencer and you get its Transform. Keys work in the same way."
+    },
+    {
+      "asset": 30,
+      "label": "X로 따라가기",
+      "ko": "먼저, 카메라의 X입니다. 마이너스 500, 0, 마이너스 500. 큐브와 같은 시각에, 같은 만큼 움직여요. 그래서 간격이, 늘 5미터입니다.",
+      "en": "First the X of the camera: minus 500, 0, minus 500. It moves at the same time and by the same amount as the cube, so the distance is always five meters."
+    },
+    {
+      "asset": 30,
+      "label": "Y로 비켜서기",
+      "ko": "다음은 Y, 0, 500, 0입니다. 카메라가, 옆으로 비켜서요. 그런데 큐브가, 화면 왼쪽 끝으로 밀려납니다. 카메라는, 계속 앞만 보니까요.",
+      "en": "Next is Y: 0, 500, 0. The camera steps aside. But the cube slides to the left edge of the picture, because the camera keeps looking straight ahead."
+    },
+    {
+      "asset": 31,
+      "label": "딱 45도",
+      "ko": "위에서 내려다볼까요? 큐브는, 카메라에서 앞으로 5미터, 왼쪽으로 5미터에 있습니다. 두 길이가 같으니, 딱 45도 왼쪽이에요.",
+      "en": "Let us look from above. The cube is five meters ahead of the camera and five meters to its left. Both lengths are the same, so it is exactly 45 degrees to the left."
+    },
+    {
+      "asset": 31,
+      "label": "요로 돌아보기",
+      "ko": "좌우로 고개를 돌리는 값은, 요입니다. 0, 마이너스 45, 0을 적으세요. 마이너스는 왼쪽이에요. 이제, 카메라가 큐브를 바라봅니다.",
+      "en": "The value that turns the head left and right is Yaw. Write 0, minus 45, 0. Minus is left. Now the camera looks at the cube."
+    },
+    {
+      "asset": 31,
+      "label": "두 면이 보인다",
+      "ko": "앞면만 보이던 큐브가, 이제 두 면을 보여 줍니다. 큐브의 키는, 하나도 고치지 않았어요. 보는 자리만, 바뀌었습니다.",
+      "en": "We only saw the front of the cube. Now we see two sides. We did not touch a single key of the cube. Only the place we look from has changed."
+    },
+    {
+      "asset": 32,
+      "label": "카메라 한 대 더",
+      "ko": "이번에는, 한순간에 다른 자리로 바꿔 볼게요. 카메라를, 한 대 더 놓습니다. 위치는 0, 0, 500, 피치는 마이너스 30이에요. 30도 내려다봅니다.",
+      "en": "Now let us switch to another place in an instant. Put in one more camera. Its location is 0, 0, 500 and its pitch is minus 30, so it looks down by 30 degrees."
+    },
+    {
+      "asset": 33,
+      "label": "카메라 컷",
+      "ko": "시퀀서에는, 카메라 컷이라는 줄이 있습니다. 카메라를 넣을 때, 함께 생긴 줄이에요. 어느 카메라로 보여 줄지를, 여기에 적습니다.",
+      "en": "Sequencer has a row called Camera Cuts. It appeared when we added the camera. It says which camera is used and when."
+    },
+    {
+      "asset": 33,
+      "label": "새 바인딩",
+      "ko": "재생 헤드를 40에 놓고, 이 줄의 더하기를 누르세요. 새 바인딩에서, CameraActor2를 고릅니다. 처음 쓰는 카메라라서, 새로 잇는 거예요.",
+      "en": "Put the playhead at 40 and press the plus in this row. Under New Binding, choose CameraActor2. It is used for the first time, so it has to be tied in."
+    },
+    {
+      "asset": 34,
+      "label": "다시 첫 카메라로",
+      "ko": "60프레임에서는, 기존 바인딩의 CameraActor를 고르세요. 이제 40부터 59까지만, 위에서 내려다봅니다.",
+      "en": "At frame 60, choose CameraActor under Existing Binding. Now we look from above only from frame 40 to 59."
+    },
+    {
+      "asset": 36,
+      "label": "39에서 40으로",
+      "ko": "한 프레임씩, 넘겨 보세요. 39에서 40으로 갈 때, 화면이 통째로 바뀝니다. 그래도 큐브는, 가던 길을 이어서 가요.",
+      "en": "Step frame by frame. From 39 to 40 the whole picture changes. Still, the cube simply continues on its way."
+    },
+    {
+      "asset": 33,
+      "label": "화면이 잠겼다면",
+      "ko": "이 줄의 카메라 버튼을 켜면, 뷰포트도 컷을 따라갑니다. 뷰포트를 돌려 볼 수 없다면, 이 버튼을 다시 눌러 끄세요.",
+      "en": "Turn on the camera button in this row, and the viewport follows the cuts. If you cannot look around in the viewport any more, press the button again to turn it off."
+    },
+    {
+      "asset": 40,
+      "label": "공의 이름",
+      "ko": "이제, 그 공을 찾아볼까요? 플레이하는 동안, 아웃라이너를 보세요. DefaultPawn이라는 이름이, 새로 생겼습니다.",
+      "en": "Now let us look for that ball. Watch the Outliner while you play. A new name has appeared: DefaultPawn."
+    },
+    {
+      "asset": 40,
+      "label": "폰",
+      "ko": "폰은, 플레이어가 조종하는 몸입니다. W를 눌러 보세요. 공이, 앞으로 날아가죠? 이 공이, 지금 여러분의 몸이에요.",
+      "en": "A pawn is the body that a player controls. Press W, and the ball flies forward. Right now, this ball is your body."
+    },
+    {
+      "asset": 40,
+      "label": "그동안 몰랐던 까닭",
+      "ko": "지금까지 레벨을 날아다닌 것도, 이 공이었습니다. 내 몸은 내 눈에 안 보여서, 그동안 몰랐던 거예요. 밖에서 보니, 드러났습니다.",
+      "en": "It was this ball that flew around the level all along. You cannot see your own body, so you did not notice it. Seen from outside, it shows."
+    },
+    {
+      "asset": 41,
+      "label": "게임 모드",
+      "ko": "플레이를 멈추면 사라지고, 다시 누르면 또 생깁니다. 어떤 몸으로 시작할지는, 게임 모드가 정해요. 게임의 규칙을 적어 둔 곳입니다.",
+      "en": "Stop playing and it disappears. Play again and it is back. The Game Mode decides which body you start with. It is where the rules of the game are written."
+    },
+    {
+      "asset": 43,
+      "label": "게임 모드 만들기",
+      "ko": "그럼, 규칙을 하나 만들어 봅시다. 콘텐츠 드로어에서, 블루프린트 클래스를 추가하세요. 부모 클래스는 게임 모드 베이스, 이름은 MyGameMode1입니다.",
+      "en": "Let us make our own rules. In the Content Drawer, add a Blueprint Class. Choose Game Mode Base as the parent class and name it MyGameMode1."
+    },
+    {
+      "asset": 41,
+      "label": "이 레벨만 바꾸기",
+      "ko": "창 메뉴에서, 월드 세팅을 여세요. 게임 모드 오버라이드에, MyGameMode1을 넣습니다. 다른 레벨은 그대로 두고, 이 레벨의 규칙만 바꾸는 거예요.",
+      "en": "In the Window menu, open World Settings. Put MyGameMode1 into GameMode Override. This changes the rules of this level only and leaves the others alone."
+    },
+    {
+      "asset": 45,
+      "label": "디폴트 폰 클래스",
+      "ko": "그 아래, 디폴트 폰 클래스를 None으로 바꾸세요. 몸 없이, 시작하라는 뜻입니다. 위에 있는 게임 모드 칸은, 그대로 두세요.",
+      "en": "Below it, set Default Pawn Class to None. It means: start without a body. Leave the game mode in the field above as it is."
+    },
+    {
+      "asset": 47,
+      "label": "공이 사라졌다",
+      "ko": "다시 플레이합니다. 공이, 사라졌죠? 큐브의 색도, 카메라 컷도, 그대로 움직입니다.",
+      "en": "Play again. The ball is gone. The color of the cube and the camera cuts still work as before."
+    },
+    {
+      "asset": 38,
+      "label": "확인하기",
+      "ko": "확인해 봅시다. 화면이 바뀌는 순간에, 큐브가 엉뚱한 자리로 튀었습니다. 카메라 컷을 고쳐야 할까요, 큐브의 키를 고쳐야 할까요?",
+      "en": "Let us check. At the moment the picture changes, the cube jumps to a wrong place. Should you fix the camera cut or the keys of the cube?"
+    },
+    {
+      "asset": 39,
+      "label": "확인하기 답",
+      "ko": "큐브의 키입니다. 카메라 컷은, 보는 자리만 바꿔요. 바닥의 줄을 기준으로 보면, 큐브가 정말 튀었는지 알 수 있습니다.",
+      "en": "The keys of the cube. A camera cut only changes where we look from. Compare with the lines on the floor, and you can see whether the cube really jumped."
+    },
+    {
+      "asset": 30,
+      "label": "방법은 하나",
+      "ko": "위치도, 색도, 카메라도, 방법은 하나였습니다. 언제, 얼마인지를 적으면, 그 사이는 시퀀서가 채워요.",
+      "en": "Location, color, camera: there was only one method. Write down when and how much, and Sequencer fills in the rest."
+    },
+    {
+      "asset": 47,
+      "label": "다음 시간",
+      "ko": "다음 시간에는, 공 대신 사람을 데려옵니다. 그런데, 걷는 동작을 넣었더니, 제자리에서만 걸어요. 왜 그럴까요?",
+      "en": "Next time we bring in a person instead of a ball. But with a walking animation, they only walk on the spot. Why?"
     }
   ]
 }

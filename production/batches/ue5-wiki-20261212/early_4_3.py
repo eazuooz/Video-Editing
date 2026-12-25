@@ -64,9 +64,10 @@ def lift(im, at, state, ring, j, dt, n):          # 18
 def sink(im, at, state, ring, j, dt, n):          # 19
     plate(im, 240, 90, 'Shift + 왼쪽 버튼', RED, 44)
     if j == 1:
-        x, y = at((520., 60., 0.))
-        plate(im, x, y - 250, '처음 높이', ivory, 38)
-        sketch(im, [([at((520. + 470 * math.cos(a), 60. + 470 * math.sin(a), 4.)) for a in np.linspace(0, math.tau, 41)], ivory, 4)])
+        level = [at((520. + 470 * math.cos(a), 60. + 470 * math.sin(a), 4.)) for a in np.linspace(0, math.tau, 41)]
+        sketch(im, [(level, ivory, 4)])
+        x, y = min((q for q in level if q), key=lambda q: q[1])
+        plate(im, x, y - 44, '처음 높이', ivory, 38)
 
 
 def huge(im, at, state, ring, j, dt, n):          # 20
@@ -502,7 +503,7 @@ def again(im, t, starts, j, dt):
 
 NAME = [field((316, 182, 488, 200), 'MyLandscapeMaterial1', '#0F0F0F', at=-1)]
 SETTINGS = dict(pic='4.3-12', over=NAME, kind=REMADE)
-LAYERS = dict(pic='4.3-28', view=(0, 0, 362, 116), over=[field((322, 58, 362, 116), '', '#151515', at=-1)], kind=REMADE)
+LAYERS = dict(pic='4.3-28', view=(0, 0, 362, 116), over=[field((322, 58, 367, 116), '', '#151515', at=-1), field((366, 0, 512, 116), '', '#16191D', at=-1)], kind=REMADE)
 B = functools.partial
 SCENES = {
     1: [S(0, '언덕 사이를 굴러 내려가는 공', pic=('4.3-roll', 200, 480)), S(1, '이번에는 평평한 풀밭', '똑같은 길', pic=('4.3-stay', 0, 200)), S(2, '꼼짝도 하지 않는다', pic=('4.3-stay', 150, 359)), S(3, '왜 그럴까?', pic=('4.3-roll', 420, 700))],

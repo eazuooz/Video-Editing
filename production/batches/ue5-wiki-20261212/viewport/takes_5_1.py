@@ -135,7 +135,7 @@ def steps(t):          # 40: three platforms with different start offsets
 def door(t):           # 41: opens once and stays open
     stand(t, (430., 330., 190.), (0., 20., 105.), 50.)
     t.do(f'mesh Frame {PROPS}SM_DoorFrame.SM_DoorFrame 0 0 0').put('Frame', (0., 0., 0.))
-    t.do(f'mesh Door {PROPS}SM_Door.SM_Door 0 0 0').put('Door', (0., 0., 0.))
+    t.do(f'mesh Door {PROPS}SM_Door.SM_Door 0 0 0').put('Door', (0., 45., 0.))      # its pivot is the hinge
     t.settle(60)
     run(t, 5., lambda i: t.put('Door', rot=(0., -100. * smooth(min(1., max(0., (i - 50) / 100))), 0.)))
 
@@ -171,11 +171,12 @@ def crash(t):          # 47, 48: slow, faster, then the wall
 def riddle(t):         # 50: only the sky behind it. The cube moves (0-299), the camera moves (300-599); both look the same
     eye, spot = (250., 1100., 120.), (250., 0., 330.)
     stand(t, eye, spot, 44.)
-    cube(t, loc=(700., 0., 330.))
+    way = lambda i: 370. - 740. * i / 299
+    cube(t, loc=(250. + way(0), 0., 330.))
     t.settle(60)
-    run(t, 5., lambda i: t.put('Cube', loc=(700. - 3. * i, 0., 330.)))
+    run(t, 5., lambda i: t.put('Cube', loc=(250. + way(i), 0., 330.)))
     t.put('Cube', loc=(250., 0., 330.))
-    shift = lambda i: 3. * i - 450.
+    shift = lambda i: -way(i)
     t.cam((eye[0] + shift(0), *eye[1:]), (spot[0] + shift(0), *spot[1:]), fov=44.).settle(6)
     run(t, 5., lambda i: t.cam((eye[0] + shift(i), *eye[1:]), (spot[0] + shift(i), *spot[1:]), fov=44.))
 

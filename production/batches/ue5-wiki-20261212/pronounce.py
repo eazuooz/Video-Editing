@@ -151,6 +151,11 @@ _READ = {
     # Keys in the Sequencer (5.1).
     "25": "이십오", "MyMap2": "마이 맵 투", "MyLevelSequence1": "마이 레벨 시퀀스 원", "Cube": "큐브", "1.7": "일 점 칠", "3.3": "삼 점 삼", "26": "이십육", "250": "이백오십",
     "260": "이백육십", "101": "백일", "180": "백팔십", "90": "구십",
+    # Colour and camera in the Sequencer, the pawn of the game mode (5.2).
+    "MyMaterialCollection1": "마이 머티리얼 컬렉션 원", "Param1": "패럼 원", "Param2": "패럼 투", "CollectionParameter": "컬렉션 파라미터",
+    "CameraActor2": "카메라 액터 투", "DefaultPawn": "디폴트 폰", "MyGameMode1": "마이 게임 모드 원", "W": "더블유", "40": "사십", "39": "삼십구", "59": "오십구", "60": "육십",
+    # A character with a skeleton (5.3).
+    "MyMap3": "마이 맵 쓰리", "World": "월드", "Animation": "애니메이션", "Asset": "에셋", "400": "사백", "770": "칠백칠십",
 }
 _READ = {word.casefold(): reading for word, reading in _READ.items()}
 
@@ -211,6 +216,7 @@ def _audit(show_terms: bool) -> None:
         ("4.2", "Particles.SpriteSize를 1로", "파티클즈 닷 스프라이트 사이즈를 일로"),
         ("4.3", "Shift를", "시프트를"),
         ("5.2", "39프레임에", "삼십구 프레임에"),
+        ("5.3", "Tutorial_Walk_Fwd를", "튜토리얼 워크 포워드를"),
     )
     for key, original, expected in checks:
         if speech(key, original) != expected:

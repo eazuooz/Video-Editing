@@ -42,3 +42,36 @@ CRASHING = [(0., 0.), (25., 0.)]
 def frame(i, rate=1., offset=0., length=100):
     """The frame of the sequence that picture i of a film shows, when it runs in a loop."""
     return (offset + rate * i * FPS / 60) % length
+
+
+# --- 5.2: colour, camera and cuts --------------------------------------------------------------------------------------------------
+
+PARAMS = ((0, 1.), (50, 0.), (100, 1.)), ((0, 0.), (50, 1.), (100, 0.))              # Param1 = red, Param2 = green
+EARLY = ((0, 1.), (40, 0.), (100, 1.)), ((0, 0.), (40, 1.), (100, 0.))               # 23: the middle keys at 40
+CAMERA = dict(x=((0, -500.), (50, 0.), (100, -500.)), y=((0, 0.), (50, 500.), (100, 0.)), yaw=((0, 0.), (50, -45.), (100, 0.)))
+HIGH = (0., 0., 500.), (-30., 0., 0.)                                              # CameraActor2: location; pitch, yaw, roll
+CUTS = 40, 60
+
+
+def colour(f, keys=PARAMS):
+    return at(f, keys[0]), at(f, keys[1]), 1.
+
+
+def first(f, use=('x', 'y', 'yaw')):
+    """Location and rotation of CameraActor in a frame; only the channels in `use` have keys."""
+    v = {k: at(f, CAMERA[k]) if k in use else CAMERA[k][0][1] for k in CAMERA}
+    return (v['x'], v['y'], 100.), (0., v['yaw'], 0.)
+
+
+def wrong(f):
+    """53: the cube with a wrong key: at the cut it is suddenly at 700 and slides back."""
+    u = min(1., max(0., (f - 40) / 10))
+    return 700. - 200. * u * u * (3 - 2 * u) if 40 <= f < 50 else at(f)
+
+
+def mixed(i):
+    """7, 16, 17: the three numbers in picture i of the film of one cube: pink, red goes out, green comes in; then red is 0 for a while."""
+    u = lambda a: (lambda x: x * x * (3 - 2 * x))(min(1., max(0., (i - a) / 60)))
+    if i < 300:
+        return 1 - u(60), u(150), 1.
+    return 0. if 420 <= i < 540 else 1., 0., 1.

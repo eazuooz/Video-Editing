@@ -24,8 +24,14 @@
 #include "Materials/MaterialExpressionMaterialFunctionCall.h"
 #include "Materials/MaterialFunctionInterface.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Animation/AnimSequence.h"
+#include "Animation/AnimSingleNodeInstance.h"
+#include "Animation/SkeletalMeshActor.h"
+#include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMeshActor.h"
 #include "Engine/Texture.h"
+#include "Components/PoseableMeshComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Misc/Base64.h"
 #include "Misc/Compression.h"
@@ -521,6 +527,105 @@ static void Ground(const TArray<FString>& A)
     else Fail(TEXT("unknown land command ") + Do);
 }
 
+// People made of bones (lessons 5.3 and 5.4). `new`: plays animations; `doll`: its bones are turned one by one.
+static void Person(const TArray<FString>& A)
+{
+    const FString& Do = A[1];
+    const auto N = [&A](int32 I, double Default = 0.) { return A.IsValidIndex(I) ? FCString::Atod(*A[I]) : Default; };
+    if (Do == TEXT("new") || Do == TEXT("doll"))          // body new|doll name mesh  x y z  pitch yaw roll
+    {
+        auto* Mesh = LoadObject<USkeletalMesh>(nullptr, *A[3]);
+        if (!Mesh) { Fail(TEXT("skeletal mesh ") + A[3]); return; }
+        const FVector Where(N(4), N(5), N(6));
+        const FRotator Turn(N(7), N(8), N(9));
+        AActor* Actor = nullptr;
+        if (Do == TEXT("new"))
+        {
+            auto* Walker = World()->SpawnActor<ASkeletalMeshActor>(Where, Turn);
+            Walker->GetSkeletalMeshComponent()->SetMobility(EComponentMobility::Movable);
+            Walker->GetSkeletalMeshComponent()->SetSkeletalMeshAsset(Mesh);
+            Actor = Walker;
+        }
+        else
+        {
+            Actor = World()->SpawnActor<AActor>();
+            auto* Doll = NewObject<UPoseableMeshComponent>(Actor, TEXT("Doll"));
+            Actor->SetRootComponent(Doll);
+            Doll->SetMobility(EComponentMobility::Movable);
+            Doll->SetSkinnedAssetAndUpdate(Mesh);
+            Doll->RegisterComponent();
+            Actor->SetActorLocationAndRotation(Where, Turn);
+        }
+        Actor->SetActorLabel(A[2]);
+        Known.Add(A[2], Actor);
+        return;
+    }
+    AActor* Actor = Find(A[2]);
+    if (!Actor) return;
+    if (Do == TEXT("turn"))               // body turn name bone  pitch yaw roll: on top of the reference pose, in the bone's own axes
+    {
+        auto* Doll = Actor->FindComponentByClass<UPoseableMeshComponent>();
+        const int32 I = Doll ? Doll->GetBoneIndex(*A[3]) : INDEX_NONE;
+        if (I == INDEX_NONE) { Fail(TEXT("bone ") + A[3]); return; }
+        const FTransform& Rest = Doll->GetSkinnedAsset()->GetRefSkeleton().GetRefBonePose()[I];
+        Doll->BoneSpaceTransforms[I] = Rest;
+        Doll->BoneSpaceTransforms[I].SetRotation(Rest.GetRotation() * FRotator(N(4), N(5), N(6)).Quaternion());
+        Doll->MarkRefreshTransformDirty();
+        Doll->RefreshBoneTransforms();
+        return;
+    }
+    auto* Body = Actor->FindComponentByClass<USkeletalMeshComponent>();
+    if (!Body) { Fail(TEXT("no body ") + A[2]); return; }
+    const auto Pose = [Body](UAnimSequence* Anim, float Time)
+    {
+        if (Body->GetAnimationMode() != EAnimationMode::AnimationSingleNode) Body->SetAnimationMode(EAnimationMode::AnimationSingleNode);
+        auto* Player = Body->GetSingleNodeInstance();
+        if (!Player || Player->GetAnimationAsset() != Anim) Body->SetAnimation(Anim);
+        Body->SetPosition(Time, false);
+        Body->TickAnimation(0.f, false);
+        Body->RefreshBoneTransforms();
+        Body->RefreshFollowerComponents();
+        Body->UpdateComponentToWorld();
+        Body->FinalizeBoneTransform();
+        Body->MarkRenderTransformDirty();
+        Body->MarkRenderDynamicDataDirty();
+    };
+    auto* Anim = A[3] == TEXT("-") ? nullptr : LoadObject<UAnimSequence>(nullptr, *A[3]);
+    if (!Anim && A[3] != TEXT("-")) { Fail(TEXT("animation ") + A[3]); return; }
+    if (Do == TEXT("pose")) Pose(Anim, N(4));          // body pose name animation|- seconds
+    else if (Do == TEXT("bones"))         // body bones name animation|- pictures-per-second file: every bone in the space of the mesh
+    {
+        const FReferenceSkeleton& Bones = Body->GetSkeletalMeshAsset()->GetRefSkeleton();
+        const double Length = Anim ? Anim->GetPlayLength() : 0.;
+        FString Out = FString::Printf(TEXT("{\"length\": %.6f, \"root_motion\": %s, \"bones\": ["), Length, Anim && Anim->bEnableRootMotion ? TEXT("true") : TEXT("false"));
+        for (int32 I = 0; I < Bones.GetNum(); ++I) Out += FString::Printf(TEXT("%s[\"%s\", %d]"), I ? TEXT(", ") : TEXT(""), *Bones.GetBoneName(I).ToString(), Bones.GetParentIndex(I));
+        Pose(Anim, 0.f);
+        Out += TEXT("], \"turns\": [");          // which way the axes of every bone point in the first pose, in the space of the mesh
+        for (int32 I = 0; I < Bones.GetNum(); ++I)
+        {
+            const FQuat Q = Body->GetSocketTransform(Bones.GetBoneName(I), RTS_Component).GetRotation();
+            Out += FString::Printf(TEXT("%s[%.5f, %.5f, %.5f, %.5f]"), I ? TEXT(", ") : TEXT(""), Q.X, Q.Y, Q.Z, Q.W);
+        }
+        Out += TEXT("], \"poses\": [");
+        const int32 Count = FMath::FloorToInt(Length * N(4)) + 1;
+        for (int32 K = 0; K < Count; ++K)
+        {
+            Pose(Anim, K / N(4, 60));
+            Out += K ? TEXT(",\n[") : TEXT("\n[");
+            for (int32 I = 0; I < Bones.GetNum(); ++I)
+            {
+                const FVector P = Body->GetSocketTransform(Bones.GetBoneName(I), RTS_Component).GetLocation();
+                Out += FString::Printf(TEXT("%s[%.2f, %.2f, %.2f]"), I ? TEXT(", ") : TEXT(""), P.X, P.Y, P.Z);
+            }
+            Out += TEXT("]");
+        }
+        Out += TEXT("]}\n");
+        if (!FFileHelper::SaveStringToFile(Out, *A[5])) Fail(TEXT("cannot write ") + A[5]);
+        SAY(TEXT("BONES %s length %f poses %d"), *A[3], Length, Count);
+    }
+    else Fail(TEXT("unknown body command ") + Do);
+}
+
 static void Run(const FString& Line)
 {
     TArray<FString> A;
@@ -586,6 +691,7 @@ static void Run(const FString& Line)
     else if (Do == TEXT("material") || Do == TEXT("node") || Do == TEXT("value") || Do == TEXT("link") || Do == TEXT("compile")) Shade(Do, A);
     else if (Do == TEXT("fx")) Effect(A);
     else if (Do == TEXT("land")) Ground(A);
+    else if (Do == TEXT("body")) Person(A);
     else if (Do == TEXT("mat"))           // name slot asset | @material made by this script
     {
         const auto* Own = Made.Find(A[3].Mid(1));

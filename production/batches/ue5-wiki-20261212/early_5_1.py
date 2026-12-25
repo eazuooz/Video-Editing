@@ -59,7 +59,7 @@ def step_of(low, high):
     return next(s for s in (5, 10, 20, 50, 100, 200) if (high - low) / s <= 7)
 
 
-def graph(im, rect, lines, f=None, low=0., high=500., first=0, last=100, across=(0, 25, 50, 75, 100), name='위치 X', keys=c.KEYS, bright=(), unit=''):
+def graph(im, rect, lines, f=None, low=0., high=500., first=0, last=100, across=(0, 25, 50, 75, 100), name='위치 X', keys=c.KEYS, bright=(), unit='', ticks=None):
     """The curve editor, drawn large. lines: (function of the frame, colour[, width[, last frame drawn]]). Returns (frame, value) -> screen."""
     x0, y0, x1, y1 = rect
     box(im, rect, BACK, 10, LINE, 3)
@@ -73,11 +73,13 @@ def graph(im, rect, lines, f=None, low=0., high=500., first=0, last=100, across=
         x = at(k, low)[0]
         ln(im, [(x, b - 12), (x, d)], GRID, 2)
         tx(im, (x, d + 32), str(k), 28, SUB, 'mm')
-    gap = step_of(low, high)
-    for v in range(math.ceil(low / gap - .001) * gap, math.floor(high + .001) + 1, gap):
+    if ticks is None:
+        gap = step_of(low, high)
+        ticks = [(v, f'{v}{unit}') for v in range(math.ceil(low / gap - .001) * gap, math.floor(high + .001) + 1, gap)]
+    for v, text in ticks:
         y = at(first, v)[1]
         ln(im, [(a, y), (r, y)], GRID, 2)
-        tx(im, (a - 14, y), f'{v}{unit}', 26, SUB, 'rm')
+        tx(im, (a - 14, y), text, 26, SUB, 'rm')
     clip = (round(a) - 8, round(b) - 14, round(r) + 9, round(d) + 9)
     for line in lines:
         way, color, width, until = (*line, 7, last)[:4] if len(line) == 2 else (*line, last)[:4]
@@ -119,8 +121,6 @@ def dart(im, at, x, y, v, color, z=205., size=16.):
     a, b = at((x, y, z)), at((x + v * size, y, z))
     if abs(b[0] - a[0]) > 26:
         base.shaft(im, a, b, color, 1, 9)
-    else:
-        circle(im, *(round(q) for q in a), 11, color, ivory, 3)
 
 
 def running(t, start=0., first=0, length=200):
@@ -180,7 +180,7 @@ def hook(im, t, starts, j, dt):
         if j >= step:
             tell(im, at, v, who, text, color, up, 46)
     if j == 4:
-        plate(im, 960, 96, '무엇이 다를까?', ivory, 50)
+        plate(im, 960, 850, '무엇이 다를까?', ivory, 50)
 
 
 def today(im, t, starts, j, dt):
@@ -364,7 +364,7 @@ def frames(im, t, starts, j, dt):
         ln(im, [(at(30 * s), 450), (at(30 * s), 500)], BLUE, 5)
         tx(im, (at(30 * s), 540), f'{s}초', 40, BLUE, 'mm')
     if j == 0:
-        head(im, at(go), 300, 480, go)
+        head(im, at(go), 232, 480, go)
     text, f = (('', 0), ('30프레임  =  1초', 30), ('50프레임     약 1.7초', 50), ('100프레임     약 3.3초', 100))[j]
     if f:
         q = ramp(dt, .1, .5)
@@ -453,7 +453,7 @@ def middle(im, t, starts, j, dt):
 
 def lost_key(im, t, starts, j, dt):
     q = ramp(dt, 1.7, 2.6) if j == 2 else 0
-    low, high = -20. * (1 - q), 20. + 480. * q
+    low, high = -20. - 15 * q, 20. + 520. * q
     at = graph(im, (200, 60, 1720, 860), [(AUTO, BLUE)], None, low, high)
     if q == 0:
         x = at(50, high)[0]
@@ -462,7 +462,7 @@ def lost_key(im, t, starts, j, dt):
         if j >= 1:
             base.shaft(im, (x, 330), (x, 160), RED, ramp(dt, .1, .6) if j == 1 else 1, 12)
     if j == 2:
-        draw_over(im, [key(1560, 700, 'F', 1.3)], dt, None)
+        draw_over(im, [key(1815, 780, 'F', 1.3)], dt, None)
         if q >= 1:
             ring(im, *at(50, 500.), 40)
 
@@ -666,7 +666,7 @@ def offsets(im, t, starts, j, dt):
     else:
         for k, text in enumerate(('0초', '1.1초', '2.2초')):
             x, y, z = v[f'Step_{k}']['loc']
-            fade(im, 1 if j > 1 else ramp(dt, .3 * k, .3 * k + .3), lambda im: plate(im, *at((x, y, z + 95.)), text, (GOLD, '#FF8FD0', BLUE)[k], 44))
+            fade(im, 1 if j > 1 else ramp(dt, .3 * k, .3 * k + .3), lambda im: plate(im, *at((x, y, z + 52.)), text, (GOLD, '#FF8FD0', BLUE)[k], 44))
 
 
 def roll_keys(im, t, starts, j, dt):
@@ -806,6 +806,8 @@ def who_moved(im, t, starts, j, dt):
 LIST = [('MyMap2', 'text'), ('Cube', 'item'), ('Floor', 'item'), ('MyLevelSequence1', 'item'), ('PlayerStart', 'item')]
 X_IS = values(1330, 70, 'Cube', [('위치 X', lambda s: f"{s['values']['Cube']['loc'][0]:.0f}"), ('위치 Y', '0'), ('위치 Z', lambda s: f"{s['values']['Cube']['loc'][2]:.0f}")], 520)
 PLAYBACK = dict(pic='5.1-31')
+MOBILITY = dialog(1100, 90, 740, 'Cube     모빌리티', [], tabs=(('스태틱', '스테이셔너리', '무버블'), '무버블'), mark='tab')
+EDITOR = dict(pic='5.1-20', view=(285, 62, 1462, 882))
 
 
 def B(board, **more):
@@ -819,18 +821,18 @@ SCENES = {
     4: dict(**B(photos, second=True), steps=[S(0, '사진만으로는 알 수 없다'), S(1, '찍은 시각이 없다'), S(2, '언제, 어디에'), S(3, '키 (Key)', '언제, 어디에 있는지 적은 한 쌍')]),
     5: dict(**B(filled), steps=[S(0, '키와 키 사이는 언리얼이'), S(1, '보간 (Interpolation)', '키 사이를 채우기'), S(2, '적어 준 키는 세 개뿐')]),
     6: dict(board=tools_of_time, steps=[S(0, '시퀀서', 'Sequencer'), S(1, '나이아가라: 입자의 크기'), S(2, '시퀀서: 큐브의 위치')]),
-    7: [S(0, '새 레벨에서 Basic', 'File  →  New Level', (282, 50, 408, 242), pic='4.3-02', over=[frame((434, 517, 517, 543), at=1.4)]), S(1, 'MyMap2로 저장', focus=(154, 657, 1085, 679), pic='5.1-02', view=(90, 0, 1255, 700), over=[field((158, 660, 1080, 676), 'MyMap2')], kind=REMADE),
+    7: [S(0, '새 레벨에서 Basic', 'File  →  New Level', (282, 50, 408, 242), pic='4.3-02', over=[frame((434, 517, 517, 543), at=1.4)]), S(1, 'MyMap2로 저장', 'Ctrl + S', pic=('5.1-near', 90, 91), over=[dialog(1060, 90, 800, '다른 이름으로 레벨 저장', [('MyMap2', 'item')], button='저장', mark=0)]),
         S(2, '추가  →  셰이프  →  큐브', 'Shapes  →  Cube', CUBE_ROW, pic='2.1-04', view=MENU, over=[frame(SHAPE)])],
     8: [S(0, 'X와 Y는 0', pic=('5.1-x', 0, 60), over=[X_IS]), S(1, 'Z는 100', '1미터 위', pic=('5.1-x', 20, 89), over=[X_IS]), S(2, '바닥에 붙여 놓으면', pic=('5.1-low', 0, 179)),
         S(3, '모서리가 바닥을 뚫는다', pic=('5.1-low', 45, 110)), S(3, '1미터 위에서는 괜찮다', late=1.5, pic=('5.1-low', 180, 359))],
-    9: [S(0, '모빌리티  →  무버블', 'Movable', pic='5.1-04', over=[dialog(1100, 90, 740, 'Cube   트랜스폼', [('모빌리티', 'text')], tabs=(('스태틱', '스테이셔너리', '무버블'), '무버블'), mark='tab')], kind=REMADE), S(1, '움직일 물건이라는 뜻', pic='5.1-04', over=[dialog(1100, 90, 740, 'Cube   트랜스폼', [('모빌리티', 'text')], tabs=(('스태틱', '스테이셔너리', '무버블'), '무버블'), mark='tab')], kind=REMADE),
+    9: [S(0, '모빌리티  →  무버블', 'Movable', pic='5.1-04', over=[MOBILITY], kind=REMADE), S(1, '움직일 물건이라는 뜻', pic='5.1-04', over=[MOBILITY], kind=REMADE),
         S(2, '멀리서도 잘 보이게', pic='5.1-04'), S(3, '3장에서 만든 머티리얼', pic='5.1-05')],
     10: [S(0, '큐브를 고르고 F', pic=('5.1-near', 0, 30), over=[key(1700, 780, 'F', .8)]), S(1, '화면 가운데로 온다', pic=('5.1-near', 30, 89), over=[key(1700, 780, 'F')]), S(2, '조금 물러나기', pic=('5.1-near', 240, 359)),
          S(3, '너무 가까우면 화면 밖으로', pic=('5.1-near', 90, 239))],
     11: [S(0, 'X에 500', pic=('5.1-x', 0, 89), over=[X_IS]), S(1, '5미터 앞', pic=('5.1-x', 90, 239), over=[X_IS, trace(lambda s: [([(0, 150, 2), (500, 150, 2)], 'gold', 7), ([(0, 125, 2), (0, 175, 2)], 'gold', 6), ([(500, 125, 2), (500, 175, 2)], 'gold', 6)], .3)]),
          S(2, '다시 0', pic=('5.1-x', 240, 359), over=[X_IS]), S(3, '이 두 자리를 오가기', pic=('5.1-one', 0, 399))],
     12: [S(0, '움직임을 적을 곳', pic='5.1-06'), S(1, '시네마틱', 'Cinematics', (128, 8, 172, 38), pic='5.1-06'), S(2, '레벨 시퀀스 추가', 'Add Level Sequence', (127, 69, 364, 88), pic='5.1-06'),
-         S(3, 'MyLevelSequence1', '저장할 이름', (64, 356, 994, 378), pic='5.1-07', over=[field((68, 359, 988, 375), 'MyLevelSequence1')], kind=REMADE)],
+         S(3, 'MyLevelSequence1', '저장할 이름', (64, 355, 360, 379), pic='5.1-07', view=(0, 200, 700, 386), over=[field((68, 359, 988, 375), 'MyLevelSequence1')], kind=REMADE)],
     13: dict(**B(stage), steps=[S(0, '레벨: 바닥, 빛, 큐브'), S(1, '시퀀스: 무엇을 언제'), S(2, '무대와 대본')]),
     14: [S(0, '시퀀서 창', 'Sequencer', pic='5.1-08'), S(1, '왼쪽은 물건, 오른쪽은 시간', pic='5.1-08', over=[frame((4, 88, 416, 270)), frame((426, 64, 1396, 270), at=1.2)]), S(2, '재생 헤드', 'Playhead', (494, 60, 522, 274), pic='5.1-08', view=(300, 40, 900, 306)),
          S(3, '지금 보고 있는 순간', focus=(494, 60, 522, 274), pic='5.1-08', view=(300, 40, 900, 306))],
@@ -842,7 +844,7 @@ SCENES = {
     20: dict(**B(frames), steps=[S(0, '시간은 프레임으로'), S(1, '30프레임이 1초', '30 fps'), S(2, '50프레임   약 1.7초'), S(3, '100프레임   약 3.3초')]),
     21: dict(**B(put_keys), steps=[S(0, '재생 헤드를 0에'), S(1, 'X 줄의 키 추가', 'Add Key'), S(2, '100프레임으로'), S(3, '값이 0인 키 하나 더')]),
     22: dict(**B(still), steps=[S(0, '재생해도 가만히'), S(1, '출발점 = 도착점'), S(2, '가운데에 들를 곳')]),
-    23: [S(0, '곡선 모양 버튼', focus=(832, 36, 860, 62), pic='5.1-10', view=(560, 0, 922, 66)), S(1, '커브 에디터', 'Curve Editor', pic='5.1-20'), S(2, '가로는 시간, 세로는 값', pic='5.1-20', over=[arrow((560, 690), (1340, 690)), chip(950, 640, '시간'), arrow((500, 760), (500, 220), 'blue', 1.), chip(580, 480, '값', 'blue', 1.)])],
+    23: [S(0, '곡선 모양 버튼', focus=(832, 36, 860, 62), pic='5.1-10', view=(560, 0, 922, 66)), S(1, '커브 에디터', 'Curve Editor', **EDITOR), S(2, '가로는 시간, 세로는 값', **EDITOR, over=[arrow((560, 770), (1340, 770)), chip(950, 718, '시간'), arrow((520, 740), (520, 210), 'blue', 1.), chip(612, 470, '값', 'blue', 1.)])],
     24: dict(**B(ahead), steps=[S(0, '높이가 아니라 X의 값'), S(1, '선이 위로 올라가면'), S(2, '큐브는 앞으로')]),
     25: dict(**B(middle), steps=[S(0, '선을 오른쪽 클릭', '50프레임쯤'), S(1, '키 추가', 'Add Key'), S(2, '시간  50'), S(3, '값  500')]),
     26: dict(**B(lost_key), steps=[S(0, '키가 사라졌다?'), S(1, '보던 범위 밖으로'), S(2, 'F로 전체 맞추기', '또 찍지 않기')]),
@@ -867,8 +869,8 @@ SCENES = {
     43: dict(**B(spinning), steps=[S(0, '돌아오기 시작하면'), S(1, '회전도 거꾸로?'), S(2, '돌던 쪽으로 계속')]),
     44: dict(**B(two_lines), steps=[S(0, '채널마다 다른 선'), S(1, 'X는 50프레임부터 내려온다'), S(2, '롤은 90도를 지나 계속')]),
     45: dict(**B(both), steps=[S(0, '피치에도 같은 키', 'Pitch'), S(1, '방향이 헷갈리면'), S(2, 'Y 스케일  1.5'), S(3, '긴 쪽을 눈으로 따라가기')]),
-    46: [S(0, '모두 저장', 'Save All', pic=('5.1-one', 0, 200), over=[dialog(1060, 90, 800, '콘텐츠 저장', [('MyMap2     레벨', 'check'), ('MyLevelSequence1     시퀀스', 'check')], button='선택 저장', mark='button')]),
-         S(1, '레벨과 시퀀스는 다른 파일', pic=('5.1-one', 0, 200), over=[dialog(1060, 90, 800, '콘텐츠 저장', [('MyMap2     레벨', 'check'), ('MyLevelSequence1     시퀀스', 'check')], button='선택 저장')])],
+    46: [S(0, '모두 저장', 'Save All', pic=('5.1-one', 0, 60), over=[dialog(1060, 90, 800, '콘텐츠 저장', [('MyMap2     레벨', 'check'), ('MyLevelSequence1     시퀀스', 'check')], button='선택 저장', mark='button')]),
+         S(1, '레벨과 시퀀스는 다른 파일', pic=('5.1-one', 150, 260), over=[dialog(1060, 90, 800, '콘텐츠 저장', [('MyMap2     레벨', 'check'), ('MyLevelSequence1     시퀀스', 'check')], button='선택 저장')])],
     47: dict(**B(riddle), steps=[S(0, '확인하기'), S(1, '점점 빨라지다가'), S(2, '벽에 부딪혀 멈춘다'), S(3, '어떤 모양의 선일까?')]),
     48: dict(**B(answer), steps=[S(0, '처음에는 눕고, 끝에서 가파르게'), S(1, '키의 자리는 그대로'), S(2, '사이의 모양만 바꾸기')]),
     49: dict(**B(same_keys), steps=[S(0, '똑같은 키 세 개'), S(1, '하나는 선형, 하나는 자동'), S(2, '키 사이를 채우는 방법')]),

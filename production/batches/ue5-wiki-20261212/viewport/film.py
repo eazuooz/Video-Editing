@@ -73,7 +73,7 @@ def build():
     shutil.copyfile(HERE / 'Stage.cpp', TRY / 'Source/Yam/Yam.cpp')
     log = TRY / 'compile.log'
     args = [ENGINE / 'Binaries/ThirdParty/DotNet/10.0/win-x64/dotnet.exe', ENGINE / 'Binaries/DotNET/UnrealBuildTool/UnrealBuildTool.dll',
-            'YamEditor', 'Win64', 'Development', f'-Project={TRY / "Yam.uproject"}', '-WaitMutex', '-MaxParallelActions=4',
+            'YamEditor', 'Win64', 'Development', f'-Project={TRY / "Yam.uproject"}', '-WaitMutex', '-MaxParallelActions=2', '-UBADisableWaitOnMem',
             '-NoHotReloadFromIDE', '-NoUBA', '-NoXGE', f'-Log={TRY / "ubt.log"}']
     with log.open('wb') as out:
         code = subprocess.call([str(a) for a in args], cwd=ENGINE / 'Source', stdout=out, stderr=subprocess.STDOUT, creationflags=QUIET)
