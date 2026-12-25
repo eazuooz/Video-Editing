@@ -1185,3 +1185,125 @@ def movecard(f, x, y, k=1., seed=0, c=CREAM):
         d.polygon(turned([(-11, -13), (13, 0), (-11, 13)], a, y, k, q), fill="#3a4a44")
     tone = (R, "#4f8fc0", "#c9992e", "#3f9d86")[seed % 4]
     d.ellipse((x+34*k, y-18*k, x+70*k, y+18*k), fill=tone)
+
+
+# ---- faces and soldiers --------------------------------------------------------------------------------
+
+def tint(a, b, u):
+    """A colour between two #rrggbb colours."""
+    p, q = (tuple(int(s[j:j+2], 16) for j in (1, 3, 5)) for s in (a, b))
+    return "#"+"".join(f"{round(mix(m, n, clamp(u))):02x}" for m, n in zip(p, q))
+
+
+def joints(x, y, k, pose, face=1, tilt=0.):
+    """Where the hands, the toe, the head, the hip and the chest of a person() with the same arguments are."""
+    p = POSES[pose] if isinstance(pose, str) else pose
+    c, s = cos(tilt*pi/180), sin(tilt*pi/180)
+
+    def step(o, a, n):
+        return o[0]+n*sin(a*pi/180), o[1]+n*cos(a*pi/180)
+
+    front, back = step(step((4, 0), p[0], 56), p[1], 54), step(step((-4, 0), p[2], 56), p[3], 54)
+    drop, lean = max(front[1], back[1])+7, p[8]*pi/180
+    chest, neck = (72*sin(lean), -drop-72*cos(lean)), (86*sin(lean), -drop-86*cos(lean))
+    put = lambda a, b: (x+face*(a*c-b*s)*k, y+(a*s+b*c)*k)
+    return {"hand": put(*step(step(chest, p[4], 42), p[5], 38)), "hand2": put(*step(step(chest, p[6], 42), p[7], 38)),
+            "toe": put(front[0]+15, front[1]-drop), "head": put(neck[0]+6+10*sin(lean), neck[1]-30),
+            "hip": put(0, -drop), "chest": put(*chest)}
+
+
+def _trooper(f, x, y, k=1., pose="stand", face=1, tone=G, gun=True, tilt=0., hat="#6d8a6b"):
+    p = POSES[pose] if isinstance(pose, str) else pose
+    person.__wrapped__(f, x, y, k, p, face, tone, None, HAIR, tilt)
+    j = joints(x, y, k, p, face, tilt)
+    c, s = cos(tilt*pi/180), sin(tilt*pi/180)
+    near = lambda o, a, b: (o[0]+face*(a*c-b*s)*k, o[1]+(a*s+b*c)*k)
+    h = j["head"]
+    f.d.polygon([near(h, 37*cos(q*pi/12), -3-36*sin(q*pi/12)) for q in range(13)], fill=hat)
+    f.d.polygon([near(h, a, b) for a, b in ((-38, -7), (47, -7), (50, 3), (-38, 3))], fill="#4c6650")
+    if gun:
+        t = p[5]*pi/180
+        q = lambda a, b: near(j["hand"], sin(t)*a+cos(t)*b, cos(t)*a-sin(t)*b)      # along the arm, and upwards
+        f.d.polygon([q(*v) for v in ((8, -8), (22, -8), (27, -30), (14, -32))], fill="#7f958c")
+        f.d.polygon([q(*v) for v in ((-42, -14), (-8, -8), (-8, 9), (-42, 4))], fill="#7f958c")
+        f.d.polygon([q(*v) for v in ((-10, -9), (38, -9), (38, 10), (-10, 10))], fill=M)
+        f.d.polygon([q(*v) for v in ((38, -2), (86, -2), (86, 5), (38, 5))], fill=M)
+
+
+_soldier_up = smooth(-215, -305, 215, 30)(_trooper)
+_soldier_turning = smooth(-335, -335, 335, 90)(_trooper)
+_soldier_down = smooth(-335, -120, 335, 90)(_trooper)
+
+
+def trooper(f, x, y, k=1., pose="stand", face=1, tone=G, gun=True, tilt=0., hat="#6d8a6b"):
+    """person() with a helmet and a rifle, seen from the side. tilt -88 lies on the back."""
+    (_soldier_up if abs(tilt) < 3 else _soldier_down if abs(tilt) > 80 else _soldier_turning)(
+        f, x, y, k, pose, face, tone, gun, tilt, hat)
+
+
+def _drop(d, x, y, r, c):
+    d.ellipse((x-r, y-r, x+r, y+r), fill=c)
+    d.polygon([(x-.92*r, y-.36*r), (x, y-2.1*r), (x+.92*r, y-.36*r)], fill=c)
+
+
+@smooth(-1.1, -2.2, 1.1, 1.1)
+def drop(f, x, y, r, c=BLUE):
+    """A drop of water."""
+    _drop(f.d, x, y, r, c)
+
+
+@smooth(-160, -172, 160, 200)
+def face(f, x, y, k=1., smile=0., worry=0., sweat=0., tears=0., hair=HAIR, skin=SKIN, shirt=G):
+    """A head seen from the front. smile lifts the cheeks and closes the eyes, worry lifts the inner brows, sweat adds drops
+    (each 0..1); tears is a running phase, 0 for none."""
+    d = f.d
+    w = lambda n: max(2, round(n*k))
+    at = lambda a, b: (x+a*k, y+b*k)
+    oval = lambda a, b, rx, ry, c: d.ellipse((*at(a-rx, b-ry), *at(a+rx, b+ry)), fill=c)
+    d.polygon([at(-150, 196), at(-126, 170), at(-46, 150), at(46, 150), at(126, 170), at(150, 196)], fill=shirt)
+    d.rectangle((*at(-38, 106), *at(38, 166)), fill="#dfb083")
+    for s in (-1, 1):
+        oval(s*112, 10, 18, 30, "#e4b78c")
+    oval(0, -6, 112, 138, skin)
+    cap = [at(120*cos(q*pi/180), -14-142*sin(q*pi/180)) for q in range(-6, 187, 8)]
+    d.polygon(cap+[at(-104, -36), at(-84, -80), at(-22, -64), at(30, -86), at(84, -60), at(106, -30)], fill=hair)
+    lid = clamp((smile-.5)/.5)
+    for s in (-1, 1):
+        if lid < .8:
+            h = mix(17, 5, lid)
+            oval(s*44, -6, 21, h, WHITE)
+            oval(s*44+2, -4, 10, min(10, h), "#2a1d16")
+        else:
+            d.line([at(s*44+20*t/5, -14+16*(t/5)**2) for t in range(-5, 6)], fill="#2a1d16", width=w(8), joint="curve")
+        d.line([at(s*19, -42-13*worry-4*smile), at(s*48, -51-3*worry-7*smile), at(s*74, -43+10*worry-7*smile)],
+               fill=hair, width=w(9), joint="curve")
+        if smile > .1:
+            oval(s*68, 36-5*smile, 21*min(1., smile*2), 12*min(1., smile*2), "#f0a98d")
+    d.line([at(0, 2), at(-9, 30), at(5, 34)], fill="#cf9b70", width=w(5), joint="curve")
+    m, c, wide_open = 30+20*smile, 26*smile-15*worry, clamp((smile-.6)/.4)
+    lip = [at(m*t/6, 68+c*(1-(t/6)**2)-c*.4) for t in range(-6, 7)]
+    if wide_open > 0:
+        d.polygon(lip+[at(m*t/6, 68+(c+34*wide_open)*(1-(t/6)**2)-c*.4) for t in range(6, -7, -1)], fill="#7c2f2a")
+    d.line(lip, fill="#8a4a3a", width=w(6), joint="curve")
+    for n, (a, b) in enumerate(((94, -66), (-100, -40), (106, -14))):
+        q = clamp(sweat*3-n)
+        if q > .1:
+            _drop(d, *at(a, b), 13*k*q, BLUE)
+    if tears > 0:
+        for n, s in enumerate((-1, 1, -1, 1)):
+            q = (tears+n*.27) % 1
+            _drop(d, *at(s*50, 22+74*q), 11*k*(1-.35*q), BLUE)
+
+
+@smooth(-78, -112, 78, 92)
+def bulb(f, x, y, k=1., lit=0.):
+    """A light bulb."""
+    d = f.d
+    c = tint("#33463f", Y, lit)
+    d.ellipse((x-58*k, y-104*k, x+58*k, y+12*k), fill=c, outline=M, width=max(2, round(5*k)))
+    d.polygon([(x-34*k, y), (x+34*k, y), (x+23*k, y+36*k), (x-23*k, y+36*k)], fill=c)
+    d.line([(x-15*k, y+34*k), (x-15*k, y-34*k), (x-5*k, y-52*k), (x, y-34*k), (x+5*k, y-52*k), (x+15*k, y-34*k), (x+15*k, y+34*k)],
+           fill=WHITE if lit > .3 else M, width=max(2, round(4*k)), joint="curve")
+    d.rounded_rectangle((x-25*k, y+34*k, x+25*k, y+80*k), radius=max(2, round(8*k)), fill="#8b9a93")
+    for n in range(3):
+        d.line((x-25*k, y+(46+12*n)*k, x+25*k, y+(41+12*n)*k), fill="#5b6a64", width=max(1, round(4*k)))
