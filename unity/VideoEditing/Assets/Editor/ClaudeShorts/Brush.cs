@@ -1,0 +1,23 @@
+using System;
+using UnityEngine;
+namespace ClaudeShorts {
+  // Small painter shared by the episodes that draw flat pictures in code: soft-edged ellipses, tapered strokes and polygons over a clear or filled sheet. y runs upwards.
+  public class Brush {
+    public readonly int w, h; public readonly Color[] px; public readonly Texture2D tex;
+    public Brush(int w, int h, bool mips = true) { this.w = w; this.h = h; px = new Color[w * h]; tex = new Texture2D(w, h, TextureFormat.RGBA32, mips, false) { filterMode = mips ? FilterMode.Trilinear : FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp, anisoLevel = 8 }; }
+    public Brush Clear(Color c) { for (int i = 0; i < px.Length; i++) px[i] = c; return this; }
+    public void Copy(Brush o) { Array.Copy(o.px, px, px.Length); }
+    public void Over(int i, Color c, float a) { a *= c.a; if (a <= 0) return; var o = px[i]; float r = a + o.a * (1 - a); float k = a / r; px[i] = new Color(o.r + (c.r - o.r) * k, o.g + (c.g - o.g) * k, o.b + (c.b - o.b) * k, r); }
+    // d: distance outside the shape in pixels
+    void Fill(float x0, float y0, float x1, float y1, Color c, Func<float, float, float> d) { int ax = Mathf.Max(0, (int)x0 - 2), bx = Mathf.Min(w - 1, (int)x1 + 2), ay = Mathf.Max(0, (int)y0 - 2), by = Mathf.Min(h - 1, (int)y1 + 2); for (int y = ay; y <= by; y++) for (int x = ax; x <= bx; x++) { float a = Mathf.Clamp01(0.5f - d(x + 0.5f, y + 0.5f)); if (a > 0) Over(y * w + x, c, a); } }
+    public void Ellipse(float cx, float cy, float rx, float ry, Color c, float deg = 0, float grow = 0) { rx += grow; ry += grow; float s = Mathf.Sin(deg * Mathf.Deg2Rad), k = Mathf.Cos(deg * Mathf.Deg2Rad), m = Mathf.Max(rx, ry); Fill(cx - m, cy - m, cx + m, cy + m, c, (x, y) => { float dx = x - cx, dy = y - cy, a = (dx * k + dy * s) / rx, b = (-dx * s + dy * k) / ry, q = Mathf.Sqrt(a * a + b * b); if (q < 1e-4f) return -99; float g = Mathf.Sqrt(a * a / (rx * rx) + b * b / (ry * ry)) / q; return (q - 1) / Mathf.Max(1e-5f, g); }); }
+    public void Stroke(Vector2 a, Vector2 b, float ra, float rb, Color c, float grow = 0) { ra += grow; rb += grow; float m = Mathf.Max(ra, rb); var ab = b - a; float ll = Mathf.Max(1e-5f, ab.sqrMagnitude); Fill(Mathf.Min(a.x, b.x) - m, Mathf.Min(a.y, b.y) - m, Mathf.Max(a.x, b.x) + m, Mathf.Max(a.y, b.y) + m, c, (x, y) => { var p = new Vector2(x, y); float t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / ll); return (p - a - ab * t).magnitude - Mathf.Lerp(ra, rb, t); }); }
+    public void Poly(Color c, float grow, params Vector2[] v) { float x0 = 1e9f, y0 = 1e9f, x1 = -1e9f, y1 = -1e9f; foreach (var p in v) { x0 = Mathf.Min(x0, p.x); y0 = Mathf.Min(y0, p.y); x1 = Mathf.Max(x1, p.x); y1 = Mathf.Max(y1, p.y); } Fill(x0 - grow, y0 - grow, x1 + grow, y1 + grow, c, (x, y) => { float d = 1e9f; bool inside = false; for (int i = 0, j = v.Length - 1; i < v.Length; j = i++) { var e = v[j] - v[i]; var q = new Vector2(x, y) - v[i]; float t = Mathf.Clamp01(Vector2.Dot(q, e) / Mathf.Max(1e-6f, e.sqrMagnitude)); d = Mathf.Min(d, (q - e * t).sqrMagnitude); if ((v[i].y > y) != (v[j].y > y) && x < (v[j].x - v[i].x) * (y - v[i].y) / (v[j].y - v[i].y) + v[i].x) inside = !inside; } d = Mathf.Sqrt(d); return (inside ? -d : d) - grow; }); }
+    public void Rect(float x0, float y0, float x1, float y1, Color c, float round = 0) { float cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, hx = (x1 - x0) / 2 - round, hy = (y1 - y0) / 2 - round; Fill(x0, y0, x1, y1, c, (x, y) => { float qx = Mathf.Abs(x - cx) - hx, qy = Mathf.Abs(y - cy) - hy; return new Vector2(Mathf.Max(qx, 0), Mathf.Max(qy, 0)).magnitude + Mathf.Min(Mathf.Max(qx, qy), 0) - round; }); }
+    public Color At(float u, float v) { int x = Mathf.Clamp((int)(u * w), 0, w - 1), y = Mathf.Clamp((int)(v * h), 0, h - 1); return px[y * w + x]; }
+    public void Apply() { tex.SetPixels(px); tex.Apply(true); }
+    // an unlit sheet of this picture, 1 x 1, facing -z
+    public static Material Mat(Texture t, int queue = 3000, bool onTop = false) { var m = Stage.Shaded("ClaudeShorts/Paint"); m.SetTexture("_MainTex", t); m.SetColor("_Color", Color.white); m.SetFloat("_ZTest", onTop ? 8 : 4); m.renderQueue = queue; return m; }
+    public static GameObject Sheet(Material m, float sx, float sy, Transform p = null) { var g = GameObject.CreatePrimitive(PrimitiveType.Quad); UnityEngine.Object.DestroyImmediate(g.GetComponent<Collider>()); var r = g.GetComponent<MeshRenderer>(); r.sharedMaterial = m; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; if (p) g.transform.SetParent(p, false); g.transform.localScale = new Vector3(sx, sy, 1); return g; }
+  }
+}
