@@ -52,8 +52,31 @@ def shell(mid, r=34., half=88.):
     return out
 
 
-def capsule(im, at, mid, color=SHELL, width=4):
-    sketch(im, [([at(p)[:2] for p in path], color, width) for path in shell(mid)])
+def behind(eye, p, lo, hi):
+    """Does the box lie between the eye and the point?"""
+    a, b = 0., .999
+    for e, q, l, h in zip(eye, p, lo, hi):
+        if abs(q - e) < 1e-9:
+            if not l <= e <= h:
+                return False
+            continue
+        u, v = sorted(((l - e) / (q - e), (h - e) / (q - e)))
+        a, b = max(a, u), min(b, v)
+    return a < b
+
+
+def capsule(im, at, mid, color=SHELL, width=4, eye=None, box_=None):
+    """The capsule as lines; what a box of the level hides is left out."""
+    for path in shell(mid):
+        if box_ and len(path) == 2:
+            path = [tuple(a + (b - a) * k / 24 for a, b in zip(*path)) for k in range(25)]
+        runs = [[]]
+        for q in path:
+            if box_ and behind(eye, q, *box_):
+                runs.append([])
+            else:
+                runs[-1].append(at(q)[:2])
+        sketch(im, [(r, color, width) for r in runs if len(r) > 1])
 
 
 def dot3(im, at, p, color, text=None, side=1, size=40, r=15):
@@ -216,10 +239,19 @@ def recorded(im, t, starts, j, dt):
         plate(im, 1505, 862, '애니메이션 시퀀스  (Animation Sequence)', GOLD, 36)
 
 
+def narrow_wide(im, left, right, names, on=(0, 1)):
+    """One take in a narrow window and one as a whole beside it."""
+    out = []
+    for k, (rect, (take, n)) in enumerate(zip(((30, 170, 700, 722), (730, 170, 1890, 722)), (left, right))):
+        out.append(window(im, rect, take, n, color=GOLD if k in on else LINE))
+        tx(im, ((rect[0] + rect[2]) / 2, 118), names[k], 46, GOLD if k in on else SUB, 'mm')
+    return out
+
+
 def two_things(im, t, starts, j, dt):
     a, b = endless(t * 60, 480), min(299, round(max(0., (t - (starts[1] + 1.2 if len(starts) > 1 else 0)) * 60)))
     late = j == 1 and dt > 1.4
-    left, right = two(im, ('5.3-inside', a), ('5.3-slide', b), ('뼈의 움직임', '몸의 위치'), on=((0, 1) if j != 1 else (1,) if late else (0,)))
+    left, right = narrow_wide(im, ('5.3-inside', a), ('5.3-slide', b), ('뼈의 움직임', '몸의 위치'), on=((0, 1) if j != 1 else (1,) if late else (0,)))
     if j >= 1:
         bones(im, left, places('5.3-inside', a), width=6, dot=6)
         if j == 2 or late:
@@ -235,7 +267,7 @@ def the_capsule(im, t, starts, j, dt):
     n = 0 if j == 0 else min(359, 24 + round((t - starts[1]) * 60))
     at = film(im, '5.3-empty', n)
     mid = loc_of('5.3-empty', n, 'Character')
-    capsule(im, at, mid, width=5)
+    capsule(im, at, mid, width=5, eye=states_of('5.3-empty')[n]['eye'], box_=((200.5, -170., 0.), (230., 170., 220.)))
     x, y = at(mid)[:2]
     if j == 0:
         plate(im, x + 270, y, '캡슐  (Capsule)', SHELL, 46)
@@ -247,7 +279,7 @@ def the_capsule(im, t, starts, j, dt):
         if n > 200:
             plate(im, x - 200, y - 60, '벽', RED, 44)
     else:
-        plate(im, x, y, '몸은 아직 없다', RED, 44)
+        plate(im, x - 330, y + 40, '몸은 아직 없다', RED, 44)
 
 
 FILES = [('TutorialTPP', '스켈레탈 메시', 'Skeletal Mesh'), ('TutorialTPP_AnimBlueprint', '애니메이션 블루프린트', 'Animation Blueprint'), ('TutorialTPP_Mat', '머티리얼', 'Material'),
@@ -360,7 +392,7 @@ def lowered(im, t, starts, j, dt):
     z = 90. + loc_of('5.3-put', n, 'Mesh')[2]
     dot3(im, at, (0., 0., z), GOLD)
     if j == 2:
-        measured(im, at, (62., 0., 90.), (62., 0., 0.), GOLD, '−90', 1, ramp(dt, .2, .8))
+        measured(im, at, (62., 0., 90.), (62., 0., 0.), GOLD, '-90', 1, ramp(dt, .2, .8))
     draw_over(im, [MESH_IS], t, None, states_of('5.3-put')[n])
 
 
@@ -369,13 +401,13 @@ def signs(im, t, starts, j, dt):
         at = film(im, '5.3-put', 420)
         capsule(im, at, (0., 0., 90.), width=4)
         measured(im, at, (-70., 0., 0.), (-70., 0., 90.), BLUE, '90', -1)
-        measured(im, at, (62., 0., 90.), (62., 0., 0.), GOLD, '−90', 1, 1 if j else ramp(dt, 1.1, 1.7))
+        measured(im, at, (62., 0., 90.), (62., 0., 0.), GOLD, '-90', 1, 1 if j else ramp(dt, 1.1, 1.7))
         if j == 1:
             dot3(im, at, (0., 0., 0.), GREEN, '발  0', 1)
         return
     n = min(299, 30 + round(dt * 60))
     at = film(im, '5.3-minus', n)
-    for who, x, text, color in (('A', -150., '−90', GREEN), ('B', 150., '90', RED)):
+    for who, x, text, color in (('A', -150., '-90', GREEN), ('B', 150., '90', RED)):
         capsule(im, at, (x, 0., 90.), width=4)
         if n > 90:
             z = loc_of('5.3-minus', n, 'Mesh' + who)[2] + 90.
@@ -396,11 +428,11 @@ def faces(im, t, starts, j, dt):
 # --- 22-28: a motion ---------------------------------------------------------------------------------------------------------------
 
 def same_bones(im, t, starts, j, dt):
-    if j == 0:
-        draw_dialog(im, dialog(560, 240, 800, '플레이할 애님', [('비어 있음', 'text')], mark=0))
-        return
-    if j == 1:
-        draw_dialog(im, dialog(560, 240, 800, 'Mesh', [('스켈레탈 메시 에셋     없음', 'text')], mark=0))
+    if j < 2:
+        draw_dialog(im, dialog(100, 330, 760, '플레이할 애님', [('비어 있음', 'text')], mark=0 if j == 0 else None))
+        if j == 1:
+            draw_dialog(im, dialog(1060, 330, 760, 'Mesh', [('스켈레탈 메시 에셋     없음', 'text')], mark=0))
+            base.shaft(im, (880, 420), (1040, 420), GOLD, ramp(dt, .1, .5), 10)
         return
     n = endless(t * 60, 600)
     boxes_ = [(60, 170, 600, 720), (690, 170, 1230, 720), (1320, 170, 1860, 720)]
@@ -421,20 +453,23 @@ def same_bones(im, t, starts, j, dt):
 
 def again(im, t, starts, j, dt):
     if j == 0:
-        n = endless(t * 60, 420)
-        window(im, (488, 96, 1432, 880), '5.3-loop', n, .33, GOLD)
-        tx(im, (960, 50), '루핑 켬', 44, GOLD, 'mm')
+        n = endless(t * 60, 600)
+        window(im, (500, 84, 1420, 640), '5.3-spot', n, .5, GOLD)
+        tx(im, (960, 44), '루핑 켬', 44, GOLD, 'mm')
+        r = (500, 690, 1420, 770)
+        box(im, r, WALK_BAR, 8, ivory, 3)
+        tx(im, (960, 730), 'Tutorial_Walk_Fwd', 36, ivory, 'mm')
+        back_arrow(im, 506, 1412, 782, GOLD)
+        x = 500 + 920 * (n % (ROUND * 60)) / (ROUND * 60)
+        ln(im, [(x, 676), (x, 784)], HEAD, 7)
         return
-    n = min(419, round((t - starts[1]) * 60))
-    for k, (x, name, color) in enumerate(((.33, '루핑 켬', GOLD), (.67, '루핑 끔', RED))):
-        window(im, (40 + 936 * k, 96, 944 + 936 * k, 880), '5.3-loop', n, x, color)
-        tx(im, (492 + 936 * k, 50), name, 44, color, 'mm')
+    n = round((t - starts[1]) * 60)
     done = min(4, int(n / HALF))
-    plate(im, 492, 826, f'{int(n / HALF)}걸음', GOLD, 44)
-    plate(im, 1428, 826, f'{done}걸음' + ('에서 멈춤' if n >= ROUND * 60 else ''), RED, 44)
-
-
-WIDE_FEET = [k * ROUND / 4 + s for k, s in zip(range(4), (.21, .21, .21, .21))]
+    for k, (m, name, color, text) in enumerate(((endless(n, 600), '루핑 켬', GOLD, f'{int(n / HALF)}걸음'),
+                                                (min(n, round(ROUND * 60) - 1), '루핑 끔', RED, f'{done}걸음' + ('에서 멈춤' if n >= ROUND * 60 else '')))):
+        window(im, (40 + 936 * k, 96, 944 + 936 * k, 880), '5.3-spot', m, .5, color)
+        tx(im, (492 + 936 * k, 50), name, 44, color, 'mm')
+        plate(im, 492 + 936 * k, 160, text, color, 44)
 
 
 def spread(second):
@@ -459,17 +494,17 @@ def through(im, t, starts, j, dt):
     total = ROUND * 240
     n = max(0, min(round(total) - 1, round(total - (starts[3] + 1.5 - t) * 60)))
     second = n / 240
-    at = film(im, '5.3-slow', n)
+    at = window(im, (360, 14, 1560, 734), '5.3-slow', n)
     p = places('5.3-slow', n)
     if j == 1:
         x, y = at(p['hand_l'])[:2]
-        ring(im, x, y, 74, BLUE, 6)
+        ring(im, x, y, 62, BLUE, 6)
     if j >= 2 and spread(second) > 44:
         a, b = (at((p['ball' + s][0], 0., 2.))[:2] for s in g.SIDES)
         a, b = sorted((a, b))
         sketch(im, [([(a[0], a[1] + 34), (b[0], b[1] + 34)], GOLD, 8), ([(a[0], a[1] + 16), (a[0], a[1] + 52)], GOLD, 7), ([(b[0], b[1] + 16), (b[0], b[1] + 52)], GOLD, 7)])
-    x0, x1, y = 260, 1660, 836
-    box(im, (x0 - 60, y - 60, x1 + 60, y + 60), '#10161B', 14, LINE, 3)
+    x0, x1, y = 260, 1660, 822
+    box(im, (x0 - 60, y - 62, x1 + 60, y + 62), '#10161B', 14, LINE, 3)
     ln(im, [(x0, y), (x1, y)], SUB, 6)
     for k, s in enumerate(spreads()):
         x = x0 + (x1 - x0) * s / ROUND
@@ -485,7 +520,7 @@ def no_way(im, t, starts, j, dt):
     at = film(im, '5.3-spot', n)
     p = places('5.3-spot', n)
     if j == 0:
-        plate(im, 960, 70, f'▶  플레이   {t:.1f}초', GREEN, 40)
+        plate(im, 380, 100, f'▶  플레이   {t:.1f}초', GREEN, 44)
     if j >= 1:
         floor_line(im, at)
     if j == 1:
@@ -586,10 +621,10 @@ def this_one(im, t, starts, j, dt):
         base.pointer(im, (x + 60, y + 24))
     if j == 2:
         draw_dialog(im, dialog(60, 640, 600, '콘텐츠 드로어', [('TutorialTPP', 'item')]))
-        sketch(im, [([(100, 700), (620, 800)], RED, 9), ([(100, 800), (620, 700)], RED, 9)])
+        sketch(im, [([(60, 640), (660, 640), (660, 800), (60, 800), (60, 640)], RED, 6), ([(560, 734), (610, 784)], RED, 10), ([(560, 784), (610, 734)], RED, 10)])
     if j == 3:
-        window(im, (760, 470, 1860, 880), '5.3-wait', min(110, round(dt * 60)), .5, GOLD)
-        plate(im, 980, 540, 'Character', GOLD, 40)
+        window(im, (880, 470, 1740, 880), '5.3-wait', min(110, round(dt * 60)), .5, GOLD)
+        plate(im, 1060, 530, 'Character', GOLD, 40)
 
 
 def bars_and_keys(im, t, starts, j, dt):
@@ -757,11 +792,11 @@ def noted_lane(im, rect, keys, f=None, lit=None, **rest):
 
 
 NOW = '지금 값'
-UPPER = (60, 640 - 66, 1860, 640 + 76 + 66 * 3 + 6)
+UPPER = (60, 504, 1860, 504 + 76 + 66 * 4 + 8)
 
 
 def above_lane(im, take, n, x=.5, color=LINE):
-    return window(im, (430, 30, 1490, 540), take, n, x, color)
+    return window(im, (488, 18, 1432, 468), take, n, x, color)
 
 
 def two_keys(im, t, starts, j, dt):
@@ -787,7 +822,7 @@ def four_hundred(im, t, starts, j, dt):
         x = loc_of('5.3-forward', n, 'Character')[0]
         base.shaft(im, at((x, 40., 90.))[:2], at((x + 120., 40., 90.))[:2], ARROW, 1, 9)
         px, py = at((x + 175., 40., 90.))[:2]
-        if px < 1440:
+        if px < 1390:
             plate(im, px, py, 'X', RED, 42)
     noted_lane(im, UPPER, keys, f, lit=180 if j == 1 else None)
 
@@ -804,7 +839,7 @@ def without_60(im, t, starts, j, dt):
         a, b = at((0., 60., 2.))[:2], at((x, 60., 2.))[:2]
         if b[0] - a[0] > 26:
             base.shaft(im, a, b, RED, 1, 9)
-        plate(im, 230, 280, '서 있어야 할 때', RED, 38)
+        plate(im, 260, 250, '서 있어야 할 때', RED, 40)
     noted_lane(im, UPPER, keys, n / 2, lit=60 if j in (0, 3) else None)
 
 
@@ -813,7 +848,7 @@ def even(im, t, starts, j, dt):
     n = min(359, 120 + round((t if j == 0 else t - starts[1]) * 60))
     straight, curve = (lambda f: g.ahead(min(f, 179.99))), (lambda f: g.eased(min(f, 179.99)))
     lines = [(curve, BLUE if j else FADED, 7 if j else 5), (straight, GOLD, 8 if j == 0 else 5)]
-    at, plot, v = duet(im, take, n, lines, n / 2, low=0, high=400, first=60, last=180, across=(60, 90, 120, 150, 180), name='위치  X', keys=((60, 0), (180, 400)), ticks=[(k, str(k)) for k in (0, 100, 200, 300, 400)])
+    at, plot, v = duet(im, take, n, lines, n / 2, .53, low=0, high=400, first=60, last=180, across=(60, 90, 120, 150, 180), name='위치  X', keys=((60, 0), (180, 400)), ticks=[(k, str(k)) for k in (0, 100, 200, 300, 400)])
     if j == 0:
         x, y = plot(95, 116)
         plate(im, x + 210, y + 46, '선형  (Linear)', GOLD, 40)
@@ -862,8 +897,7 @@ def longer(im, t, starts, j, dt):
     n = min(299, 40 + round((t if j < 2 else dt) * 60) % 240)
     at = film(im, take, n)
     standing_foot(im, at, take, n, way, RED)
-    value = 400 if j == 0 else round(400 + 600 * ramp(dt, .5, 1.8), -1) if j == 1 else 1000
-    plate(im, 330, 90, f'거리  {value:.0f}', BLUE, 48)
+    plate(im, 330, 90, ('거리  400', '거리  400  ↑', '거리  1000')[j], GOLD if j == 1 else BLUE, 48)
     if j != 1:
         plate(im, 1560, 90, '뒤로 밀린다' if j == 0 else '앞으로 끌린다', RED, 48)
 
@@ -948,7 +982,7 @@ def by_itself(im, t, starts, j, dt):
         n = min(350, 120 + round((t - starts[2] - .9) * 60))
     film(im, '5.3-wait', n)
     if j == 1:
-        plate(im, 960, 110, '언제 걸을까?', ivory, 50)
+        plate(im, 1500, 200, '언제 걸을까?', ivory, 50)
         return
     x, y = 330, 320
     box(im, (x - 78, y - 78, x + 78, y + 78), GOLD if pressed else '#E9EEF0', 16, ivory, 4)
@@ -956,8 +990,9 @@ def by_itself(im, t, starts, j, dt):
     plate(im, 330, 480, '걷기' if pressed else '서기', GOLD if pressed else '#A48BD0', 50)
 
 
-PLAY = chip(960, 70, '▶  플레이', 'green', size=44, screen=True)
+PLAY = chip(330, 100, '▶  플레이', 'green', size=44, screen=True)
 SEQ_MENU = dict(pic='5.1-06')
+PICKED = [field((3, 180, 131, 242), 'Open World', '#0070E0', '#FFFFFF', at=.35, size=25), field((281, 180, 409, 242), 'Basic', '#2F2F2F', '#C0C0C0', at=.35, size=25)]
 SAVE = dialog(1060, 90, 800, '다른 이름으로 레벨 저장', [('MyMap3', 'item')], button='저장', mark=0)
 SCENES = {
     1: dict(**B(hook), steps=[S(0, '걷는 동작'), S(1, '다리는 부지런히'), S(2, '열 걸음 뒤에도 출발선'), S(3, '무엇이 빠졌을까?')]),
@@ -967,7 +1002,7 @@ SCENES = {
     5: dict(**B(linked), steps=[S(0, '팔꿈치 굽히기'), S(1, '손도 따라간다'), S(2, '이어진 뼈'), S(3, '앞의 뼈가 돌면 뒤의 뼈도')]),
     6: dict(**B(recorded), steps=[S(0, '언제, 얼마나 굽는지'), S(1, '시간 순서로 적은 파일'), S(2, '애니메이션 시퀀스', 'Animation Sequence')]),
     7: dict(**B(two_things), steps=[S(0, '걷기에 필요한 두 가지'), S(1, '뼈의 움직임, 몸의 위치'), S(2, '하나씩')]),
-    8: [S(0, '새 레벨', 'File  →  New Level', pic='4.3-02'), S(1, 'Open World', focus=(6, 50, 132, 242), pic='4.3-02', over=[frame((434, 517, 517, 543), at=.9)]), S(2, 'MyMap3로 저장', 'Ctrl + S', pic='5.3-01', over=[SAVE]),
+    8: [S(0, '새 레벨', 'File  →  New Level', pic='4.3-02'), S(1, 'Open World', focus=(3, 50, 131, 243), pic='4.3-02', over=[*PICKED, frame((434, 517, 517, 543), at=.9)], kind=REMADE), S(2, 'MyMap3로 저장', 'Ctrl + S', pic='5.3-01', over=[SAVE]),
         S(3, '평평한 땅으로', pic='5.3-01', view=(200, 150, 1000, 600))],
     9: [S(0, '추가  →  기본  →  캐릭터', 'Basic  →  Character', focus=(0, 249, 248, 276), pic='5.3-02', view=(0, 0, 451, 420), over=[frame((254, 293, 448, 321), at=.8), frame((0, 5, 52, 38))]), S(1, '사람이 없다', pic='5.3-03'),
         S(2, '알약 모양의 선', focus=(150, 105, 290, 450), pic='5.3-03', view=(60, 80, 380, 480))],

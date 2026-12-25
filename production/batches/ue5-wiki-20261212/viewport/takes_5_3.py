@@ -11,11 +11,18 @@ from film import mix, smooth
 from gait import DOWN, FIT, LONG, TURN, UP, WAY, ahead, arm_turns, eased, length, timetable
 from surfaces import shape
 from takes_1_2 import CUBE
-from takes_5_1 import WHITE, run, stand
+from takes_5_1 import WHITE, run
+from takes_5_1 import stand as floor
 
 HOME = '/Engine/Tutorial/SubEditors/TutorialAssets/Character/'
 BODY, WALK, IDLE = (HOME + f'{n}.{n}' for n in ('TutorialTPP', 'Tutorial_Walk_Fwd', 'Tutorial_Idle'))
 CLIPS = dict(walk=WALK, idle=IDLE)
+
+
+def stand(t, *a, **more):
+    """The floor. The flicker test of the temporal smoothing takes fast limbs for flicker and leaves an orange smear behind them."""
+    floor(t, *a, **more)
+    return t.do('cmd r.TSR.ShadingRejection.Flickering 0')
 
 
 def line(t, x=0., wide=2.4):
@@ -94,7 +101,7 @@ def slow(t):           # 6, 26: one round of the file at a quarter of its speed,
 
 
 def empty(t):          # 9, 10: a floor, a wall, and a capsule that nobody sees in the picture itself; the lesson draws it
-    stand(t, (330., 700., 250.), (40., 0., 108.), 47.)
+    stand(t, (-300., 700., 250.), (50., 0., 108.), 47.)
     shape(t, 'Wall', CUBE, (215., 0., 110.), scale=(.3, 3.4, 2.2), Color=(.1, .2, .34), Roughness=.7)
     t.values['Character'] = dict(loc=(-90., 0., 88.), rot=(0., 0., 0.), scale=(1., 1., 1.))
     t.settle(60)

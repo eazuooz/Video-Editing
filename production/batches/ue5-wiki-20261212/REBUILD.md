@@ -101,7 +101,7 @@
 - 촬영은 내 음성 녹음과는 함께 돌고, 다른 세션이 GPU를 예약했으면 기다린다.
 - 스타터 콘텐츠의 텍스처를 PNG로 뽑아 둔 곳: `D:/YamyamProduction/ue5-wiki/v1/work/textures`.
 
-## State 2026-12-26 04:10
+## State 2026-12-26 05:15
 
 Delivered and looked at (captioned master, sha256, length):
 
@@ -111,16 +111,20 @@ Delivered and looked at (captioned master, sha256, length):
 - 4.1 `06c51653fcfb205a11fca2ed066b34b5fdf5e80938b2641c2d689eef8f8cdb8f` 456.5 s (scene 50 recorded again)
 - 4.2 `0262d8f274d5fd3b83be88b035b8e626539a3ef891c636b922d127e63a91df00` 496.8 s
 - 7.4 `5c990f9d720d24956e6999e5d09beacbb719f24a1c3ae669eae2997bd9030536` 531.9 s (scene 4 recorded again, it was read too fast)
+- 4.3 `dc6ab946619b89e3ef819df5b2e4ba07d509c3c9c160eb58339e086fe35a06f0` 454.4 s
+- 5.1 `dfc183016c337c18ef7f0bf64b5652492a9b6a2155d4e9d1e6a76f35acbc6876` 436.4 s
 - before: 1.1, 1.2, 2.1, 3.1, 3.2 and 2.3, 5.4, 6.4, 7.1
 
 In work:
 
-- 4.3: narrated, swept, being rendered. A layer that reaches a part of the ground for the first time needs a shader and shows a gray checkerboard until it is loaded: `ready()` in takes_4_3.py waits for it.
-- 5.1: filmed (16 takes), 50 scenes checked and previewed, being narrated.
-- 5.2: filmed, 56 scenes checked and previewed, waits for its narration.
-- 5.3: script (52 scenes), takes (viewport/takes_5_3.py) and picture table (early_5_3.py) are written, being filmed. The bones and steps of the practice character are measured from the two animation files (viewport/gait.py, gait.json, made with the `body` commands of Stage.cpp): the walk has four steps in 55 frames, no root motion, and its feet stand still when the body goes about 770 cm in 4 s (the 400 of the wiki makes them slide back).
+- 5.2: filmed, 56 scenes checked and previewed, waits for its narration; `remake.ps1` then renders it by itself.
+- 5.3: script (52 scenes), takes and picture table finished, previewed and corrected; being narrated, then swept and rendered by itself. The walk of the practice character is measured from the two animation files (viewport/gait.py, gait.json): four steps in 55 frames, no root motion, and its feet stand still when the body goes about 770 cm in 4 s (the 400 of the wiki makes them slide back).
+
+After both are delivered: look at `delivered.py <lesson>`, read the weakest lines of the transcript check, then `second_pass.py seal x` once.
 
 `hear.py <lesson>` finds swallowed or hurried takes by their speaking rate. Run it after every narration, before `make`.
+
+Filming people: the flicker test of the temporal smoothing leaves an orange smear behind fast limbs, so the takes of 5.3 switch `r.TSR.ShadingRejection.Flickering` off. `film.py shoot <lesson>` keeps every film that exists, also when its take was changed since; add `--again`. A layer that reaches a part of the landscape for the first time shows a gray checkerboard until its shader is loaded: `ready()` in takes_4_3.py waits for it.
 
 Compiling the plugin: `-MaxParallelActions=2 -UBADisableWaitOnMem`; the slow part is the 2.5 GB precompiled header on disk E.
 
