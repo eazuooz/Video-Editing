@@ -385,7 +385,7 @@ def edges(im, t, starts, j, dt):
         return
     for k, (v, index) in enumerate(STRONG):
         x = 60 + 456 * k
-        play(im, (x, 110, x + 432, 700), '3.2-bright', index, (.385, .17, .385 + .225 * .96, .17 + .5244 * .96), GOLD if j == 2 else LINE)
+        play(im, (x, 110, x + 432, 700), '3.2-bright', index, ((959.5 - 254) / 1920, (539.5 - 347) / 1080, (959.5 + 254) / 1920, (539.5 + 347) / 1080), GOLD if j == 2 else LINE)
         tx(im, (x + 216, 764), f'× {v}', 54, GOLD, 'mm')
         cx, cy = x + 216, 405
         if j == 1:
@@ -417,16 +417,18 @@ def recap(im, t, starts, j, dt):
     if j == 0:
         film(im, '3.2-hook', 240)
         for y, a, b in ((-78, '메탈릭 0', '러프니스 0.85'), (78, '메탈릭 1', '러프니스 0.08')):
-            x, yy = spot('3.2-hook', 240, (0, y, 142))
+            x = spot('3.2-hook', 240, (0, y, 142))[0]
             for k, s in enumerate((a, b)):
                 w = font(36).getlength(s) + 44
-                box(im, (round(x - w / 2), round(yy - 100 + 70 * k), round(x + w / 2), round(yy - 38 + 70 * k)), INK, 10, GOLD, 3)
-                tx(im, (x, yy - 69 + 70 * k), s, 36, ivory, 'mm')
+                box(im, (round(x - w / 2), 752 + 74 * k, round(x + w / 2), 816 + 74 * k), INK, 10, GOLD, 3)          # under the balls, both lines in the picture
+                tx(im, (x, 784 + 74 * k), s, 36, ivory, 'mm')
     elif j == 1:
         film(im, '3.2-bright', 240)
+        box(im, (560, 40, 1360, 128), INK, 12, GOLD, 3)
         base.fit_text(im, 960, 84, '이미시브 컬러  =  스스로 내는 빛', 50, 1400, GOLD, 'mm')
     elif j == 2:
         film(im, '3.2-glass', 450)
+        box(im, (560, 40, 1360, 128), INK, 12, GOLD, 3)
         base.fit_text(im, 960, 84, '오파시티  =  비치는 정도', 50, 1400, GOLD, 'mm')
     else:
         import numpy as np
@@ -496,7 +498,7 @@ SCENES = {
     27: dict(take='3.2-glow', track=[(0, 119), (120, 239), (240, 389)], steps=[S(0, '밝은 쪽만 보면', '차이가 작다'), S(1, '그늘진 쪽을 보자'), S(2, '어둡던 곳까지 빨갛다', '이미시브 컬러를 이은 뒤')]),
     28: dict(board=times_, steps=[S(0, '아직 약한 불빛'), S(1, '밝기만 올리려면'), S(2, '색에 숫자를 곱한다'), S(3, 'Multiply', '곱하기')]),
     29: [S(0, '이미시브 컬러 선 끊기', focus=(450, 220, 566, 243), pic='3.2-25', view=(40, 20, 690, 330)), S(1, '숫자 노드 두 개', '이제 쓰지 않는다', pic='3.2-25', view=(40, 90, 760, 520), over=[frame((126, 286, 262, 349), 'gold', .1), frame((126, 434, 262, 497), 'gold', .5)]),
-         S(2, '골라서 Delete', '노드 지우기', pic='3.2-25', view=(40, 90, 760, 520), over=[key(960, 780, 'Delete', .1), frame((126, 286, 262, 349), 'red', -1), frame((126, 434, 262, 497), 'red', -1)]), S(2, '색만 남았다', late=1.5, **RED_GRAPH)],
+         S(2, '골라서 Delete', '노드 지우기', pic='3.2-25', view=(40, 90, 760, 520), over=[key(960, 780, 'Delete', .1), frame((126, 286, 262, 349), 'red', -1), frame((126, 434, 262, 497), 'red', -1)]), S(2, '색만 남았다', late=1., **RED_GRAPH)],
     30: [S(0, 'Multiply 놓기', '가운데', TIMES_, pic='3.2-27', view=(40, 30, 960, 468)), S(1, 'A에는 빨간색', '', (470, 312, 512, 338), pic='3.2-29', view=(40, 30, 960, 468)),
          S(2, 'B에는 새 Constant', pic='3.2-34', view=(40, 60, 960, 498), over=[*THIRTY, frame(HUNDRED, 'gold', .1), frame((470, 344, 512, 370), 'gold', .7)], kind=REMADE), S(3, '결과는 이미시브 컬러로', focus=(806, 240, 912, 266), pic='3.2-35', view=(40, 60, 960, 498), over=THIRTY, kind=REMADE)],
     31: dict(board=bars, steps=[S(0, 'B에 30'), S(1, '초록과 파랑은 그대로 0'), S(2, '빨강만 커진다'), S(3, '색은 그대로, 밝기만')]),

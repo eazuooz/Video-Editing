@@ -223,7 +223,7 @@ def placed(t):         # 46: the square without a fountain (0-89), then the syst
     path(t, (-1250., -420., 420.), (-1250., 120., 420.), 6., (0., 0., 250.), ease=smooth)
 
 
-def rocket(t):         # 5, 6: fire that is gone at once, smoke that stays: two emitters in one system
+def rocket(t, smoke=(.1, .11, .125, .3), gap=110., still=False):         # 5, 6: fire that is gone at once, smoke that stays: two emitters in one system
     solid(t)
     here = lambda y: (0., y, 230.)
     view = lambda y: ((-760., y - 95., 250.), (0., y - 95., 232.))
@@ -240,8 +240,10 @@ def rocket(t):         # 5, 6: fire that is gone at once, smoke that stays: two 
         t.do(f'attach {name} Body')
     t.fx('new', 'Trail')
     back = dict(velocity='In Cone', gravity=False)
-    emitter(t, 'Trail', 'Smoke', rate=46., life_min=1.9, life_max=2.7, size_min=44., size_max=78., color=(.5, .53, .58, .34), slow=60., fast=130., angle=34., axis=(0., -1., 0.), radius=9., **back)
-    emitter(t, 'Trail', 'Fire', seed=3, rate=150., life_min=.12, life_max=.3, size_min=22., size_max=40., color=(1., .42, .06, 1.), slow=260., fast=460., angle=16., axis=(0., -1., 0.), radius=7., **back)
+    emitter(t, 'Trail', 'Smoke', rate=46., life_min=1.9, life_max=2.7, size_min=44., size_max=78., color=smoke, slow=60., fast=130., angle=34., axis=(0., -1., 0.), radius=9., **back)
+    for key, value in (('UsePositionOffset', ('true',)), ('Position_Offset', (0., -gap, 0.))):          # behind the fire, so that the fire is seen
+        t.fx('value', 'Trail', 'Smoke', 'ParticleSpawnScript', 'InitializeParticle', key, *value)
+    emitter(t, 'Trail', 'Fire', seed=3, rate=170., life_min=.14, life_max=.34, size_min=20., size_max=38., color=(1., .22, .015, .8), slow=300., fast=520., angle=13., axis=(0., -1., 0.), radius=6., **back)
     t.fx('compile', 'Trail')
     t.settle(60)
     t.fx('place', 'Engine', 'Trail', *here(-92.)).settle(8)
@@ -254,6 +256,8 @@ def rocket(t):         # 5, 6: fire that is gone at once, smoke that stays: two 
     for i in range(170):                                   # the smoke is already there when the take begins
         step(0, i / 60)
         t.settle(1)
+    if still:
+        return
     t.play(8., lambda _, s: step(0, s + 170 / 60), linear)
 
 

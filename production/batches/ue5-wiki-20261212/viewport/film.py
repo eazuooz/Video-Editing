@@ -472,12 +472,13 @@ def encode(folder, out, count):
 
 def particles(folder, states):
     """particles.txt of Stage.cpp -> states[i]['fx'][actor] = [[id, age, lifetime, x, y, z, size, alpha], ...]"""
-    file = folder / 'particles.txt'
+    file, order = folder / 'particles.txt', {}
     if file.exists():
         for line in file.read_text('utf8').splitlines():
             frame, actor, emitter, *rest = line.split()
             here = states[int(frame)].setdefault('fx', {}).setdefault(actor, [])
-            here += [[int(q[0]), *map(float, q[1:])] for q in (x.split(',') for x in rest)]
+            first = 100000 * order.setdefault(actor, {}).setdefault(emitter, len(order[actor]))      # each emitter counts its own drops from 0
+            here += [[int(q[0]) + first, *map(float, q[1:])] for q in (x.split(',') for x in rest)]
         file.unlink()
     return states
 

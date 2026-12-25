@@ -111,18 +111,28 @@ def white(points, kind='linear', seconds=5.):      # 18-26: the white fountain w
     return take
 
 
-DRIFT = dict(living='Direct Set', gravity=False, velocity='In Cone', angle=0., drag=0., size_min=74., size_max=74., radius=.1)
+DRIFT = dict(gravity=False, velocity='In Cone', angle=0., drag=0., size_min=74., size_max=74., radius=.1)
 
 
-def lives(t):          # 18, 20, 21: one drop that lives two seconds (left), one that lives four (right)
+def lives(t):          # 20, 21: one drop that lives two seconds (left), one that lives four (right); both are born at 240 and 480
     pond(t)
     t.fx('new', 'Lives')
     for i, (name, y, life) in enumerate((('Two', -SIDE, 2.), ('Four', SIDE, 4.))):
-        emitter(t, 'Lives', name, seed=5 + i, moved='true', move=(0., y, 40.), rate=1 / life, life=life, slow=180. / life, fast=180. / life, **DRIFT)
-        curve(t, 'Lives', name, UP_DOWN)
+        emitter(t, 'Lives', name, seed=5 + i, living='Direct Set', life=life, moved='true', move=(0., y, 40.), rate=1 / life, slow=180. / life, fast=180. / life, **DRIFT)
+        curve(t, 'Lives', name, (0, 1, 1, 0))
     t.fx('compile', 'Lives')
     run(t, 0., 'Lives').fx('watch', 'Jet')
-    t.hold(12.5)
+    t.hold(12.2)
+
+
+def goal(t):           # 18: one drop that appears, is brightest in the middle and is gone again (born at 240, 480)
+    square(t, eye=(-620., -40., 230.), look=(0., 0., 205.))
+    t.fx('new', 'Goal')
+    emitter(t, 'Goal', 'One', seed=5, living='Direct Set', life=4., moved='true', move=(0., 0., 40.), rate=.25, slow=55., fast=55., **DRIFT)
+    curve(t, 'Goal', 'One', UP_DOWN, 'cubic')
+    t.fx('compile', 'Goal')
+    run(t, 0., 'Goal').fx('watch', 'Jet')
+    t.hold(12.)
 
 
 def growing(amount=0., second=False):      # 30, 39-41: the size stays, grows at every update, grows by the second
@@ -175,5 +185,5 @@ def answer(t):         # 46: two seconds of waiting, the top of the curve early
 
 
 TAKES = {'4.2-duet': duet, '4.2-hanging': hanging, '4.2-apart': apart, '4.2-turns': timed(1., 5.5), '4.2-empty': timed(2.75, 6.8), '4.2-fall': white(None), '4.2-zero': white(FLAT, seconds=3.),
-         '4.2-linear': white(UP_DOWN), '4.2-cubic': white(UP_DOWN, 'cubic'), '4.2-early': white(EARLY), '4.2-lives': lives, '4.2-small': growing(), '4.2-grow': growing(1.),
+         '4.2-linear': white(UP_DOWN), '4.2-cubic': white(UP_DOWN, 'cubic'), '4.2-early': white(EARLY), '4.2-lives': lives, '4.2-goal': goal, '4.2-small': growing(), '4.2-grow': growing(1.),
          '4.2-second': growing(40., True), '4.2-placed': placed, '4.2-twins': twins, '4.2-answer': answer}

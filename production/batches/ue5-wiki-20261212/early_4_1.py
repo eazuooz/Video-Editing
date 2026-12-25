@@ -446,7 +446,12 @@ def lifelines(im, take, n, cut=False):
 def tap(im, t, starts, j, dt, runs=(), names=()):
     """24, 26: the film on the left, everybody's lifetime on the right. runs[j] = (take, from, to)."""
     take, a, b = runs[j]
-    n = at_time(dt, a, b)
+    n = at_time(dt, a, b) if isinstance(b, int) else a                       # a row's name instead of a frame: where the setting is
+    if isinstance(b, str):
+        here = paste_at(im, '4.1-06', 170, 60, 2.105, (20, 160, 305, 540))
+        lifelines(im, take, n)
+        (x0, y0), (x1, y1) = here(*ROWS[b][:2]), here(*ROWS[b][2:])
+        return round(x0) - 4, round(y0) - 4, round(x1) - 14, round(y1) + 4
     window(im, (40, 60, 900, 860), take, n)
     lifelines(im, take, n)
     if names and names[j]:
@@ -589,7 +594,7 @@ def to_opacity(im, t, starts, j, dt):
     at = paste_at(im, '4.1-41', 40, 60, 1.18, (30, 30, 1100, 695))
     q = 0 if j == 0 else 1 if j == 2 else ramp(dt, .2, 1.)
     put(im, tile(500, (255, 255, 0), True, round(q, 2)), 1366, 130, GOLD if j else LINE, 5 if j else 3)
-    tx(im, (1616, 74), '노란 네모', 44, ivory, 'mm')
+    tx(im, (1616, 74), '노란 네모' if q < .6 else '둥근 노란빛', 44, ivory, 'mm')
     if j == 1:
         tx(im, (1616, 690), '가운데는 진하고 귀퉁이는 투명', 40, GOLD, 'mm')
     if j == 2:
@@ -672,7 +677,9 @@ def second_emitter(im, t, starts, j, dt):
     """45: the saved emitter comes in next to the old one."""
     s = 1.5
     at = paste_at(im, '4.1-09', 60, 40, s, (277, 180, 1092, 740))
-    marked = None
+    (a, b), (c, d) = at(452, 270), at(640, 290)
+    box(im, (round(a), round(b), round(c), round(d)), '#1F6377', 3)
+    tx(im, (a + 4, (b + d) / 2), 'MyNiagara', 27, ivory)
     if j < 2:
         x, y = at(480, 560)
         draw_dialog(im, dialog(round(x), round(y) - 120, 420, '빈 곳 메뉴', [('이미터 추가', 'text'), ('코멘트 추가', 'text')], mark=0 if j == 1 else None))
@@ -769,13 +776,13 @@ SCENES = {
         S(1, '듬성듬성해진다', over=[values(1390, 90, 'Spawn Rate', [('1초에 태어나는 개수', lambda s: '100' if number('4.1-rate', s) < 240 else '10')], 470, -1)]), S(2, '크기와 사는 시간은 그대로', over=[values(1390, 90, 'Spawn Rate', [('1초에 태어나는 개수', lambda s: '10')], 470, -1)])]),
     19: [part('spawn', '사는 시간', '파티클 스폰'), part('init', 'Initialize Particle', cue=1), S(2, 'Lifetime Mode', 'Random', (28, 76, 246, 100), pic='4.1-26', view=(0, 20, 372, 200)), S(3, '최솟값과 최댓값 사이', focus=(40, 103, 258, 156), pic='4.1-26', view=(0, 20, 372, 200)), S(4, '물방울마다 다르게', focus=(40, 103, 258, 156), pic='4.1-26', view=(0, 20, 372, 200))],
     20: dict(board=together, every=1, steps=[S(0, '1.4초에서 1.75초 사이'), S(1, '같이 태어난 물방울'), S(2, '조금씩 다른 때에 사라진다')]),
-    21: dict(take='4.1-count', track=[(0, 0), (0, 0), (0, 119), (119, 119)], steps=[S(0, '1초에 10개씩', '세기 쉽게 중력을 껐습니다', over=[values(60, 90, '설정', [('Spawn Rate', '10'), ('Lifetime', '2초')], 420, .1)]), S(1, '모두 2초씩 산다면', '세기 쉽게 중력을 껐습니다', over=[values(60, 90, '설정', [('Spawn Rate', '10'), ('Lifetime', '2초')], 420, -1)]),
+    21: dict(take='4.1-count', track=[(0, 0), (0, 0), (0, 121), (121, 121)], steps=[S(0, '1초에 10개씩', '세기 쉽게 중력을 껐습니다', over=[values(60, 90, '설정', [('Spawn Rate', '10'), ('Lifetime', '2초')], 420, .1)]), S(1, '모두 2초씩 산다면', '세기 쉽게 중력을 껐습니다', over=[values(60, 90, '설정', [('Spawn Rate', '10'), ('Lifetime', '2초')], 420, -1)]),
         S(2, '1초 뒤 10개, 2초 뒤 20개', '세기 쉽게 중력을 껐습니다', over=[values(60, 90, '설정', [('Spawn Rate', '10'), ('Lifetime', '2초')], 420, -1), COUNT, trace(batches, -1)]),
         S(3, '3초 뒤에는 몇 개일까?', '세기 쉽게 중력을 껐습니다', over=[values(60, 90, '설정', [('Spawn Rate', '10'), ('Lifetime', '2초')], 420, -1), COUNT, trace(batches, -1), chip(960, 780, '3초 뒤에는?', 'gold', .2, 52, True)])]),
-    22: dict(take='4.1-count', track=[(119, 179), (119, 179), (119, 179)], steps=[S(0, '그대로 20개', over=[COUNT, trace(batches, -1)]), S(1, '새로 태어난 10개', over=[COUNT, trace(only(2), -1), chip(960, 780, '새로 태어난 10개', 'gold', .2, 48, True)]),
+    22: dict(take='4.1-count', track=[(121, 181), (121, 181), (121, 181)], steps=[S(0, '그대로 20개', over=[COUNT, trace(batches, -1)]), S(1, '새로 태어난 10개', over=[COUNT, trace(only(2), -1), chip(960, 780, '새로 태어난 10개', 'gold', .2, 48, True)]),
         S(2, '먼저 태어난 10개는 사라진다', over=[COUNT, trace(only(0), -1), chip(960, 780, '먼저 태어난 10개', 'blue', .2, 48, True)])]),
     23: dict(board=product, steps=[S(0, '보이는 개수'), S(1, '1초에 태어나는 개수  ×  수명'), S(2, '성겨 보이면 둘 다 살펴보기')]),
-    24: dict(board=functools.partial(tap, runs=(('4.1-finish', 0, 150), ('4.1-finish', 150, 230), ('4.1-finish', 230, 270), ('4.1-finish', 270, 299))), every=1, steps=[S(0, '물방울의 수명과 분수의 수명', '막대 하나가 물방울 하나'), S(1, '분수를 언제까지 켜 둘까'), S(2, 'Emitter State'), S(3, '이미터 업데이트에 있다')]),
+    24: dict(board=functools.partial(tap, runs=(('4.1-finish', 0, 150), ('4.1-finish', 150, 230), ('4.1-finish', 299, 'state'), ('4.1-finish', 299, 'update'))), every=1, steps=[S(0, '물방울의 수명과 분수의 수명', '막대 하나가 물방울 하나'), S(1, '분수를 언제까지 켜 둘까'), S(2, 'Emitter State'), S(3, '이미터 업데이트에 있다')]),
     25: [S(0, 'Life Cycle Mode', 'Self', (28, 74, 246, 101), pic='4.1-25', view=(0, 20, 372, 200)), S(1, '이 이미터가 스스로', focus=(180, 74, 244, 101), pic='4.1-25', view=(0, 20, 372, 200)), S(2, 'Infinite', '계속', (118, 131, 176, 157), pic='4.1-25', view=(0, 20, 372, 200)), S(3, 'Once', '한 번만', (177, 131, 226, 157), pic='4.1-25', view=(0, 20, 372, 200))],
     26: dict(board=functools.partial(tap, runs=(('4.1-finish', 90, 135), ('4.1-finish', 100, 160), ('4.1-finish', 160, 290), ('4.1-kill', 90, 220)), names=('', 'Complete', 'Complete', 'Kill')), every=1, steps=[S(0, '잠가도 남아 있는 물방울'), S(1, 'Complete', 'Inactive Response'), S(2, '끝까지 떨어진다'), S(3, 'Kill', '곧바로 사라진다')]),
     27: [S(0, '이제 움직임', pic=('4.1-hook', 0, 90)), S(1, '태어날 때 속도를 한 번', pic=('4.1-hook', 90, 260), over=[trace(pushes)]), part('speed', 'Add Velocity', '파티클 스폰', 2), S(3, 'In Cone', '원뿔 안의 한 방향', pic=('4.1-hook', 260, 380), over=[trace(cone)]), S(3, '각도를 키우면', pic=('4.1-wide', 60, 200), late=2.)],
