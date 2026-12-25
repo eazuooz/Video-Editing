@@ -870,3 +870,318 @@ def splash(f, x, y, k=1., u=.5):
         d.polygon([(a-r, y), (a+r, y), (a+n*5*u*k, y-t)], fill="#7fc4d8")
         d.ellipse((a+n*9*u*k-r*.6, y-t*1.18-r*.6, a+n*9*u*k+r*.6, y-t*1.18+r*.6), fill="#c9edf5")
     d.ellipse((x-(60+110*u)*k, y-14*k, x+(60+110*u)*k, y+18*k), outline="#c9edf5", width=max(2, round(6*k)))
+
+
+# ---- animals, weather and mine tools -------------------------------------------------------------------
+
+@smooth(-150, -170, 150, 10)
+def dog(f, x, y, k=1., wag=0., face=1, coat="#e9d9b8", happy=0.):
+    """A standing dog about 145k high. (x, y) is the ground under its middle; wag from -1 to 1 moves the tail."""
+    d = f.d
+    dark = "#b98f5f"
+    p = lambda a, b: (x+face*a*k, y+b*k)
+    w = lambda n: max(2, round(n*k))
+
+    def oval(a, b, r, q, c):
+        u, v = p(a, b)
+        d.ellipse((u-r*k, v-q*k, u+r*k, v+q*k), fill=c)
+
+    def stroke(points, n, c):
+        q = [p(*o) for o in points]
+        d.line(q, fill=c, width=w(n), joint="curve")
+        for a, b in q:
+            d.ellipse((a-n*k/2, b-n*k/2, a+n*k/2, b+n*k/2), fill=c)
+
+    stroke([(-74, -78), (-98, -104), (-112-16*wag, -138)], 15, dark)
+    for a in (-58, 38):
+        stroke([(a, -48), (a+4, -8)], 17, dark)
+    oval(-10, -72, 76, 34, coat)
+    for a in (-42, 54):
+        stroke([(a, -50), (a+3, -8)], 18, coat)
+        oval(a+8, -6, 13, 7, "#f7efdc")
+    stroke([(48, -84), (66, -108)], 40, coat)
+    oval(74, -116, 35, 32, coat)
+    oval(104, -106, 24, 16, "#f7efdc")
+    oval(124, -112, 8, 6, "#2a1d16")
+    d.polygon([p(50, -142), p(78, -146), p(60, -96), p(42, -102)], fill=dark)
+    if happy > .5:
+        q = [p(84+8*cos(t*pi/8), -122-7*sin(t*pi/8)) for t in range(9)]
+        d.line(q, fill="#2a1d16", width=w(5), joint="curve")
+        d.polygon([p(100, -96), p(114, -97), p(109, -80), p(102, -82)], fill="#e8788a")
+    else:
+        oval(86, -122, 5, 5, "#2a1d16")
+    stroke([(50, -92), (72, -80)], 9, R)
+
+
+@smooth(-1.1, -1.1, 1.1, 1.1)
+def snowflake(f, x, y, r, c="#d7ecff", turn=0.):
+    w = max(1, round(r*.11))
+    for n in range(6):
+        t = turn+n*pi/3
+        f.d.line((x, y, x+r*cos(t), y+r*sin(t)), fill=c, width=w)
+        a, b = x+.62*r*cos(t), y+.62*r*sin(t)
+        for s in (-.8, .8):
+            f.d.line((a, b, a+.32*r*cos(t+s), b+.32*r*sin(t+s)), fill=c, width=w)
+
+
+@smooth(-74, -70, 74, 52)
+def ore(f, x, y, k=1., c="#7fd6c4"):
+    """A lump of rock with crystals in it."""
+    d = f.d
+    d.polygon(turned([(-70, 34), (-58, -18), (-26, -46), (22, -50), (58, -20), (70, 32), (30, 48), (-34, 48)], x, y, k, 0), fill="#5e6c66")
+    d.polygon(turned([(-58, -18), (-26, -46), (22, -50), (8, -14), (-34, -4)], x, y, k, 0), fill="#7b8a84")
+    for a, b, q in ((-24, 6, 1.), (22, -10, 1.15), (8, 26, .8)):
+        d.polygon(turned([(a, b-24*q), (a+15*q, b-4*q), (a+7*q, b+16*q), (a-9*q, b+14*q), (a-14*q, b-6*q)], x, y, k, 0), fill=c)
+        d.polygon(turned([(a, b-24*q), (a+15*q, b-4*q), (a, b)], x, y, k, 0), fill=WHITE)
+
+
+@smooth(-150, -150, 150, 150)
+def pickaxe(f, x, y, k=1., angle=0.):
+    """A pickaxe held at (x, y); its head points up when the angle is zero."""
+    t = lambda p: turned(p, x, y, k, angle)
+    f.d.line(t([(0, 34), (0, -112)]), fill="#a7774c", width=max(3, round(13*k)))
+    f.d.polygon(t([(-74, -84), (-40, -112), (0, -122), (40, -112), (74, -84), (38, -96), (0, -102), (-38, -96)]), fill="#c3ccd0")
+
+
+@smooth(-1.3, -1.3, 1.3, 1.3)
+def valve(f, x, y, r, turn=0., c=R):
+    """A hand wheel; turn is in turns."""
+    d = f.d
+    w = max(3, round(r*.2))
+    d.ellipse((x-r, y-r, x+r, y+r), outline=c, width=w)
+    for n in range(5):
+        t = 2*pi*(turn+n/5)
+        d.line((x, y, x+(r-w/2)*cos(t), y+(r-w/2)*sin(t)), fill=c, width=max(2, round(r*.15)))
+        a, b = x+r*1.02*cos(t), y+r*1.02*sin(t)
+        d.ellipse((a-r*.17, b-r*.17, a+r*.17, b+r*.17), fill=c)
+    d.ellipse((x-r*.24, y-r*.24, x+r*.24, y+r*.24), fill=CREAM)
+
+
+@smooth(-48, -150, 48, 84)
+def radio(f, x, y, k=1., c=Y):
+    """A hand-held radio."""
+    d = f.d
+    d.line((x-22*k, y-60*k, x-22*k, y-142*k), fill=M, width=max(2, round(8*k)))
+    d.rounded_rectangle((x-40*k, y-66*k, x+40*k, y+76*k), radius=max(2, round(12*k)), fill=c)
+    d.rounded_rectangle((x-28*k, y-52*k, x+28*k, y-18*k), radius=max(1, round(5*k)), fill=BG)
+    for n in range(4):
+        d.line((x-26*k, y+(4+15*n)*k, x+26*k, y+(4+15*n)*k), fill="#8e7243", width=max(2, round(6*k)))
+
+
+def plank_bridge(f, x0, x1, y, gap=None, fall=1., c="#8a6a4a", posts=True):
+    """A wooden deck on posts. gap = (a, b) is missing; fall from 0 to 1 lets those planks drop."""
+    for a in range(round(x0), round(x1)-20, 46):
+        mid = a+23
+        out = gap and gap[0] <= mid <= gap[1]
+        drop = 0
+        if out:
+            late = .25*(mid-gap[0])/max(1, gap[1]-gap[0])
+            u = clamp((fall-late)/.75)
+            if u >= 1:
+                continue
+            drop = 330*u*u
+        elif posts and (a-round(x0)) % 184 == 138:
+            f.d.rectangle((mid-9, y+18, mid+9, y+150), fill="#6b4f39")
+        f.d.rounded_rectangle((a+2, y+drop, a+44, y+26+drop), radius=5, fill=c)
+        f.d.line((a+8, y+7+drop, a+38, y+7+drop), fill="#a98560", width=3)
+
+
+# ---- light, tools and a shop (B09) ---------------------------------------------------------------------
+
+def glow(f, x, y, r, color=Y, u=1.):
+    """A soft round light behind something that shines."""
+    if u <= 0 or r < 2:
+        return
+    x0, y0, x1, y1 = max(0, round(x-r)), max(0, round(y-r)), min(1920, round(x+r)), min(1080, round(y+r))
+    if x1 <= x0 or y1 <= y0:
+        return
+    n = round(2*r)
+    lamp = Image.radial_gradient("L").resize((n, n)).point([round(max(0, 181-v)/181*255*clamp(u)) for v in range(256)])
+    a, b = round(x-r), round(y-r)
+    f.im.paste(Image.new("RGB", (x1-x0, y1-y0), color), (x0, y0), lamp.crop((x0-a, y0-b, x1-a, y1-b)))
+
+
+@smooth(-1.1, -1.1, 1.1, 1.1)
+def moon(f, x, y, r, c=Y, turn=-.5):
+    """A crescent; turn tips it, in radians."""
+    edge = [(cos(q)*r, sin(q)*r) for q in (.761+4.761*n/60 for n in range(61))]
+    inner = [(.36*r+cos(q)*.78*r, sin(q)*.78*r) for q in (5.198-4.113*n/60 for n in range(61))]
+    pts = [(x+a*cos(turn)-b*sin(turn), y+a*sin(turn)+b*cos(turn)) for a, b in edge+inner]
+    f.d.polygon(pts, fill=c)
+
+
+@smooth(-56, -150, 56, 66)
+def lantern(f, x, y, k=1., lit=0.):
+    """A hand lantern; lit from 0 to 1."""
+    d = f.d
+    w = max(2, round(8*k))
+    d.arc((x-34*k, y-146*k, x+34*k, y-62*k), 180, 360, fill="#c3ccd0", width=w)
+    d.polygon([(x-22*k, y-104*k), (x+22*k, y-104*k), (x+44*k, y-66*k), (x-44*k, y-66*k)], fill="#a7774c")
+    flame = tuple(round(mix(a, b, clamp(lit))) for a, b in zip((28, 44, 39), (255, 226, 138)))
+    d.rounded_rectangle((x-38*k, y-66*k, x+38*k, y+42*k), radius=max(2, round(9*k)), fill=flame, outline="#a7774c", width=w)
+    if lit > .05:
+        d.polygon([(x-15*k, y+20*k), (x-13*k, y-12*k), (x, y-44*k), (x+13*k, y-12*k), (x+15*k, y+20*k)], fill="#f08a3c")
+        d.ellipse((x-9*k, y-6*k, x+9*k, y+22*k), fill=WHITE)
+    for a in (-13, 13):
+        d.line((x+a*k*1.5, y-62*k, x+a*k*1.5, y+38*k), fill="#a7774c", width=max(2, round(5*k)))
+    d.rounded_rectangle((x-48*k, y+38*k, x+48*k, y+58*k), radius=max(1, round(6*k)), fill="#a7774c")
+
+
+@smooth(-150, -230, 150, 8)
+def stall(f, x, y, k=1., c=R):
+    """A small shop with an awning; the middle shelf is free for a drawing."""
+    d = f.d
+    for a in (-122, 112):
+        d.rectangle((x+a*k, y-170*k, x+(a+10)*k, y), fill="#6b4f39")
+    d.rectangle((x-112*k, y-150*k, x+112*k, y-70*k), fill="#22352f")
+    d.rectangle((x-136*k, y-74*k, x+136*k, y-54*k), fill="#a7774c")
+    d.rectangle((x-128*k, y-54*k, x+128*k, y), fill="#7f5c40")
+    for n in range(3):
+        d.line((x+(-64+64*n)*k, y-52*k, x+(-64+64*n)*k, y), fill="#6b4f39", width=max(2, round(5*k)))
+    for n in range(6):
+        a = x+(-144+48*n)*k
+        col = c if n % 2 == 0 else CREAM
+        d.polygon([(a+(14 if n == 0 else 0)*k, y-222*k), (a+(48-(14 if n == 5 else 0))*k, y-222*k), (a+48*k, y-168*k), (a, y-168*k)], fill=col)
+        d.pieslice((a, y-190*k, a+48*k, y-152*k), 0, 180, fill=col)
+
+
+@smooth(-92, -196, 92, 10)
+def backpack(f, x, y, k=1., c="#8e6340"):
+    """A stuffed bag, open at the top."""
+    d = f.d
+    d.rounded_rectangle((x-82*k, y-134*k, x+82*k, y), radius=max(2, round(30*k)), fill=c)
+    d.rounded_rectangle((x-82*k, y-148*k, x+82*k, y-112*k), radius=max(2, round(16*k)), fill="#6b4a30")
+    d.rounded_rectangle((x-50*k, y-78*k, x+50*k, y-14*k), radius=max(2, round(14*k)), fill="#a7774c", outline="#6b4a30", width=max(2, round(6*k)))
+    d.rounded_rectangle((x-12*k, y-88*k, x+12*k, y-58*k), radius=max(1, round(5*k)), fill=Y)
+
+
+@smooth(-112, -196, 112, 8)
+def signboard(f, x, y, k=1., c="#a7774c"):
+    """A wooden sign on a post; the board is free for a drawing."""
+    d = f.d
+    d.rectangle((x-9*k, y-80*k, x+9*k, y), fill="#6b4f39")
+    d.rounded_rectangle((x-104*k, y-188*k, x+104*k, y-72*k), radius=max(2, round(10*k)), fill=c, outline="#6b4f39", width=max(2, round(8*k)))
+
+
+@smooth(-96, -96, 96, 110)
+def hammer(f, x, y, k=1., angle=0.):
+    """A hammer held at (x, y)."""
+    t = lambda p: turned(p, x, y, k, angle)
+    f.d.line(t([(0, 26), (0, -70)]), fill="#a7774c", width=max(3, round(12*k)))
+    f.d.polygon(t([(-34, -88), (30, -88), (40, -78), (40, -62), (30, -54), (-34, -54)]), fill="#c3ccd0")
+
+
+@smooth(-120, -100, 120, 90)
+def firefly(f, x, y, k=1., flap=0., lit=1.):
+    """A round friend whose tail shines. flap in turns."""
+    d = f.d
+    up = 16*sin(2*pi*flap)
+    for s in (-1, 1):
+        d.polygon([(x+s*14*k, y-22*k), (x+s*66*k, y+(-74+up)*k), (x+s*104*k, y+(-46+up)*k), (x+s*76*k, y+(-12+up*.4)*k)], fill="#cfe8e0")
+    tail = tuple(round(mix(a, b, clamp(lit))) for a, b in zip((92, 104, 78), (255, 230, 128)))
+    d.ellipse((x-40*k, y+2*k, x+40*k, y+78*k), fill=tail)
+    d.ellipse((x-46*k, y-52*k, x+46*k, y+34*k), fill="#3f5d53")
+    for s in (-1, 1):
+        d.line((x+s*14*k, y-46*k, x+s*30*k, y-82*k), fill="#3f5d53", width=max(2, round(6*k)))
+        d.ellipse((x+s*30*k-8*k, y-92*k, x+s*30*k+8*k, y-76*k), fill=Y)
+        d.ellipse((x+s*17*k-13*k, y-30*k, x+s*17*k+13*k, y-2*k), fill=WHITE)
+        d.ellipse((x+s*17*k-6*k, y-22*k, x+s*17*k+6*k, y-8*k), fill="#1a231f")
+    d.arc((x-14*k, y-8*k, x+14*k, y+14*k), 20, 160, fill=WHITE, width=max(2, round(5*k)))
+
+
+# ---- hands, an arcade and a tennis court --------------------------------------------------------------
+
+@smooth(-84, -116, 84, 102)
+def hand(f, x, y, k=1., sign="rock", c=SKIN):
+    """A raised hand: rock, paper or scissors."""
+    d, edge = f.d, "#c08f68"
+
+    def limb(a, b, w, col=c):
+        q = [(x+a[0]*k, y+a[1]*k), (x+b[0]*k, y+b[1]*k)]
+        d.line(q, fill=col, width=max(2, round(w*k)))
+        for m, n in q:
+            d.ellipse((m-w*k/2, n-w*k/2, m+w*k/2, n+w*k/2), fill=col)
+
+    limb((0, 78), (0, 40), 42)
+    d.rounded_rectangle((x-38*k, y-28*k, x+38*k, y+46*k), radius=round(20*k), fill=c)
+    up = {"rock": (), "scissors": (1, 2), "paper": (0, 1, 2, 3)}[sign]
+    for n, (a, t, r) in enumerate(((-28, -.2, 56), (-10, -.06, 70), (10, .06, 68), (28, .2, 54))):
+        if n in up:
+            t = (0, -.24, .24, 0)[n] if sign == "scissors" else t
+            limb((a, -18), (a+r*sin(t), -18-r*cos(t)), 17)
+        else:
+            d.rounded_rectangle((x+(a-10)*k, y-40*k, x+(a+10)*k, y-2*k), radius=round(9*k), fill=c, outline=edge,
+                                width=max(1, round(2.5*k)))
+    if sign == "paper":
+        limb((32, 22), (64, -12), 17)
+    else:
+        limb((36, 18), (-6, 14), 20, edge)
+        limb((36, 18), (-6, 14), 15)
+
+
+@smooth(-142, -440, 142, 12)
+def cabinet(f, x, y, k=1., c=BLUE, lit=1., move=0.):
+    """An arcade cabinet from the front. (x, y) is the middle of its base; move shifts the two tiny fighters."""
+    d = f.d
+    b = lambda p, q, r, s: (x+p*k, y+q*k, x+r*k, y+s*k)
+    d.rounded_rectangle(b(-118, -432, 118, 0), radius=round(16*k), fill="#2b3a44")
+    d.rounded_rectangle(b(-104, -420, 104, -364), radius=round(10*k), fill=c if lit > .5 else "#46565f")
+    d.rectangle(b(-98, -348, 98, -196), fill="#121c1a")
+    d.rectangle(b(-86, -336, 86, -208), fill="#20466b" if lit > .5 else "#1b2a30")
+    if lit > .5:
+        d.rectangle(b(-86, -228, 86, -208), fill="#6f5a3c")
+        for s, tone in ((-1, G), (1, R)):
+            a = s*(34-10*move)
+            d.ellipse(b(a-8, -288, a+8, -272), fill=SKIN)
+            d.line((x+a*k, y-272*k, x+a*k, y-248*k), fill=tone, width=max(2, round(11*k)))
+            d.line((x+a*k, y-264*k, x+(a-s*24*move-s*6)*k, y-262*k), fill=SKIN, width=max(1, round(5*k)))
+            for q in (-1, 1):
+                d.line((x+a*k, y-250*k, x+(a+q*9)*k, y-228*k), fill=CLOTH, width=max(1, round(6*k)))
+    d.polygon([(x-118*k, y-186*k), (x+118*k, y-186*k), (x+136*k, y-140*k), (x-136*k, y-140*k)], fill="#46565f")
+    d.line((x-54*k, y-160*k, x-54*k, y-192*k), fill=WHITE, width=max(2, round(6*k)))
+    d.ellipse(b(-64, -208, -44, -188), fill=R)
+    for a, tone in ((10, Y), (42, G), (74, BLUE)):
+        d.ellipse(b(a-11, -172, a+11, -154), fill=tone)
+    d.rounded_rectangle(b(-46, -108, 46, -24), radius=round(8*k), fill="#1f2c34", outline="#5a6c76", width=max(1, round(4*k)))
+    d.rectangle(b(-6, -86, 6, -56), fill=Y)
+
+
+@smooth(-120, -210, 120, 62)
+def lever(f, x, y, k=1., ax=0., ay=0., c=R):
+    """A joystick from the front. ax and ay, from -1 to 1, tilt it sideways and away or towards us."""
+    d = f.d
+    d.ellipse((x-86*k, y-34*k, x+86*k, y+44*k), fill="#101a17", outline="#7f958c", width=max(2, round(6*k)))
+    d.ellipse((x-34*k, y-14*k, x+34*k, y+18*k), fill="#26352f")
+    top = (x+58*ax*k, y-(128+26*ay)*k)
+    d.line((x, y, *top), fill="#dfe6e2", width=max(3, round(16*k)))
+    r = (34-4*ay)*k
+    d.ellipse((top[0]-r, top[1]-r, top[0]+r, top[1]+r), fill=c)
+    d.ellipse((top[0]-.5*r, top[1]-.62*r, top[0]-.08*r, top[1]-.2*r), fill="#ffd9d0")
+
+
+@smooth(-126, -126, 126, 126)
+def racket(f, x, y, k=1., angle=0., c=Y):
+    """A tennis racket held at (x, y); it points up when the angle is zero."""
+    d = f.d
+    t = lambda p: turned(p, x, y, k, angle)
+    d.line(t([(0, 14), (0, -40)]), fill="#8e7243", width=max(3, round(11*k)))
+    rim = [(27*cos(q*pi/12), -76+37*sin(q*pi/12)) for q in range(25)]
+    d.polygon(t(rim), fill="#2a3b35")
+    for a in (-14, 0, 14):
+        d.line(t([(a, -108), (a, -44)]), fill="#cfe8e0", width=max(1, round(2*k)))
+    for b in (-94, -76, -58):
+        d.line(t([(-24, b), (24, b)]), fill="#cfe8e0", width=max(1, round(2*k)))
+    d.line(t(rim), fill=c, width=max(2, round(7*k)), joint="curve")
+
+
+@smooth(-80, -50, 80, 50)
+def movecard(f, x, y, k=1., seed=0, c=CREAM):
+    """A small card with an invented button order: three directions and a button."""
+    d = f.d
+    d.rounded_rectangle((x-76*k, y-44*k, x+76*k, y+44*k), radius=round(12*k), fill=c, outline="#8a7f60", width=max(1, round(4*k)))
+    for n in range(3):
+        q = ((seed*7+n*(3+seed % 3)) % 8)*pi/4
+        a = x+(-50+32*n)*k
+        d.polygon(turned([(-11, -13), (13, 0), (-11, 13)], a, y, k, q), fill="#3a4a44")
+    tone = (R, "#4f8fc0", "#c9992e", "#3f9d86")[seed % 4]
+    d.ellipse((x+34*k, y-18*k, x+70*k, y+18*k), fill=tone)
