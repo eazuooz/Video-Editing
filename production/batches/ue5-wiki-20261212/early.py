@@ -15,7 +15,8 @@ S(cue, title, note, focus, pic=, view=, over=, late=, kind=)
   cue    subtitle line the step starts with        late   seconds after that line
   focus  rectangle to mark, in the picture's own pixels (or in screen pixels on a board or a take)
   view   part of the picture the camera shows, in the picture's own pixels; None = all of it
-  pic    another capture for this step, e.g. '2.3-11'
+  pic    another capture for this step, e.g. '2.3-11', one frame of a UE take ('1.2-modes', 40),
+         or a moving part of it ('1.2-modes', 0, 80), played at its own speed and then held
   over   things drawn on top: chip(), arrow(), key(), mouse(), frame(), field(), dialog(), values()
   kind   label at the lower right when the picture was changed or drawn, e.g. '화면 재구성'
 """
@@ -90,6 +91,41 @@ def values(x, y, title, rows, w=560, at=0.):
 REMADE = '화면 재구성'
 
 
+def spot(take, index, point, crop=83):
+    """Where a point of the level is on the lesson's screen in one frame of a take; crop=0 in the frame's own pixels."""
+    if not (CLIPS / (take + '.json')).exists():
+        return 960, 457          # not filmed yet
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parent / 'viewport'))
+    from film import project
+    x, y = project(states_of(take)[index], point)
+    return x, y - crop
+
+
+def around(take, index, low, high, pad=14):
+    """Rectangle on the lesson's screen around a box in the level."""
+    pts = [spot(take, index, (x, y, z)) for x in (low[0], high[0]) for y in (low[1], high[1]) for z in (low[2], high[2])]
+    xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+    return (max(10, round(min(xs) - pad)), max(10, round(min(ys) - pad)), min(1910, round(max(xs) + pad)), min(905, round(max(ys) + pad)))
+
+
+def three(v, digits=0):
+    return '   '.join(f'{x:.{digits}f}'.replace('-0', '0') if abs(x) < .5 and not digits else f'{x:.{digits}f}' for x in v)
+
+
+def place(name):
+    """For values(): the location of an actor."""
+    return lambda s: three(s['values'][name]['loc'])
+
+
+def size(name):
+    return lambda s: three(s['values'][name]['scale'], 2)
+
+
+def eye(s):
+    return three(s['eye'])
+
+
 @functools.lru_cache(None)
 def table(lesson_key):
     return importlib.import_module('early_' + lesson_key.replace('.', '_'))
@@ -105,13 +141,48 @@ def pic_of(stem):
     """A capture by name, or one frame of a UE take given as (take, frame number)."""
     if isinstance(stem, str):
         return base.get(stem + '.png')
-    name, wanted = stem
+    name, wanted = stem[:2]
     import av
     with av.open(str(CLIPS / (name + '.mp4'))) as clip:
         for i, f in enumerate(clip.decode(video=0)):
             if i == wanted:
                 return f.to_image().convert('RGB')
     raise IndexError(stem)
+
+
+class Reader:
+    """Frames of a UE take in order, without keeping them all in memory."""
+    open_now = {}
+
+    def __init__(self, take):
+        self.path, self.at, self.image, self.clip = str(CLIPS / (take + '.mp4')), -1, None, None
+
+    def get(self, index):
+        import av
+        if self.clip is None or index < self.at:
+            if self.clip:
+                self.clip.close()
+            self.clip = av.open(self.path)
+            self.frames, self.at = self.clip.decode(video=0), -1
+        while self.at < index:
+            f = next(self.frames, None)
+            if f is None:
+                break
+            self.at += 1
+            if self.at == index:
+                self.image = f.to_image().convert('RGB')
+        return self.image
+
+
+def moment(stem, dt):
+    """Frame number and picture of a moving part (take, from, to) dt seconds after its start."""
+    take, a, b = stem
+    index = max(a, min(b, a + round(dt * 60)))
+    if take not in Reader.open_now:
+        if len(Reader.open_now) > 3:
+            Reader.open_now.pop(next(iter(Reader.open_now)))
+        Reader.open_now[take] = Reader(take)
+    return index, Reader.open_now[take].get(index)
 
 
 @functools.lru_cache(8)
@@ -154,6 +225,8 @@ def play(im, rect, take, index, crop=(0., 0., 1., 1.), color=LINE):
 def camera(pic, view, focus):
     """focus: a rectangle to keep visible when the picture is taller than the area above the captions."""
     if view is None:
+        if pic.size == (1920, 1080):
+            return 1., 0., -83.        # a frame of a take sits where a playing take does
         s = min(W / pic.width, 2.4)
         if pic.height * s > 1280:
             s = min(EDGE / pic.height, s)
@@ -275,7 +348,7 @@ def draw_values(im, o, state):
     ln(im, [(x + 2, y + 70), (x + w - 2, y + 70)], '#3E4F59', 2)
     for i, (name, value) in enumerate(o['rows']):
         cy = y + 74 + row * i + row // 2
-        tx(im, (x + 26, cy), name, 31, SUB)
+        tx(im, (x + 26, cy), *((name[0], 31, COLORS[name[1]]) if isinstance(name, tuple) else (name, 31, SUB)))
         tx(im, (x + w - 26, cy), value(state) if callable(value) else value, 34, ivory, 'rm')
 
 
@@ -406,6 +479,29 @@ def rows(im, t, starts, items, title=None, top=170, height=118, left=250, split=
     return rects
 
 
+def beside(stem, view, marks, take, track, split=800, middle=.5, steps=(), color=LINE):
+    """Scene entry: a capture on the left with one mark per step, a UE take playing on the right.
+
+    view and marks in the capture's own pixels; marks[j] may be None; middle = centre of the take's crop.
+    """
+    def board(im, t, starts, j, dt):
+        pic = pic_of(stem[j] if isinstance(stem, (list, tuple)) else stem)
+        a, b, c, d = view[j] if isinstance(view, list) else view
+        s = min(split / (c - a), 820 / (d - b), 3.4)
+        w, h = round((c - a) * s), round((d - b) * s)
+        x, y = 50 + (split - w) // 2, 50 + (820 - h) // 2
+        im.paste(pic.resize((w, h), LANCZOS, box=(a, b, c, d)), (x, y))
+        ImageDraw.Draw(im).rectangle((x - 3, y - 3, x + w + 2, y + h + 2), outline=LINE, width=3)
+        box_r = (split + 90, 50, 1870, 870)
+        half = (box_r[2] - box_r[0]) / 820 * 9 / 16 / 2
+        left = max(0., min(1 - 2 * half, middle - half))
+        first, last = track[j]
+        play(im, box_r, take, min(last, first + round(dt * 60)), (left, 0., left + 2 * half, 1.), color)
+        if marks[j]:
+            return onto(marks[j], (s, x - a * s, y - b * s))
+    return dict(board=board, take=take, track=track, steps=list(steps), every=1)
+
+
 # --- renderer interface used by course_render.piece and scene_preview -----------------------------
 
 _row = {}
@@ -439,6 +535,14 @@ def starts_of(lesson_key, n, cues, duration):
         out.append(cues[s.cue][0] / 60 + s.late)
     assert out[0] == 0 and all(b - a >= .5 for a, b in zip(out, out[1:])) and out[-1] < duration - .6, (lesson_key, n, out, duration)
     return out
+
+
+def takes_in(lesson_key):
+    """Names of all UE takes a lesson's table mentions, also those inside boards."""
+    import re
+    text = Path(table(lesson_key).__file__).read_text('utf8')
+    return sorted({name for name in re.findall(r"'(\d\.\d-[a-z][a-z-]*|\d\.\d-\d\d)'", text) if (CLIPS / (name + '.json')).exists()
+                   and (CLIPS / (name + '.mp4')).exists()})
 
 
 def layout(lesson_key, n, scene):
@@ -504,6 +608,8 @@ def times(lesson_key, n, scene, row):
             and shot(lesson_key, n, scene, j)[2] != shot(lesson_key, n, scene, j - 1)[2]
         updates.update(range(first, min(length, first + 44), 1 if moving else 2))
         updates.update(range(first, min(length, first + 72), 2))
+        if isinstance(s.pic, tuple) and len(s.pic) == 3:
+            updates.update(range(first, min(length, first + s.pic[2] - s.pic[1] + 3)))
         for o in s.over:
             if o['type'] == 'values':
                 last = round(starts[j + 1] * 60) if j + 1 < len(starts) else length
@@ -520,7 +626,7 @@ def render(lesson_key, n, scene, u, src, unused=None):
     starts = starts_of(lesson_key, n, scene['_cues'], scene['_duration'])
     j = max(0, bisect.bisect_right(starts, t + 1e-5) - 1)
     s, dt = entry['steps'][j], t - starts[j]
-    cam, rect, before = None, None, None
+    cam, rect, before, state = None, None, None, None
     if 'board' in entry:
         im = ground()
         rect = entry['board'](im, t, starts, j, dt)
@@ -539,7 +645,13 @@ def render(lesson_key, n, scene, u, src, unused=None):
         if same and dt < .62:
             cam = between(shot(lesson_key, n, scene, j - 1)[2], cam, ramp(dt, 0, .6))
         still = ('still', j)
-        if same and dt < .62:
+        if isinstance(stem, tuple) and len(stem) == 3:
+            index, pic = moment(stem, dt)
+            im = paint(pic, cam)
+            known = states_of(stem[0])
+            state = known[index] if known else None
+            kind = 'UE 5.8  실습 재현'
+        elif same and dt < .62:
             im = paint(pic, cam)
         else:
             if still not in _cache:
@@ -547,6 +659,10 @@ def render(lesson_key, n, scene, u, src, unused=None):
             im = _cache[still].copy()
         if j and not same and dt < .22:
             old = shot(lesson_key, n, scene, j - 1)
+            if isinstance(old[0], tuple) and len(old[0]) == 3:
+                if ('last', j) not in _cache:
+                    _cache['last', j] = moment(old[0], starts[j] - starts[j - 1])[1]
+                old = old[0], _cache['last', j], old[2]
             im = Image.blend(paint(old[1], old[2]), im, ramp(dt, 0, .22))
         rect = onto(s.focus, cam) if s.focus else None
         if j and entry['steps'][j - 1].focus:
@@ -565,7 +681,6 @@ def render(lesson_key, n, scene, u, src, unused=None):
         xy = base.move(came, target, ramp(dt, .02, .56))
         if dt > .32:
             base.marker(im, clipped)
-    state = None
     if 'take' in entry and any(o['type'] == 'values' for o in s.over):
         known = states_of(entry['take'])
         state = known[frame_index(lesson_key, n, scene, u, len(known))]

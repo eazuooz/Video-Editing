@@ -289,7 +289,40 @@ def alone(t):         # 12: the original in the drawer
     t.hold(.6)
 
 
+def hidden(t):        # 8: picked by its name while the chair hides it
+    t.do(ROOM, 'show BillboardSprites 0', 'show Grid 0', f'mesh Chair_A {CHAIR} 0 0 0 0 0 0', f'mesh Table {TABLE} 190 0 0',
+         'mesh Statue /Game/StarterContent/Props/SM_Statue.SM_Statue 12 0 44 0 0 0 0.55 0.55 0.55', 'select -', 'gizmo none', 'view lit')
+    r, h, target = 285., 105., (20., 0., 62.)
+    ring = lambda a: (20 - r * math.cos(math.radians(a)), -r * math.sin(math.radians(a)), h)
+    t.cam(ring(0), target).settle(60)
+    t.hold(1.)
+    t.do('select Statue')
+    t.hold(1.4)
+    t.play(2.2, lambda q, _: t.cam(ring(105 * q), target))
+    t.hold(1.)
+
+
+def village(t):       # 4, 5: three candidates, one is used
+    t.do('map /Game/StarterContent/Maps/StarterMap', 'show BillboardSprites 0', 'show Grid 0', 'select -', 'gizmo none', 'view lit')
+    for eye, target in (((1500., -1500., 900.), (0., -200., 100.)), ((-1700., -1500., 700.), (0., 0., 150.)), ((900., 0., 250.), (0., 0., 150.))):
+        t.cam(eye, target).settle(60)
+        t.hold(.25)
+
+
+def cave(t):          # 4, 5
+    t.do(ROOM, 'show BillboardSprites 0', 'show Grid 0', 'select -', 'gizmo none', 'view lit',
+         'set DirectionalLight.DirectionalLightComponent.Intensity 0', 'set SkyLight.SkyLightComponent.Intensity 0.05')
+    rock = '/Game/StarterContent/Props/SM_Rock.SM_Rock'
+    for i, (x, y, z, yaw, s) in enumerate(((420, -380, -60, 20, 6.5), (430, 390, -60, 140, 6.5), (760, 0, -80, 250, 8), (150, -520, -40, 80, 6), (150, 520, -40, 300, 6),
+                                           (520, -160, 430, 200, 7), (520, 230, 450, 30, 7), (180, 0, 520, 110, 7), (-150, -330, 470, 10, 7), (-150, 330, 480, 170, 7))):
+        t.do(f'mesh Rock{i} {rock} {x} {y} {z} 0 {yaw} {(i * 37) % 60 - 30} {s} {s} {s}')
+    t.do('actor Glow /Script/Engine.PointLight 260 -60 150', 'set Glow.PointLightComponent.Intensity 60', 'set Glow.PointLightComponent.LightColor (R=255,G=150,B=70,A=255)',
+         'set Glow.PointLightComponent.AttenuationRadius 1600')
+    t.cam((-260., 0., 130.), (420., 0., 130.)).settle(90)
+    t.hold(.6)
+
+
 TAKES = {'1.2-zoom': zoom, '1.2-wheel': wheel, '1.2-look': look, '1.2-pan': pan, '1.2-walk': walk, '1.2-fov': fov, '1.2-find': find,
          '1.2-modes': modes, '1.2-icons': pick, '1.2-move': move, '1.2-turn': turn, '1.2-axes': axes, '1.2-snap': snap, '1.2-near': near,
          '1.2-flat': flat, '1.2-lift-top': lift(f'top {560 * 15} 0 0 900'), '1.2-lift-side': lift(f'front {560 * 15} 0 0 70'), '1.2-played': played, '1.2-cube': cube,
-         '1.2-alone': alone}
+         '1.2-alone': alone, '1.2-hidden': hidden, '1.2-village': village, '1.2-cave': cave}

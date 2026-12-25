@@ -1,0 +1,271 @@
+{
+  "key": "2.1",
+  "title": "2.1 레벨과 액터 만들기",
+  "outcome": "한 스태틱 메시를 여러 액터가 함께 쓰고, 위치·회전·스케일은 액터마다 따로 갖는다는 것을 확인한다. 액터에 컴포넌트를 붙여 만든 모양을 스태틱 메시로 저장하고 머티리얼 슬롯을 나눠 쓴다.",
+  "scenes": [
+    {
+      "asset": 1,
+      "label": "의자 열 개",
+      "ko": "카페에 똑같은 의자를 열 개 놓으려면, 의자 모델도 열 개를 만들어야 할까요? 그중 하나만 뒤로 빼면 나머지 아홉 개는 어떻게 될까요?",
+      "en": "To put ten identical chairs in a café, do we need ten chair models? And if we pull just one back, what happens to the other nine?"
+    },
+    {
+      "asset": 5,
+      "label": "오늘 할 일",
+      "ko": "안녕하세요, 얌얌코딩입니다. 오늘은 큐브와 공을 레벨에 놓아 보고, 두 개를 붙여서 나만의 모양으로 저장해 볼게요.",
+      "en": "Hi, this is Yamyam Coding. Today we place cubes and spheres in a level, join two of them, and save them as a shape of our own."
+    },
+    {
+      "asset": 1,
+      "label": "레벨에 놓는 액터",
+      "ko": "레벨에 놓는 것은 모두 액터입니다. 의자나 테이블은 물론이고, 빛을 비추는 라이트도, 찍을 자리를 정하는 카메라도 액터예요.",
+      "en": "Everything you place in a level is an actor. That includes chairs and tables, but also lights and the cameras that decide where to film from."
+    },
+    {
+      "asset": 3,
+      "label": "빈방에도 필요한 것",
+      "ko": "가구가 없는 빈방을 만든다면 아무것도 안 놓아도 될까요? 바닥과 벽, 빛은 있어야 하고, 플레이어가 처음 설 자리도 정해야 합니다.",
+      "en": "If you make a room with no furniture, can you leave everything out? You still need a floor, walls and light, and a place where the player starts."
+    },
+    {
+      "asset": 5,
+      "label": "큐브 하나를 부탁한다면",
+      "ko": "정육면체 하나만 만들어 달라고 부탁하면, 모두 같은 것을 만들까요? 크기도 놓는 자리도 다르고, 나무로 만들지 금속으로 만들지도 다를 겁니다.",
+      "en": "If you ask several people to make one cube, will they all make the same thing? The size, the place, and even wood or metal will differ."
+    },
+    {
+      "asset": 5,
+      "label": "정해야 할 세 가지",
+      "ko": "언리얼에서는 셋으로 나눠서 정합니다. 어떤 모양인지는 스태틱 메시, 자리와 방향과 크기는 트랜스폼, 겉모습은 머티리얼에서 정해요.",
+      "en": "Unreal splits this into three. The Static Mesh decides the shape, the Transform decides place, direction and size, and the Material decides the surface."
+    },
+    {
+      "asset": 5,
+      "label": "스태틱 메시",
+      "ko": "메시는 점과 면으로 만든 모양입니다. 스태틱 메시는 그 모양이 변하지 않는다는 뜻이에요. 움직일 수 없다는 뜻이 아니라서, 옮기고 돌려도 됩니다.",
+      "en": "A mesh is a shape made of points and faces. Static means that the shape itself does not change. It does not mean you can't move it, so you may move and turn it freely."
+    },
+    {
+      "asset": 4,
+      "label": "큐브 놓기",
+      "ko": "큐브를 하나 놓아 볼까요? 툴바의 추가 버튼에서 셰이프를 열고, 큐브를 뷰포트로 끌어다 놓으세요. 아웃라이너에 Cube가 생기면 된 겁니다.",
+      "en": "Let's place a cube. Open Shapes from the add button in the toolbar and drag Cube into the viewport. When Cube shows up in the Outliner, you're done."
+    },
+    {
+      "asset": 6,
+      "label": "정말 테이블 옆일까?",
+      "ko": "화면에서는 큐브가 테이블 바로 옆에 있는 것 같죠. 위에서 보니 한참 뒤에 있습니다. 놓은 다음에는 위에서 한 번, 옆에서 한 번 확인하세요.",
+      "en": "On screen, the cube seems to be right next to the table. From above, it is far behind it. After placing something, check once from above and once from the side."
+    },
+    {
+      "asset": 8,
+      "label": "기즈모 모양",
+      "ko": "지난 시간에 쓴 도구를 떠올려 볼까요? 손잡이 끝이 뾰족하면 이동, 둥근 선이면 회전, 네모가 붙어 있으면 크기입니다. 키는 W, E, R이에요.",
+      "en": "Remember the tools from last time? Pointed ends mean move, curved lines mean rotate, and little boxes mean scale. The keys are W, E and R."
+    },
+    {
+      "asset": 9,
+      "label": "돌렸는데 그대로?",
+      "ko": "큐브를 위에서 보면서 90도 돌리면, 처음과 똑같아 보입니다. 안 돌아간 게 아니에요. 디테일의 회전 값은 90으로 바뀌어 있습니다.",
+      "en": "Turn a cube 90 degrees while looking from above, and it looks just as before. It did turn, though. The rotation value in Details now says 90."
+    },
+    {
+      "asset": 10,
+      "label": "길쭉하면 보인다",
+      "ko": "한쪽으로 길게 늘인 다음 다시 90도 돌려 볼게요. 이번에는 긴 쪽이 어디로 갔는지 바로 보입니다. 확인했으면 회전과 크기를 처음으로 돌려놓으세요.",
+      "en": "Now stretch it to one side and turn it 90 degrees again. This time you can see where the long side went. When you're done, reset the rotation and scale."
+    },
+    {
+      "asset": 12,
+      "label": "액터를 이루는 부품",
+      "ko": "디테일 위쪽에는 이 액터를 이루는 부품이 나옵니다. 부품을 컴포넌트라고 해요. 큐브 액터 안에는 모양을 보여 주는 스태틱 메시 컴포넌트가 들어 있습니다.",
+      "en": "At the top of Details, you see the parts that make up this actor. A part is called a component. Inside the cube actor is a Static Mesh Component, which shows the shape."
+    },
+    {
+      "asset": 5,
+      "label": "자동차와 바퀴",
+      "ko": "바퀴가 네 개 붙은 자동차 액터가 있습니다. 차를 통째로 옮기려면 자동차를 고르고, 앞바퀴만 돌리려면 그 바퀴를 골라야 해요.",
+      "en": "Say a car actor has a body and four wheels attached. To move the whole car, select the car. To turn only a front wheel, select that wheel."
+    },
+    {
+      "asset": 13,
+      "label": "설정이 안 보일 때",
+      "ko": "그 아래 버튼은 설정을 종류별로 골라 보여 줍니다. 찾는 설정이 안 보이면 전체를 누르고, 검색 칸에 남은 글자가 없는지 확인하세요.",
+      "en": "The buttons below filter the settings by type. If you can't find a setting, press All, and check that no text is left in the search box."
+    },
+    {
+      "asset": 14,
+      "label": "트랜스폼",
+      "ko": "위치, 회전, 스케일을 묶어서 트랜스폼이라고 합니다. 위치는 센티미터로, 회전은 각도로 적고, 스케일은 원래 크기의 몇 배인지를 적어요.",
+      "en": "Location, rotation and scale together are called the Transform. Location is in centimeters, rotation is in degrees, and scale is how many times the original size."
+    },
+    {
+      "asset": 14,
+      "label": "빨강 X, 초록 Y, 파랑 Z",
+      "ko": "빨강은 X, 초록은 Y, 파랑은 Z입니다. 화살표의 색과 디테일의 색이 같아요. 파란 Z를 100만큼 올리면, 큐브가 1미터 위로 올라갑니다.",
+      "en": "Red is X, green is Y, and blue is Z. The arrows and Details use the same colors. Raise the blue Z by 100, and the cube goes up one meter."
+    },
+    {
+      "asset": 15,
+      "label": "끌기와 숫자 입력",
+      "ko": "어울리는 자리를 찾을 때는 끌어서 옮기고, 정확히 맞출 때는 숫자를 입력하세요. 숫자 칸을 누른 채 옆으로 끌어도, 값이 조금씩 바뀝니다.",
+      "en": "Drag when you are looking for a good spot, and type a number when it must be exact. You can also hold the number box and drag left or right."
+    },
+    {
+      "asset": 17,
+      "label": "반쯤 파묻힌 큐브",
+      "ko": "큐브를 바닥에 딱 붙여 볼게요. 위치의 Z에 0을 넣으면 왜 반쯤 파묻힐까요? 큐브의 위치는 밑면이 아니라 한가운데를 가리키기 때문입니다.",
+      "en": "Let's set the cube exactly on the floor. Why does it sink halfway when Z is 0? Because its location points to the center, not to the bottom."
+    },
+    {
+      "asset": 17,
+      "label": "바닥에 딱 맞추기",
+      "ko": "기본 큐브는 한 변이 1미터입니다. 가운데에서 밑면까지는 그 절반이니까, Z를 50으로 올리면 바닥에 딱 맞아요.",
+      "en": "The basic cube is one meter on each side. From the center to the bottom is half of that, so raising Z to 50 puts it right on the floor."
+    },
+    {
+      "asset": 18,
+      "label": "높이만 두 배로",
+      "ko": "여기서 높이만 두 배로 늘려 봅시다. 스케일 옆의 자물쇠를 풀고 Z만 2로 바꾸면, 위아래로 똑같이 늘어나서 밑이 다시 파묻혀요. 그만큼 더 올려 줘야 합니다.",
+      "en": "Now let's double only the height. Unlock the padlock next to Scale and set Z to 2. It grows both up and down, so the bottom sinks again. You have to raise it by that much more."
+    },
+    {
+      "asset": 5,
+      "label": "기준점은 모델마다 다르다",
+      "ko": "의자는 다릅니다. 기준점이 발밑에 있어서, 크게 키워도 발은 바닥에 붙어 있어요. 크기를 바꾸기 전에 화살표가 어디서 나오는지 보세요.",
+      "en": "A chair is different. Its reference point is at its feet, so the feet stay on the floor even when you scale it up. Before scaling, look at where the arrows start."
+    },
+    {
+      "asset": 20,
+      "label": "모양만 바꾸기",
+      "ko": "디테일의 스태틱 메시 칸을 원뿔이나 공으로 바꿔 보세요. 자리와 크기 값은 그대로인데 모양만 바뀝니다. 다 봤으면 큐브로 돌려놓으세요.",
+      "en": "In Details, change the Static Mesh box to a cone or a sphere. The place and size values stay, and only the shape changes. When you're done, set it back to the cube."
+    },
+    {
+      "asset": 22,
+      "label": "겉모습만 바꾸기",
+      "ko": "머티리얼은 겉모습을 정합니다. 같은 큐브에 벽돌을 입히면 벽돌 상자, 금속을 입히면 금속 상자예요. 모양은 그대로이고 표면만 달라집니다.",
+      "en": "The material decides the surface. Put brick on the same cube and it is a brick box. Put metal on it and it is a metal box. The shape stays, and only the surface changes."
+    },
+    {
+      "asset": 22,
+      "label": "나무 상자와 금속 상자",
+      "ko": "그러니까 나무 상자와 금속 상자가 필요해도, 모양은 하나면 됩니다. 스태틱 메시는 같은 것을 쓰고 머티리얼만 다르게 넣으면 돼요.",
+      "en": "So even if you need a wooden box and a metal box, one shape is enough. Use the same Static Mesh and give each a different material."
+    },
+    {
+      "asset": 23,
+      "label": "추가 버튼은 두 개",
+      "ko": "이제 액터 하나에 도형을 더 붙여 봅시다. 툴바의 추가는 레벨에 새 액터를 놓고, 디테일의 추가는 지금 고른 액터 안에 부품을 붙입니다.",
+      "en": "Now let's attach another shape to one actor. The add button in the toolbar places a new actor in the level. The one in Details attaches a part to the actor you selected."
+    },
+    {
+      "asset": 24,
+      "label": "큐브에 공 붙이기",
+      "ko": "큐브를 고르고, 디테일의 추가에서 스피어를 고르세요. 큐브를 옮기면 공도 따라옵니다. 목록에서 공만 고르면, 큐브는 두고 공만 움직일 수 있어요.",
+      "en": "Select the cube and choose Sphere from Add in Details. Move the cube, and the sphere follows. Select only the sphere in the list, and you can move it while the cube stays."
+    },
+    {
+      "asset": 25,
+      "label": "하나밖에 안 보인다면",
+      "ko": "이번에는 큐브에 큐브를 붙여 볼게요. 하나밖에 안 보인다고 또 추가하지 마세요. 같은 자리에 겹쳐 있을 뿐, 목록에는 Cube1이 생겼습니다.",
+      "en": "This time, attach a cube to the cube. If you see only one, don't add another. They are just in the same place, and Cube1 is in the list."
+    },
+    {
+      "asset": 25,
+      "label": "모서리만 겹치게",
+      "ko": "Cube1을 고르고, 위치의 세 값을 하나씩 50으로 바꿔 보세요. 옆으로, 앞으로, 위로 절반씩 밀려나서 모서리 쪽만 겹칩니다.",
+      "en": "Select Cube1 and change X, Y and Z of its location to 50, one at a time. It shifts by half to the side, forward and up, so only the corners overlap."
+    },
+    {
+      "asset": 26,
+      "label": "어디서 잰 위치일까?",
+      "ko": "그런데 Cube1에 0을 넣으면 방 한가운데로 갈까요? 아니요, 원래 큐브의 자리로 돌아옵니다. 붙인 부품의 위치는 원래 큐브에서 잰 거리거든요.",
+      "en": "If you enter 0 for Cube1, does it go to the middle of the room? No, it returns to the original cube. The location of an attached part is measured from the original."
+    },
+    {
+      "asset": 27,
+      "label": "함께 돌리기, 따로 돌리기",
+      "ko": "목록 맨 위의 Cube를 고르고 돌리면 둘이 함께 돌아갑니다. Cube1만 고르고 돌리면 원래 큐브는 가만히 있어요. 돌리기 전에 무엇을 골랐는지 보세요.",
+      "en": "Select Cube at the top of the list and turn it, and both turn together. Select only Cube1, and the original stays still. Before you turn, check what is selected."
+    },
+    {
+      "asset": 29,
+      "label": "하나로 저장하기",
+      "ko": "이 모양을 여러 군데에 쓰고 싶다면, 하나로 저장해 둡시다. 맨 위의 Cube를 고르고, 위쪽 액터 메뉴에서 스태틱 메시로 변환을 누르세요.",
+      "en": "If you want to use this shape in many places, save it as one. Select Cube at the top, then choose Convert to Static Mesh in the Actor menu."
+    },
+    {
+      "asset": 30,
+      "label": "이름과 폴더",
+      "ko": "Meshes 폴더를 만들고, SampleCubeMesh라는 이름으로 저장하세요. 콘텐츠 드로어를 열어 보면 새 모델이 들어 있어요.",
+      "en": "Make a folder called Meshes, type the name SampleCubeMesh, and save. Open the Content Drawer, and the new model is there."
+    },
+    {
+      "asset": 32,
+      "label": "한 덩어리가 된 모델",
+      "ko": "저장한 모델은 한 덩어리라서, 위쪽 큐브만 따로 움직일 수 없습니다. 뚜껑을 열어야 하는 상자라면, 뚜껑까지 하나로 합치면 안 되겠죠.",
+      "en": "The saved model is one piece, so you can't move only the upper cube. If you need a box whose lid opens, don't merge the lid into it."
+    },
+    {
+      "asset": 34,
+      "label": "두 번 놓아 보기",
+      "ko": "SampleCubeMesh를 레벨에 두 번 끌어다 놓아 보세요. 하나를 키우거나 돌려도, 다른 하나는 그대로입니다. 자리와 크기는 액터마다 따로 가지고 있으니까요.",
+      "en": "Drag SampleCubeMesh into the level twice. Scale or turn one, and the other stays the same, because each actor keeps its own place and size."
+    },
+    {
+      "asset": 33,
+      "label": "머티리얼 슬롯",
+      "ko": "모델을 더블 클릭하면 머티리얼 슬롯이 보입니다. 표면에 입힐 재료를 넣는 자리예요. 두 부분이 슬롯 하나를 같이 쓰면, 재료도 한꺼번에 바뀝니다.",
+      "en": "Double-click the model, and you see its material slots, where you put what covers the surface. If both parts share one slot, they change together."
+    },
+    {
+      "asset": 33,
+      "label": "슬롯을 나누려면",
+      "ko": "따로 입히고 싶다면 저장하기 전에, 두 큐브의 머티리얼을 다르게 해 두세요. 그러면 슬롯도 나뉘어서, 한쪽은 금속, 한쪽은 나무로 만들 수 있습니다.",
+      "en": "To cover them separately, give the two cubes different materials before you save. Then there are separate slots, so one can be metal and the other wood."
+    },
+    {
+      "asset": 34,
+      "label": "원본을 고치면 모두",
+      "ko": "모델의 머티리얼을 바꾸고 저장하면, 레벨에 놓은 것이 모두 바뀝니다. 하나만 다른 색으로 하고 싶다면, 레벨에서 그 액터만 골라서 바꾸세요.",
+      "en": "Change the material on the model and save, and every copy in the level changes. If you want just one in another color, select only that actor in the level."
+    },
+    {
+      "asset": 35,
+      "label": "평면으로 바닥 깔기",
+      "ko": "이번에는 바닥을 깔아 볼까요? 셰이프에서 평면을 꺼내 놓고, 스케일의 X와 Y를 10으로 늘리세요. 가로세로 10미터짜리 넓은 바닥이 됩니다.",
+      "en": "Now let's lay a floor. Take Plane from Shapes and set the X and Y of its scale to 10. It becomes a wide floor, 10 meters on each side."
+    },
+    {
+      "asset": 37,
+      "label": "평면에 잔디 입히기",
+      "ko": "콘텐츠 드로어에서 잔디 머티리얼을 찾아, 평면 위에 끌어다 놓으세요. 평면은 두께가 없어서, 아래쪽에서 올려다보면 안 보일 수 있습니다.",
+      "en": "Find the grass material in the Content Drawer and drop it on the plane. The plane has no thickness, so you may not see it when you look up from below."
+    },
+    {
+      "asset": 38,
+      "label": "공, 원기둥, 원뿔",
+      "ko": "바닥 위에 도형 세 개를 놓아 봅시다. 공의 Z만 줄이면 납작해지고, 원기둥의 Z를 늘리면 기둥이 되고, 원뿔을 높이면 뾰족한 탑이 돼요.",
+      "en": "Put three shapes on the floor. Reduce only Z of the sphere and it gets flat. Raise Z of the cylinder and it becomes a pillar. A taller cone becomes a pointed tower."
+    },
+    {
+      "asset": 42,
+      "label": "따로 놓은 것, 붙인 것",
+      "ko": "공을 옮겨도 원뿔은 그대로 있습니다. 액터가 서로 다르니까요. 아까 액터 하나에 붙인 큐브 두 개는 함께 움직였죠.",
+      "en": "Move the sphere, and the cone stays, because they are different actors. The two cubes we attached to one actor moved together."
+    },
+    {
+      "asset": 1,
+      "label": "의자 모델은 하나면 된다",
+      "ko": "처음 질문으로 돌아가 볼까요? 의자 열 개에 모델은 하나면 됩니다. 모양은 함께 쓰고, 자리와 방향은 따로 가집니다. 그래서 하나만 뒤로 뺄 수 있어요.",
+      "en": "Back to the first question. One model is enough for ten chairs. They share the shape, but each has its own place and direction, so you can pull back just one."
+    },
+    {
+      "asset": 1,
+      "label": "오늘 정리",
+      "ko": "모양은 스태틱 메시, 자리는 트랜스폼, 겉모습은 머티리얼. 이 셋을 나눠서 생각하면 됩니다. 다음 시간에는 방에 조명과 카메라를 놓아 볼게요.",
+      "en": "Shape is the Static Mesh, place is the Transform, and surface is the Material. Think of them separately. Next time, we'll put lights and a camera in the room."
+    }
+  ]
+}

@@ -61,6 +61,9 @@ _READ = {
     "Publish": "퍼블리시", "StarterBox": "스타터 박스", "Starter": "스타터",
     "Minimal_Default": "미니멀 디폴트",
     "WASD": "더블유 에이 에스 디",
+    "Real": "리얼", "Capture": "캡처", "Fog": "포그", "Density": "덴시티", "Height": "하이트", "Falloff": "폴오프", "Start": "스타트", "Distance": "디스턴스",
+    "Volumetric": "볼류메트릭", "BADsize": "배드 사이즈", "F1": "에프 원", "Shift": "시프트", "Light": "라이트",
+    "SampleCubeMesh": "샘플 큐브 메시", "Meshes": "메시스", "Cube1": "큐브 원", "Cube": "큐브",
     "Q": "큐", "C": "씨", "Esc": "이에스씨", "15": "십오", "90": "구십", "45": "사십오", "30": "삼십", "20": "이십", "180": "백팔십", "360": "삼백육십",
     # Blueprint, UI, collision, gameplay and animation editor labels.
     "Activate": "액티베이트", "Active": "액티브", "Actor": "액터", "Add": "애드",

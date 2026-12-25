@@ -41,7 +41,7 @@ def source(key, scene):
 
 def takes_of(key):
     """Files of the UE takes this lesson plays."""
-    return {e['take'] + '.mp4' for e in early.table(key).SCENES.values() if isinstance(e, dict) and 'take' in e}
+    return {name + '.mp4' for name in early.takes_in(key)}
 
 
 def current(key):
