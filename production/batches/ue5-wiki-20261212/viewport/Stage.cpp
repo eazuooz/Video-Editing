@@ -6,6 +6,7 @@
 #include "Async/Async.h"
 #include "Containers/Ticker.h"
 #include "Editor.h"
+#include "Editor/UnrealEdEngine.h"
 #include "EditorModeManager.h"
 #include "EngineUtils.h"
 #include "FileHelpers.h"
@@ -19,6 +20,7 @@
 #include "Misc/PackageName.h"
 #include "Slate/SceneViewport.h"
 #include "UObject/UObjectIterator.h"
+#include "UnrealEdGlobals.h"
 
 #define SAY(...) UE_LOG(LogTemp, Display, __VA_ARGS__)
 
@@ -54,6 +56,9 @@ static UPrimitiveComponent* Body(AActor* Actor)
     return Actor ? Actor->FindComponentByClass<UPrimitiveComponent>() : nullptr;
 }
 
+// The gizmo sits at the pivot of the selection; moving an actor from code does not move the pivot.
+static void Follow(AActor* Actor) { if (GUnrealEd && Actor && Actor->IsSelected()) GUnrealEd->UpdatePivotLocationForSelection(); }
+
 static void Redraw() { if (View) View->Invalidate(); }
 
 static void Pick()
@@ -67,6 +72,9 @@ static void Pick()
     static_cast<FSceneViewport*>(View->Viewport)->SetFixedViewportSize(1920, 1080);
     View->bDrawAxes = false;
     View->SetRealtime(true);
+    // The gizmo of 5.4 and earlier (Gizmos.Version 0) is drawn on top of everything; the new one of 5.8 fades inside objects.
+    if (auto* Which = IConsoleManager::Get().FindConsoleVariable(TEXT("Gizmos.Version"))) Which->Set(0, ECVF_SetByConsole);
+    GLevelEditorModeTools().SetWidgetScale(2.2f);          // readable on a phone
     // Rendering without a window: the 5.8 transform gizmo is made only for a visible viewport with focus.
     View->VisibilityDelegate.BindLambda([] { return true; });
     GLevelEditorModeTools().ReceivedFocus(View, View->Viewport);
@@ -161,9 +169,9 @@ static void Run(const FString& Line)
         if (!Gone.Num()) Fail(TEXT("nothing to remove ") + A[1]);
     }
     else if (Do == TEXT("movable")) { if (AActor* X = Find(A[1])) X->GetRootComponent()->SetMobility(EComponentMobility::Movable); }
-    else if (Do == TEXT("loc")) { if (AActor* X = Find(A[1])) { X->SetActorLocation(V(2)); X->InvalidateLightingCache(); } }
-    else if (Do == TEXT("rot")) { if (AActor* X = Find(A[1])) X->SetActorRotation(R(2)); }
-    else if (Do == TEXT("scale")) { if (AActor* X = Find(A[1])) X->SetActorScale3D(V(2)); }
+    else if (Do == TEXT("loc")) { if (AActor* X = Find(A[1])) { X->SetActorLocation(V(2)); X->InvalidateLightingCache(); Follow(X); } }
+    else if (Do == TEXT("rot")) { if (AActor* X = Find(A[1])) { X->SetActorRotation(R(2)); Follow(X); } }
+    else if (Do == TEXT("scale")) { if (AActor* X = Find(A[1])) { X->SetActorScale3D(V(2)); Follow(X); } }
     else if (Do == TEXT("hide")) { if (AActor* X = Find(A[1])) X->SetIsTemporarilyHiddenInEditor(N(2) != 0); }
     else if (Do == TEXT("attach")) { AActor* X = Find(A[1]); AActor* Y = Find(A[2]); if (X && Y) X->AttachToActor(Y, FAttachmentTransformRules::KeepWorldTransform); }
     else if (Do == TEXT("mat"))           // name slot asset

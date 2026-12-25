@@ -109,7 +109,7 @@ def recap(im, t, starts, j, dt):
         tx(im, (1425, 808), f"큐브 위치 X  0   →   {state['values']['Cube']['loc'][0]:.0f}   =  물건", 32, SUB, 'mm')
 
 
-VILLAGE = 7
+VILLAGE = 37
 FLAG = spot('1.2-icons', 20, (0, 0, 100), 0)
 START = round(FLAG[0] - 80), round(FLAG[1] - 70), round(FLAG[0] + 80), round(FLAG[1] + 70)
 BAR, PORT, LIST, DETAIL, DRAWER = (8, 58, 624, 94), (303, 103, 930, 504), (2, 103, 299, 504), (935, 103, 1274, 686), (6, 691, 128, 719)

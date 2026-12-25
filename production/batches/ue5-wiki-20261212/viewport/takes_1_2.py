@@ -132,6 +132,7 @@ def modes(t):         # 18-23: one camera, six ways of drawing (90 frames each)
     room(t, eye=(-330., -150., 165.), target=(-10., 5., 52.))
     for mode in ('lit', 'unlit', 'wireframe', 'detail', 'reflections', 'collision'):
         t.do('view ' + mode).settle(24)
+        t.gain = 2. if mode == 'wireframe' else 1.
         t.hold(1.5)
     t.do('view lit')
 
@@ -314,10 +315,10 @@ def cave(t):          # 4, 5
     t.do(ROOM, 'show BillboardSprites 0', 'show Grid 0', 'select -', 'gizmo none', 'view lit',
          'set DirectionalLight.DirectionalLightComponent.Intensity 0', 'set SkyLight.SkyLightComponent.Intensity 0.05')
     rock = '/Game/StarterContent/Props/SM_Rock.SM_Rock'
-    for i, (x, y, z, yaw, s) in enumerate(((420, -380, -60, 20, 6.5), (430, 390, -60, 140, 6.5), (760, 0, -80, 250, 8), (150, -520, -40, 80, 6), (150, 520, -40, 300, 6),
-                                           (520, -160, 430, 200, 7), (520, 230, 450, 30, 7), (180, 0, 520, 110, 7), (-150, -330, 470, 10, 7), (-150, 330, 480, 170, 7))):
+    for i, (x, y, z, yaw, s) in enumerate(((430, -330, -40, 20, 2.6), (430, 340, -40, 140, 2.6), (800, 0, -60, 250, 3.6), (120, -400, -40, 80, 2.6), (120, 400, -40, 300, 2.6),
+                                           (560, -150, 330, 200, 2.8), (560, 190, 340, 30, 2.8), (240, 0, 420, 110, 3.), (-60, -300, 380, 10, 2.8), (-60, 300, 390, 170, 2.8))):
         t.do(f'mesh Rock{i} {rock} {x} {y} {z} 0 {yaw} {(i * 37) % 60 - 30} {s} {s} {s}')
-    t.do('actor Glow /Script/Engine.PointLight 260 -60 150', 'set Glow.PointLightComponent.Intensity 60', 'set Glow.PointLightComponent.LightColor (R=255,G=150,B=70,A=255)',
+    t.do('actor Glow /Script/Engine.PointLight 260 -60 150', 'set Glow.PointLightComponent.IntensityUnits Unitless', 'set Glow.PointLightComponent.Intensity 14000', 'set Glow.PointLightComponent.LightColor (R=255,G=150,B=70,A=255)',
          'set Glow.PointLightComponent.AttenuationRadius 1600')
     t.cam((-260., 0., 130.), (420., 0., 130.)).settle(90)
     t.hold(.6)

@@ -113,6 +113,7 @@ class Take:
 
     def __init__(self):
         self.lines, self.states, self.eye, self.turn, self.fov, self.values = [], [], None, None, 90., {}
+        self.gain, self.gains = 1., {}          # brightness of the saved frames, for thin wireframe lines
 
     def do(self, *lines):
         self.lines += lines
@@ -143,6 +144,8 @@ class Take:
         return self.do(f'set {path} ' + (f'{value:.5f}' if isinstance(value, float) else str(value)))
 
     def frame(self):
+        if self.gain != 1:
+            self.gains[len(self.states)] = self.gain
         self.states.append(json.loads(json.dumps(dict(eye=self.eye, turn=self.turn, fov=self.fov, values=self.values))))
         return self.do('frame')
 
@@ -234,6 +237,16 @@ def takes_of(lesson, names):
         yield name, take
 
 
+def brighten(folder, take):
+    from PIL import Image
+    for i, gain in take.gains.items():
+        file = folder / f'{i:05d}.png'
+        if file.exists():
+            with Image.open(file) as im:
+                out = im.convert('RGB').point(lambda v: min(255, round(v * gain)))
+            out.save(file, compress_level=1)
+
+
 def folder_for(name):
     folder = WORK / 'frames' / f'{name}-{uuid.uuid4().hex[:8]}'
     folder.mkdir(parents=True)
@@ -285,6 +298,7 @@ def shoot(lesson, names, again=False):
     for name, folder, take in jobs:
         files, count = sorted(folder.glob('*.png')), len(take.states)
         assert [f.name for f in files] == [f'{i:05d}.png' for i in range(count)], (name, len(files), count)
+        brighten(folder, take)
         made = folder / (name + '.mp4')
         encoded = encode(folder, made, count, dict(os.environ))
         proof = dict(clip=name, project='YamStage', stage=sha(HERE / 'Stage.cpp'), engine=version, sourceFrames=count, nativeSize=[1920, 1080], requestedFPS=60,

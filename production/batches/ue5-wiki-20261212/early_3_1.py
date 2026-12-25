@@ -51,34 +51,39 @@ def surface(im, t, starts, j, dt):
 
 
 def road(im, t, starts, j, dt):
-    """Two road meshes, one asphalt."""
-    d = ImageDraw.Draw(im)
+    """Two road meshes, one asphalt. The pair starts in the middle and makes room for the material."""
     q = ramp(t, starts[2], starts[2] + 1.)
     tone = tuple(round(a + (b - a) * q) for a, b in zip((120, 126, 132), (62, 65, 70)))
-    for k, x in enumerate((90, 690)):
-        box(im, (x, 110, x + 540, 640), PANEL, 16, GOLD if j < 2 and k == 0 or j == 1 else LINE, 4 if j < 2 else 2)
-    d.rectangle((280, 130, 440, 620), fill=tone)
-    for y in range(150, 610, 90):
-        d.rectangle((352, y, 368, y + 46), fill='#E8D46A' if q > .5 else '#9AA0A6')
-    d.pieslice((740 - 360, 620 - 440, 740 + 440, 620 + 440 - 0), 270, 360, fill=tone)
-    d.rectangle((690, 620, 1230, 640), fill=PANEL)
-    d.pieslice((740 - 200, 620 - 240, 740 + 240, 620 + 240), 270, 360, fill=PANEL)
-    d.rectangle((520, 640, 1240, 900), fill=INK)
+    line = '#E8D46A' if q > .5 else '#9AA0A6'
+    pair = Image.new('RGB', (1180, 660), INK)
+    d = ImageDraw.Draw(pair)
+    for k, x in enumerate((20, 620)):
+        box(pair, (x, 20, x + 540, 550), PANEL, 16)
+    d.rectangle((210, 40, 370, 530), fill=tone)
+    for y in range(60, 520, 90):
+        d.rectangle((282, y, 298, y + 46), fill=line)
+    d.pieslice((670 - 440, 530 - 440, 670 + 440, 530 + 440), 270, 360, fill=tone)
+    d.pieslice((670 - 240, 530 - 240, 670 + 240, 530 + 240), 270, 360, fill=PANEL)
     for a in range(278, 356, 14):
         u, v = math.radians(a), math.radians(a + 7)
-        ln(im, [(740 + 340 * math.cos(u), 620 + 340 * math.sin(u)), (740 + 340 * math.cos(v), 620 + 340 * math.sin(v))], '#E8D46A' if q > .5 else '#9AA0A6', 14)
-    box(im, (690, 110, 1230, 640), None, 16, GOLD if j == 1 else LINE, 4 if j < 2 else 2)
-    tx(im, (360, 700), '곧은 도로  메시', 42, ivory, 'mm')
-    tx(im, (960, 700), '굽은 도로  메시', 42, ivory, 'mm')
+        ln(pair, [(670 + 340 * math.cos(u), 530 + 340 * math.sin(u)), (670 + 340 * math.cos(v), 530 + 340 * math.sin(v))], line, 14)
+    for k, x in enumerate((20, 620)):
+        on = j == 1 or j == 0 and (k == 0 or dt > .9)
+        box(pair, (x, 20, x + 540, 550), None, 16, GOLD if on else LINE, 5 if on else 2)
+        tx(pair, (x + 270, 610), ('곧은 도로  메시', '굽은 도로  메시')[k], 42, ivory, 'mm')
+    left = round(370 - 300 * q)
+    im.paste(pair, (left, 90))
     if j >= 2:
-        box(im, (1360, 210, 1800, 560), PANEL, 16, GOLD, 5)
-        circle(im, 1580, 350, 96, (62, 65, 70), '#8A8F96', 4)
-        tx(im, (1580, 506), '아스팔트', 44, ivory, 'mm')
-        tx(im, (1580, 620), '머티리얼 하나' if j == 3 else '머티리얼', 46, GOLD, 'mm')
-        for a, b in (((1350, 330), (1244, 330)), ((1350, 430), (1244, 430))):
-            ln(im, [a, b], GOLD, 6)
+        layer = im.copy()
+        for y in (300, 400):
+            ln(layer, [(1350, y), (left + 1166, y)], GOLD, 6)
+        box(layer, (1360, 180, 1800, 530), PANEL, 16, GOLD, 5)
+        circle(layer, 1580, 320, 96, (62, 65, 70), '#8A8F96', 4)
+        tx(layer, (1580, 476), '아스팔트', 44, ivory, 'mm')
+        tx(layer, (1580, 590), '머티리얼 하나' if j == 3 else '머티리얼', 46, GOLD, 'mm')
+        im.paste(Image.blend(im, layer, ramp(t, starts[2] + .4, starts[2] + 1.)))
         if j == 3:
-            tx(im, (960, 800), '모양마다 메시는 따로,  겉모습은 함께', 46, GOLD, 'mm')
+            tx(im, (960, 810), '모양마다 메시는 따로,  겉모습은 함께', 46, GOLD, 'mm')
 
 
 def travel(im, t, starts, j, dt):
@@ -336,10 +341,10 @@ SCENES = {
     22: [S(0, '빨간색 준비하기', pic='3.1-12', view=(0, 20, 485, 251)), S(1, '빈 곳을 오른쪽 클릭', '노드 목록이 열린다', pic='3.1-16', view=(430, 80, 1139, 418)),
          S(2, 'Constant4Vector', '검색해서 넣기', (662, 549, 1130, 576), pic='3.1-16', view=(430, 322, 1139, 660), over=[]), S(3, '값 네 개를 하나로 묶는 노드', focus=(74, 43, 251, 250), pic='3.1-15', view=(0, 0, 740, 352))],
     23: dict(board=four, steps=[S(0, '빨강, 초록'), S(1, '파랑, 알파'), S(2, '색만 정할 때는'), S(3, 'Constant3Vector', '값이 세 개')]),
-    24: [S(0, '노드를 고르고 디테일에서', 'R  1', pic='3.1-22', view=(40, 0, 640, 286), over=[dialog(1180, 90, 640, 'Constant4Vector  디테일', [('R     1.0', 'item'), ('G     0.0', 'item'), ('B     0.0', 'item'), ('A     1.0', 'item')], mark=0, at=.1)], kind=REMADE),
-         S(1, 'G와 B는 0, A는 1', pic='3.1-22', view=(40, 0, 640, 286), over=[dialog(1180, 90, 640, 'Constant4Vector  디테일', [('R     1.0', 'item'), ('G     0.0', 'item'), ('B     0.0', 'item'), ('A     1.0', 'item')], at=-1)], kind=REMADE),
-         S(2, 'A  =  알파', pic='3.1-22', view=(40, 0, 640, 286), over=[dialog(1180, 90, 640, 'Constant4Vector  디테일', [('R     1.0', 'item'), ('G     0.0', 'item'), ('B     0.0', 'item'), ('A     1.0', 'item')], mark=3, at=-1)], kind=REMADE),
-         S(3, '알파만 낮춰서는 투명해지지 않는다', pic='3.1-22', view=(40, 0, 640, 286), over=[dialog(1180, 90, 640, 'Constant4Vector  디테일', [('R     1.0', 'item'), ('G     0.0', 'item'), ('B     0.0', 'item'), ('A     0.0', 'item')], mark=3, at=-1)], kind=REMADE)],
+    24: [S(0, '노드를 고르고 디테일에서', 'R  1', pic='3.1-22', view=(40, 0, 640, 286), over=[dialog(1180, 90, 640, 'Constant4Vector  디테일', [('R     1.0', 'text'), ('G     0.0', 'text'), ('B     0.0', 'text'), ('A     1.0', 'text')], mark=0, at=.1)], kind=REMADE),
+         S(1, 'G와 B는 0, A는 1', pic='3.1-22', view=(40, 0, 640, 286), over=[dialog(1180, 90, 640, 'Constant4Vector  디테일', [('R     1.0', 'text'), ('G     0.0', 'text'), ('B     0.0', 'text'), ('A     1.0', 'text')], at=-1)], kind=REMADE),
+         S(2, 'A  =  알파', pic='3.1-22', view=(40, 0, 640, 286), over=[dialog(1180, 90, 640, 'Constant4Vector  디테일', [('R     1.0', 'text'), ('G     0.0', 'text'), ('B     0.0', 'text'), ('A     1.0', 'text')], mark=3, at=-1)], kind=REMADE),
+         S(3, '알파만 낮춰서는 투명해지지 않는다', pic='3.1-22', view=(40, 0, 640, 286), over=[dialog(1180, 90, 640, 'Constant4Vector  디테일', [('R     1.0', 'text'), ('G     0.0', 'text'), ('B     0.0', 'text'), ('A     0.0', 'text')], mark=3, at=-1)], kind=REMADE)],
     25: [S(0, '숫자 대신 눈으로', pic='3.1-22', view=(40, 0, 640, 286)), S(1, '색 칸 더블 클릭', focus=(156, 72, 179, 95), pic='3.1-22', view=(40, 0, 440, 190), over=[mouse(1700, 640, 'L')]),
          S(2, '색 선택 창', '원에서 고르기', (112, 242, 352, 486), pic='3.1-18', view=(74, 140, 644, 570))],
     26: dict(board=waiting, steps=[S(0, '노드의 작은 칸은 빨강'), S(1, '미리 보기는 그대로'), S(2, '색은 준비됐다'), S(3, '어디에 쓸지 안 정했다')]),

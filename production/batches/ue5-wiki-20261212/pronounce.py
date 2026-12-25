@@ -63,6 +63,7 @@ _READ = {
     "WASD": "더블유 에이 에스 디",
     "Real": "리얼", "Capture": "캡처", "Fog": "포그", "Density": "덴시티", "Height": "하이트", "Falloff": "폴오프", "Start": "스타트", "Distance": "디스턴스",
     "Materials": "머티리얼즈", "M_YamYami": "엠 얌야미", "Constant4Vector": "콘스턴트 포 벡터", "Constant3Vector": "콘스턴트 쓰리 벡터", "G": "지", "Ctrl": "컨트롤",
+    "Constant": "콘스턴트", "Opaque": "오페이크", "Translucent": "트랜스루선트", "Delete": "딜리트", "0.1": "영 점 일", "0.8": "영 점 팔", "0.5": "영 점 오",
     "Volumetric": "볼류메트릭", "BADsize": "배드 사이즈", "F1": "에프 원", "Shift": "시프트", "Light": "라이트",
     "SampleCubeMesh": "샘플 큐브 메시", "Meshes": "메시스", "Cube1": "큐브 원", "Cube": "큐브",
     "Q": "큐", "C": "씨", "Esc": "이에스씨", "15": "십오", "90": "구십", "45": "사십오", "30": "삼십", "20": "이십", "180": "백팔십", "360": "삼백육십",

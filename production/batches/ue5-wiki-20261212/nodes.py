@@ -46,7 +46,7 @@ def wire(im, a, b, q=1., color=ivory, width=6, dot=None, text=None):
     if dot is not None:
         x, y = along(a, b, dot)
         circle(im, x, y, 17, GOLD, INK, 4)
-        if text:
+        if text and dot < .8:          # further on it would cover the title of the next node
             w = font(30).getlength(text) + 30
             box(im, (x - w / 2, y - 74, x + w / 2, y - 28), INK, 9, GOLD, 2)
             tx(im, (x, y - 51), text, 30, ivory, 'mm')
