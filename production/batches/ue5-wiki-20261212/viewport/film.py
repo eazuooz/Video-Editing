@@ -27,6 +27,7 @@ REPO = HERE.parents[3]
 MEDIA = Path('D:/YamyamProduction/ue5-wiki')
 SOURCE = MEDIA / 'engine-projects/YamUE5Wiki1220/Yam'
 PROJECT = MEDIA / 'engine-projects/YamStage'
+TRY = MEDIA / 'engine-projects/YamStageBuild'          # compiled here first, so that a mistake never breaks a waiting film job
 CLIPS = MEDIA / 'v1/work/ue-native-v1/clips'
 WORK = MEDIA / 'v1/work/viewport'
 ENGINE = Path('C:/Program Files/Epic Games/UE_5.8/Engine')
@@ -61,22 +62,29 @@ def build():
         print('copying the room project', flush=True)
         shutil.copytree(SOURCE / 'Content', PROJECT / 'Content', dirs_exist_ok=True)
         shutil.copytree(SOURCE / 'Config', PROJECT / 'Config', dirs_exist_ok=True)
-    (PROJECT / 'Source/Yam').mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(SOURCE / 'Yam.uproject', PROJECT / 'Yam.uproject')
-    shutil.copyfile(SOURCE / 'Source/YamEditor.Target.cs', PROJECT / 'Source/YamEditor.Target.cs')
-    shutil.copyfile(SOURCE / 'Source/Yam/Yam.Build.cs', PROJECT / 'Source/Yam/Yam.Build.cs')
-    shutil.copyfile(HERE / 'Stage.cpp', PROJECT / 'Source/Yam/Yam.cpp')
-    (PROJECT / 'Config/DefaultEngine.ini').write_text(SETTINGS, 'utf8')
-    log = PROJECT / 'compile.log'
+    for home in (TRY, PROJECT):
+        (home / 'Source/Yam').mkdir(parents=True, exist_ok=True)
+        (home / 'Config').mkdir(exist_ok=True)
+        shutil.copyfile(SOURCE / 'Yam.uproject', home / 'Yam.uproject')
+        shutil.copyfile(SOURCE / 'Source/YamEditor.Target.cs', home / 'Source/YamEditor.Target.cs')
+        shutil.copyfile(SOURCE / 'Source/Yam/Yam.Build.cs', home / 'Source/Yam/Yam.Build.cs')
+        (home / 'Config/DefaultEngine.ini').write_text(SETTINGS, 'utf8')
+    shutil.copyfile(HERE / 'Stage.cpp', TRY / 'Source/Yam/Yam.cpp')
+    log = TRY / 'compile.log'
     args = [ENGINE / 'Binaries/ThirdParty/DotNet/10.0/win-x64/dotnet.exe', ENGINE / 'Binaries/DotNET/UnrealBuildTool/UnrealBuildTool.dll',
-            'YamEditor', 'Win64', 'Development', f'-Project={PROJECT / "Yam.uproject"}', '-WaitMutex', '-MaxParallelActions=4',
-            '-NoHotReloadFromIDE', '-NoUBA', '-NoXGE', f'-Log={PROJECT / "ubt.log"}']
+            'YamEditor', 'Win64', 'Development', f'-Project={TRY / "Yam.uproject"}', '-WaitMutex', '-MaxParallelActions=4',
+            '-NoHotReloadFromIDE', '-NoUBA', '-NoXGE', f'-Log={TRY / "ubt.log"}']
     with log.open('wb') as out:
         code = subprocess.call([str(a) for a in args], cwd=ENGINE / 'Source', stdout=out, stderr=subprocess.STDOUT, creationflags=QUIET)
     text = log.read_text('utf8', errors='replace')
     if code:
         print('\n'.join([x[-260:] for x in text.splitlines() if 'error' in x.lower()][:24]) or text[-1500:])
         sys.exit(code)
+    (PROJECT / 'Binaries/Win64').mkdir(parents=True, exist_ok=True)
+    for made in (TRY / 'Binaries/Win64').iterdir():          # Windows refuses this while an editor of ours has the library open
+        if made.suffix in ('.dll', '.modules'):
+            shutil.copyfile(made, PROJECT / 'Binaries/Win64' / made.name)
+    shutil.copyfile(HERE / 'Stage.cpp', PROJECT / 'Source/Yam/Yam.cpp')
     (PROJECT / 'build.json').write_text(json.dumps(dict(source=sha(HERE / 'Stage.cpp'), dll=sha(PROJECT / 'Binaries/Win64/UnrealEditor-Yam.dll'))), 'utf8')
     print('compiled', PROJECT)
 
@@ -142,6 +150,10 @@ class Take:
         name, prop = path.split('.')[0], path.split('.')[-1]
         self.values.setdefault(name, {})[prop] = value
         return self.do(f'set {path} ' + (f'{value:.5f}' if isinstance(value, float) else str(value)))
+
+    def fx(self, *words_):
+        """A Niagara command of Stage.cpp (Effect); names are written with _ for spaces."""
+        return self.do(words('fx', *words_))
 
     def frame(self):
         if self.gain != 1:
@@ -409,10 +421,11 @@ def look(lessons, names, every=15):
     for name, take in (x for lesson in lessons.split(',') for x in takes_of(lesson, names)):
         folder, i = folder_for(name), -1
         lines.append(f'out {folder.as_posix()}')
+        moving = any(line.startswith('fx place') for line in take.lines)          # particles live on between the filmed frames
         for line in take.lines:
             if line == 'frame':
                 i += 1
-                line = 'frame' if i % every == 0 else None
+                line = 'frame' if i % every == 0 else 'settle 1' if moving else None
             if line:
                 lines.append(line)
         jobs.append((name, folder, len(take.states)))
@@ -457,6 +470,18 @@ def encode(folder, out, count):
     return dict(stream=v, decodedFrames=len(ids), distinctFrames=len(set(ids)), fullPtsVerified=True)
 
 
+def particles(folder, states):
+    """particles.txt of Stage.cpp -> states[i]['fx'][actor] = [[id, age, lifetime, x, y, z, size, alpha], ...]"""
+    file = folder / 'particles.txt'
+    if file.exists():
+        for line in file.read_text('utf8').splitlines():
+            frame, actor, emitter, *rest = line.split()
+            here = states[int(frame)].setdefault('fx', {}).setdefault(actor, [])
+            here += [[int(q[0]), *map(float, q[1:])] for q in (x.split(',') for x in rest)]
+        file.unlink()
+    return states
+
+
 def shoot(lesson, names, again=False):
     lines, jobs = [], []
     for name, take in takes_of(lesson, names):
@@ -481,7 +506,7 @@ def shoot(lesson, names, again=False):
         encoded = encode(folder, made, count)
         proof = dict(clip=name, project='YamStage', stage=stage, engine=version, sourceFrames=count, nativeSize=[1920, 1080], requestedFPS=60,
                      sourceUpdatedAt60=True, audio='silent UE editor viewport demonstration', script=hashlib.sha256('\n'.join(take.lines).encode()).hexdigest(),
-                     encoded=encoded, sha256=sha(made), states=take.states, manualReview='pending')
+                     encoded=encoded, sha256=sha(made), states=particles(folder, take.states), manualReview='pending')
         made.replace(CLIPS / (name + '.mp4'))
         (CLIPS / (name + '.json')).write_text(json.dumps(proof), 'utf8')
         for f in files:

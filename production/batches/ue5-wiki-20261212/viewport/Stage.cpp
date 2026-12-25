@@ -27,6 +27,16 @@
 #include "UObject/StrongObjectPtr.h"
 #include "UObject/UObjectIterator.h"
 #include "UnrealEdGlobals.h"
+#include "NiagaraActor.h"
+#include "NiagaraComponent.h"
+#include "NiagaraEmitter.h"
+#include "NiagaraEmitterHandle.h"
+#include "NiagaraExternalSystemEditorUtilities.h"
+#include "NiagaraScript.h"
+#include "NiagaraSimCache.h"
+#include "NiagaraSimCacheFunctionLibrary.h"
+#include "NiagaraSpriteRendererProperties.h"
+#include "NiagaraSystem.h"
 
 #define SAY(...) UE_LOG(LogTemp, Display, __VA_ARGS__)
 
@@ -141,6 +151,7 @@ static void Shade(const FString& Do, const TArray<FString>& A)
     {
         auto* M = NewObject<UMaterial>(GetTransientPackage(), MakeUniqueObjectName(GetTransientPackage(), UMaterial::StaticClass(), *A[1]), RF_Public);
         M->BlendMode = A[2] == TEXT("Translucent") ? BLEND_Translucent : A[2] == TEXT("Masked") ? BLEND_Masked : BLEND_Opaque;
+        if (A.IsValidIndex(3)) M->bUsedWithNiagaraSprites = true;          // fourth word: Sprites
         Made.Add(A[1], TStrongObjectPtr<UMaterial>(M));
         return;
     }
@@ -177,6 +188,233 @@ static void Shade(const FString& Do, const TArray<FString>& A)
     }
 }
 
+// Niagara systems made from the engine's emitters and changed like in the editor (NiagaraExternalSystemEditorUtilities).
+static TMap<FString, TStrongObjectPtr<UNiagaraSystem>> Effects;
+static TArray<FString> Watched;                            // actors whose particles are written down for every saved frame
+
+static UNiagaraComponent* Fountain(const FString& Name)
+{
+    AActor* Actor = Find(Name);
+    auto* Component = Actor ? Actor->FindComponentByClass<UNiagaraComponent>() : nullptr;
+    if (!Component) Fail(TEXT("no Niagara component ") + Name);
+    return Component;
+}
+
+static void Effect(const TArray<FString>& A)
+{
+    using Api = UNiagaraExternalEditUtilities;
+    const FString& Do = A[1];
+    const auto N = [&A](int32 I) { return A.IsValidIndex(I) ? FCString::Atof(*A[I]) : 0.f; };
+    const auto Spaced = [](const FString& S) { return S.Replace(TEXT("_"), TEXT(" ")); };
+    const auto Report = [&A](const FNiagaraExternalEditContext& C) { for (const FText& E : C.Errors) Fail(FString::Join(A, TEXT(" ")) + TEXT(": ") + E.ToString()); };
+    if (Do == TEXT("new"))                // fx new system
+    {
+        static int32 Count = 0;
+        FNiagaraExternalEditContext C;
+        auto* S = Api::CreateNiagaraSystem(FString::Printf(TEXT("%s_%d"), *A[2], ++Count), TEXT("/Game/Stage"), nullptr, C);
+        Report(C);
+        if (S) Effects.Add(A[2], TStrongObjectPtr<UNiagaraSystem>(S));
+        return;
+    }
+    if (Do == TEXT("restart")) { if (auto* X = Fountain(A[2])) { X->ReinitializeSystem(); X->Activate(true); } return; }
+    if (Do == TEXT("stop")) { if (auto* X = Fountain(A[2])) { if (A.IsValidIndex(3)) X->DeactivateImmediate(); else X->Deactivate(); } return; }
+    if (Do == TEXT("watch")) { Watched.AddUnique(A[2]); return; }
+    if (Do == TEXT("place"))              // fx place actor system x y z pitch yaw roll
+    {
+        const auto* S = Effects.Find(A[3]);
+        if (!S) { Fail(TEXT("no system ") + A[3]); return; }
+        auto* Actor = World()->SpawnActor<ANiagaraActor>(FVector(N(4), N(5), N(6)), FRotator(N(7), N(8), N(9)));
+        Actor->SetActorLabel(A[2]);
+        Actor->GetNiagaraComponent()->SetAsset(S->Get());
+        Actor->GetNiagaraComponent()->Activate(true);
+        Known.Add(A[2], Actor);
+        return;
+    }
+    const auto* Kept = Effects.Find(A[2]);
+    if (!Kept) { Fail(TEXT("no system ") + A[2]); return; }
+    UNiagaraSystem* System = Kept->Get();
+    if (Do == TEXT("compile"))
+    {
+        System->RequestCompile(true);
+        System->WaitForCompilationComplete(true, false);
+        FNiagaraExternalEditContext C(System);
+        FNiagaraExt_SystemCompileState State;
+        Api::GetSystemCompileState(System, State, C);
+        Report(C);
+        for (const auto& X : State.Scripts) for (const auto& E : X.CompileEvents) SAY(TEXT("FX compile %s %s: %s"), *X.EmitterName.ToString(), *X.ScriptName.ToString(), *E.Message);
+        if (State.bHasErrors) Fail(TEXT("the system does not compile: ") + A[2]);
+        return;
+    }
+    const FName Emitter(*A[3]);
+    if (Do == TEXT("emitter"))            // fx emitter system name asset
+    {
+        FNiagaraExternalEditContext C(System);
+        FNiagaraExt_EmitterTopology T;
+        Api::AddEmitter(LoadObject<UNiagaraEmitter>(nullptr, *A[4]), Emitter, T, C);
+        Report(C);
+        return;
+    }
+    if (Do == TEXT("sprite") || Do == TEXT("seed"))          // fx sprite system emitter material | @material;  fx seed system emitter number
+    {
+        for (FNiagaraEmitterHandle& H : System->GetEmitterHandles())
+        {
+            if (H.GetName() != Emitter) continue;
+            FVersionedNiagaraEmitterData* Data = H.GetEmitterData();
+            if (Do == TEXT("seed")) { Data->bDeterminism = true; Data->RandomSeed = FCString::Atoi(*A[4]); return; }
+            const auto* Own = Made.Find(A[4].Mid(1));
+            auto* Material = A[4][0] == TEXT('@') ? (Own ? Own->Get() : nullptr) : LoadObject<UMaterialInterface>(nullptr, *A[4]);
+            for (UNiagaraRendererProperties* R : Data->GetRenderers())
+                if (auto* Sprite = Cast<UNiagaraSpriteRendererProperties>(R)) { SAY(TEXT("FX sprite was %s"), *GetPathNameSafe(Sprite->Material)); if (Material) Sprite->Material = Material; }
+            return;
+        }
+        Fail(TEXT("no emitter ") + A[3]);
+        return;
+    }
+    if (Do == TEXT("dump"))               // fx dump system emitter: every module with its values
+    {
+        const FNiagaraExt_StackItemReference Ref(System, Emitter);
+        FNiagaraExternalEditContext C(Ref);
+        FNiagaraExt_EmitterTopology T;
+        Api::GetEmitterTopology(Ref, T, C);
+        FString Text;
+        FNiagaraExt_EmitterTopology::StaticStruct()->ExportText(Text, &T, nullptr, nullptr, PPF_None, nullptr);
+        SAY(TEXT("FX topology %s"), *Text);
+        TArray<FNiagaraExt_ModuleInputValues> All;
+        Api::GetEmitterInputValues(Ref, All, C);
+        for (const auto& M : All) for (const auto& I : M.Inputs)
+        {
+            FString Value;
+            if (I.Value.IsValid()) I.Value.GetScriptStruct()->ExportText(Value, I.Value.GetMemory(), nullptr, nullptr, PPF_None, nullptr);
+            SAY(TEXT("FX %s | %s | %s %s"), *M.ModuleName.ToString(), *I.Name.ToString(), I.Value.IsValid() ? *I.Value.GetScriptStruct()->GetName() : TEXT("-"), *Value);
+        }
+        Report(C);
+        return;
+    }
+    if (Do == TEXT("grow"))               // fx grow system emitter amount [second]: the lesson's own module, adds to the sprite size at every update (second: per second)
+    {
+        const FName Script(TEXT("ParticleUpdateScript"));
+        const FNiagaraExt_StackItemReference Where(System, Emitter, Script);
+        FNiagaraExternalEditContext C(Where);
+        FNiagaraExt_SetParameterEntry Entry;
+        Entry.Variable.Name = TEXT("Particles.SpriteSize");
+        Entry.Variable.Type = FNiagaraTypeDefinition::GetVec2Def();
+        Entry.DefaultValue.InitializeAs<FVector2f>(10.f, 10.f);
+        FNiagaraExt_ModuleTopology T;
+        Api::AddSetParametersModule(Where, {Entry}, T, C);
+        if (!T.Inputs.Num()) { Report(C); Fail(TEXT("nothing was added to ") + A[3]); return; }
+        FNiagaraExt_StackItemReference Input(System, Emitter, Script, T.ModuleName);
+        Input.InputNameStack.Add(T.Inputs[0].Name);
+        FNiagaraExt_StackInputValue Sum;
+        Sum.InitializeAs<FNiagaraExt_StackInputData_HlslExpression>().HlslExpression = FString::Printf(TEXT("Particles.SpriteSize + float2(%f, %f)%s"), N(4), N(4), A.IsValidIndex(5) ? TEXT(" * Engine.DeltaTime") : TEXT(""));
+        Api::SetStackInputData(Input, Sum, C);
+        Report(C);
+        return;
+    }
+    // the rest names a module: system emitter script module ...
+    FNiagaraExt_StackItemReference Ref(System, Emitter, FName(*A[4]), A.IsValidIndex(5) ? FName(*A[5]) : NAME_None);
+    if (Do == TEXT("module")) { FNiagaraExternalEditContext C(Ref); Api::SetModuleEnabled(Ref, N(6) != 0, C); Report(C); return; }
+    if (Do == TEXT("add"))                // fx add system emitter script module asset (the name is given by Niagara)
+    {
+        Ref.ModuleName = NAME_None;
+        FNiagaraExternalEditContext C(Ref);
+        FNiagaraExt_ModuleTopology T;
+        Api::AddModule(Ref, LoadObject<UNiagaraScript>(nullptr, *A[5]), T, C);
+        Report(C);
+        return;
+    }
+    TArray<FString> Inputs;
+    A[6].ParseIntoArray(Inputs, TEXT("/"));
+    for (const FString& X : Inputs) Ref.InputNameStack.Add(FName(*Spaced(X)));
+    FNiagaraExternalEditContext C(Ref);
+    FNiagaraExt_StackInputValue Value;
+    if (Do == TEXT("read"))               // fx read system emitter script module input[/inner]
+    {
+        FNiagaraExt_StackInputTopology T;
+        Api::GetStackInputTopology(Ref, T, C);
+        Api::GetStackInputData(Ref, Value, C);
+        FString Text, All;
+        if (Value.IsValid()) Value.GetScriptStruct()->ExportText(Text, Value.GetMemory(), nullptr, nullptr, PPF_None, nullptr);
+        if (UEnum* Enum = T.Type.GetEnum()) for (int32 I = 0; I < Enum->NumEnums() - 1; ++I) All += Enum->GetDisplayNameTextByIndex(I).ToString() + TEXT(" | ");
+        SAY(TEXT("FX read %s %s = %s %s"), *A[5], *A[6], *Text, *All);
+        Report(C);
+        return;
+    }
+    if (Do == TEXT("dynamic"))            // fx dynamic system emitter script module input[/inner] asset
+    {
+        auto* Asset = LoadObject<UNiagaraScript>(nullptr, *A[7]);
+        if (!Asset) { Fail(TEXT("no dynamic input ") + A[7]); return; }
+        Value.InitializeAs<FNiagaraExt_StackInputData_DynamicInput>().DynamicInputAsset = Asset;
+    }
+    else if (Do == TEXT("value"))         // fx value system emitter script module input[/inner] numbers | name of an enum value | true | false
+    {
+        FNiagaraExt_StackInputTopology T;
+        Api::GetStackInputTopology(Ref, T, C);
+        if (UEnum* Enum = T.Type.GetEnum())
+        {
+            auto& E = Value.InitializeAs<FNiagaraExt_StackInputData_Enum>();
+            E.Enum = Enum;
+            FString Known2;
+            for (int32 I = 0; I < Enum->NumEnums() - 1; ++I)
+            {
+                const FString Shown = Enum->GetDisplayNameTextByIndex(I).ToString();
+                Known2 += Shown + TEXT(" | ");
+                if (Shown == Spaced(A[7])) E.EnumName = Enum->GetNameByIndex(I);
+            }
+            if (E.EnumName.IsNone()) { Fail(A[7] + TEXT(" is not one of ") + Known2); return; }
+        }
+        else if (T.Type == FNiagaraTypeDefinition::GetBoolDef()) Value.InitializeAs<FNiagaraBool>().SetValue(A[7] == TEXT("true"));
+        else if (T.Type == FNiagaraTypeDefinition::GetIntDef()) Value.InitializeAs<FNiagaraInt32>().Value = FCString::Atoi(*A[7]);
+        else if (UScriptStruct* Struct = T.Type.GetScriptStruct())
+        {
+            Value.InitializeAs(Struct);
+            for (int32 I = 0; I < Struct->GetStructureSize() / 4; ++I) reinterpret_cast<float*>(Value.GetMutableMemory())[I] = N(7 + I);
+        }
+        else { Fail(TEXT("unknown type of ") + A[6]); return; }
+    }
+    else if (Do == TEXT("curve"))         // fx curve system emitter script module input/inner cubic|linear time value time value ...
+    {
+        FString Keys;
+        for (int32 I = 8; I + 1 < A.Num(); I += 2)
+            Keys += FString::Printf(TEXT("%s{\"interpMode\":\"%s\",\"tangentMode\":\"RCTM_Auto\",\"tangentWeightMode\":\"RCTWM_WeightedNone\",\"time\":%s,\"value\":%s,\"arriveTangent\":0,\"arriveTangentWeight\":0,\"leaveTangent\":0,\"leaveTangentWeight\":0}"),
+                I > 8 ? TEXT(",") : TEXT(""), A[7] == TEXT("linear") ? TEXT("RCIM_Linear") : TEXT("RCIM_Cubic"), *A[I], *A[I + 1]);
+        Value.InitializeAs<FNiagaraExt_StackInputData_DataInterface>().PropertyValues = FString::Printf(TEXT("{\"Curve\":{\"keys\":[%s]}}"), *Keys);
+    }
+    else { Fail(TEXT("unknown fx command ") + Do); return; }
+    Api::SetStackInputData(Ref, Value, C);
+    Report(C);
+}
+
+// One line per watched actor: frame, actor, emitter, then for each particle id age lifetime x y z size alpha
+static void Note(int32 Frame)
+{
+    FString Text;
+    for (const FString& Name : Watched)
+    {
+        AActor* Actor = Find(Name);
+        auto* Component = Actor ? Actor->FindComponentByClass<UNiagaraComponent>() : nullptr;
+        if (!Component) continue;
+        UNiagaraSimCache* Cache = UNiagaraSimCacheFunctionLibrary::CreateNiagaraSimCache(World());
+        UNiagaraSimCache* Out = nullptr;
+        if (!UNiagaraSimCacheFunctionLibrary::CaptureNiagaraSimCacheImmediate(Cache, FNiagaraSimCacheCreateParameters(), Component, Out, false) || !Out) { Text += FString::Printf(TEXT("%d %s -\n"), Frame, *Name); continue; }
+        for (const FName& Emitter : Out->GetEmitterNames())
+        {
+            TArray<FVector> Position; TArray<float> Age, Life; TArray<FVector2D> Size; TArray<int32> Id; TArray<FLinearColor> Color;
+            Out->ReadPositionAttribute(Position, TEXT("Position"), Emitter);
+            Out->ReadFloatAttribute(Age, TEXT("Age"), Emitter);
+            Out->ReadFloatAttribute(Life, TEXT("Lifetime"), Emitter);
+            Out->ReadVector2Attribute(Size, TEXT("SpriteSize"), Emitter);
+            Out->ReadIntAttribute(Id, TEXT("UniqueID"), Emitter);
+            Out->ReadColorAttribute(Color, TEXT("Color"), Emitter);
+            Text += FString::Printf(TEXT("%d %s %s"), Frame, *Name, *Emitter.ToString());
+            for (int32 I = 0; I < Position.Num(); ++I)
+                Text += FString::Printf(TEXT(" %d,%.4f,%.4f,%.1f,%.1f,%.1f,%.1f,%.3f"), Id.IsValidIndex(I) ? Id[I] : -1, Age.IsValidIndex(I) ? Age[I] : -1.f, Life.IsValidIndex(I) ? Life[I] : -1.f,
+                    Position[I].X, Position[I].Y, Position[I].Z, Size.IsValidIndex(I) ? Size[I].X : -1., Color.IsValidIndex(I) ? Color[I].A : -1.f);
+            Text += TEXT("\n");
+        }
+    }
+    if (Text.Len()) FFileHelper::SaveStringToFile(Text, *(Folder / TEXT("particles.txt")), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM, &IFileManager::Get(), FILEWRITE_Append);
+}
+
 static void Run(const FString& Line)
 {
     TArray<FString> A;
@@ -189,6 +427,7 @@ static void Run(const FString& Line)
     if (Do == TEXT("map"))
     {
         Known.Empty();
+        Watched.Empty();
         GEditor->SelectNone(false, true);
         const FString File = FPackageName::LongPackageNameToFilename(A[1], FPackageName::GetMapPackageExtension());
         if (!FEditorFileUtils::LoadMap(File, true, false)) Fail(TEXT("map ") + A[1]);
@@ -238,6 +477,7 @@ static void Run(const FString& Line)
     else if (Do == TEXT("hide")) { if (AActor* X = Find(A[1])) X->SetIsTemporarilyHiddenInEditor(N(2) != 0); }
     else if (Do == TEXT("attach")) { AActor* X = Find(A[1]); AActor* Y = Find(A[2]); if (X && Y) X->AttachToActor(Y, FAttachmentTransformRules::KeepWorldTransform); }
     else if (Do == TEXT("material") || Do == TEXT("node") || Do == TEXT("value") || Do == TEXT("link") || Do == TEXT("compile")) Shade(Do, A);
+    else if (Do == TEXT("fx")) Effect(A);
     else if (Do == TEXT("mat"))           // name slot asset | @material made by this script
     {
         const auto* Own = Made.Find(A[3].Mid(1));
@@ -331,6 +571,7 @@ static void Save()
     FViewport* Port = View->Viewport;
     const FIntPoint Size = Port->GetSizeXY();
     if (!Port->ReadPixels(Pixels) || Size != FIntPoint(1920, 1080)) { Fail(FString::Printf(TEXT("pixels %d x %d"), Size.X, Size.Y)); return; }
+    if (Watched.Num()) Note(Saved);
     const FString File = FString::Printf(TEXT("%s/%05d.png"), *Folder, Saved++);
     ++Writing;
     Async(EAsyncExecution::ThreadPool, [File, Size, Data = MoveTemp(Pixels)]() mutable

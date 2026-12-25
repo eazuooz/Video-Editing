@@ -251,7 +251,7 @@ def camera(pic, view, focus):
         return s, x, y
     a, b, c, d = view
     assert 0 <= a < c <= pic.width and 0 <= b < d <= pic.height, (view, pic.size)
-    s = min(W / (c - a), EDGE / (d - b), 3.4)
+    s = min(W / (c - a), EDGE / (d - b), max(3.4, min(6., 1100 / (c - a))))          # small captures up to 6 times
     w, h = pic.width * s, pic.height * s
     x, y = W / 2 - (a + c) / 2 * s, EDGE / 2 - (b + d) / 2 * s
     x = min(0, max(W - w, x)) if w >= W else (W - w) / 2

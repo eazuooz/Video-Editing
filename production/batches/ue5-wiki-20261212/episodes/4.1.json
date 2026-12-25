@@ -1,0 +1,307 @@
+{
+  "key": "4.1",
+  "title": "4.1 나이아가라 시스템 이해하기",
+  "outcome": "파티클, 이미터, 시스템을 구별하고 Fountain으로 첫 시스템을 만든다. 태어나는 개수와 수명, 첫 속도와 중력을 하나씩 바꿔 본다. 둥근 빛 머티리얼을 만들어 입히고, 이미터를 저장해 다시 쓴다.",
+  "scenes": [
+    {
+      "asset": 1,
+      "label": "분수는 왜 끊기지 않을까",
+      "ko": "분수에서, 물방울 하나만 따라가 보세요. 위로 솟았다가, 2초도 안 돼 사라집니다. 그런데 분수는 끊기지 않아요. 왜 그럴까요?",
+      "en": "Follow just one drop in this fountain. It shoots up, and in less than two seconds it is gone. But the fountain never stops. Why?"
+    },
+    {
+      "asset": 2,
+      "label": "오늘 할 일",
+      "ko": "안녕하세요, 얌얌코딩입니다. 오늘은 언리얼의 이펙트 도구, 나이아가라를 배웁니다. 분수를 하나 만들고, 사방으로 퍼지는 노란빛으로 바꿔 보겠습니다.",
+      "en": "Hi, this is Yamyam Coding. Today we learn Niagara, the effects tool in Unreal. We make a fountain, then turn it into yellow light that spreads in all directions."
+    },
+    {
+      "asset": 1,
+      "label": "파티클",
+      "ko": "물방울처럼 이펙트를 이루는 작은 알갱이를, 파티클이라고 합니다. 자리와 속도, 크기와 색, 살아 있는 시간을, 파티클마다 따로 가져요.",
+      "en": "The small pieces that make up an effect, like these drops, are called particles. Each particle has its own place, speed, size, color, and lifetime."
+    },
+    {
+      "asset": 2,
+      "label": "이미터",
+      "ko": "파티클을 내보내는 장치가, 이미터입니다. 물방울이 사라지는 동안에도, 이미터는 새 물방울을 계속 내보내요. 그래서 분수가 끊기지 않습니다.",
+      "en": "The part that sends out particles is the emitter. While drops disappear, the emitter keeps sending out new ones. That is why the fountain never stops."
+    },
+    {
+      "asset": 3,
+      "label": "시스템",
+      "ko": "로켓 뒤에서는, 불꽃과 연기가 함께 나옵니다. 불꽃은 금방 사라지고, 연기는 오래 남죠. 그래서 이미터를 따로 만들고, 시스템 하나로 묶습니다.",
+      "en": "Behind a rocket, fire and smoke come out together. The fire is gone quickly, but the smoke stays. So we make two emitters and put them into one system."
+    },
+    {
+      "asset": 3,
+      "label": "세 낱말",
+      "ko": "파티클은 알갱이, 이미터는 알갱이를 내보내는 장치, 시스템은 이미터를 묶은 것입니다. 레벨에는, 시스템을 놓아요.",
+      "en": "A particle is one piece, an emitter sends out the pieces, and a system holds the emitters. What we place in the level is the system."
+    },
+    {
+      "asset": 4,
+      "label": "시스템 만들기",
+      "ko": "이제 만들어 볼까요? 콘텐츠 드로어의 빈 곳을 오른쪽 클릭하고, 나이아가라 시스템을 고르세요.",
+      "en": "Shall we make one? Right-click an empty place in the Content Drawer and choose Niagara System."
+    },
+    {
+      "asset": 5,
+      "label": "Fountain 고르기",
+      "ko": "창이 열리면, 검색 칸에 Fountain을 넣으세요. 이름이 같은 것이 둘 있으면, 아래에 나이아가라 이미터라고 적힌 쪽을 고르고, 만들기 버튼을 누릅니다.",
+      "en": "When the window opens, type Fountain in the search box. If there are two with the same name, pick the one marked Niagara Emitter, and press Create."
+    },
+    {
+      "asset": 6,
+      "label": "MyNiagara",
+      "ko": "이름은 MyNiagara로 하고, 더블 클릭해서 여세요. 왼쪽 위 미리 보기에서, 하얀 알갱이가 솟았다가 떨어집니다.",
+      "en": "Name it MyNiagara and double-click to open it. In the preview at the top left, white particles shoot up and fall."
+    },
+    {
+      "asset": 7,
+      "label": "볼 곳 네 군데",
+      "ko": "왼쪽 위는 미리 보기, 가운데는 시스템 개요입니다. 오른쪽에는 고른 것의 설정이 나오고, 아래에는 시간을 보여 주는 타임라인이 있어요.",
+      "en": "The preview is at the top left, and the System Overview is in the middle. On the right are the settings of what you select, and at the bottom is the timeline."
+    },
+    {
+      "asset": 9,
+      "label": "상자 두 개",
+      "ko": "시스템 개요에 상자가 두 개 있죠. 파란 MyNiagara가 시스템, 주황색 Fountain이 이미터입니다. 머티리얼과 달리, 둘을 선으로 잇지 않아요.",
+      "en": "There are two boxes in the System Overview. The blue one, MyNiagara, is the system, and the orange one, Fountain, is the emitter. Unlike in a material, we don't connect them."
+    },
+    {
+      "asset": 10,
+      "label": "모듈",
+      "ko": "Fountain 안에 늘어선 이름을, 모듈이라고 합니다. 모듈 하나가, 일 하나를 맡아요. Initialize Particle을 누르면, 오른쪽에 그 설정이 나옵니다.",
+      "en": "The names listed inside Fountain are called modules. Each module does one job. Click Initialize Particle, and its settings appear on the right."
+    },
+    {
+      "asset": 13,
+      "label": "처음부터 다시",
+      "ko": "설정을 바꿨다면, 재생 헤드를 처음으로 옮기고, 다시 재생하세요. 재생 헤드는, 타임라인의 빨간 표시입니다. 같은 시각끼리 견주어야, 달라진 점이 보여요.",
+      "en": "After you change a setting, move the playhead back to the start and play again. The playhead is the red mark on the timeline. To see the difference, compare the same moment."
+    },
+    {
+      "asset": 18,
+      "label": "누가 언제 하는 일",
+      "ko": "모듈은 묶음으로 나뉘어 있습니다. 이미터 업데이트는, 분수가 매 순간 하는 일이에요. 파티클 스폰은, 물방울이 태어날 때 한 번 하는 일입니다.",
+      "en": "Modules are divided into groups. Emitter Update is what the fountain does at every moment. Particle Spawn is what happens once, when a drop is born."
+    },
+    {
+      "asset": 18,
+      "label": "업데이트와 렌더",
+      "ko": "파티클 업데이트는, 살아 있는 물방울마다 매 순간 하는 일입니다. 렌더는, 물방울을 화면에 그리는 일이에요.",
+      "en": "Particle Update is what happens to every living drop at every moment. Render draws the drops on the screen."
+    },
+    {
+      "asset": 19,
+      "label": "어느 묶음일까",
+      "ko": "그럼, 1초에 몇 개를 만들지는 어디에 있을까요? 물방울이 아니라 분수가 정할 일이니, 이미터 업데이트입니다.",
+      "en": "Then where do we set how many drops are made each second? That is up to the fountain, not to a drop, so it is in Emitter Update."
+    },
+    {
+      "asset": 24,
+      "label": "Spawn Rate",
+      "ko": "이미터 업데이트에서 Spawn Rate를 누르세요. 같은 이름의 값이, 1초에 태어나는 개수입니다.",
+      "en": "In Emitter Update, click Spawn Rate. The value with the same name is how many are born each second."
+    },
+    {
+      "asset": 24,
+      "label": "100과 10",
+      "ko": "100으로 바꿨다가, 10으로 낮춰 보세요. 물줄기가 듬성듬성해집니다. 물방울의 크기나 사는 시간은, 그대로예요.",
+      "en": "Set it to 100, then lower it to 10. The stream becomes thin. The size of a drop and how long it lives stay the same."
+    },
+    {
+      "asset": 26,
+      "label": "수명",
+      "ko": "사는 시간은, 파티클 스폰의 Initialize Particle에 있습니다. Lifetime Mode가 Random이면, 최솟값과 최댓값 사이에서, 물방울마다 다르게 받아요.",
+      "en": "The lifetime is in Initialize Particle, in Particle Spawn. If Lifetime Mode is Random, each drop gets its own time between the minimum and the maximum."
+    },
+    {
+      "asset": 26,
+      "label": "같이 태어나도",
+      "ko": "이 분수는 1.4초에서 1.75초 사이입니다. 그래서 같이 태어난 물방울도, 조금씩 다른 때에 사라져요.",
+      "en": "In this fountain, it is between 1.4 and 1.75 seconds. So even drops born together disappear at slightly different times."
+    },
+    {
+      "asset": 24,
+      "label": "몇 개가 보일까",
+      "ko": "1초에 10개씩 태어나고, 모두 2초씩 산다고 해 봅시다. 1초 뒤에는 10개, 2초 뒤에는 20개가 보여요. 3초 뒤에는, 몇 개일까요?",
+      "en": "Say ten drops are born each second, and each one lives for two seconds. After one second we see ten, after two seconds twenty. How many after three?"
+    },
+    {
+      "asset": 24,
+      "label": "그대로 20개",
+      "ko": "그대로 20개입니다. 새로 10개가 태어나는 동안, 먼저 태어난 10개가 사라지거든요.",
+      "en": "Still twenty. While ten new drops are born, the first ten disappear."
+    },
+    {
+      "asset": 24,
+      "label": "개수를 정하는 두 값",
+      "ko": "그러니 보이는 개수는, 1초에 태어나는 개수에, 수명을 곱한 값입니다. 분수가 성겨 보이면, 둘 다 살펴보세요.",
+      "en": "So the number we see is the number born each second times the lifetime. If the fountain looks thin, check both."
+    },
+    {
+      "asset": 25,
+      "label": "분수 잠그기",
+      "ko": "물방울의 수명과, 분수의 수명은 다릅니다. 분수를 언제까지 켜 둘지는, Emitter State에서 정해요. 이것도, 이미터 업데이트에 있습니다.",
+      "en": "The lifetime of a drop and the lifetime of the fountain are different. How long the fountain stays on is set in Emitter State. This, too, is in Emitter Update."
+    },
+    {
+      "asset": 25,
+      "label": "반복 방법",
+      "ko": "Life Cycle Mode를 Self로 두면, 이 이미터가 스스로 정합니다. Loop Behavior가 Infinite면 계속, Once면 한 번만 내보내요.",
+      "en": "With Life Cycle Mode set to Self, this emitter decides for itself. If Loop Behavior is Infinite it keeps going, and if it is Once it runs one time."
+    },
+    {
+      "asset": 25,
+      "label": "남은 물방울",
+      "ko": "분수를 잠가도, 공중의 물방울은 남아 있습니다. Inactive Response가 Complete면, 끝까지 떨어집니다. Kill이면, 곧바로 사라져요.",
+      "en": "When we turn off the fountain, some drops are still in the air. If Inactive Response is Complete, they finish falling. If it is Kill, they vanish at once."
+    },
+    {
+      "asset": 30,
+      "label": "첫 속도",
+      "ko": "이제 움직임입니다. 물방울은 태어날 때, 속도를 한 번 받아요. 파티클 스폰의 Add Velocity입니다. In Cone이면, 원뿔 안의 한 방향으로 날아가요.",
+      "en": "Now the movement. A drop gets its speed once, when it is born. That is Add Velocity, in Particle Spawn. With In Cone, it flies in one direction inside a cone."
+    },
+    {
+      "asset": 46,
+      "label": "중력",
+      "ko": "그런데 왜 다시 떨어질까요? 파티클 업데이트의 Gravity Force가, 매 순간 아래로 당기기 때문입니다. Z 값이 음수라서, 아래쪽이에요.",
+      "en": "But why does it fall again? Because Gravity Force, in Particle Update, pulls it down at every moment. The Z value is negative, so the pull is downward."
+    },
+    {
+      "asset": 46,
+      "label": "중력 끄기",
+      "ko": "체크를 끄면, 꺾이지 않고 계속 날아갑니다. 그러다 수명이 다하면 사라져요.",
+      "en": "Turn off its check box, and the drops keep flying without turning back. They disappear when their lifetime ends."
+    },
+    {
+      "asset": 28,
+      "label": "저항",
+      "ko": "그 아래의 Drag는, 공기처럼 속도를 줄입니다. 값을 키우면, 물줄기가 낮아져요.",
+      "en": "Drag, just below, slows the drops the way air does. With a larger value, the fountain gets lower."
+    },
+    {
+      "asset": 15,
+      "label": "서서히 흐려지기",
+      "ko": "물방울은 뚝 끊기지 않고, 서서히 흐려집니다. Scale Color의 커브가 하는 일이에요. 가로는 태어나서 사라질 때까지, 세로는 진한 정도입니다.",
+      "en": "A drop doesn't vanish suddenly. It fades away. The curve in Scale Color does this. The horizontal axis goes from birth to the end, and the vertical axis is how solid it looks."
+    },
+    {
+      "asset": 17,
+      "label": "저마다 다른 자리",
+      "ko": "물방울마다 나이가 다르니, 커브에서 읽는 자리도 다릅니다. 그래서 분수 전체가, 한꺼번에 흐려지지는 않아요.",
+      "en": "Each drop has a different age, so each one reads a different place on the curve. That is why the whole fountain doesn't fade at once."
+    },
+    {
+      "asset": 31,
+      "label": "스프라이트",
+      "ko": "물방울을 그리는 것은, Sprite Renderer입니다. 스프라이트는 네모난 판이고, 언제나 카메라를 바라봐요.",
+      "en": "The Sprite Renderer draws the drops. A sprite is a flat square, and it always faces the camera."
+    },
+    {
+      "asset": 31,
+      "label": "네모난데 왜 둥글까",
+      "ko": "네모난 판인데, 물방울은 왜 둥글게 보일까요? 판에 입힌 머티리얼이, 네 귀퉁이를 투명하게 만들기 때문입니다.",
+      "en": "If it is a square, why does a drop look round? Because the material on it makes the four corners transparent."
+    },
+    {
+      "asset": 33,
+      "label": "새 머티리얼",
+      "ko": "직접 만들어 봅시다. 새 머티리얼의 이름은, MySpriteMaterial입니다. 귀퉁이를 비워야 하니, 블렌드 모드는 Translucent로 바꾸세요.",
+      "en": "Let's make one ourselves. Name the new material MySpriteMaterial. The corners must be see-through, so change Blend Mode to Translucent."
+    },
+    {
+      "asset": 36,
+      "label": "노란빛",
+      "ko": "Constant4Vector에, 1, 1, 0, 1을 넣으세요. 이미시브 컬러에 이으면, 노란빛이 됩니다. 아직은 네모예요.",
+      "en": "Put 1, 1, 0, 1 into a Constant4Vector. Connect it to Emissive Color, and we get yellow light. It is still a square."
+    },
+    {
+      "asset": 39,
+      "label": "원 그리기",
+      "ko": "동그라미를 그릴 때 쓴, RadialGradientExponential을, 그 아래에 놓습니다. 중심에는 0.5와 0.5를, 반지름에는 0.5를 이으세요. 한가운데에 꽉 차는 원입니다.",
+      "en": "Below it, add RadialGradientExponential, which we used to draw a circle. Connect 0.5, 0.5 to the center and 0.5 to the radius. This is a circle that fills the square."
+    },
+    {
+      "asset": 41,
+      "label": "오파시티로",
+      "ko": "이 원을, 오파시티에 이으세요. 가운데는 진하고, 귀퉁이는 투명해집니다. 적용과 저장도 누르세요.",
+      "en": "Connect this circle to Opacity. The center stays solid, and the corners become transparent. Press Apply and Save, too."
+    },
+    {
+      "asset": 42,
+      "label": "머티리얼 바꾸기",
+      "ko": "MyNiagara로 돌아가, Sprite Renderer의 머티리얼 칸에 끌어다 놓으세요. 하얗던 물방울이, 노란빛이 됩니다.",
+      "en": "Go back to MyNiagara and drag the material into the Material box of the Sprite Renderer. The white drops turn into yellow light."
+    },
+    {
+      "asset": 17,
+      "label": "흐려지지 않는다면",
+      "ko": "그런데 이제, 서서히 흐려지지 않습니다. 이 머티리얼이, 파티클의 색을 읽지 않거든요. 흐려지게 하려면, ParticleColor의 A를 원에 곱해 주세요.",
+      "en": "But now the drops don't fade away. This material doesn't read the color of the particle. To make them fade, multiply the circle by the A of ParticleColor."
+    },
+    {
+      "asset": 27,
+      "label": "크기 섞기",
+      "ko": "이제 모양을 바꿔 볼까요? Initialize Particle에서, 스프라이트의 크기를 10에서 100 사이로 넓히세요. 큰 빛과 작은 빛이 섞입니다. Sprite Size Mode는, Random Uniform 그대로예요.",
+      "en": "Now let's change the look. In Initialize Particle, widen the sprite size to 10 through 100. Large and small lights are mixed. Sprite Size Mode stays at Random Uniform."
+    },
+    {
+      "asset": 30,
+      "label": "사방으로",
+      "ko": "중력은 끄고, Add Velocity는 From Point로 바꾸세요. 한 점에서 바깥으로 퍼집니다. 속도를 100에서 1000 사이로 정하면, 빠른 빛과 느린 빛이 나뉘어요.",
+      "en": "Turn gravity off, and set Add Velocity to From Point. The lights spread out from one point. With speeds from 100 to 1000, fast and slow lights separate."
+    },
+    {
+      "asset": 29,
+      "label": "태어나는 자리",
+      "ko": "Shape Location은, 태어나는 자리입니다. Sphere를, Cone으로 바꾸세요. 길이는 1, 각도는 90, 안쪽 각도는 0입니다. 출발한 자리가 바뀌니, 퍼지는 방향도 달라져요.",
+      "en": "Shape Location is where the drops are born. Change Sphere to Cone. The length is 1, the angle is 90, and the inner angle is 0. The starting places change, so the directions change, too."
+    },
+    {
+      "asset": 48,
+      "label": "이미터 저장",
+      "ko": "만든 이미터는, 따로 저장해 두고 다시 쓸 수 있습니다. Fountain의 제목을 오른쪽 클릭하고, 여기에서 에셋 생성을 고르세요. 이름은 MyFountain입니다.",
+      "en": "We can save this emitter and use it again. Right-click the title of Fountain and choose Create Asset From This. Name it MyFountain."
+    },
+    {
+      "asset": 51,
+      "label": "다시 넣기",
+      "ko": "시스템 개요의 빈 곳을 오른쪽 클릭하고, 이미터 추가를 누르세요. 목록에서 MyFountain을 찾아 고릅니다. 원래의 Fountain은, 체크를 꺼 두세요.",
+      "en": "Right-click an empty place in the System Overview and choose Add Emitter. Find MyFountain in the list and pick it. Turn off the check box of the old Fountain."
+    },
+    {
+      "asset": 43,
+      "label": "레벨에 놓기",
+      "ko": "저장한 MyNiagara를, 레벨에 끌어다 놓으세요. 시스템을 놓으면, 그 안의 이미터가 함께 켜집니다.",
+      "en": "Save MyNiagara and drag it into the level. When you place the system, the emitters inside it start together."
+    },
+    {
+      "asset": 43,
+      "label": "어디를 열어 볼까",
+      "ko": "너무 작으면 Initialize Particle, 자꾸 떨어지면 Gravity Force, 엉뚱한 쪽으로 가면 Add Velocity입니다. 무엇이 달라졌는지 보면, 열어 볼 모듈이 정해져요.",
+      "en": "If the drops are too small, open Initialize Particle. If they keep falling, Gravity Force. If they fly the wrong way, Add Velocity. What looks different tells you which module to open."
+    },
+    {
+      "asset": 24,
+      "label": "직접 해 보기",
+      "ko": "확인해 봅시다. 처음의 분수에서, 수명만 반으로 줄여 보세요. 되돌린 다음에는, Spawn Rate만 반으로 줄입니다. 둘 다 성겨 보이는데, 어디가 다를까요?",
+      "en": "Let's check. In the first fountain, cut only the lifetime in half. Then put it back and cut only Spawn Rate in half. Both look thinner, but what is different?"
+    },
+    {
+      "asset": 26,
+      "label": "떨어지는 물방울",
+      "ko": "떨어지는 물방울을 보세요. 수명을 줄이면, 떨어지기 전에 사라집니다. 개수를 줄이면, 끝까지 떨어지지만 사이가 벌어져요.",
+      "en": "Look at the falling drops. With a shorter lifetime, they are gone before they fall. With a lower rate, they fall all the way, but the gaps get wider."
+    },
+    {
+      "asset": 1,
+      "label": "오늘 정리",
+      "ko": "물방울은 사라지지만, 이미터가 새 물방울을 계속 내보냅니다. 사라지는 만큼 새로 태어나니, 분수가 끊기지 않았던 거예요. 다음 시간에는, 분수 두 개를 차례로 켜 보겠습니다.",
+      "en": "Drops disappear, but the emitter keeps sending out new ones. As many are born as disappear, so the fountain never stopped. Next time, we turn on two fountains one after another."
+    }
+  ]
+}

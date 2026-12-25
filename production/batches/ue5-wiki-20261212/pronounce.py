@@ -135,6 +135,11 @@ _READ = {
     "Wooden": "우든",
     # Second pass (2026-12-23): editor names said aloud in reworded lines.
     "Bind": "바인드", "Binding": "바인딩", "Context": "컨텍스트", "Sensitive": "센서티브", "Equal": "이퀄",
+    # Niagara modules and their settings (4.1).
+    "Rate": "레이트", "Lifetime": "라이프타임", "Mode": "모드", "Shape": "셰이프", "Life": "라이프", "Cycle": "사이클", "Behavior": "비헤이비어",
+    "Inactive": "인액티브", "Response": "리스폰스", "Complete": "컴플리트", "Kill": "킬", "From": "프롬", "Point": "포인트", "Drag": "드래그",
+    "Sprite": "스프라이트", "Renderer": "렌더러", "Size": "사이즈", "MySpriteMaterial": "마이 스프라이트 머티리얼", "ParticleColor": "파티클 컬러",
+    "1.4": "일 점 사", "1.75": "일 점 칠오",
 }
 _READ = {word.casefold(): reading for word, reading in _READ.items()}
 
