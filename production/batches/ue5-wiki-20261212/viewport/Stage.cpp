@@ -8,6 +8,11 @@
 #include "Editor.h"
 #include "Editor/EditorPerformanceSettings.h"
 #include "Editor/UnrealEdEngine.h"
+#include "Landscape.h"
+#include "LandscapeEdit.h"
+#include "LandscapeEditLayer.h"
+#include "LandscapeInfo.h"
+#include "LandscapeLayerInfoObject.h"
 #include "EditorModeManager.h"
 #include "EngineUtils.h"
 #include "FileHelpers.h"
@@ -22,6 +27,8 @@
 #include "Engine/StaticMeshActor.h"
 #include "Engine/Texture.h"
 #include "Components/StaticMeshComponent.h"
+#include "Misc/Base64.h"
+#include "Misc/Compression.h"
 #include "Misc/FileHelper.h"
 #include "Misc/PackageName.h"
 #include "Slate/SceneViewport.h"
@@ -168,6 +175,7 @@ static void Shade(const FString& Do, const TArray<FString>& A)
     if (Do == TEXT("node"))               // material node class [material function]
     {
         UClass* Class = LoadObject<UClass>(nullptr, *(TEXT("/Script/Engine.MaterialExpression") + A[3]));
+        if (!Class) Class = LoadObject<UClass>(nullptr, *(TEXT("/Script/Landscape.MaterialExpression") + A[3]));
         if (!Class) { Fail(TEXT("node class ") + A[3]); return; }
         auto* E = UMaterialEditingLibrary::CreateMaterialExpression(M->Get(), Class);
         Nodes.Add(A[1] + TEXT(".") + A[2], E);
@@ -183,7 +191,7 @@ static void Shade(const FString& Do, const TArray<FString>& A)
     else if (Do == TEXT("link"))          // material from output to input (- = the first); without `to` an input of the material: BaseColor, Metallic, ...
     {
         auto* From = Node(A[1], A[2]);
-        const auto Pin = [](const FString& Name) { return Name == TEXT("-") ? FString() : Name; };
+        const auto Pin = [](const FString& Name) { return Name == TEXT("-") ? FString() : Name.StartsWith(TEXT("Layer_")) ? Name.Replace(TEXT("_"), TEXT(" ")) : Name; };
         const bool bNode = A.IsValidIndex(5);
         if (!From || !(bNode ? UMaterialEditingLibrary::ConnectMaterialExpressions(From, Pin(A[3]), Node(A[1], A[4]), Pin(A[5]))
                              : UMaterialEditingLibrary::ConnectMaterialProperty(From, Pin(A[3]), (EMaterialProperty)StaticEnum<EMaterialProperty>()->GetValueByNameString(TEXT("MP_") + A[4]))))
@@ -438,6 +446,81 @@ static void Note(int32 Frame)
     if (Text.Len()) FFileHelper::SaveStringToFile(Text, *(Folder / TEXT("particles.txt")), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM, &IFileManager::Get(), FILEWRITE_Append);
 }
 
+// Landscapes, made like with the Create button of the Landscape mode. The take computes the heights and the layer weights.
+struct FGround { TWeakObjectPtr<ALandscape> Actor; FIntPoint Size = FIntPoint::ZeroValue; TMap<FString, TStrongObjectPtr<ULandscapeLayerInfoObject>> Layers; };
+static TMap<FString, FGround> Grounds;
+
+static void Ground(const TArray<FString>& A)
+{
+    const FString& Do = A[1];
+    const auto I = [&A](int32 K) { return A.IsValidIndex(K) ? FCString::Atoi(*A[K]) : 0; };
+    const auto N = [&A](int32 K) { return A.IsValidIndex(K) ? FCString::Atod(*A[K]) : 0.; };
+    if (Do == TEXT("new"))                // land new name quads sections countX countY  x y z (its middle)  sx sy sz
+    {
+        FGround G;
+        const int32 Quads = I(3), Sections = I(4);
+        G.Size = FIntPoint(I(5) * Quads * Sections + 1, I(6) * Quads * Sections + 1);
+        const FVector Scale(N(10), N(11), N(12));
+        auto* L = World()->SpawnActor<ALandscape>(FVector(N(7) - (G.Size.X - 1) * Scale.X / 2, N(8) - (G.Size.Y - 1) * Scale.Y / 2, N(9)), FRotator::ZeroRotator);
+        L->SetActorLabel(A[2]);
+        L->SetActorRelativeScale3D(Scale);
+        TMap<FGuid, TArray<uint16>> Heights;
+        TMap<FGuid, TArray<FLandscapeImportLayerInfo>> Weights;
+        Heights.Add(FGuid()).Init(32768, G.Size.X * G.Size.Y);
+        Weights.Add(FGuid());
+        L->Import(FGuid::NewGuid(), 0, 0, G.Size.X - 1, G.Size.Y - 1, Sections, Quads, Heights, nullptr, Weights, ELandscapeImportAlphamapType::Additive, TArrayView<const FLandscapeLayer>());
+        L->GetLandscapeInfo()->UpdateLayerInfoMap(L);
+        if (!L->GetEditLayersConst().Num()) L->CreateDefaultLayer();
+        G.Actor = L;
+        Grounds.Add(A[2], MoveTemp(G));
+        Known.Add(A[2], L);
+        return;
+    }
+    FGround* G = Grounds.Find(A[2]);
+    ALandscape* L = G ? G->Actor.Get() : nullptr;
+    if (!L) { Fail(TEXT("no landscape ") + A[2]); return; }
+    ULandscapeInfo* Info = L->GetLandscapeInfo();
+    if (Do == TEXT("material"))           // land material name asset | @material made by this script
+    {
+        const auto* Own = Made.Find(A[3].Mid(1));
+        auto* Material = A[3][0] == TEXT('@') ? (Own ? Own->Get() : nullptr) : LoadObject<UMaterialInterface>(nullptr, *A[3]);
+        if (!Material) { Fail(TEXT("material ") + A[3]); return; }
+        FProperty* Property = L->GetClass()->FindPropertyByName(TEXT("LandscapeMaterial"));
+        L->PreEditChange(Property);
+        L->LandscapeMaterial = Material;
+        FPropertyChangedEvent Event(Property);
+        L->PostEditChangeProperty(Event);
+    }
+    else if (Do == TEXT("layer"))         // land layer name Grass none|advanced: its layer info, with the Blend Method of 5.8
+    {
+        auto* Layer = NewObject<ULandscapeLayerInfoObject>(GetTransientPackage(), MakeUniqueObjectName(GetTransientPackage(), ULandscapeLayerInfoObject::StaticClass(), *(A[3] + TEXT("_LayerInfo"))), RF_Public);
+        Layer->SetLayerName(*A[3], false);
+        Layer->SetBlendMethod(A[4] == TEXT("none") ? ELandscapeTargetLayerBlendMethod::None : ELandscapeTargetLayerBlendMethod::PremultipliedAlphaBlending, false);
+        Info->CreateTargetLayerSettingsFor(Layer);
+        if (L->HasTargetLayer(FName(*A[3]))) L->UpdateTargetLayer(FName(*A[3]), FLandscapeTargetLayerSettings(Layer));
+        else L->AddTargetLayer(FName(*A[3]), FLandscapeTargetLayerSettings(Layer));
+        Info->UpdateLayerInfoMap(L);
+        G->Layers.Add(A[3], TStrongObjectPtr<ULandscapeLayerInfoObject>(Layer));
+    }
+    else if (Do == TEXT("height") || Do == TEXT("weight"))          // land height name data | land weight name layer data: base64 of zlib of uint16 | uint8
+    {
+        const bool bHeight = Do == TEXT("height");
+        TArray<uint8> Packed, Raw;
+        Raw.SetNumUninitialized(G->Size.X * G->Size.Y * (bHeight ? 2 : 1));
+        if (!FBase64::Decode(A[bHeight ? 3 : 4], Packed) || !FCompression::UncompressMemory(NAME_Zlib, Raw.GetData(), Raw.Num(), Packed.GetData(), Packed.Num())) { Fail(TEXT("ground data of ") + A[2]); return; }
+        const auto* Layer = bHeight ? nullptr : G->Layers.Find(A[3]);
+        if (!bHeight && !Layer) { Fail(TEXT("no layer ") + A[3]); return; }
+        const int32 X = G->Size.X - 1, Y = G->Size.Y - 1;
+        {
+            FScopedSetLandscapeEditingLayer Scope(L, L->GetEditLayerConst(0)->GetGuid(), [L] { L->RequestLayersContentUpdate(ELandscapeLayerUpdateMode::Update_All); });
+            if (bHeight) { FHeightmapAccessor<false> Data(Info); Data.SetData(0, 0, X, Y, reinterpret_cast<const uint16*>(Raw.GetData())); Data.Flush(); }
+            else { TAlphamapAccessor<false> Data(Info, Layer->Get()); Data.SetData(0, 0, X, Y, Raw.GetData(), ELandscapeLayerPaintingRestriction::None); Data.Flush(); }
+        }
+        L->ForceUpdateLayersContent();
+    }
+    else Fail(TEXT("unknown land command ") + Do);
+}
+
 static void Run(const FString& Line)
 {
     TArray<FString> A;
@@ -451,6 +534,7 @@ static void Run(const FString& Line)
     {
         Known.Empty();
         Watched.Empty();
+        Grounds.Empty();
         GEditor->SelectNone(false, true);
         const FString File = FPackageName::LongPackageNameToFilename(A[1], FPackageName::GetMapPackageExtension());
         if (!FEditorFileUtils::LoadMap(File, true, false)) Fail(TEXT("map ") + A[1]);
@@ -501,6 +585,7 @@ static void Run(const FString& Line)
     else if (Do == TEXT("attach")) { AActor* X = Find(A[1]); AActor* Y = Find(A[2]); if (X && Y) X->AttachToActor(Y, FAttachmentTransformRules::KeepWorldTransform); }
     else if (Do == TEXT("material") || Do == TEXT("node") || Do == TEXT("value") || Do == TEXT("link") || Do == TEXT("compile")) Shade(Do, A);
     else if (Do == TEXT("fx")) Effect(A);
+    else if (Do == TEXT("land")) Ground(A);
     else if (Do == TEXT("mat"))           // name slot asset | @material made by this script
     {
         const auto* Own = Made.Find(A[3].Mid(1));

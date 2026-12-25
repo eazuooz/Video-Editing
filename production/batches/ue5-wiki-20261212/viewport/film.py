@@ -67,7 +67,8 @@ def build():
         (home / 'Config').mkdir(exist_ok=True)
         shutil.copyfile(SOURCE / 'Yam.uproject', home / 'Yam.uproject')
         shutil.copyfile(SOURCE / 'Source/YamEditor.Target.cs', home / 'Source/YamEditor.Target.cs')
-        shutil.copyfile(SOURCE / 'Source/Yam/Yam.Build.cs', home / 'Source/Yam/Yam.Build.cs')
+        rules = (SOURCE / 'Source/Yam/Yam.Build.cs').read_text('utf8')          # the landscape headers need Foliage
+        (home / 'Source/Yam/Yam.Build.cs').write_text(rules.replace('"LandscapeEditor"', '"LandscapeEditor","Foliage"'), 'utf8')
         (home / 'Config/DefaultEngine.ini').write_text(SETTINGS, 'utf8')
     shutil.copyfile(HERE / 'Stage.cpp', TRY / 'Source/Yam/Yam.cpp')
     log = TRY / 'compile.log'

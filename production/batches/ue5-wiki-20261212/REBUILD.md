@@ -100,3 +100,15 @@
 - 전등은 벽에서 70cm 떨어진 5칸델라가 알맞다. 방 장면의 포인트 라이트는 9,000, 스포트 라이트는 30,000(Unitless)이다.
 - 촬영은 내 음성 녹음과는 함께 돌고, 다른 세션이 GPU를 예약했으면 기다린다.
 - 스타터 콘텐츠의 텍스처를 PNG로 뽑아 둔 곳: `D:/YamyamProduction/ue5-wiki/v1/work/textures`.
+
+## State 2026-12-25 23:30
+
+- Delivered and looked at: 1.1, 1.2, 2.1, 3.1, 3.2 (and 2.3, 5.4, 6.4, 7.1, 7.4 before).
+- 2.2 is delivered, but the voice swallowed "두께가 있습니다. 볼류" in scene 35. The line is reworded; a job records it again and renders the lesson again. Look at the new file.
+- `hear.py <lesson>` finds such takes by their speaking rate. Run it after every narration, before `make`. 490 takes checked, three odd.
+- Still to redo for speed only: 3.3 scene 33 (9.6 syllables a second; wait until its `make` is over, then e.g. "검은 부분에 구멍이 난 것은 아닙니다."), 7.4 scene 4 (10.6; reword, log it in second-pass-script.json, `retake`, `rebuild`, `seal`).
+- 3.3, 3.4, 4.1, 4.2: narration is queued, a chain sweeps and renders each one. Look at every result.
+- 4.3: script, readings, picture table (early_4_3.py) and takes are written. The `land` commands in Stage.cpp have NOT been compiled yet: the first build failed on InstancedFoliageActor.h, film.py now adds the Foliage module. Nothing is filmed; claims to check in the first pictures: black ground without weights, too bright with No Weight Blending, flicker with the floor of the Basic level.
+- 5.1, 5.2, 5.3: not started.
+- Wiki after the videos: 3.4 (height comes from M's G, not D's R), 4.3 (5.8 has no menu at the plus; Blend Method sits in the layer info).
+- Nothing was uploaded.
