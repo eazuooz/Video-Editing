@@ -1,0 +1,313 @@
+{
+  "key": "3.3",
+  "title": "3.3 그라데이션 효과 주기",
+  "outcome": "표면의 자리를 나타내는 U와 V를 색에 넣어 파랑에서 청록으로 이어지는 면, 빨간 마름모, 커졌다 작아지는 원을 만든다. 무늬의 방향, 색, 모양이 각각 어느 핀에서 정해지는지 안다.",
+  "scenes": [
+    {
+      "asset": 1,
+      "label": "경계선이 없는 상자",
+      "ko": "두 상자 모두 왼쪽은 파랑, 오른쪽은 청록입니다. 첫 번째 상자에는 경계선이 있고, 두 번째 상자에는 없죠. 두 색 사이를 어떻게 이었을까요?",
+      "en": "Both boxes are blue on the left and cyan on the right. The first box has a line between the colors, and the second one doesn't. How were the colors joined?"
+    },
+    {
+      "asset": 1,
+      "label": "오늘 할 일",
+      "ko": "안녕하세요, 얌얌코딩입니다. 지난 시간에는 표면 전체가 한 가지 색이었죠. 오늘은 자리마다 색이 달라지는 그라데이션을 만들고, 마름모와 원도 그려 보겠습니다.",
+      "en": "Hi, this is Yamyam Coding. Last time, the whole surface had one color. Today we make a gradient, where the color changes from place to place, and draw a diamond and a circle, too."
+    },
+    {
+      "asset": 1,
+      "label": "자리를 알아야 한다",
+      "ko": "왼쪽 끝은 파랑, 가운데는 섞인 색, 오른쪽 끝은 청록입니다. 이렇게 칠하려면, 지금 어디를 칠하는지부터 알아야 해요.",
+      "en": "The left end is blue, the middle is a mix, and the right end is cyan. To paint like this, we need to know where on the surface we are painting right now."
+    },
+    {
+      "asset": 6,
+      "label": "모눈종이의 자리",
+      "ko": "모눈종이에 보물의 위치를 적는다고 생각해 보세요. 왼쪽 위에서 출발해서, 오른쪽으로 얼마나, 아래로 얼마나 갔는지만 적으면 됩니다.",
+      "en": "Imagine writing down where a treasure is on graph paper. Start at the top left, and just write how far you went to the right and how far down."
+    },
+    {
+      "asset": 6,
+      "label": "U와 V",
+      "ko": "머티리얼에서는 오른쪽으로 간 만큼을 U, 아래로 간 만큼을 V라고 합니다. 한 면의 왼쪽 위는 둘 다 0, 오른쪽 아래는 둘 다 1이에요.",
+      "en": "In a material, how far you go to the right is called U, and how far you go down is called V. At the top left of a face both are 0, and at the bottom right both are 1."
+    },
+    {
+      "asset": 5,
+      "label": "상자를 옮겨도",
+      "ko": "상자를 옮기거나 돌려도 이 자리는 바뀌지 않습니다. 겉면에 붙인 종이가, 상자와 함께 움직이는 것과 같아요.",
+      "en": "Move or turn the box, and these places don't change. It is like paper glued to the surface that moves together with the box."
+    },
+    {
+      "asset": 6,
+      "label": "새 머티리얼",
+      "ko": "새 머티리얼을 만들고, 이름은 MyMaterial2로 하겠습니다. 더블 클릭해서 열면, 그래프에는 결과 노드만 있습니다.",
+      "en": "Make a new material and name it MyMaterial2. Double-click to open it, and the graph has only the result node."
+    },
+    {
+      "asset": 6,
+      "label": "TextureCoordinate 넣기",
+      "ko": "빈 곳을 오른쪽 클릭하고, TextureCoordinate를 검색해 넣으세요. 그래프에는 짧게 TexCoord라고 나옵니다.",
+      "en": "Right-click an empty spot, search for TextureCoordinate, and add it. In the graph, its short name is TexCoord."
+    },
+    {
+      "asset": 2,
+      "label": "펼쳐 보면 색이 보인다",
+      "ko": "노드 아래쪽의 작은 화살표를 누르면, 미리 보기가 펼쳐집니다. 그림 파일을 넣지 않았는데, 색이 보이죠?",
+      "en": "Click the small arrow at the bottom of the node, and a preview opens. We didn't add an image file, but you can see colors, right?"
+    },
+    {
+      "asset": 2,
+      "label": "자리를 색으로",
+      "ko": "자리를 나타내는 두 숫자를, 색으로 보여 준 것입니다. U는 빨강에, V는 초록에 들어갔어요.",
+      "en": "It shows the two numbers for the place as a color. U went into red, and V went into green."
+    },
+    {
+      "asset": 2,
+      "label": "오른쪽으로 가면 빨강",
+      "ko": "왼쪽 위는 둘 다 0이라 검은색입니다. 오른쪽으로 가면 U만 커지니까, 점점 빨개져요.",
+      "en": "At the top left both are 0, so it is black. When you go right, only U grows, so it gets redder."
+    },
+    {
+      "asset": 2,
+      "label": "아래로 가면 초록",
+      "ko": "다시 왼쪽 위에서 아래로 내려가면, V만 커져서 초록이 됩니다. 오른쪽 아래는 둘 다 1이라, 노란색이에요.",
+      "en": "From the top left again, go down. Only V grows, so it turns green. At the bottom right both are 1, so it is yellow."
+    },
+    {
+      "asset": 8,
+      "label": "베이스 컬러에 잇기",
+      "ko": "출력 핀을 베이스 컬러에 이어 보세요. 미리 보기의 구가 노랗게만 보여도, 고장이 아닙니다. 구를 돌리면 다른 색이 나와요.",
+      "en": "Connect the output pin to Base Color. If the preview sphere looks only yellow, nothing is broken. Turn the sphere, and other colors appear."
+    },
+    {
+      "asset": 5,
+      "label": "평평한 면에서 보기",
+      "ko": "둥근 구에서는 무늬가 휘어 보입니다. 미리 보기의 도형을 큐브로 바꾸면, 평평한 면에서 볼 수 있어요.",
+      "en": "On a round sphere the pattern looks bent. Change the preview shape to a cube, and you can see it on a flat face."
+    },
+    {
+      "asset": 5,
+      "label": "누워 있는 무늬",
+      "ko": "큐브를 돌려 보면, 무늬가 옆으로 누운 면도 있습니다. 면마다 종이를 붙인 방향이 다르기 때문이에요.",
+      "en": "Turn the cube, and on some faces the pattern lies on its side. That is because the paper is glued in a different direction on each face."
+    },
+    {
+      "asset": 17,
+      "label": "초록만 늘리기",
+      "ko": "이제 처음에 본 상자를 만들어 봅시다. 빨강은 0, 파랑은 1로 두고, 초록만 0에서 1로 늘리면 됩니다.",
+      "en": "Now let's make the box from the beginning. Keep red at 0 and blue at 1, and raise only green from 0 to 1."
+    },
+    {
+      "asset": 10,
+      "label": "가로만 꺼내기",
+      "ko": "초록에는 가로 위치만 필요합니다. 그런데 TexCoord에는, 가로와 세로가 같이 들어 있죠. LinearGradient가 둘을 나눠 줍니다.",
+      "en": "Green needs only the horizontal position. But TexCoord carries horizontal and vertical together. LinearGradient splits them."
+    },
+    {
+      "asset": 11,
+      "label": "UGradient와 VGradient",
+      "ko": "베이스 컬러로 가던 선은 끊으세요. TexCoord는 LinearGradient의 왼쪽에 이으세요. 가로는 UGradient, 세로는 VGradient로 나옵니다.",
+      "en": "Break the line to Base Color. Connect TexCoord to the left pin of LinearGradient, and horizontal comes out of UGradient, vertical out of VGradient."
+    },
+    {
+      "asset": 11,
+      "label": "가로 값만 보면",
+      "ko": "UGradient만 흑백으로 보면 이렇습니다. 오른쪽으로 갈수록 밝아지고, 같은 세로줄에서는 밝기가 같아요.",
+      "en": "This is UGradient alone in black and white. It gets brighter to the right, and along one vertical line the brightness is the same."
+    },
+    {
+      "asset": 12,
+      "label": "MakeFloat4",
+      "ko": "따로 들어온 숫자를 하나의 색으로 묶을 때는 MakeFloat4를 씁니다. X는 빨강, Y는 초록, Z는 파랑, A는 알파 자리예요.",
+      "en": "To combine separate numbers into one color, use MakeFloat4. X, Y, Z and A are the places for red, green, blue and alpha."
+    },
+    {
+      "asset": 13,
+      "label": "숫자 세 개 준비",
+      "ko": "Constant를 세 개 놓으세요. 하나는 0, 두 개는 1입니다. 남은 한 자리는, 방금 꺼낸 가로 위치가 채웁니다.",
+      "en": "Add three Constants. One is 0, and two are 1. The place that is left is filled by the horizontal position we just took out."
+    },
+    {
+      "asset": 15,
+      "label": "네 자리에 잇기",
+      "ko": "0은 X에, 1은 Z와 A에 이으세요. 비어 있는 Y가 초록 자리입니다. 여기에 UGradient를 이으면 돼요.",
+      "en": "Connect 0 to X, and the 1s to Z and A. The empty one, Y, is the place for green. Connect UGradient here."
+    },
+    {
+      "asset": 16,
+      "label": "파랑에서 청록으로",
+      "ko": "Result를 베이스 컬러에 이으면 완성입니다. 왼쪽은 파랑, 오른쪽은 청록이고, 그 사이에 경계선이 없습니다.",
+      "en": "Connect Result to Base Color, and it is done. The left is blue, the right is cyan, and there is no line in between."
+    },
+    {
+      "asset": 16,
+      "label": "거꾸로 따라가기",
+      "ko": "왜 초록만 바뀔까요? 선을 거꾸로 따라가 보세요. X와 Z와 A에는, 정해진 숫자가 있습니다. Y만 TexCoord까지 이어지죠.",
+      "en": "Why does only green change? Follow the lines backward. X, Z and A have fixed numbers. Only Y leads all the way back to TexCoord."
+    },
+    {
+      "asset": 16,
+      "label": "U를 V로 바꾸면",
+      "ko": "Y에 이은 선을, VGradient로 바꾸면 어떻게 될까요? 색은 그대로인데, 이번에는 위에서 아래로 바뀝니다.",
+      "en": "What happens if we switch the line on Y to VGradient? The colors are the same, but now they change from top to bottom."
+    },
+    {
+      "asset": 15,
+      "label": "핀을 바꾸면",
+      "ko": "이번에는 가로 위치를 X에 잇고, Y에는 0을 이었습니다. 파랑에서 자홍색으로 바뀌죠. 어느 핀에 넣는지가 색을 정합니다.",
+      "en": "This time the horizontal position goes into X, and 0 goes into Y. It changes from blue to magenta. The pin you use decides the color."
+    },
+    {
+      "asset": 19,
+      "label": "가운데가 밝은 무늬",
+      "ko": "지금까지는 한쪽에서 반대쪽으로 바뀌었습니다. 가운데가 가장 밝고, 가장자리로 갈수록 어두운 무늬는 어떻게 만들까요?",
+      "en": "So far, the color changed from one side to the other. How can we make the middle the brightest and the edges darker?"
+    },
+    {
+      "asset": 22,
+      "label": "DiamondGradient",
+      "ko": "새 머티리얼에 DiamondGradient를 놓고, 베이스 컬러에 바로 이어 보세요. 가운데가 밝은 마름모가 흑백으로 나옵니다.",
+      "en": "In a new material, add DiamondGradient and connect it straight to Base Color. You get a diamond in black and white, bright in the middle."
+    },
+    {
+      "asset": 22,
+      "label": "Falloff",
+      "ko": "왼쪽 핀 Falloff는 얼마나 빨리 어두워질지를 정합니다. Constant를 이어서 1에서 3으로 올리면, 밝은 부분이 가운데로 모여요.",
+      "en": "The left pin, Falloff, decides how fast it gets dark. Connect a Constant and raise it from 1 to 3, and the bright part gathers in the middle."
+    },
+    {
+      "asset": 27,
+      "label": "빨간 마름모",
+      "ko": "확인했으면 다시 1로 돌리고, 색을 입혀 봅시다. MakeFloat4의 X에 마름모를 잇고, Y와 Z는 0, A는 1로 두세요.",
+      "en": "Now set it back to 1 and add color. Connect the diamond to X of MakeFloat4, and use 0 for Y and Z, and 1 for A."
+    },
+    {
+      "asset": 28,
+      "label": "검은 바탕에 빨강",
+      "ko": "검은 바탕에 빨간 마름모가 나타났습니다. 가운데에는 빨강이 많이 들어가고, 가장자리는 0이라 검은색이 돼요.",
+      "en": "A red diamond appears on black. A lot of red goes into the middle, and at the edges it is 0, so they turn black."
+    },
+    {
+      "asset": 28,
+      "label": "1이 두 개인 이유",
+      "ko": "그래프에 1이 두 개 있습니다. 하나는 무늬의 모양을, 하나는 알파를 정해요. 따로 두었기 때문에, 하나만 고칠 수 있습니다.",
+      "en": "There are two 1s in the graph. One decides the shape of the pattern, and one decides alpha. Because they are separate, you can change just one."
+    },
+    {
+      "asset": 29,
+      "label": "검은 곳은 뚫리지 않았다",
+      "ko": "검은 부분이 뚫린 것은 아닙니다. 색이 검을 뿐이에요. 같은 무늬를 오파시티에 이으면, 가장자리로 뒤가 비칩니다.",
+      "en": "The black part is not a hole. It is just black. Connect the same pattern to Opacity, and you can see through the edges."
+    },
+    {
+      "asset": 31,
+      "label": "원을 그릴 때",
+      "ko": "마지막은 원입니다. 컴퍼스로 원을 그릴 때는 두 가지를 정하죠. 바늘을 꽂을 곳과, 다리를 벌리는 정도입니다.",
+      "en": "The last one is a circle. When you draw a circle with a compass, you decide two things: where to put the needle, and how wide to open the legs."
+    },
+    {
+      "asset": 31,
+      "label": "원을 그리는 노드",
+      "ko": "이 일을 하는 노드가 RadialGradientExponential입니다. CenterPosition은 중심, Radius는 반지름입니다. Density는 무늬의 진하기를 정해요.",
+      "en": "The node for this is RadialGradientExponential. CenterPosition is the center, Radius is the radius, and Density is how strong the pattern is."
+    },
+    {
+      "asset": 33,
+      "label": "중심에는 숫자 두 개",
+      "ko": "중심에는 가로와 세로, 숫자 두 개가 필요합니다. Constant2Vector를 놓고, 둘 다 0.5로 두세요. 면의 한가운데입니다.",
+      "en": "The center needs two numbers, horizontal and vertical. Add a Constant2Vector and set both to 0.5. That is the middle of the face."
+    },
+    {
+      "asset": 35,
+      "label": "반지름과 진하기",
+      "ko": "Radius에는 0.75, Density에는 3을 이으세요. 하나씩 바꿔 볼 거니까, Constant도 따로 놓습니다.",
+      "en": "Connect 0.75 to Radius and 3 to Density. We will change them one at a time, so use a separate Constant for each."
+    },
+    {
+      "asset": 38,
+      "label": "파랑 자리에 넣기",
+      "ko": "이번에는 원을 MakeFloat4의 Z, 파랑 자리에 넣으세요. X와 A는 1, Y는 0입니다.",
+      "en": "This time, put the circle into Z of MakeFloat4, the place for blue. X and A are 1, and Y is 0."
+    },
+    {
+      "asset": 42,
+      "label": "빨강에 파랑 더하기",
+      "ko": "빨강은 어디에서나 1이고, 가운데로 갈수록 파랑이 더해집니다. 그래서 빨간 바탕에 자홍색 원이 보여요.",
+      "en": "Red is 1 everywhere, and more blue is added toward the middle. So you see a magenta circle on red."
+    },
+    {
+      "asset": 40,
+      "label": "Density만 바꾸기",
+      "ko": "값을 하나씩 바꿔 봅시다. Density만 3에서 8로 올리면, 원이 진해지고 가장자리가 또렷해집니다.",
+      "en": "Let's change one value at a time. Raise only Density from 3 to 8, and the circle gets stronger with a clearer edge."
+    },
+    {
+      "asset": 41,
+      "label": "Radius만 바꾸기",
+      "ko": "Density는 3으로 되돌리고, Radius만 0.5로 줄입니다. 원은 작아져도, 중심은 그대로예요.",
+      "en": "Set Density back to 3 and lower only Radius to 0.5. The circle gets smaller, but its center stays."
+    },
+    {
+      "asset": 43,
+      "label": "중심 옮기기",
+      "ko": "이번에는 중심입니다. 가로를 0으로 바꾸면 왼쪽 끝으로 가고, 세로까지 0으로 바꾸면 왼쪽 위 귀퉁이로 갑니다.",
+      "en": "Now the center. Set the horizontal value to 0, and it goes to the left edge. Set the vertical value to 0 as well, and it goes to the top left corner."
+    },
+    {
+      "asset": 44,
+      "label": "작아진 것이 아니다",
+      "ko": "원이 작아진 것은 아니에요. 면 밖으로 나간 부분이, 보이지 않을 뿐입니다.",
+      "en": "The circle didn't get smaller. You just can't see the part that went off the face."
+    },
+    {
+      "asset": 47,
+      "label": "커졌다 작아지는 원",
+      "ko": "둥근 무늬는 불빛이나, 스킬 범위를 보여 줄 때 자주 씁니다. 커졌다 작아지게 하려면, 반지름이 시간에 따라 바뀌어야 해요.",
+      "en": "Round patterns are often used for lights or for the range of a skill. To make it grow and shrink, the radius has to change over time."
+    },
+    {
+      "asset": 45,
+      "label": "Time을 바로 이으면",
+      "ko": "시간을 내보내는 노드는 Time입니다. 그런데 반지름에 바로 이으면, 숫자가 계속 커져서 원도 커지기만 해요.",
+      "en": "The node that sends out the time is Time. But if you connect it straight to the radius, the number keeps growing, and so does the circle."
+    },
+    {
+      "asset": 45,
+      "label": "오르내리게 만들기",
+      "ko": "그래서 Sine을 거칩니다. 마이너스 1과 1 사이를 오르내리는 값이 나와요. 0.5를 곱하고 0.5를 더하면, 0과 1 사이가 됩니다.",
+      "en": "So we go through Sine. Its value goes up and down between -1 and 1. Multiply by 0.5 and add 0.5, and it stays between 0 and 1."
+    },
+    {
+      "asset": 46,
+      "label": "Lerp",
+      "ko": "이 값을 Lerp의 Alpha에 이으세요. Lerp는 두 값 사이를 이어 주는 노드입니다. 0이면 A, 1이면 B, 그 사이면 중간값이 나와요.",
+      "en": "Connect this value to Alpha of Lerp. Lerp moves between two values. At 0 you get A, at 1 you get B, and in between you get a value in the middle."
+    },
+    {
+      "asset": 46,
+      "label": "0.25와 0.5 사이",
+      "ko": "A에는 0.25, B에는 0.5를 넣고, 출력을 Radius에 이으세요. 원이 제자리에서 커졌다 작아집니다.",
+      "en": "Put 0.25 in A and 0.5 in B, and connect the output to Radius. The circle grows and shrinks in place."
+    },
+    {
+      "asset": 47,
+      "label": "움직이지 않는다면",
+      "ko": "원이 멈춰 있다면, 미리 보기의 실시간이 꺼져 있는지 보세요. 선이 Radius에 들어갔는지도 확인하면 됩니다.",
+      "en": "If the circle stands still, check whether Realtime is off in the preview. Also check that the line goes into Radius."
+    },
+    {
+      "asset": 29,
+      "label": "직접 해 보기",
+      "ko": "오늘 만든 머티리얼 세 개를, 큐브 세 개에 나란히 입혀 보세요. 무늬마다 어느 노드를 썼는지 말할 수 있으면 됩니다.",
+      "en": "Put today's three materials on three cubes side by side. You are done when you can say which node made each pattern."
+    },
+    {
+      "asset": 1,
+      "label": "오늘 정리",
+      "ko": "표면의 자리를 숫자로 바꾸고, 그 숫자를 색에 넣었습니다. 한쪽에서 반대쪽으로 바뀌기도 하고, 가운데에서 퍼져 나가기도 했죠. 다음 시간에는 그림 파일을 입혀 보겠습니다.",
+      "en": "We turned places on the surface into numbers and used those numbers as color. Some patterns went from one side to the other, and some spread out from the middle. Next time, we'll use an image file."
+    }
+  ]
+}

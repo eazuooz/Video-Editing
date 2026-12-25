@@ -253,10 +253,11 @@ def folder_for(name):
     return folder
 
 
-def look(lesson, names, every=15):
+def look(lessons, names, every=15):
+    """Every 15th frame of all takes on one sheet per take; lessons like 2.1,2.2 share one editor run."""
     from PIL import Image, ImageDraw
     lines, jobs = [], []
-    for name, take in takes_of(lesson, names):
+    for name, take in (x for lesson in lessons.split(',') for x in takes_of(lesson, names)):
         folder, i = folder_for(name), -1
         lines.append(f'out {folder.as_posix()}')
         for line in take.lines:
@@ -266,9 +267,16 @@ def look(lesson, names, every=15):
             if line:
                 lines.append(line)
         jobs.append((name, folder, len(take.states)))
-    run(lines, f'{lesson}-look')
+    problem = None
+    try:
+        run(lines, f"{lessons.replace(',', '+')}-look")
+    except SystemExit as e:
+        problem = e                                                 # show what was filmed anyway
     for name, folder, total in jobs:
         files = sorted(folder.glob('*.png'))
+        if not files:
+            print('nothing filmed of', name)
+            continue
         cols = 5
         sheet = Image.new('RGB', (cols * 384, -(-len(files) // cols) * 216))
         for i, file in enumerate(files):
@@ -278,6 +286,8 @@ def look(lesson, names, every=15):
         out = WORK / f'look-{name}.jpg'
         sheet.save(out, quality=86)
         print(name, total, 'frames ->', out)
+    if problem:
+        raise problem
 
 
 def shoot(lesson, names, again=False):

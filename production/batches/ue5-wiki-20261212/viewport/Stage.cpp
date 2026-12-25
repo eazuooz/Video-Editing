@@ -13,12 +13,17 @@
 #include "Framework/Application/SlateApplication.h"
 #include "ImageUtils.h"
 #include "LevelEditorViewport.h"
+#include "MaterialEditingLibrary.h"
+#include "Materials/Material.h"
+#include "Materials/MaterialExpressionMaterialFunctionCall.h"
+#include "Materials/MaterialFunctionInterface.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Engine/StaticMeshActor.h"
 #include "Components/StaticMeshComponent.h"
 #include "Misc/FileHelper.h"
 #include "Misc/PackageName.h"
 #include "Slate/SceneViewport.h"
+#include "UObject/StrongObjectPtr.h"
 #include "UObject/UObjectIterator.h"
 #include "UnrealEdGlobals.h"
 
@@ -31,6 +36,10 @@ static FString Folder;
 static FLevelEditorViewportClient* View = nullptr;
 static TMap<FString, TWeakObjectPtr<AActor>> Known;
 static TAtomic<int32> Writing(0);
+// Materials built from a lesson's own nodes (viewport/surfaces.py); each is made once and kept until the editor closes.
+static TMap<FString, TStrongObjectPtr<UMaterial>> Made;
+static TSet<FString> Compiled;
+static TMap<FString, UMaterialExpression*> Nodes;          // "Material.Node"
 
 static UWorld* World() { return GEditor->GetEditorWorldContext().World(); }
 
@@ -100,18 +109,71 @@ static UObject* Target(const FString& Path, FString& Property)
     return nullptr;
 }
 
-static void Set(const FString& Path, const FString& Value)
+static void Write(UObject* Object, const FString& Name, const FString& Value)
 {
-    FString Name;
-    UObject* Object = Target(Path, Name);
-    if (!Object) return;
     FProperty* Property = Object->GetClass()->FindPropertyByName(*Name);
-    if (!Property) { Fail(TEXT("no property ") + Path); return; }
+    if (!Property) { Fail(TEXT("no property ") + Name + TEXT(" in ") + Object->GetName()); return; }
     Object->PreEditChange(Property);
-    if (!Property->ImportText_InContainer(*Value, Object, Object, PPF_None)) Fail(TEXT("bad value ") + Path + TEXT(" ") + Value);
+    if (!Property->ImportText_InContainer(*Value, Object, Object, PPF_None)) Fail(TEXT("bad value ") + Name + TEXT(" ") + Value);
     FPropertyChangedEvent Event(Property);
     Object->PostEditChangeProperty(Event);
     if (auto* Component = Cast<UActorComponent>(Object)) Component->MarkRenderStateDirty();
+}
+
+static void Set(const FString& Path, const FString& Value)
+{
+    FString Name;
+    if (UObject* Object = Target(Path, Name)) Write(Object, Name, Value);
+}
+
+static UMaterialExpression* Node(const FString& Material, const FString& Name)
+{
+    auto** Found = Nodes.Find(Material + TEXT(".") + Name);
+    if (!Found) Fail(TEXT("no node ") + Material + TEXT(".") + Name);
+    return Found ? *Found : nullptr;
+}
+
+static void Shade(const FString& Do, const TArray<FString>& A)
+{
+    if (Compiled.Contains(A[1])) return;
+    if (Do == TEXT("material"))           // name Opaque | Masked | Translucent
+    {
+        auto* M = NewObject<UMaterial>(GetTransientPackage(), MakeUniqueObjectName(GetTransientPackage(), UMaterial::StaticClass(), *A[1]), RF_Public);
+        M->BlendMode = A[2] == TEXT("Translucent") ? BLEND_Translucent : A[2] == TEXT("Masked") ? BLEND_Masked : BLEND_Opaque;
+        Made.Add(A[1], TStrongObjectPtr<UMaterial>(M));
+        return;
+    }
+    const auto* M = Made.Find(A[1]);
+    if (!M) { Fail(TEXT("no material ") + A[1]); return; }
+    if (Do == TEXT("node"))               // material node class [material function]
+    {
+        UClass* Class = LoadObject<UClass>(nullptr, *(TEXT("/Script/Engine.MaterialExpression") + A[3]));
+        if (!Class) { Fail(TEXT("node class ") + A[3]); return; }
+        auto* E = UMaterialEditingLibrary::CreateMaterialExpression(M->Get(), Class);
+        Nodes.Add(A[1] + TEXT(".") + A[2], E);
+        if (auto* Call = Cast<UMaterialExpressionMaterialFunctionCall>(E))
+            if (!A.IsValidIndex(4) || !Call->SetMaterialFunction(LoadObject<UMaterialFunctionInterface>(nullptr, *A[4]))) Fail(TEXT("function of ") + A[2]);
+    }
+    else if (Do == TEXT("value"))         // material node property value
+    {
+        FString Value;
+        for (int32 I = 4; I < A.Num(); ++I) Value += (I > 4 ? TEXT(" ") : TEXT("")) + A[I];
+        if (auto* E = Node(A[1], A[2])) Write(E, A[3], Value);
+    }
+    else if (Do == TEXT("link"))          // material from output to input (- = the first); without `to` an input of the material: BaseColor, Metallic, ...
+    {
+        auto* From = Node(A[1], A[2]);
+        const auto Pin = [](const FString& Name) { return Name == TEXT("-") ? FString() : Name; };
+        const bool bNode = A.IsValidIndex(5);
+        if (!From || !(bNode ? UMaterialEditingLibrary::ConnectMaterialExpressions(From, Pin(A[3]), Node(A[1], A[4]), Pin(A[5]))
+                             : UMaterialEditingLibrary::ConnectMaterialProperty(From, Pin(A[3]), (EMaterialProperty)StaticEnum<EMaterialProperty>()->GetValueByNameString(TEXT("MP_") + A[4]))))
+            Fail(TEXT("link ") + FString::Join(A, TEXT(" ")));
+    }
+    else                                  // compile material
+    {
+        for (const FString& Error : UMaterialEditingLibrary::RecompileMaterial(M->Get())) Fail(TEXT("material ") + A[1] + TEXT(": ") + Error);
+        Compiled.Add(A[1]);
+    }
 }
 
 static void Run(const FString& Line)
@@ -174,9 +236,11 @@ static void Run(const FString& Line)
     else if (Do == TEXT("scale")) { if (AActor* X = Find(A[1])) { X->SetActorScale3D(V(2)); Follow(X); } }
     else if (Do == TEXT("hide")) { if (AActor* X = Find(A[1])) X->SetIsTemporarilyHiddenInEditor(N(2) != 0); }
     else if (Do == TEXT("attach")) { AActor* X = Find(A[1]); AActor* Y = Find(A[2]); if (X && Y) X->AttachToActor(Y, FAttachmentTransformRules::KeepWorldTransform); }
-    else if (Do == TEXT("mat"))           // name slot asset
+    else if (Do == TEXT("material") || Do == TEXT("node") || Do == TEXT("value") || Do == TEXT("link") || Do == TEXT("compile")) Shade(Do, A);
+    else if (Do == TEXT("mat"))           // name slot asset | @material made by this script
     {
-        auto* Material = LoadObject<UMaterialInterface>(nullptr, *A[3]);
+        const auto* Own = Made.Find(A[3].Mid(1));
+        auto* Material = A[3][0] == TEXT('@') ? (Own ? Own->Get() : nullptr) : LoadObject<UMaterialInterface>(nullptr, *A[3]);
         if (!Material) { Fail(TEXT("material ") + A[3]); return; }
         if (auto* X = Body(Find(A[1]))) X->SetMaterial(FCString::Atoi(*A[2]), Material);
     }
@@ -217,7 +281,8 @@ static void Run(const FString& Line)
         static const TMap<FString, EViewModeIndex> Modes = {
             {TEXT("lit"), VMI_Lit}, {TEXT("unlit"), VMI_Unlit}, {TEXT("wireframe"), VMI_BrushWireframe}, {TEXT("detail"), VMI_Lit_DetailLighting},
             {TEXT("lighting"), VMI_LightingOnly}, {TEXT("reflections"), VMI_ReflectionOverride}, {TEXT("collision"), VMI_CollisionPawn}};
-        if (const auto* Mode = Modes.Find(A[1])) View->SetViewMode(*Mode); else Fail(TEXT("view ") + A[1]);
+        if (A[1] == TEXT("buffer")) View->ChangeBufferVisualizationMode(*A[2]);          // Metallic, Roughness, ...
+        else if (const auto* Mode = Modes.Find(A[1])) View->SetViewMode(*Mode); else Fail(TEXT("view ") + A[1]);
     }
     else if (Do == TEXT("show"))
     {

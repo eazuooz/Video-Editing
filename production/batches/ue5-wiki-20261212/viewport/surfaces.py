@@ -4,7 +4,7 @@ Stage.cpp makes each material once per editor run; a second take with the same d
 """
 import math
 
-from film import smooth
+from film import mix, smooth
 
 RED = (1., 0., 0.)
 GOLD_ = (1., .62, .08)
@@ -87,3 +87,52 @@ def sky(t, on):
     """Everything a metal could mirror above the floor."""
     t.do(*(f'hide {n} {0 if on else 1}' for n in ('SM_SkySphere', 'SkyAtmosphere', 'VolumetricCloud', 'ExponentialHeightFog')))
     return t.do(f'set SkyLight.SkyLightComponent.Intensity {1 if on else 0}')
+
+
+# --- patterns made of the place on the surface (3.3) ---------------------------------------------
+
+GRADIENT = '/Engine/Functions/Engine_MaterialFunctions01/Gradient/'
+BLACK, WHITE, BLUE = (0., 0., 0.), (1., 1., 1.), (0., 0., 1.)
+TO_GREEN, TO_RED, TO_BLUE = (0., 1., 0.), (1., 0., 0.), (0., 0., 1.)
+
+
+def function(name):
+    return f'{GRADIENT}{name}.{name}'
+
+
+def places(t):
+    """The coordinates straight into the base color."""
+    return graph(t, 'Places', 'Opaque', [('Uv', 'TextureCoordinate')], [('Uv', '-', 'BaseColor')])
+
+
+def pattern(t, name, nodes, links, value, extra=(), blend='Opaque'):
+    """One number per place, put into red, green or blue: color = Fixed + Moves x number (what MakeFloat4 does with its four pins)."""
+    numbers = [('Fixed', '(R=0,G=0,B=0,A=1)'), ('Moves', '(R=1,G=1,B=1,A=1)'), *extra]
+    nodes = [*nodes, ('Fixed', 'VectorParameter'), ('Moves', 'VectorParameter'), *((i, 'ScalarParameter') for i, _ in extra), ('Part', 'Multiply'), ('Sum', 'Add')]
+    links = [*links, ('Moves', '-', 'Part', 'A'), (value[0], value[1], 'Part', 'B'), ('Fixed', '-', 'Sum', 'A'), ('Part', '-', 'Sum', 'B'), ('Sum', '-', 'BaseColor')]
+    if blend == 'Translucent':
+        links.append((value[0], value[1], 'Opacity'))
+    return graph(t, name, blend, nodes, links, named(*numbers))
+
+
+def line(t):
+    """LinearGradient; Down 0 = UGradient, 1 = VGradient; Hard 1 = a border in the middle."""
+    return pattern(t, 'Line', [('Uv', 'TextureCoordinate'), ('Split', 'MaterialFunctionCall', function('LinearGradient')), ('Way', 'LinearInterpolate'), ('Edge', 'Round'), ('Kind', 'LinearInterpolate')],
+                   [('Uv', '-', 'Split', '-'), ('Split', 'UGradient', 'Way', 'A'), ('Split', 'VGradient', 'Way', 'B'), ('Down', '-', 'Way', 'Alpha'), ('Way', '-', 'Edge', '-'),
+                    ('Way', '-', 'Kind', 'A'), ('Edge', '-', 'Kind', 'B'), ('Hard', '-', 'Kind', 'Alpha')], ('Kind', '-'), [('Down', '0'), ('Hard', '0')])
+
+
+def diamond(t, name='Diamond', blend='Opaque'):
+    return pattern(t, name, [('Shape', 'MaterialFunctionCall', function('DiamondGradient'))], [('Falloff', '-', 'Shape', 'Falloff')], ('Shape', '-'), [('Falloff', '1')], blend)
+
+
+def circle(t, name='Circle', blend='Opaque'):
+    """RadialGradientExponential with its centre, radius and density as numbers."""
+    return pattern(t, name, [('Uv', 'TextureCoordinate'), ('Shape', 'MaterialFunctionCall', function('RadialGradientExponential')), ('Centre', 'AppendVector')],
+                   [('Uv', '-', 'Shape', 'UVs'), ('Across', '-', 'Centre', 'A'), ('Down', '-', 'Centre', 'B'), ('Centre', '-', 'Shape', 'CenterPosition'), ('Radius', '-', 'Shape', 'Radius'), ('Density', '-', 'Shape', 'Density')],
+                   ('Shape', '-'), [('Across', '0.5'), ('Down', '0.5'), ('Radius', '0.75'), ('Density', '3')], blend)
+
+
+def pulse(seconds):
+    """Time - Sine - times 0.5 - plus 0.5 - Lerp(0.25, 0.5): the radius after so many seconds."""
+    return mix(.25, .5, math.sin(2 * math.pi * seconds) * .5 + .5)
