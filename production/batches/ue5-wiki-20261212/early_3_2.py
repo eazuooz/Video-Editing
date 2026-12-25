@@ -444,7 +444,7 @@ def recap(im, t, starts, j, dt):
 # --- scenes -------------------------------------------------------------------------------------
 
 RED_GRAPH = dict(pic='3.1-23', view=(40, 0, 640, 286))
-NUMBER = dict(pic='3.2-04', view=(40, 30, 700, 344))
+NUMBER = dict(pic='3.2-04', view=(40, 58, 700, 372))
 FOUND = [('Constant', 'text'), ('Constant2Vector', 'text'), ('Constant3Vector', 'text'), ('Constant4Vector', 'text')]
 PINMENU = [('선택한 핀 링크 끊기', 'text'), ('모든 핀 링크 끊기', 'text')]
 NODEMENU = [('잘라내기', 'text'), ('복사', 'text'), ('복제', 'text'), ('삭제', 'text')]
@@ -476,10 +476,10 @@ SCENES = {
         S(0, '반짝이는 금속', '메탈릭 1  ·  러프니스 0', over=[on('3.2-trio', 100, (0, -140, 140), '러프니스 0', at=1.4)]), S(1, '광택 없는 금속', '메탈릭 1  ·  러프니스 0.8', over=[on('3.2-trio', 170, (0, 0, 140), '러프니스 0.8')]),
         S(2, '금속이 아니고', '메탈릭 0  ·  러프니스 0.5', over=[on('3.2-trio', 255, (0, 140, 140), '메탈릭 0, 러프니스 0.5', 'blue')]), S(3, '플라스틱처럼', over=[on('3.2-trio', 360, (0, 140, 140), '플라스틱', 'blue')])]),
     17: dict(board=shared, steps=[S(0, '하나를 두 곳에 이으면'), S(1, '숫자를 고칠 때마다'), S(2, '둘이 같이 바뀐다'), S(3, '따로 바꾸려면 두 개')]),
-    18: [S(0, '러프니스만 따로 보기', pic='3.2-07', view=(40, 30, 700, 344)), S(1, '메탈릭 선 끊기', pic='3.2-07', view=(40, 30, 700, 344), over=[frame((440, 100, 560, 126), 'gold', .1)]),
+    18: [S(0, '러프니스만 따로 보기', pic='3.2-07', view=(40, 58, 700, 372)), S(1, '메탈릭 선 끊기', pic='3.2-07', view=(40, 58, 700, 372), over=[frame((440, 100, 560, 126), 'gold', .1)]),
          S(2, '메탈릭 핀을 오른쪽 클릭', focus=(462, 100, 560, 126), pic='3.2-07', view=(290, 66, 690, 256), over=[mouse(1700, 640, 'R')]),
-         S(3, '모든 핀 링크 끊기', 'Break All Pin Links', pic='3.2-07', view=(290, 66, 690, 256), over=[dialog(1130, 330, 660, '메탈릭 (Metallic)', PINMENU, mark=1, at=.1)], kind=REMADE), S(4, '숫자 노드는 그대로', focus=ONE_, pic='3.2-06', view=(40, 30, 700, 344))],
-    19: [S(0, '남은 Constant', focus=ONE_, pic='3.2-06', view=(40, 30, 700, 344)), S(0, '오른쪽 클릭  →  복제', 'Duplicate', pic='3.2-06', view=(40, 150, 700, 464), over=[dialog(1130, 90, 600, 'Constant', NODEMENU, mark=2, at=.1)], late=1.2, kind=REMADE),
+         S(3, '모든 핀 링크 끊기', 'Break All Pin Links', pic='3.2-07', view=(290, 66, 690, 256), over=[dialog(1130, 330, 660, '메탈릭 (Metallic)', PINMENU, mark=1, at=.1)], kind=REMADE), S(4, '숫자 노드는 그대로', focus=ONE_, pic='3.2-06', view=(40, 58, 700, 372))],
+    19: [S(0, '남은 Constant', focus=ONE_, pic='3.2-06', view=(40, 58, 700, 372)), S(0, '오른쪽 클릭  →  복제', 'Duplicate', pic='3.2-06', view=(40, 150, 700, 464), over=[dialog(1130, 90, 600, 'Constant', NODEMENU, mark=2, at=.1)], late=1.2, kind=REMADE),
          S(1, '값이 따로 있는 두 노드', pic='3.2-11', view=(40, 250, 640, 536), over=[frame(ONE_, 'blue', .1), frame(TENTH, 'gold', .5)]), S(2, '새 노드에 0.1', focus=TENTH, pic='3.2-12', view=(40, 250, 640, 536)),
          S(2, '러프니스 (Roughness)에 잇기', '', (458, 170, 560, 195), pic='3.2-16', view=GRAPH2, late=1.5)],
     20: dict(take='3.2-rough', track=[(60, 149), (150, 280), (280, 389)], steps=[S(0, '금속이 아니어도 비친다', '러프니스 0.1', over=[panel('Ball', M_, R_)]), S(1, '0.8로 올리면', over=[panel('Ball', M_, R_)]), S(2, '창문이 번지다가 사라진다', over=[panel('Ball', M_, R_)])]),

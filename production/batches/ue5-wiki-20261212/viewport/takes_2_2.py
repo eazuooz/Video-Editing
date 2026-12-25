@@ -240,8 +240,9 @@ def bad(t):            # 26: overlapping the floor (0-119), lifted (120-215), tu
     face = aim(BEGIN, (0., 0., 96.))[1]
     low = (BEGIN[0], BEGIN[1], 40.)
     t.put(START, low, (0, face + 120, 0)).do(ICONS, f'set {START}.Sprite.bVisible False', f'set {START}.Sprite2.bVisible True', f'loc {SUN} 0 3000 100', f'loc {SKY} 0 3000 100',
-                                           f'select {START}', 'gizmo move').settle(20)
-    t.hold(2.)
+                                           f'select {START}', 'gizmo none').settle(20)          # the gizmo would hide the word BADsize
+    t.hold(1.9)
+    t.do('gizmo move').hold(.1)
     t.do('axis z').play(1.2, lambda q, _: t.put(START, mix(low, BEGIN, q)))
     t.do('axis none', f'set {START}.Sprite.bVisible True', f'set {START}.Sprite2.bVisible False', f'select {START}').settle(4)
     t.hold(.4)
@@ -309,11 +310,24 @@ def cloud(t):          # 35: thick clouds, their bright side follows the sun
     t.hold(.8)
 
 
-def picture(t):        # 36: a painted sky, the light turns and the clouds stay
-    t.do(ROOM, 'show BillboardSprites 0', 'show Grid 0', 'select -', 'gizmo none', 'view lit', f'hide {AIR} 1', 'actor Painted /Engine/EngineSky/BP_Sky_Sphere.BP_Sky_Sphere_C 0 0 0')
+PHOTO = '/Game/StarterContent/HDRI/HDRI_Epic_Courtyard_Daylight.HDRI_Epic_Courtyard_Daylight'
+
+
+def photo_dome(t, gain=1.):
+    """A photograph of the sky on the inside of a large ball. It has its own light, so nothing in the level can change it."""
+    t.do('material Photo Opaque', 'node Photo Eye CameraVectorWS', 'node Photo Turn Multiply', 'value Photo Turn ConstB -1', 'node Photo Look TextureSample', f'value Photo Look Texture {PHOTO}',
+         'value Photo Look SamplerType SAMPLERTYPE_Color', 'node Photo Gain Multiply', f'value Photo Gain ConstB {gain}', 'node Photo None Constant',
+         'link Photo Eye - Turn A', 'link Photo Turn - Look UVs', 'link Photo Look RGB Gain A', 'link Photo Gain - EmissiveColor', 'link Photo None - Specular', 'compile Photo')
+    return t.do('mesh Dome /Engine/EngineSky/SM_SkySphere.SM_SkySphere 0 0 0 0 0 0 40 40 40', 'mat Dome 0 @Photo')
+
+
+def picture(t):        # 36: a photograph as the sky; the light turns and the clouds stay
+    t.do(ROOM, 'show BillboardSprites 0', 'show Grid 0', 'select -', 'gizmo none', 'view lit', f'hide {AIR} 1', 'hide VolumetricCloud 1', 'show Fog 0')
+    photo_dome(t)
+    t.do(f'set {SKYLIGHT}bRealTimeCapture False', f'set {SKYLIGHT}SourceType SLS_SpecifiedCubemap', f'set {SKYLIGHT}Cubemap {PHOTO}')
     room_part(t)
     sun(t, -40, 62)
-    t.cam((-430., -150., 120.), (0., 0., 190.)).settle(90)
+    t.cam((150., -430., 62.), (0., 0., 238.), fov=102.).settle(90)          # clouds above a building, the table in front
     t.hold(1.2)
     swing(t, (62., 200., 3.4, lambda y: sun(t, -40, y)))
     t.hold(1.)
@@ -358,8 +372,8 @@ def fog(t):            # 38: far things fade
 
 def hill(t):           # 39: the foot of the mountain is hazy, the top is clear
     rows_of(t, (-520., 0., 420.), (9000., 0., 1500.))
-    t.give(HAZE + 'FogHeightFalloff', .12).hold(.6)
-    swing(t, (0., .25, 2.6, lambda v: t.give(HAZE + 'FogDensity', v)))
+    t.give(HAZE + 'FogHeightFalloff', 1.6).hold(.6)          # .12 would leave the top as hazy as the foot
+    swing(t, (0., .5, 2.6, lambda v: t.give(HAZE + 'FogDensity', v)))
     t.hold(3.)
 
 

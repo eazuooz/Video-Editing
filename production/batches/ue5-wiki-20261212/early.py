@@ -239,7 +239,7 @@ def camera(pic, view, focus):
     if view is None:
         if pic.size == (1920, 1080):
             return 1., 0., -83.        # a frame of a take sits where a playing take does
-        s = min(W / pic.width, 2.4)
+        s = min(W / pic.width, max(2.4, min(3.6, EDGE * .86 / pic.height)))          # low, small captures up to 3.6 times
         if pic.height * s > 1280:
             s = min(EDGE / pic.height, s)
         w, h = pic.width * s, pic.height * s
@@ -516,13 +516,17 @@ def rows(im, t, starts, items, title=None, top=170, height=118, left=250, split=
     return rects
 
 
-def beside(stem, view, marks, take, track, split=800, middle=.5, steps=(), color=LINE):
+def beside(stem, view, marks, take, track, split=800, middle=.5, steps=(), color=LINE, change=None):
     """Scene entry: a capture on the left with one mark per step, a UE take playing on the right.
 
     view and marks in the capture's own pixels; marks[j] may be None; middle = centre of the take's crop.
+    change(copy of the capture, step) draws what the panel would say at that step.
     """
     def board(im, t, starts, j, dt):
         pic = pic_of(stem[j] if isinstance(stem, (list, tuple)) else stem)
+        if change:
+            pic = pic.convert('RGB').copy()
+            change(pic, j)
         a, b, c, d = view[j] if isinstance(view, list) else view
         s = min(split / (c - a), 820 / (d - b), 3.4)
         w, h = round((c - a) * s), round((d - b) * s)

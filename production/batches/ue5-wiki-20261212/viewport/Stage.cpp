@@ -6,6 +6,7 @@
 #include "Async/Async.h"
 #include "Containers/Ticker.h"
 #include "Editor.h"
+#include "Editor/EditorPerformanceSettings.h"
 #include "Editor/UnrealEdEngine.h"
 #include "EditorModeManager.h"
 #include "EngineUtils.h"
@@ -37,6 +38,8 @@
 #include "NiagaraSimCacheFunctionLibrary.h"
 #include "NiagaraSpriteRendererProperties.h"
 #include "NiagaraSystem.h"
+#include "NiagaraSystemInstance.h"
+#include "NiagaraSystemInstanceController.h"
 
 #define SAY(...) UE_LOG(LogTemp, Display, __VA_ARGS__)
 
@@ -92,6 +95,11 @@ static void Pick()
     static_cast<FSceneViewport*>(View->Viewport)->SetFixedViewportSize(1920, 1080);
     View->bDrawAxes = false;
     View->SetRealtime(true);
+    // An editor in the background puts its own "not realtime" on top at every tick; then the level stands still and particles never start.
+    // Changed in memory only, for this run.
+    GetMutableDefault<UEditorPerformanceSettings>()->bThrottleCPUWhenNotForeground = false;
+    static const FText Mine = FText::FromString(TEXT("Stage"));
+    if (!View->HasRealtimeOverride(Mine)) View->AddRealtimeOverride(true, Mine);
     // The gizmo of 5.4 and earlier (Gizmos.Version 0) is drawn on top of everything; the new one of 5.8 fades inside objects.
     if (auto* Which = IConsoleManager::Get().FindConsoleVariable(TEXT("Gizmos.Version"))) Which->Set(0, ECVF_SetByConsole);
     GLevelEditorModeTools().SetWidgetScale(2.2f);          // readable on a phone
@@ -219,6 +227,20 @@ static void Effect(const TArray<FString>& A)
     if (Do == TEXT("restart")) { if (auto* X = Fountain(A[2])) { X->ReinitializeSystem(); X->Activate(true); } return; }
     if (Do == TEXT("stop")) { if (auto* X = Fountain(A[2])) { if (A.IsValidIndex(3)) X->DeactivateImmediate(); else X->Deactivate(); } return; }
     if (Do == TEXT("watch")) { Watched.AddUnique(A[2]); return; }
+    if (Do == TEXT("state"))              // fx state actor: why does it (not) run
+    {
+        auto* X = Fountain(A[2]);
+        if (!X) return;
+        UNiagaraSystem* S = X->GetAsset();
+        SAY(TEXT("FX state %s: active %d registered %d complete %d tick %d instance %d execution %d requested %d | asset %s ready %d waiting %d allowed %d | world time %.2f"), *A[2], X->IsActive(), X->IsRegistered(), X->IsComplete(),
+            X->IsComponentTickEnabled(), X->GetSystemInstanceController().IsValid(), (int32)X->GetExecutionState(), (int32)X->GetRequestedExecutionState(), *GetNameSafe(S), S && S->IsReadyToRun(), S && S->HasOutstandingCompilationRequests(true),
+            S && S->IsAllowedByScalability(), World()->GetTimeSeconds());
+        if (auto Controller = X->GetSystemInstanceController())
+            if (const FNiagaraSystemInstance* I = Controller->GetSystemInstance_Unsafe()) SAY(TEXT("FX state run: realtime %d state %d age %.2f ticks %d"), View->IsRealtime(), (int32)I->SystemInstanceState, I->GetAge(), I->GetTickCount());
+        if (S) for (const FNiagaraEmitterHandle& H : S->GetEmitterHandles())
+            if (const auto* Data = H.GetEmitterData()) SAY(TEXT("FX state emitter %s: enabled %d ready %d allowed %d"), *H.GetName().ToString(), H.GetIsEnabled(), Data->IsReadyToRun(), Data->IsAllowedByScalability());
+        return;
+    }
     if (Do == TEXT("place"))              // fx place actor system x y z pitch yaw roll
     {
         const auto* S = Effects.Find(A[3]);
@@ -298,7 +320,8 @@ static void Effect(const TArray<FString>& A)
         FNiagaraExt_SetParameterEntry Entry;
         Entry.Variable.Name = TEXT("Particles.SpriteSize");
         Entry.Variable.Type = FNiagaraTypeDefinition::GetVec2Def();
-        Entry.DefaultValue.InitializeAs<FVector2f>(10.f, 10.f);
+        const FVector2f Ten(10.f, 10.f);
+        Entry.DefaultValue.InitializeAs(FNiagaraTypeDefinition::GetVec2Struct(), reinterpret_cast<const uint8*>(&Ten));
         FNiagaraExt_ModuleTopology T;
         Api::AddSetParametersModule(Where, {Entry}, T, C);
         if (!T.Inputs.Num()) { Report(C); Fail(TEXT("nothing was added to ") + A[3]); return; }

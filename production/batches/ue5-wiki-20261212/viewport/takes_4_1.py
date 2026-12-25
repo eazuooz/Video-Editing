@@ -52,7 +52,7 @@ def square(t, eye=EYE, look=LOOK, fov=WIDE):
     """Wet stone, a low basin and a spout in the dark; two lamps show how far away things are."""
     solid(t)
     bare(t, eye, look, fov=fov)
-    night(t, .32, .12)
+    night(t, 1.2, .5)
     shape(t, 'Rim', TUBE, (0, 0, 14), scale=(4.4, 4.4, .28), Color=(.21, .22, .24), Metallic=0., Roughness=.75)
     shape(t, 'Pool', TUBE, (0, 0, 14.6), scale=(4.06, 4.06, .28), Color=(.012, .03, .05), Metallic=0., Roughness=.12)
     shape(t, 'Spout', TUBE, (0, 0, 40), scale=(.26, .26, .46), Color=(.21, .22, .24), Metallic=0., Roughness=.6)
@@ -60,7 +60,7 @@ def square(t, eye=EYE, look=LOOK, fov=WIDE):
         shape(t, f'Post{i}', TUBE, (260, y, 130), scale=(.07, .07, 2.6), Color=(.03, .03, .035), Metallic=0., Roughness=.5)
         shape(t, f'Globe{i}', BALL, (260, y, 268), scale=(.26, .26, .26), Color=(1., .72, .38), Metallic=0., Roughness=1., Glow=9.)
         t.do(f'set Globe{i}.StaticMeshComponent.CastShadow False', f'actor Light{i} /Script/Engine.PointLight 260 {y} 268')
-        for prop, value in (('IntensityUnits', 'Candelas'), ('Intensity', 9), ('AttenuationRadius', 900), ('LightColor', '(R=255,G=206,B=146,A=255)'), ('SourceRadius', 13)):
+        for prop, value in (('IntensityUnits', 'Candelas'), ('Intensity', 30), ('AttenuationRadius', 900), ('LightColor', '(R=255,G=206,B=146,A=255)'), ('SourceRadius', 13)):
             t.do(f'set Light{i}.PointLightComponent.{prop} {value}')
     return t.settle(70)
 

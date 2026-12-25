@@ -1,4 +1,6 @@
 """Pictures of lesson 2.1: one mesh, many actors; parts attached to one actor. Takes in viewport/takes_2_1.py."""
+import numpy as np
+
 from early import *
 
 ZONE = [(4, '2.1 레벨과 액터'), (7, '액터가 가진 정보'), (15, '놓기와 돌리기'), (22, '위치와 크기'), (25, '모양과 겉모습'), (31, '부품 붙이기'),
@@ -15,6 +17,49 @@ def deg(name, axis=1):
 
 def one(name, word, axis, digits=0, unit=''):
     return lambda s: f"{s['values'][name][word][axis]:.{digits}f}{unit}"
+
+
+# --- the panel follows the film: another name and another small picture in the box ------------------------
+
+TEXTURES = 'D:/YamyamProduction/ue5-wiki/v1/work/textures/'
+
+
+@functools.lru_cache(16)
+def thumb(kind, color=(.62, .62, .62), shine=0., size=58):
+    """A shaded cone or ball in front of black, the way the editor shows an asset. color may be the name of a texture."""
+    n = size * 4
+    y, x = (np.mgrid[0:n, 0:n] + .5) / n * 2 - 1
+    if kind == 'cone':
+        wide = np.clip(.78 * (y + .84) / 1.4, 1e-3, .78)
+        inside = (y > -.84) & (np.abs(x) <= wide) & ((y <= .56) | (x ** 2 / .61 + (y - .56) ** 2 / .05 <= 1))
+        nx, ny = x / wide, np.full_like(x, -.35)
+    else:
+        x, y = x / .94, y / .94
+        inside, nx, ny = x * x + y * y <= 1, x, y
+    nz = np.sqrt(np.clip(1 - nx ** 2 - ny ** 2, 0, 1))
+    light = np.clip(-.5 * nx - .55 * ny + .67 * nz, 0, 1)[..., None]
+    if isinstance(color, str):
+        skin = np.asarray(Image.open(TEXTURES + color + '.png').convert('RGB').resize((n, n)), float) / 255
+        u, v = np.arctan2(nx, np.maximum(nz, 1e-3)) / math.pi + .5, np.arcsin(np.clip(ny, -1, 1)) / math.pi + .5
+        color = skin[(v * n * 2).astype(int) % n, (u * n * 2).astype(int) % n]
+    out = np.where(inside[..., None], np.clip(np.asarray(color) * (.16 + 1.05 * light) + shine * light ** 14, 0, 1), .05)
+    return Image.fromarray((out * 255).astype('uint8')).resize((size, size), Image.LANCZOS)
+
+
+def boxed(name_at, picture_at, entries):
+    """beside(change=...): entries[step] = None or (name, small picture); name_at = the box, picture_at = its small picture."""
+    def change(pic, j):
+        if entries[j]:
+            name, small = entries[j]
+            d = ImageDraw.Draw(pic)
+            d.rectangle(name_at, fill='#0F0F0F')
+            d.text((name_at[0] + 1, (name_at[1] + name_at[3]) / 2), name, font=font(14), fill='#C4C4C4', anchor='lm')
+            pic.paste(small.resize((picture_at[2] - picture_at[0], picture_at[3] - picture_at[1])), picture_at[:2])
+    return change
+
+
+MESHES = boxed((319, 45, 480, 64), (240, 42, 297, 98), [None, ('Cone', thumb('cone')), ('Sphere', thumb('ball')), None])
+SKINS = boxed((322, 40, 480, 59), (243, 38, 299, 94), [None, ('M_Brick_Clay_New', thumb('ball', 'Brick_Clay_New_D')), ('M_Metal_Gold', thumb('ball', (.95, .68, .25), .7)), ('M_Wood_Pine', thumb('ball', (.86, .68, .44)))])
 
 
 def answers(im, t, starts, j, dt):
@@ -39,6 +84,12 @@ def tools(im, t, starts, j, dt):
 
 FLOOR_LINE = [chip(330, 470, '바닥  Z 0', 'blue', -1, 34, True)]
 Z = ('위치  Z', 'blue')
+def beneath(take, index, point, dx=-190, dy=46):
+    """Place for a chip under a point of the level."""
+    x, y = spot(take, index, point)
+    return x + dx, y + dy
+
+
 SCENES = {
     1: dict(take='2.1-ten', track=[(0, 80), (80, 95), (96, 230), (230, 335)], steps=[
         S(0, '의자 열 개'), S(1, '모델도 열 개가 필요할까?', over=[chip(960, 80, '의자 모델  1개?  10개?', 'gold', .1, 42, True)]), S(2, '하나만 뒤로 빼면'), S(3, '나머지 아홉 개는?')]),
@@ -82,8 +133,8 @@ SCENES = {
         S(1, '화살표와 같은 색', over=[values(1290, 60, 'Cube  위치', [(('X', 'red'), one('Cube', 'loc', 0)), (('Y', 'green'), one('Cube', 'loc', 1)), (('Z', 'blue'), one('Cube', 'loc', 2))], 570, -1)]),
         S(2, 'Z를 100만큼', over=[values(1290, 60, 'Cube  위치', [(('X', 'red'), one('Cube', 'loc', 0)), (('Y', 'green'), one('Cube', 'loc', 1)), (('Z', 'blue'), one('Cube', 'loc', 2))], 570, -1)]),
         S(3, '1미터 위로', over=[values(1290, 60, 'Cube  위치', [(('X', 'red'), one('Cube', 'loc', 0)), (('Y', 'green'), one('Cube', 'loc', 1)), (('Z', 'blue'), one('Cube', 'loc', 2))], 570, -1)])]),
-    18: [S(0, '끌어서 옮기기', '어울리는 자리를 찾을 때', pic=('2.1-trs', 42, 119)), S(1, '숫자 입력', '정확히 맞출 때', (236, 35, 522, 67)), S(2, '숫자 칸을 누른 채 옆으로', focus=(236, 35, 330, 67), over=[arrow((250, 84), (330, 84), 'gold', .2)]),
-         S(3, '값이 조금씩 바뀐다', focus=(236, 35, 330, 67), over=[arrow((250, 84), (330, 84), 'gold', -1)])],
+    18: [S(0, '끌어서 옮기기', '어울리는 자리를 찾을 때', pic=('2.1-trs', 42, 119)), S(1, '숫자 입력', '정확히 맞출 때', (236, 35, 522, 67), pic='2.1-14'), S(2, '숫자 칸을 누른 채 옆으로', focus=(236, 35, 334, 67), pic='2.1-14', over=[arrow((250, 84), (330, 84), 'gold', .2)]),
+         S(3, '값이 조금씩 바뀐다', focus=(236, 35, 334, 67), pic='2.1-14', over=[arrow((250, 84), (330, 84), 'gold', -1)])],
     19: dict(take='2.1-floor', track=[(0, 29), (30, 170), (170, 200), (200, 233)], steps=[
         S(0, '바닥에 딱 붙이려면'), S(1, 'Z에 0을 넣으면', '반쯤 파묻힌다', over=[values(1290, 60, 'Cube  디테일', [(Z, one('Cube', 'loc', 2))], 570, .05)]),
         S(2, '밑면이 아니다', over=[values(1290, 60, 'Cube  디테일', [(Z, one('Cube', 'loc', 2))], 570, -1)]),
@@ -97,9 +148,9 @@ SCENES = {
         S(3, '늘어난 만큼 올리기', over=[values(1290, 60, 'Cube  디테일', [(Z, one('Cube', 'loc', 2)), (('스케일  Z', 'blue'), one('Cube', 'scale', 2, 1))], 570, -1)])]),
     22: dict(take='2.1-feet', track=[(0, 20), (20, 47), (48, 179), (180, 359)], steps=[
         S(0, '의자의 기준점'), S(1, '발밑에 있다'), S(2, '키워도 발은 바닥에'), S(3, '화살표가 나오는 곳 확인', '큐브는 가운데')]),
-    23: beside('2.1-20', (0, 0, 549, 109), [(232, 34, 480, 60)] * 4, '2.1-swap', [(0, 59), (60, 119), (120, 179), (180, 239)], steps=[
+    23: beside('2.1-20', (0, 0, 549, 109), [(234, 37, 524, 103)] * 4, '2.1-swap', [(0, 59), (60, 119), (120, 179), (180, 239)], split=1000, change=MESHES, steps=[
         S(0, '스태틱 메시 칸', '어떤 모양을 보여 줄지'), S(1, '원뿔이나 공으로'), S(2, '모양만 바뀐다', '자리와 크기는 그대로'), S(3, '다시 큐브로')]),
-    24: beside('2.1-21', (0, 0, 553, 100), [(236, 32, 524, 99)] * 4, '2.1-dress', [(0, 47), (48, 113), (114, 179), (180, 245)], steps=[
+    24: beside('2.1-21', (0, 0, 553, 100), [(236, 32, 524, 99)] * 4, '2.1-dress', [(0, 47), (48, 113), (114, 179), (180, 245)], split=1000, change=SKINS, steps=[
         S(0, '머티리얼 (Material)', '겉모습을 정한다'), S(1, '벽돌 상자'), S(2, '금속 상자'), S(3, '모양은 그대로', '표면만 달라진다')]),
     25: dict(take='2.1-pair', track=[(0, 60), (60, 110), (110, 160), (160, 203)], steps=[
         S(0, '나무 상자와 금속 상자'), S(1, '모양은 하나', over=[chip(960, 90, '스태틱 메시  Cube', 'gold', .1, 42, True)]), S(2, '같은 스태틱 메시', over=[chip(960, 90, '스태틱 메시  Cube', 'gold', -1, 42, True)]),
@@ -115,10 +166,10 @@ SCENES = {
         S(0, 'Cube1 고르기', over=[dialog(70, 90, 470, '디테일 위쪽 목록', PARTS, mark=1, at=-1)]), S(1, '위치를 하나씩 50으로', over=[values(1290, 60, 'Cube1  위치', [(('X', 'red'), one('Cube1', 'loc', 0)), (('Y', 'green'), one('Cube1', 'loc', 1)), (('Z', 'blue'), one('Cube1', 'loc', 2))], 570, .05)]),
         S(2, '절반씩 밀려난다', over=[values(1290, 60, 'Cube1  위치', [(('X', 'red'), one('Cube1', 'loc', 0)), (('Y', 'green'), one('Cube1', 'loc', 1)), (('Z', 'blue'), one('Cube1', 'loc', 2))], 570, -1)]),
         S(3, '모서리만 겹친다', over=[values(1290, 60, 'Cube1  위치', [(('X', 'red'), one('Cube1', 'loc', 0)), (('Y', 'green'), one('Cube1', 'loc', 1)), (('Z', 'blue'), one('Cube1', 'loc', 2))], 570, -1)])]),
-    30: dict(take='2.1-two', track=[(380, 392), (380, 392), (393, 500), (525, 660)], steps=[
+    30: dict(take='2.1-origin', track=[(0, 59), (60, 119), (120, 251), (252, 461)], steps=[
         S(0, 'Cube1에 0을 넣으면', over=[values(1290, 60, 'Cube1  위치', [('X   Y   Z', place('Cube1'))], 570, .05)]),
-        S(1, '방 한가운데로?', over=[values(1290, 60, 'Cube1  위치', [('X   Y   Z', place('Cube1'))], 570, -1), chip(*spot('2.1-two', 380, (0, 0, 0)), '방 한가운데', 'blue', .1, 36, True)]),
-        S(2, '원래 큐브의 자리로', over=[values(1290, 60, 'Cube1  위치', [('X   Y   Z', place('Cube1'))], 570, -1), chip(*spot('2.1-two', 380, (0, 0, 0)), '방 한가운데', 'blue', -1, 36, True)]),
+        S(1, '방 한가운데로?', over=[values(1290, 60, 'Cube1  위치', [('X   Y   Z', place('Cube1'))], 570, -1), chip(*beneath('2.1-origin', 60, (0, 0, 0)), '방 한가운데  0, 0, 0', 'blue', .1, 36, True)]),
+        S(2, '원래 큐브의 자리로', over=[values(1290, 60, 'Cube1  위치', [('X   Y   Z', place('Cube1'))], 570, -1), chip(*beneath('2.1-origin', 60, (0, 0, 0)), '방 한가운데  0, 0, 0', 'blue', -1, 36, True)]),
         S(3, '원래 큐브에서 잰 거리', over=[values(1290, 60, 'Cube1  위치', [('X   Y   Z', place('Cube1'))], 570, -1)])]),
     31: dict(take='2.1-two', track=[(610, 644), (645, 776), (777, 891), (891, 920), (920, 962)], steps=[
         S(0, '맨 위의 Cube를 고르면', over=[dialog(70, 90, 470, '디테일 위쪽 목록', PARTS, mark=0)]), S(1, '둘이 함께 돌아간다', over=[dialog(70, 90, 470, '디테일 위쪽 목록', PARTS, mark=0, at=-1)]),
@@ -133,7 +184,7 @@ SCENES = {
     35: dict(take='2.1-copies', track=[(0, 20), (20, 47), (48, 210), (210, 281)], steps=[
         S(0, 'SampleCubeMesh'), S(1, '두 번 끌어다 놓기'), S(2, '하나만 돌리고 줄이면', over=[values(1290, 60, '스케일', [('왼쪽', size('Left')), ('오른쪽', size('Right'))], 570, .05)]),
         S(3, '자리와 크기는 액터마다', over=[values(1290, 60, '스케일', [('왼쪽', size('Left')), ('오른쪽', size('Right'))], 570, -1)])]),
-    36: [S(0, '머티리얼 슬롯', '모델을 더블 클릭', (1545, 195, 2078, 420)), S(1, '재료를 넣는 자리', focus=(1545, 195, 2078, 420), view=(1160, 60, 2082, 499)), S(2, '슬롯이 하나뿐이면', pic=('2.1-slots', 0, 59)),
+    36: [S(0, '머티리얼 슬롯', '모델을 더블 클릭', (1545, 195, 2078, 420)), S(1, '재료를 넣는 자리', focus=(1545, 195, 2078, 420), view=(1159, 60, 2081, 499)), S(2, '슬롯이 하나뿐이면', pic=('2.1-slots', 0, 59)),
          S(3, '두 부분이 함께 바뀐다', pic=('2.1-slots', 60, 143), over=[chip(560, 90, '슬롯 1개', 'gold', -1, 42, True)])],
     37: [S(0, '저장하기 전에', pic=('2.1-slots', 100)), S(1, '두 큐브의 머티리얼을 다르게', pic=('2.1-slots', 100)), S(2, '슬롯이 두 개로', focus=(1536, 198, 2078, 400), pic='2.1-33', view=(1160, 60, 2081, 498)),
          S(3, '한쪽만 바꿀 수 있다', pic=('2.1-slots', 130, 251), over=[chip(1360, 90, '슬롯 2개', 'gold', -1, 42, True)])],

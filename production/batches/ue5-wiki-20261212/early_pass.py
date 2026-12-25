@@ -60,13 +60,20 @@ def check(key):
     pairs = sound.cues(key)
     assert sorted(table.SCENES) == list(range(1, len(script['scenes']) + 1)), 'table and script differ'
     assert table.ZONE[-1][0] == len(script['scenes'])
+    wrong = []
+
+    def need(ok, *what):
+        if not ok:
+            wrong.append(what)
+        return ok
+
     for scene, lines in zip(script['scenes'], pairs):
         n, entry = scene['number'], early.scene_of(key, scene['number'])
         source(key, scene)
         last = -1.
         for j, s in enumerate(entry['steps']):
-            assert 0 <= s.cue < len(lines), (n, s.title, 'line', s.cue, 'of', len(lines))
-            assert s.cue + s.late / 100 > last, (n, s.title, 'order')
+            need(0 <= s.cue < len(lines), n, s.title, 'line', s.cue, 'of', len(lines))
+            need(s.cue + s.late / 100 > last, n, s.title, 'order')
             last = s.cue + s.late / 100
             if 'take' in entry or 'board' in entry:
                 continue
@@ -75,12 +82,15 @@ def check(key):
             for name, rect in (('focus', s.focus), ('view', s.view)):
                 if rect:
                     a, b, c, d = rect
-                    assert 0 <= a < c <= pic.width and 0 <= b < d <= pic.height, (n, s.title, name, rect, stem, pic.size)
-            if s.focus and s.view:
+                    need(0 <= a < c <= pic.width and 0 <= b < d <= pic.height, n, s.title, name, rect, stem, pic.size)
+            if s.focus and s.view and not (wrong and wrong[-1][:2] == (n, s.title)):
                 a, b, c, d = early.onto(s.focus, early.camera(pic, s.view, s.focus))
-                assert a >= -4 and b >= -4 and c <= early.W + 4 and d <= early.EDGE + 4, (n, s.title, 'mark outside the view', (a, b, c, d))
+                need(a >= -4 and b >= -4 and c <= early.W + 4 and d <= early.EDGE + 4, n, s.title, 'mark outside the view', s.focus, s.view, '->', tuple(round(q) for q in (a, b, c, d)))
         if 'track' in entry:
-            assert len(entry['track']) == len(entry['steps']), (n, 'track')
+            need(len(entry['track']) == len(entry['steps']), n, 'track')
+    for what in wrong:
+        print(key, *what)
+    assert not wrong, f'{len(wrong)} wrong entries'
     print(key, len(script['scenes']), 'scenes checked')
 
 

@@ -233,7 +233,9 @@ def feet(t):          # 22: the chair grows from its feet, the cube from its cen
 
 def swap(t):          # 23: another mesh in the same actor
     bare(t, (-280., -170., 180.), (0., 0., 55.))
-    for kind in (CUBE, CONE, BALL, CUBE):
+    for i, kind in enumerate((CUBE, CONE, BALL, CUBE)):
+        if i:
+            t.do('remove Cube')          # one actor, another mesh: the shape before must not stay
         add(t, 'Cube', kind, (0, 0, 50), mat=WOOD)
         t.do('select Cube', 'gizmo move').settle(30 if kind == CUBE else 6)
         t.hold(1.)
@@ -306,6 +308,29 @@ def two(t):           # 28-31: Cube1 is measured from Cube
     t.play(1.6, lambda q, _: t.do(f'rot Cube1 0 {mix(70, 115, q):.3f} 0'))
     t.do('axis none')
     t.hold(1.2)
+
+
+def origin(t):        # 30: 0, 0, 0 of a part is its parent, not the middle of the room (blue disc)
+    base = (-50., -230., 50.)
+    bare(t, (-640., -150., 400.), (0., -105., 45.))
+    add(t, 'Middle', TUBE, (0, 0, 1), scale=(.8, .8, .02), color=(.02, .2, .8))
+    add(t, 'Cube', CUBE, base, mat=BRICK)
+    add(t, 'Cube1', CUBE, base, mat=WOOD)
+    t.do('attach Cube1 Cube')
+
+    def child(x, y, z):
+        t.values['Cube1']['loc'] = (x, y, z)
+        t.do(f'loc Cube1 {base[0] + x:.3f} {base[1] + y:.3f} {base[2] + z:.3f}')
+    child(50., 50., 50.)
+    t.settle(50).do('select Cube1', 'gizmo move')
+    t.hold(2.)                                                           # 0-119
+    t.play(1.2, lambda q, _: child(*mix((50, 50, 50), (0, 0, 0), q)))    # 120-191: into its parent
+    t.hold(1.)                                                           # until 251
+    t.play(.8, lambda q, _: child(*mix((0, 0, 0), (50, 50, 50), q)))     # until 299
+    t.hold(.2).do('select Cube', 'axis y')
+    t.play(1.5, lambda q, _: t.put('Cube', (base[0], mix(base[1], 40, q), base[2])))          # until 401: both move, the three numbers stay
+    t.do('axis none')
+    t.hold(1.)
 
 
 def lid(t):           # 34: a lid that must open stays a part of its own
@@ -404,5 +429,5 @@ def shapes(t):        # 41, 42: sphere, cylinder, cone
 
 TAKES = {'2.1-ten': ten, '2.1-actors': actors, '2.1-empty': empty, '2.1-three': three, '2.1-mesh': mesh, '2.1-drop': drop, '2.1-depth': depth, '2.1-handles': handles,
          '2.1-ninety': ninety, '2.1-car': car, '2.1-trs': trs, '2.1-xyz': xyz, '2.1-floor': floor, '2.1-feet': feet, '2.1-swap': swap, '2.1-dress': dress, '2.1-pair': pair,
-         '2.1-ball': ball, '2.1-two': two, '2.1-lid': lid, '2.1-copies': copies, '2.1-slots': slots, '2.1-plane': plane, '2.1-shapes': shapes}
+         '2.1-ball': ball, '2.1-two': two, '2.1-origin': origin, '2.1-lid': lid, '2.1-copies': copies, '2.1-slots': slots, '2.1-plane': plane, '2.1-shapes': shapes}
 FILL = {f'2.1-{n}': {} for n in 'actors three mesh handles car trs xyz swap dress pair ball two lid copies slots shapes'.split()}
