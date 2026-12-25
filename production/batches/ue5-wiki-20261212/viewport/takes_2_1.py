@@ -405,3 +405,4 @@ def shapes(t):        # 41, 42: sphere, cylinder, cone
 TAKES = {'2.1-ten': ten, '2.1-actors': actors, '2.1-empty': empty, '2.1-three': three, '2.1-mesh': mesh, '2.1-drop': drop, '2.1-depth': depth, '2.1-handles': handles,
          '2.1-ninety': ninety, '2.1-car': car, '2.1-trs': trs, '2.1-xyz': xyz, '2.1-floor': floor, '2.1-feet': feet, '2.1-swap': swap, '2.1-dress': dress, '2.1-pair': pair,
          '2.1-ball': ball, '2.1-two': two, '2.1-lid': lid, '2.1-copies': copies, '2.1-slots': slots, '2.1-plane': plane, '2.1-shapes': shapes}
+FILL = {f'2.1-{n}': {} for n in 'actors three mesh handles car trs xyz swap dress pair ball two lid copies slots shapes'.split()}

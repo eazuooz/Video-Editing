@@ -29,6 +29,58 @@ def panel(title, *rows, at=-1, x=1290, y=60, w=570):
     return values(x, y, title, list(rows), w, at)
 
 
+# --- where a lamp reaches, drawn in the level the way the editor outlines a chosen light ---------------
+
+def circle_on(center, radius, side, up, n=96):
+    return [tuple(c + radius * (math.cos(k * 2 * math.pi / n) * a + math.sin(k * 2 * math.pi / n) * b) for c, a, b in zip(center, side, up)) for k in range(n + 1)]
+
+
+def reach(color='gold', name='Lamp'):
+    """The attenuation radius of a point light: where its sphere meets the floor, and the outline of the sphere."""
+    def lines(s):
+        at, far = s['values'][name]['loc'], s['values'][name]['AttenuationRadius']
+        out = []
+        away = [e - c for e, c in zip(s['eye'], at)]
+        d = math.hypot(*away)
+        if d > far * 1.08:          # the outline only from outside
+            n = [v / d for v in away]
+            flat = math.hypot(n[0], n[1])
+            side = (-n[1] / flat, n[0] / flat, 0.)
+            up = (-n[2] * side[1], n[2] * side[0], n[0] * side[1] - n[1] * side[0])
+            out.append((circle_on([c + v * far * far / d for c, v in zip(at, n)], far * math.sqrt(1 - far * far / d / d), side, up), 'white', 2.2))
+        if far > at[2]:
+            out.append((circle_on((at[0], at[1], 1.), math.sqrt(far * far - at[2] * at[2]), (1, 0, 0), (0, 1, 0)), color, 5))
+        return out
+    return lines
+
+
+def cones(**widths):
+    """The two cones of the spot light down to the floor; inner= and outer= are the line widths."""
+    def lines(s):
+        v = s['values']['Spot']
+        at, (pitch, yaw) = v['loc'], (math.radians(a) for a in v['rot'][:2])
+        axis = (math.cos(pitch) * math.cos(yaw), math.cos(pitch) * math.sin(yaw), math.sin(pitch))
+        side = (-math.sin(yaw), math.cos(yaw), 0.)
+        up = (axis[1] * side[2] - axis[2] * side[1], axis[2] * side[0] - axis[0] * side[2], axis[0] * side[1] - axis[1] * side[0])
+        out = []
+        for key, color in (('outer', 'gold'), ('inner', 'blue')):
+            if not widths.get(key):
+                continue
+            open_ = math.radians(v['OuterConeAngle' if key == 'outer' else 'InnerConeAngle'])
+            ring = []
+            for k in range(97):
+                a = k * 2 * math.pi / 96
+                ray = [math.cos(open_) * n + math.sin(open_) * (math.cos(a) * p + math.sin(a) * q) for n, p, q in zip(axis, side, up)]
+                ring.append(tuple(c + r * (at[2] - 1.) / -ray[2] for c, r in zip(at, ray)) if ray[2] < -.05 else None)
+            shown = [(seen(s, p), p) for p in ring if p]
+            shown = [(q[0], p) for q, p in shown if q]
+            out.append((ring, color, widths[key]))
+            if shown:
+                out += [([at, end(shown, key=lambda e: e[0])[1]], color, widths[key] * .6) for end in (min, max)]
+        return out
+    return lines
+
+
 def word(text, x=300, color='gold', at=-1, y=90):
     return chip(x, y, text, color, at, 42, True)
 
@@ -260,21 +312,21 @@ SCENES = {
         S(0, '포인트 라이트 (Point Light)', '전구처럼 사방으로'), S(1, '돌려도 그대로', over=[panel('포인트 라이트', ('회전  Z', lambda s: f"{s['values']['Lamp']['rot'][1]:.0f}°"), at=.1)]),
         S(2, '어디에 놓는지가 중요하다'), S(3, '테이블 위로 옮기면', over=[panel('포인트 라이트', ('위치  X  Y  Z', place('Lamp')), at=.1)])]),
     13: dict(take='2.2-radius', track=[(0, 50), (50, 83), (84, 215), (216, 371)], steps=[
-        S(0, '빛이 닿는 거리'), S(1, '어테뉴에이션 반경 (Attenuation Radius)', over=[panel('포인트 라이트', ('어테뉴에이션 반경', got('Lamp', 'AttenuationRadius')), at=.1)]),
-        S(2, '반경을 줄이면', '가까운 의자만', over=[panel('포인트 라이트', ('어테뉴에이션 반경', got('Lamp', 'AttenuationRadius')))]), S(3, '반경 안에서도 멀수록 어둡다', over=[panel('포인트 라이트', ('어테뉴에이션 반경', got('Lamp', 'AttenuationRadius')))])]),
+        S(0, '빛이 닿는 거리', over=[trace(reach(), .1)]), S(1, '어테뉴에이션 반경 (Attenuation Radius)', over=[trace(reach(), -1), panel('포인트 라이트', ('어테뉴에이션 반경', got('Lamp', 'AttenuationRadius')), at=.1)]),
+        S(2, '반경을 줄이면', '가까운 의자만', over=[trace(reach(), -1), panel('포인트 라이트', ('어테뉴에이션 반경', got('Lamp', 'AttenuationRadius')))]), S(3, '반경 안에서도 멀수록 어둡다', over=[trace(reach(), -1), panel('포인트 라이트', ('어테뉴에이션 반경', got('Lamp', 'AttenuationRadius')))])]),
     14: dict(take='2.2-power', track=[(0, 155), (156, 215), (216, 383)], steps=[
-        S(0, '강도를 올리면', over=[panel('포인트 라이트', (('강도', 'gold'), got('Lamp', 'Intensity', '{:,.0f}')), ('어테뉴에이션 반경', got('Lamp', 'AttenuationRadius')), at=.1)]),
-        S(1, '거리는 같고 더 밝다', over=[panel('포인트 라이트', (('강도', 'gold'), got('Lamp', 'Intensity', '{:,.0f}')), ('어테뉴에이션 반경', got('Lamp', 'AttenuationRadius')))]),
-        S(2, '더 밝게는 강도, 더 멀리는 반경', over=[panel('포인트 라이트', ('강도', got('Lamp', 'Intensity', '{:,.0f}')), (('어테뉴에이션 반경', 'gold'), got('Lamp', 'AttenuationRadius')))])]),
+        S(0, '강도를 올리면', over=[trace(reach(), .1), panel('포인트 라이트', (('강도', 'gold'), got('Lamp', 'Intensity', '{:,.0f}')), ('어테뉴에이션 반경', got('Lamp', 'AttenuationRadius')), at=.1)]),
+        S(1, '거리는 같고 더 밝다', over=[trace(reach(), -1), panel('포인트 라이트', (('강도', 'gold'), got('Lamp', 'Intensity', '{:,.0f}')), ('어테뉴에이션 반경', got('Lamp', 'AttenuationRadius')))]),
+        S(2, '더 밝게는 강도, 더 멀리는 반경', over=[trace(reach(), -1), panel('포인트 라이트', ('강도', got('Lamp', 'Intensity', '{:,.0f}')), (('어테뉴에이션 반경', 'gold'), got('Lamp', 'AttenuationRadius')))])]),
     15: dict(take='2.2-cone', track=[(0, 71), (72, 140), (141, 263), (264, 455)], steps=[
-        S(0, '스포트 라이트 (Spot Light)', '한쪽으로만'), S(1, '원뿔 모양'), S(2, '자리와 방향이 모두 중요하다'), S(3, '멀수록 넓고 약하다', over=[panel('스포트 라이트', ('높이', lambda s: f"{s['values']['Spot']['loc'][2]:.0f}"), at=.1)])]),
+        S(0, '스포트 라이트 (Spot Light)', '한쪽으로만'), S(1, '원뿔 모양', over=[trace(cones(outer=5), .1)]), S(2, '자리와 방향이 모두 중요하다', over=[trace(cones(outer=5), -1)]), S(3, '멀수록 넓고 약하다', over=[trace(cones(outer=5), -1), panel('스포트 라이트', ('높이', lambda s: f"{s['values']['Spot']['loc'][2]:.0f}"), at=.1)])]),
     16: dict(take='2.2-inner', track=[(0, 50), (50, 100), (100, 143), (144, 395)], steps=[
-        S(0, '원뿔은 두 겹'), S(1, '안쪽 원뿔', '고르게 밝다'), S(2, '바깥 원뿔', '끝으로 갈수록 어둡다'),
-        S(3, '두 각도가 비슷하면', '가장자리가 또렷하다', over=[panel('스포트 라이트', (('안쪽 원뿔 각도', 'gold'), got('Spot', 'InnerConeAngle', '{:.0f}°')), ('바깥 원뿔 각도', got('Spot', 'OuterConeAngle', '{:.0f}°')), at=.1)])]),
+        S(0, '원뿔은 두 겹', over=[trace(cones(outer=4, inner=4), .1)]), S(1, '안쪽 원뿔', '고르게 밝다', over=[trace(cones(outer=2, inner=8), -1)]), S(2, '바깥 원뿔', '끝으로 갈수록 어둡다', over=[trace(cones(outer=8, inner=2), -1)]),
+        S(3, '두 각도가 비슷하면', '가장자리가 또렷하다', over=[trace(cones(outer=4, inner=4), -1), panel('스포트 라이트', (('안쪽 원뿔 각도', 'gold'), got('Spot', 'InnerConeAngle', '{:.0f}°')), ('바깥 원뿔 각도', got('Spot', 'OuterConeAngle', '{:.0f}°')), at=.1)])]),
     17: dict(take='2.2-outer', track=[(0, 197), (198, 305), (306, 365)], steps=[
-        S(0, '바깥 원뿔을 넓히면', '바닥까지', over=[panel('스포트 라이트', ('안쪽 원뿔 각도', got('Spot', 'InnerConeAngle', '{:.0f}°')), (('바깥 원뿔 각도', 'gold'), got('Spot', 'OuterConeAngle', '{:.0f}°')), at=.1)]),
-        S(1, '좁히면', '테이블만', over=[panel('스포트 라이트', ('안쪽 원뿔 각도', got('Spot', 'InnerConeAngle', '{:.0f}°')), (('바깥 원뿔 각도', 'gold'), got('Spot', 'OuterConeAngle', '{:.0f}°')))]),
-        S(2, '안쪽 각도  <  바깥 각도', over=[panel('스포트 라이트', ('안쪽 원뿔 각도', got('Spot', 'InnerConeAngle', '{:.0f}°')), ('바깥 원뿔 각도', got('Spot', 'OuterConeAngle', '{:.0f}°')))])]),
+        S(0, '바깥 원뿔을 넓히면', '바닥까지', over=[trace(cones(outer=6, inner=3), .1), panel('스포트 라이트', ('안쪽 원뿔 각도', got('Spot', 'InnerConeAngle', '{:.0f}°')), (('바깥 원뿔 각도', 'gold'), got('Spot', 'OuterConeAngle', '{:.0f}°')), at=.1)]),
+        S(1, '좁히면', '테이블만', over=[trace(cones(outer=6, inner=3), -1), panel('스포트 라이트', ('안쪽 원뿔 각도', got('Spot', 'InnerConeAngle', '{:.0f}°')), (('바깥 원뿔 각도', 'gold'), got('Spot', 'OuterConeAngle', '{:.0f}°')))]),
+        S(2, '안쪽 각도  <  바깥 각도', over=[trace(cones(outer=6, inner=3), -1), panel('스포트 라이트', ('안쪽 원뿔 각도', got('Spot', 'InnerConeAngle', '{:.0f}°')), ('바깥 원뿔 각도', got('Spot', 'OuterConeAngle', '{:.0f}°')))])]),
     18: dict(take='2.2-working', track=[(0, 29), (30, 245), (246, 377), (378, 461)], steps=[
         S(0, '카메라 놓기'), S(1, '마우스로 움직인 것은', over=[mouse(150, 170, 'R')]), S(2, '작업할 때 보는 시점', over=[mouse(150, 170, 'R', -1)]),
         S(3, '게임에서 쓸 카메라', '레벨에 따로 놓는다', focus=around('2.2-working', 440, (-395, -190, 130), (-280, -110, 205), 16))]),
@@ -331,7 +383,7 @@ SCENES = {
         S(0, '눈앞의 의자까지 뿌옇다', over=[panel('안개', ('Start Distance', got(FOG, 'StartDistance')), at=.1)]), S(1, 'Start Distance', '늘리기', over=[panel('안개', (('Start Distance', 'gold'), got(FOG, 'StartDistance')))]),
         S(2, '1000  =  10미터 뒤부터', over=[panel('안개', ('Start Distance', got(FOG, 'StartDistance')))])]),
     42: dict(take='2.2-beam', track=[(0, 89), (90, 161), (162, 290), (290, 425)], steps=[
-        S(0, '빛줄기는 안 보인다', over=[word('Volumetric Fog 끔', 340, 'sub', .1)]), S(1, 'Volumetric Fog', '켜기', over=[word('Volumetric Fog 켬', 340, 'gold', .05)]),
+        S(0, '빛줄기는 안 보인다', over=[word('Volumetric Fog 끔', 340, 'sub', .1)]), S(1, 'Volumetric Fog', '켜기  ·  빛이 잘 보이게 산란 강도를 키움', over=[word('Volumetric Fog 켬', 340, 'gold', .05)]),
         S(2, '안개 속을 지나는 빛', over=[word('Volumetric Fog 켬', 340)]), S(3, '눈에 보이는 빛기둥', over=[word('Volumetric Fog 켬', 340)])]),
     43: dict(board=notes, steps=[S(0, '여러 값을 한꺼번에 바꾸면'), S(1, '무엇 때문인지 알 수 없다'), S(2, '처음 값 적어 두기'), S(3, '하나만 바꾸고 돌려놓기')]),
     44: dict(board=practice, steps=[S(0, '플레이어 스타트는 왼쪽'), S(1, '카메라는 오른쪽'), S(2, '어느 쪽 의자가 더 클까'), S(3, '자동 활성화를 끄면?')]),

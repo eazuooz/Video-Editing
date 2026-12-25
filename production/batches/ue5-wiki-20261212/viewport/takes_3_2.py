@@ -112,21 +112,21 @@ def gold(t):           # 23: left stays at 0.13, right 0.13 (0-89), up to 0.9 (9
     t.hold(1.5)
 
 
-def chair(t):          # 24: as usual (0-149), only metallic (150-299), only roughness (300-449)
-    bare(t, (-190., -120., 120.), (0., 0., 50.))
+def chair(t):          # 24: as usual (0-179), only the metallic values (180-479)
+    a, b, c = (-190., -120., 120.), (-215., -70., 125.), (-225., 30., 130.)
+    bare(t, a, (0., 0., 55.))
     t.do(f'mesh Chair {CHAIR} 0 0 0 0 205 0').settle(70)
-    t.hold(2.5)
-    for buffer in ('Metallic', 'Roughness'):
-        t.do('view buffer ' + buffer).settle(24)
-        t.hold(2.5)
+    path(t, a, b, 3., (0., 0., 55.), ease=linear)
+    t.do('view buffer Metallic').settle(24)
+    path(t, b, c, 5., (0., 0., 55.), ease=linear)
     t.do('view lit')
 
 
-def glow(t):           # 26, 27: evening. bright side without and with light (0-59, 60-119), walk to the shaded side (120-239), light on at 270, to 389
+def glow(t):           # 26, 27: by day, little light from the sky. bright side without and with light (0-59, 60-119), walk to the shaded side (120-239), light on at 270, to 389
     solid(t)
     c = MID
     bare(t, around_at(c, 250., 95., 215.), c)
-    evening(t)
+    evening(t, 6., .12)
     shape(t, 'Ball', BALL, MID, scale=BIG, Color=RED, Metallic=0., Roughness=.5, Glow=0.)
     t.settle(80)
     t.hold(1.)
@@ -202,3 +202,4 @@ def two(t):            # 44: one red, two materials
 
 TAKES = {'3.2-hook': hook, '3.2-metal': metal, '3.2-level': level, '3.2-dark': dark, '3.2-slide': slide, '3.2-trio': trio, '3.2-both': both, '3.2-rough': rough,
          '3.2-ornament': ornament, '3.2-gold': gold, '3.2-chair': chair, '3.2-glow': glow, '3.2-bright': bright, '3.2-glass': glass, '3.2-behind': behind, '3.2-gone': gone, '3.2-two': two}
+FILL = {n: {} for n in TAKES if n != '3.2-bright'}

@@ -136,3 +136,62 @@ def circle(t, name='Circle', blend='Opaque'):
 def pulse(seconds):
     """Time - Sine - times 0.5 - plus 0.5 - Lerp(0.25, 0.5): the radius after so many seconds."""
     return mix(.25, .5, math.sin(2 * math.pi * seconds) * .5 + .5)
+
+
+# --- image files on a surface (3.4) --------------------------------------------------------------
+
+def file(name):
+    return f'/Game/StarterContent/Textures/{name}.{name}'
+
+
+CLAY_D, CLAY_M, CLAY_N = (file('T_Brick_Clay_New_' + x) for x in 'DMN')
+
+
+def place(also=()):
+    """TextureCoordinate times (U, V): how often the picture is repeated."""
+    return ([('Uv', 'TextureCoordinate'), ('U', 'ScalarParameter'), ('V', 'ScalarParameter'), ('Often', 'AppendVector'), ('Place', 'Multiply')],
+            [('U', '-', 'Often', 'A'), ('V', '-', 'Often', 'B'), ('Uv', '-', 'Place', 'A'), ('Often', '-', 'Place', 'B')], [('U', '1'), ('V', '1')])
+
+
+def picture(t, name, texture):
+    """One picture straight into the base color. Grey 1 = only its R."""
+    nodes, links, numbers = place()
+    numbers = [*numbers, ('Grey', '0')]
+    return graph(t, name, 'Opaque', [*nodes, ('Look', 'TextureSample'), ('Grey', 'ScalarParameter'), ('Color', 'LinearInterpolate')],
+                 [*links, ('Place', '-', 'Look', '-'), ('Look', 'RGB', 'Color', 'A'), ('Look', 'R', 'Color', 'B'), ('Grey', '-', 'Color', 'Alpha'), ('Color', '-', 'BaseColor')],
+                 [('Look', 'Texture', texture), *named(*numbers)])
+
+
+def bricks(t):
+    """D, M and N of one brick wall, with every step of the lesson as a number.
+
+    Print 0 = plain clay instead of D; Bumpy and Rough 0 = without N and M; Ratio = height ratio of BumpOffset; Which 0 = height from D's R, 1 = from M's G;
+    Loose 1 = N and M still read the old place; Deep = times M's B into the pixel depth offset.
+    """
+    nodes, links, numbers = place()
+    numbers += [('Print', '1'), ('Bumpy', '1'), ('Rough', '1'), ('Ratio', '0.05'), ('Which', '1'), ('Loose', '0'), ('Deep', '0')]
+    colors = [('Clay', '(R=0.20,G=0.075,B=0.04,A=1)')]
+    nodes += [*((n, 'TextureSample') for n in ('HighD', 'HighM', 'D', 'M', 'N')), *((n, 'ScalarParameter') for n, _ in numbers[2:]), ('Clay', 'VectorParameter'), ('Flat', 'Constant3Vector'), ('Usual', 'Constant'),
+              *((n, 'LinearInterpolate') for n in ('High', 'Read', 'Color', 'Slope', 'Skin')), ('Bump', 'BumpOffset'), ('Far', 'Multiply')]
+    links += [('Place', '-', 'HighD', '-'), ('Place', '-', 'HighM', '-'), ('HighD', 'R', 'High', 'A'), ('HighM', 'G', 'High', 'B'), ('Which', '-', 'High', 'Alpha'),
+              ('Place', '-', 'Bump', 'Coordinate'), ('High', '-', 'Bump', 'Height'), ('Ratio', '-', 'Bump', 'HeightRatioInput'),
+              ('Bump', '-', 'D', '-'), ('Bump', '-', 'Read', 'A'), ('Place', '-', 'Read', 'B'), ('Loose', '-', 'Read', 'Alpha'), ('Read', '-', 'M', '-'), ('Read', '-', 'N', '-'),
+              ('Clay', '-', 'Color', 'A'), ('D', 'RGB', 'Color', 'B'), ('Print', '-', 'Color', 'Alpha'), ('Color', '-', 'BaseColor'),
+              ('Flat', '-', 'Slope', 'A'), ('N', 'RGB', 'Slope', 'B'), ('Bumpy', '-', 'Slope', 'Alpha'), ('Slope', '-', 'Normal'),
+              ('Usual', '-', 'Skin', 'A'), ('M', 'R', 'Skin', 'B'), ('Rough', '-', 'Skin', 'Alpha'), ('Skin', '-', 'Roughness'),
+              ('M', 'B', 'Far', 'A'), ('Deep', '-', 'Far', 'B'), ('Far', '-', 'PixelDepthOffset')]
+    return graph(t, 'Bricks', 'Opaque', nodes, links, [('HighD', 'Texture', CLAY_D), ('HighM', 'Texture', CLAY_M), ('D', 'Texture', CLAY_D), ('M', 'Texture', CLAY_M), ('N', 'Texture', CLAY_N),
+                                                       ('Flat', 'Constant', '(R=0,G=0,B=1,A=1)'), ('Usual', 'R', '0.5'), *named(*numbers, *colors)])
+
+
+def tiles(t):
+    """The colors of one picture, and the blue of another one decides what stays."""
+    return graph(t, 'Tiles', 'Masked', [('Look', 'TextureSample'), ('Cut', 'TextureSample')], [('Look', 'RGB', 'BaseColor'), ('Cut', 'B', 'OpacityMask')],
+                 [('Look', 'Texture', file('T_Ceramic_Tile_M')), ('Cut', 'Texture', file('T_Tech_Dot_M'))])
+
+
+def fade(t, name, blend):
+    """The same round slope, 0 in the middle and 1 outside, as opacity (Translucent) or as opacity mask (Masked)."""
+    return graph(t, name, blend, [('Round', 'MaterialFunctionCall', function('RadialGradientExponential')), ('Wide', 'Constant'), ('Fast', 'Constant'), ('Rest', 'OneMinus'), ('Color', 'VectorParameter')],
+                 [('Wide', '-', 'Round', 'Radius'), ('Fast', '-', 'Round', 'Density'), ('Round', '-', 'Rest', '-'), ('Color', '-', 'BaseColor'), ('Rest', '-', 'OpacityMask' if blend == 'Masked' else 'Opacity')],
+                 [('Wide', 'R', '0.62'), ('Fast', 'R', '3'), *named(('Color', '(R=0.02,G=0.25,B=0.85,A=1)'))])

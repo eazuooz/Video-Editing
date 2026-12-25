@@ -1,17 +1,17 @@
 """Lesson 3.3: colors that change from place to place on a cube. Materials in surfaces.py."""
 from film import mix, smooth
-from surfaces import BLACK, BLUE, RED, TO_BLUE, TO_GREEN, TO_RED, WHITE, circle, diamond, line, orbit, places, pulse, shape, tune
+from surfaces import BLACK, BLUE, RED, TO_BLUE, TO_GREEN, TO_RED, WHITE, around_at, circle, diamond, line, orbit, places, pulse, shape, tune
 from takes_1_2 import CHAIR, CUBE, linear, path
-from takes_2_1 import BALL, bare
+from takes_2_1 import BALL, CONE, STEEL, add, bare
 
 MID = (0., 0., 60.)
 BIG = (1.2, 1.2, 1.2)
 FRONT = (0, 0, 0)            # the cube's turn that shows a face with its start at the top left
-STATUE = '/Game/StarterContent/Props/SM_Statue.SM_Statue'
 FLOOR = '/Engine/BasicShapes/Plane.Plane'
 CYAN = dict(Fixed=BLUE, Moves=TO_GREEN)
 GREY = dict(Fixed=BLACK, Moves=WHITE)
 MAGENTA = dict(Fixed=RED, Moves=TO_BLUE)
+SOFT = 'set DirectionalLight.DirectionalLightComponent.Intensity 4'          # 6 as in the template washes the bright half of a pattern out
 
 
 def drift(t, seconds, start=-20., end=20., eye=(-262., 0., 96.), target=MID):
@@ -21,7 +21,7 @@ def drift(t, seconds, start=-20., end=20., eye=(-262., 0., 96.), target=MID):
 
 def one(t, stuff, **values):
     bare(t, (-262., -20., 96.), MID)
-    shape(t, 'Box', CUBE, MID, FRONT, BIG, stuff, **values)
+    shape(t.do(SOFT), 'Box', CUBE, MID, FRONT, BIG, stuff, **values)
     return t.settle(70)
 
 
@@ -48,10 +48,10 @@ def move(t):           # 6: moved (30-149), turned (165-329)
     t.do('select -', 'gizmo none')
 
 
-def ball(t):           # 13-15: sphere (0-59), turned (60-239), cube (240-359), turned to a face that lies on its side (360-479), hold (480-539)
+def ball(t):           # 13-15: sphere (0-59), turned (60-239), cube (240-359), tipped so that its top shows (360-479), hold (480-539)
     places(t)
     bare(t, (-262., -20., 96.), MID)
-    shape(t, 'Ball', BALL, MID, (0, 0, 0), BIG, '@Places')
+    shape(t.do(SOFT), 'Ball', BALL, MID, (0, 0, 0), BIG, '@Places')
     t.settle(70)
     t.hold(1.)
     t.play(3., lambda q, _: t.put('Ball', rot=(0, mix(0, 200, q), 0)), smooth)
@@ -59,7 +59,7 @@ def ball(t):           # 13-15: sphere (0-59), turned (60-239), cube (240-359), 
     shape(t, 'Box', CUBE, MID, FRONT, BIG, '@Places')
     t.settle(40)
     drift(t, 2., -60, 20)
-    t.play(2., lambda q, _: t.put('Box', rot=(0, FRONT[1] + mix(0, 90, q), 0)), smooth)
+    t.play(2., lambda q, _: t.put('Box', rot=(mix(0, 52, q), 0, 0)), smooth)
     t.hold(1.)
 
 
@@ -86,27 +86,31 @@ def diamonds(t):       # 28 falloff 1 (0-119), 29 up to 3 (120-269), 3 (270-329)
     orbit(t, MID, 262., 100., 184., 214., 4.)
 
 
-def holes(t):          # 33: the same diamond in the base color and in the opacity
+def holes(t):          # 33: two sheets, a chair behind each. from the side (0-59), to the front (60-179), hold with a small drift (180-419)
     diamond(t)
     diamond(t, 'DiamondClear', 'Translucent')
-    bare(t, (-350., -60., 120.), (0., 0., 56.))
-    for name, y in (('Chair_a', -80), ('Chair_b', 80)):
-        t.do(f'mesh {name} {CHAIR} 160 {y} 0 0 180 0')
-    shape(t, 'Black', CUBE, (0, -80, 60), FRONT, BIG, '@Diamond', Falloff=1., Fixed=BLACK, Moves=TO_RED)
-    shape(t, 'Clear', CUBE, (0, 80, 60), FRONT, (.02, 1.2, 1.2), '@DiamondClear', Falloff=1., Fixed=RED, Moves=BLACK)
+    side, front, look = (-215., -300., 215.), (-350., 0., 120.), (30., 0., 58.)
+    bare(t, side, look)
+    t.do(SOFT)
+    for name, y in (('Chair_a', -105), ('Chair_b', 105)):
+        t.do(f'mesh {name} {CHAIR} 110 {y} 0 0 180 0')
+    shape(t, 'Black', CUBE, (0, -80, 62), FRONT, (.02, 1.2, 1.2), '@Diamond', Falloff=.8, Fixed=BLACK, Moves=TO_RED)
+    shape(t, 'Clear', CUBE, (0, 80, 62), FRONT, (.02, 1.2, 1.2), '@DiamondClear', Falloff=.8, Fixed=RED, Moves=BLACK)
     t.settle(70)
-    path(t, (-350., -60., 120.), (-350., 70., 120.), 6., (0., 0., 56.), ease=linear)
+    t.hold(1.)
+    path(t, side, front, 2., look)
+    path(t, front, (-350., 40., 120.), 4., look, ease=linear)
 
 
-def circles(t):        # 39 (0-119), 40 density 3 to 8 (120-239), 8 (240-299), 41 radius .75 (300-329) to .5 (330-419), .5 (420-479), 42 to the left (480-569, -599), up (600-689, -779)
+def circles(t):        # 39 radius .75 (0-119), 40 to .5 (120-239), .5 (240-299), 41 density 3 to 8 (300-419), 8 (420-479), 3 again (480-539), 42 to the left (540-629, -659), up (660-749, -839)
     circle(t)
     one(t, '@Circle', Across=.5, Down=.5, Radius=.75, Density=3., **MAGENTA)
     drift(t, 2.)
+    t.play(2., lambda q, _: tune(t, 'Box', Radius=mix(.75, .5, q)), linear)
+    t.hold(1.)
     t.play(2., lambda q, _: tune(t, 'Box', Density=mix(3., 8., q)), linear)
     t.hold(1.)
-    tune(t, 'Box', Density=3.).settle(8)
-    t.hold(.5)
-    t.play(1.5, lambda q, _: tune(t, 'Box', Radius=mix(.75, .5, q)), linear)
+    tune(t, 'Box', Density=3.)
     t.hold(1.)
     t.play(1.5, lambda q, _: tune(t, 'Box', Across=mix(.5, 0., q)), smooth)
     t.hold(.5)
@@ -126,13 +130,19 @@ def beat(t):           # 48: Lerp(0.25, 0.5) moved by the sine of the time
     t.play(6., lambda q, _: tune(t, 'Box', Radius=pulse(6 * q)), linear)
 
 
-def area(t):           # 44: the range of a skill on the floor
+def area(t):           # 44: the range of a skill on the floor around a playing piece; still (0-119), then it beats
     circle(t, 'Range', 'Translucent')
-    bare(t, (-430., -120., 250.), (0., 0., 40.))
-    t.do(f'mesh Statue {STATUE} 0 0 0 0 180 0')
-    shape(t, 'Range', FLOOR, (0, 0, 1.5), (0, 0, 0), (5.2, 5.2, 1), '@Range', Across=.5, Down=.5, Radius=pulse(0), Density=8., Fixed=RED, Moves=BLACK)
+    eye = lambda q: around_at((0., 0., 40.), 420., 260., mix(193., 167., q))
+    bare(t, eye(0), (0., 0., 14.), fov=74)
+    add(t, 'Body', CONE, (0, 0, 45), scale=(.62, .62, .9), mat=STEEL)
+    add(t, 'Head', BALL, (0, 0, 98), scale=(.46, .46, .46), mat=STEEL)
+    shape(t, 'Range', FLOOR, (0, 0, 1.5), (0, 0, 0), (4.6, 4.6, 1), '@Range', Across=.5, Down=.5, Radius=.375, Density=8., Fixed=RED, Moves=BLACK)
     t.settle(70)
-    orbit(t, (0., 0., 40.), 446., 250., 195., 165., 6., ease=linear)
+
+    def step(q, now):
+        t.cam(eye(q), (0., 0., 14.))
+        tune(t, 'Range', Radius=pulse(max(0., now - 2.)))
+    t.play(7., step, linear)
 
 
 def trio(t):           # 2, 50, 51: the three materials of the day; the circle beats
@@ -150,3 +160,4 @@ def trio(t):           # 2, 50, 51: the three materials of the day; the circle b
 
 TAKES = {'3.3-hook': hook, '3.3-move': move, '3.3-ball': ball, '3.3-across': across, '3.3-diamond': diamonds, '3.3-holes': holes, '3.3-circle': circles,
          '3.3-grow': grow, '3.3-beat': beat, '3.3-area': area, '3.3-trio': trio}
+FILL = {n: {} for n in TAKES if n != '3.3-area'}

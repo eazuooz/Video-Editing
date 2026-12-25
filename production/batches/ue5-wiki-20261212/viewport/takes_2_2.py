@@ -23,10 +23,10 @@ def swing(t, *parts, ease=smooth):
         t.play(s, lambda q, _: do(mix(a, b, q)), ease)
 
 
-def night(t, left=.12):
-    """No sun; a little of the daylight sky is kept so that the shapes stay readable."""
+def night(t, left=.3, moon=.16):
+    """The lamp does the work; a trace of the sun, like moonlight, keeps the shapes around it readable."""
     t.do(f'set {SKYLIGHT}bRealTimeCapture False').settle(10)
-    t.give(SUNLIGHT + 'Intensity', 0.).give(SKYLIGHT + 'Intensity', left)
+    t.give(SUNLIGHT + 'Intensity', moon).give(SKYLIGHT + 'Intensity', left)
     return t.do('show Atmosphere 0', 'show Fog 0')
 
 
@@ -36,7 +36,7 @@ def lamp(t, at, power=1000., radius=600., color=(255, 214, 150)):
     return t.put('Lamp', at, (0, 0, 0)).give(LAMP + 'Intensity', power).give(LAMP + 'AttenuationRadius', radius)
 
 
-def spot(t, at, turn, power=9000., inner=20., outer=32., radius=1200.):
+def spot(t, at, turn, power=30000., inner=20., outer=32., radius=1200.):
     t.do('actor Spot /Script/Engine.SpotLight {:.1f} {:.1f} {:.1f}'.format(*at), f'set {SPOT}IntensityUnits Unitless',
          f'set {SPOT}LightColor (R=255,G=236,B=205,A=255)')
     t.give(SPOT + 'OuterConeAngle', outer).give(SPOT + 'InnerConeAngle', inner)
@@ -113,7 +113,7 @@ def shade(t):          # 10, 11: the shaded side with the sky light at 1 (0-179)
 
 def point(t):          # 12: turning changes nothing (0-107), moving does (108-)
     night(room(t, eye=(-430., -150., 215.), target=(0., 0., 50.)) or t)
-    lamp(t, (-90., -330., 130.), 2600., 520.).do(ICONS, 'select Lamp', 'gizmo rotate', f'loc {START} 0 3000 100', f'loc {SUN} 0 3000 100', f'loc {SKY} 0 3000 100').settle(30)
+    lamp(t, (-90., -330., 130.), 9000., 520.).do(ICONS, 'select Lamp', 'gizmo rotate', f'loc {START} 0 3000 100', f'loc {SUN} 0 3000 100', f'loc {SKY} 0 3000 100').settle(30)
     t.hold(.4)
     swing(t, (0., 360., 1.4, lambda a: t.put('Lamp', rot=(0, a, 0))))
     t.do('gizmo move')
@@ -128,21 +128,21 @@ def lampside(t, power, radius):
 
 
 def radius(t):         # 13: how far it reaches; the wire sphere is the radius
-    lampside(t, 2600., 620.).hold(1.4)
+    lampside(t, 9000., 620.).hold(1.4)
     swing(t, (620., 210., 2.2, lambda v: t.give(LAMP + 'AttenuationRadius', v)))
     t.hold(2.6)
 
 
 def power(t):          # 14: the same reach, brighter (0-215); then farther (216-)
-    lampside(t, 1000., 420.).hold(.8)
-    swing(t, (1000., 6000., 1.8, lambda v: t.give(LAMP + 'Intensity', v)))
+    lampside(t, 3000., 420.).hold(.8)
+    swing(t, (3000., 18000., 1.8, lambda v: t.give(LAMP + 'Intensity', v)))
     t.hold(1.)
     swing(t, (420., 900., 1.8, lambda v: t.give(LAMP + 'AttenuationRadius', v)))
     t.hold(1.)
 
 
-def under(t, height=330., **kind):
-    night(room(t, eye=(-470., -210., 250.), target=(0., 0., 60.)) or t, .1)
+def under(t, height=300., **kind):
+    night(room(t, eye=(-430., -190., 250.), target=(0., 0., 140.)) or t)
     spot(t, (0., 0., height), (-90., 0., 0.), **kind).do('show BillboardSprites 1', 'select Spot', 'gizmo none', f'loc {START} 0 3000 100', f'loc {SUN} 0 3000 100', f'loc {SKY} 0 3000 100').settle(30)
     return t
 
@@ -155,13 +155,13 @@ def cone(t):           # 15: aim at one chair, the table, the other chair (0-263
 
 
 def inner(t):          # 16: the inner cone grows towards the outer one, the edge gets sharp
-    under(t, 330., inner=4., outer=34.).hold(2.4)
+    under(t, 300., inner=4., outer=34.).hold(2.4)
     swing(t, (4., 33., 2.6, lambda v: t.give(SPOT + 'InnerConeAngle', v)))
     t.hold(1.6)
 
 
 def outer(t):          # 17: wide reaches the floor around, narrow only the table
-    under(t, 330., inner=10., outer=16.).hold(.5)
+    under(t, 300., inner=10., outer=16.).hold(.5)
     swing(t, (16., 46., 1.8, lambda v: t.give(SPOT + 'OuterConeAngle', v)), (0, 0, 1., lambda v: None), (46., 16., 1.8, lambda v: t.give(SPOT + 'OuterConeAngle', v)))
     t.hold(1.)
 
@@ -378,10 +378,10 @@ def clear(t):          # 41: the chair in front is hazy, then the fog begins 10 
     t.hold(1.6)
 
 
-def beam(t):           # 42: the same spot light without (0-89) and with volumetric fog, then turning
-    night(room(t, eye=(-560., -160., 210.), target=(0., 0., 150.)) or t, .1)
-    t.do('show Fog 1').give(HAZE + 'FogDensity', .06).give(HAZE + 'FogHeightFalloff', .02)
-    spot(t, (0., -230., 420.), (-62., 90., 0.), 26000., 9., 15.).do('select -').settle(30)
+def beam(t):           # 42: the same spot light without (0-89) and with volumetric fog, then turning. scattering raised so that the beam reads on a phone
+    night(room(t, eye=(-430., -120., 190.), target=(0., 0., 140.)) or t)
+    t.do('show Fog 1').give(HAZE + 'FogDensity', .1).give(HAZE + 'FogHeightFalloff', .02)
+    spot(t, (0., -230., 420.), (-62., 90., 0.), 60000., 9., 15.).do('select -', f'set {SPOT}VolumetricScatteringIntensity 20').settle(30)
     t.hold(1.5)
     t.do(f'set {HAZE}bEnableVolumetricFog True').settle(40)
     t.hold(1.2)
@@ -411,3 +411,4 @@ TAKES = {'2.2-' + name: take for name, take in dict(
     wrong=wrong, cube=cube, sunmove=sunmove, sunturn=sunturn, sunlow=sunlow, sunpower=sunpower, shade=shade, point=point, radius=radius, power=power, cone=cone, inner=inner,
     outer=outer, outside=lambda t: shoot(t, False), inside=lambda t: shoot(t, True), working=working, start=start, seen=seen, bad=bad, fixed=fixed, up=up, dusk=dusk,
     rayleigh=rayleigh, cloud=cloud, picture=picture, capture=capture, fog=fog, hill=hill, falloff=falloff, clear=clear, beam=beam, plan=plan, sides=sides).items()}
+FILL = {f'2.2-{n}': {} for n in 'wrong cube sunpower power radius point sunmove sunturn outside working start bad fixed plan'.split()} | {'2.2-sunlow': dict(wide=.6, tall=.5)}

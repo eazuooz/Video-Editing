@@ -20,6 +20,7 @@ S(cue, title, note, focus, pic=, view=, over=, late=, kind=)
   over   things drawn on top: chip(), arrow(), key(), mouse(), frame(), field(), dialog(), values()
   kind   label at the lower right when the picture was changed or drawn, e.g. '화면 재구성'
 """
+import sys
 import bisect
 import functools
 import importlib
@@ -88,6 +89,11 @@ def values(x, y, title, rows, w=560, at=0.):
     return dict(type='values', x=x, y=y, title=title, rows=rows, w=w, at=at, screen=True)
 
 
+def trace(lines, at=0., top=83):
+    """Lines of the level drawn over a take: lines(state) -> [(points in the level, colour, width)]; drawn where the camera of that frame sees them."""
+    return dict(type='trace', lines=lines, at=at, top=top, screen=True)
+
+
 REMADE = '화면 재구성'
 
 
@@ -95,11 +101,17 @@ def spot(take, index, point, crop=83):
     """Where a point of the level is on the lesson's screen in one frame of a take; crop=0 in the frame's own pixels."""
     if not (CLIPS / (take + '.json')).exists():
         return 960, 457          # not filmed yet
-    import sys
-    sys.path.insert(0, str(Path(__file__).resolve().parent / 'viewport'))
-    from film import project
-    x, y = project(states_of(take)[index], point)
+    x, y = seen(states_of(take)[index], point)
     return x, y - crop
+
+
+def seen(state, point):
+    """Screen position of a point of the level in a frame of a take; None behind the camera."""
+    here = str(Path(__file__).resolve().parent / 'viewport')
+    if here not in sys.path:
+        sys.path.insert(0, here)
+    from film import project
+    return project(state, point)
 
 
 def around(take, index, low, high, pad=14):
@@ -314,6 +326,8 @@ def draw_over(im, items, dt, cam, state=None):
             draw_mouse(layer, o)
         elif o['type'] == 'values':
             draw_values(layer, o, state)
+        elif o['type'] == 'trace':
+            draw_trace(layer, o, state)
         elif o['type'] == 'frame':
             base.marker(layer, onto(o['rect'], (s, x, y)), o['color'])
         else:
@@ -324,6 +338,22 @@ def draw_over(im, items, dt, cam, state=None):
             continue
         im.paste(Image.blend(im, layer, q))
     return im
+
+
+def draw_trace(im, o, state):
+    for points, color, width in o['lines'](state):
+        mask = Image.new('L', (W * 2, EDGE * 2), 0)
+        d, run = ImageDraw.Draw(mask), []
+        for p in list(points) + [None]:
+            at = p and seen(state, p)
+            if at and abs(at[0]) < 9000 and abs(at[1]) < 9000:
+                run.append((at[0] * 2, (at[1] - o['top']) * 2))
+                continue
+            if len(run) > 1:
+                d.line(run, fill=255, width=round(width * 2), joint='curve')
+            run = []
+        mask = mask.resize((W, EDGE), LANCZOS)
+        im.paste(Image.new('RGB', (W, EDGE), COLORS.get(color, color)), (0, 0), mask)
 
 
 def draw_mouse(im, o):
@@ -618,7 +648,7 @@ def times(lesson_key, n, scene, row):
         if isinstance(s.pic, tuple) and len(s.pic) == 3:
             updates.update(range(first, min(length, first + s.pic[2] - s.pic[1] + 3)))
         for o in s.over:
-            if o['type'] == 'values':
+            if o['type'] in ('values', 'trace'):
                 last = round(starts[j + 1] * 60) if j + 1 < len(starts) else length
                 updates.update(range(first, min(length, last), 2))
             begin_at = first + round(o['at'] * 60)
@@ -688,7 +718,7 @@ def render(lesson_key, n, scene, u, src, unused=None):
         xy = base.move(came, target, ramp(dt, .02, .56))
         if dt > .32:
             base.marker(im, clipped)
-    if 'take' in entry and any(o['type'] == 'values' for o in s.over):
+    if 'take' in entry and any(o['type'] in ('values', 'trace') for o in s.over):
         known = states_of(entry['take'])
         state = known[frame_index(lesson_key, n, scene, u, len(known))]
     im = draw_over(im, s.over, dt, cam, state)

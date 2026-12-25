@@ -1,67 +1,307 @@
 {
   "key": "3.4",
-  "title": "벽돌 틈은 깊어 보이는데 왜 벽 끝은 반듯할까? | UE5 BumpOffset",
-  "outcome": "높이를 먼저 읽고 조정한 UV를 세 텍스처에 공유한다. 같은 각도에서 높이 비율만 바꿔 시차와 실제 윤곽을 구별한다.",
+  "title": "3.4 머티리얼과 텍스처",
+  "outcome": "벽돌 텍스처를 입히고 가로와 세로로 되풀이하는 횟수를 바꾼다. Masked로 구멍을 낸다. 색, 거칠기, 방향을 담은 세 장을 같은 자리에서 읽게 하고 BumpOffset으로 줄눈이 깊어 보이게 한다.",
   "scenes": [
     {
-      "asset": 30,
-      "label": "벽돌 틈과 벽 끝을 따로 보기",
-      "ko": "벽을 옆에서 볼수록 벽돌 사이가 깊게 파인 것 같죠? 그런데 벽 끝을 따라가 보세요. 줄눈이 닿는 곳까지 반듯합니다. 어떻게 만든 걸까요?",
-      "en": "The gaps between the bricks look deeper from the side. Yet the edge of the wall stays straight, even where the mortar meets it. How does that work?"
+      "asset": 26,
+      "label": "불빛을 옮기면",
+      "ko": "벽 두 개에 불빛을 비춥니다. 오른쪽 벽은, 불빛을 따라 벽돌 사이의 그늘이 움직여요. 왼쪽 벽은 그대로입니다. 둘 다 평평한 판인데, 무엇이 다를까요?",
+      "en": "We shine a light on two walls. On the right wall, the shade between the bricks moves with the light. The left wall stays the same. Both are flat boards, so what is different?"
     },
     {
-      "asset": 26,
-      "label": "시차 매핑 · 시점에 따라 달라지는 무늬",
-      "ko": "안녕하세요, 얌얌코딩입니다. 이번엔 보는 각도에 따라 벽돌 그림을 조금씩 다른 자리에서 읽어 볼게요. 이렇게 높낮이에 따라 무늬가 다르게 밀려 보이는 효과를 시차 매핑이라고 합니다.",
-      "en": "Hello, this is Yamyam Coding. We'll sample the brick pattern at different points as the viewing angle changes. This apparent shift based on surface height is called parallax mapping."
+      "asset": 2,
+      "label": "오늘 할 일",
+      "ko": "안녕하세요, 얌얌코딩입니다. 지난 시간에는 숫자로 무늬를 만들었죠. 오늘은 그림 파일을 입혀서, 벽돌 벽을 만들고, 구멍도 내고, 울퉁불퉁해 보이게도 하겠습니다.",
+      "en": "Hi, this is Yamyam Coding. Last time, we made patterns from numbers. Today we use image files to make a brick wall, cut holes in it, and make it look bumpy."
+    },
+    {
+      "asset": 5,
+      "label": "숫자만으로는 어렵다",
+      "ko": "벽돌마다 색이 조금씩 다르고, 벽돌 사이에는 시멘트로 메운 줄눈이 있습니다. 이런 무늬를 전부 숫자로 만들기는 어려워요. 그래서 그림 파일을 씁니다.",
+      "en": "Each brick has a slightly different color, and between the bricks there is mortar. It is hard to make all of that from numbers. So we use an image file."
+    },
+    {
+      "asset": 5,
+      "label": "텍스처",
+      "ko": "머티리얼에 쓰는 그림을, 텍스처라고 합니다. 지난 시간에 배운 U와 V로 자리를 정하면, 그림에서 그 자리의 색을 꺼내 줘요.",
+      "en": "An image used in a material is called a texture. Give it a place with U and V from last time, and it gives you the color at that place in the image."
+    },
+    {
+      "asset": 2,
+      "label": "Textures 폴더",
+      "ko": "콘텐츠 드로어에서 StarterContent를 열고, Textures 폴더로 들어가세요. 벽돌, 나무, 금속 그림이 모여 있습니다. 폴더가 없다면, 첫 시간에 한 것처럼 먼저 가져오세요.",
+      "en": "In the Content Drawer, open StarterContent and go into the Textures folder. Brick, wood and metal images are all here. If you don't have the folder, bring it in first, as we did in the first lesson."
+    },
+    {
+      "asset": 3,
+      "label": "새 머티리얼",
+      "ko": "새 머티리얼을 만들고, 이름은 MyTextureMaterial1로 하겠습니다. 더블 클릭해서 열고, 콘텐츠 드로어도 같이 열어 두세요.",
+      "en": "Make a new material and name it MyTextureMaterial1. Double-click to open it, and open the Content Drawer, too."
+    },
+    {
+      "asset": 3,
+      "label": "그래프로 끌어오기",
+      "ko": "T_Brick_Clay_Beveled_D를, 그래프 안으로 끌어다 놓으세요. 놓은 자리에, Texture Sample 노드가 생깁니다.",
+      "en": "Drag T_Brick_Clay_Beveled_D into the graph. Where you drop it, a Texture Sample node appears."
+    },
+    {
+      "asset": 7,
+      "label": "RGB를 베이스 컬러에",
+      "ko": "Texture Sample은, 텍스처에서 색을 꺼내는 노드입니다. 맨 위의 RGB를 베이스 컬러에 이으면, 벽돌 무늬가 그대로 나타나요.",
+      "en": "Texture Sample is the node that takes colors out of a texture. Connect RGB at the top to Base Color, and the brick pattern appears just as it is."
+    },
+    {
+      "asset": 7,
+      "label": "핀 여섯 개",
+      "ko": "오른쪽 핀은 여섯 개입니다. RGB는 색 전체입니다. 그 아래 네 개는, 빨강, 초록, 파랑, 알파를 하나씩 내보내요. 맨 아래 핀은, 네 값을 모두 묶은 것입니다.",
+      "en": "There are six pins on the right. RGB is the whole color. The four below send out red, green, blue and alpha one by one, and the last pin is all four together."
+    },
+    {
+      "asset": 7,
+      "label": "R만 이으면",
+      "ko": "R만 베이스 컬러에 이으면 어떻게 될까요? 색이 사라지고 흑백이 됩니다. 빨강의 양, 숫자 하나만 보냈기 때문이에요. 확인했으면, RGB로 돌려놓으세요.",
+      "en": "What if we connect only R to Base Color? The color is gone, and it turns black and white. We sent just one number, the amount of red. When you have seen it, switch back to RGB."
+    },
+    {
+      "asset": 6,
+      "label": "다른 그림으로 바꾸기",
+      "ko": "노드를 고르면, 디테일에 텍스처 칸이 있습니다. 여기서 다른 그림을 고르면, 선은 그대로 두고 무늬만 바꿀 수 있어요.",
+      "en": "Select the node, and Details has a Texture box. Pick another image here, and you can change the pattern without touching the lines."
+    },
+    {
+      "asset": 6,
+      "label": "샘플러 타입",
+      "ko": "그 아래 샘플러 타입은, 그림에 무엇이 들어 있는지 알려 주는 칸입니다. 색일 수도 있고, 방향이나 숫자일 수도 있죠. 끌어다 놓으면 알맞게 정해지니, 그대로 두세요.",
+      "en": "Below it, Sampler Type says what is stored in the image. It can be a color, a direction, or just numbers. It is set for you when you drag the image in, so leave it as it is."
+    },
+    {
+      "asset": 6,
+      "label": "밉맵",
+      "ko": "멀리 있는 물체에는, 큰 그림이 필요 없습니다. 그래서 언리얼은 그림을 반씩 줄여서 여러 장 만들어 두고, 멀어질수록 작은 그림을 써요. 이것을 밉맵이라고 합니다.",
+      "en": "An object far away doesn't need a big image. So Unreal keeps several copies, each half the size of the one before, and uses a smaller one as the object gets farther away. This is called mipmaps."
+    },
+    {
+      "asset": 13,
+      "label": "자리를 정하는 노드 잇기",
+      "ko": "이번에는 벽돌을 더 촘촘하게 넣어 봅시다. TextureCoordinate를 놓고, 출력을 UVs에 이으세요. 아직은 그대로일 거예요. 원래 읽던 자리와 같으니까요.",
+      "en": "Now let's fit in more bricks. Add TextureCoordinate and connect its output to UVs. Nothing changes yet, because it reads the same places as before."
+    },
+    {
+      "asset": 14,
+      "label": "U 타일링을 2로",
+      "ko": "지금은 한 줄에 벽돌이 여섯 장입니다. 디테일에서 U 타일링을 2로 바꿔 보세요. 한 줄에 열두 장이 들어가고, 벽돌의 가로 길이는 절반이 됩니다.",
+      "en": "Right now there are six bricks in a row. In Details, change U Tiling to 2. Now twelve bricks fit in a row, and each one is half as long."
+    },
+    {
+      "asset": 15,
+      "label": "V 타일링을 2로",
+      "ko": "U는 1로 돌리고, 이번에는 V만 2로 바꿔 보세요. 벽돌의 가로 길이는 그대로이고, 높이가 절반이 됩니다.",
+      "en": "Set U back to 1, and this time change only V to 2. The bricks keep their length, and their height becomes half."
+    },
+    {
+      "asset": 13,
+      "label": "2인데 왜 작아질까",
+      "ko": "2를 넣었는데 왜 작아질까요? U에 2를 곱하면, 벽의 한가운데에서 벌써 그림의 끝을 읽습니다. 나머지 절반에는, 같은 그림이 처음부터 다시 나와요.",
+      "en": "We typed 2, so why do the bricks get smaller? Multiply U by 2, and you already read the end of the image in the middle of the wall. On the other half, the same image starts again from the beginning."
+    },
+    {
+      "asset": 14,
+      "label": "벽을 늘렸을 때",
+      "ko": "벽을 가로로 두 배 늘리면, 벽돌도 같이 늘어나 보입니다. 이럴 때 U 타일링을 2로 하면, 벽돌이 원래 길이로 돌아와요.",
+      "en": "Stretch the wall to twice its width, and the bricks get stretched, too. Set U Tiling to 2, and the bricks go back to their normal length."
+    },
+    {
+      "asset": 17,
+      "label": "구멍 내기",
+      "ko": "두 번째는 구멍입니다. MyTextureMaterial2를 만들고, 그래프의 빈 곳을 클릭하세요. 디테일의 블렌드 모드를 Masked로 바꾸면, 오파시티 마스크 핀이 켜집니다.",
+      "en": "Next, holes. Make MyTextureMaterial2 and click an empty spot in the graph. In Details, change Blend Mode to Masked, and the Opacity Mask pin turns on."
+    },
+    {
+      "asset": 16,
+      "label": "Masked와 Translucent",
+      "ko": "전에 쓴 Translucent는, 뒤가 반쯤 비칠 수 있었죠. Masked는 둘 중 하나입니다. 자리마다 남기거나, 잘라내요.",
+      "en": "Translucent, which we used before, could let you see halfway through. Masked is one or the other. Each place is either kept or cut away."
+    },
+    {
+      "asset": 18,
+      "label": "텍스처 두 장",
+      "ko": "텍스처를 두 장 놓으세요. T_Ceramic_Tile_M은, 겉에 보일 그림입니다. T_Tech_Dot_M은, 잘라낼 곳을 정해요.",
+      "en": "Add two textures. T_Ceramic_Tile_M is the image you will see on the surface. T_Tech_Dot_M decides where to cut."
+    },
+    {
+      "asset": 19,
+      "label": "두 곳에 잇기",
+      "ko": "타일 그림의 RGB는, 베이스 컬러에 이으세요. 점무늬 그림에서는 B만 꺼내서, 오파시티 마스크에 잇습니다.",
+      "en": "Connect RGB of the tile image to Base Color. From the dot image, take only B and connect it to Opacity Mask."
+    },
+    {
+      "asset": 19,
+      "label": "빨간 곳이 사라지는 이유",
+      "ko": "점무늬 그림에서 빨간 곳은, 파랑이 0입니다. 그래서 잘려 나가요. 하얀 곳과 자홍색인 곳은 파랑이 1이라서, 그대로 남습니다.",
+      "en": "In the red parts of the dot image, blue is 0. So they are cut away. In the white and magenta parts blue is 1, so they stay."
+    },
+    {
+      "asset": 17,
+      "label": "어디부터 잘라낼까",
+      "ko": "0과 1 사이의 값이면 어떻게 될까요? 오파시티 마스크 클립 값보다 작으면, 잘립니다. 이 값은 디테일에 있고, 처음에는 0.3333이에요.",
+      "en": "What about values between 0 and 1? If a value is smaller than Opacity Mask Clip Value, it is cut. You can find this value in Details, and it starts at 0.3333."
+    },
+    {
+      "asset": 20,
+      "label": "큐브에 입히기",
+      "ko": "큐브에 입히면, 구멍으로 뒤에 있는 의자가 보입니다. 겉모습만 뚫린 것이라, 부딪히는 범위는 그대로예요. 캐릭터가 지나갈 수는 없습니다.",
+      "en": "Put it on a cube, and you can see the chair behind it through the holes. Only the look has holes. The collision is still a full box, so a character can't walk through."
+    },
+    {
+      "asset": 21,
+      "label": "벽돌 그림 세 장",
+      "ko": "이제 처음에 본, 오른쪽 벽을 만들어 봅시다. MyTextureMaterial3을 만들고, 검색 칸에 Brick_Clay_New를 넣으세요. 세 장이 나오면, 모두 그래프에 놓습니다.",
+      "en": "Now let's make the right wall from the beginning. Make MyTextureMaterial3 and search for Brick_Clay_New. Three images come up. Put all of them in the graph."
     },
     {
       "asset": 24,
-      "label": "벽돌 하나를 기준으로 잡기",
-      "ko": "앞에서 쓴 벽돌 텍스처 세 장을 보세요. 같은 벽돌 한 장을 골라 아래쪽 줄눈을 찾습니다. 색과 거칠기, 빛을 받는 방향이 모두 이 자리에 맞아야 해요.",
-      "en": "Look at the three brick textures we used earlier. Pick one brick and find the mortar beneath it. Its color, roughness, and surface direction all need to line up there."
+      "label": "이름 끝의 글자",
+      "ko": "이름 끝의 글자가 역할을 알려 줍니다. D는 색, M은 표면의 성질, N은 표면이 향한 방향이에요. 벽돌과 줄눈의 자리는, 세 장이 모두 같습니다.",
+      "en": "The last letter of the name tells you its job. D is color, M is how the surface behaves, and N is the direction the surface faces. The bricks and the mortar are in the same place in all three."
     },
     {
       "asset": 25,
-      "label": "조명 변화와 시차의 차이",
-      "ko": "푸른 노멀 맵은 표면이 향하는 방향을 바꿔서 빛을 다르게 받게 했죠. 이번엔 왼쪽의 UV 입력에 집중해 보세요. 텍스처에서 어느 자리를 읽을지 정하는 좌표가 들어갑니다.",
-      "en": "The blue normal map changes the direction used for lighting. This time look at the UV inputs on the left. They take coordinates that tell us where to sample each texture."
+      "label": "색과 거칠기",
+      "ko": "D의 RGB는, 베이스 컬러에 이으세요. M의 R은 러프니스에 잇습니다. 이제 거칠기도, 자리마다 달라져요.",
+      "en": "Connect RGB of D to Base Color, and R of M to Roughness. Now the roughness also changes from place to place."
+    },
+    {
+      "asset": 25,
+      "label": "방향은 노멀에",
+      "ko": "N의 RGB는, 노멀에 이으세요. 그림은 푸르지만, 벽이 파래지지는 않습니다. 이 숫자는, 색이 아니라 방향이거든요.",
+      "en": "Connect RGB of N to Normal. The image is blue, but the wall doesn't turn blue. These numbers are not a color. They are a direction."
+    },
+    {
+      "asset": 25,
+      "label": "평평한 판",
+      "ko": "평평한 판은, 모든 자리가 같은 쪽을 향합니다. 그래서 불빛이 움직여도, 가까운 자리끼리는 비슷하게 밝아져요.",
+      "en": "On a flat board, every place faces the same way. So when the light moves, places next to each other get about the same brightness."
+    },
+    {
+      "asset": 25,
+      "label": "노멀 맵",
+      "ko": "노멀 맵에는, 자리마다 향한 쪽이 조금씩 다르게 적혀 있습니다. 불빛을 향한 자리는 밝고, 등진 자리는 어두워요. 그래서 파인 것처럼 보입니다.",
+      "en": "In a normal map, each place has a slightly different direction written down. Places that face the light are bright, and places that face away are dark. That is why it looks carved."
+    },
+    {
+      "asset": 22,
+      "label": "노멀을 끊어 보면",
+      "ko": "노멀로 가는 선을 끊어 보세요. 색은 그대로인데, 벽이 납작해집니다. 다시 이으면, 벽돌 사이가 파인 것처럼 보여요.",
+      "en": "Break the line to Normal. The color is the same, but the wall looks flat. Connect it again, and the gaps between the bricks look carved."
+    },
+    {
+      "asset": 23,
+      "label": "처음 질문의 답",
+      "ko": "이제 답할 수 있습니다. 왼쪽 벽에는 색만 있고, 오른쪽 벽에는 방향도 있어요. 그래서 불빛을 옮기면, 오른쪽 벽만 그늘이 바뀝니다.",
+      "en": "Now we can answer. The left wall has only color, and the right wall has directions, too. So when the light moves, the shade changes only on the right wall."
+    },
+    {
+      "asset": 25,
+      "label": "픽셀 뎁스 오프셋",
+      "ko": "M의 B는, 픽셀 뎁스 오프셋에 이으세요. 화면의 점이, 실제보다 조금 더 멀리 있다고 계산합니다.",
+      "en": "Connect B of M to Pixel Depth Offset. Unreal then treats each point on the screen as a little farther away than it really is."
+    },
+    {
+      "asset": 25,
+      "label": "맞닿은 선",
+      "ko": "공을 벽에 깊이 묻으면, 맞닿은 선이 매끈하죠. 이 값을 넣으면, 선이 들쭉날쭉해집니다. 잘 보이도록, 값을 열 배로 키운 모습이에요.",
+      "en": "Push a ball deep into the wall, and the line where they meet is smooth. With this value, the line becomes rough. Here the value is ten times larger, so you can see it clearly."
+    },
+    {
+      "asset": 26,
+      "label": "옆에서 보면",
+      "ko": "그런데 옆에서 비스듬히 보면, 조금 아쉽습니다. 정말로 파인 벽이라면, 앞의 벽돌이 줄눈을 가려야 하거든요. 지금은 줄눈이 끝까지 다 보여요.",
+      "en": "But when we look from the side, something is missing. If the wall were really carved, the bricks in front would hide the mortar. Right now, we can see all of the mortar."
     },
     {
       "asset": 28,
-      "label": "Height · 높이 먼저 읽기",
-      "ko": "그래프에 BumpOffset을 추가하고, 이름 끝에 D가 붙은 벽돌 샘플을 하나 복제합니다. 복제본의 R을 Height에 연결하세요. 여기서는 밝고 어두운 차이를 높이로 가정해 볼게요.",
-      "en": "Add BumpOffset and duplicate the brick sample ending in D. Connect the copy's R channel to Height. For this experiment we'll treat differences in brightness as differences in height."
+      "label": "시차 매핑",
+      "ko": "그래서 보는 방향에 따라, 그림을 읽는 자리를 조금씩 옮깁니다. 높은 곳과 낮은 곳을, 다르게 옮기는 거예요. 이것을 시차 매핑이라고 합니다.",
+      "en": "So, depending on where you look from, we shift the place we read in the image a little. High places and low places are shifted differently. This is called parallax mapping."
+    },
+    {
+      "asset": 28,
+      "label": "BumpOffset",
+      "ko": "언리얼에서는 BumpOffset 노드를 씁니다. Coordinate에는 원래 자리를, Height에는 높이를 넣으세요. 그러면, 옮겨진 자리가 나옵니다.",
+      "en": "In Unreal, we use the BumpOffset node. Put the original place in Coordinate and the height in Height, and the shifted place comes out."
+    },
+    {
+      "asset": 28,
+      "label": "색 그림은 거꾸로",
+      "ko": "높이도 그림에서 꺼냅니다. 어두우면 낮고, 밝으면 높아요. 그런데 색 그림 D는, 줄눈이 벽돌보다 밝습니다. 이대로 쓰면, 줄눈이 더 높은 것이 돼요.",
+      "en": "We take the height from an image, too. Dark is low, and bright is high. But in the color image D, the mortar is brighter than the bricks. If we use it as it is, the mortar becomes the higher part."
+    },
+    {
+      "asset": 28,
+      "label": "높이는 M의 G에서",
+      "ko": "M의 G를 보세요. 벽돌은 하얗고, 줄눈은 어둡습니다. 이것을 높이로 쓰겠습니다. M 노드를 오른쪽 클릭해서 복제하고, G를 Height에 이으세요.",
+      "en": "Look at G of M. The bricks are white, and the mortar is dark. We will use this as the height. Right-click the M node, duplicate it, and connect G to Height."
+    },
+    {
+      "asset": 28,
+      "label": "높이 비율",
+      "ko": "얼마나 깊어 보일지는, 디테일의 높이 비율로 정합니다. 처음 값 0.05를 그대로 쓰겠습니다. HeightRatioInput은, 같은 일을 하는 핀입니다. 비워 두세요.",
+      "en": "How deep it looks is set by Height Ratio in Details. We will keep the starting value, 0.05. The HeightRatioInput pin does the same job, so leave it empty."
     },
     {
       "asset": 27,
-      "label": "TexCoord · 원래 좌표의 두 갈래",
-      "ko": "왼쪽 TexCoord를 복제본의 UV와 BumpOffset의 Coordinate에 같이 보내세요. 원래 자리에서 높이를 먼저 알아야 그 자리를 얼마나 옮길지 정할 수 있거든요.",
-      "en": "Send the TexCoord on the left to both the copy's UVs and BumpOffset's Coordinate. We need the height at the original point before we can determine how far to shift it."
+      "label": "원래 자리 보내기",
+      "ko": "TextureCoordinate를 하나 놓고, 두 곳에 이으세요. BumpOffset의 Coordinate와, 복제한 노드의 UVs입니다. 둘 다 원래 자리를 받아요.",
+      "en": "Add one TextureCoordinate and connect it to two places: Coordinate of BumpOffset, and UVs of the copied node. Both of them get the original place."
     },
     {
       "asset": 29,
-      "label": "같은 좌표로 세 장 읽기",
-      "ko": "이제 BumpOffset의 출력을 오른쪽 세 샘플의 UV에 각각 연결합니다. 높이를 읽는 복제본까지 여기에 이으면 방금 계산하려는 좌표가 먼저 필요해져서 연결이 되지 않아요.",
-      "en": "Connect the BumpOffset output to the UVs of all three samples on the right. Don't feed it back to the height sample. That would require the very coordinates we're trying to calculate."
+      "label": "세 장이 같은 자리를 읽게",
+      "ko": "BumpOffset에서 나온 자리는, 처음에 놓은 세 장의 UVs에 모두 이으세요. 한 장이라도 빠지면, 색과 그늘이 어긋납니다.",
+      "en": "Connect the place that comes out of BumpOffset to UVs of all three images we added first. If even one is left out, the color and the shade don't line up."
+    },
+    {
+      "asset": 29,
+      "label": "복제한 노드는 빼고",
+      "ko": "복제한 노드에는 잇지 마세요. 높이를 알아야 옮길 자리가 정해집니다. 그 높이를, 옮긴 자리에서 읽을 수는 없으니까요.",
+      "en": "Don't connect it to the copied node. We need the height first to know where to shift. So we can't read that height from the shifted place."
+    },
+    {
+      "asset": 26,
+      "label": "0과 0.05",
+      "ko": "벽을 비스듬히 보면서, 높이 비율을 0으로 바꿔 보세요. 0.05로 되돌리면, 벽돌 사이가 다시 깊어 보입니다.",
+      "en": "Look at the wall from the side, and change Height Ratio to 0. Set it back to 0.05, and the gaps between the bricks look deeper again."
+    },
+    {
+      "asset": 26,
+      "label": "너무 키우면",
+      "ko": "값을 너무 키우면, 무늬가 벽 위를 미끄러지는 것처럼 보입니다. 그럴 때는 조금씩 낮추세요.",
+      "en": "If the value is too big, the pattern looks as if it slides around on the wall. In that case, lower it little by little."
+    },
+    {
+      "asset": 26,
+      "label": "모서리는 반듯하다",
+      "ko": "벽의 끝을 보세요. 줄눈이 깊어 보여도, 모서리는 반듯합니다. 물체의 모양은, 그대로 평평한 판이니까요.",
+      "en": "Look at the edge of the wall. The mortar looks deep, but the edge is straight. The shape of the object is still a flat board."
+    },
+    {
+      "asset": 29,
+      "label": "직접 해 보기",
+      "ko": "확인해 봅시다. 벽돌이 가로로 두 배 들어가게 바꿔 보세요. TextureCoordinate 하나만 고치면, 색과 그늘이 함께 바뀌어야 합니다.",
+      "en": "Let's check. Make twice as many bricks fit across the wall. Change just the one TextureCoordinate, and the color and the shade should change together."
     },
     {
       "asset": 27,
-      "label": "Height Ratio · 한 가지씩 바꾸기",
-      "ko": "Height Ratio 입력은 비워 두고 노드의 디테일에서 높이 비율을 영으로 맞추세요. 벽을 비스듬히 본 채로 이 값만 영 점 영 오로 올려서 줄눈의 위치를 비교합니다.",
-      "en": "Leave HeightRatioInput unconnected and set Height Ratio to zero in Details. Keep an oblique view of the wall, raise just that setting to 0.05, and compare the mortar lines."
+      "label": "어긋났다면",
+      "ko": "줄눈과 그늘이 어긋나면, UVs로 들어가는 선을 하나씩 따라가 보세요. 혼자 다른 자리를 읽는 그림이 있을 거예요.",
+      "en": "If the mortar and the shade don't line up, follow the lines into UVs one by one. You will find an image that reads a different place on its own."
     },
     {
-      "asset": 24,
-      "label": "밝은 얼룩도 높아 보일 때",
-      "ko": "그런데 밝은 페인트 자국까지 튀어나와 보이면 어떨까요? 색의 밝기를 높이로 썼기 때문이죠. 이런 무늬는 높낮이만 따로 기록한 높이 맵을 Height에 넣어 보세요.",
-      "en": "What if a bright paint stain also seems to stick out? That's the cost of using brightness for height. Try a dedicated height map in the Height input instead."
-    },
-    {
-      "asset": 30,
-      "label": "바뀐 건 무늬를 읽는 위치",
-      "ko": "다시 벽 끝을 보세요. 줄눈은 안쪽으로 들어가 보이지만 메시의 윤곽과 충돌 모양은 그대로입니다. 색이 줄눈에서 벗어나면 세 샘플이 같은 좌표를 받는지부터 확인하세요.",
-      "en": "Look back at the edge. The mortar seems recessed, but the mesh outline and collision shape stay the same. If the color slips off the mortar lines, check that all three samples share the same coordinates."
+      "asset": 26,
+      "label": "오늘 정리",
+      "ko": "한 장은 색을, 한 장은 거칠기를, 한 장은 방향을 맡았습니다. 세 장이 같은 자리를 읽어서, 평평한 판이 벽돌 벽처럼 보였어요. 다음 시간에는, 나이아가라로 분수를 만들어 보겠습니다.",
+      "en": "One image was for color, one for roughness, and one for direction. All three read the same places, so a flat board looked like a brick wall. Next time, we will make a fountain with Niagara."
     }
   ]
 }

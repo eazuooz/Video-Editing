@@ -6,8 +6,9 @@ from nodes import *
 ZONE = [(3, '3.3 그라데이션 효과 주기'), (6, '표면의 자리'), (15, '자리를 색으로 보기'), (26, '파랑에서 청록으로'), (33, '마름모 무늬'), (43, '원 무늬'), (49, '커졌다 작아지는 원'), (51, '확인과 정리')]
 KIND = {'3.1-10': '5.4 화면', '3.1-11': '5.4 화면'}
 FULL = (0, 83 / 1080, 1, 997 / 1080)
-SQ = (.5 - .23, .09, .5 + .23, .09 + .8178)                       # the cube in the middle of a take, square
+SQ = (.5 - .2, .5 - .3556, .5 + .2, .5 + .3556)                    # the cube in the middle of a take, square
 BOX_ = (0, 0, 60)
+TIPPED = lambda x, y, z, a=math.radians(52): (x * math.cos(a) - z * math.sin(a), y, 60 + x * math.sin(a) + z * math.cos(a))      # a corner of the cube at the end of 3.3-ball
 # places in the captures' own pixels
 TEX, TEX_OUT = (80, 41, 267, 121), (249, 81)                      # 3.3-06 and 3.3-08
 TEX2, LINE2, U_, V_ = (40, 111, 228, 196), (311, 124, 522, 208), (505, 163), (505, 193)      # 3.3-10 ... 3.3-12
@@ -389,11 +390,12 @@ def endless(im, t, starts, j, dt):
     """The time itself as the radius."""
     if j == 0:
         return film(im, '3.3-beat', min(359, round(t * 60)))
-    index = 0 if j == 1 else min(299, round(dt * 60))
-    chart(im, (190, 170, 1050, 700), lambda q: q, .02 + (.0 if j == 1 else min(1, dt / 5)) * .98, 0, 1.05)
+    now_ = 0. if j == 1 else min(4.98, t - starts[2])
+    chart(im, (190, 170, 1050, 700), lambda q: q, .02 + now_ / 5 * .98, 0, 1.05)
     tx(im, (620, 780), '시간  →', 40, SUB, 'mm')
     tx(im, (620, 112), 'Time  →  Radius', 50, GOLD, 'mm')
-    play(im, (1180, 130, 1860, 810), '3.3-grow', index, SQ, GOLD if j == 2 else LINE)
+    play(im, (1180, 130, 1860, 810), '3.3-grow', round(now_ * 60), SQ, GOLD if j > 1 else LINE)
+    tx(im, (1520, 90), f'Radius  {now_:.1f}', 50, GOLD if j > 1 else SUB, 'mm')
 
 
 CHAIN = (50, 100, 840, 222)
@@ -476,7 +478,7 @@ SCENES = {
     13: [S(0, '베이스 컬러에 잇기', focus=(506, 68, 594, 94), pic='3.3-08', **SMALL), S(1, '구가 노랗게만 보여도', focus=(2, 95, 226, 334), pic='3.3-03', view=(0, 0, 900, 428)), S(2, '고장이 아니다', focus=(2, 95, 226, 334), pic='3.3-03', view=(0, 0, 900, 428)),
          S(3, '구를 돌리면 다른 색', pic=('3.3-ball', 60, 239))],
     14: [S(0, '구에서는 무늬가 휜다', pic=('3.3-ball', 200, 239)), S(1, '도형을 큐브로', '미리 보기 아래쪽 버튼', (192, 480, 300, 500), pic='3.3-03', view=(0, 230, 620, 525)), S(2, '평평한 면', pic=('3.3-ball', 240, 359))],
-    15: dict(take='3.3-ball', track=[(340, 420), (420, 500), (500, 539)], steps=[S(0, '큐브를 돌려 보면'), S(1, '옆으로 누운 무늬'), S(2, '종이를 붙인 방향이 다르다')]),
+    15: dict(take='3.3-ball', track=[(330, 440), (440, 500), (500, 539)], steps=[S(0, '큐브를 돌려 보면'), S(1, '옆으로 누운 무늬', over=[on('3.3-ball', 500, TIPPED(60, -60, 60), '여기가 빨강', 'red')]), S(2, '종이를 붙인 방향이 다르다', over=[on('3.3-ball', 500, TIPPED(60, -60, 60), '여기가 빨강', 'red', -1)])]),
     16: dict(board=three_places, steps=[S(0, '처음에 본 상자 만들기'), S(1, '빨강은 0, 파랑은 1'), S(2, '초록만 0에서 1로')]),
     17: dict(board=split, steps=[S(0, '초록에는 가로 위치만'), S(1, 'TexCoord'), S(2, '가로와 세로가 같이'), S(3, 'LinearGradient', '둘을 나눠 준다')]),
     18: [S(0, '베이스 컬러로 가던 선 끊기', '모든 핀 링크 끊기', (506, 68, 594, 94), pic='3.3-08', **SMALL), S(1, 'LinearGradient 놓기', focus=LINE2, pic='3.3-11', view=(20, 60, 560, 317)), S(2, '왼쪽 핀에 잇기', 'UV Channel', (318, 150, 440, 176), pic='3.3-11', view=(20, 60, 560, 317)),
@@ -495,16 +497,16 @@ SCENES = {
          S(2, '위에서 아래로', '색은 그대로', pic=('3.3-across', 390, 509))],
     26: dict(board=other_pin, steps=[S(0, '가로 위치를 X에'), S(1, 'Y에는 0'), S(2, '파랑에서 자홍색으로'), S(3, '핀이 색을 정한다')]),
     27: [S(0, '한쪽에서 반대쪽으로', pic=('3.3-across', 150, 299)), S(1, '가운데가 가장 밝은 무늬', pic=('3.3-diamond', 0, 60)), S(2, '가장자리로 갈수록 어둡게', pic=('3.3-diamond', 60, 119))],
-    28: dict(board=direct, steps=[S(0, 'DiamondGradient', '새 머티리얼에 놓기'), S(1, '베이스 컬러에 바로 잇기'), S(2, '흑백 마름모')]),
+    28: dict(board=direct, steps=[S(0, 'DiamondGradient', '새 머티리얼에 놓기'), S(1, '베이스 컬러에 바로 잇기'), S(2, '가운데가 밝은 무늬')]),
     29: [S(0, 'Falloff', '왼쪽 핀', (336, 74, 414, 102), pic='3.3-21', view=(30, 24, 620, 305)), S(1, '얼마나 빨리 어두워질까', focus=(336, 74, 414, 102), pic='3.3-21', view=(30, 24, 620, 305)), S(2, '1에서 3으로', pic=('3.3-diamond', 110, 270), over=[FALLOFF]),
-         S(3, '밝은 부분이 가운데로', pic=('3.3-diamond', 270, 329), over=[FALLOFF])],
+         S(3, '마름모처럼 보인다', pic=('3.3-diamond', 270, 329), over=[FALLOFF])],
     30: [S(0, 'Falloff는 다시 1', focus=FALL, pic='3.3-26', view=(30, 24, 900, 438)), S(1, '마름모를 X에', '빨강 자리', (714, 174, 776, 202), pic='3.3-26', view=(300, 24, 900, 310)),
          S(2, 'Y와 Z는 0, A는 1', pic='3.3-27', view=(200, 130, 1190, 602), over=[frame(D_ZERO1, 'gold', .1), frame(D_ZERO2, 'gold', .4), frame(D_ONE, 'blue', 1.1)])],
-    31: dict(take='3.3-diamond', track=[(330, 420), (420, 500), (500, 569)], steps=[S(0, '검은 바탕에 빨간 마름모'), S(1, '가운데는 빨강이 많다', over=[on('3.3-diamond', 460, BOX_, '빨강이 많다', at=.1)]), S(2, '가장자리는 0', '검은색')]),
+    31: dict(take='3.3-diamond', track=[(330, 420), (420, 500), (500, 569)], steps=[S(0, '검은 바탕에 빨간 무늬'), S(1, '가운데는 빨강이 많다', over=[on('3.3-diamond', 460, BOX_, '빨강이 많다', at=.1)]), S(2, '가장자리는 0', '검은색')]),
     32: [S(0, '1이 두 개', pic='3.3-28', view=(30, 24, 1240, 600), over=[frame(FALL, 'gold', .1), frame(D_ONE, 'blue', .4)]), S(1, '하나는 모양, 하나는 알파', pic='3.3-28', view=(30, 24, 1240, 600), over=[frame(FALL, 'gold', -1), frame(D_ONE, 'blue', -1), chip(115, 222, '무늬의 모양', 'gold', .1), chip(430, 634, '알파', 'blue', .9)]),
          S(2, '따로 고칠 수 있다', pic='3.3-28', view=(30, 24, 1240, 600), over=[frame(FALL, 'gold', -1), frame(D_ONE, 'blue', -1), chip(115, 222, '무늬의 모양', 'gold', -1), chip(430, 634, '알파', 'blue', -1)])],
-    33: dict(take='3.3-holes', track=[(0, 80), (80, 150), (150, 250), (250, 359)], steps=[S(0, '뚫린 것이 아니다', over=[on('3.3-holes', 40, (0, -80, 142), '베이스 컬러', 'gold')]), S(1, '색이 검을 뿐', over=[on('3.3-holes', 115, (0, -80, 142), '베이스 컬러', 'gold', -1)]),
-         S(2, '오파시티에 이으면', over=[on('3.3-holes', 200, (0, 80, 142), '오파시티', 'blue')]), S(3, '가장자리로 뒤가 비친다', over=[on('3.3-holes', 305, (0, 80, 142), '오파시티', 'blue', -1)])]),
+    33: dict(take='3.3-holes', track=[(0, 150), (150, 200), (200, 300), (300, 419)], steps=[S(0, '뚫린 것이 아니다', over=[on('3.3-holes', 175, (0, -80, 142), '베이스 컬러', 'gold', 1.6)]), S(1, '색이 검을 뿐', over=[on('3.3-holes', 175, (0, -80, 142), '베이스 컬러', 'gold', -1)]),
+         S(2, '오파시티에 이으면', over=[on('3.3-holes', 250, (0, 80, 142), '오파시티', 'blue')]), S(3, '가장자리로 뒤가 비친다', over=[on('3.3-holes', 360, (0, 80, 142), '오파시티', 'blue', -1)])]),
     34: dict(board=compass, steps=[S(0, '마지막은 원'), S(1, '컴퍼스로 그릴 때'), S(2, '중심과 반지름')]),
     35: [S(0, '원을 그리는 노드', pic='3.3-31', view=(60, 60, 640, 336)), S(1, 'RadialGradientExponential', '검색해서 놓기', (95, 107, 421, 292), pic='3.3-31', view=(60, 60, 640, 336)), S(2, 'CenterPosition', '중심', (104, 169, 240, 195), pic='3.3-31', view=(60, 60, 640, 336)),
          S(3, 'Radius', '반지름', (104, 199, 190, 225), pic='3.3-31', view=(60, 60, 640, 336)), S(4, 'Density', '무늬의 진하기', (104, 229, 196, 255), pic='3.3-31', view=(60, 60, 640, 336))],
@@ -515,12 +517,12 @@ SCENES = {
     38: [S(0, '원을 Z에', pic='3.3-37', view=(360, 30, 1440, 544), over=[frame((886, 404, 950, 430), 'gold', .1)]), S(1, 'Z  =  파랑 자리', pic='3.3-37', view=(620, 200, 1220, 486), over=[frame((886, 404, 950, 430), 'gold', -1)]),
          S(2, 'X와 A는 1, Y는 0', pic='3.3-37', view=(360, 36, 1540, 598), over=[frame((635, 41, 770, 103), 'gold', .1), frame((650, 594, 784, 657), 'gold', .4), frame((635, 179, 770, 241), 'blue', 1.)])],
     39: dict(board=add_blue, steps=[S(0, '빨강은 어디에서나 1'), S(1, '가운데로 갈수록 파랑'), S(2, '자홍색 원')]),
-    40: dict(take='3.3-circle', track=[(60, 119), (119, 239), (239, 299)], steps=[S(0, '하나씩 바꿔 보기', over=[ROUND]), S(1, 'Density만 3에서 8로', over=[ROUND]), S(2, '진해지고 또렷해진다', over=[ROUND])]),
-    41: dict(take='3.3-circle', track=[(300, 329), (329, 419), (420, 479)], steps=[S(0, 'Density는 다시 3', over=[ROUND]), S(1, 'Radius만 0.5로', over=[ROUND]), S(2, '중심은 그대로', over=[ROUND])]),
-    42: dict(take='3.3-circle', track=[(440, 479), (479, 599), (599, 650), (650, 779)], steps=[S(0, '중심 바꾸기', 'CenterPosition', over=[CENTRE]), S(1, '가로를 0으로', '왼쪽 끝', over=[CENTRE]), S(2, '세로까지 0으로', over=[CENTRE]), S(3, '왼쪽 위 귀퉁이', over=[CENTRE])]),
+    40: dict(take='3.3-circle', track=[(40, 119), (119, 239), (239, 299)], steps=[S(0, '빨강은 귀퉁이에만', over=[ROUND]), S(1, 'Radius만 0.5로', over=[ROUND]), S(3, '중심은 그대로', over=[ROUND])]),
+    41: dict(take='3.3-circle', track=[(270, 419), (419, 479), (479, 539)], steps=[S(0, 'Density만 3에서 8로', over=[ROUND]), S(1, '진해지고 또렷해진다', over=[ROUND]), S(2, '다시 3으로', over=[ROUND])]),
+    42: dict(take='3.3-circle', track=[(500, 539), (539, 659), (659, 710), (710, 839)], steps=[S(0, '중심 바꾸기', 'CenterPosition', over=[CENTRE]), S(1, '가로를 0으로', '왼쪽 끝', over=[CENTRE]), S(2, '세로까지 0으로', over=[CENTRE]), S(3, '왼쪽 위 귀퉁이', over=[CENTRE])]),
     43: dict(board=window, steps=[S(0, '작아진 것이 아니다'), S(1, '면 밖은 보이지 않는다')]),
-    44: dict(take='3.3-area', track=[(0, 80), (80, 180), (180, 270), (270, 359)], steps=[S(0, '둥근 무늬가 쓰이는 곳'), S(1, '스킬 범위 표시'), S(2, '커졌다 작아지게'), S(3, '반지름이 시간에 따라')]),
-    45: dict(board=endless, steps=[S(0, 'Time', '시간을 내보내는 노드'), S(1, '반지름에 바로 이으면'), S(2, '계속 커지기만 한다')]),
+    44: dict(take='3.3-area', track=[(0, 50), (50, 119), (119, 270), (270, 419)], steps=[S(0, '둥근 무늬가 쓰이는 곳'), S(1, '스킬 범위 표시'), S(2, '커졌다 작아지게'), S(3, '반지름이 시간에 따라')]),
+    45: dict(board=endless, steps=[S(0, 'Time', '시간을 내보내는 노드'), S(1, '반지름에 바로 이으면'), S(2, '숫자가 계속 커진다'), S(3, '1초쯤 지나면 면을 다 덮는다')]),
     46: dict(board=swing, steps=[S(0, 'Sine'), S(1, '-1과 1 사이를 오르내린다'), S(2, '0.5를 곱하고 0.5를 더하기'), S(3, '0과 1 사이')]),
     47: dict(board=between_two, steps=[S(0, 'Lerp의 Alpha에 잇기'), S(1, 'Lerp', '두 값 사이를 이어 준다'), S(2, '0이면 A, 1이면 B'), S(3, '그 사이면 중간값')]),
     48: [S(0, 'A  0.25,  B  0.5', pic='3.3-46', view=(700, 190, 1500, 571), over=[frame((958, 304, 1044, 330), 'gold', .1), frame((958, 338, 1044, 364), 'gold', .6)]), S(1, '출력을 Radius에', focus=(1374, 376, 1440, 402), pic='3.3-46', view=(900, 220, 1700, 601)),

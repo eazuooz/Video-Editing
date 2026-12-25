@@ -19,6 +19,7 @@
 #include "Materials/MaterialFunctionInterface.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Engine/StaticMeshActor.h"
+#include "Engine/Texture.h"
 #include "Components/StaticMeshComponent.h"
 #include "Misc/FileHelper.h"
 #include "Misc/PackageName.h"
@@ -303,6 +304,13 @@ static void Run(const FString& Line)
     else if (Do == TEXT("out")) { Folder = Line.Mid(4).TrimStartAndEnd(); Saved = 0; }
     else if (Do == TEXT("settle")) Wait = FMath::Max(1, FCString::Atoi(*A[1]));
     else if (Do == TEXT("frame")) { Shoot = true; Wait = 1; }
+    else if (Do == TEXT("dump"))          // texture file: the imported picture itself
+    {
+        FImage Picture;
+        auto* T = LoadObject<UTexture>(nullptr, *A[1]);
+        if (!T || !T->Source.GetMipImage(Picture, 0) || !FImageUtils::SaveImageByExtension(*A[2], Picture)) Fail(TEXT("dump ") + A[1]);
+        else SAY(TEXT("DUMP %s %d x %d"), *A[1], Picture.SizeX, Picture.SizeY);
+    }
     else if (Do == TEXT("where"))
     {
         for (TActorIterator<AActor> It(World()); It; ++It)

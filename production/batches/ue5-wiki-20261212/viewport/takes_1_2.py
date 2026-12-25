@@ -240,7 +240,7 @@ def flat(t):          # 17: the same two chairs, seen without perspective
     t.hold(1.)
     t.do(f'ortho right {wide(780)} -40 0 60', 'view lit').settle(20)
     t.hold(1.)
-    t.do(f'ortho top {wide(860)} -40 0 900', 'view lit').settle(20)
+    t.do(f'ortho top {wide(1250)} -40 0 900', 'view lit').settle(20)
     t.hold(1.)
     t.do('ortho persp', 'view lit')
 

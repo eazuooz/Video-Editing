@@ -120,3 +120,4 @@ def slot(t):           # 30-33: grey (0-59), red (60-149), wood (150-239), grey 
 
 TAKES = {'3.1-three': three, '3.1-boxes': boxes, '3.1-gold': gold, '3.1-glass': glass, '3.1-rock': rock, '3.1-ball': ball, '3.1-test': test,
          '3.1-shared': shared, '3.1-slot': slot}
+FILL = {n: {} for n in TAKES}
