@@ -54,6 +54,15 @@ def takes_of(key):
     return {name + '.mp4' for name in early.takes_in(key)}
 
 
+def films(key, made):
+    """Every film a lesson plays, also inside a board, is verified, unchanged and older than the lesson."""
+    for name in sorted(takes_of(key)):
+        path = CLIPS / name
+        proof = read(path.with_suffix('.json'))
+        assert proof['requestedFPS'] == 60 and proof['encoded']['fullPtsVerified'] and proof['sha256'] == sha(path), (key, name)
+        assert path.stat().st_mtime < made, (key, name, 'filmed after the lesson was rendered')
+
+
 def current(key):
     book, obj = read(HERE / 'batch.json'), lesson(key)
     assert obj['title'].startswith(key + ' ')

@@ -570,7 +570,8 @@ LINE_OF = dict(start=0, end=180, first=-9, last=201, across=(0, 60, 120, 180), s
 def lane(im, rect, parts, f=None, lit=None, more=(), **rest):
     """The Sequencer with one row of sections; more: rows under it."""
     at, r = timeline(im, rect, [PERSON, (1, '애니메이션', SUB, ()), *more], f, **{**LINE_OF, **rest})
-    cuts(im, at, r[1], parts, lit)
+    # a section that is still growing gets its name once there is room for it
+    cuts(im, at, r[1], [(a, b, name if at(b) - at(a) > 230 else '', color) for a, b, name, color in parts], lit)
     if f is not None:          # the playhead stays on top of the sections
         ln(im, [(at(f), r[1][1]), (at(f), r[1][3])], ivory, 4)
     return at, r

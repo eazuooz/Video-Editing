@@ -94,7 +94,12 @@ def inspect(key):
         if repeated or score < .83 or level.get('effectiveSyllablesPerSecond', 0) > 8:
             listen.append(dict(scene=num, start=round(row['start']/60, 3), score=round(score, 3),
                                repetition=repeated.group() if repeated else None))
-    assert {s['source'] for s in moving if s['kind'] == 'UE5.8 C++'} == used
+    moved = {s['source'] for s in moving if s['kind'] == 'UE5.8 C++'}
+    if key in EARLY:          # a scene of these lessons may play several films; its record names only the one that fills it
+        assert moved <= used, (key, sorted(moved - used))
+        early_pass.films(key, (path / 'verification.json').stat().st_mtime)
+    else:
+        assert moved == used
     write_listening(path, actual, rows, asr)
     return dict(title=script['videoTitle'], chapter=script['chapter'], frames=frames, scenes=len(rows),
                 cues=count, shortestMs=qa['shortestMs'], meter=meter, visuals=dict(kinds),

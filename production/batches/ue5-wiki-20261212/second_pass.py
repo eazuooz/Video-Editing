@@ -471,7 +471,7 @@ def seal():
             assert sha(out / name) == entry['sha256'], (key, name)
         receipts[key] = dict(path=out.as_uri(), stage='pending local user review', frames=proof['frames'], files=proof['files'])
     save(BASE / 'course-complete.json', dict(lessons=receipts, completed=now(), published=False,
-                                             secondPass='reviewed and repaired 2026-12-23, see second-pass.json'))
+                                             secondPass='every section remade or repaired by 2026-12-26, see second-pass.json'))
     audit.audit(ALL, require_all=True)
     checked = read(BASE / 'delivery-audit.json')['lessons']
     for key in ALL:
@@ -499,13 +499,13 @@ def seal():
     save(BASE / 'second-pass.json', record)
     save(HERE / 'second-pass.json', record)
     rows = []
-    for key in ALL:
+    for key in sorted(ALL):
         item, folder = lessons[key], DELIVERY / key
         links = ' · '.join('[' + label + '](' + (folder / f'{key}.{ext}').as_uri() + ')' for label, ext in
                            (('자막', 'captioned.mp4'), ('무자막', 'clean.mp4'), ('KO', 'ko.srt'), ('EN', 'en.srt')))
         clock = '%d:%02d' % divmod(round(item['seconds']), 60)
         rows.append(f"| {key} | {item['videoTitle']} | {clock} | 사용자 검수 대기 | {links} |")
-    save(BASE / 'REVIEW.md', '# 따라 하며 배우는 언리얼 엔진 5 입문 · 2차 수정본\n\n' + now() +
+    save(BASE / 'REVIEW.md', '# 따라 하며 배우는 언리얼 엔진 5 입문 · 24개 절\n\n' + now() +
          '\n\n인트로 2초 + 강의 + 멤버십 엔딩 10초. 업로드·예약·공개는 하지 않았습니다.\n\n'
          '| 편 | 제목 | 길이 | 단계 | 납품 파일 |\n| --- | --- | --- | --- | --- |\n' + '\n'.join(rows) + '\n')
     return record
