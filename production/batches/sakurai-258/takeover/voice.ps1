@@ -7,7 +7,13 @@ Set-Location D:\Github\VideoEditing
 $ErrorActionPreference = 'Continue'
 $py = './qwen3-tts/.venv/Scripts/python.exe'
 $lease = 'shared/output/GPU_HANDOFF.json'
-function Get-LeaseProject { if (Test-Path $lease) { try { (Get-Content $lease -Raw | ConvertFrom-Json).project } catch { 'unreadable' } } else { $null } }
+# a lease whose process has ended no longer counts (the shared guard treats it the same way)
+function Get-LeaseProject {
+    if (-not (Test-Path $lease)) { return $null }
+    try { $held = Get-Content $lease -Raw | ConvertFrom-Json } catch { return 'unreadable' }
+    if ($held.coordinator.pid -and -not (Get-Process -Id $held.coordinator.pid -ErrorAction SilentlyContinue)) { return $null }
+    $held.project
+}
 $pre = @('-B','-X','utf8','-u','production/batches/sakurai-258/prepare_voice.py')
 if ($Ahead) { $pre += @('--ahead', $Code) }
 $line = (& ./scripts/Invoke-ProductionJob.ps1 -Project sakurai-258 -Version quality-20261220 -Command $py -ArgumentList $pre | Where-Object { $_ -match "^$Code [0-9a-f]{64}" } | Select-Object -First 1)
