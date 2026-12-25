@@ -1,0 +1,307 @@
+{
+  "key": "5.1",
+  "title": "5.1 시퀀서로 움직이기",
+  "outcome": "레벨 시퀀스를 만들고 큐브의 위치 X에 키 세 개를 찍어 왕복시킨다. 같은 키에서 보간만 바꿔 돌아서는 느낌을 다르게 만든다. 레벨을 시작할 때 자동으로 재생하고, 회전 채널을 따로 더한다.",
+  "scenes": [
+    {
+      "asset": 26,
+      "label": "돌아서는 두 큐브",
+      "ko": "똑같은 큐브 두 개가, 함께 출발해서 함께 돌아옵니다. 그런데 하나는 튕기듯 돌아서고, 하나는 부드럽게 돌아서요. 무엇이 다를까요?",
+      "en": "Two identical cubes leave together and come back together. But one turns around as if it bounced, and the other turns gently. What is different?"
+    },
+    {
+      "asset": 1,
+      "label": "오늘 할 일",
+      "ko": "안녕하세요, 얌얌코딩입니다. 오늘은, 시퀀서로 큐브를 움직입니다. 돌아서는 느낌을 바꾸고, 마지막에는 빙글빙글 돌려 볼게요.",
+      "en": "Hi, this is Yamyam Coding. Today we move a cube with Sequencer. We change how it turns around, and at the end we make it spin."
+    },
+    {
+      "asset": 26,
+      "label": "사진 세 장",
+      "ko": "큐브가 지나가는 사진이, 세 장 있습니다. 출발점, 5미터 앞, 다시 출발점이에요. 어디까지 갔는지는 보입니다. 그럼, 얼마나 빨랐을까요?",
+      "en": "Here are three photos of a cube passing by: the start, five meters ahead, and the start again. You can see how far it went. But how fast was it?"
+    },
+    {
+      "asset": 1,
+      "label": "키",
+      "ko": "사진만으로는, 알 수 없습니다. 찍은 시각이 없으니까요. 움직임을 적으려면, 언제, 어디에 있는지가 함께 필요해요. 이 한 쌍이 키입니다.",
+      "en": "The photos alone cannot tell, because they do not say when they were taken. To write down a movement you need both when and where. Such a pair is a key."
+    },
+    {
+      "asset": 1,
+      "label": "보간",
+      "ko": "키와 키 사이는, 언리얼이 채웁니다. 이걸 보간이라고 해요. 처음에 본 두 큐브도, 적어 준 키는 세 개뿐입니다.",
+      "en": "Unreal fills in what lies between the keys. This is called interpolation. The two cubes at the beginning had only three keys each."
+    },
+    {
+      "asset": 8,
+      "label": "시퀀서",
+      "ko": "시간에 따라 값을 바꾸는 도구가, 시퀀서입니다. 나이아가라에서는, 입자의 크기를 바꿨죠. 이번에는, 큐브의 위치를 바꿉니다.",
+      "en": "The tool that changes values over time is Sequencer. In Niagara we changed the size of particles. This time we change the location of a cube."
+    },
+    {
+      "asset": 2,
+      "label": "새 레벨",
+      "ko": "파일에서 새 레벨을 누르고, Basic을 고르세요. 이름은 MyMap2로 저장합니다. 그리고 추가에서, 셰이프의 큐브를 놓으세요.",
+      "en": "Choose New Level in the File menu and pick Basic. Save it as MyMap2. Then use Add, Shapes, and place a cube."
+    },
+    {
+      "asset": 3,
+      "label": "바닥에서 띄우기",
+      "ko": "X와 Y는 0으로, Z는 100으로 맞추세요. 바닥에 딱 붙여 놓으면, 나중에 돌릴 때, 모서리가 바닥을 뚫고 들어갑니다.",
+      "en": "Set X and Y to 0 and Z to 100. If the cube sat right on the floor, its corners would sink into the floor when we rotate it later."
+    },
+    {
+      "asset": 5,
+      "label": "움직일 큐브",
+      "ko": "모빌리티는, 무버블로 바꿉니다. 움직일 물건이라는 뜻이에요. 멀리서도 잘 보이게, 3장에서 만든 머티리얼도 입혀 두세요.",
+      "en": "Change Mobility to Movable. It says that this thing will move. Give it a material from chapter 3 too, so that it is easy to see from afar."
+    },
+    {
+      "asset": 4,
+      "label": "물러나서 보기",
+      "ko": "큐브를 고르고 F를 누르면, 화면 가운데로 옵니다. 그다음에는, 조금 물러나세요. 너무 가까우면, 움직이자마자 화면 밖으로 나가요.",
+      "en": "Select the cube and press F, and it comes to the middle of the view. Then step back a little. If you are too close, it leaves the view as soon as it moves."
+    },
+    {
+      "asset": 28,
+      "label": "5미터 앞",
+      "ko": "디테일에서, X에 500을 넣어 보세요. 5미터 앞으로 갑니다. 다시 0으로 돌려놓으세요. 이 두 자리를, 오가게 할 거예요.",
+      "en": "In Details, type 500 for X. The cube goes five meters ahead. Set it back to 0. We will make it go back and forth between these two places."
+    },
+    {
+      "asset": 6,
+      "label": "레벨 시퀀스 만들기",
+      "ko": "이제, 움직임을 적을 곳을 만듭니다. 툴바의 시네마틱에서, 레벨 시퀀스 추가를 누르세요. 이름은, MyLevelSequence1로 저장합니다.",
+      "en": "Now make the place where the movement is written. Under Cinematics in the toolbar, choose Add Level Sequence. Save it as MyLevelSequence1."
+    },
+    {
+      "asset": 9,
+      "label": "무대와 대본",
+      "ko": "레벨에는, 바닥과 빛과 큐브가 있습니다. 시퀀스에는, 무엇을 언제 바꿀지가 적혀요. 레벨이 무대라면, 시퀀스는 대본입니다.",
+      "en": "The level holds the floor, the light, and the cube. The sequence says what changes and when. If the level is the stage, the sequence is the script."
+    },
+    {
+      "asset": 8,
+      "label": "시퀀서 창",
+      "ko": "저장하면, 시퀀서 창이 열립니다. 왼쪽은 움직일 물건, 오른쪽은 시간이에요. 세로선은 재생 헤드, 지금 보고 있는 순간입니다.",
+      "en": "When you save, the Sequencer window opens. On the left are the things that move, on the right is time. The vertical line is the playhead, the moment you are looking at."
+    },
+    {
+      "asset": 14,
+      "label": "재생 버튼",
+      "ko": "아래에는, 재생 버튼이 있습니다. 양옆의 버튼은, 한 장씩 넘겨요. 아직 목록이 비어서, 눌러도 재생 헤드만 움직입니다.",
+      "en": "At the bottom is the play button. The buttons beside it step one frame at a time. The list is still empty, so only the playhead moves."
+    },
+    {
+      "asset": 15,
+      "label": "큐브 넣기",
+      "ko": "아웃라이너에서 Cube를 찾아, 시퀀서 왼쪽에 끌어다 놓으세요. 이제 이 시퀀스는, 이 레벨의 이 큐브와 이어졌습니다.",
+      "en": "Find Cube in the Outliner and drag it to the left side of Sequencer. Now this sequence is tied to this cube in this level."
+    },
+    {
+      "asset": 9,
+      "label": "연결된 큐브",
+      "ko": "그래서 다른 레벨에서 열면, 움직일 큐브를 찾지 못해요. 아무것도 움직이지 않으면, MyMap2가 열려 있는지, 먼저 확인하세요.",
+      "en": "So if you open it in another level, it cannot find the cube. When nothing moves, first check that MyMap2 is open."
+    },
+    {
+      "asset": 16,
+      "label": "채널",
+      "ko": "Cube를 펼치면 트랜스폼, 그 안에 위치와 회전과 스케일이 있어요. 위치를 또 펼치면, 엑스와 와이와 제트가 한 줄씩 나옵니다. 이 한 줄이 채널이에요.",
+      "en": "Open Cube and you find Transform, with Location, Rotation, and Scale inside. Open Location too, and X, Y, and Z each get a row. One such row is a channel."
+    },
+    {
+      "asset": 16,
+      "label": "X 한 줄",
+      "ko": "오가는 데 쓸 것은, 위치의 X 한 줄입니다. Y와 Z를 그대로 두면, 큐브는 같은 높이에서, 곧게 오가요.",
+      "en": "For going back and forth we use only the X row of Location. If Y and Z stay as they are, the cube moves in a straight line at the same height."
+    },
+    {
+      "asset": 12,
+      "label": "프레임",
+      "ko": "시간은, 프레임으로 셉니다. 여기서는, 30프레임이 1초예요. 50프레임은 1.7초쯤, 100프레임은 3.3초쯤입니다.",
+      "en": "Time is counted in frames. Here 30 frames are one second. So frame 50 is at about 1.7 seconds, and frame 100 at about 3.3."
+    },
+    {
+      "asset": 20,
+      "label": "처음 키와 끝 키",
+      "ko": "재생 헤드를 0에 놓고, X 줄의 키 추가를 누르세요. 값은 0입니다. 100프레임으로 옮겨서, 값이 0인 키를, 하나 더 찍으세요.",
+      "en": "Put the playhead at 0 and press Add Key in the X row. The value is 0. Move to frame 100 and add another key with the value 0."
+    },
+    {
+      "asset": 20,
+      "label": "움직이지 않는다",
+      "ko": "재생해도, 큐브는 가만히 있습니다. 출발점과 도착점이, 같은 자리니까요. 가운데에, 들를 곳을 적어 줘야 합니다.",
+      "en": "Press play, and the cube stands still. Its start and its end are the same place. We have to write down a stop in between."
+    },
+    {
+      "asset": 18,
+      "label": "커브 에디터",
+      "ko": "시퀀서 위쪽에서, 곡선 모양 버튼을 누르세요. 커브 에디터입니다. 가로는 시간, 세로는 고른 채널의 값이에요.",
+      "en": "At the top of Sequencer, press the button with a curve on it. This is the Curve Editor. Across is time, and up is the value of the selected channel."
+    },
+    {
+      "asset": 20,
+      "label": "높이가 아니다",
+      "ko": "세로가 높이처럼 보이지만, 지금은 X의 값입니다. 선이 위로 올라가면, 큐브는 위가 아니라, 앞으로 나아가요.",
+      "en": "Up looks like height, but here it is the value of X. When the line goes up, the cube does not rise. It moves forward."
+    },
+    {
+      "asset": 19,
+      "label": "가운데 키",
+      "ko": "50프레임쯤에서 선을 오른쪽 클릭하고, 키 추가를 누르세요. 그다음 위쪽 두 칸에, 시간은 50, 값은 500을 넣습니다.",
+      "en": "Right-click the line near frame 50 and choose Add Key. Then, in the two fields at the top, type 50 for the time and 500 for the value."
+    },
+    {
+      "asset": 22,
+      "label": "키가 사라졌다면",
+      "ko": "방금 만든 키가, 사라졌나요? 값이 커져서, 보던 범위 밖으로 나간 거예요. 또 찍지 말고, F를 눌러 전체를 맞추세요.",
+      "en": "Did the new key disappear? Its value grew, so it left the part you were looking at. Do not add another one. Press F to fit everything."
+    },
+    {
+      "asset": 28,
+      "label": "왕복",
+      "ko": "재생해 보세요. 5미터를 갔다가, 돌아옵니다. 우리가 적은 것은, 세 순간뿐이에요. 나머지 장면은 모두, 보간이 채웠습니다.",
+      "en": "Press play. The cube goes five meters and comes back. We wrote down only three moments. Interpolation filled in all the other frames."
+    },
+    {
+      "asset": 25,
+      "label": "자동",
+      "ko": "새로 찍은 키의 보간 방식은, 자동입니다. 꼭대기가 둥글죠. 반환점에 가까울수록 느려지고, 돌아선 뒤에, 다시 빨라져요.",
+      "en": "A new key uses the interpolation called Auto. The top is round. The closer the cube gets to the turning point, the slower it goes, and after turning it speeds up again."
+    },
+    {
+      "asset": 34,
+      "label": "선형",
+      "ko": "이번에는 키 세 개를 모두 고르고, 선형으로 바꿔 보세요. 곧은 선이 됩니다. 늘 같은 빠르기로 가다가, 반환점에서 갑자기 돌아서요.",
+      "en": "Now select all three keys and change them to Linear. The lines become straight. The cube always keeps the same speed, and at the turning point it turns abruptly."
+    },
+    {
+      "asset": 25,
+      "label": "한 프레임에 10센티미터",
+      "ko": "선형은, 50프레임에 500센티미터를 갑니다. 한 프레임에, 10센티미터씩이에요. 25프레임에는 250, 26프레임에는 260입니다.",
+      "en": "Linear covers 500 centimeters in 50 frames. That is 10 centimeters per frame. At frame 25 it is at 250, and at frame 26 it is at 260."
+    },
+    {
+      "asset": 27,
+      "label": "다섯 프레임마다",
+      "ko": "다섯 프레임마다, 지나간 자리를 남겨 볼게요. 선형은, 간격이 똑같습니다. 자동은, 반환점 앞에서 촘촘해져요. 촘촘하면, 느린 겁니다.",
+      "en": "Let us leave a mark every five frames. With Linear the gaps are all the same. With Auto they get closer near the turning point. Close marks mean slow."
+    },
+    {
+      "asset": 25,
+      "label": "기울기",
+      "ko": "그래프에서는, 기울기로 읽습니다. 가파르면 빠르고, 완만하면 느려요. 꼭대기처럼 수평이면, 그 순간은 멈춘 겁니다.",
+      "en": "In the graph you read the slope. Steep means fast and gentle means slow. Where it is level, as at the top, the cube stands still for that moment."
+    },
+    {
+      "asset": 24,
+      "label": "손잡이",
+      "ko": "키 양옆의 손잡이를 끌면, 기울기를 직접 고칠 수 있어요. 첫 키와 끝 키의 손잡이를 세우면, 빨리 가서, 반환점에 오래 머뭅니다.",
+      "en": "Drag the handles beside a key to change the slope yourself. Raise the handles of the first and the last key, and the cube rushes ahead and stays longer near the turning point."
+    },
+    {
+      "asset": 24,
+      "label": "지나쳤다가",
+      "ko": "선이 500보다 위로 올라가면, 큐브도 반환점을 지나쳤다가 돌아와요. 딱 멈춰야 하는 물건이라면, 500을 넘지 않게 하세요.",
+      "en": "If the line rises above 500, the cube also goes past the turning point and comes back. For a thing that must stop exactly there, keep it from passing 500."
+    },
+    {
+      "asset": 29,
+      "label": "재생 구간",
+      "ko": "재생은 녹색 선에서 시작해서, 빨간 선 앞에서 끝납니다. 100프레임까지 보려면, 빨간 선을 101에 놓으세요.",
+      "en": "Playback starts at the green line and ends just before the red line. To see frame 100 as well, put the red line at 101."
+    },
+    {
+      "asset": 32,
+      "label": "플레이하면",
+      "ko": "이제, 레벨을 플레이해 볼까요? 큐브는, 가만히 있습니다. 시퀀서의 재생 버튼은, 만드는 동안 보는, 미리 보기거든요.",
+      "en": "Now let us play the level. The cube stands still. The play button of Sequencer is only a preview while you are working."
+    },
+    {
+      "asset": 31,
+      "label": "자동 재생",
+      "ko": "아웃라이너에, MyLevelSequence1이 있습니다. 무대에서 대본을 틀어 주는 액터예요. 고르고, 디테일의 자동 재생을 켜세요.",
+      "en": "In the Outliner there is MyLevelSequence1. This actor runs the script on the stage. Select it and turn on Auto Play in Details."
+    },
+    {
+      "asset": 31,
+      "label": "무한 루프",
+      "ko": "루프는, 무한 루프로 바꿉니다. 저장하고, 다시 플레이하세요. 이제 시퀀서 창을 닫아도, 큐브가 계속 오갑니다.",
+      "en": "Set Loop to Loop Indefinitely. Save and play again. Now the cube keeps going back and forth even when the Sequencer window is closed."
+    },
+    {
+      "asset": 31,
+      "label": "재생 속도",
+      "ko": "재생 속도를 2로 바꾸면, 두 배 멀리 갈까요? 아니에요. 반환점은, 그대로 500입니다. 같은 길을, 절반의 시간에 다녀옵니다.",
+      "en": "If you set Play Rate to 2, does the cube go twice as far? No. The turning point is still 500. It travels the same way in half the time."
+    },
+    {
+      "asset": 31,
+      "label": "시작 오프셋",
+      "ko": "시작 오프셋은, 중간부터 틀게 합니다. 발판마다 값을 다르게 주면, 엇갈려 움직이는 길이 되죠.",
+      "en": "Start Offset begins somewhere in the middle. Give each platform a different value, and you get a path whose steps move out of step."
+    },
+    {
+      "asset": 33,
+      "label": "끝나면 일시정지",
+      "ko": "문처럼, 한 번만 움직이는 것도 있습니다. 반복을 끄고, 끝나면 일시정지를 켜세요. 그러면, 마지막 장면에서 멈춥니다.",
+      "en": "Some things move only once, like a door. Turn the loop off and Pause at End on. Then it stops at the last frame."
+    },
+    {
+      "asset": 34,
+      "label": "롤 키 두 개",
+      "ko": "이번에는, 돌려 볼게요. 회전의 롤에, 키 두 개를 찍습니다. 0프레임은 0도, 100프레임은 180도예요. 둘 다 선형으로 바꾸세요.",
+      "en": "Now let us make it turn. Add two keys to Roll under Rotation: 0 degrees at frame 0 and 180 degrees at frame 100. Change both to Linear."
+    },
+    {
+      "asset": 36,
+      "label": "돌아올 때의 회전",
+      "ko": "큐브가 돌아오기 시작하면, 회전도 거꾸로 바뀔까요? 아닙니다. 돌던 쪽으로, 계속 돌아요.",
+      "en": "When the cube starts coming back, does the rotation reverse too? No. It keeps turning the same way."
+    },
+    {
+      "asset": 34,
+      "label": "채널마다 다른 선",
+      "ko": "채널마다, 선이 따로 있으니까요. X의 선은, 50프레임부터 내려옵니다. 롤의 선은, 90도를 지나 계속 올라가요.",
+      "en": "That is because every channel has its own line. The line of X comes down from frame 50 on. The line of Roll passes 90 degrees and keeps rising."
+    },
+    {
+      "asset": 37,
+      "label": "피치도 함께",
+      "ko": "피치에도 같은 키를 넣으면, 두 축으로 함께 돕니다. 방향이 헷갈리면, Y 스케일을 1.5로 늘려 보세요. 긴 쪽을, 눈으로 따라가면 됩니다.",
+      "en": "Give Pitch the same keys, and the cube turns around two axes at once. If the direction is confusing, stretch the Y scale to 1.5 and follow the long side with your eyes."
+    },
+    {
+      "asset": 7,
+      "label": "두 파일 모두 저장",
+      "ko": "다 만들었으면, 모두 저장을 누르세요. 레벨과 시퀀스는, 서로 다른 파일입니다.",
+      "en": "When you are done, press Save All. The level and the sequence are two different files."
+    },
+    {
+      "asset": 24,
+      "label": "확인하기",
+      "ko": "확인해 봅시다. 천천히 출발해서, 점점 빨라지다가, 벽에 부딪혀 멈추는 큐브가 있어요. 선은, 어떤 모양일까요?",
+      "en": "Let us check. A cube starts slowly, gets faster and faster, and stops when it hits a wall. What does its line look like?"
+    },
+    {
+      "asset": 24,
+      "label": "확인하기 답",
+      "ko": "처음에는 눕고, 끝에서 가파른 선입니다. 키의 자리는 그대로 두고, 사이를 잇는 모양만 바꾼 거예요.",
+      "en": "The line lies flat at first and is steep at the end. The keys stay where they are. Only the shape between them has changed."
+    },
+    {
+      "asset": 26,
+      "label": "처음의 두 큐브",
+      "ko": "처음의 두 큐브도, 똑같은 키 세 개였습니다. 하나는 선형, 하나는 자동. 달랐던 것은, 키 사이를 채우는 방법이에요.",
+      "en": "The two cubes at the beginning also had the same three keys. One was Linear, one was Auto. What differed was the way the space between the keys is filled."
+    },
+    {
+      "asset": 28,
+      "label": "다음 시간",
+      "ko": "다음 시간에는, 카메라까지 시퀀서에 넣습니다. 큐브가 화면 왼쪽으로 지나갔다면, 움직인 것은 큐브일까요, 카메라일까요?",
+      "en": "Next time we put a camera into Sequencer too. If a cube passes to the left on the screen, which one moved: the cube or the camera?"
+    }
+  ]
+}

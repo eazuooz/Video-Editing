@@ -101,14 +101,26 @@
 - 촬영은 내 음성 녹음과는 함께 돌고, 다른 세션이 GPU를 예약했으면 기다린다.
 - 스타터 콘텐츠의 텍스처를 PNG로 뽑아 둔 곳: `D:/YamyamProduction/ue5-wiki/v1/work/textures`.
 
-## State 2026-12-25 23:30
+## State 2026-12-26 03:00
 
-- Delivered and looked at: 1.1, 1.2, 2.1, 3.1, 3.2 (and 2.3, 5.4, 6.4, 7.1, 7.4 before).
-- 2.2 is delivered, but the voice swallowed "두께가 있습니다. 볼류" in scene 35. The line is reworded; a job records it again and renders the lesson again. Look at the new file.
-- `hear.py <lesson>` finds such takes by their speaking rate. Run it after every narration, before `make`. 490 takes checked, three odd.
-- Still to redo for speed only: 3.3 scene 33 (9.6 syllables a second; wait until its `make` is over, then e.g. "검은 부분에 구멍이 난 것은 아닙니다."), 7.4 scene 4 (10.6; reword, log it in second-pass-script.json, `retake`, `rebuild`, `seal`).
-- 3.3, 3.4, 4.1, 4.2: narration is queued, a chain sweeps and renders each one. Look at every result.
-- 4.3: script, readings, picture table (early_4_3.py) and takes are written. The `land` commands in Stage.cpp have NOT been compiled yet: the first build failed on InstancedFoliageActor.h, film.py now adds the Foliage module. Nothing is filmed; claims to check in the first pictures: black ground without weights, too bright with No Weight Blending, flicker with the floor of the Basic level.
-- 5.1, 5.2, 5.3: not started.
-- Wiki after the videos: 3.4 (height comes from M's G, not D's R), 4.3 (5.8 has no menu at the plus; Blend Method sits in the layer info).
-- Nothing was uploaded.
+Delivered and looked at (captioned master, sha256, length):
+
+- 2.2 `5953b3252fa246e65a84ccbe56a026b43db7c22969fcbde651c80e712b7c60ac` 405.7 s (scene 35 recorded again: the first take had swallowed words)
+- 3.3 `129ee9207b033dbd5ded18aad8b4eb73ca55181b5f2d97170d8c4efc9da76a76` 424.4 s (scene 33 recorded again, it was read too fast)
+- 3.4 `d6e8aae25f369334eb0b8f13d1f21b23832fe7d0b58ee4063d87cd0a7db6ec63` 465.9 s
+- 4.2 `0262d8f274d5fd3b83be88b035b8e626539a3ef891c636b922d127e63a91df00` 496.8 s
+- 7.4 `5c990f9d720d24956e6999e5d09beacbb719f24a1c3ae669eae2997bd9030536` 531.9 s (scene 4 recorded again, it was read too fast)
+- before: 1.1, 1.2, 2.1, 3.1, 3.2 and 2.3, 5.4, 6.4, 7.1
+
+In work:
+
+- 4.1: narrated; scene 50 was recorded again (the first take had swallowed its first clause), the lesson is rendered after it.
+- 4.3: narrated; the landscape commands of Stage.cpp are compiled and work; the takes are being filmed. A layer that reaches a part of the ground for the first time needs a shader and shows a gray checkerboard until it is loaded: `ready()` in takes_4_3.py shows every step to the engine before the film starts.
+- 5.1: script, readings, curves (viewport/curves.py, the formula of the Sequencer), takes and picture table are written; not filmed, not narrated.
+- 5.2, 5.3: not started.
+
+`hear.py <lesson>` finds swallowed or hurried takes by their speaking rate. Run it after every narration, before `make`.
+
+Wiki after the videos: 3.4 (height comes from M's G, not D's R), 4.3 (5.8 has no menu at the plus; Blend Method sits in the layer info).
+
+Nothing was uploaded.

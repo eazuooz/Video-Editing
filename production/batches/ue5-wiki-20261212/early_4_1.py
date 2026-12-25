@@ -800,7 +800,7 @@ SCENES = {
     37: dict(board=round_nodes, steps=[S(0, '동그라미를 그릴 때 쓴 노드'), S(1, 'RadialGradientExponential'), S(2, 'Constant4Vector 아래에'), S(3, '중심  0.5, 0.5', 'CenterPosition'), S(4, '반지름  0.5', 'Radius'), S(5, '한가운데에 꽉 차는 원')]),
     38: dict(board=to_opacity, steps=[S(0, '원  →  오파시티', 'Opacity'), S(1, '가운데는 진하고 귀퉁이는 투명'), S(2, '적용과 저장')]),
     39: dict(board=assign, every=1, steps=[S(0, 'MyNiagara로 돌아가기'), S(1, 'Sprite Renderer의 머티리얼'), S(2, '끌어다 놓기'), S(3, '노란빛이 된다')]),
-    40: dict(board=keep_fading, every=1, steps=[S(0, '이제 서서히 흐려지지 않는다'), S(1, '파티클의 색을 읽지 않는다'), S(2, '흐려지게 하려면'), S(3, 'ParticleColor의 A를 곱하기'), S(3, '다시 서서히 흐려진다', late=2.2)]),
+    40: dict(board=keep_fading, every=1, steps=[S(0, '이제 서서히 흐려지지 않는다'), S(1, '파티클의 색을 읽지 않는다'), S(2, '흐려지게 하려면'), S(3, 'ParticleColor의 A를 곱하기'), S(3, '다시 서서히 흐려진다', late=1.5)]),
     41: [S(0, '모양 바꾸기', pic=('4.1-yellow', 0, 160)), part('init', 'Initialize Particle', cue=1), S(2, '10에서 100 사이', focus=(44, 55, 258, 107), pic='4.1-27', view=(0, 10, 372, 160), over=[field((144, 58, 246, 76), '10.0', at=.3), field((144, 86, 246, 104), '100.0', at=1.)], kind=REMADE), S(3, '큰 빛과 작은 빛', pic=('4.1-sizes', 0, 200)),
          S(4, 'Sprite Size Mode', '그대로 Random Uniform', (30, 26, 246, 51), pic='4.1-27', view=(0, 10, 372, 160), over=[field((144, 58, 246, 76), '10.0', at=-1), field((144, 86, 246, 104), '100.0', at=-1)], kind=REMADE)],
     42: [part('gravity', '중력 끄기', 'Gravity Force', over=[field((297, 401, 311, 415), '', '#101010', at=.3)], kind=REMADE), S(1, 'From Point', 'Velocity Mode', (30, 24, 246, 50), pic='4.1-30', view=(0, 10, 372, 160), over=[field((122, 27, 222, 46), 'From Point', at=.3)], kind=REMADE), S(2, '한 점에서 바깥으로', pic=('4.1-point', 0, 160)),
@@ -814,5 +814,5 @@ SCENES = {
     47: dict(board=which, steps=[S(0, '너무 작으면'), S(1, '자꾸 떨어지면'), S(2, '엉뚱한 쪽으로 가면'), S(3, '달라진 점으로 모듈 고르기')]),
     48: dict(board=halves, every=1, steps=[S(0, '확인'), S(1, '수명만 반으로'), S(2, '되돌리기'), S(3, 'Spawn Rate만 반으로'), S(4, '어디가 다를까?')]),
     49: dict(board=functools.partial(halves, answer=True), every=1, steps=[S(0, '떨어지는 물방울'), S(1, '떨어지기 전에 사라진다'), S(2, '개수를 줄이면'), S(3, '끝까지 떨어지고 사이가 벌어진다')]),
-    50: dict(take='4.1-hook', track=[(0, 110), (110, 260), (260, 390), (390, 520), (520, 719)], steps=[S(0, '물방울은 사라지지만', over=[trace(goodbye('4.1-hook')), tally(0)]), S(1, '새 물방울을 계속 내보낸다', over=[trace(newborn), tally(0)]), S(2, '사라지는 만큼 새로 태어난다', over=[tally(0)]), S(3, '그래서 끊기지 않는다', over=[tally(0)]), S(4, '다음 시간  4.2', '나이아가라 시스템 사용하기')]),
+    50: dict(take='4.1-hook', track=[(0, 110), (110, 260), (260, 390), (390, 520), (520, 719)], steps=[S(0, '하나하나는 곧 사라진다', over=[trace(goodbye('4.1-hook')), tally(0)]), S(1, '새 물방울을 계속 내보낸다', over=[trace(newborn), tally(0)]), S(2, '사라지는 만큼 새로 태어난다', over=[tally(0)]), S(3, '그래서 끊기지 않는다', over=[tally(0)]), S(4, '다음 시간  4.2', '나이아가라 시스템 사용하기')]),
 }

@@ -19,10 +19,14 @@ SIZE = 60.                                                       # radius of the
 ONES, NONE = np.ones((g.POINTS, g.POINTS)), np.zeros((g.POINTS, g.POINTS))
 
 
-def site(t, eye=HOME, look=AIM, fov=50., stuff='Meadow', h=None, painted=None, sun=(-34., 128.), blend='advanced', floor=False):
+SUN = (-30., -68.)          # from the left and a little from behind the hills, so that their shape shows
+
+
+def site(t, eye=HOME, look=AIM, fov=50., stuff='Meadow', h=None, painted=None, sun=None, blend='advanced', floor=False):
     """A new level with the landscape of this lesson. painted: weight of Dirt, only for the layered materials."""
     solid(t)
     bare(t, eye, look, fov=fov)
+    sun = sun or SUN
     t.do(f'rot DirectionalLight {sun[0]} {sun[1]} 0')
     if not floor:
         t.do('hide Floor 1')
@@ -141,15 +145,19 @@ def net(t):            # 5: the ground, then the net that it is made of (180-)
     path(t, mix(a, b, .5), b, 5., (-100., 0., 60.), ease=linear)
 
 
-def fight(t):          # 6, 7: the Basic level (0-119), its floor lies at the same height as the landscape (120-359), then it is gone
+def fight(t):          # 6, 7: the Basic level (0-119), the new ground covers its floor (120-239), a pit shows the floor again (240-419), without the floor (420-539)
     solid(t)
-    bare(t, (-900., -500., 420.), (0., 0., 0.), fov=50.)
-    t.do('rot DirectionalLight -34 128 0').settle(20).hold(2.)
+    eye, aim = (-950., -560., 560.), (0., 0., -40.)
+    bare(t, eye, aim, fov=50.)
+    t.do(f'rot DirectionalLight {SUN[0]} {SUN[1]} 0').settle(20).hold(2.)
     g.new(t)
-    g.cover(g.meadow(t), 'Meadow').settle(40)
-    path(t, (-900., -500., 420.), (-760., -640., 400.), 4., (0., 0., 0.), ease=linear)
-    t.do('hide Floor 1').settle(4)
-    path(t, (-760., -640., 400.), (-620., -760., 380.), 3., (0., 0., 0.), ease=linear)
+    g.cover(g.meadow(t), 'Meadow').settle(40).hold(2.)
+    pit = lambda q: NONE - g.dab((0., 0.), 420., .7) * 170. * q
+    for i in range(180):
+        if i % 2 == 0:
+            g.heights(t, pit(smooth(min(1., i / 130))))
+        t.frame()
+    t.do('hide Floor 1').settle(4).hold(2.)
 
 
 def fresh(t):          # 13-17: the flat meadow
@@ -174,10 +182,19 @@ def pushing(t, h, way, size, share, high, seconds, sign=1):
     return h
 
 
+def ready(t, *steps):
+    """A part of the ground needs its own shader when a new layer reaches it, and shows a gray checkerboard until that is loaded.
+    So every step of the painting is shown to the engine before the film starts; the last one is the state the film begins with."""
+    for step in steps:
+        step()
+        t.settle(60)
+    return t
+
+
 def raising(t):        # 18, 19: a ridge rises under the brush (0-299), with Shift the ground sinks (300-599)
-    site(t, NEAR, NEAR_AIM, 55.)
+    site(t, NEAR, NEAR_AIM, 55., sun=(-42., -68.))
     h = pushing(t, g.flat(), lambda q: (-150. + 300 * math.sin(q * math.tau * .75), -750. + 1100 * smooth(q)), 500., .5, 330., 5.)
-    pushing(t, h, lambda q: (520. + 120 * math.cos(q * math.tau * 1.5), 60. + 170 * math.sin(q * math.tau * 1.5)), 500., .5, 260., 5., -1)
+    pushing(t, h, lambda q: (520. + 120 * math.cos(q * math.tau * 1.5), 60. + 170 * math.sin(q * math.tau * 1.5)), 620., .5, 190., 5., -1)
 
 
 def whole(t):          # 20: the brush of 2048 lifts nearly all of the ground
@@ -351,6 +368,7 @@ def painting(blend='advanced'):
         h = g.hills()
         site(t, stuff='Layered', h=h, painted=NONE, blend=blend)
         n, dirt = 360, NONE
+        ready(t, lambda: paint(t, g.road(), keep=blend == 'none'), lambda: paint(t, NONE, keep=blend == 'none'))
         for i in range(n + 60):
             q = min(1., i / n)
             at = g.along(1 - q)
@@ -367,7 +385,7 @@ def edge(rich=None):
     def take(t):
         at = g.along(.93)
         eye, look = (at[0] + 420., at[1] + 330., 330.), (at[0] + 30., at[1] + 60., 0.)
-        kwargs = dict(eye=eye, look=look, h=g.hills(), painted=g.road(), sun=(-16., 205.) if rich is not None else (-34., 128.))
+        kwargs = dict(eye=eye, look=look, h=g.hills(), painted=g.road(), sun=(-16., 205.) if rich is not None else (-22., 205.))
         site(t, stuff='Rich' if rich else 'Layered', **kwargs)
         path(t, eye, (eye[0] - 60., eye[1] + 90., eye[2]), 5., look, ease=linear)
     return take
@@ -377,6 +395,7 @@ def back(t):           # 43: the way is too wide (0-59); with Grass it gets narr
     h, wide = g.hills(), g.road(620.)
     site(t, stuff='Layered', h=h, painted=wide)
     dirt = wide
+    ready(t, lambda: paint(t, g.road()), lambda: paint(t, wide))
     t.hold(1.)
     for side in (1, -1):
         for i in range(150):
@@ -397,6 +416,7 @@ def back(t):           # 43: the way is too wide (0-59); with Grass it gets narr
 def beside(t):         # 44: from the side: while the way is painted, the outline of the hills stays
     h = g.hills()
     site(t, eye=(5200., -300., 520.), look=(-300., -100., 330.), fov=52., stuff='Layered', h=h, painted=NONE)
+    ready(t, lambda: paint(t, g.road()), lambda: paint(t, NONE))
     for i in range(330):
         q = min(1., max(0., (i - 30) / 240))
         if i % 2 == 0:
@@ -408,21 +428,21 @@ def snowy(t):          # 47, 48: white on the hilltops (0-239), a pond is dug at
     h = g.hills()
     site(t, stuff='Snowy', h=h, painted=g.road())
     paint(t, g.road(), NONE)
-    cap = np.clip((h - 430.) / 170., 0, 1) * np.where(np.abs(g.YS) > 700., 1., 0.)
-    t.settle(20)
+    cap = np.clip((np.abs(g.YS) - 420.) / 520., 0, 1)          # none on the way
+    snow = lambda q: paint(t, g.road(), np.clip((h - (1000. - 570. * q)) / 170., 0, 1) * cap)
+    ready(t, *(lambda q=q: snow(q) for q in (.3, .55, .8, 1., 0.)))
     for i in range(240):
         if i % 2 == 0:
-            q = smooth(min(1., max(0., (i - 40) / 140)))
-            paint(t, g.road(), np.clip((h - (1000. - 570. * q)) / 170., 0, 1) * (cap > 0))
+            snow(smooth(min(1., max(0., (i - 40) / 140))))
         t.frame()
-    shape(t, 'Water', TUBE, (1500., -900., -205.), scale=(9., 9., 1.), Color=(.02, .12, .2), Metallic=0., Roughness=.06)
-    at = (1500., -900.)
+    shape(t, 'Water', TUBE, (1100., -340., -190.), scale=(9., 9., 1.), Color=(.02, .12, .2), Metallic=0., Roughness=.06)
+    at = (1100., -340.)
     for i in range(240):
         q = smooth(min(1., i / 180))
-        now = h - g.dab(at, 640., .7) * 260. * q
+        now = h - g.dab(at, 500., .7) * 240. * q
         if i % 2 == 0:
             g.heights(t, now)
-        ring(t, now, at, 640., .7, on=i < 200)
+        ring(t, now, at, 500., .7, on=i < 200)
         t.frame()
     t.hold(1.)
 

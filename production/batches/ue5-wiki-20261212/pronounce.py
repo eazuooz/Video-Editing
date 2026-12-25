@@ -148,6 +148,9 @@ _READ = {
     "T_Ground_Gravel_D": "티 그라운드 그래블 디", "7x7": "칠 곱하기 칠", "56": "오십육", "2048": "이천사십팔", "500": "오백", "Ramp": "램프",
     "LandscapeLayerBlend": "랜드스케이프 레이어 블렌드", "Grass": "그래스", "Dirt": "더트", "Layer": "레이어", "Grass_LayerInfo": "그래스 레이어 인포",
     "Advanced": "어드밴스드", "Weight": "웨이트", "Blending": "블렌딩",
+    # Keys in the Sequencer (5.1).
+    "25": "이십오", "MyMap2": "마이 맵 투", "MyLevelSequence1": "마이 레벨 시퀀스 원", "Cube": "큐브", "1.7": "일 점 칠", "3.3": "삼 점 삼", "26": "이십육", "250": "이백오십",
+    "260": "이백육십", "101": "백일", "180": "백팔십", "90": "구십",
 }
 _READ = {word.casefold(): reading for word, reading in _READ.items()}
 
