@@ -140,6 +140,9 @@ _READ = {
     "Inactive": "인액티브", "Response": "리스폰스", "Complete": "컴플리트", "Kill": "킬", "From": "프롬", "Point": "포인트", "Drag": "드래그",
     "Sprite": "스프라이트", "Renderer": "렌더러", "Size": "사이즈", "MySpriteMaterial": "마이 스프라이트 머티리얼", "ParticleColor": "파티클 컬러",
     "1.4": "일 점 사", "1.75": "일 점 칠오",
+    # Two emitters, a curve and a module of our own (4.2).
+    "Hanging": "행잉", "Particulates": "파티큘리츠", "Position": "포지션", "Curve": "커브", "Module.addValue": "모듈 닷 애드 밸류",
+    "110": "백십", "1.5": "일 점 오", "2.75": "이 점 칠오", "4": "사", "0.2": "영 점 이", "21": "이십일",
 }
 _READ = {word.casefold(): reading for word, reading in _READ.items()}
 
@@ -177,6 +180,7 @@ def speech(key: str, line: str) -> str:
     """Produce only a Qwen speech input. Never use it as caption or UI text."""
     if key not in LESSONS:
         return line
+    line = re.sub(r"(?<![A-Za-z0-9_])-(?=\d)", "마이너스 ", line)
     return _TOKEN.sub(lambda match: _read(key, *match.groups()), line)
 
 
