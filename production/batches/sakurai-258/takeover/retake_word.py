@@ -17,6 +17,7 @@ def heard():
     report = next((B/take/'voice').glob('*.asr-review.json'))
     return {r['scene']: r['recognized'] for r in json.loads(report.read_text(encoding='utf-8'))['scenes']}
 def right(text, words):
+    if '&' in words: return all(right(text, w) for w in words.split('&'))     # all of them, e.g. 08=~미미크리&~울고
     return squash(words) in squash(text) if words.startswith('~') else squash(text).startswith(squash(words))
 def calm():
     out = subprocess.run(['nvidia-smi', '--query-gpu=utilization.gpu,memory.free', '--format=csv,noheader,nounits'],
