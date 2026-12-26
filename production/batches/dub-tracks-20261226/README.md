@@ -1,0 +1,21 @@
+# Dubbed audio tracks
+
+Tools for rule `upload-dub-tracks-v1` in [YOUTUBE_PUBLISHING.md](../../../docs/YOUTUBE_PUBLISHING.md).
+
+| Step | Tool | Result |
+|---|---|---|
+| Speak every line | `dub_voice.py job.json <audioDir>` | one take per line and language; waits for the shared graphics card lease |
+| Read back | `dub_check.py job.json <audioDir> report.json` | lines that do not match the script |
+| Fit to the video | `dub_track.py job.json <audioDir> <workDir>` | `<lang>.voice.wav`, as long as the video |
+| Loudness | `dub_levels.py <workDir>` | step between lines and drift inside a line |
+
+`job.json`: `{"id", "duration", "units": {"en": [{"start", "end", "text"}]}}`, one unit per Korean line, times in seconds of the finished video.
+The narration is then mixed over the video's own game sound and music, never over the finished Korean mix.
+Media, scripts of private videos and reports stay on the media drive, not in this repository.
+
+Measured on 2026-12-26 with the first video (6:20, nine languages):
+
+- Full voice prompt (Korean reference with its text): read-back similarity en 0.98, es 0.97, pt 0.94, ru 0.94, it 0.94, de 0.92, ja 0.80, fr 0.77, zh 0.03.
+- Timbre only, eight lines each: zh 0.97, fr 0.97, de 1.0, ja 1.0. This is the default now.
+- Batches of eight need 0.5 to 0.65 seconds of work per second of speech on the RTX 5070 Ti.
+- The browser tool takes files up to 10 MB: MP3 at 192 kbps fits about seven minutes.
