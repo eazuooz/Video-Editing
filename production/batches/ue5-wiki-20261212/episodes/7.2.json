@@ -1,133 +1,248 @@
 {
-  "key": "7.2",
-  "title": "7.2 물리 엔진으로 액터 움직이기",
-  "outcome": "중력으로 떨어지는 구에 플레이어 쪽으로 힘을 더하고, 두 위치의 차와 관성이 추적 움직임에 미치는 영향을 확인한다.",
-  "scenes": [
-    {
-      "asset": 18,
-      "label": "낙하와 추적",
-      "ko": "빨간 공이 떨어지더니 우리 쪽으로 굴러오죠? 중력은 공을 아래로 당기는데, 누가 옆으로 밀었을까요?",
-      "en": "The red ball drops and rolls toward us. Gravity pulls it down, so what pushed it sideways?"
-    },
-    {
-      "asset": 1,
-      "label": "Sphere · 공중에 띄우기",
-      "ko": "안녕하세요, 얌얌코딩입니다. 지난 시간에 길 앞을 비워 뒀죠. 추가 메뉴의 셰이프에서 스피어를 하나 꺼내서 캐릭터 앞에 놓고, 높여서 바닥과 살짝 띄우세요.",
-      "en": "Hello, this is Yamyam Coding. We left room on the path last time. Add a Sphere from Shapes, place it in front of the character, and raise it slightly above the ground."
-    },
-    {
-      "asset": 2,
-      "label": "물리를 켜기 전",
-      "ko": "먼저 이대로 플레이해 보세요. 구를 밀거나 옮기는 명령을 주지 않았고 Simulate Physics도 꺼져 있으니, 공중에 놓인 구가 그 자리에 떠 있죠.",
-      "en": "Press Play before changing anything. There are no commands to push or move the sphere, and Simulate Physics is off, so it hangs in the air."
-    },
-    {
-      "asset": 7,
-      "label": "Movable · 움직임 허용",
-      "ko": "플레이를 멈추고 구를 선택하세요. 디테일 패널에서 Mobility를 Movable로 바꿉니다. 이제 게임을 실행하는 동안에도 구의 위치를 바꿀 수 있어요.",
-      "en": "Stop playing and select the sphere. In Details, set Mobility to Movable. The sphere can now change position while the game is running."
-    },
-    {
-      "asset": 3,
-      "label": "Simulate Physics · 힘으로 움직이기",
-      "ko": "Simulate Physics를 켜고 Enable Gravity도 확인합니다. 이제 중력이나 충돌로 공의 속도와 위치가 어떻게 바뀔지 물리 엔진이 계산해 줍니다.",
-      "en": "Turn on Simulate Physics and check Enable Gravity. The physics engine now works out how gravity and collisions affect the ball's velocity and position."
-    },
-    {
-      "asset": 4,
-      "label": "떨어지기 직전",
-      "ko": "그림자와 빨간 구 사이가 떨어져 있죠? 구가 내려오면 바닥에서 멈춰야 하는데, 화면에 바닥이 보인다는 이유만으로 공이 멈출까요?",
-      "en": "Notice the gap between the red sphere and its shadow. We want the ground to stop the falling ball. Will that happen just because the ground is visible?"
-    },
-    {
-      "asset": 5,
-      "label": "Collision · 물체의 경계",
-      "ko": "서로 닿았는지 판정하는 데 쓰는 경계가 필요해요. 구의 콜리전 프리셋은 PhysicsActor로 놓고, 바닥과 구가 서로의 움직임을 막도록 설정됐는지 확인합니다.",
-      "en": "We need collision shapes to detect contact. Set the sphere's collision preset to PhysicsActor and make sure the ground and sphere block each other."
-    },
-    {
-      "asset": 8,
-      "label": "구의 중심과 바닥",
-      "ko": "실행해 보세요. 공이 바닥에 닿아도 중심은 반지름만큼 떠 있죠. 평평한 바닥에 떨어진 공이 어느 쪽에 플레이어가 있는지까지 스스로 알아낼 수는 없어요.",
-      "en": "Run the level. When the ball touches the ground, its center is still one radius above it. Landing on a flat surface doesn't tell the ball which way to find the player."
-    },
-    {
-      "asset": 9,
-      "label": "어느 쪽으로 밀까?",
-      "ko": "공이 떨어진 자리에서 플레이를 멈춰 보세요. 중력은 그대로 두고, 이번엔 캐릭터를 향해 공을 밀어 볼게요. 어느 방향으로 밀어야 할지 알려면 먼저 두 위치가 필요하겠죠?",
-      "en": "Stop play where the ball landed. Keep gravity on. To push the ball toward the character, we first need to know where both of them are."
-    },
-    {
-      "asset": 10,
-      "label": "시작점 · 구의 위치",
-      "ko": "레벨 블루프린트를 엽니다. 아웃라이너의 Sphere를 그래프로 끌어온 뒤 그 핀에서 Get Actor Location을 찾으세요. 오른쪽 노란 핀에서 구의 현재 위치가 나옵니다.",
-      "en": "Open the Level Blueprint. Drag Sphere from the Outliner into the graph, then search for Get Actor Location from its pin. The yellow output gives the sphere's current position."
-    },
-    {
-      "asset": 11,
-      "label": "도착점 · 플레이어의 위치",
-      "ko": "이번엔 Get Player Character를 추가하고 첫 번째 플레이어인 영 번을 선택하세요. 방금 만든 위치 노드를 복제한 뒤 타깃에 이 캐릭터를 연결합니다.",
-      "en": "Add Get Player Character and use index zero for the first player. Duplicate the location node and connect this character to its Target."
-    },
-    {
-      "asset": 12,
-      "label": "목표 위치 − 출발 위치",
-      "ko": "공에서 출발해 플레이어에게 닿는 화살표를 그린다고 생각해 보세요. 그 방향과 거리를 함께 담은 게 변위 벡터예요. 빼기 노드의 위쪽에 플레이어 위치, 아래쪽에 구의 위치를 넣습니다.",
-      "en": "Imagine drawing an arrow from the ball to the player. The displacement vector captures its direction and distance. Connect the player's position to the top subtraction pin and the ball's to the bottom."
-    },
-    {
-      "asset": 13,
-      "label": "위치 차로 힘 정하기",
-      "ko": "멀리 있을 때 더 세게 밀고 싶어요. 두 위치의 차가 길수록 힘도 커지도록 곱하기 노드를 붙이고, 세 축에 똑같이 십을 곱합니다. 방향은 그대로고 세기만 커져요.",
-      "en": "We want a stronger push at a greater distance. Add a multiply node and multiply all three components of the displacement by ten. The direction stays the same while the magnitude grows."
-    },
-    {
-      "asset": 14,
-      "label": "Add Force · 힘 가하기",
-      "ko": "이제 이 값을 받을 Add Force를 찾으세요. 이름이 같은 노드가 여럿 있어요. 이번에 힘을 받을 건 구의 메시니까 Target is Primitive Component라고 쓰인 걸 고릅니다.",
-      "en": "Find Add Force. Several nodes share that name. We're applying force to the sphere's mesh, so choose the one labeled Target is Primitive Component."
-    },
-    {
-      "asset": 15,
-      "label": "Target · 힘을 받는 대상",
-      "ko": "Sphere 참조에서 Get Static Mesh Component를 꺼냅니다. 파란 선을 따라가서 이 컴포넌트가 Add Force의 Target에 들어가는지 확인하세요.",
-      "en": "Get the Static Mesh Component from the Sphere reference. Follow the blue wire and make sure this component is connected to the Target of Add Force."
-    },
-    {
-      "asset": 16,
-      "label": "Tick · 움직이는 목표 따라가기",
-      "ko": "곱셈 결과는 Force로 보내고 Event Tick의 흰색 선을 실행 핀에 연결합니다. 이제 프레임마다 두 위치를 다시 읽으니까 우리가 움직이면 미는 방향도 바뀌어요.",
-      "en": "Connect the product to Force and the white execution wire from Event Tick to Add Force. Both positions are read again each frame, so the push changes direction as we move."
-    },
-    {
-      "asset": 17,
-      "label": "이미 굴러오던 속도",
-      "ko": "컴파일하고 실행한 뒤 공이 가까이 오면 옆으로 비켜 보세요. 미는 방향이 바뀌어도 공이 바로 직각으로 꺾이지는 않죠. 이미 굴러오던 속도가 남아 있기 때문입니다.",
-      "en": "Compile, play, and step aside as the ball approaches. Even when the push changes direction, the ball doesn't instantly turn a right angle. It still has its earlier velocity."
-    },
-    {
-      "asset": 3,
-      "label": "Damping · 속도 줄이기",
-      "ko": "공이 너무 멀리 지나치면 선형 댐핑을 조금씩 높여 보세요. 이동 속도가 더 빨리 줄어듭니다. 회전 속도를 줄이는 각 댐핑은 그대로 둬야 둘의 차이가 잘 보여요.",
-      "en": "If the ball overshoots too far, gradually raise Linear Damping. Its travel speed decays faster. Leave Angular Damping unchanged to isolate the effect from rotation."
-    },
-    {
-      "asset": 16,
-      "label": "실행선 하나로 비교하기",
-      "ko": "이번에는 Add Force에 꽂힌 흰색 실행선만 잠깐 빼고 다시 플레이해 보세요. 공이 떨어지기는 하는데 우리를 따라오지 않는다면, 두 움직임의 원인을 잘 분리한 겁니다.",
-      "en": "Temporarily disconnect just the white execution wire to Add Force and play again. If the ball drops but no longer follows you, you've separated the two causes."
-    },
-    {
-      "asset": 18,
-      "label": "중력과 추적력 확인",
-      "ko": "선을 다시 이으면 중력으로 떨어지는 공에 플레이어를 향한 힘이 더해집니다. 공이 도망간다면 빼기 노드의 두 입력이 뒤집히지 않았는지 보세요.",
-      "en": "Reconnect the wire. The ball now feels gravity and a force toward the player. If it runs away, check whether the subtraction inputs were reversed."
-    },
-    {
-      "asset": 6,
-      "label": "다음 실습 준비",
-      "ko": "이제 구가 캐릭터에 닿는 순간을 알아야겠죠. 구의 Pawn 응답을 Block으로 두고 시뮬레이션 중 히트 이벤트 생성을 켜세요. 다음엔 이 신호로 게임 규칙을 만들겠습니다.",
-      "en": "Next we need to detect when the ball hits the character. Set the sphere's Pawn response to Block and enable Simulation Generates Hit Events. We'll use that signal for a game rule."
-    }
-  ]
+ "key": "7.2",
+ "title": "7.2 물리 엔진으로 액터 움직이기",
+ "outcome": "중력으로 떨어지는 구에 플레이어 쪽으로 힘을 더하고, 두 위치의 차와 관성이 추적 움직임에 미치는 영향을 확인한다. 위치를 옮기는 것과 힘으로 미는 것을 구별하고, 콜리전의 두 가지 일과 곱하는 수의 뜻을 설명한다.",
+ "scenes": [
+  {
+   "asset": 18,
+   "label": "낙하와 추적",
+   "ko": "빨간 공이 떨어지더니 우리 쪽으로 굴러오죠? 중력은 공을 아래로 당기는데, 누가 옆으로 밀었을까요?",
+   "en": "The red ball drops and rolls toward us. Gravity pulls it down, so what pushed it sideways?",
+   "from": 1
+  },
+  {
+   "asset": 1,
+   "label": "Sphere · 공중에 띄우기",
+   "ko": "안녕하세요, 얌얌코딩입니다. 지난 시간에 길 앞을 비워 뒀죠. 추가 메뉴의 셰이프에서 스피어를 하나 꺼내서 캐릭터 앞에 놓고, 높여서 바닥과 살짝 띄우세요.",
+   "en": "Hello, this is Yamyam Coding. We left room on the path last time. Add a Sphere from Shapes, place it in front of the character, and raise it slightly above the ground.",
+   "from": 2
+  },
+  {
+   "asset": 1,
+   "label": "적어 둔 움직임과 물리",
+   "ko": "물체를 움직이는 방법은 두 가지예요. 애니메이션은, 적어 둔 대로 움직입니다. 벽이 앞에 있어도 그대로 지나가요. 물리는 다릅니다. 매 순간 다시 계산하니까, 벽에 부딪히면 튕겨 나와요. 오늘은 물리로 움직여 보겠습니다.",
+   "en": "There are two ways to move an object. An animation moves as it was written down; even with a wall in front, it goes straight through. Physics is different. It is worked out again at every moment, so the ball bounces off the wall. Today we move things with physics.",
+   "hold": 0.8,
+   "holdReason": "두 공의 차이를 본다"
+  },
+  {
+   "asset": 1,
+   "label": "매일 보는 세 가지",
+   "ko": "우리가 매일 보는 움직임을 떠올려 볼까요? 공을 놓으면 떨어집니다. 중력이에요. 두 공이 부딪히면 둘 다 튕겨 나갑니다. 작용과 반작용이죠. 굴린 공은 손을 떼도 계속 굴러가요. 이건 관성입니다. 물리 엔진은, 이 세 가지를 대신 계산해 줘요.",
+   "en": "Think of the movements you see every day. Let go of a ball and it falls: that is gravity. When two balls collide, both bounce away: action and reaction. A ball you rolled keeps rolling after your hand has left it: that is inertia. The physics engine works out these three for us.",
+   "hold": 0.6,
+   "holdReason": "구르는 공을 끝까지 본다"
+  },
+  {
+   "asset": 2,
+   "label": "물리를 켜기 전",
+   "ko": "먼저 이대로 플레이해 보세요. 구를 밀거나 옮기는 명령을 주지 않았고 Simulate Physics도 꺼져 있으니, 공중에 놓인 구가 그 자리에 떠 있죠.",
+   "en": "Press Play before changing anything. There are no commands to push or move the sphere, and Simulate Physics is off, so it hangs in the air.",
+   "from": 3
+  },
+  {
+   "asset": 7,
+   "label": "Movable · 움직임 허용",
+   "ko": "플레이를 멈추고 구를 선택하세요. 디테일 패널에서 Mobility를 Movable로 바꿉니다. 이제 게임을 실행하는 동안에도 구의 위치를 바꿀 수 있어요.",
+   "en": "Stop playing and select the sphere. In Details, set Mobility to Movable. The sphere can now change position while the game is running.",
+   "from": 4
+  },
+  {
+   "asset": 3,
+   "label": "Simulate Physics · 힘으로 움직이기",
+   "ko": "Simulate Physics를 켜고 Enable Gravity도 확인합니다. 이제 중력이나 충돌로 공의 속도와 위치가 어떻게 바뀔지 물리 엔진이 계산해 줍니다.",
+   "en": "Turn on Simulate Physics and check Enable Gravity. The physics engine now works out how gravity and collisions affect the ball's velocity and position.",
+   "from": 5
+  },
+  {
+   "asset": 1,
+   "label": "처음에는 두 칸만",
+   "ko": "칸이 많아서 당황하셨나요? 처음에는 두 칸만 보면 됩니다. Simulate Physics와 Enable Gravity예요. 회색으로 적힌 무게는, 언리얼이 크기를 보고 계산한 값입니다. 댐핑도 기본값 그대로 두세요. 나중에 공이 너무 멀리 굴러가면, 그때 만지겠습니다.",
+   "en": "So many boxes; does it look confusing? At first, only two matter: Simulate Physics and Enable Gravity. The mass written in grey is a value Unreal worked out from the size. Leave damping at its default too. If the ball rolls too far later on, we will touch it then."
+  },
+  {
+   "asset": 4,
+   "label": "떨어지기 직전",
+   "ko": "그림자와 빨간 구 사이가 떨어져 있죠? 구가 내려오면 바닥에서 멈춰야 하는데, 화면에 바닥이 보인다는 이유만으로 공이 멈출까요?",
+   "en": "Notice the gap between the red sphere and its shadow. We want the ground to stop the falling ball. Will that happen just because the ground is visible?",
+   "from": 6
+  },
+  {
+   "asset": 5,
+   "label": "Collision · 물체의 경계",
+   "ko": "서로 닿았는지 판정하는 데 쓰는 경계가 필요해요. 구의 콜리전 프리셋은 PhysicsActor로 놓고, 바닥과 구가 서로의 움직임을 막도록 설정됐는지 확인합니다.",
+   "en": "We need collision shapes to detect contact. Set the sphere's collision preset to PhysicsActor and make sure the ground and sphere block each other.",
+   "from": 7
+  },
+  {
+   "asset": 1,
+   "label": "보이지 않는 막",
+   "ko": "콜리전은, 보이지 않는 막이라고 생각하세요. 눈에 보이는 모양과는 따로 있습니다. 왼쪽 공은 막을 껐고, 오른쪽 공은 막을 켰어요. 떨어뜨려 볼까요? 막이 없는 공은 바닥을 뚫고 사라집니다. 막이 있는 공만, 바닥에서 멈춰요.",
+   "en": "Think of collision as an invisible shell. It is separate from the shape you see. The shell of the left ball is off, and the shell of the right ball is on. Shall we drop them? The ball without a shell goes through the floor and disappears. Only the ball with a shell stops on the floor.",
+   "hold": 0.8,
+   "holdReason": "남은 공 하나를 본다"
+  },
+  {
+   "asset": 1,
+   "label": "막이 하는 두 가지 일",
+   "ko": "이 막이 하는 일은 두 가지예요. 하나는, 서로 지나가지 못하게 막는 일입니다. 다른 하나는, 닿았다고 알려 주는 일이에요. 그 신호로 블루프린트를 실행할 수 있습니다. 오늘은 막는 일을 쓰고, 알리는 일은 다음 시간에 쓰겠습니다.",
+   "en": "This shell does two jobs. One is to block, so that things cannot pass through each other. The other is to tell us that they touched; that signal can run a blueprint. Today we use the blocking, and next time we use the telling."
+  },
+  {
+   "asset": 8,
+   "label": "구의 중심과 바닥",
+   "ko": "실행해 보세요. 공이 바닥에 닿아도 중심은 반지름만큼 떠 있죠. 평평한 바닥에 떨어진 공이 어느 쪽에 플레이어가 있는지까지 스스로 알아낼 수는 없어요.",
+   "en": "Run the level. When the ball touches the ground, its center is still one radius above it. Landing on a flat surface doesn't tell the ball which way to find the player.",
+   "from": 8
+  },
+  {
+   "asset": 1,
+   "label": "몸으로 밀어 보기",
+   "ko": "노드를 만들기 전에, 하나만 더 해 볼까요? 캐릭터를 공 쪽으로 걸어가게 하세요. 몸에 닿은 공이 앞으로 굴러갑니다. 아직 노드는 하나도 없는데 말이죠. 공이 꿈쩍도 하지 않는다면, Simulate Physics가 켜져 있는지 보세요. 콜리전 프리셋도 다시 확인하고요.",
+   "en": "Before we make any nodes, shall we try one more thing? Walk the character toward the ball. The ball touched by the body rolls forward, although there is not a single node yet. If the ball does not budge, see whether Simulate Physics is on, and check the collision preset again.",
+   "hold": 0.6,
+   "holdReason": "굴러가는 공을 본다"
+  },
+  {
+   "asset": 1,
+   "label": "옮기기와 밀기",
+   "ko": "6장에서는 물체의 위치를 직접 바꿨습니다. 공을 집어서, 옆에 내려놓는 것과 같아요. 그 사이는 지나가지 않습니다. 물리를 켠 공은 다르게 다뤄요. 위치를 정해 주지 않고, 밀어 줍니다. 그러면 천천히 빨라지고, 미는 것을 멈춰도 계속 굴러가요. 어디에 멈출지는, 물리 엔진이 계산합니다.",
+   "en": "In chapter 6 we changed the location of an object directly. It is like picking up the ball and putting it down beside; it never passes through the places between. A ball with physics is treated differently. We do not give it a location; we push it. It slowly gains speed and keeps rolling after the push has ended. Where it stops is worked out by the physics engine.",
+   "hold": 1.0,
+   "holdReason": "밀린 공이 느려져 멈추는 것을 본다"
+  },
+  {
+   "asset": 9,
+   "label": "어느 쪽으로 밀까?",
+   "ko": "공이 떨어진 자리에서 플레이를 멈춰 보세요. 중력은 그대로 두고, 이번엔 캐릭터를 향해 공을 밀어 볼게요. 어느 방향으로 밀어야 할지 알려면 먼저 두 위치가 필요하겠죠?",
+   "en": "Stop play where the ball landed. Keep gravity on. To push the ball toward the character, we first need to know where both of them are.",
+   "from": 9
+  },
+  {
+   "asset": 10,
+   "label": "시작점 · 구의 위치",
+   "ko": "레벨 블루프린트를 엽니다. 아웃라이너의 Sphere를 그래프로 끌어온 뒤 그 핀에서 Get Actor Location을 찾으세요. 오른쪽 노란 핀에서 구의 현재 위치가 나옵니다.",
+   "en": "Open the Level Blueprint. Drag Sphere from the Outliner into the graph, then search for Get Actor Location from its pin. The yellow output gives the sphere's current position.",
+   "from": 10
+  },
+  {
+   "asset": 11,
+   "label": "도착점 · 플레이어의 위치",
+   "ko": "이번엔 Get Player Character를 추가하고 첫 번째 플레이어인 영 번을 선택하세요. 방금 만든 위치 노드를 복제한 뒤 타깃에 이 캐릭터를 연결합니다.",
+   "en": "Add Get Player Character and use index zero for the first player. Duplicate the location node and connect this character to its Target.",
+   "from": 11
+  },
+  {
+   "asset": 12,
+   "label": "목표 위치 − 출발 위치",
+   "ko": "공에서 출발해 플레이어에게 닿는 화살표를 그린다고 생각해 보세요. 그 방향과 거리를 함께 담은 게 변위 벡터예요. 빼기 노드의 위쪽에 플레이어 위치, 아래쪽에 구의 위치를 넣습니다.",
+   "en": "Imagine drawing an arrow from the ball to the player. The displacement vector captures its direction and distance. Connect the player's position to the top subtraction pin and the ball's to the bottom.",
+   "from": 12
+  },
+  {
+   "asset": 13,
+   "label": "위치 차로 힘 정하기",
+   "ko": "멀리 있을 때 더 세게 밀고 싶어요. 두 위치의 차가 길수록 힘도 커지도록 곱하기 노드를 붙이고, 세 축에 똑같이 십을 곱합니다. 방향은 그대로고 세기만 커져요.",
+   "en": "We want a stronger push at a greater distance. Add a multiply node and multiply all three components of the displacement by ten. The direction stays the same while the magnitude grows.",
+   "from": 13
+  },
+  {
+   "asset": 1,
+   "label": "왜 열 배일까",
+   "ko": "왜 하필 열 배일까요? 이 공은 100킬로그램이 넘습니다. 위치의 차만큼만 밀면, 거의 움직이지 않아요. 10을 곱하면 천천히 굴러오고, 100을 곱하면 순식간에 달려듭니다. 정답은 없어요. 직접 플레이해 보고, 피하는 재미가 있는 숫자를 고르세요.",
+   "en": "Why ten, of all numbers? This ball weighs more than 100 kilograms. Pushed only by the difference of the locations, it hardly moves. Multiply by 10 and it rolls over slowly; multiply by 100 and it rushes at you in a moment. There is no right answer. Play it yourself and choose a number that is fun to dodge.",
+   "hold": 0.8,
+   "holdReason": "세 공의 거리를 비교한다"
+  },
+  {
+   "asset": 14,
+   "label": "Add Force · 힘 가하기",
+   "ko": "이제 이 값을 받을 Add Force를 찾으세요. 이름이 같은 노드가 여럿 있어요. 이번에 힘을 받을 건 구의 메시니까 Target is Primitive Component라고 쓰인 걸 고릅니다.",
+   "en": "Find Add Force. Several nodes share that name. We're applying force to the sphere's mesh, so choose the one labeled Target is Primitive Component.",
+   "from": 14
+  },
+  {
+   "asset": 1,
+   "label": "Add Force가 안 보이면",
+   "ko": "Add Force를 검색해도 나오지 않는다면, 목록 오른쪽 위에 있는 Context Sensitive를 보세요. 이 체크를 풀면, 모든 노드가 나옵니다. 그러면 이름이 같은 노드가 둘 보여요. 캐릭터 무브먼트 아래에 있는 것은, 캐릭터를 미는 노드입니다. 우리는, 피직스 아래에 있는 것을 고르세요.",
+   "en": "If you search for Add Force and it does not appear, look at the top right of the list. Clear the box Context Sensitive and every node is shown. Now you see two nodes with the same name. The one under Character Movement pushes a character. We choose the one under Physics."
+  },
+  {
+   "asset": 15,
+   "label": "Target · 힘을 받는 대상",
+   "ko": "Sphere 참조에서 Get Static Mesh Component를 꺼냅니다. 파란 선을 따라가서 이 컴포넌트가 Add Force의 Target에 들어가는지 확인하세요.",
+   "en": "Get the Static Mesh Component from the Sphere reference. Follow the blue wire and make sure this component is connected to the Target of Add Force.",
+   "from": 15
+  },
+  {
+   "asset": 16,
+   "label": "Tick · 움직이는 목표 따라가기",
+   "ko": "곱셈 결과는 Force로 보내고 Event Tick의 흰색 선을 실행 핀에 연결합니다. 이제 프레임마다 두 위치를 다시 읽으니까 우리가 움직이면 미는 방향도 바뀌어요.",
+   "en": "Connect the product to Force and the white execution wire from Event Tick to Add Force. Both positions are read again each frame, so the push changes direction as we move.",
+   "from": 16
+  },
+  {
+   "asset": 1,
+   "label": "실행 전에 선 세 개",
+   "ko": "실행하기 전에, 선 세 개만 눈으로 따라가 볼까요? 틱에서 나온 흰 선이, Add Force로 들어가나요? 빼기와 곱하기를 지난 노란 선은, 포스로 가야 합니다. 스피어에서 나온 파란 선은, 타깃으로 가야 해요. 하나라도 빠지면, 공은 그냥 떨어지기만 합니다.",
+   "en": "Before running it, shall we follow just three wires with our eyes? Does the white wire from Tick go into Add Force? The yellow wire that passed the subtraction and the multiplication must go to Force. The blue wire from the sphere must go to Target. If even one is missing, the ball only falls.",
+   "hold": 0.8,
+   "holdReason": "선을 한 번 더 따라간다"
+  },
+  {
+   "asset": 17,
+   "label": "이미 굴러오던 속도",
+   "ko": "컴파일하고 실행한 뒤 공이 가까이 오면 옆으로 비켜 보세요. 미는 방향이 바뀌어도 공이 바로 직각으로 꺾이지는 않죠. 이미 굴러오던 속도가 남아 있기 때문입니다.",
+   "en": "Compile, play, and step aside as the ball approaches. Even when the push changes direction, the ball doesn't instantly turn a right angle. It still has its earlier velocity.",
+   "from": 17
+  },
+  {
+   "asset": 3,
+   "label": "Damping · 속도 줄이기",
+   "ko": "공이 너무 멀리 지나치면 선형 댐핑을 조금씩 높여 보세요. 이동 속도가 더 빨리 줄어듭니다. 회전 속도를 줄이는 각 댐핑은 그대로 둬야 둘의 차이가 잘 보여요.",
+   "en": "If the ball overshoots too far, gradually raise Linear Damping. Its travel speed decays faster. Leave Angular Damping unchanged to isolate the effect from rotation.",
+   "from": 18
+  },
+  {
+   "asset": 16,
+   "label": "실행선 하나로 비교하기",
+   "ko": "이번에는 Add Force에 꽂힌 흰색 실행선만 잠깐 빼고 다시 플레이해 보세요. 공이 떨어지기는 하는데 우리를 따라오지 않는다면, 두 움직임의 원인을 잘 분리한 겁니다.",
+   "en": "Temporarily disconnect just the white execution wire to Add Force and play again. If the ball drops but no longer follows you, you've separated the two causes.",
+   "from": 19
+  },
+  {
+   "asset": 18,
+   "label": "중력과 추적력 확인",
+   "ko": "선을 다시 이으면 중력으로 떨어지는 공에 플레이어를 향한 힘이 더해집니다. 공이 도망간다면 빼기 노드의 두 입력이 뒤집히지 않았는지 보세요.",
+   "en": "Reconnect the wire. The ball now feels gravity and a force toward the player. If it runs away, check whether the subtraction inputs were reversed.",
+   "from": 20
+  },
+  {
+   "asset": 1,
+   "label": "오늘 배운 것",
+   "ko": "정리해 볼까요? 중력은 공을 아래로 당기고, 콜리전은 바닥에서 막아 줍니다. Add Force는 옆으로 밀어요. 어느 쪽으로 밀지는, 두 위치의 차가 정합니다. 얼마나 세게 밀지는, 거기에 곱하는 수가 정하죠.",
+   "en": "Shall we sum up? Gravity pulls the ball down, and collision stops it at the floor. Add Force pushes it sideways. The difference of the two locations decides which way to push, and the number we multiply decides how hard."
+  },
+  {
+   "asset": 1,
+   "label": "오늘의 과제",
+   "ko": "오늘의 과제입니다. 곱하는 수를 20, 50으로 바꿔 보세요. 언제부터 피하기 어려워지나요? 그다음에는, 빼기의 위아래를 일부러 바꿔 보세요. 이번에는 공이 우리를 피해서 달아납니다. 선 두 개를 바꿨을 뿐인데, 쫓기는 게임이 쫓는 게임이 됐어요.",
+   "en": "Here is today's assignment. Change the number we multiply to 20 and then 50. From when is it hard to dodge? After that, swap the two inputs of the subtraction on purpose. Now the ball runs away from us. We only swapped two wires, and a game of being chased became a game of chasing.",
+   "hold": 1.5,
+   "holdReason": "과제를 적을 시간"
+  },
+  {
+   "asset": 1,
+   "label": "부딪힘과 겹침",
+   "ko": "끝내기 전에, 콜리전 칸을 한 번 더 볼까요? 이벤트를 만드는 칸이 둘 있습니다. 하나는, 부딪혔을 때 알려 주는 히트예요. 다른 하나는, 겹쳤을 때 알려 주는 오버랩입니다. 6장의 트리거는, 지나갈 수 있는 상자였죠. 그래서 오버랩을 썼어요. 공은 몸에 막히니까, 히트를 씁니다.",
+   "en": "Before we finish, shall we look at the collision section once more? Two boxes make events. One is Hit, which tells us that something bumped. The other is Overlap, which tells us that something went inside. The trigger in chapter 6 was a box we could walk through, so we used Overlap. The ball is blocked by the body, so we use Hit."
+  },
+  {
+   "asset": 6,
+   "label": "다음 실습 준비",
+   "ko": "이제 구가 캐릭터에 닿는 순간을 알아야겠죠. 구의 Pawn 응답을 Block으로 두고 시뮬레이션 중 히트 이벤트 생성을 켜세요. 다음엔 이 신호로 게임 규칙을 만들겠습니다.",
+   "en": "Next we need to detect when the ball hits the character. Set the sphere's Pawn response to Block and enable Simulation Generates Hit Events. We'll use that signal for a game rule.",
+   "from": 21
+  }
+ ]
 }

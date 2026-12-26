@@ -1,7 +1,7 @@
 {
   "key": "5.1",
   "title": "5.1 시퀀서로 움직이기",
-  "outcome": "레벨 시퀀스를 만들고 큐브의 위치 X에 키 세 개를 찍어 왕복시킨다. 같은 키에서 보간만 바꿔 돌아서는 느낌을 다르게 만든다. 레벨을 시작할 때 자동으로 재생하고, 회전 채널을 따로 더한다.",
+  "outcome": "레벨 시퀀스를 만들고 큐브의 위치 X에 키 세 개를 찍어 왕복시킨다. 같은 키에서 보간만 바꿔 돌아서는 느낌을 다르게 만든다. 레벨을 시작할 때 자동으로 재생하고, 회전 채널을 따로 더한다. 위치의 Z와 스케일에도 키를 찍고, 한 시퀀스에서 여러 물건을 함께 움직인다.",
   "scenes": [
     {
       "asset": 26,
@@ -38,6 +38,12 @@
       "label": "시퀀서",
       "ko": "시간에 따라 값을 바꾸는 도구가, 시퀀서입니다. 나이아가라에서는, 입자의 크기를 바꿨죠. 이번에는, 큐브의 위치를 바꿉니다.",
       "en": "The tool that changes values over time is Sequencer. In Niagara we changed the size of particles. This time we change the location of a cube."
+    },
+    {
+      "asset": 1,
+      "label": "애니메이션은 두 가지",
+      "ko": "언리얼에서 움직임을 만드는 방법은, 크게 두 가지입니다. 하나는 시퀀서예요. 시간표를 적어 두면, 늘 그대로 움직입니다. 다른 하나는, 애니메이션 블루프린트예요. 캐릭터처럼, 그때그때 상황을 보고 동작을 고릅니다. 이건 5장 끝에서 만나요.",
+      "en": "There are two main ways to make things move in Unreal. One is the Sequencer: write a timetable and it always moves the same way. The other is the Animation Blueprint: like a character, it looks at the situation and picks a motion. We will meet that one at the end of chapter 5."
     },
     {
       "asset": 2,
@@ -208,6 +214,14 @@
       "en": "If the line rises above 500, the cube also goes past the turning point and comes back. For a thing that must stop exactly there, keep it from passing 500."
     },
     {
+      "asset": 1,
+      "label": "키를 옆으로 옮기면",
+      "ko": "이번에는, 가운데 키를 75프레임으로 옮겨 볼까요? 갈 때는 천천히, 올 때는 세 배 빠르게 움직입니다. 값은 그대로 500이라, 반환점은 같아요. 키를 옆으로 옮기면 때가 바뀌고, 위아래로 옮기면 자리가 바뀝니다.",
+      "en": "Now, shall we move the middle key to frame 75? It goes slowly and comes back three times as fast. The value is still 500, so the turning point is the same. Move a key sideways and the time changes; move it up or down and the place changes.",
+      "hold": 0.8,
+      "holdReason": "빨라진 귀로를 본다"
+    },
+    {
       "asset": 29,
       "label": "재생 구간",
       "ko": "재생은 녹색 선에서 시작해서, 빨간 선 앞에서 끝납니다. 100프레임까지 보려면, 빨간 선을 101에 놓으세요.",
@@ -274,6 +288,34 @@
       "en": "Give Pitch the same keys, and the cube turns around two axes at once. If the direction is confusing, stretch the Y scale to 1.5 and follow the long side with your eyes."
     },
     {
+      "asset": 1,
+      "label": "위아래로 움직이기",
+      "ko": "이번에는 구를 하나 놓고, 위치의 Z에 키를 찍어 볼게요. 0프레임은 50, 50프레임은 300, 100프레임은 다시 50입니다. 구가 올라갔다가 내려와요. 이때만큼은, 그래프의 세로가 정말로 높이입니다.",
+      "en": "Now let us place a sphere and put keys on Z of its location: 50 at frame 0, 300 at frame 50, and 50 again at frame 100. The sphere goes up and comes down. This time the vertical axis of the graph really is the height."
+    },
+    {
+      "asset": 1,
+      "label": "눌렀다가 튀어 오르기",
+      "ko": "조금 밋밋하죠? 뛰기 직전인 15프레임에, 위치의 Z는 35, 스케일의 Z는 0.7로 줄여 보세요. 납작하게 눌렸다가 튀어 오르니, 힘을 모으는 것처럼 보입니다. 정말로 힘이 생긴 게 아니에요. 키 몇 개로, 그렇게 보이게 만든 겁니다.",
+      "en": "A little plain, isn’t it? At frame 15, just before the jump, set Z of the location to 35 and Z of the scale to 0.7. It is pressed flat and then springs up, so it seems to gather strength. There is no real force. A few keys make it look that way.",
+      "hold": 0.8,
+      "holdReason": "한 번 더 튀어 오르는 것을 본다"
+    },
+    {
+      "asset": 1,
+      "label": "한 시퀀스에 여러 물건",
+      "ko": "시퀀스 하나에, 여러 물건을 넣을 수 있습니다. 구 역시 시퀀서 왼쪽에 끌어다 놓으면, 줄이 하나 더 생겨요. 재생 헤드 하나가 큐브와 구를 함께 움직이니까, 둘의 박자가 늘 맞습니다.",
+      "en": "One sequence can hold several objects. Drag the sphere to the left side of the Sequencer too, and another row appears. One playhead moves the cube and the sphere together, so the two always keep the same beat."
+    },
+    {
+      "asset": 1,
+      "label": "어디에 쓸까",
+      "ko": "게임에서는, 이런 곳에 씁니다. 오가는 발판, 오르내리는 엘리베이터, 빙글빙글 도는 동전. 모두, 키 몇 개면 만들 수 있어요.",
+      "en": "In games it is used in places like these: a platform that goes back and forth, an elevator that rises and falls, a coin that spins around. All of them can be made with just a few keys.",
+      "hold": 1.0,
+      "holdReason": "세 물건을 함께 본다"
+    },
+    {
       "asset": 7,
       "label": "두 파일 모두 저장",
       "ko": "다 만들었으면, 모두 저장을 누르세요. 레벨과 시퀀스는, 서로 다른 파일입니다.",
@@ -296,6 +338,14 @@
       "label": "처음의 두 큐브",
       "ko": "처음의 두 큐브도, 똑같은 키 세 개였습니다. 하나는 선형, 하나는 자동. 달랐던 것은, 키 사이를 채우는 방법이에요.",
       "en": "The two cubes at the beginning also had the same three keys. One was Linear, one was Auto. What differed was the way the space between the keys is filled."
+    },
+    {
+      "asset": 1,
+      "label": "오늘의 과제",
+      "ko": "오늘의 과제는, 엘리베이터입니다. 아래층에서 1초 기다리고, 2초 동안 올라가세요. 위층에서 1초 기다렸다가, 다시 2초 동안 내려옵니다. 힌트를 드릴게요. 기다리는 동안에는, 같은 값의 키가 두 개 필요합니다.",
+      "en": "Today's assignment is an elevator. Wait one second on the lower floor, then go up for two seconds. Wait one second on the upper floor, then come down for two seconds. Here is a hint: while it waits, you need two keys with the same value.",
+      "hold": 1.5,
+      "holdReason": "과제를 적을 시간"
     },
     {
       "asset": 28,

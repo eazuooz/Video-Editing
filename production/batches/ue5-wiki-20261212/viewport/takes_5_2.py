@@ -229,6 +229,83 @@ def glitch(t):         # 53, 54: a wrong key: at the cut the cube is suddenly at
     run(t, 200 / 60, step)
 
 
+# --- the longer lesson (2026-12-26) ---------------------------------------------------------------
+
+def green(t):          # 25: three numbers: red and blue go out together
+    stand(t)
+    cube(t)
+    t.settle(60)
+
+    def step(i):
+        f = c.frame(i)
+        t.put('Cube', loc=(c.at(f), 0., 100.))
+        tune(t, 'Cube', Color=paint((c.at(f, PARAMS[0]), c.at(f, PARAMS[1]), c.at(f, c.BLUE_TOO))))
+    run(t, 400 / 60, step)
+
+
+def effects(t):        # 26: the same rise and fall on the glow of a ball and on the opacity of a cube
+    from surfaces import clear
+    stand(t, (250., 960., 250.), (250., 0., 95.), 48.)
+    clear(t)
+    evening(t, 1.1, .7)
+    shape(t, 'Lamp', BALL, (20., 0., 110.), scale=(1.5,) * 3, Color=(1., .5, .12), Roughness=.6, Glow=0.)
+    t.do('set Lamp.StaticMeshComponent.CastShadow False', 'actor Light /Script/Engine.PointLight 20 60 110')
+    for prop, value in (('IntensityUnits', 'Candelas'), ('Intensity', 0), ('AttenuationRadius', 1100), ('CastShadows', 'False'), ('LightColor', '(R=255,G=176,B=90,A=255)')):
+        t.do(f'set Light.PointLightComponent.{prop} {value}')
+    shape(t, 'Box', CUBE, (480., 0., 100.), (0., 24., 0.), scale=(1.5,) * 3, stuff='@Clear', Color=(.1, .6, .9), Opacity=1.)
+    t.settle(90)
+
+    def step(i):
+        q = c.at(c.frame(i), ((0, 0.), (50, 1.), (100, 0.)))
+        t.values['Number'] = dict(value=round(q, 3))
+        tune(t, 'Lamp', Glow=9. * q)
+        t.do(f'set Light.PointLightComponent.Intensity {30. * q:.4f}')
+        tune(t, 'Box', Opacity=1. - q)
+    run(t, 400 / 60, step)
+
+
+NEAR_, FAR_ = ((2150., -20., 240.), (2330., 820., 170.)), ((1300., -2700., 1400.), (1420., 800., 130.))
+
+
+def opening(t):        # 48, 49: the camera draws back over the land of 4.3, with Auto (0-359) and with linear keys (360-719)
+    import ground as g
+    from takes_4_3 import basin, site
+    h = g.hills()
+    site(t, eye=NEAR_[0], look=NEAR_[1], fov=58., stuff='Layered', h=h, painted=g.road(), sun=(-14., -120.))
+    basin(t)
+    t.settle(150)
+    keys = ((0, 0.), (150, 1.))
+    for part, how in enumerate(('auto', 'linear')):
+        for i in range(360):
+            q = c.at(max(0., min(150., (i - 30) / 2)), keys, how)
+            eye, look = (mix(a, b, q) for a, b in zip(NEAR_, FAR_))
+            t.values['Camera'] = dict(way=round(q, 4))
+            t.cam(eye, look, fov=58.)
+            if i == 0:
+                t.settle(60)
+            t.frame()
+
+
+VIEWS = ((250., 1050., 330.), (250., 0., 70.), 58.), ((110., 540., 170.), (110., 0., 70.), 52.), ((250., 380., 820.), (250., 0., 60.), 58.)
+
+
+def shots(t):          # 60: far (0-149), close (150-269), from above (270-399)
+    stand(t, *VIEWS[0])
+    cube(t)
+    t.settle(60)
+
+    def step(i):
+        eye, look, fov = VIEWS[0 if i < 150 else 1 if i < 270 else 2]
+        t.cam(eye, look, fov=fov)
+        show(t, c.frame(i))
+        if i in (150, 270):
+            t.settle(20)
+    run(t, 400 / 60, step)
+
+
+NEW = {'5.2-green': green, '5.2-effects': effects, '5.2-opening': opening, '5.2-shots': shots}
 TAKES = {'5.2-ball': result(True), '5.2-side': side(PARAMS), '5.2-early': side(EARLY), '5.2-lamps': lamps, '5.2-numbers': numbers, '5.2-who': who, '5.2-three': three, '5.2-scene': scene, '5.2-outside': outside,
          '5.2-top': top, '5.2-front': picture(()), '5.2-along': picture(('x',)), '5.2-aside': picture(('x', 'y')), '5.2-follow': picture(('x', 'y', 'yaw')), '5.2-second': second, '5.2-cut': result(False),
          '5.2-pawn': pawn, '5.2-inside': flight(True), '5.2-flight': flight(False), '5.2-glitch': glitch}
+
+TAKES |= NEW

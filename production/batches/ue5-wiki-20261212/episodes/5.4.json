@@ -1,247 +1,341 @@
 {
-  "key": "5.4",
-  "title": "5.4 블루프린트를 사용한 애니메이션",
-  "outcome": "같은 캐릭터의 대기와 걷기를 프리뷰에서 전환하고, 자세가 바뀌지 않을 때 시작 상태와 양방향 전환 규칙, 포즈 출력을 차례로 확인한다.",
-  "scenes": [
-    {
-      "asset": 56,
-      "label": "첫걸음과 멈춤",
-      "ko": "캐릭터가 첫발을 떼면 강조 표시도 옮겨가죠? 다시 멈추는 순간, 표시가 어디로 돌아오는지 보세요.",
-      "en": "See the highlight move as the character takes a step? Watch where it returns when the character stops."
-    },
-    {
-      "asset": 1,
-      "label": "Sequencer (시퀀서)",
-      "ko": "안녕하세요, 얌얌코딩입니다. 지난 시간에 시퀀서에 놓은 걷기 클립 기억나시죠? 그때는 우리가 첫발을 뗄 시간을 정했어요. 그런데 플레이어가 언제 이동 키를 누를지는 어떻게 알까요?",
-      "en": "Hello, this is Yamyam Coding. Remember the walk clip we placed in Sequencer? We chose when the first step happened. But how can we know when a player will press a movement key?"
-    },
-    {
-      "asset": 5,
-      "label": "Animation Blueprint (애니메이션 블루프린트)",
-      "ko": "이번엔 캐릭터마다 지금 걷는 중인지 확인해서 자세를 고르겠습니다. 왼쪽에서 동작을 보면서 가운데 그래프에 걷기를 시작하고 멈추는 조건을 하나씩 넣어 볼게요.",
-      "en": "This time, each character will choose a pose based on whether it is walking. Watch the preview on the left as we add conditions for starting and stopping in the center graph."
-    },
-    {
-      "asset": 1,
-      "label": "Animation Mode (애니메이션 모드)",
-      "ko": "먼저 이전 레벨의 MyLevelSequence2에서 자동 재생을 끄고 시퀀서 미리 보기도 멈추세요. 캐릭터의 Mesh에 있는 이 애니메이션 모드로 돌아와서 새 동작을 적용할 겁니다.",
-      "en": "First, turn off Auto Play on MyLevelSequence2 in the previous level and stop the Sequencer preview. We'll come back to Animation Mode on the character's Mesh to apply our new setup."
-    },
-    {
-      "asset": 2,
-      "label": "애니메이션 블루프린트 만들기",
-      "ko": "콘텐츠 브라우저에서 새 파일을 둘 폴더를 여세요. 추가 메뉴의 애니메이션 항목에서 애니메이션 블루프린트를 고르세요. 캐릭터가 지금 보일 자세를 정하는 블루프린트죠. 어떤 뼈대를 쓸지 묻는 창이 열립니다.",
-      "en": "Open the destination folder in the Content Browser. Choose Add, Animation, then Animation Blueprint. It is a Blueprint that decides which pose the character shows right now. A window asks which skeleton to use."
-    },
-    {
-      "asset": 3,
-      "label": "Skeleton (뼈대)",
-      "ko": "여기서 TutorialTPP_Skeleton을 고르세요. TutorialTPP가 눈에 보이는 몸이라면, 스켈레톤은 무릎과 팔꿈치처럼 움직일 뼈들이 어떻게 이어지는지 정해 둔 구조예요.",
-      "en": "Choose TutorialTPP_Skeleton. TutorialTPP is the visible body. The skeleton defines how its bones connect at joints like the knees and elbows."
-    },
-    {
-      "asset": 4,
-      "label": "MyTPP_BP1 저장",
-      "ko": "부모 클래스를 고르는 칸이 있다면 기본 AnimInstance를 쓰세요. 이름을 MyTPP_BP1으로 저장하고 지금 보이는 아이콘을 더블 클릭합니다.",
-      "en": "If you see a parent class option, keep the default AnimInstance. Save the asset as MyTPP_BP1 and double-click this icon."
-    },
-    {
-      "asset": 8,
-      "label": "Event Graph (이벤트 그래프)",
-      "ko": "이벤트 그래프에서는 캐릭터의 속도처럼 판단에 쓸 값을 갱신합니다. 오늘은 프리뷰에서 직접 값을 바꿀 테니 이 그래프는 그대로 두고 AnimGraph를 열어 주세요.",
-      "en": "The Event Graph updates values used in decisions, such as character speed. We'll change a value by hand in the preview, so leave this graph as it is and open AnimGraph."
-    },
-    {
-      "asset": 9,
-      "label": "AnimGraph (애님 그래프)",
-      "ko": "걷다가 딱 멈춘 한 순간을 떠올려 보세요. 어느 발이 앞에 있고 무릎이 얼마나 굽었는지, 그 순간의 뼈 전체가 이룬 자세를 포즈라고 해요. 여기서 화면에 보여 줄 포즈를 정합니다.",
-      "en": "Imagine freezing a walk mid-step. Which foot is forward? How bent is the knee? The arrangement of all the bones at that instant is a pose. This graph chooses the pose to display."
-    },
-    {
-      "asset": 11,
-      "label": "Result (최종 포즈 입력)",
-      "ko": "Result 왼쪽의 작은 사람 모양을 보세요. 선을 연결하는 자리를 핀이라고 부르는데, 이 핀은 완성된 포즈를 받아요. 가장 먼저 걷기 포즈 하나를 보내 볼게요.",
-      "en": "Look at the little figure to the left of Result. A connection point is called a pin. This one takes the final pose. Let's feed it a walking pose first."
-    },
-    {
-      "asset": 12,
-      "label": "Tutorial_Walk_Fwd 찾기",
-      "ko": "아래 에셋 브라우저에서 Tutorial_Walk_Fwd를 검색해 그래프에 끌어 놓으세요. 콘텐츠 드로어로 찾으실 땐 설정에서 엔진 콘텐츠 표시를 켜야 튜토리얼 폴더가 보입니다.",
-      "en": "Search for Tutorial_Walk_Fwd in the Asset Browser below and drag it into the graph. In the Content Drawer, enable Show Engine Content in Settings to see the Tutorial folder."
-    },
-    {
-      "asset": 13,
-      "label": "Sequence Player (시퀀스 플레이어)",
-      "ko": "방금 생긴 노드는 시퀀스 플레이어입니다. 걷기 동작을 재생하면서 지금 이 순간의 자세를 오른쪽 핀으로 내보내요. 시간이 흐르면 다음 자세가 나오겠죠.",
-      "en": "The new node is a Sequence Player. As it plays the walk animation, its right pin sends out the pose at the current instant. As time advances, the pose changes."
-    },
-    {
-      "asset": 15,
-      "label": "걷기에서 Result까지",
-      "ko": "걷기 노드 오른쪽의 핀에서 선을 끌어 Result에 놓으세요. 흰 선을 왼쪽부터 따라가 보면 지금은 걷기 포즈가 중간에 다른 선택을 거치지 않고 바로 들어갑니다.",
-      "en": "Drag from the walk node's right pin to Result. Trace the white wire from the left. The walking pose goes straight to the output, with no choice along the way yet."
-    },
-    {
-      "asset": 17,
-      "label": "Compile (컴파일)",
-      "ko": "수정한 그래프를 실행할 수 있게 위쪽의 컴파일을 누르고 저장합니다. 오류가 뜨면 아래 컴파일 결과에서 노드 이름을 눌러 보세요. 문제가 생긴 곳으로 이동할 수 있어요.",
-      "en": "Click Compile at the top to make the edited graph ready to run, then save. If you get an error, click the node name in Compiler Results below to jump to the problem."
-    },
-    {
-      "asset": 18,
-      "label": "Loop Animation (반복 재생)",
-      "ko": "왼쪽 프리뷰에서 한 발을 내딛은 자세가 보이죠. 여러분의 화면에서 한 번 걷고 그대로 멈춘다면 걷기 노드를 선택하고 Loop Animation을 켜 주세요.",
-      "en": "The preview on the left shows a foot stepping forward. If the character walks through the clip once and then freezes, select the walk node and turn on Loop Animation."
-    },
-    {
-      "asset": 19,
-      "label": "Anim Class (애님 클래스)",
-      "ko": "레벨에서도 같은 동작을 보려면 캐릭터의 Mesh를 선택하세요. 모드를 Use Animation Blueprint로 바꾸고 Anim Class에 MyTPP_BP1을 넣은 뒤 플레이해 보세요.",
-      "en": "To see the same action in the level, select the character's Mesh. Set the mode to Use Animation Blueprint, choose MyTPP_BP1 for Anim Class, and press Play."
-    },
-    {
-      "asset": 20,
-      "label": "Idle (대기) 추가",
-      "ko": "이제 AnimGraph로 돌아와 걷기 아래에 Tutorial_Idle을 놓고 반복 재생을 켜세요. 두 동작을 놓았는데 왜 계속 걸을까요? 최종 포즈까지 이어진 선은 아직 위쪽 하나뿐이죠.",
-      "en": "Back in AnimGraph, put Tutorial_Idle below the walk node and enable looping. Why does the character keep walking with two clips in place? Only the upper wire reaches the final pose."
-    },
-    {
-      "asset": 23,
-      "label": "Blend Poses by Bool (조건에 따른 포즈 혼합)",
-      "ko": "빈 곳을 우클릭해서 Blend Poses by Bool을 추가하세요. Bool은 참과 거짓 두 값 중 하나를 가져요. 여기서는 참이면 걷고 거짓이면 제자리에 서도록 정하겠습니다.",
-      "en": "Right-click an empty area and add Blend Poses by Bool. A Bool holds either true or false. Here, true will mean walking and false will mean standing idle."
-    },
-    {
-      "asset": 27,
-      "label": "True Pose와 False Pose",
-      "ko": "위쪽 True Pose에는 걷기를, 아래쪽 False Pose에는 대기를 연결하세요. 두 선을 거꾸로 꽂으면 똑같이 참을 보내도 캐릭터는 가만히 서 있게 됩니다.",
-      "en": "Connect walking to True Pose above and idle to False Pose below. If you swap those two wires, the character will stand still even when you send true."
-    },
-    {
-      "asset": 26,
-      "label": "Blend Time (포즈를 섞는 시간)",
-      "ko": "두 방향의 블렌드 시간을 각각 1초로 맞춰 보세요. 한 걸음에 1초가 걸린다는 뜻일까요? 여기서 1초는 서 있는 자세와 걷는 자세를 섞어 가며 바꾸는 시간이에요.",
-      "en": "Set both blend times to one second. Does that mean each step takes a second? Here, one second is the time spent blending between the idle and walking poses."
-    },
-    {
-      "asset": 28,
-      "label": "Active Value (선택 조건)",
-      "ko": "블렌드 노드의 출력을 최종 포즈의 Result에 연결하세요. 걷기에서 곧장 가던 선이 바뀌었죠. 이제 아래쪽 Active Value에 두 동작을 고를 스위치를 달겠습니다.",
-      "en": "Connect the blend node's output to Result on the final pose. That replaces the direct wire from walking. Now we'll give Active Value below a switch for choosing between the poses."
-    },
-    {
-      "asset": 30,
-      "label": "Flag (걷기 여부)",
-      "ko": "내 블루프린트에서 변수 옆의 더하기를 누르고 이름을 Flag로 정합니다. 형식은 Boolean으로 고르세요. 인스턴스 편집 가능을 켜고 컴파일한 뒤 기본값은 꺼 둡니다.",
-      "en": "Click the plus sign by Variables in My Blueprint and name the variable Flag. Choose Boolean, enable Instance Editable, compile, and leave the default value unchecked."
-    },
-    {
-      "asset": 32,
-      "label": "Get Flag (현재 값 읽기)",
-      "ko": "목록의 Flag를 그래프로 끌어와서 Get을 고르세요. 이 자리에서 필요한 건 지금 스위치가 켜져 있는지 읽는 일이에요. 켜고 끄는 일은 잠시 뒤 프리뷰에서 할게요.",
-      "en": "Drag Flag from the list into the graph and choose Get. Here we just need to read whether the switch is on. We'll flip it in the preview in a moment."
-    },
-    {
-      "asset": 34,
-      "label": "흰 선은 포즈, 빨간 선은 조건",
-      "ko": "Get Flag의 빨간 핀을 Active Value에 연결하고 컴파일한 뒤 저장하세요. 흰 선 두 개로는 자세가 들어오고, 빨간 선으로는 어느 자세를 고를지가 들어옵니다.",
-      "en": "Wire the red pin on Get Flag to Active Value, then compile and save. The two white wires carry poses. The red wire tells the node which one to choose."
-    },
-    {
-      "asset": 36,
-      "label": "프리뷰에서 걷기",
-      "ko": "애님 프리뷰 에디터에서 선택한 인스턴스 편집을 여세요. Flag를 켜고 1초 동안 다리를 보세요. 여기서 바꾸는 값은 지금 미리 보는 캐릭터에만 적용됩니다.",
-      "en": "Open Edit Selected Instance in the Anim Preview Editor. Check Flag and watch the legs for one second. The value you change here applies only to the character being previewed."
-    },
-    {
-      "asset": 37,
-      "label": "멈추는 순간 비교",
-      "ko": "이제 체크를 풀면 다시 서죠. 전환 시간을 0초와 0.3초로 바꿔 가며 같은 동작을 시험해 보세요. 무릎이 갑자기 펴지는지 살핀 뒤 두 시간은 다시 1초로 돌려놓습니다.",
-      "en": "Uncheck Flag to return to idle. Try the same switch with blend times of zero and 0.3 seconds. Watch for the knee snapping straight, then restore both times to one second."
-    },
-    {
-      "asset": 38,
-      "label": "State Machine (상태 머신)",
-      "ko": "여기에 점프를 더하면 참과 거짓만으로는 모자랍니다. 공중에서 걷기로 바로 넘어가도 곤란하겠죠. 대기나 걷기처럼 지금 하는 행동을 상태라고 해요. AnimGraph의 빈 곳을 우클릭해서 상태와 오가는 길을 그리는 State Machine을 추가하세요.",
-      "en": "If we add jumping, true and false are no longer enough. We also can't go straight into walking in midair. What the character is doing now, like idling or walking, is called a state. Right-click an empty area in AnimGraph and add a State Machine, where we draw the states and the paths between them."
-    },
-    {
-      "asset": 40,
-      "label": "MyState1 출력 연결",
-      "ko": "이름을 MyState1로 바꾸고 이 노드의 출력을 Result에 연결하세요. 앞서 만든 블렌드 노드는 옆에 남아 있어도 출력까지 선이 이어지지 않으니 이제 그쪽 설정은 쓰이지 않아요.",
-      "en": "Rename it MyState1 and connect its output to Result. The earlier blend node can stay beside it. Its settings no longer apply because its wire no longer reaches the output."
-    },
-    {
-      "asset": 42,
-      "label": "Entry (시작 지점)",
-      "ko": "MyState1을 더블 클릭하세요. Entry에서 선을 끌어 스테이트 추가를 선택하고 이름을 Idle로 정합니다. 시작점에서 대기로 선을 이어야 처음에 어느 상태로 들어갈지 알 수 있죠.",
-      "en": "Double-click MyState1. Drag from Entry, choose Add State, and name it Idle. The wire from Entry to Idle tells the machine which state to enter first."
-    },
-    {
-      "asset": 45,
-      "label": "Idle 안에 대기 넣기",
-      "ko": "Idle을 더블 클릭해서 안으로 들어가세요. 여기에는 대기 중에 보여 줄 동작이 들어갑니다. Tutorial_Idle을 놓고 오른쪽 Result까지 흰 선을 이어 주세요.",
-      "en": "Double-click Idle to open it. This is where we put the action to show while idle. Add Tutorial_Idle and run the white wire to Result on the right."
-    },
-    {
-      "asset": 46,
-      "label": "Idle에서 Walk로",
-      "ko": "위쪽 경로에서 MyState1을 눌러 한 단계 나옵니다. Idle의 테두리에서 선을 끌어 새 상태 Walk를 만드세요. 화살표 옆의 동그란 아이콘은 언제 걷기 시작할지 정하는 곳입니다.",
-      "en": "Click MyState1 in the path above to go up one level. Drag from the edge of Idle to create a state named Walk. The round icon by the arrow is where we'll decide when to start walking."
-    },
-    {
-      "asset": 48,
-      "label": "Walk 안에 걷기 넣기",
-      "ko": "먼저 Walk 안에 Tutorial_Walk_Fwd를 넣고 Result에 연결하세요. 두 상태 안의 재생 노드에서 반복도 켜 주세요. 이제 어떤 자세를 보여 줄지는 양쪽 모두 정해졌습니다.",
-      "en": "First, put Tutorial_Walk_Fwd inside Walk and connect it to Result. Enable looping on the player in each state. Both states now have a pose to show."
-    },
-    {
-      "asset": 49,
-      "label": "Transition Rule (전환 규칙)",
-      "ko": "MyState1로 돌아와 Idle에서 Walk로 가는 화살표의 아이콘을 더블 클릭하세요. 이 길로 가도 되는지 판단하는 전환 규칙입니다. Get Flag를 놓고 빨간 핀에서 선을 끌어 Equal을 찾으세요.",
-      "en": "Return to MyState1 and double-click the icon on the arrow from Idle to Walk. This transition rule decides whether we may take that path. Place Get Flag, then drag from its red pin and search for Equal."
-    },
-    {
-      "asset": 50,
-      "label": "Idle → Walk 조건",
-      "ko": "위쪽 입력에는 Flag를 연결하고 아래 칸에는 체크하세요. 비교한 결과를 오른쪽에 연결합니다. 지금 읽은 Flag가 참과 같을 때만 이 화살표를 따라 걷기로 넘어가요.",
-      "en": "Connect Flag to the upper input and check the lower box. Wire the comparison to the result on the right. The machine follows this arrow into Walk only when Flag equals true."
-    },
-    {
-      "asset": 51,
-      "label": "돌아오는 화살표",
-      "ko": "여기서 Flag를 끄면 저절로 멈출까요? 걷기에서 출발하는 길도 있어야 합니다. Walk의 테두리에서 Idle까지 선을 끌고, 아래쪽에 생긴 화살표의 아이콘을 여세요.",
-      "en": "Will turning Flag off make the character stop automatically? We need a path out of Walk, too. Drag from the edge of Walk to Idle and open the icon on the new lower arrow."
-    },
-    {
-      "asset": 53,
-      "label": "Walk → Idle 조건",
-      "ko": "같은 비교 노드를 연결하되 이번엔 두 번째 칸을 비워 두세요. 여기는 Flag를 끄는 스위치가 아니라 비교할 값이에요. Flag가 거짓일 때 두 값이 같아지면서 대기로 돌아갑니다.",
-      "en": "Wire up the same comparison, but leave the second box empty. That box supplies the value to compare against. It doesn't change Flag. When Flag is false, the values match and we return to Idle."
-    },
-    {
-      "asset": 54,
-      "label": "출발 상태 확인",
-      "ko": "컴파일하고 저장한 뒤 프리뷰 인스턴스의 Flag를 끄세요. Idle이 강조되나요? 처음부터 걷고 있다면 Entry의 선이 어디로 이어졌는지, 프리뷰에 체크가 남았는지 확인해 보세요.",
-      "en": "Compile, save, and clear Flag on the preview instance. Is Idle highlighted? If it starts out walking, check where Entry leads and whether Flag is still checked in the preview."
-    },
-    {
-      "asset": 55,
-      "label": "상태와 자세 대조",
-      "ko": "Flag를 켜고 Walk에 강조 표시가 옮겨가면 잠시 그대로 두세요. 이름은 Walk인데 발이 움직이지 않는다면 Walk 안의 재생 노드와 Result 사이를 확인하면 됩니다.",
-      "en": "Turn on Flag and leave it on once Walk is highlighted. If it says Walk but the feet don't move, check the player and its connection to Result inside Walk."
-    },
-    {
-      "asset": 56,
-      "label": "Idle → Walk → Idle",
-      "ko": "이제 켰다가 꺼 보세요. 상태 안에는 동작을, 화살표에는 조건을 넣었죠. 돌아오지 않으면 걷기에서 나가는 조건을 보세요.",
-      "en": "Now turn it on and off. Each state holds an action, and each arrow holds a condition. If the character doesn't return, check the condition leading out of Walk."
-    },
-    {
-      "asset": 6,
-      "label": "게임에서는 누가 Flag를 바꿀까?",
-      "ko": "지금까지는 프리뷰에서 Flag를 손으로 바꿨죠. 게임에서는 캐릭터의 실제 속도를 보고 바꿔야 합니다. 벽에 막혀 있으면 이동 키를 눌러도 속도는 0이니까요. 다음 장에서는 게임이 이런 값을 직접 갱신하도록 블루프린트의 실행부터 배워 보겠습니다.",
-      "en": "So far we changed Flag by hand in the preview. In a game, the character's real speed should decide. Stuck against a wall, your speed is zero even while you hold the movement key. In the next chapter we'll start with how Blueprints run, so the game can update values like this itself."
-    }
-  ]
+ "key": "5.4",
+ "title": "5.4 블루프린트를 사용한 애니메이션",
+ "outcome": "같은 캐릭터의 대기와 걷기를 프리뷰에서 전환하고, 자세가 바뀌지 않을 때 시작 상태와 양방향 전환 규칙, 포즈 출력을 차례로 확인한다. 변수를 공개하는 까닭을 말하고, 밝게 흐르는 선을 보고 지금 어느 동작이 나가는지 찾는다.",
+ "scenes": [
+  {
+   "asset": 56,
+   "label": "첫걸음과 멈춤",
+   "ko": "캐릭터가 첫발을 떼면 강조 표시도 옮겨가죠? 다시 멈추는 순간, 표시가 어디로 돌아오는지 보세요.",
+   "en": "See the highlight move as the character takes a step? Watch where it returns when the character stops.",
+   "from": 1
+  },
+  {
+   "asset": 1,
+   "label": "Sequencer (시퀀서)",
+   "ko": "안녕하세요, 얌얌코딩입니다. 지난 시간에 시퀀서에 놓은 걷기 클립 기억나시죠? 그때는 우리가 첫발을 뗄 시간을 정했어요. 그런데 플레이어가 언제 이동 키를 누를지는 어떻게 알까요?",
+   "en": "Hello, this is Yamyam Coding. Remember the walk clip we placed in Sequencer? We chose when the first step happened. But how can we know when a player will press a movement key?",
+   "from": 2
+  },
+  {
+   "asset": 5,
+   "label": "Animation Blueprint (애니메이션 블루프린트)",
+   "ko": "이번엔 캐릭터마다 지금 걷는 중인지 확인해서 자세를 고르겠습니다. 왼쪽에서 동작을 보면서 가운데 그래프에 걷기를 시작하고 멈추는 조건을 하나씩 넣어 볼게요.",
+   "en": "This time, each character will choose a pose based on whether it is walking. Watch the preview on the left as we add conditions for starting and stopping in the center graph.",
+   "from": 3
+  },
+  {
+   "asset": 1,
+   "label": "머티리얼과 같은 구조",
+   "ko": "3장의 머티리얼 에디터를 떠올려 보세요. 왼쪽에서 노드를 만들고, 선으로 이어서, 맨 끝 노드에 넣었죠. 여기도 똑같습니다. 끝 노드에 들어가는 것이, 색이 아니라 자세일 뿐이에요. 노드를 다루는 법은 이미 배웠으니, 오늘은 무엇을 잇는지만 보면 됩니다.",
+   "en": "Remember the material editor of chapter 3. We made nodes on the left, joined them with wires, and led them into the last node. It is the same here. Only, what goes into the last node is not a colour but a pose. You already know how to handle nodes, so today just look at what we connect."
+  },
+  {
+   "asset": 1,
+   "label": "Animation Mode (애니메이션 모드)",
+   "ko": "먼저 이전 레벨의 MyLevelSequence2에서 자동 재생을 끄고 시퀀서 미리 보기도 멈추세요. 캐릭터의 Mesh에 있는 이 애니메이션 모드로 돌아와서 새 동작을 적용할 겁니다.",
+   "en": "First, turn off Auto Play on MyLevelSequence2 in the previous level and stop the Sequencer preview. We'll come back to Animation Mode on the character's Mesh to apply our new setup.",
+   "from": 4
+  },
+  {
+   "asset": 2,
+   "label": "애니메이션 블루프린트 만들기",
+   "ko": "콘텐츠 브라우저에서 새 파일을 둘 폴더를 여세요. 추가 메뉴의 애니메이션 항목에서 애니메이션 블루프린트를 고르세요. 캐릭터가 지금 보일 자세를 정하는 블루프린트죠. 어떤 뼈대를 쓸지 묻는 창이 열립니다.",
+   "en": "Open the destination folder in the Content Browser. Choose Add, Animation, then Animation Blueprint. It is a Blueprint that decides which pose the character shows right now. A window asks which skeleton to use.",
+   "from": 5
+  },
+  {
+   "asset": 3,
+   "label": "Skeleton (뼈대)",
+   "ko": "여기서 TutorialTPP_Skeleton을 고르세요. TutorialTPP가 눈에 보이는 몸이라면, 스켈레톤은 무릎과 팔꿈치처럼 움직일 뼈들이 어떻게 이어지는지 정해 둔 구조예요.",
+   "en": "Choose TutorialTPP_Skeleton. TutorialTPP is the visible body. The skeleton defines how its bones connect at joints like the knees and elbows.",
+   "from": 6
+  },
+  {
+   "asset": 4,
+   "label": "MyTPP_BP1 저장",
+   "ko": "부모 클래스를 고르는 칸이 있다면 기본 AnimInstance를 쓰세요. 이름을 MyTPP_BP1으로 저장하고 지금 보이는 아이콘을 더블 클릭합니다.",
+   "en": "If you see a parent class option, keep the default AnimInstance. Save the asset as MyTPP_BP1 and double-click this icon.",
+   "from": 7
+  },
+  {
+   "asset": 8,
+   "label": "Event Graph (이벤트 그래프)",
+   "ko": "이벤트 그래프에서는 캐릭터의 속도처럼 판단에 쓸 값을 갱신합니다. 오늘은 프리뷰에서 직접 값을 바꿀 테니 이 그래프는 그대로 두고 AnimGraph를 열어 주세요.",
+   "en": "The Event Graph updates values used in decisions, such as character speed. We'll change a value by hand in the preview, so leave this graph as it is and open AnimGraph.",
+   "from": 8
+  },
+  {
+   "asset": 1,
+   "label": "지금은 몰라도 되는 칸",
+   "ko": "창이 많아서, 겁이 나시나요? 오늘 쓰는 곳은, 세 군데뿐입니다. 결과를 보는 프리뷰. 노드를 잇는 가운데 그래프. 그리고, 변수를 만드는 내 블루프린트. 나머지 칸은, 이름만 보고 지나가셔도 돼요. 필요해지면, 그때 하나씩 열어 보겠습니다.",
+   "en": "So many panels; does it scare you? Today we use only three places: the preview, where we see the result; the graph in the middle, where we connect nodes; and My Blueprint, where we make a variable. You may just read the names of the rest and pass by. We will open them one at a time when we need them.",
+   "hold": 0.6,
+   "holdReason": "세 자리를 다시 확인한다"
+  },
+  {
+   "asset": 9,
+   "label": "AnimGraph (애님 그래프)",
+   "ko": "걷다가 딱 멈춘 한 순간을 떠올려 보세요. 어느 발이 앞에 있고 무릎이 얼마나 굽었는지, 그 순간의 뼈 전체가 이룬 자세를 포즈라고 해요. 여기서 화면에 보여 줄 포즈를 정합니다.",
+   "en": "Imagine freezing a walk mid-step. Which foot is forward? How bent is the knee? The arrangement of all the bones at that instant is a pose. This graph chooses the pose to display.",
+   "from": 9
+  },
+  {
+   "asset": 11,
+   "label": "Result (최종 포즈 입력)",
+   "ko": "Result 왼쪽의 작은 사람 모양을 보세요. 선을 연결하는 자리를 핀이라고 부르는데, 이 핀은 완성된 포즈를 받아요. 가장 먼저 걷기 포즈 하나를 보내 볼게요.",
+   "en": "Look at the little figure to the left of Result. A connection point is called a pin. This one takes the final pose. Let's feed it a walking pose first.",
+   "from": 10
+  },
+  {
+   "asset": 12,
+   "label": "Tutorial_Walk_Fwd 찾기",
+   "ko": "아래 에셋 브라우저에서 Tutorial_Walk_Fwd를 검색해 그래프에 끌어 놓으세요. 콘텐츠 드로어로 찾으실 땐 설정에서 엔진 콘텐츠 표시를 켜야 튜토리얼 폴더가 보입니다.",
+   "en": "Search for Tutorial_Walk_Fwd in the Asset Browser below and drag it into the graph. In the Content Drawer, enable Show Engine Content in Settings to see the Tutorial folder.",
+   "from": 11
+  },
+  {
+   "asset": 13,
+   "label": "Sequence Player (시퀀스 플레이어)",
+   "ko": "방금 생긴 노드는 시퀀스 플레이어입니다. 걷기 동작을 재생하면서 지금 이 순간의 자세를 오른쪽 핀으로 내보내요. 시간이 흐르면 다음 자세가 나오겠죠.",
+   "en": "The new node is a Sequence Player. As it plays the walk animation, its right pin sends out the pose at the current instant. As time advances, the pose changes.",
+   "from": 12
+  },
+  {
+   "asset": 15,
+   "label": "걷기에서 Result까지",
+   "ko": "걷기 노드 오른쪽의 핀에서 선을 끌어 Result에 놓으세요. 흰 선을 왼쪽부터 따라가 보면 지금은 걷기 포즈가 중간에 다른 선택을 거치지 않고 바로 들어갑니다.",
+   "en": "Drag from the walk node's right pin to Result. Trace the white wire from the left. The walking pose goes straight to the output, with no choice along the way yet.",
+   "from": 13
+  },
+  {
+   "asset": 17,
+   "label": "Compile (컴파일)",
+   "ko": "수정한 그래프를 실행할 수 있게 위쪽의 컴파일을 누르고 저장합니다. 오류가 뜨면 아래 컴파일 결과에서 노드 이름을 눌러 보세요. 문제가 생긴 곳으로 이동할 수 있어요.",
+   "en": "Click Compile at the top to make the edited graph ready to run, then save. If you get an error, click the node name in Compiler Results below to jump to the problem.",
+   "from": 14
+  },
+  {
+   "asset": 18,
+   "label": "Loop Animation (반복 재생)",
+   "ko": "왼쪽 프리뷰에서 한 발을 내딛은 자세가 보이죠. 여러분의 화면에서 한 번 걷고 그대로 멈춘다면 걷기 노드를 선택하고 Loop Animation을 켜 주세요.",
+   "en": "The preview on the left shows a foot stepping forward. If the character walks through the clip once and then freezes, select the walk node and turn on Loop Animation.",
+   "from": 15
+  },
+  {
+   "asset": 1,
+   "label": "노드 아래의 작은 막대",
+   "ko": "재생 노드의 아래쪽을 보세요. 가느다란 막대와, 동그란 점이 보이죠? 점의 위치가, 지금 동작의 어디쯤인지를 알려 줍니다. 점이 끝까지 갔다가 처음으로 돌아오면, 반복하고 있는 거예요. 끝에서 멈춰 있다면, 반복이 꺼진 겁니다.",
+   "en": "Look at the bottom of the player node. Do you see a thin bar with a round dot? The place of the dot tells you how far the motion has gone. If the dot reaches the end and goes back to the start, it is looping. If it stays at the end, looping is off."
+  },
+  {
+   "asset": 19,
+   "label": "Anim Class (애님 클래스)",
+   "ko": "레벨에서도 같은 동작을 보려면 캐릭터의 Mesh를 선택하세요. 모드를 Use Animation Blueprint로 바꾸고 Anim Class에 MyTPP_BP1을 넣은 뒤 플레이해 보세요.",
+   "en": "To see the same action in the level, select the character's Mesh. Set the mode to Use Animation Blueprint, choose MyTPP_BP1 for Anim Class, and press Play.",
+   "from": 16
+  },
+  {
+   "asset": 20,
+   "label": "Idle (대기) 추가",
+   "ko": "이제 AnimGraph로 돌아와 걷기 아래에 Tutorial_Idle을 놓고 반복 재생을 켜세요. 두 동작을 놓았는데 왜 계속 걸을까요? 최종 포즈까지 이어진 선은 아직 위쪽 하나뿐이죠.",
+   "en": "Back in AnimGraph, put Tutorial_Idle below the walk node and enable looping. Why does the character keep walking with two clips in place? Only the upper wire reaches the final pose.",
+   "from": 17
+  },
+  {
+   "asset": 23,
+   "label": "Blend Poses by Bool (조건에 따른 포즈 혼합)",
+   "ko": "빈 곳을 우클릭해서 Blend Poses by Bool을 추가하세요. Bool은 참과 거짓 두 값 중 하나를 가져요. 여기서는 참이면 걷고 거짓이면 제자리에 서도록 정하겠습니다.",
+   "en": "Right-click an empty area and add Blend Poses by Bool. A Bool holds either true or false. Here, true will mean walking and false will mean standing idle.",
+   "from": 18
+  },
+  {
+   "asset": 27,
+   "label": "True Pose와 False Pose",
+   "ko": "위쪽 True Pose에는 걷기를, 아래쪽 False Pose에는 대기를 연결하세요. 두 선을 거꾸로 꽂으면 똑같이 참을 보내도 캐릭터는 가만히 서 있게 됩니다.",
+   "en": "Connect walking to True Pose above and idle to False Pose below. If you swap those two wires, the character will stand still even when you send true.",
+   "from": 19
+  },
+  {
+   "asset": 26,
+   "label": "Blend Time (포즈를 섞는 시간)",
+   "ko": "두 방향의 블렌드 시간을 각각 1초로 맞춰 보세요. 한 걸음에 1초가 걸린다는 뜻일까요? 여기서 1초는 서 있는 자세와 걷는 자세를 섞어 가며 바꾸는 시간이에요.",
+   "en": "Set both blend times to one second. Does that mean each step takes a second? Here, one second is the time spent blending between the idle and walking poses.",
+   "from": 20
+  },
+  {
+   "asset": 28,
+   "label": "Active Value (선택 조건)",
+   "ko": "블렌드 노드의 출력을 최종 포즈의 Result에 연결하세요. 걷기에서 곧장 가던 선이 바뀌었죠. 이제 아래쪽 Active Value에 두 동작을 고를 스위치를 달겠습니다.",
+   "en": "Connect the blend node's output to Result on the final pose. That replaces the direct wire from walking. Now we'll give Active Value below a switch for choosing between the poses.",
+   "from": 21
+  },
+  {
+   "asset": 1,
+   "label": "변수 없이 먼저 시험",
+   "ko": "변수를 만들기 전에, 노드만 시험해 볼까요? Active Value 옆의 네모를 체크하고, 컴파일하세요. 걷기가 나옵니다. 체크를 풀고 다시 컴파일하면, 대기로 돌아오죠. 노드는 잘 동작해요. 다만, 바꿀 때마다 컴파일해야 하네요. 그래서, 실행 중에도 바꿀 수 있는 변수가 필요합니다.",
+   "en": "Shall we test just the node before making a variable? Tick the box beside Active Value and compile. You see the walk. Clear it and compile again, and it goes back to idle. The node works. But we have to compile for every change. That is why we need a variable, which can change while it is running."
+  },
+  {
+   "asset": 30,
+   "label": "Flag (걷기 여부)",
+   "ko": "내 블루프린트에서 변수 옆의 더하기를 누르고 이름을 Flag로 정합니다. 형식은 Boolean으로 고르세요. 인스턴스 편집 가능을 켜고 컴파일한 뒤 기본값은 꺼 둡니다.",
+   "en": "Click the plus sign by Variables in My Blueprint and name the variable Flag. Choose Boolean, enable Instance Editable, compile, and leave the default value unchecked.",
+   "from": 22
+  },
+  {
+   "asset": 1,
+   "label": "내 블루프린트가 안 보이면",
+   "ko": "내 블루프린트가 안 보이나요? 프리뷰 아래쪽을 보세요. 탭이 두 개 겹쳐 있을 때가 있습니다. 앞에 포즈 워치 탭이 나와 있으면, 그 옆의 내 블루프린트를 누르세요. 그래도 없다면, 위쪽 창 메뉴에서, 다시 켤 수 있어요.",
+   "en": "Is My Blueprint missing? Look below the preview. Sometimes two tabs lie on top of each other. If the Pose Watch tab is in front, click My Blueprint next to it. If it is still not there, you can turn it on again from the Window menu at the top."
+  },
+  {
+   "asset": 1,
+   "label": "눈 모양은 왜 켤까",
+   "ko": "변수 옆의 눈 모양은, 무슨 뜻일까요? 감겨 있으면, 이 블루프린트 안에서만 쓰는 값입니다. 떠 있으면, 바깥에서도 바꿀 수 있어요. 우리는 프리뷰에서 직접 켜고 끌 거니까, 떠 있어야 합니다. 인스턴스 편집 가능을 켜면, 이 눈도 함께 떠집니다.",
+   "en": "What does the eye beside the variable mean? When it is closed, only this blueprint uses the value. When it is open, it can be changed from outside too. We are going to switch it on and off in the preview, so it must be open. Turn on Instance Editable, and this eye opens as well."
+  },
+  {
+   "asset": 32,
+   "label": "Get Flag (현재 값 읽기)",
+   "ko": "목록의 Flag를 그래프로 끌어와서 Get을 고르세요. 이 자리에서 필요한 건 지금 스위치가 켜져 있는지 읽는 일이에요. 켜고 끄는 일은 잠시 뒤 프리뷰에서 할게요.",
+   "en": "Drag Flag from the list into the graph and choose Get. Here we just need to read whether the switch is on. We'll flip it in the preview in a moment.",
+   "from": 23
+  },
+  {
+   "asset": 34,
+   "label": "흰 선은 포즈, 빨간 선은 조건",
+   "ko": "Get Flag의 빨간 핀을 Active Value에 연결하고 컴파일한 뒤 저장하세요. 흰 선 두 개로는 자세가 들어오고, 빨간 선으로는 어느 자세를 고를지가 들어옵니다.",
+   "en": "Wire the red pin on Get Flag to Active Value, then compile and save. The two white wires carry poses. The red wire tells the node which one to choose.",
+   "from": 24
+  },
+  {
+   "asset": 36,
+   "label": "프리뷰에서 걷기",
+   "ko": "애님 프리뷰 에디터에서 선택한 인스턴스 편집을 여세요. Flag를 켜고 1초 동안 다리를 보세요. 여기서 바꾸는 값은 지금 미리 보는 캐릭터에만 적용됩니다.",
+   "en": "Open Edit Selected Instance in the Anim Preview Editor. Check Flag and watch the legs for one second. The value you change here applies only to the character being previewed.",
+   "from": 25
+  },
+  {
+   "asset": 1,
+   "label": "밝게 흐르는 선",
+   "ko": "이번에는, 가운데 그래프를 보세요. 선 하나가 밝게 빛나면서, 동그라미가 흘러갑니다. 지금 이 자세가, 이 길로 나가고 있다는 뜻이에요. Flag를 끄면, 1초 동안 두 선이 함께 빛나다가, 아래쪽 선만 남습니다. 어느 동작이 나오는지 헷갈릴 때는, 이 밝은 선을 따라가 보세요.",
+   "en": "Now look at the graph in the middle. One wire shines, and dots run along it. It means that this pose is going out along this way right now. When you turn Flag off, both wires shine for one second, and then only the lower one is left. If you are not sure which motion you are seeing, follow the bright wire.",
+   "hold": 1.0,
+   "holdReason": "두 선이 함께 빛나는 것을 본다"
+  },
+  {
+   "asset": 37,
+   "label": "멈추는 순간 비교",
+   "ko": "이제 체크를 풀면 다시 서죠. 전환 시간을 0초와 0.3초로 바꿔 가며 같은 동작을 시험해 보세요. 무릎이 갑자기 펴지는지 살핀 뒤 두 시간은 다시 1초로 돌려놓습니다.",
+   "en": "Uncheck Flag to return to idle. Try the same switch with blend times of zero and 0.3 seconds. Watch for the knee snapping straight, then restore both times to one second.",
+   "from": 26
+  },
+  {
+   "asset": 38,
+   "label": "State Machine (상태 머신)",
+   "ko": "여기에 점프를 더하면 참과 거짓만으로는 모자랍니다. 공중에서 걷기로 바로 넘어가도 곤란하겠죠. 대기나 걷기처럼 지금 하는 행동을 상태라고 해요. AnimGraph의 빈 곳을 우클릭해서 상태와 오가는 길을 그리는 State Machine을 추가하세요.",
+   "en": "If we add jumping, true and false are no longer enough. We also can't go straight into walking in midair. What the character is doing now, like idling or walking, is called a state. Right-click an empty area in AnimGraph and add a State Machine, where we draw the states and the paths between them.",
+   "from": 27
+  },
+  {
+   "asset": 40,
+   "label": "MyState1 출력 연결",
+   "ko": "이름을 MyState1로 바꾸고 이 노드의 출력을 Result에 연결하세요. 앞서 만든 블렌드 노드는 옆에 남아 있어도 출력까지 선이 이어지지 않으니 이제 그쪽 설정은 쓰이지 않아요.",
+   "en": "Rename it MyState1 and connect its output to Result. The earlier blend node can stay beside it. Its settings no longer apply because its wire no longer reaches the output.",
+   "from": 28
+  },
+  {
+   "asset": 42,
+   "label": "Entry (시작 지점)",
+   "ko": "MyState1을 더블 클릭하세요. Entry에서 선을 끌어 스테이트 추가를 선택하고 이름을 Idle로 정합니다. 시작점에서 대기로 선을 이어야 처음에 어느 상태로 들어갈지 알 수 있죠.",
+   "en": "Double-click MyState1. Drag from Entry, choose Add State, and name it Idle. The wire from Entry to Idle tells the machine which state to enter first.",
+   "from": 29
+  },
+  {
+   "asset": 45,
+   "label": "Idle 안에 대기 넣기",
+   "ko": "Idle을 더블 클릭해서 안으로 들어가세요. 여기에는 대기 중에 보여 줄 동작이 들어갑니다. Tutorial_Idle을 놓고 오른쪽 Result까지 흰 선을 이어 주세요.",
+   "en": "Double-click Idle to open it. This is where we put the action to show while idle. Add Tutorial_Idle and run the white wire to Result on the right.",
+   "from": 30
+  },
+  {
+   "asset": 46,
+   "label": "Idle에서 Walk로",
+   "ko": "위쪽 경로에서 MyState1을 눌러 한 단계 나옵니다. Idle의 테두리에서 선을 끌어 새 상태 Walk를 만드세요. 화살표 옆의 동그란 아이콘은 언제 걷기 시작할지 정하는 곳입니다.",
+   "en": "Click MyState1 in the path above to go up one level. Drag from the edge of Idle to create a state named Walk. The round icon by the arrow is where we'll decide when to start walking.",
+   "from": 31
+  },
+  {
+   "asset": 48,
+   "label": "Walk 안에 걷기 넣기",
+   "ko": "먼저 Walk 안에 Tutorial_Walk_Fwd를 넣고 Result에 연결하세요. 두 상태 안의 재생 노드에서 반복도 켜 주세요. 이제 어떤 자세를 보여 줄지는 양쪽 모두 정해졌습니다.",
+   "en": "First, put Tutorial_Walk_Fwd inside Walk and connect it to Result. Enable looping on the player in each state. Both states now have a pose to show.",
+   "from": 32
+  },
+  {
+   "asset": 49,
+   "label": "Transition Rule (전환 규칙)",
+   "ko": "MyState1로 돌아와 Idle에서 Walk로 가는 화살표의 아이콘을 더블 클릭하세요. 이 길로 가도 되는지 판단하는 전환 규칙입니다. Get Flag를 놓고 빨간 핀에서 선을 끌어 Equal을 찾으세요.",
+   "en": "Return to MyState1 and double-click the icon on the arrow from Idle to Walk. This transition rule decides whether we may take that path. Place Get Flag, then drag from its red pin and search for Equal.",
+   "from": 33
+  },
+  {
+   "asset": 50,
+   "label": "Idle → Walk 조건",
+   "ko": "위쪽 입력에는 Flag를 연결하고 아래 칸에는 체크하세요. 비교한 결과를 오른쪽에 연결합니다. 지금 읽은 Flag가 참과 같을 때만 이 화살표를 따라 걷기로 넘어가요.",
+   "en": "Connect Flag to the upper input and check the lower box. Wire the comparison to the result on the right. The machine follows this arrow into Walk only when Flag equals true.",
+   "from": 34
+  },
+  {
+   "asset": 51,
+   "label": "돌아오는 화살표",
+   "ko": "여기서 Flag를 끄면 저절로 멈출까요? 걷기에서 출발하는 길도 있어야 합니다. Walk의 테두리에서 Idle까지 선을 끌고, 아래쪽에 생긴 화살표의 아이콘을 여세요.",
+   "en": "Will turning Flag off make the character stop automatically? We need a path out of Walk, too. Drag from the edge of Walk to Idle and open the icon on the new lower arrow.",
+   "from": 35
+  },
+  {
+   "asset": 53,
+   "label": "Walk → Idle 조건",
+   "ko": "같은 비교 노드를 연결하되 이번엔 두 번째 칸을 비워 두세요. 여기는 Flag를 끄는 스위치가 아니라 비교할 값이에요. Flag가 거짓일 때 두 값이 같아지면서 대기로 돌아갑니다.",
+   "en": "Wire up the same comparison, but leave the second box empty. That box supplies the value to compare against. It doesn't change Flag. When Flag is false, the values match and we return to Idle.",
+   "from": 36
+  },
+  {
+   "asset": 54,
+   "label": "출발 상태 확인",
+   "ko": "컴파일하고 저장한 뒤 프리뷰 인스턴스의 Flag를 끄세요. Idle이 강조되나요? 처음부터 걷고 있다면 Entry의 선이 어디로 이어졌는지, 프리뷰에 체크가 남았는지 확인해 보세요.",
+   "en": "Compile, save, and clear Flag on the preview instance. Is Idle highlighted? If it starts out walking, check where Entry leads and whether Flag is still checked in the preview.",
+   "from": 37
+  },
+  {
+   "asset": 55,
+   "label": "상태와 자세 대조",
+   "ko": "Flag를 켜고 Walk에 강조 표시가 옮겨가면 잠시 그대로 두세요. 이름은 Walk인데 발이 움직이지 않는다면 Walk 안의 재생 노드와 Result 사이를 확인하면 됩니다.",
+   "en": "Turn on Flag and leave it on once Walk is highlighted. If it says Walk but the feet don't move, check the player and its connection to Result inside Walk.",
+   "from": 38
+  },
+  {
+   "asset": 56,
+   "label": "Idle → Walk → Idle",
+   "ko": "이제 켰다가 꺼 보세요. 상태 안에는 동작을, 화살표에는 조건을 넣었죠. 돌아오지 않으면 걷기에서 나가는 조건을 보세요.",
+   "en": "Now turn it on and off. Each state holds an action, and each arrow holds a condition. If the character doesn't return, check the condition leading out of Walk.",
+   "from": 39
+  },
+  {
+   "asset": 1,
+   "label": "점프를 더한다면",
+   "ko": "여기에 점프를 더하고 싶다면, 어떻게 할까요? 상태를 하나 더 만들고, 화살표 두 개를 이으면 됩니다. 땅에서 발이 떨어지면 점프로, 다시 닿으면 대기로. 이미 만든 대기와 걷기는, 고칠 필요가 없어요. 상태가 늘어나도, 규칙은 화살표마다 하나씩이니까요.",
+   "en": "What if we want to add a jump? Make one more state and draw two arrows: when the feet leave the ground, go to Jump; when they touch it again, go back to Idle. Idle and Walk, which we already made, need no change. However many states there are, each arrow has its own single rule.",
+   "hold": 0.8,
+   "holdReason": "화살표의 규칙을 다시 읽는다"
+  },
+  {
+   "asset": 6,
+   "label": "게임에서는 누가 Flag를 바꿀까?",
+   "ko": "지금까지는 프리뷰에서 Flag를 손으로 바꿨죠. 게임에서는 캐릭터의 실제 속도를 보고 바꿔야 합니다. 벽에 막혀 있으면 이동 키를 눌러도 속도는 0이니까요. 다음 장에서는 게임이 이런 값을 직접 갱신하도록 블루프린트의 실행부터 배워 보겠습니다.",
+   "en": "So far we changed Flag by hand in the preview. In a game, the character's real speed should decide. Stuck against a wall, your speed is zero even while you hold the movement key. In the next chapter we'll start with how Blueprints run, so the game can update values like this itself.",
+   "from": 40
+  }
+ ]
 }

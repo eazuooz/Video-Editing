@@ -255,6 +255,48 @@ def final(t):          # 48, 50: the finished wall and its lamp; U 1 (0-119), to
     t.play(7., step, linear)
 
 
+# --- the longer lesson (2026-12-26) ---------------------------------------------------------------
+
+def build(t):          # 39: the color only (0-149), with N (150-329), with M as well (330-539)
+    bricks(t)
+    dark(t, FRONT)
+    wall(t, **{**ONLY_COLOR, 'Ratio': 0.})
+    bulb(t, 'One', ring(0., 0)).settle(90)
+    for i, (values, seconds) in enumerate(((dict(), 2.5), (dict(Bumpy=1.), 3.), (dict(Rough=1.), 3.5))):
+        tune(t, 'Wall', **values).settle(8)
+        first = (0., 2.5, 5.5)[i]
+        t.play(seconds, lambda q, now: carry(t, 'One', ring(0., (first + now) / 3)), linear)
+
+
+def leaf(t):           # 31: a bush (0-119), its triangles (120-209), close to a leaf (210-359)
+    from takes_1_2 import room
+    bare(t, (-230., -110., 150.), (0., 0., 62.))
+    for i, (x, y, turn) in enumerate(((0, 0, 0), (60, 150, 70), (90, -140, 140))):
+        t.do(f'mesh Bush{i} /Game/StarterContent/Props/SM_Bush.SM_Bush {x} {y} 0 0 {turn} 0')
+    t.settle(60)
+    path(t, (-230., -110., 150.), (-215., -60., 140.), 2., (0., 0., 62.), ease=linear)
+    t.do('view wireframe').settle(24)
+    t.gain = 2.
+    path(t, (-215., -60., 140.), (-205., -30., 134.), 1.5, (0., 0., 62.), ease=linear)
+    t.gain = 1.
+    t.do('view lit').settle(24)
+    path(t, (-205., -30., 134.), (-92., -20., 96.), 2.5, (0., 0., 66.))
+
+
+def floor(t):          # 59: planks far too wide (0-89), narrower (90-209), as they should be (210-359)
+    picture(t, 'Planks', file('T_Wood_Floor_Walnut_D'))
+    from takes_1_2 import A, B, TABLE
+    bare(t, (-350., -170., 215.), (0., 0., 40.))
+    shape(t, 'Wood', '/Engine/BasicShapes/Plane.Plane', (0, 0, 2), scale=(10., 10., 1.), stuff='@Planks', U=.25, V=.25, Grey=0.)
+    t.do(f'mesh Table {TABLE} 0 0 2', f'mesh Chair_A {CHAIR} {A[0]} {A[1]} 2 0 90 0', f'mesh Chair_B {CHAIR} {B[0]} {B[1]} 2 0 -90 0').settle(80)
+    t.hold(1.5)
+    t.play(2., lambda q, _: tune(t, 'Wood', U=mix(.25, 1.5, q), V=mix(.25, 1.5, q)), smooth)
+    t.hold(2.5)
+
+
+NEW = {'3.4-build': build, '3.4-leaf': leaf, '3.4-floor': floor}
 TAKES = {'3.4-hook': hook, '3.4-dress': dress, '3.4-grey': grey, '3.4-swap': swap, '3.4-far': far, '3.4-tile': tile, '3.4-stretch': stretch, '3.4-either': either, '3.4-holes': holes,
          '3.4-rough': rough, '3.4-flat': flat, '3.4-normal': normal, '3.4-deep': deep, '3.4-slant': slant, '3.4-slide': slide, '3.4-loose': loose, '3.4-edge': edge, '3.4-final': final}
 FILL = {f'3.4-{n}': dict(icons=False) for n in 'dress grey swap tile stretch either holes rough flat normal final hook'.split()}
+
+TAKES |= NEW

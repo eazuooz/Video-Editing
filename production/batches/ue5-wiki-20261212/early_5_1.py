@@ -18,7 +18,6 @@ from nodes import corners, paste_at
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'viewport'))
 import curves as c
 
-ZONE = [(6, '5.1 시퀀서로 움직이기'), (17, '무대와 대본'), (27, '키로 왕복하기'), (35, '키 사이 채우기'), (41, '플레이하면 움직이기'), (46, '회전 더하기'), (50, '확인하기')]
 FILM, PLOT = (40, 110, 1080, 810), (1130, 110, 1880, 810)
 BACK, GRID, HEAD, KEY = '#171B1F', '#2B353C', '#E5484D', '#FFB3A8'
 AUTO, STRAIGHT, TURN = c.at, functools.partial(c.at, how='linear'), functools.partial(c.at, keys=c.TURN, how='linear')
@@ -814,65 +813,210 @@ def B(board, **more):
     return dict(board=functools.partial(board, **more) if more else board, every=1)
 
 
-SCENES = {
-    1: dict(**B(hook), steps=[S(0, '똑같은 큐브 두 개'), S(1, '함께 출발해서 함께 돌아온다'), S(2, '하나는 튕기듯'), S(3, '하나는 부드럽게'), S(4, '무엇이 다를까?')]),
-    2: dict(board=today, steps=[S(0, '5.1 시퀀서로 움직이기'), S(1, '큐브 움직이기'), S(2, '돌아서는 느낌 바꾸기'), S(3, '빙글빙글 돌리기')]),
-    3: dict(**B(photos), steps=[S(0, '사진 세 장'), S(1, '출발점, 5미터 앞, 출발점'), S(2, '어디까지 갔는지는 보인다'), S(3, '얼마나 빨랐을까?')]),
-    4: dict(**B(photos, second=True), steps=[S(0, '사진만으로는 알 수 없다'), S(1, '찍은 시각이 없다'), S(2, '언제, 어디에'), S(3, '키 (Key)', '언제, 어디에 있는지 적은 한 쌍')]),
-    5: dict(**B(filled), steps=[S(0, '키와 키 사이는 언리얼이'), S(1, '보간 (Interpolation)', '키 사이를 채우기'), S(2, '적어 준 키는 세 개뿐')]),
-    6: dict(board=tools_of_time, steps=[S(0, '시퀀서', 'Sequencer'), S(1, '나이아가라: 입자의 크기'), S(2, '시퀀서: 큐브의 위치')]),
-    7: [S(0, '새 레벨에서 Basic', 'File  →  New Level', (282, 50, 408, 242), pic='4.3-02', over=[frame((434, 517, 517, 543), at=1.4)]), S(1, 'MyMap2로 저장', 'Ctrl + S', pic=('5.1-near', 90, 91), over=[dialog(1060, 90, 800, '다른 이름으로 레벨 저장', [('MyMap2', 'item')], button='저장', mark=0)]),
-        S(2, '추가  →  셰이프  →  큐브', 'Shapes  →  Cube', CUBE_ROW, pic='2.1-04', view=MENU, over=[frame(SHAPE)])],
-    8: [S(0, 'X와 Y는 0', pic=('5.1-x', 0, 60), over=[X_IS]), S(1, 'Z는 100', '1미터 위', pic=('5.1-x', 20, 89), over=[X_IS]), S(2, '바닥에 붙여 놓으면', pic=('5.1-low', 0, 179)),
-        S(3, '모서리가 바닥을 뚫는다', pic=('5.1-low', 45, 110)), S(3, '1미터 위에서는 괜찮다', late=1.5, pic=('5.1-low', 180, 359))],
-    9: [S(0, '모빌리티  →  무버블', 'Movable', pic='5.1-04', over=[MOBILITY], kind=REMADE), S(1, '움직일 물건이라는 뜻', pic='5.1-04', over=[MOBILITY], kind=REMADE),
-        S(2, '멀리서도 잘 보이게', pic='5.1-04'), S(3, '3장에서 만든 머티리얼', pic='5.1-05')],
-    10: [S(0, '큐브를 고르고 F', pic=('5.1-near', 0, 30), over=[key(1700, 780, 'F', .8)]), S(1, '화면 가운데로 온다', pic=('5.1-near', 30, 89), over=[key(1700, 780, 'F')]), S(2, '조금 물러나기', pic=('5.1-near', 240, 359)),
-         S(3, '너무 가까우면 화면 밖으로', pic=('5.1-near', 90, 239))],
-    11: [S(0, 'X에 500', pic=('5.1-x', 0, 89), over=[X_IS]), S(1, '5미터 앞', pic=('5.1-x', 90, 239), over=[X_IS, trace(lambda s: [([(0, 150, 2), (500, 150, 2)], 'gold', 7), ([(0, 125, 2), (0, 175, 2)], 'gold', 6), ([(500, 125, 2), (500, 175, 2)], 'gold', 6)], .3)]),
-         S(2, '다시 0', pic=('5.1-x', 240, 359), over=[X_IS]), S(3, '이 두 자리를 오가기', pic=('5.1-one', 0, 399))],
-    12: [S(0, '움직임을 적을 곳', pic='5.1-06'), S(1, '시네마틱', 'Cinematics', (128, 8, 172, 38), pic='5.1-06'), S(2, '레벨 시퀀스 추가', 'Add Level Sequence', (127, 69, 364, 88), pic='5.1-06'),
-         S(3, 'MyLevelSequence1', '저장할 이름', (64, 355, 360, 379), pic='5.1-07', view=(0, 200, 700, 386), over=[field((68, 359, 988, 375), 'MyLevelSequence1')], kind=REMADE)],
-    13: dict(**B(stage), steps=[S(0, '레벨: 바닥, 빛, 큐브'), S(1, '시퀀스: 무엇을 언제'), S(2, '무대와 대본')]),
-    14: [S(0, '시퀀서 창', 'Sequencer', pic='5.1-08'), S(1, '왼쪽은 물건, 오른쪽은 시간', pic='5.1-08', over=[frame((4, 88, 416, 270)), frame((426, 64, 1396, 270), at=1.2)]), S(2, '재생 헤드', 'Playhead', (494, 60, 522, 274), pic='5.1-08', view=(300, 40, 900, 306)),
-         S(3, '지금 보고 있는 순간', focus=(494, 60, 522, 274), pic='5.1-08', view=(300, 40, 900, 306))],
-    15: dict(**B(buttons), steps=[S(0, '재생 버튼'), S(1, '한 장씩 넘기는 버튼'), S(2, '목록이 비어 있다'), S(3, '재생 헤드만 움직인다')]),
-    16: dict(**B(bind), steps=[S(0, '아웃라이너의 Cube'), S(1, '시퀀서 왼쪽에 끌어다 놓기'), S(2, '시퀀스와 큐브가 이어진다'), S(3, '이 레벨의 이 큐브')]),
-    17: dict(**B(lost), steps=[S(0, '다른 레벨에서 열면'), S(1, '큐브를 찾지 못한다'), S(2, '아무것도 움직이지 않으면'), S(3, 'MyMap2가 열려 있는지')]),
-    18: dict(**B(unfold), steps=[S(0, 'Cube  →  트랜스폼', 'Transform'), S(1, '위치, 회전, 스케일', 'Location, Rotation, Scale'), S(2, '위치 펼치기'), S(3, 'X, Y, Z가 한 줄씩'), S(4, '채널 (Channel)', '값 하나가 바뀌는 한 줄')]),
-    19: dict(**B(one_row), steps=[S(0, '위치의 X 한 줄'), S(1, 'Y와 Z는 그대로'), S(2, '같은 높이에서 곧게')]),
-    20: dict(**B(frames), steps=[S(0, '시간은 프레임으로'), S(1, '30프레임이 1초', '30 fps'), S(2, '50프레임   약 1.7초'), S(3, '100프레임   약 3.3초')]),
-    21: dict(**B(put_keys), steps=[S(0, '재생 헤드를 0에'), S(1, 'X 줄의 키 추가', 'Add Key'), S(2, '100프레임으로'), S(3, '값이 0인 키 하나 더')]),
-    22: dict(**B(still), steps=[S(0, '재생해도 가만히'), S(1, '출발점 = 도착점'), S(2, '가운데에 들를 곳')]),
-    23: [S(0, '곡선 모양 버튼', focus=(832, 36, 860, 62), pic='5.1-10', view=(560, 0, 922, 66)), S(1, '커브 에디터', 'Curve Editor', **EDITOR), S(2, '가로는 시간, 세로는 값', **EDITOR, over=[arrow((560, 770), (1340, 770)), chip(950, 718, '시간'), arrow((520, 740), (520, 210), 'blue', 1.), chip(612, 470, '값', 'blue', 1.)])],
-    24: dict(**B(ahead), steps=[S(0, '높이가 아니라 X의 값'), S(1, '선이 위로 올라가면'), S(2, '큐브는 앞으로')]),
-    25: dict(**B(middle), steps=[S(0, '선을 오른쪽 클릭', '50프레임쯤'), S(1, '키 추가', 'Add Key'), S(2, '시간  50'), S(3, '값  500')]),
-    26: dict(**B(lost_key), steps=[S(0, '키가 사라졌다?'), S(1, '보던 범위 밖으로'), S(2, 'F로 전체 맞추기', '또 찍지 않기')]),
-    27: dict(**B(trip), steps=[S(0, '재생'), S(1, '5미터를 갔다가 돌아온다'), S(2, '우리가 적은 세 순간'), S(3, '나머지는 보간이')]),
-    28: dict(**B(smooth_turn), steps=[S(0, '자동', 'Auto'), S(1, '둥근 꼭대기'), S(2, '반환점에 가까울수록 느리게'), S(3, '돌아선 뒤에 다시 빠르게')]),
-    29: dict(**B(straight), steps=[S(0, '키 세 개를 모두 고르기'), S(1, '선형', 'Linear'), S(2, '늘 같은 빠르기'), S(3, '갑자기 돌아선다')]),
-    30: dict(**B(ten), steps=[S(0, '50프레임에 500센티미터'), S(1, '한 프레임에 10센티미터'), S(2, '25프레임에 250'), S(3, '26프레임에 260')]),
-    31: dict(**B(trail), steps=[S(0, '다섯 프레임마다 표시'), S(1, '선형은 같은 간격'), S(2, '자동은 점점 촘촘하게'), S(3, '촘촘하면 느리다')]),
-    32: dict(**B(slope), steps=[S(0, '그래프에서는 기울기'), S(1, '가파르면 빠르고, 완만하면 느리다'), S(2, '수평이면 멈춘 순간')]),
-    33: dict(**B(handles), steps=[S(0, '키 양옆의 손잡이'), S(1, '기울기를 직접 고치기'), S(2, '첫 키와 끝 키를 세우면'), S(3, '반환점에 오래')]),
-    34: dict(**B(beyond), steps=[S(0, '500보다 위로 올라가면'), S(1, '지나쳤다가 돌아온다'), S(2, '딱 멈춰야 한다면'), S(3, '500을 넘지 않게')]),
-    35: [S(0, '녹색 선에서 시작', focus=(80, 16, 98, 216), pic='5.1-29'), S(1, '빨간 선 앞에서 끝', focus=(649, 16, 668, 216), pic='5.1-29'), S(2, '마지막 키  100프레임', focus=(645, 116, 667, 140), pic='5.1-29', view=(540, 0, 770, 222)),
-         S(3, '빨간 선  101', focus=(649, 16, 668, 216), pic='5.1-29', view=(540, 0, 770, 222))],
-    36: dict(**B(nothing_moves), steps=[S(0, '레벨을 플레이하면'), S(1, '큐브는 가만히'), S(2, '시퀀서의 재생 버튼'), S(3, '만드는 동안의 미리 보기')]),
-    37: [S(0, '아웃라이너', pic=('5.1-rest', 0, 119), over=[dialog(1160, 70, 680, '아웃라이너', LIST)]), S(1, 'MyLevelSequence1', pic=('5.1-rest', 0, 119), over=[dialog(1160, 70, 680, '아웃라이너', LIST, mark=3)]), S(2, '대본을 틀어 주는 액터', 'Level Sequence Actor', pic='5.1-09'),
-         S(3, '자동 재생', 'Auto Play', (12, 28, 330, 52), **PLAYBACK)],
-    38: [S(0, '무한 루프', 'Loop Indefinitely', (12, 55, 385, 80), **PLAYBACK), S(1, '저장하고 플레이', pic=('5.1-one', 0, 130)), S(2, '창을 닫아도 계속 오간다', pic=('5.1-one', 130, 399))],
-    39: dict(**B(rates), steps=[S(0, '재생 속도  2', 'Play Rate'), S(1, '두 배 멀리?'), S(2, '반환점은 그대로 500'), S(3, '절반의 시간에')]),
-    40: dict(**B(offsets), steps=[S(0, '시작 오프셋', 'Start Offset'), S(1, '발판마다 다르게'), S(2, '엇갈려 움직이는 길')]),
-    41: [S(0, '한 번만 움직이는 문', pic=('5.1-door', 20, 190)), S(1, '루프 없음, 끝나면 일시정지', 'Pause at End', (12, 191, 330, 214), **PLAYBACK, over=[field((298, 58, 362, 75), '루프 없음', '#2A2A2A'), frame((12, 55, 385, 80), at=.2)], kind=REMADE), S(2, '마지막 장면에서 멈춘다', pic=('5.1-door', 90, 299))],
-    42: dict(**B(roll_keys), steps=[S(0, '큐브 돌리기'), S(1, '회전의 롤에 키 두 개', 'Rotation  →  Roll'), S(2, '0도에서 180도로'), S(3, '둘 다 선형')]),
-    43: dict(**B(spinning), steps=[S(0, '돌아오기 시작하면'), S(1, '회전도 거꾸로?'), S(2, '돌던 쪽으로 계속')]),
-    44: dict(**B(two_lines), steps=[S(0, '채널마다 다른 선'), S(1, 'X는 50프레임부터 내려온다'), S(2, '롤은 90도를 지나 계속')]),
-    45: dict(**B(both), steps=[S(0, '피치에도 같은 키', 'Pitch'), S(1, '방향이 헷갈리면'), S(2, 'Y 스케일  1.5'), S(3, '긴 쪽을 눈으로 따라가기')]),
-    46: [S(0, '모두 저장', 'Save All', pic=('5.1-one', 0, 60), over=[dialog(1060, 90, 800, '콘텐츠 저장', [('MyMap2     레벨', 'check'), ('MyLevelSequence1     시퀀스', 'check')], button='선택 저장', mark='button')]),
-         S(1, '레벨과 시퀀스는 다른 파일', pic=('5.1-one', 150, 260), over=[dialog(1060, 90, 800, '콘텐츠 저장', [('MyMap2     레벨', 'check'), ('MyLevelSequence1     시퀀스', 'check')], button='선택 저장')])],
-    47: dict(**B(riddle), steps=[S(0, '확인하기'), S(1, '점점 빨라지다가'), S(2, '벽에 부딪혀 멈춘다'), S(3, '어떤 모양의 선일까?')]),
-    48: dict(**B(answer), steps=[S(0, '처음에는 눕고, 끝에서 가파르게'), S(1, '키의 자리는 그대로'), S(2, '사이의 모양만 바꾸기')]),
-    49: dict(**B(same_keys), steps=[S(0, '똑같은 키 세 개'), S(1, '하나는 선형, 하나는 자동'), S(2, '키 사이를 채우는 방법')]),
-    50: dict(**B(who_moved), steps=[S(0, '다음 시간  5.2', '카메라와 색 움직이기'), S(1, '큐브가 왼쪽으로 지나갔다'), S(2, '큐브일까, 카메라일까?')]),
-}
+# --- the longer lesson (2026-12-26) ---------------------------------------------------------------
+
+def follow(take, n):
+    """Where the body stands across the picture, for a window that goes along with it."""
+    v = states_of(take)[n]['values']['Character']['loc']
+    return min(.95, max(.05, seen(states_of(take)[n], (v[0], v[1], 90.))[0] / W))
+
+
+def kinds(im, t, starts, j, dt):
+    left, right = (60, 170, 930, 740), (990, 170, 1860, 740)
+    on = 0 if j in (1, 2, 3) else 1 if j >= 4 else None
+
+    def sheet(im):
+        n = running(t)
+        window(im, left, '5.1-one', n, .5, GOLD if on == 0 else LINE)
+        tx(im, (495, 110), '시퀀서', 54, GOLD if on == 0 else ivory, 'mm')
+        if j >= 2:
+            timeline(im, (100, 540, 890, 720), [(0, '위치 X', RED, (0, 50, 100))], c.frame(n), split=.24, row=60, across=(0, 50, 100), band=False)
+        tx(im, (495, 806), '시간표대로, 늘 똑같이', 44, ivory if j >= 3 else INK, 'mm') if j >= 3 else None
+    if j >= 1:
+        fade(im, 1 if j > 1 else ramp(dt, .1, .5), sheet)
+
+    def choose(im):
+        moving = j >= 5 and int((t - starts[min(5, len(starts) - 1)]) / 1.6) % 2 == 1
+        take = '5.3-walk' if moving else '5.3-wait'
+        n = 130 + round(t * 60) % 200 if moving else round(t * 60) % 110
+        window(im, right, take, n, follow(take, n), GOLD if on == 1 else LINE)
+        tx(im, (1425, 110), '애니메이션 블루프린트', 54, GOLD if on == 1 else ivory, 'mm')
+        if j >= 5:
+            tx(im, (1425, 806), '움직이는 중  →  걷기' if moving else '멈춰 있다  →  서 있기', 44, GREEN if moving else ivory, 'mm')
+    if j >= 4:
+        fade(im, 1 if j > 4 else ramp(dt, .1, .5), choose)
+    if j == 0:
+        tx(im, (960, 380), '움직임을 만드는 방법', 64, SUB, 'mm')
+        tx(im, (960, 500), '두 가지', 110, GOLD, 'mm')
+
+
+def later(im, t, starts, j, dt):
+    if j == 0:
+        q = ramp(dt, 1.2, 2.2)
+        q = q * q * (3 - 2 * q)
+        keys = ((0, 0.), (50 + 25 * q, 500.), (100, 0.))
+        at, plot, v = duet(im, '5.1-late', 0, [(functools.partial(c.at, keys=keys, how='linear'), GOLD)], None, keys=keys, bright=(1,))
+        return
+    way = functools.partial(c.at, keys=c.LATE, how='linear')
+    n = running(t, starts[1], length=400)
+    f = c.frame(n)
+    at, plot, v = duet(im, '5.1-late', n, [(way, GOLD)], f, keys=c.LATE, bright=(1,))
+    if j in (1, 2):
+        going = f < 75
+        plate(im, *plot(30 if going else 84, 250 if going else 330), '천천히' if going else '3배 빠르게', ivory if going else RED, 42)
+        dart(im, at, v['Cube']['loc'][0], 0., rate_of(way, f), GOLD if going else RED)
+    if j == 3:
+        x, y = plot(75, 500)
+        plate(im, x - 40, y - 56, '500', GREEN, 42)
+    if j >= 4:
+        x, y = plot(75, 500)
+        if j == 4:
+            base.shaft(im, (x - 110, y + 60), (x - 14, y + 60), GOLD, 1, 9)
+            plate(im, x - 170, y + 130, '옆으로: 언제', GOLD, 40)
+        else:
+            base.shaft(im, (x - 60, y + 170), (x - 60, y + 40), GREEN, 1, 9)
+            plate(im, x - 170, y + 240, '위아래로: 어디에', GREEN, 40)
+
+
+HIGH_ = functools.partial(c.at, keys=c.RISE)
+
+
+def up_down(im, t, starts, j, dt):
+    more = dict(name='위치 Z', low=0., high=350., keys=c.RISE)
+    if j < 2:
+        at, plot, v = duet(im, '5.1-ball', 0, [], None, **{**more, 'keys': ()})
+        if j == 1:
+            a, b = at((250., 0., 110.)), at((250., 0., 310.))
+            base.shaft(im, a, b, BLUE, ramp(dt, .2, .8), 10)
+            plate(im, b[0] + 130, b[1] + 40, '위치  Z', BLUE, 44)
+        else:
+            plate(im, *at((250., 0., 190.)), '구', ivory, 46)
+        return
+    if j < 4:
+        shown = c.RISE[:2] if j == 2 else c.RISE
+        at, plot, v = duet(im, '5.1-ball', 0, [(HIGH_, BLUE, 7, 50 if j == 2 else 100 if dt > .5 else 50)], None, **{**more, 'keys': shown})
+        for f, z in shown:
+            x, y = plot(f, z)
+            plate(im, x + (56 if f < 100 else -60), y - 48, f'{z:.0f}', BLUE, 38)
+        return
+    n = running(t, starts[4], length=400)
+    at, plot, v = duet(im, '5.1-ball', n, [(HIGH_, BLUE)], c.frame(n), **more)
+    if j == 5:
+        a, b = at((420., 0., 0.)), at((420., 0., v['Ball']['loc'][2]))
+        sketch(im, [([a, b], BLUE, 9)])
+        x, y = plot(c.frame(n), 0)
+        sketch(im, [([(x, y), (x, plot(c.frame(n), v['Ball']['loc'][2])[1])], BLUE, 9)])
+
+
+def pressed(im, t, starts, j, dt):
+    top, low = (1130, 60, 1880, 455), (1130, 475, 1880, 870)
+    plain = j == 0
+    n = running(t, starts[0], length=400) if plain else 400 if j in (1, 2) else running(t, starts[3], 400, 400)
+    f = c.frame(n)
+    held = {1: 0., 2: 15. * ramp(dt, .2, .9)}.get(j)
+    if held is not None:
+        n, f = 400 + round(2 * held), held
+    at = window(im, FILM, '5.1-ball', n, .5)
+    show = f if j != 1 else None
+    a = graph(im, top, [(HIGH_ if plain else lambda k: c.at(k, c.JUMP, c.LEVEL), BLUE)], show, name='위치 Z', low=0., high=350., keys=c.RISE if plain else c.JUMP, bright=() if plain else (1,), ticks=[(0, '0'), (150, '150'), (300, '300')])
+    if not plain:
+        b = graph(im, low, [(lambda k: 100 * c.at(k, c.FLAT, c.LEVEL), GREEN)], show, name='스케일 Z', low=50., high=120., keys=[(k, 100 * v) for k, v in c.FLAT], bright=(1,), ticks=[(50, '0.5'), (70, '0.7'), (100, '1.0')])
+    if j in (1, 2):
+        x, y = a(15, 35)
+        plate(im, x + 90, y - 60, 'Z  35', BLUE, 38)
+        if j == 2:
+            x, y = b(15, 70)
+            plate(im, x + 130, y - 10, '0.7', GREEN, 38)
+    if j == 4 and 2 < f < 22:
+        plate(im, *at((250., 0., 170.)), '꾹', GOLD, 52)
+    if j == 6:
+        plate(im, 560, 180, '위치 키 다섯 개  +  스케일 키 다섯 개', GOLD, 40)
+
+
+def together(im, t, starts, j, dt):
+    n = running(t) if j != 1 else 0
+    at = window(im, (405, 30, 1515, 560), '5.1-pair', n, .5)
+    rows_ = [(0, 'Cube     위치 X', PINK_, (0, 50, 100))]
+    if j >= 2:
+        rows_.append((0, '구     위치 Z', GOLD, (0, 15, 50, 85, 100)))
+    timeline(im, (60, 600, 1860, 600 + 76 + 70 * 2 + 10), rows_, c.frame(n), row=70, split=.24, lit=1 if j == 2 else None)
+    if j == 1:
+        q = ramp(dt, .3, 1.4)
+        q = q * q * (3 - 2 * q)
+        a, b = at((250., 170., 60.)), (320, 782)
+        x, y = a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q
+        plate(im, x, y, '구', GOLD, 42)
+        base.pointer(im, (x + 30, y + 22))
+
+
+PINK_ = '#F067C6'
+
+
+def usage(im, t, starts, j, dt):
+    n = round(t * 60) % 720
+    at, v = film(im, '5.1-uses', n), states_of('5.1-uses')[n]['values']
+    for k, (who, text, color, up, step) in enumerate((('Step', '발판', PINK_, 120., 1), ('Lift', '엘리베이터', BLUE, 130., 1), ('Coin', '동전', GOLD, 130., 2))):
+        if j >= step and (j != 1 or k == 0 or dt > .9):
+            x, y, z = v[who]['loc']
+            p = at((x, y, z + up))
+            plate(im, p[0], p[1], text, color, 44)
+    if j == 3:
+        plate(im, 960, 850, '키 몇 개로', ivory, 48)
+
+
+def elevator_home(im, t, starts, j, dt):
+    way = functools.partial(c.at, keys=c.LIFT, how='linear')
+    n = running(t, starts[1] if j else 0., length=720) if j else 0
+    f = c.frame(n, length=180)
+    at = window(im, FILM, '5.1-elevator', n, .5)
+    if j == 0:
+        tx(im, (1505, 360), '오늘의 과제', 76, GOLD, 'mm')
+        tx(im, (1505, 480), '엘리베이터', 64, ivory, 'mm')
+        return
+    plot = graph(im, PLOT, [(way, BLUE)] if j >= 4 else [], f if j >= 4 else None, name='위치 Z', low=0., high=350., last=180, across=(0, 30, 90, 120, 180), keys=(), ticks=[(0, '아래층'), (300, '위층')])
+    for step, (a, b, y, text) in ((1, (0, 30, 40, '1초')), (1, (30, 90, 150, '2초')), (2, (90, 120, 330, '1초')), (3, (120, 180, 150, '2초'))):
+        if j >= step:
+            x = (plot(a, y)[0] + plot(b, y)[0]) / 2
+            plate(im, x + (10 if text == '2초' else 0), plot(a, y)[1] - (6 if text == '1초' else 0), text, GOLD if step == min(j, 3) else ivory, 34)
+    if j == 5:
+        for a, b, z in ((0, 30, 0.), (90, 120, 300.)):
+            for k in (a, b):
+                x, y = plot(k, z)
+                diamond(im, x, y, 20, GOLD)
+        plate(im, 1505, 850, '같은 값의 키 두 개', GOLD, 42)
+
+
+ORDER = [
+('5.1 시퀀서로 움직이기', [dict(**B(hook), steps=[S(0, '똑같은 큐브 두 개'), S(1, '함께 출발해서 함께 돌아온다'), S(2, '하나는 튕기듯'), S(3, '하나는 부드럽게'), S(4, '무엇이 다를까?')]), dict(board=today, steps=[S(0, '5.1 시퀀서로 움직이기'), S(1, '큐브 움직이기'), S(2, '돌아서는 느낌 바꾸기'), S(3, '빙글빙글 돌리기')]), dict(**B(photos), steps=[S(0, '사진 세 장'), S(1, '출발점, 5미터 앞, 출발점'), S(2, '어디까지 갔는지는 보인다'), S(3, '얼마나 빨랐을까?')]), dict(**B(photos, second=True), steps=[S(0, '사진만으로는 알 수 없다'), S(1, '찍은 시각이 없다'), S(2, '언제, 어디에'), S(3, '키 (Key)', '언제, 어디에 있는지 적은 한 쌍')]), dict(**B(filled), steps=[S(0, '키와 키 사이는 언리얼이'), S(1, '보간 (Interpolation)', '키 사이를 채우기'), S(2, '적어 준 키는 세 개뿐')]), dict(board=tools_of_time, steps=[S(0, '시퀀서', 'Sequencer'), S(1, '나이아가라: 입자의 크기'), S(2, '시퀀서: 큐브의 위치')]),
+    dict(**B(kinds), steps=[S(0, '움직임을 만드는 방법', ''), S(1, '두 가지', ''), S(2, '시퀀서', 'Sequencer'), S(3, '늘 그대로', '시간표대로'), S(4, '애니메이션 블루프린트', 'Animation Blueprint'), S(5, '상황을 보고 고른다', ''), S(6, '5장 끝에서', '')])]),
+('무대와 대본', [[S(0, '새 레벨에서 Basic', 'File  →  New Level', (282, 50, 408, 242), pic='4.3-02', over=[frame((434, 517, 517, 543), at=1.4)]), S(1, 'MyMap2로 저장', 'Ctrl + S', pic=('5.1-near', 90, 91), over=[dialog(1060, 90, 800, '다른 이름으로 레벨 저장', [('MyMap2', 'item')], button='저장', mark=0)]),
+        S(2, '추가  →  셰이프  →  큐브', 'Shapes  →  Cube', CUBE_ROW, pic='2.1-04', view=MENU, over=[frame(SHAPE)])], [S(0, 'X와 Y는 0', pic=('5.1-x', 0, 60), over=[X_IS]), S(1, 'Z는 100', '1미터 위', pic=('5.1-x', 20, 89), over=[X_IS]), S(2, '바닥에 붙여 놓으면', pic=('5.1-low', 0, 179)),
+        S(3, '모서리가 바닥을 뚫는다', pic=('5.1-low', 45, 110)), S(3, '1미터 위에서는 괜찮다', late=1.5, pic=('5.1-low', 180, 359))], [S(0, '모빌리티  →  무버블', 'Movable', pic='5.1-04', over=[MOBILITY], kind=REMADE), S(1, '움직일 물건이라는 뜻', pic='5.1-04', over=[MOBILITY], kind=REMADE),
+        S(2, '멀리서도 잘 보이게', pic='5.1-04'), S(3, '3장에서 만든 머티리얼', pic='5.1-05')], [S(0, '큐브를 고르고 F', pic=('5.1-near', 0, 30), over=[key(1700, 780, 'F', .8)]), S(1, '화면 가운데로 온다', pic=('5.1-near', 30, 89), over=[key(1700, 780, 'F')]), S(2, '조금 물러나기', pic=('5.1-near', 240, 359)),
+         S(3, '너무 가까우면 화면 밖으로', pic=('5.1-near', 90, 239))], [S(0, 'X에 500', pic=('5.1-x', 0, 89), over=[X_IS]), S(1, '5미터 앞', pic=('5.1-x', 90, 239), over=[X_IS, trace(lambda s: [([(0, 150, 2), (500, 150, 2)], 'gold', 7), ([(0, 125, 2), (0, 175, 2)], 'gold', 6), ([(500, 125, 2), (500, 175, 2)], 'gold', 6)], .3)]),
+         S(2, '다시 0', pic=('5.1-x', 240, 359), over=[X_IS]), S(3, '이 두 자리를 오가기', pic=('5.1-one', 0, 399))], [S(0, '움직임을 적을 곳', pic='5.1-06'), S(1, '시네마틱', 'Cinematics', (128, 8, 172, 38), pic='5.1-06'), S(2, '레벨 시퀀스 추가', 'Add Level Sequence', (127, 69, 364, 88), pic='5.1-06'),
+         S(3, 'MyLevelSequence1', '저장할 이름', (64, 355, 360, 379), pic='5.1-07', view=(0, 200, 700, 386), over=[field((68, 359, 988, 375), 'MyLevelSequence1')], kind=REMADE)], dict(**B(stage), steps=[S(0, '레벨: 바닥, 빛, 큐브'), S(1, '시퀀스: 무엇을 언제'), S(2, '무대와 대본')]), [S(0, '시퀀서 창', 'Sequencer', pic='5.1-08'), S(1, '왼쪽은 물건, 오른쪽은 시간', pic='5.1-08', over=[frame((4, 88, 416, 270)), frame((426, 64, 1396, 270), at=1.2)]), S(2, '재생 헤드', 'Playhead', (494, 60, 522, 274), pic='5.1-08', view=(300, 40, 900, 306)),
+         S(3, '지금 보고 있는 순간', focus=(494, 60, 522, 274), pic='5.1-08', view=(300, 40, 900, 306))], dict(**B(buttons), steps=[S(0, '재생 버튼'), S(1, '한 장씩 넘기는 버튼'), S(2, '목록이 비어 있다'), S(3, '재생 헤드만 움직인다')]), dict(**B(bind), steps=[S(0, '아웃라이너의 Cube'), S(1, '시퀀서 왼쪽에 끌어다 놓기'), S(2, '시퀀스와 큐브가 이어진다'), S(3, '이 레벨의 이 큐브')]), dict(**B(lost), steps=[S(0, '다른 레벨에서 열면'), S(1, '큐브를 찾지 못한다'), S(2, '아무것도 움직이지 않으면'), S(3, 'MyMap2가 열려 있는지')])]),
+('키로 왕복하기', [dict(**B(unfold), steps=[S(0, 'Cube  →  트랜스폼', 'Transform'), S(1, '위치, 회전, 스케일', 'Location, Rotation, Scale'), S(2, '위치 펼치기'), S(3, 'X, Y, Z가 한 줄씩'), S(4, '채널 (Channel)', '값 하나가 바뀌는 한 줄')]), dict(**B(one_row), steps=[S(0, '위치의 X 한 줄'), S(1, 'Y와 Z는 그대로'), S(2, '같은 높이에서 곧게')]), dict(**B(frames), steps=[S(0, '시간은 프레임으로'), S(1, '30프레임이 1초', '30 fps'), S(2, '50프레임   약 1.7초'), S(3, '100프레임   약 3.3초')]), dict(**B(put_keys), steps=[S(0, '재생 헤드를 0에'), S(1, 'X 줄의 키 추가', 'Add Key'), S(2, '100프레임으로'), S(3, '값이 0인 키 하나 더')]), dict(**B(still), steps=[S(0, '재생해도 가만히'), S(1, '출발점 = 도착점'), S(2, '가운데에 들를 곳')]), [S(0, '곡선 모양 버튼', focus=(832, 36, 860, 62), pic='5.1-10', view=(560, 0, 922, 66)), S(1, '커브 에디터', 'Curve Editor', **EDITOR), S(2, '가로는 시간, 세로는 값', **EDITOR, over=[arrow((560, 770), (1340, 770)), chip(950, 718, '시간'), arrow((520, 740), (520, 210), 'blue', 1.), chip(612, 470, '값', 'blue', 1.)])], dict(**B(ahead), steps=[S(0, '높이가 아니라 X의 값'), S(1, '선이 위로 올라가면'), S(2, '큐브는 앞으로')]), dict(**B(middle), steps=[S(0, '선을 오른쪽 클릭', '50프레임쯤'), S(1, '키 추가', 'Add Key'), S(2, '시간  50'), S(3, '값  500')]), dict(**B(lost_key), steps=[S(0, '키가 사라졌다?'), S(1, '보던 범위 밖으로'), S(2, 'F로 전체 맞추기', '또 찍지 않기')]), dict(**B(trip), steps=[S(0, '재생'), S(1, '5미터를 갔다가 돌아온다'), S(2, '우리가 적은 세 순간'), S(3, '나머지는 보간이')])]),
+('키 사이 채우기', [dict(**B(smooth_turn), steps=[S(0, '자동', 'Auto'), S(1, '둥근 꼭대기'), S(2, '반환점에 가까울수록 느리게'), S(3, '돌아선 뒤에 다시 빠르게')]), dict(**B(straight), steps=[S(0, '키 세 개를 모두 고르기'), S(1, '선형', 'Linear'), S(2, '늘 같은 빠르기'), S(3, '갑자기 돌아선다')]), dict(**B(ten), steps=[S(0, '50프레임에 500센티미터'), S(1, '한 프레임에 10센티미터'), S(2, '25프레임에 250'), S(3, '26프레임에 260')]), dict(**B(trail), steps=[S(0, '다섯 프레임마다 표시'), S(1, '선형은 같은 간격'), S(2, '자동은 점점 촘촘하게'), S(3, '촘촘하면 느리다')]), dict(**B(slope), steps=[S(0, '그래프에서는 기울기'), S(1, '가파르면 빠르고, 완만하면 느리다'), S(2, '수평이면 멈춘 순간')]), dict(**B(handles), steps=[S(0, '키 양옆의 손잡이'), S(1, '기울기를 직접 고치기'), S(2, '첫 키와 끝 키를 세우면'), S(3, '반환점에 오래')]), dict(**B(beyond), steps=[S(0, '500보다 위로 올라가면'), S(1, '지나쳤다가 돌아온다'), S(2, '딱 멈춰야 한다면'), S(3, '500을 넘지 않게')]),
+    dict(**B(later), steps=[S(0, '가운데 키를 75프레임으로', ''), S(1, '갈 때는 천천히', ''), S(2, '올 때는 세 배 빠르게', '75프레임  →  25프레임'), S(3, '반환점은 그대로 500', ''), S(4, '옆으로 옮기면', '때가 바뀐다'), S(5, '위아래로 옮기면', '자리가 바뀐다')]),
+    [S(0, '녹색 선에서 시작', focus=(80, 16, 98, 216), pic='5.1-29'), S(1, '빨간 선 앞에서 끝', focus=(649, 16, 668, 216), pic='5.1-29'), S(2, '마지막 키  100프레임', focus=(645, 116, 667, 140), pic='5.1-29', view=(540, 0, 770, 222)),
+         S(3, '빨간 선  101', focus=(649, 16, 668, 216), pic='5.1-29', view=(540, 0, 770, 222))]]),
+('플레이하면 움직이기', [dict(**B(nothing_moves), steps=[S(0, '레벨을 플레이하면'), S(1, '큐브는 가만히'), S(2, '시퀀서의 재생 버튼'), S(3, '만드는 동안의 미리 보기')]), [S(0, '아웃라이너', pic=('5.1-rest', 0, 119), over=[dialog(1160, 70, 680, '아웃라이너', LIST)]), S(1, 'MyLevelSequence1', pic=('5.1-rest', 0, 119), over=[dialog(1160, 70, 680, '아웃라이너', LIST, mark=3)]), S(2, '대본을 틀어 주는 액터', 'Level Sequence Actor', pic='5.1-09'),
+         S(3, '자동 재생', 'Auto Play', (12, 28, 330, 52), **PLAYBACK)], [S(0, '무한 루프', 'Loop Indefinitely', (12, 55, 385, 80), **PLAYBACK), S(1, '저장하고 플레이', pic=('5.1-one', 0, 130)), S(2, '창을 닫아도 계속 오간다', pic=('5.1-one', 130, 399))], dict(**B(rates), steps=[S(0, '재생 속도  2', 'Play Rate'), S(1, '두 배 멀리?'), S(2, '반환점은 그대로 500'), S(3, '절반의 시간에')]), dict(**B(offsets), steps=[S(0, '시작 오프셋', 'Start Offset'), S(1, '발판마다 다르게'), S(2, '엇갈려 움직이는 길')]), [S(0, '한 번만 움직이는 문', pic=('5.1-door', 20, 190)), S(1, '루프 없음, 끝나면 일시정지', 'Pause at End', (12, 191, 330, 214), **PLAYBACK, over=[field((298, 58, 362, 75), '루프 없음', '#2A2A2A'), frame((12, 55, 385, 80), at=.2)], kind=REMADE), S(2, '마지막 장면에서 멈춘다', pic=('5.1-door', 90, 299))]]),
+('회전 더하기', [dict(**B(roll_keys), steps=[S(0, '큐브 돌리기'), S(1, '회전의 롤에 키 두 개', 'Rotation  →  Roll'), S(2, '0도에서 180도로'), S(3, '둘 다 선형')]), dict(**B(spinning), steps=[S(0, '돌아오기 시작하면'), S(1, '회전도 거꾸로?'), S(2, '돌던 쪽으로 계속')]), dict(**B(two_lines), steps=[S(0, '채널마다 다른 선'), S(1, 'X는 50프레임부터 내려온다'), S(2, '롤은 90도를 지나 계속')]), dict(**B(both), steps=[S(0, '피치에도 같은 키', 'Pitch'), S(1, '방향이 헷갈리면'), S(2, 'Y 스케일  1.5'), S(3, '긴 쪽을 눈으로 따라가기')])]),
+('다른 채널도', [
+    dict(**B(up_down), steps=[S(0, '구를 하나 놓고', ''), S(1, '위치의 Z', ''), S(2, '0프레임 50, 50프레임 300', ''), S(3, '100프레임은 다시 50', ''), S(4, '올라갔다가 내려온다', ''), S(5, '세로가 정말로 높이', '')]),
+    dict(**B(pressed), steps=[S(0, '조금 밋밋하다', ''), S(1, '15프레임, 위치 Z는 35', ''), S(2, '스케일 Z는 0.7', ''), S(3, '눌렸다가 튀어 오른다', ''), S(4, '힘을 모으는 것처럼', ''), S(5, '정말로 힘이 생긴 것은 아니다', ''), S(6, '키 몇 개로', '')]),
+    dict(**B(together), steps=[S(0, '시퀀스 하나에 여러 물건', ''), S(1, '구 역시 끌어다 놓기', ''), S(2, '줄이 하나 더', ''), S(3, '재생 헤드는 하나', ''), S(4, '박자가 늘 맞는다', '')]),
+    dict(**B(usage), steps=[S(0, '어디에 쓸까', ''), S(1, '발판, 엘리베이터', ''), S(2, '동전', ''), S(3, '모두 키 몇 개', '')])]),
+('확인하기', [[S(0, '모두 저장', 'Save All', pic=('5.1-one', 0, 60), over=[dialog(1060, 90, 800, '콘텐츠 저장', [('MyMap2     레벨', 'check'), ('MyLevelSequence1     시퀀스', 'check')], button='선택 저장', mark='button')]),
+         S(1, '레벨과 시퀀스는 다른 파일', pic=('5.1-one', 150, 260), over=[dialog(1060, 90, 800, '콘텐츠 저장', [('MyMap2     레벨', 'check'), ('MyLevelSequence1     시퀀스', 'check')], button='선택 저장')])], dict(**B(riddle), steps=[S(0, '확인하기'), S(1, '점점 빨라지다가'), S(2, '벽에 부딪혀 멈춘다'), S(3, '어떤 모양의 선일까?')]), dict(**B(answer), steps=[S(0, '처음에는 눕고, 끝에서 가파르게'), S(1, '키의 자리는 그대로'), S(2, '사이의 모양만 바꾸기')]), dict(**B(same_keys), steps=[S(0, '똑같은 키 세 개'), S(1, '하나는 선형, 하나는 자동'), S(2, '키 사이를 채우는 방법')]),
+    dict(**B(elevator_home), steps=[S(0, '오늘의 과제', '엘리베이터'), S(1, '1초 기다리고, 2초 올라가기', ''), S(2, '위층에서 1초', ''), S(3, '2초 내려오기', ''), S(4, '힌트', ''), S(5, '같은 값의 키 두 개', '')]),
+    dict(**B(who_moved), steps=[S(0, '다음 시간  5.2', '카메라와 색 움직이기'), S(1, '큐브가 왼쪽으로 지나갔다'), S(2, '큐브일까, 카메라일까?')])]),
+]
+SCENES, ZONE = {}, []
+for _label, _entries in ORDER:
+    for _entry in _entries:
+        SCENES[len(SCENES) + 1] = _entry
+    ZONE.append((len(SCENES), _label))

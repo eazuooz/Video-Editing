@@ -8,7 +8,10 @@ from walk_control import boundary
 HOME=WORK/'continuous'
 r.TAKES['6.1']=['6.1-24']
 def current(key):
-    obj=titled(key,lesson(key),catalog())
+    import late_mix
+    return late_mix.current(key) if late_mix.extended(key) else as_drawn(key,lesson(key))
+def as_drawn(key,script):
+    obj=titled(key,script,catalog())
     if key=='6.2':obj['scenes'][13].update(ko=repair.KO,en=repair.EN)
     if key=='5.4':
         for n in frames.anim.CLIPS:
@@ -27,6 +30,8 @@ def current(key):
             scene.update(guideAsset=scene['asset'],asset=take)
     return obj
 def voice_items(key):
+    import late_mix
+    if late_mix.extended(key):return late_mix.voice_items(key)
     takes=plan(key)
     if key=='6.2':
         assert repair.complete()
@@ -46,6 +51,8 @@ def voice_items(key):
                 takes[i]=(spoken,new)
     return takes
 def lines(key):
+    import late_mix
+    if late_mix.extended(key):return late_mix.lines(key)
     if key=='6.1':return list(read(HERE/'episodes'/'6.1-cues.json').values())
     pairs=sound.cues(key)
     if key=='6.2':pairs[13]=sound.aligned(key,repair.KO,repair.EN)
@@ -63,14 +70,18 @@ def update(key,msg):
     if key=='6.2':note(key,'asr','working',msg)
     if key in NEW[1:]:note(key,'edit','working',msg)
     print(now(),key,msg,flush=True)
-def make_reels(key,job,rows,scenes,prefix=False,baseline=None):
-    pieces=[]
+def code_of(key):
     code=[sha(HERE/(x+'.py')) for x in ['walk_frames','walk_traces','course_render','visuals6','visuals7','visuals_gap','visual61','opening']]
     if key=='7.4':code.append(sha(HERE/'walk_round.py'))
     if key=='5.4':code.extend([sha(HERE/'walk_anim.py'),sha(BASE/'captures'/'5.4-37.png')])
     if key=='2.3':
         code.append(sha(HERE/'walk_room.py'))
         code.extend(sha(BASE/'captures'/f'2.3-{a:02}.png') for a in frames.props.EXTRA)
+    return code
+def make_reels(key,job,rows,scenes,prefix=False,baseline=None):
+    import late_mix
+    if late_mix.extended(key):return late_mix.reels(key,job,rows,scenes)
+    pieces=[];code=code_of(key)
     for row,scene in zip(rows,scenes,strict=True):
         boundary()
         if prefix and (repair.complete() or room()<2.6 or storage()<4):break

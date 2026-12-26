@@ -117,12 +117,13 @@ def estimate(key):
     import course_sound as sound
     import timeline61 as t
     rows, start = [], 0
+    held = lesson(key)['scenes']
     for n, lines in enumerate(sound.cues(key), 1):
         at, cues = 0., []
         for ko, en in lines:
             cues.append([round(at * 60), ko, en])
             at += max(1., len(t._letters(sound.speech(key, ko))) / 6.9 + (.35 if ko.rstrip()[-1:] in '.?!' else .1))
-        rows.append(dict(scene=n, start=start, frames=round(at * 60) + 16, cues=cues))
+        rows.append(dict(scene=n, start=start, frames=round(at * 60) + 16 + round(60 * float(held[n - 1].get('hold', 0))), cues=cues))
         start += rows[-1]['frames']
     return rows
 

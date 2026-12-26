@@ -1,8 +1,6 @@
 """Pictures of lesson 2.2: lights, camera, where play begins, sky and fog. Format in early.py, takes in viewport/takes_2_2.py."""
 from early import *
 
-ZONE = [(2, '2.2 레벨을 구성하는 부품'), (5, '레벨에 이미 있는 빛'), (9, '햇빛'), (11, '하늘빛'), (14, '전구'), (17, '무대 조명'), (21, '카메라'),
-        (23, '플레이'), (30, '시작하는 자리와 카메라'), (37, '하늘'), (42, '안개'), (45, '확인과 정리')]
 KIND = {f'2.2-{n:02d}': '5.4 화면' for n in (1, 2, 3, 4, 9, 10, 11, 12, 13, 16, 17, 18, 19, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34)}
 SUN, SKY, FOG, AIR = 'DirectionalLight', 'SkyLight', 'ExponentialHeightFog', 'SkyAtmosphere'
 
@@ -283,110 +281,152 @@ AUTO = (0, 262, 449, 476)
 PLAYED = (0, 40, 927, 481)
 KEYS = [key(300, 110, 'W', .1), key(200, 210, 'A', .1), key(300, 210, 'S', .1), key(400, 210, 'D', .1)]
 KEPT = [key(300, 110, 'W', -1), key(200, 210, 'A', -1), key(300, 210, 'S', -1), key(400, 210, 'D', -1)]
-SCENES = {
-    1: dict(board=gone, steps=[S(0, '테이블과 조명을 맞춘 뒤'), S(1, '플레이를 누르면'), S(2, '보던 화면은 어디로 갔을까')]),
-    2: dict(board=today, steps=[S(0, '2.2 레벨을 구성하는 부품'), S(1, '빛'), S(2, '카메라와 시작하는 자리'), S(3, '하늘과 안개')]),
-    3: dict(take='2.2-cube', track=[(0, 30), (30, 100), (100, 149), (150, 269)], steps=[
+
+
+# --- boards of the longer lesson (2026-12-26) ---------------------------------------------------
+
+def push(im, t, starts, j, dt):
+    """The signpost in the level on the left, what play shows from it on the right, the same moment."""
+    k = round(t * 60) if j == 0 else 0
+    at = [0, 60 + min(119, round(dt * 60)), 131 + min(48, round(dt * 60)), 180 + min(60, round(dt * 60)), 240 + min(83, round(dt * 60))][j]
+    play(im, LEFT, '2.2-pushed', at, (.1, .02, .9, .02 + .8 * 600 / 890 * 1920 / 1080), LINE)
+    play(im, RIGHT, '2.2-pushed-in', at, (.1, .035, .9, .035 + .8 * 600 / 890 * 1920 / 1080), GOLD)
+    under(im, LEFT, '플레이어 스타트', ('처음 자리', '뒤로 4미터', '뒤로 4미터', '옆으로 돌리기', '옆으로 돌리기')[j], j in (0, 1, 3))
+    under(im, RIGHT, '플레이하면 처음 보이는 화면', ('', '', '테이블이 작아진다', '', '테이블이 화면 끝에')[j], j in (2, 4))
+
+
+def shelf(im, t, starts, j, dt):
+    """What to remember now, and what can wait."""
+    if j in (0, 1, 2):
+        names = ('강도', '라이트 컬러', '강도 스케일', '어테뉴에이션 반경', '안쪽 원뿔 각도', '바깥 원뿔 각도', '필드 오브 뷰', '플레이어 자동 활성화', '레일리 색', '미에', 'Fog Density', 'Fog Height Falloff',
+                 'Start Distance', 'Volumetric Fog', 'Real Time Capture', 'Fog Inscattering Color', '그림자 해상도', '볼류메트릭 그림자', '간접광 강도', '온도', '소스 반경', '소프트 소스 반경', '라이팅 채널', '최대 드로 거리')
+        n = min(len(names), int(t / .12) + 1)
+        for i, name in enumerate(names[:n]):
+            x, y = 80 + (i % 4) * 445, 70 + (i // 4) * 134
+            box(im, (x, y, x + 425, y + 112), PANEL, 12, LINE, 2)
+            base.fit_text(im, x + 212, y + 56, name, 38, 390, ivory if j < 2 else SUB, 'mm')
+        if j:
+            r = (460, 340, 1460, 560)
+            box(im, r, INK, 18, RED, 5)
+            tx(im, (960, 450), '전부 익힌 다음에 시작하면?' if j == 1 else '시작도 하기 전에 지친다', 60, ivory, 'mm')
+        return
+    rows(im, t, starts, [(3, '지금은', '무엇이 어떤 느낌을 내는지'), (4, '만들 때는', '필요한 것 하나를 찾아서 바꿔 보기'), (5, '그러다 보면', '자연스럽게 손에 익는다')], title='이렇게 익히기', top=210, height=150)
+
+
+def three(im, t, starts, j, dt):
+    items = [(1, '낮', '햇빛', ('2.2-evening', 20), (300, 90, 1620, 900)), (1.4, '저녁', '낮은 해  ·  전구  ·  안개', ('2.2-evening', 400), (300, 90, 1620, 900)), (1.8, '밤', '푸른 달빛  ·  전구', ('2.2-evening', 480), (300, 90, 1620, 900))]
+    if j == 0:
+        tx(im, (960, 430), '같은 방을 세 가지로', 84, GOLD, 'mm')
+        return
+    lines = {3: '가구는 그대로  ·  햇빛, 전구, 안개만', 4: '카메라는 한 자리에', 5: '카메라는 한 자리에'}
+    cards(im, t, starts, [((1, 2, 3, 4, 5), *item[1:]) for item in items], top=170)
+    tx(im, (960, 96), lines.get(j, '낮, 저녁, 밤'), 48, GOLD, 'mm')
+
+
+def rgb(name='Color'):
+    return lambda s: '  '.join(str(v) for v in s['values'][name]['rgb'])
+
+
+SUNLINE = lambda at=-1: panel('디렉셔널 라이트', (('라이트 컬러  R G B', 'gold'), rgb()), at=at)
+ORDER = [
+('2.2 레벨을 구성하는 부품', [dict(board=gone, steps=[S(0, '테이블과 조명을 맞춘 뒤'), S(1, '플레이를 누르면'), S(2, '보던 화면은 어디로 갔을까')]), dict(board=today, steps=[S(0, '2.2 레벨을 구성하는 부품'), S(1, '빛'), S(2, '카메라와 시작하는 자리'), S(3, '하늘과 안개')])]),
+('레벨에 이미 있는 빛', [dict(take='2.2-cube', track=[(0, 30), (30, 100), (100, 149), (150, 269)], steps=[
         S(0, '지난 시간의 큐브'), S(1, '밝은 쪽과 어두운 쪽', over=[chip(*spot('2.2-cube', 90, (-50, -10, 60)), '밝은 쪽', 'gold', .1, 38, True), chip(*spot('2.2-cube', 90, (0, -50, 40)), '어두운 쪽', 'blue', .9, 38, True)]),
-        S(2, '전등을 단 적이 없는데'), S(3, '미리 놓여 있던 빛', over=[chip(*spot('2.2-cube', 200, (-30, 95, 262)), '햇빛', 'gold', .2, 36, True), chip(*spot('2.2-cube', 200, (150, 60, 262)), '하늘빛', 'blue', .6, 36, True)])]),
-    4: [S(0, '아웃라이너에서 Light 검색', 'Lighting 폴더', (55, 160, 465, 186), view=LIST), S(1, '디렉셔널 라이트 (Directional Light)', '햇빛 역할', (78, 209, 465, 235), view=LIST),
-        S(2, '스카이 라이트 (Sky Light)', '하늘에서 오는 빛', (78, 284, 465, 310), view=LIST)],
-    5: dict(board=four, steps=[S(0, '빛의 네 종류'), S(1, '디렉셔널, 포인트', '햇빛, 전구'), S(2, '스포트', '무대 조명'), S(3, '스카이', '하늘에서 오는 빛')]),
-    6: dict(take='2.2-sunmove', track=[(0, 185), (186, 233), (234, 329), (329, 359)], steps=[
+        S(2, '전등을 단 적이 없는데'), S(3, '미리 놓여 있던 빛', over=[chip(*spot('2.2-cube', 200, (-30, 95, 262)), '햇빛', 'gold', .2, 36, True), chip(*spot('2.2-cube', 200, (150, 60, 262)), '하늘빛', 'blue', .6, 36, True)])]), [S(0, '아웃라이너에서 Light 검색', 'Lighting 폴더', (55, 160, 465, 186), view=LIST), S(1, '디렉셔널 라이트 (Directional Light)', '햇빛 역할', (78, 209, 465, 235), view=LIST),
+        S(2, '스카이 라이트 (Sky Light)', '하늘에서 오는 빛', (78, 284, 465, 310), view=LIST)], dict(board=four, steps=[S(0, '빛의 네 종류'), S(1, '디렉셔널, 포인트', '햇빛, 전구'), S(2, '스포트', '무대 조명'), S(3, '스카이', '하늘에서 오는 빛')])]),
+('햇빛', [dict(take='2.2-sunmove', track=[(0, 185), (186, 233), (234, 329), (329, 359)], steps=[
         S(0, '디렉셔널 라이트를 옮기면', over=[panel('디렉셔널 라이트', PLACE, at=.1)]), S(1, '그림자는 그대로', focus=SHADOW, over=[panel('디렉셔널 라이트', PLACE)]),
-        S(2, '아주 멀리서 오는 빛', '해처럼', over=[panel('디렉셔널 라이트', PLACE)]), S(3, '어디에 놓든 상관없다', over=[panel('디렉셔널 라이트', PLACE)])]),
-    7: dict(take='2.2-sunturn', track=[(0, 60), (60, 269), (270, 425)], steps=[
+        S(2, '아주 멀리서 오는 빛', '해처럼', over=[panel('디렉셔널 라이트', PLACE)]), S(3, '어디에 놓든 상관없다', over=[panel('디렉셔널 라이트', PLACE)])]), dict(take='2.2-sunturn', track=[(0, 60), (60, 269), (270, 425)], steps=[
         S(0, '이번에는 돌리면', over=[panel('디렉셔널 라이트', PLACE, ('회전  Z', heading), at=.1)]), S(1, '그림자가 옮겨 간다', over=[panel('디렉셔널 라이트', PLACE, ('회전  Z', heading))]),
-        S(2, '자리가 아니라 방향', over=[panel('디렉셔널 라이트', PLACE, (('회전  Z', 'gold'), heading))])]),
-    8: dict(take='2.2-sunlow', track=[(62, 200), (262, 352), (353, 436), (438, 641)], steps=[
+        S(2, '자리가 아니라 방향', over=[panel('디렉셔널 라이트', PLACE, (('회전  Z', 'gold'), heading))])]), dict(take='2.2-sunlow', track=[(62, 200), (262, 352), (353, 436), (438, 641)], steps=[
         S(0, '눕히면 긴 그림자', over=[panel('디렉셔널 라이트', ('해의 높이', tilt), at=.1)]), S(1, '세우면 짧은 그림자', over=[panel('디렉셔널 라이트', ('해의 높이', tilt))]),
-        S(2, '해 질 무렵', over=[panel('디렉셔널 라이트', ('해의 높이', tilt))]), S(3, '물건은 그대로, 빛만 눕히기', over=[panel('디렉셔널 라이트', ('해의 높이', tilt))])]),
-    9: [S(0, '강도 (Intensity)', '디테일  →  라이트', (232, 30, 392, 60)),
+        S(2, '해 질 무렵', over=[panel('디렉셔널 라이트', ('해의 높이', tilt))]), S(3, '물건은 그대로, 빛만 눕히기', over=[panel('디렉셔널 라이트', ('해의 높이', tilt))])]), [S(0, '강도 (Intensity)', '디테일  →  라이트', (232, 30, 392, 60)),
         S(1, '강도만 올리면', pic=('2.2-sunpower', 30, 200), over=[panel('디렉셔널 라이트', ('강도', got(SUN, 'Intensity', '{:.1f} lux')), at=.1)]),
         S(2, '빛을 받는 쪽만 밝아진다', pic=('2.2-sunpower', 201, 287), over=[panel('디렉셔널 라이트', ('강도', got(SUN, 'Intensity', '{:.1f} lux')))])],
-    10: dict(take='2.2-shade', track=[(0, 60), (60, 120), (120, 179)], steps=[
-        S(0, '그늘도 새까맣지 않다', focus=around('2.2-shade', 60, (-40, 75, 0), (45, 160, 112), 4)), S(1, '하늘에서 온 빛', '그늘까지 비춘다'), S(2, '스카이 라이트 (Sky Light)', '하늘에서 오는 빛')]),
-    11: dict(take='2.2-shade', track=[(180, 263), (264, 335), (336, 440), (468, 700)], steps=[
+    dict(take='2.2-suncolor', track=[(0, 40), (40, 59), (60, 200), (216, 360), (383, 491)], steps=[
+        S(0, '빛에도 색이 있다', '', over=[SUNLINE(.1)]), S(1, '라이트 컬러 (Light Color)', '디테일  →  라이트', over=[SUNLINE()]), S(2, '주황을 고르면', '저녁', over=[SUNLINE()]), S(3, '파랑을 고르면', '달밤', over=[SUNLINE()]),
+        S(4, '머티리얼은 그대로', '바꾼 것은 빛의 색뿐', over=[SUNLINE()])]),
+]),
+('하늘빛', [dict(take='2.2-shade', track=[(0, 60), (60, 120), (120, 179)], steps=[
+        S(0, '그늘도 새까맣지 않다', focus=around('2.2-shade', 60, (-40, 75, 0), (45, 160, 112), 4)), S(1, '하늘에서 온 빛', '그늘까지 비춘다'), S(2, '스카이 라이트 (Sky Light)', '하늘에서 오는 빛')]), dict(take='2.2-shade', track=[(180, 263), (264, 335), (336, 440), (468, 700)], steps=[
         S(0, '강도 스케일 0', over=[panel('스카이 라이트', ('강도 스케일', got(SKY, 'Intensity', '{:.2f}')), at=.1)]), S(1, '의자 안쪽이 까맣다', focus=around('2.2-shade', 60, (-40, 75, 0), (45, 160, 112), 4), over=[panel('스카이 라이트', ('강도 스케일', got(SKY, 'Intensity', '{:.2f}')))]),
-        S(2, '강도 스케일 1', over=[panel('스카이 라이트', ('강도 스케일', got(SKY, 'Intensity', '{:.2f}')))]), S(3, '자리와 방향은 상관없다', over=[panel('스카이 라이트', ('위치', place(SKY)), ('회전  Z', lambda s: f"{s['values'][SKY]['rot'][1]:.0f}°"), at=.1)])]),
-    12: dict(take='2.2-point', track=[(0, 23), (24, 107), (107, 107), (108, 347)], steps=[
+        S(2, '강도 스케일 1', over=[panel('스카이 라이트', ('강도 스케일', got(SKY, 'Intensity', '{:.2f}')))]), S(3, '자리와 방향은 상관없다', over=[panel('스카이 라이트', ('위치', place(SKY)), ('회전  Z', lambda s: f"{s['values'][SKY]['rot'][1]:.0f}°"), at=.1)])])]),
+('전구', [dict(take='2.2-point', track=[(0, 23), (24, 107), (107, 107), (108, 347)], steps=[
         S(0, '포인트 라이트 (Point Light)', '전구처럼 사방으로'), S(1, '돌려도 그대로', over=[panel('포인트 라이트', ('회전  Z', lambda s: f"{s['values']['Lamp']['rot'][1]:.0f}°"), at=.1)]),
-        S(2, '어디에 놓는지가 중요하다'), S(3, '테이블 위로 옮기면', over=[panel('포인트 라이트', ('위치  X  Y  Z', place('Lamp')), at=.1)])]),
-    13: dict(take='2.2-radius', track=[(0, 50), (50, 83), (84, 215), (216, 371)], steps=[
+        S(2, '어디에 놓는지가 중요하다'), S(3, '테이블 위로 옮기면', over=[panel('포인트 라이트', ('위치  X  Y  Z', place('Lamp')), at=.1)])]), dict(take='2.2-radius', track=[(0, 50), (50, 83), (84, 215), (216, 371)], steps=[
         S(0, '빛이 닿는 거리', over=[trace(reach(), .1)]), S(1, '어테뉴에이션 반경 (Attenuation Radius)', over=[trace(reach(), -1), panel('포인트 라이트', ('어테뉴에이션 반경', got('Lamp', 'AttenuationRadius')), at=.1)]),
-        S(2, '반경을 줄이면', '가까운 의자만', over=[trace(reach(), -1), panel('포인트 라이트', ('어테뉴에이션 반경', got('Lamp', 'AttenuationRadius')))]), S(3, '반경 안에서도 멀수록 어둡다', over=[trace(reach(), -1), panel('포인트 라이트', ('어테뉴에이션 반경', got('Lamp', 'AttenuationRadius')))])]),
-    14: dict(take='2.2-power', track=[(0, 155), (156, 215), (216, 383)], steps=[
+        S(2, '반경을 줄이면', '가까운 의자만', over=[trace(reach(), -1), panel('포인트 라이트', ('어테뉴에이션 반경', got('Lamp', 'AttenuationRadius')))]), S(3, '반경 안에서도 멀수록 어둡다', over=[trace(reach(), -1), panel('포인트 라이트', ('어테뉴에이션 반경', got('Lamp', 'AttenuationRadius')))])]), dict(take='2.2-power', track=[(0, 155), (156, 215), (216, 383)], steps=[
         S(0, '강도를 올리면', over=[trace(reach(), .1), panel('포인트 라이트', (('강도', 'gold'), got('Lamp', 'Intensity', '{:,.0f}')), ('어테뉴에이션 반경', got('Lamp', 'AttenuationRadius')), at=.1)]),
         S(1, '거리는 같고 더 밝다', over=[trace(reach(), -1), panel('포인트 라이트', (('강도', 'gold'), got('Lamp', 'Intensity', '{:,.0f}')), ('어테뉴에이션 반경', got('Lamp', 'AttenuationRadius')))]),
         S(2, '더 밝게는 강도, 더 멀리는 반경', over=[trace(reach(), -1), panel('포인트 라이트', ('강도', got('Lamp', 'Intensity', '{:,.0f}')), (('어테뉴에이션 반경', 'gold'), got('Lamp', 'AttenuationRadius')))])]),
-    15: dict(take='2.2-cone', track=[(0, 71), (72, 140), (141, 263), (264, 455)], steps=[
-        S(0, '스포트 라이트 (Spot Light)', '한쪽으로만'), S(1, '원뿔 모양', over=[trace(cones(outer=5), .1)]), S(2, '자리와 방향이 모두 중요하다', over=[trace(cones(outer=5), -1)]), S(3, '멀수록 넓고 약하다', over=[trace(cones(outer=5), -1), panel('스포트 라이트', ('높이', lambda s: f"{s['values']['Spot']['loc'][2]:.0f}"), at=.1)])]),
-    16: dict(take='2.2-inner', track=[(0, 50), (50, 100), (100, 143), (144, 395)], steps=[
+    dict(take='2.2-lampcolor', track=[(0, 40), (40, 119), (120, 209), (210, 353)], steps=[S(0, '전구의 색', '포인트 라이트  →  라이트 컬러'), S(1, '노란빛', '아늑한 방'), S(2, '하얀빛', '사무실'), S(3, '보랏빛', '늦은 밤 오락실')]),
+    dict(take='2.2-lamps', track=[(0, 130), (130, 179), (180, 230), (270, 419)], steps=[S(0, '빨간 전구와 파란 전구', ''), S(1, '두 빛이 겹치는 곳', '자홍색'), S(2, '빛은 섞일수록 더해진다', ''), S(3, '많이 놓을수록 밝다', '')]),
+]),
+('무대 조명', [dict(take='2.2-cone', track=[(0, 71), (72, 140), (141, 263), (264, 455)], steps=[
+        S(0, '스포트 라이트 (Spot Light)', '한쪽으로만'), S(1, '원뿔 모양', over=[trace(cones(outer=5), .1)]), S(2, '자리와 방향이 모두 중요하다', over=[trace(cones(outer=5), -1)]), S(3, '멀수록 넓고 약하다', over=[trace(cones(outer=5), -1), panel('스포트 라이트', ('높이', lambda s: f"{s['values']['Spot']['loc'][2]:.0f}"), at=.1)])]), dict(take='2.2-inner', track=[(0, 50), (50, 100), (100, 143), (144, 395)], steps=[
         S(0, '원뿔은 두 겹', over=[trace(cones(outer=4, inner=4), .1)]), S(1, '안쪽 원뿔', '고르게 밝다', over=[trace(cones(outer=2, inner=8), -1)]), S(2, '바깥 원뿔', '끝으로 갈수록 어둡다', over=[trace(cones(outer=8, inner=2), -1)]),
-        S(3, '두 각도가 비슷하면', '가장자리가 또렷하다', over=[trace(cones(outer=4, inner=4), -1), panel('스포트 라이트', (('안쪽 원뿔 각도', 'gold'), got('Spot', 'InnerConeAngle', '{:.0f}°')), ('바깥 원뿔 각도', got('Spot', 'OuterConeAngle', '{:.0f}°')), at=.1)])]),
-    17: dict(take='2.2-outer', track=[(0, 197), (198, 305), (306, 365)], steps=[
+        S(3, '두 각도가 비슷하면', '가장자리가 또렷하다', over=[trace(cones(outer=4, inner=4), -1), panel('스포트 라이트', (('안쪽 원뿔 각도', 'gold'), got('Spot', 'InnerConeAngle', '{:.0f}°')), ('바깥 원뿔 각도', got('Spot', 'OuterConeAngle', '{:.0f}°')), at=.1)])]), dict(take='2.2-outer', track=[(0, 197), (198, 305), (306, 365)], steps=[
         S(0, '바깥 원뿔을 넓히면', '바닥까지', over=[trace(cones(outer=6, inner=3), .1), panel('스포트 라이트', ('안쪽 원뿔 각도', got('Spot', 'InnerConeAngle', '{:.0f}°')), (('바깥 원뿔 각도', 'gold'), got('Spot', 'OuterConeAngle', '{:.0f}°')), at=.1)]),
         S(1, '좁히면', '테이블만', over=[trace(cones(outer=6, inner=3), -1), panel('스포트 라이트', ('안쪽 원뿔 각도', got('Spot', 'InnerConeAngle', '{:.0f}°')), (('바깥 원뿔 각도', 'gold'), got('Spot', 'OuterConeAngle', '{:.0f}°')))]),
         S(2, '안쪽 각도  <  바깥 각도', over=[trace(cones(outer=6, inner=3), -1), panel('스포트 라이트', ('안쪽 원뿔 각도', got('Spot', 'InnerConeAngle', '{:.0f}°')), ('바깥 원뿔 각도', got('Spot', 'OuterConeAngle', '{:.0f}°')))])]),
-    18: dict(take='2.2-working', track=[(0, 29), (30, 245), (246, 377), (378, 461)], steps=[
+    dict(take='2.2-stage', track=[(0, 59), (60, 160), (160, 215), (216, 280), (280, 347)], steps=[S(0, '연극 무대', ''), S(1, '한 명만 비추면', '불은 모두 끄고'), S(2, '모두 그 사람을 본다', '게임도 똑같다'), S(3, '꼭 봐야 할 물건', ''), S(4, '거기에만 스포트 라이트', '')]),
+    dict(take='2.2-fourlights', track=[(0, 20), (20, 59), (60, 119), (120, 179), (180, 239), (239, 239)], steps=[
+        S(0, '네 가지 빛', '같은 방, 하나씩만'), S(1, '디렉셔널 라이트', '방 전체', over=[word('햇빛', 960)]), S(2, '스카이 라이트', '그늘까지', over=[word('하늘빛', 960, 'blue')]), S(3, '포인트 라이트', '그 주변', over=[word('전구', 960)]), S(4, '스포트 라이트', '한 곳만', over=[word('무대 조명', 960)]),
+        S(5, '이름보다 모양이 먼저', '')]),
+]),
+('카메라', [dict(take='2.2-working', track=[(0, 29), (30, 245), (246, 377), (378, 461)], steps=[
         S(0, '카메라 놓기'), S(1, '마우스로 움직인 것은', over=[mouse(150, 170, 'R')]), S(2, '작업할 때 보는 시점', over=[mouse(150, 170, 'R', -1)]),
-        S(3, '게임에서 쓸 카메라', '레벨에 따로 놓는다', focus=around('2.2-working', 440, (-395, -190, 130), (-280, -110, 205), 16))]),
-    19: [S(0, '추가  →  모든 클래스', 'All Classes', (3, 382, 192, 404), view=MENU), S(1, '카메라 액터 (Camera Actor)', '뷰포트에 끌어다 놓기', (194, 513, 514, 537), view=MENU),
-         S(2, '놓은 카메라 고르기', focus=(180, 175, 300, 320), pic='2.2-23', view=(0, 163, 913, 598)), S(3, '카메라가 보는 화면', '미리 보기 창', (545, 353, 896, 554), pic='2.2-23', view=(0, 163, 913, 598))],
-    20: dict(board=frame_it, steps=[S(0, 'W  ·  뒤로 물러나기'), S(1, 'E  ·  테이블을 향해 돌리기'), S(2, '아주 조금만 고칠 때는'), S(3, '디테일에 숫자 넣기', '위치와 회전')]),
-    21: dict(board=narrow, steps=[S(0, '필드 오브 뷰 (Field of View)', '한눈에 담는 넓이'), S(1, '90  →  40', '테이블이 커진다'), S(2, '옆의 의자는 화면 밖으로'), S(3, '카메라는 제자리')]),
-    22: [S(0, '플레이 (Play)', '레벨을 게임으로 실행', (484, 62, 510, 90), pic='1.2-05', view=(303, 40, 930, 338)), S(1, '화면을 클릭하면', pic='2.2-28', view=PLAYED, over=[mouse(150, 170, 'L')]),
-         S(2, '마우스 포인터가 사라진다', pic='2.2-28', view=PLAYED, over=[mouse(150, 170, '', -1)]), S(3, '정지 버튼을 누를 수 없다', focus=(80, 33, 100, 55), view=(0, 0, 208, 83))],
-    23: [S(0, '포인터가 필요하면', pic='2.2-28', view=PLAYED), S(1, 'Shift  +  F1', '포인터 되찾기', pic='2.2-28', view=PLAYED, over=[key(820, 760, 'Shift', .05), chip(960, 760, '+', 'sub', .05, 36, True), key(1090, 760, 'F1', .05)]),
-         S(2, 'Esc', '게임 끝내기', pic='2.2-28', view=PLAYED, over=[key(960, 760, 'Esc', .05)]), S(3, '일시 정지 (Pause)', '멈춰 놓고 보기', (24, 33, 44, 55), view=(0, 0, 208, 83))],
-    24: [S(0, '카메라를 놓았는데도', pic=('2.2-wrong', 300)), S(1, '플레이어 스타트 (Player Start)', '시작하는 자리', raw('2.2-start', 60, (-405, -295, 0), (-300, -205, 192), 20), pic=('2.2-start', 0, 60)),
+        S(3, '게임에서 쓸 카메라', '레벨에 따로 놓는다', focus=around('2.2-working', 440, (-395, -190, 130), (-280, -110, 205), 16))]), [S(0, '추가  →  모든 클래스', 'All Classes', (3, 382, 192, 404), view=MENU), S(1, '카메라 액터 (Camera Actor)', '뷰포트에 끌어다 놓기', (194, 513, 514, 537), view=MENU),
+         S(2, '놓은 카메라 고르기', focus=(180, 175, 300, 320), pic='2.2-23', view=(0, 163, 913, 598)), S(3, '카메라가 보는 화면', '미리 보기 창', (545, 353, 896, 554), pic='2.2-23', view=(0, 163, 913, 598))], dict(board=frame_it, steps=[S(0, 'W  ·  뒤로 물러나기'), S(1, 'E  ·  테이블을 향해 돌리기'), S(2, '아주 조금만 고칠 때는'), S(3, '디테일에 숫자 넣기', '위치와 회전')]), dict(board=narrow, steps=[S(0, '필드 오브 뷰 (Field of View)', '한눈에 담는 넓이'), S(1, '90  →  40', '테이블이 커진다'), S(2, '옆의 의자는 화면 밖으로'), S(3, '카메라는 제자리')])]),
+('플레이', [[S(0, '플레이 (Play)', '레벨을 게임으로 실행', (484, 62, 510, 90), pic='1.2-05', view=(303, 40, 930, 338)), S(1, '화면을 클릭하면', pic='2.2-28', view=PLAYED, over=[mouse(150, 170, 'L')]),
+         S(2, '마우스 포인터가 사라진다', pic='2.2-28', view=PLAYED, over=[mouse(150, 170, '', -1)]), S(3, '정지 버튼을 누를 수 없다', focus=(80, 33, 100, 55), view=(0, 0, 208, 83))], [S(0, '포인터가 필요하면', pic='2.2-28', view=PLAYED), S(1, 'Shift  +  F1', '포인터 되찾기', pic='2.2-28', view=PLAYED, over=[key(820, 760, 'Shift', .05), chip(960, 760, '+', 'sub', .05, 36, True), key(1090, 760, 'F1', .05)]),
+         S(2, 'Esc', '게임 끝내기', pic='2.2-28', view=PLAYED, over=[key(960, 760, 'Esc', .05)]), S(3, '일시 정지 (Pause)', '멈춰 놓고 보기', (24, 33, 44, 55), view=(0, 0, 208, 83))]]),
+('시작하는 자리와 카메라', [[S(0, '카메라를 놓았는데도', pic=('2.2-wrong', 300)), S(1, '플레이어 스타트 (Player Start)', '시작하는 자리', raw('2.2-start', 60, (-405, -295, 0), (-300, -205, 192), 20), pic=('2.2-start', 0, 60)),
          S(2, '캡슐', '서 있을 자리', raw('2.2-start', 60, (-400, -290, 0), (-320, -210, 192), 2), pic=('2.2-start', 60, 100)),
          S(3, '화살표', '바라볼 쪽', raw('2.2-start', 60, (-350, -250, 76), (-250, -180, 116), 8), pic=('2.2-start', 100, 149))],
-    25: dict(take='2.2-start', track=[(150, 170), (170, 191), (192, 257), (257, 300), (300, 425)], steps=[
+    dict(board=push, steps=[S(0, '플레이어 스타트를 뒤로', ''), S(1, '시작 화면도 뒤로', ''), S(2, '테이블이 작아진다', ''), S(3, '옆으로 돌리면', ''), S(4, '테이블이 화면 끝에', '')]),
+    dict(take='2.2-start', track=[(150, 170), (170, 191), (192, 257), (257, 300), (300, 425)], steps=[
         S(0, '게임이 시작되면', '이 자리에'), S(1, '플레이어가 움직일 대상', focus=around('2.2-start', 170, (-398, -288, 58), (-322, -212, 134), 14)), S(2, '폰 (Pawn)', over=[word('공 모양  =  폰')]),
-        S(3, '플레이어 스타트  =  표지판', focus=around('2.2-start', 170, (-405, -295, 0), (-315, -205, 192), 4), over=[word('공 모양  =  폰')]), S(4, '움직이는 것은 폰', over=[word('공 모양  =  폰')])]),
-    26: dict(take='2.2-bad', track=[(0, 60), (60, 119), (120, 215), (216, 383)], steps=[
+        S(3, '플레이어 스타트  =  표지판', focus=around('2.2-start', 170, (-405, -295, 0), (-315, -205, 192), 4), over=[word('공 모양  =  폰')]), S(4, '움직이는 것은 폰', over=[word('공 모양  =  폰')])]), dict(take='2.2-bad', track=[(0, 60), (60, 119), (120, 215), (216, 383)], steps=[
         S(0, '캡슐이 바닥에 겹치면'), S(1, 'BADsize', '시작할 수 없는 자리', focus=around('2.2-bad', 80, (-395, -285, 0), (-325, -215, 140), 10)), S(2, '조금 띄우기', over=[panel('플레이어 스타트', ('위치  Z', lambda s: f"{s['values']['PlayerStart']['loc'][2]:.0f}"), at=.1)]),
         S(3, '화살표는 테이블 쪽으로')]),
-    27: [S(0, '플레이 버튼 옆 메뉴', focus=(117, 6, 137, 34), view=(0, 0, 390, 186), over=[PC]), S(1, '시작하는 곳', 'Spawn player at...', (118, 346, 386, 414), view=WHERE, over=[PC]), S(2, '현재 카메라 위치 (Current Camera Location)', '방금 보던 곳', (118, 368, 336, 391), view=WHERE, over=[PC]),
-         S(3, '디폴트 플레이어 스타트 (Default Player Start)', focus=(118, 391, 336, 414), view=WHERE, over=[PC]), S(4, '표지판에서 시작', pic=('2.2-seen', 10))],
-    28: [S(0, '플레이어 자동 활성화', 'Auto Activate for Player', (3, 295, 314, 321), view=AUTO), S(1, 'Player 0', '비활성화(Disabled)에서 바꾸기', (184, 338, 314, 358), view=AUTO), S(2, '0번  =  첫 번째 플레이어', focus=(184, 338, 314, 358), view=AUTO),
-         S(3, '혼자 할 때는 나', focus=(184, 338, 314, 358), view=AUTO)],
-    29: dict(take='2.2-fixed', track=[(0, 30), (30, 59), (60, 260), (261, 407)], steps=[
-        S(0, '다시 플레이'), S(1, '카메라로 맞춘 구도'), S(2, '이동 키를 눌러도', '화면은 그대로', over=KEYS), S(3, '보는 것은 카메라, 움직이는 것은 폰', over=KEPT)]),
-    30: dict(board=checks, steps=[S(0, '엉뚱한 곳이 나온다면'), S(1, '테이블은 그대로 두기'), S(2, '플레이 메뉴, 플레이어 스타트'), S(3, '카메라의 자동 활성화', 'Player 0')]),
-    31: [S(0, '하늘을 올려다보면', pic=('2.2-up', 0, 200)), S(1, '하늘도 액터다', 'Lighting 폴더', (40, 0, 230, 22), view=(0, 0, 499, 164)),
-         S(2, '하늘색, 구름, 안개', view=(0, 0, 499, 164), over=[frame((62, 83, 228, 103), 'gold', .1), chip(330, 93, '하늘색', 'gold', .1, 30), frame((62, 143, 228, 163), 'blue', .7), chip(330, 150, '구름', 'blue', .7, 30), frame((62, 23, 228, 43), 'green', 1.3), chip(330, 33, '안개', 'green', 1.3, 30)])],
-    32: dict(board=scatter, steps=[S(0, '햇빛이 공기를 지나면'), S(1, '낮', '파란빛이 하늘을 채운다'), S(2, '해 질 무렵', '붉은빛이 남는다'), S(3, '스카이 애트머스피어 (Sky Atmosphere)')]),
-    33: dict(take='2.2-dusk', track=[(30, 220), (220, 467), (467, 467), (467, 467)], steps=[
+    dict(take='2.2-many', track=[(0, 30), (30, 89), (90, 149), (150, 260), (260, 329)], steps=[S(0, '친구 넷이 함께 하는 게임', ''), S(1, '한 자리에서 시작하면', '서로 겹친다'), S(2, '플레이어 스타트 네 개', ''), S(3, '누가 어디에서 시작할까', ''), S(4, '게임 모드 (Game Mode)', '게임의 규칙')]),
+    [S(0, '플레이 버튼 옆 메뉴', focus=(117, 6, 137, 34), view=(0, 0, 390, 186), over=[PC]), S(1, '시작하는 곳', 'Spawn player at...', (118, 346, 386, 414), view=WHERE, over=[PC]), S(2, '현재 카메라 위치 (Current Camera Location)', '방금 보던 곳', (118, 368, 336, 391), view=WHERE, over=[PC]),
+         S(3, '디폴트 플레이어 스타트 (Default Player Start)', focus=(118, 391, 336, 414), view=WHERE, over=[PC]), S(4, '표지판에서 시작', pic=('2.2-seen', 10))], [S(0, '플레이어 자동 활성화', 'Auto Activate for Player', (3, 295, 314, 321), view=AUTO), S(1, 'Player 0', '비활성화(Disabled)에서 바꾸기', (184, 338, 314, 358), view=AUTO), S(2, '0번  =  첫 번째 플레이어', focus=(184, 338, 314, 358), view=AUTO),
+         S(3, '혼자 할 때는 나', focus=(184, 338, 314, 358), view=AUTO)], dict(take='2.2-fixed', track=[(0, 30), (30, 59), (60, 260), (261, 407)], steps=[
+        S(0, '다시 플레이'), S(1, '카메라로 맞춘 구도'), S(2, '이동 키를 눌러도', '화면은 그대로', over=KEYS), S(3, '보는 것은 카메라, 움직이는 것은 폰', over=KEPT)]), dict(board=checks, steps=[S(0, '엉뚱한 곳이 나온다면'), S(1, '테이블은 그대로 두기'), S(2, '플레이 메뉴, 플레이어 스타트'), S(3, '카메라의 자동 활성화', 'Player 0')])]),
+('하늘', [[S(0, '하늘을 올려다보면', pic=('2.2-up', 0, 200)), S(1, '하늘도 액터다', 'Lighting 폴더', (40, 0, 230, 22), view=(0, 0, 499, 164)),
+         S(2, '하늘색, 구름, 안개', view=(0, 0, 499, 164), over=[frame((62, 83, 228, 103), 'gold', .1), chip(330, 93, '하늘색', 'gold', .1, 30), frame((62, 143, 228, 163), 'blue', .7), chip(330, 150, '구름', 'blue', .7, 30), frame((62, 23, 228, 43), 'green', 1.3), chip(330, 33, '안개', 'green', 1.3, 30)])], dict(board=scatter, steps=[S(0, '햇빛이 공기를 지나면'), S(1, '낮', '파란빛이 하늘을 채운다'), S(2, '해 질 무렵', '붉은빛이 남는다'), S(3, '스카이 애트머스피어 (Sky Atmosphere)')]), dict(take='2.2-dusk', track=[(30, 220), (220, 467), (467, 467), (467, 467)], steps=[
         S(0, '빛을 천천히 눕히면', over=[panel('디렉셔널 라이트', ('해의 높이', tilt), at=.1)]), S(1, '그림자는 길게, 하늘은 붉게', over=[panel('디렉셔널 라이트', ('해의 높이', tilt))]), S(2, '하늘이 그대로라면'),
-        S(3, '애트머스피어 태양 라이트', 'Atmosphere Sun Light', over=[dialog(1060, 90, 780, '디렉셔널 라이트  디테일', [('애트머스피어 태양 라이트', 'check')], mark=0, at=.1)])]),
-    34: [S(0, '레일리 스캐터링 (Rayleigh Scattering)', focus=(2, 161, 316, 188), view=(0, 110, 431, 315)), S(1, '분홍으로 바꾸면', '하늘 전체가 분홍빛', pic=('2.2-rayleigh', 40, 287)),
-         S(2, '미에 (Mie)', '공기 속의 먼지', pic=('2.2-rayleigh', 336, 440)), S(3, '해 둘레가 뿌옇게 번진다', pic=('2.2-rayleigh', 440, 551))],
-    35: dict(take='2.2-cloud', track=[(0, 71), (72, 180), (180, 300), (300, 479)], steps=[
-        S(0, '두께가 있는 구름'), S(1, '볼류메트릭 클라우드 (Volumetric Cloud)'), S(2, '빛이 구름을 지나간다'), S(3, '해를 옮기면', '구름의 밝은 쪽도 바뀐다')]),
-    36: dict(take='2.2-picture', track=[(0, 40), (40, 71), (72, 180), (180, 335)], steps=[
-        S(0, '하늘 그림을 둘러놓기'), S(1, '스카이박스 (Skybox)'), S(2, '가볍지만 그림', over=[panel('디렉셔널 라이트', ('회전  Z', heading), at=.1)]), S(3, '해를 옮겨도 구름은 그대로', over=[panel('디렉셔널 라이트', ('회전  Z', heading))])]),
-    37: dict(take='2.2-capture', track=[(0, 100), (100, 149), (150, 240), (240, 329)], steps=[
+        S(3, '애트머스피어 태양 라이트', 'Atmosphere Sun Light', over=[dialog(1060, 90, 780, '디렉셔널 라이트  디테일', [('애트머스피어 태양 라이트', 'check')], mark=0, at=.1)])]), [S(0, '레일리 스캐터링 (Rayleigh Scattering)', focus=(2, 161, 316, 188), view=(0, 110, 431, 315)), S(1, '분홍으로 바꾸면', '하늘 전체가 분홍빛', pic=('2.2-rayleigh', 40, 287)),
+         S(2, '미에 (Mie)', '공기 속의 먼지', pic=('2.2-rayleigh', 336, 440)), S(3, '해 둘레가 뿌옇게 번진다', pic=('2.2-rayleigh', 440, 551))], dict(take='2.2-cloud', track=[(0, 71), (72, 180), (180, 300), (300, 479)], steps=[
+        S(0, '두께가 있는 구름'), S(1, '볼류메트릭 클라우드 (Volumetric Cloud)'), S(2, '빛이 구름을 지나간다'), S(3, '해를 옮기면', '구름의 밝은 쪽도 바뀐다')]), dict(take='2.2-picture', track=[(0, 40), (40, 71), (72, 180), (180, 335)], steps=[
+        S(0, '하늘 그림을 둘러놓기'), S(1, '스카이박스 (Skybox)'), S(2, '가볍지만 그림', over=[panel('디렉셔널 라이트', ('회전  Z', heading), at=.1)]), S(3, '해를 옮겨도 구름은 그대로', over=[panel('디렉셔널 라이트', ('회전  Z', heading))])]), dict(take='2.2-capture', track=[(0, 100), (100, 149), (150, 240), (240, 329)], steps=[
         S(0, '하늘은 붉은데 그늘은 파랗다', over=[word('Real Time Capture 끔', 380, 'sub', .1)]), S(1, '스카이 라이트', over=[word('Real Time Capture 끔', 380, 'sub')]),
-        S(2, 'Real Time Capture', '하늘을 계속 다시 읽는다', over=[word('Real Time Capture 켬', 380, 'gold', .05)]), S(3, '그늘에도 바뀐 하늘색', over=[word('Real Time Capture 켬', 380)])]),
-    38: dict(take='2.2-fog', track=[(0, 59), (60, 239), (239, 300), (300, 359)], steps=[
+        S(2, 'Real Time Capture', '하늘을 계속 다시 읽는다', over=[word('Real Time Capture 켬', 380, 'gold', .05)]), S(3, '그늘에도 바뀐 하늘색', over=[word('Real Time Capture 켬', 380)])])]),
+('안개', [dict(take='2.2-fog', track=[(0, 59), (60, 239), (239, 300), (300, 359)], steps=[
         S(0, '멀리 있는 산'), S(1, '안개를 넣으면', over=[panel('안개', ('Fog Density', got(FOG, 'FogDensity', '{:.3f}')), at=.1)]), S(2, '가까운 것은 또렷, 먼 것은 흐릿', over=[panel('안개', ('Fog Density', got(FOG, 'FogDensity', '{:.3f}')))]),
-        S(3, '거리가 느껴진다', over=[panel('안개', ('Fog Density', got(FOG, 'FogDensity', '{:.3f}')))])]),
-    39: dict(take='2.2-hill', track=[(0, 90), (90, 191), (191, 300), (300, 371)], steps=[
-        S(0, '익스포넨셜 하이트 포그', 'Exponential Height Fog'), S(1, '낮은 곳일수록 짙다'), S(2, '아래는 뿌옇고 꼭대기는 또렷하다'), S(3, '같은 높이에서는 멀수록 흐리다')]),
-    40: dict(take='2.2-falloff', track=[(0, 180), (204, 300), (300, 359), (359, 455)], steps=[
+        S(3, '거리가 느껴진다', over=[panel('안개', ('Fog Density', got(FOG, 'FogDensity', '{:.3f}')))])]), dict(take='2.2-hill', track=[(0, 90), (90, 191), (191, 300), (300, 371)], steps=[
+        S(0, '익스포넨셜 하이트 포그', 'Exponential Height Fog'), S(1, '낮은 곳일수록 짙다'), S(2, '아래는 뿌옇고 꼭대기는 또렷하다'), S(3, '같은 높이에서는 멀수록 흐리다')]), dict(take='2.2-falloff', track=[(0, 180), (204, 300), (300, 359), (359, 455)], steps=[
         S(0, 'Fog Density', '안개의 진하기', over=[panel('안개', (('Fog Density', 'gold'), got(FOG, 'FogDensity', '{:.3f}')), ('Fog Height Falloff', got(FOG, 'FogHeightFalloff', '{:.2f}')), at=.1, w=600, x=1260)]),
         S(1, 'Fog Height Falloff', over=[panel('안개', ('Fog Density', got(FOG, 'FogDensity', '{:.3f}')), (('Fog Height Falloff', 'gold'), got(FOG, 'FogHeightFalloff', '{:.2f}')), w=600, x=1260)]),
         S(2, '위로 갈수록 빨리 옅어진다', over=[panel('안개', ('Fog Density', got(FOG, 'FogDensity', '{:.3f}')), (('Fog Height Falloff', 'gold'), got(FOG, 'FogHeightFalloff', '{:.2f}')), w=600, x=1260)]),
-        S(3, '바닥에만 깔린 안개', over=[panel('안개', ('Fog Density', got(FOG, 'FogDensity', '{:.3f}')), (('Fog Height Falloff', 'gold'), got(FOG, 'FogHeightFalloff', '{:.2f}')), w=600, x=1260)])]),
-    41: dict(take='2.2-clear', track=[(0, 95), (96, 251), (251, 347)], steps=[
+        S(3, '바닥에만 깔린 안개', over=[panel('안개', ('Fog Density', got(FOG, 'FogDensity', '{:.3f}')), (('Fog Height Falloff', 'gold'), got(FOG, 'FogHeightFalloff', '{:.2f}')), w=600, x=1260)])]), dict(take='2.2-clear', track=[(0, 95), (96, 251), (251, 347)], steps=[
         S(0, '눈앞의 의자까지 뿌옇다', over=[panel('안개', ('Start Distance', got(FOG, 'StartDistance')), at=.1)]), S(1, 'Start Distance', '늘리기', over=[panel('안개', (('Start Distance', 'gold'), got(FOG, 'StartDistance')))]),
-        S(2, '1000  =  10미터 뒤부터', over=[panel('안개', ('Start Distance', got(FOG, 'StartDistance')))])]),
-    42: dict(take='2.2-beam', track=[(0, 89), (90, 161), (162, 290), (290, 425)], steps=[
+        S(2, '1000  =  10미터 뒤부터', over=[panel('안개', ('Start Distance', got(FOG, 'StartDistance')))])]), dict(take='2.2-beam', track=[(0, 89), (90, 161), (162, 290), (290, 425)], steps=[
         S(0, '빛줄기는 안 보인다', over=[word('Volumetric Fog 끔', 340, 'sub', .1)]), S(1, 'Volumetric Fog', '켜기  ·  빛이 잘 보이게 산란 강도를 키움', over=[word('Volumetric Fog 켬', 340, 'gold', .05)]),
         S(2, '안개 속을 지나는 빛', over=[word('Volumetric Fog 켬', 340)]), S(3, '눈에 보이는 빛기둥', over=[word('Volumetric Fog 켬', 340)])]),
-    43: dict(board=notes, steps=[S(0, '여러 값을 한꺼번에 바꾸면'), S(1, '무엇 때문인지 알 수 없다'), S(2, '처음 값 적어 두기'), S(3, '하나만 바꾸고 돌려놓기')]),
-    44: dict(board=practice, steps=[S(0, '플레이어 스타트는 왼쪽'), S(1, '카메라는 오른쪽'), S(2, '어느 쪽 의자가 더 클까'), S(3, '자동 활성화를 끄면?')]),
-    45: dict(board=recap, steps=[S(0, '작업하던 시점과 시작하는 자리'), S(1, '놓아둔 카메라'), S(2, '무엇으로 볼지는 우리가 정한다'), S(3, '다음 시간  2.3', '에셋 가져와 사용하기')]),
-}
+    dict(take='2.2-fogcolor', track=[(0, 30), (30, 59), (60, 215), (216, 340), (340, 395)], steps=[S(0, '안개의 색', ''), S(1, 'Fog Inscattering Color', '안개에 비치는 빛의 색'), S(2, '초록', '독이 퍼진 늪'), S(3, '주황', '모래바람 부는 사막'), S(4, '물건은 그대로', '')]),
+    dict(take='2.2-evening', track=[(0, 30), (30, 59), (60, 262), (276, 400), (400, 419), (400, 419)], steps=[S(0, '배운 것을 이어서', ''), S(1, '낮의 방', ''), S(2, '햇빛을 눕히고, 전구 켜기', ''), S(3, '안개를 살짝', ''), S(4, '가구는 그대로', ''), S(5, '빛과 공기만 바꾼 저녁', '')]),
+]),
+('확인과 정리', [dict(board=notes, steps=[S(0, '여러 값을 한꺼번에 바꾸면'), S(1, '무엇 때문인지 알 수 없다'), S(2, '처음 값 적어 두기'), S(3, '하나만 바꾸고 돌려놓기')]),
+    dict(board=shelf, steps=[S(0, '설정이 정말 많다', ''), S(1, '전부 익힌 다음에?', ''), S(2, '시작도 하기 전에', ''), S(3, '느낌만 알아 두기', ''), S(4, '필요할 때 하나씩', ''), S(5, '자연스럽게 손에 익는다', '')]),
+    dict(board=practice, steps=[S(0, '플레이어 스타트는 왼쪽'), S(1, '카메라는 오른쪽'), S(2, '어느 쪽 의자가 더 클까'), S(3, '자동 활성화를 끄면?')]),
+    dict(board=three, steps=[S(0, '오늘의 과제', ''), S(1, '낮과 저녁, 밤', ''), S(2, '세 가지로 만들기', ''), S(3, '빛과 안개만 바꾸기', ''), S(4, '카메라는 한 자리에', ''), S(5, '무엇이 달라졌는지 비교', '')]),
+    dict(board=recap, steps=[S(0, '작업하던 시점과 시작하는 자리'), S(1, '놓아둔 카메라'), S(2, '무엇으로 볼지는 우리가 정한다'), S(3, '다음 시간  2.3', '에셋 가져와 사용하기')])]),
+]
+SCENES, ZONE = {}, []
+for _label, _entries in ORDER:
+    for _entry in _entries:
+        SCENES[len(SCENES) + 1] = _entry
+    ZONE.append((len(SCENES), _label))

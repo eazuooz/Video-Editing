@@ -181,5 +181,77 @@ def riddle(t):         # 50: only the sky behind it. The cube moves (0-299), the
     run(t, 5., lambda i: t.cam((eye[0] + shift(i), *eye[1:]), (spot[0] + shift(i), *spot[1:]), fov=44.))
 
 
+# --- the longer lesson (2026-12-26) ---------------------------------------------------------------
+
+def late(t):           # 36: the middle key at 75: slowly there, three times as fast back
+    stand(t)
+    cube(t)
+    t.settle(60)
+    run(t, 400 / 60, lambda i: t.put('Cube', loc=(c.at(c.frame(i), c.LATE, 'linear'), 0., 100.)))
+
+
+def ball(t):           # 48, 49: up and down (0-399); pressed flat before and after the jump (400-799)
+    stand(t, (250., 960., 330.), (250., 0., 165.), 46.)
+    cube(t, 'Ball', (250., 0., 50.), GOLD, mesh=BALL)
+    t.settle(60)
+
+    def step(i):
+        z, k = (c.at(c.frame(i), c.RISE), 1.) if i < 400 else c.bounce(c.frame(i))
+        t.put('Ball', loc=(250., 0., z), scale=(k ** -.5, k ** -.5, k))
+    run(t, 800 / 60, step)
+
+
+def pair(t):           # 50: one playhead, two things
+    stand(t)
+    cube(t, 'Cube', (0., -190., 100.))
+    cube(t, 'Ball', (250., 170., 50.), GOLD, mesh=BALL)
+    t.settle(60)
+
+    def step(i):
+        z, k = c.bounce(c.frame(i))
+        t.put('Cube', loc=(c.at(c.frame(i)), -190., 100.))
+        t.put('Ball', loc=(250., 170., z), scale=(k ** -.5, k ** -.5, k))
+    run(t, 400 / 60, step)
+
+
+def uses(t):           # 51: a platform between two ledges, a coin, an elevator
+    stand(t, (110., 1500., 560.), (110., 0., 130.), 61.)
+    for name, x in (('Ledge_1', -520.), ('Ledge_2', 20.)):
+        cube(t, name, (x, 0., 40.), WHITE, (2., 2., .8))
+    cube(t, 'Step', (-340., 0., 70.), PINK, (1.6, 1.6, .2))
+    t.do('mesh Coin /Engine/BasicShapes/Cylinder.Cylinder 270 0 130 0 0 90 .95 .95 .1', 'mat Coin 0 /Game/StarterContent/Materials/M_Metal_Gold.M_Metal_Gold')
+    cube(t, 'Upper', (740., 0., 150.), WHITE, (2., 2., 3.))
+    cube(t, 'Lift', (550., 0., 10.), BLUE, (1.6, 1.6, .2))
+    t.settle(60)
+
+    def step(i):
+        f = i / 2
+        t.put('Step', loc=(-340. + .36 * c.at(f % 100), 0., 70.))
+        t.put('Coin', loc=(270., 0., 130.), rot=(0., 3.6 * f % 360, 90.))
+        t.put('Lift', loc=(550., 0., 10. + 280. / 300. * c.at(f % 180, c.LIFT, 'linear')))
+    run(t, 12., step)
+
+
+def elevator(t):       # 56: waits, goes up, waits, comes down, with somebody on it
+    from takes_5_3 import UP, act, person, place
+    stand(t, (330., 1150., 430.), (40., 0., 212.), 59.)
+    t.do('cmd r.TSR.ShadingRejection.Flickering 0')
+    cube(t, 'Upper', (210., 0., 150.), WHITE, (2.4, 2.4, 3.))
+    cube(t, 'Lift', (0., 0., 10.), BLUE, (1.7, 1.7, .2))
+    person(t, x=0.)
+
+    def step(i):
+        z = c.at(c.frame(i, length=180), c.LIFT, 'linear') * 280. / 300.
+        t.put('Lift', loc=(0., 0., 10. + z))
+        act(t, 'idle', i / 60)
+        place(t, 0., up=UP + 20. + z)
+    step(0)
+    t.settle(60)
+    run(t, 720 / 60, step)
+
+
+NEW = {'5.1-late': late, '5.1-ball': ball, '5.1-pair': pair, '5.1-uses': uses, '5.1-elevator': elevator}
 TAKES = {'5.1-two': two, '5.1-x': places, '5.1-rest': resting, '5.1-low': low, '5.1-near': near, '5.1-one': one, '5.1-marks': marks, '5.1-steep': steep, '5.1-over': over, '5.1-rate': rate,
          '5.1-steps': steps, '5.1-door': door, '5.1-spin': spin, '5.1-long': long, '5.1-wall': crash, '5.1-riddle': riddle}
+
+TAKES |= NEW

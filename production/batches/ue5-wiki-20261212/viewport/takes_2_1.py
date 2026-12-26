@@ -427,7 +427,207 @@ def shapes(t):        # 41, 42: sphere, cylinder, cone
     t.hold(1.6)
 
 
-TAKES = {'2.1-ten': ten, '2.1-actors': actors, '2.1-empty': empty, '2.1-three': three, '2.1-mesh': mesh, '2.1-drop': drop, '2.1-depth': depth, '2.1-handles': handles,
+# --- the longer lesson (2026-12-26) ---------------------------------------------------------------
+
+RED, SAND, SLATE, LEAF, NIGHT = (.55, .05, .04), (.72, .62, .42), (.28, .33, .4), (.1, .36, .14), (.02, .02, .025)
+
+
+def game(t):          # 3, 4: the title (0-179), the play (180-629, the boss is gone from 540), the ending (630-809); one body, three views
+    from gait import length
+    from takes_5_3 import act, person, place
+    bare(t, (330., 150., 150.), (0., 95., 92.))
+    t.do('cmd r.TSR.ShadingRejection.Flickering 0')
+    person(t)
+    boss = (560., 0., 110.)
+    parts = [('Boss', BALL, (0, 0, 0), (0, 0, 0), (1.9, 1.9, 1.9), RED), ('Horn_a', CONE, (0, -48, 100), (0, 0, 22), (.38, .38, .8), SAND), ('Horn_b', CONE, (0, 48, 100), (0, 0, -22), (.38, .38, .8), SAND),
+             ('Eye_a', BALL, (-84, -34, 26), (0, 0, 0), (.26, .26, .26), (.95, .95, .9)), ('Eye_b', BALL, (-84, 34, 26), (0, 0, 0), (.26, .26, .26), (.95, .95, .9)),
+             ('Pupil_a', BALL, (-95, -34, 26), (0, 0, 0), (.12, .12, .12), NIGHT), ('Pupil_b', BALL, (-95, 34, 26), (0, 0, 0), (.12, .12, .12), NIGHT)]
+
+    def monster(size, lift=0.):
+        for name, _, loc, rot, scale, _ in parts:
+            t.put(name, tuple(b + v * size for b, v in zip((boss[0], boss[1], boss[2] * max(size, .3) + lift), loc)), rot, tuple(max(.001, v * size) for v in scale))
+    for name, m, loc, rot, scale, color in parts:
+        add(t, name, m, loc, rot, scale, color=color)
+    for i in range(3):
+        add(t, f'Shot_{i}', BALL, (0, 0, -300), scale=(.13, .13, .13), color=(1., .6, .05))
+    for i, (x, y, h) in enumerate(((-150, -420, 1.8), (120, -520, 2.6), (380, -470, 2.), (640, -540, 3.), (860, -420, 2.2))):
+        add(t, f'Tree_{i}', CONE, (x, y, 50 * h), scale=(1.5, 1.5, h), color=LEAF)
+    monster(.001)
+    act(t, 'idle', 0.)
+    t.settle(60)
+    for i in range(180):
+        act(t, 'idle', i / 60)
+        t.frame()
+    t.cam((300., 900., 230.), (270., 0., 95.), fov=52.)
+    monster(1.)
+    t.settle(24)
+    for i in range(450):
+        act(t, 'walk', (i / 60) % length('walk'))
+        x = -40. + 90. * smooth(i / 449)
+        place(t, x)
+        size = 1.
+        for k in range(12):
+            born = 30 + 27 * k
+            q = (i - born) / 22
+            if 0 <= q < 1:
+                t.put(f'Shot_{k % 3}', (mix(x + 62, boss[0] - 90, q), 0., 138. - 14 * q))
+            elif 0 <= i - born - 22 < 5:
+                t.put(f'Shot_{k % 3}', (0., 0., -300.))
+            if 0 <= i - born - 22 < 10:
+                size = 1. - .07 * math.sin(math.pi * (i - born - 22) / 10)
+        if i >= 350:
+            size = max(.001, 1. - smooth(min(1., (i - 350) / 28)))
+        monster(size, 7 * math.sin(i / 14) if i < 350 else 0.)
+        t.frame()
+    place(t, 0.)
+    t.cam((330., 150., 150.), (0., 95., 92.), fov=90.)
+    act(t, 'idle', 0.)
+    t.settle(24)
+    for i in range(180):
+        act(t, 'idle', i / 60)
+        t.frame()
+
+
+def light(t):         # 8, 9: the sun off (60-), a point light (180-), a spot light instead (330-)
+    room(t, 'TAB', (-470., -250., 260.), (0., 20., 70.))
+    t.hold(1.)
+    t.do('hide DirectionalLight 1').settle(24)
+    t.hold(2.)
+    lamp, spot_ = 'Lamp.PointLightComponent.', 'Spot.SpotLightComponent.'
+    t.do('actor Lamp /Script/Engine.PointLight 0 0 190', f'set {lamp}IntensityUnits Unitless', f'set {lamp}Intensity 9000', f'set {lamp}AttenuationRadius 700', f'set {lamp}LightColor (R=255,G=236,B=205,A=255)', 'show BillboardSprites 1', 'select -').settle(24)
+    t.hold(2.5)
+    t.do(f'set {lamp}Intensity 0', 'hide Lamp 1', 'actor Spot /Script/Engine.SpotLight -40 117 330', f'set {spot_}IntensityUnits Unitless', f'set {spot_}Intensity 26000', f'set {spot_}AttenuationRadius 900',
+         f'set {spot_}InnerConeAngle 14', f'set {spot_}OuterConeAngle 22', f'set {spot_}LightColor (R=255,G=236,B=205,A=255)', 'select -').put('Spot', (-40., 117., 330.), (-83., 0., 0.)).settle(24)
+    t.hold(2.5)
+
+
+def sky(t):           # 12: the fog off (60-), on again (180-), the atmosphere off (240-), everything back (390-)
+    room(t, 'TAB', (-560., -230., 170.), (0., 0., 130.))
+    t.hold(1.)
+    for line, seconds in (('hide ExponentialHeightFog 1', 2.), ('hide ExponentialHeightFog 0', 1.), ('hide SkyAtmosphere 1', 2.5), ('hide SkyAtmosphere 0', 1.)):
+        t.do(line).settle(30)
+        t.hold(seconds)
+
+
+def only(t):          # 21: with W the handles (0-59), with Q none (60-), another thing is picked (150-), and the first again (210-)
+    room(t, 'TB', (-380., -160., 210.), (-10., 60., 45.))
+    t.do('select Chair_B', 'gizmo move').settle(20)
+    t.hold(1.)
+    t.do('gizmo none').settle(8)
+    t.hold(1.5)
+    for name in ('Table', 'Chair_B'):
+        t.do('select ' + name).settle(8)
+        t.hold(1.)
+
+
+def six(t):           # 22: up and down (30-125), left and right (140-235), forward and back (250-345)
+    bare(t, (-420., -250., 260.), (0., 0., 110.))
+    add(t, 'Cube', CUBE, (0, 0, 120))
+    t.settle(40).do('select Cube', 'gizmo move')
+    t.hold(.5)
+    for axis, k in (('z', 2), ('y', 1), ('x', 0)):
+        t.do('axis ' + axis)
+        t.play(1.6, lambda q, _: t.put('Cube', tuple((0., 0., 120.)[n] + (70 * math.sin(2 * math.pi * q) if n == k else 0.) for n in range(3))), linear)
+        t.do('axis none')
+        t.hold(.24)
+    t.hold(.6)
+
+
+def same(t):          # 39: plain (0-47), one metal on both (48-), then four shapes and three materials (168-)
+    bare(t, (-430., -30., 190.), (0., 0., 52.))
+    add(t, 'Ball', BALL, (0, -95, 50))
+    add(t, 'Box', CUBE, (0, 95, 50), (0, 20, 0))
+    t.settle(50)
+    t.hold(.8)
+    t.do(f'mat Ball 0 {STEEL}', f'mat Box 0 {STEEL}').settle(16)
+    t.hold(2.)
+    add(t, 'Tube', TUBE, (20, -280, 50), mat=WOOD)
+    add(t, 'Cone', CONE, (20, 280, 50), mat=BRICK)
+    t.settle(24)
+    t.hold(.7)
+    names, mats = ('Tube', 'Ball', 'Box', 'Cone'), (WOOD, STEEL, BRICK, GOLD)
+    for turn in range(1, 5):
+        t.do(*(f'mat {n} 0 {mats[(i + turn) % 4]}' for i, n in enumerate(names))).settle(12)
+        t.hold(.7)
+
+
+def castle_parts():
+    """name, mesh, place, scale, kind; a yard of 6 m with a gate in front."""
+    out = [('Wall_l', CUBE, (-300, -215, 110), (.5, 2.3, 2.2), 'wall'), ('Wall_r', CUBE, (-300, 215, 110), (.5, 2.3, 2.2), 'wall'), ('Arch', CUBE, (-300, 0, 260), (.6, 2.2, .8), 'wall'),
+           ('Side_l', CUBE, (0, -330, 110), (5.6, .5, 2.2), 'wall'), ('Side_r', CUBE, (0, 330, 110), (5.6, .5, 2.2), 'wall'), ('Back', CUBE, (300, 0, 110), (.5, 6.2, 2.2), 'wall')]
+    corners = [(-300, -330), (-300, 330), (300, -330), (300, 330)]
+    out += [(f'Tower_{i}', TUBE, (x, y, 170), (1.5, 1.5, 3.4), 'tower') for i, (x, y) in enumerate(corners)]
+    out += [(f'Roof_{i}', CONE, (x, y, 415), (2., 2., 1.5), 'roof') for i, (x, y) in enumerate(corners)]
+    return out + [('Keep', CUBE, (120, 0, 190), (2.2, 2.6, 3.8), 'tower'), ('Keep_top', CONE, (120, 0, 465), (3.2, 3.2, 1.7), 'roof')]
+
+
+def castle(t):        # 59: walls (30-137), towers (138-227), roofs (228-317), seen from around (360-)
+    eye, look = (-980., -560., 560.), (0., 0., 130.)
+    bare(t, eye, look, fov=70.)
+    parts = castle_parts()
+    for name, m, loc, scale, kind in parts:
+        add(t, name, m, (loc[0], loc[1], -900), scale=scale)
+    t.settle(60)
+    t.hold(.5)
+    for kind in ('wall', 'tower', 'roof'):
+        for name, m, loc, scale, k in parts:
+            if k == kind:
+                t.play(.3, lambda q, _: t.put(name, (loc[0], loc[1], loc[2] + 160 * (1 - q)), scale=tuple(v * (.5 + .5 * q) for v in scale)))
+    t.hold(.7)
+    r, a0 = math.hypot(eye[0], eye[1]), math.atan2(eye[1], eye[0])
+    t.play(3., lambda q, _: t.cam((r * math.cos(a0 + .7 * q), r * math.sin(a0 + .7 * q), 560.), look))
+    t.hold(1.)
+
+
+def block(t):         # 60: a body walks through the plain gate (0-269), then real surfaces and models are put in (270-)
+    from gait import length
+    from takes_5_3 import act, person, place
+    bare(t, (-1180., -430., 300.), (-120., 0., 130.), fov=60.)
+    t.do('cmd r.TSR.ShadingRejection.Flickering 0')
+    parts = castle_parts()
+    for name, m, loc, scale, kind in parts:
+        add(t, name, m, loc, scale=scale)
+    for i, y in enumerate((-190, 190)):
+        add(t, f'Stand_{i}', CUBE, (-470, y, 60), scale=(.6, .6, 1.2))
+    person(t, x=-820.)
+    act(t, 'walk', 0.)
+    t.settle(60)
+    for i in range(270):
+        act(t, 'walk', (i / 60) % length('walk'))
+        place(t, -820. + 178. * i / 60)
+        t.frame()
+    place(t, -820., y=9000.)
+    for kind, stuff in (('wall', BRICK), ('tower', BRICK), ('roof', WOOD)):
+        t.do(*(f'mat {name} 0 {stuff}' for name, _, _, _, k in parts if k == kind)).settle(12)
+        t.hold(.5)
+    t.do('hide Stand_0 1', 'hide Stand_1 1', *(f'mesh Statue_{i} /Game/StarterContent/Props/SM_Rock.SM_Rock -470 {y} 0 0 {40 + 130 * i} 0 .8 .8 .8' for i, y in enumerate((-190, 190))),
+         *(f'mesh Bush_{i} /Game/StarterContent/Props/SM_Bush.SM_Bush {x} {y} 0' for i, (x, y) in enumerate(((-420, -330), (-430, 340), (-640, -300), (-660, 330))))).settle(30)
+    t.hold(2.2)
+
+
+def undo(t):          # 58: three moves (0-161), undone one by one (162-), a copy with Ctrl D (276-), deleted again (390-)
+    bare(t, (-430., -200., 230.), (0., 20., 45.))
+    add(t, 'Cube', CUBE, (0, -80, 50), mat=WOOD)
+    add(t, 'Cube2', CUBE, (0, -80, -900), mat=WOOD)
+    t.settle(50).do('select Cube', 'gizmo move')
+    t.hold(.5)
+    steps = [((0, -80, 50), (0, 0, 0)), ((0, 60, 50), (0, 0, 0)), ((0, 60, 130), (0, 0, 0)), ((0, 60, 130), (28, 35, 0))]
+    for a, b in zip(steps, steps[1:]):
+        t.play(.6, lambda q, _: t.put('Cube', mix(a[0], b[0], q), mix(a[1], b[1], q)))
+        t.hold(.133)
+    for at, rot in reversed(steps[:-1]):
+        t.put('Cube', at, rot)
+        t.hold(.633)
+    t.put('Cube2', (0, -80, 50)).do('select Cube2').settle(8)
+    t.hold(.4)
+    t.play(.9, lambda q, _: t.put('Cube2', (0, mix(-80, 90, q), 50)))
+    t.hold(.6)
+    t.put('Cube2', (0, 90, -900)).do('select -').settle(8)
+    t.hold(1.)
+
+
+TAKES = {'2.1-undo': undo, '2.1-game': game, '2.1-light': light, '2.1-sky': sky, '2.1-only': only, '2.1-six': six, '2.1-same': same, '2.1-castle': castle, '2.1-block': block,
+         '2.1-ten': ten, '2.1-actors': actors, '2.1-empty': empty, '2.1-three': three, '2.1-mesh': mesh, '2.1-drop': drop, '2.1-depth': depth, '2.1-handles': handles,
          '2.1-ninety': ninety, '2.1-car': car, '2.1-trs': trs, '2.1-xyz': xyz, '2.1-floor': floor, '2.1-feet': feet, '2.1-swap': swap, '2.1-dress': dress, '2.1-pair': pair,
          '2.1-ball': ball, '2.1-two': two, '2.1-origin': origin, '2.1-lid': lid, '2.1-copies': copies, '2.1-slots': slots, '2.1-plane': plane, '2.1-shapes': shapes}
 FILL = {f'2.1-{n}': {} for n in 'actors three mesh handles car trs xyz swap dress pair ball two lid copies slots shapes'.split()}

@@ -39,6 +39,21 @@ CRASH = ((0, 0.), (50, 500.))                             # 47: slow at first, f
 CRASHING = [(0., 0.), (25., 0.)]
 
 
+LATE = ((0, 0.), (75, 500.), (100, 0.))                   # the middle key moved to the right
+RISE = ((0, 50.), (50, 300.), (100, 50.))                 # Z of a ball that rests on the floor
+JUMP = ((0, 50.), (15, 35.), (50, 300.), (85, 35.), (100, 50.))                    # the same, pressed flat just before and after
+FLAT = ((0, 1.), (15, .7), (50, 1.1), (85, .7), (100, 1.))                         # Z of its scale
+LIFT = ((0, 0.), (30, 0.), (90, 300.), (120, 300.), (180, 0.))                     # an elevator: wait, up, wait, down
+
+
+LEVEL = [(0., 0.)] * 5                                    # every key of the ball made level
+
+
+def bounce(f):
+    """Z and scale of the ball; pressed flat it still touches the floor."""
+    return at(f, JUMP, LEVEL), at(f, FLAT, LEVEL)
+
+
 def frame(i, rate=1., offset=0., length=100):
     """The frame of the sequence that picture i of a film shows, when it runs in a loop."""
     return (offset + rate * i * FPS / 60) % length
@@ -47,6 +62,7 @@ def frame(i, rate=1., offset=0., length=100):
 # --- 5.2: colour, camera and cuts --------------------------------------------------------------------------------------------------
 
 PARAMS = ((0, 1.), (50, 0.), (100, 1.)), ((0, 0.), (50, 1.), (100, 0.))              # Param1 = red, Param2 = green
+BLUE_TOO = ((0, 1.), (50, 0.), (100, 1.))                                           # Param3 = blue, in the longer lesson
 EARLY = ((0, 1.), (40, 0.), (100, 1.)), ((0, 0.), (40, 1.), (100, 0.))               # 23: the middle keys at 40
 CAMERA = dict(x=((0, -500.), (50, 0.), (100, -500.)), y=((0, 0.), (50, 500.), (100, 0.)), yaw=((0, 0.), (50, -45.), (100, 0.)))
 HIGH = (0., 0., 500.), (-30., 0., 0.)                                              # CameraActor2: location; pitch, yaw, roll

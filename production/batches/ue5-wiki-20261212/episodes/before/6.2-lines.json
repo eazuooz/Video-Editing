@@ -1,0 +1,642 @@
+{
+ "1": [
+  [
+   "공이 왼쪽으로 밀려 보이죠?",
+   "The ball seems to slide left."
+  ],
+  [
+   "바닥도 같이 움직이는지 보세요.",
+   "Does the floor move with it?"
+  ],
+  [
+   "어느 쪽을 옮겼는지 알아낼 단서입니다.",
+   "That tells us what actually moved."
+  ]
+ ],
+ "2": [
+  [
+   "안녕하세요, 얌얌코딩입니다.",
+   "Hello, this is Yamyam Coding."
+  ],
+  [
+   "지난 시간의 MyMap4를 열고",
+   "Open MyMap4 from the last lesson"
+  ],
+  [
+   "공 밑의 타일을 하나 골라 보세요.",
+   "and pick a tile beneath the ball."
+  ],
+  [
+   "먼저 공을 옮기고, 다음엔 카메라를 옮겨서",
+   "We’ll move the ball first, then the camera,"
+  ],
+  [
+   "차이를 확인해 볼게요.",
+   "and compare."
+  ]
+ ],
+ "3": [
+  [
+   "화면 한 장을 프레임이라고 하죠.",
+   "Each picture is a frame."
+  ],
+  [
+   "레벨 블루프린트에서 Event Tick을 찾으세요.",
+   "Find Event Tick in the Level Blueprint."
+  ],
+  [
+   "기본 설정에서는 매 프레임 위쪽",
+   "By default, its upper white pin"
+  ],
+  [
+   "흰 핀으로 다음 동작을 실행합니다.",
+   "triggers the next action every frame."
+  ]
+ ],
+ "4": [
+  [
+   "그래프 빈 곳을 우클릭하고",
+   "Right-click an empty spot"
+  ],
+  [
+   "Add Actor Local Offset을 검색하세요.",
+   "and search for Add Actor Local Offset."
+  ],
+  [
+   "여기서 Local은 공 자체의 축을",
+   "Local means movement"
+  ],
+  [
+   "기준으로 이동한다는 뜻입니다.",
+   "follows the ball’s own axes."
+  ]
+ ],
+ "5": [
+  [
+   "먼저 어느 물체를 옮길지 Target에 알려 줍니다.",
+   "Target specifies which object moves."
+  ],
+  [
+   "그 물체가 이번에 각 축을 따라 얼마나 움직일지",
+   "Delta Location sets how far that object travels"
+  ],
+  [
+   "정하는 곳이 Delta Location입니다.",
+   "along each axis for this step."
+  ]
+ ],
+ "6": [
+  [
+   "Sweep은 가는 길에 막히는 곳이 있는지 살핍니다.",
+   "Sweep checks for blocking collisions along the way."
+  ],
+  [
+   "Teleport는 이동할 때",
+   "Teleport controls whether"
+  ],
+  [
+   "기존 물리 속도를 유지할지 정해요.",
+   "the existing physics velocity is preserved."
+  ],
+  [
+   "이번에는 두 칸 모두 비워 둡니다.",
+   "Leave both off for this exercise."
+  ]
+ ],
+ "7": [
+  [
+   "아웃라이너의 Sphere를 그래프로 끌어오세요.",
+   "Drag Sphere from the Outliner into the graph."
+  ],
+  [
+   "이 노드는 레벨에 있는 구를 가리키는 참조예요.",
+   "This node is a reference to the ball in the level."
+  ],
+  [
+   "같은 참조를 여러 번 꺼내도 구는",
+   "Even with several references,"
+  ],
+  [
+   "여전히 하나입니다.",
+   "there’s still only one ball."
+  ]
+ ],
+ "8": [
+  [
+   "위쪽 흰 선으로 Event Tick과 이동",
+   "Connect Event Tick to the move"
+  ],
+  [
+   "노드를 잇고, 아래에서 Sphere를",
+   "node with the white wire above."
+  ],
+  [
+   "파란 Target에 연결하세요. 흰 선은 언제,",
+   "Then connect Sphere to the blue Target."
+  ],
+  [
+   "파란 선은 무엇을 움직일지 알려 줍니다.",
+   "White tells us when to move, blue tells us what moves."
+  ]
+ ],
+ "9": [
+  [
+   "Delta Location의 X에만 1을 넣고",
+   "Set only X in Delta Location to 1."
+  ],
+  [
+   "Y와 Z는 0으로 둡니다.",
+   "Leave Y and Z at 0. Compile and play."
+  ],
+  [
+   "컴파일하고 플레이하면 틱이 한 번 올 때마다",
+   "Each tick moves the ball one"
+  ],
+  [
+   "공이 자기 앞쪽으로 1센티미터씩 갑니다.",
+   "centimeter forward along its own axis."
+  ]
+ ],
+ "10": [
+  [
+   "처음 짚어 둔 타일에서 그림자가 멀어졌죠?",
+   "See how the shadow has moved away from our tile?"
+  ],
+  [
+   "공이 작아 보이는 건 카메라와",
+   "The ball looks smaller because"
+  ],
+  [
+   "거리가 벌어졌기 때문입니다.",
+   "it’s farther from the camera."
+  ],
+  [
+   "그런데 틱이 두 배로 자주 오면",
+   "What if ticks arrive twice"
+  ],
+  [
+   "같은 시간에 얼마나 갈까요?",
+   "as often over the same time?"
+  ]
+ ],
+ "11": [
+  [
+   "매번 같은 거리를 더하면 두 배나 멀리 가겠죠.",
+   "With a fixed step, it would travel twice as far."
+  ],
+  [
+   "이번 틱에 갈 거리를 구하려면",
+   "For this tick’s distance, multiply"
+  ],
+  [
+   "초당 속도에 지난 틱부터 흐른 시간,",
+   "the speed per second by Delta Seconds,"
+  ],
+  [
+   "Delta Seconds를 곱합니다.",
+   "the time since the last tick."
+  ]
+ ],
+ "12": [
+  [
+   "이제 플레이를 멈추고 Delta Location에서",
+   "Stop play, drag from Delta Location into"
+  ],
+  [
+   "빈 곳으로 선을 끌어 Make Vector를 고르세요.",
+   "empty space and choose Make Vector."
+  ],
+  [
+   "계산한 거리를 넣을 X와",
+   "It groups X, where we’ll enter"
+  ],
+  [
+   "나머지 두 축을 한데 묶어 줍니다.",
+   "the distance, with the other two axes."
+  ]
+ ],
+ "13": [
+  [
+   "Event Tick의 초록색",
+   "Drag from the green"
+  ],
+  [
+   "Delta Seconds에서 선을 빼고",
+   "Delta Seconds pin on Event Tick"
+  ],
+  [
+   "별표를 검색해 Multiply를 놓습니다.",
+   "and search for the asterisk to add Multiply."
+  ],
+  [
+   "첫 번째 칸까지 초록 선이 이어졌는지 확인하세요.",
+   "Check that the green wire reaches its first input."
+  ]
+ ],
+ "14": [
+  [
+   "방금 연결한 칸 바로 아래에 10을 입력해 보세요.",
+   "Type 10 just below the pin we connected."
+  ],
+  [
+   "이건 공이 1초 동안 갈 거리예요.",
+   "This is the distance in one second."
+  ],
+  [
+   "그럼 한 프레임마다 10센티미터씩 움직이는 걸까요?",
+   "Will the ball move ten centimeters every frame?"
+  ]
+ ],
+ "15": [
+  [
+   "곱셈 결과를 Make Vector의 X에 연결해 보세요.",
+   "Connect the product to X on Make Vector."
+  ],
+  [
+   "이번 틱까지 시간이 짧게",
+   "A shorter interval means a shorter step."
+  ],
+  [
+   "걸리면 한 걸음도 짧아집니다.",
+   "Keep the white execution"
+  ],
+  [
+   "흰 실행 선과 파란 Target은 그대로예요.",
+   "wire and blue Target as they were."
+  ]
+ ],
+ "16": [
+  [
+   "컴파일해서 출발 위치를 확인한 뒤",
+   "Compile and note the starting point,"
+  ],
+  [
+   "속도를 100으로 올려 보세요.",
+   "then increase the speed to 100."
+  ],
+  [
+   "같은 시간 뒤에 어느 타일까지 갔나요?",
+   "Which tile does it reach in the same amount of time?"
+  ],
+  [
+   "이제 이 공을 마우스로 직접 돌려 볼게요.",
+   "Next we’ll turn the ball with the mouse."
+  ]
+ ],
+ "17": [
+  [
+   "플레이를 멈추고 새 블루프린트 클래스의 부모로",
+   "Stop play and choose Player Controller"
+  ],
+  [
+   "Player Controller를 고릅니다.",
+   "as the parent of a new Blueprint Class."
+  ],
+  [
+   "이름은 MyController1로 짓고,",
+   "Name it MyController1,"
+  ],
+  [
+   "열어서 위쪽 Class Defaults를 누르세요.",
+   "open it and click Class Defaults at the top."
+  ]
+ ],
+ "18": [
+  [
+   "디테일에서 Show Mouse Cursor를 켜면",
+   "Enable Show Mouse Cursor in Details"
+  ],
+  [
+   "플레이 중에도 포인터가 보입니다.",
+   "to keep the pointer visible during play."
+  ],
+  [
+   "Default Mouse Cursor는",
+   "Change Default Mouse"
+  ],
+  [
+   "Hand로 바꾸고 컴파일한 뒤 저장하세요.",
+   "Cursor to Hand, then compile and save."
+  ]
+ ],
+ "19": [
+  [
+   "월드 세팅에서 MyGameMode1의",
+   "In World Settings, set Player"
+  ],
+  [
+   "Player Controller Class를",
+   "Controller Class"
+  ],
+  [
+   "MyController1로 바꿉니다.",
+   "for MyGameMode1 to MyController1."
+  ],
+  [
+   "플레이해도 손 모양이 안 보인다면 여기서",
+   "If you don’t see a hand during play,"
+  ],
+  [
+   "지정한 클래스를 먼저 살펴보세요.",
+   "check the class assigned here first."
+  ]
+ ],
+ "20": [
+  [
+   "다시 플레이를 멈추고 레벨 블루프린트에서",
+   "Stop play again and, in the Level Blueprint,"
+  ],
+  [
+   "테두리 안의 자동 이동 노드만 지웁니다.",
+   "delete only the auto-move nodes inside the outline."
+  ],
+  [
+   "시작할 때 하는 처리와 Sphere 참조는",
+   "Leave the startup logic and the Sphere"
+  ],
+  [
+   "지우지 말고 남겨 두세요.",
+   "reference in place."
+  ]
+ ],
+ "21": [
+  [
+   "Left Mouse Button 이벤트를 추가해 보세요.",
+   "Add a Left Mouse Button event."
+  ],
+  [
+   "누르는 순간에는 Pressed가, 놓는",
+   "Pressed fires once when you press,"
+  ],
+  [
+   "순간에는 Released가 한 번씩 실행됩니다.",
+   "and Released fires once when you let go."
+  ],
+  [
+   "계속 누르고 있으면 어떨까요?",
+   "What happens if you keep holding it?"
+  ]
+ ],
+ "22": [
+  [
+   "Pressed를",
+   "Wire Pressed"
+  ],
+  [
+   "Add Actor Local Rotation에 잇고",
+   "to Add Actor Local Rotation"
+  ],
+  [
+   "Target에 Sphere를 연결합니다.",
+   "and connect Sphere to Target."
+  ],
+  [
+   "X에만 10도를 넣고 실행해 보세요.",
+   "Set only X to 10 degrees and play."
+  ],
+  [
+   "꾹 눌러도 표면 무늬가 한 번만 움직이죠.",
+   "Even if you hold the button, the pattern moves just once."
+  ]
+ ],
+ "23": [
+  [
+   "장비 미리보기처럼 버튼을 누르는",
+   "For an equipment preview, we want rotation"
+  ],
+  [
+   "동안만 계속 돌리고 싶어요.",
+   "only while the button is held."
+  ],
+  [
+   "플레이를 멈추고 Pressed의 흰 선만 끊으세요.",
+   "Stop play and disconnect just the white Pressed wire."
+  ],
+  [
+   "어느 물체를 돌릴지는",
+   "Keep the blue wire,"
+  ],
+  [
+   "이미 정했으니 파란 선은 남겨 둡니다.",
+   "since we’ve already chosen what to turn."
+  ]
+ ],
+ "24": [
+  [
+   "내 블루프린트에 flag라는",
+   "Add a Boolean variable"
+  ],
+  [
+   "Boolean 변수를 추가합니다.",
+   "called flag in My Blueprint."
+  ],
+  [
+   "참이나 거짓을 기억해 두는 스위치예요.",
+   "Think of it as a switch that remembers"
+  ],
+  [
+   "Set으로 상태를 기록하고",
+   "true or false."
+  ],
+  [
+   "Get으로 그 상태를 읽습니다.",
+   "Set writes the state and Get reads it."
+  ]
+ ],
+ "25": [
+  [
+   "flag의 기본값은 거짓으로 두세요.",
+   "Leave flag false by default."
+  ],
+  [
+   "Set을 두 개 놓고 Pressed에",
+   "Place two Set nodes and check only"
+  ],
+  [
+   "이은 위쪽만 체크합니다.",
+   "the upper one wired to Pressed."
+  ],
+  [
+   "손을 떼면 아래쪽 Set이 같은",
+   "On release, the lower Set writes"
+  ],
+  [
+   "변수에 거짓을 저장해요.",
+   "false to the same variable."
+  ]
+ ],
+ "26": [
+  [
+   "다시 Event Tick을 놓고",
+   "Add Event Tick again"
+  ],
+  [
+   "실행 선을 Branch에 연결합니다.",
+   "and wire it to Branch."
+  ],
+  [
+   "Get flag에서 빨간 Condition 핀으로",
+   "Connect Get flag to the red Condition"
+  ],
+  [
+   "선을 이으면 매 틱마다 지금도",
+   "pin to ask on every tick"
+  ],
+  [
+   "버튼이 눌려 있는지 확인합니다.",
+   "whether the button is still held."
+  ]
+ ],
+ "27": [
+  [
+   "True만 회전 노드에 이으면",
+   "Wire only True to rotation."
+  ],
+  [
+   "손을 뗄 때 마지막 각도에서 멈춰요.",
+   "On release, no more angle is added, so the ball keeps"
+  ],
+  [
+   "여기서는 한 틱에 10도씩 돕니다.",
+   "its last orientation. This adds 10 degrees per tick."
+  ],
+  [
+   "회전 속도도 일정하게 하려면",
+   "For constant angular speed,"
+  ],
+  [
+   "초당 회전 각도에 경과 시간을 곱하세요.",
+   "multiply degrees per second by elapsed time."
+  ]
+ ],
+ "28": [
+  [
+   "이제 공은 그대로 두고 시점을 옮겨 보겠습니다.",
+   "Now let’s move the viewpoint while the ball stays still."
+  ],
+  [
+   "레벨 블루프린트에 네 방향키 이벤트를 놓으세요.",
+   "Add all four arrow key events in the Level Blueprint."
+  ],
+  [
+   "키를 한 번 누를 때 한 걸음씩 움직이려면",
+   "Which pin should we use for one"
+  ],
+  [
+   "어느 핀을 써야 할까요?",
+   "step per key press?"
+  ]
+ ],
+ "29": [
+  [
+   "Right의 Pressed를",
+   "Connect Pressed"
+  ],
+  [
+   "Add Actor Local Offset에 연결하세요.",
+   "on Right to Add Actor Local Offset."
+  ],
+  [
+   "이번에는 아웃라이너에서",
+   "This time drag CameraActor"
+  ],
+  [
+   "CameraActor를 가져와 Target에 잇고,",
+   "from the Outliner to Target"
+  ],
+  [
+   "Y에만 10을 넣습니다.",
+   "and enter 10 only in Y."
+  ]
+ ],
+ "30": [
+  [
+   "왼쪽은 Y에 마이너스 10을 넣으세요.",
+   "Set Y to minus 10 for Left."
+  ],
+  [
+   "위아래 키는 앞뒤로 가기 때문에 X에",
+   "Up and Down move forward and back, so set X to 10"
+  ],
+  [
+   "각각 10과 마이너스 10을 넣습니다.",
+   "and minus 10 respectively."
+  ],
+  [
+   "네 곳 모두 같은 카메라를 가리켜야 합니다.",
+   "All four targets must reference the same camera."
+  ]
+ ],
+ "31": [
+  [
+   "컴파일하고 플레이한 뒤 뷰포트를 클릭하세요.",
+   "Compile, play and click the viewport."
+  ],
+  [
+   "오른쪽 키를 세 번 누르니 공이 왼쪽으로 보이죠.",
+   "Press Right three times and the ball appears to shift left."
+  ],
+  [
+   "왼쪽 키도 세 번 눌러 처음 위치로",
+   "Press Left three times to check that you"
+  ],
+  [
+   "돌아가는지 확인해 보세요.",
+   "return to the starting point."
+  ]
+ ],
+ "32": [
+  [
+   "이번에는 위쪽 키로 카메라를 앞으로 옮기세요.",
+   "Now move the camera forward with Up."
+  ],
+  [
+   "공과 함께 바닥 칸도 커집니다.",
+   "Both the ball and floor tiles look larger."
+  ],
+  [
+   "공 밑의 타일은 그대로라서 공이 바닥을",
+   "The same tile is under the ball,"
+  ],
+  [
+   "가로질러 오지 않았다는 걸 알 수 있어요.",
+   "so we know the ball didn’t travel across the floor."
+  ]
+ ],
+ "33": [
+  [
+   "처음엔 무늬만 돌고, 다음엔 바닥까지 움직이죠.",
+   "First only the pattern turns, then the floor moves too."
+  ],
+  [
+   "화면이 헷갈릴 때는",
+   "If the picture is confusing,"
+  ],
+  [
+   "파란 Target을 따라가 보세요.",
+   "trace the blue Target wire."
+  ]
+ ],
+ "34": [
+  [
+   "한 번만 움직일 때는 Pressed,",
+   "We used Pressed for one step"
+  ],
+  [
+   "누르는 동안에는 상태를 기억하고",
+   "and checked a stored state each tick"
+  ],
+  [
+   "매 틱마다 확인했죠.",
+   "for a held button."
+  ],
+  [
+   "다음엔 이렇게 카메라를 옮겨도 화면",
+   "Next, we’ll add text that stays"
+  ],
+  [
+   "한쪽에 남아 있는 글자를 만들어 보겠습니다.",
+   "in one corner even as we move the camera."
+  ]
+ ]
+}

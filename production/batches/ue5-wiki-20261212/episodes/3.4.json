@@ -1,7 +1,7 @@
 {
   "key": "3.4",
   "title": "3.4 머티리얼과 텍스처",
-  "outcome": "벽돌 텍스처를 입히고 가로와 세로로 되풀이하는 횟수를 바꾼다. Masked로 구멍을 낸다. 색, 거칠기, 방향을 담은 세 장을 같은 자리에서 읽게 하고 BumpOffset으로 줄눈이 깊어 보이게 한다.",
+  "outcome": "벽돌 텍스처를 입히고 가로와 세로로 되풀이하는 횟수를 바꾼다. Masked로 구멍을 낸다. 색, 거칠기, 방향을 담은 세 장을 같은 자리에서 읽게 하고 BumpOffset으로 줄눈이 깊어 보이게 한다. 텍스처가 색을 적은 표라는 것과, 크기가 메모리를 얼마나 차지하는지 안다.",
   "scenes": [
     {
       "asset": 26,
@@ -29,9 +29,23 @@
     },
     {
       "asset": 2,
+      "label": "텍스처는 색을 적은 표",
+      "ko": "그림을 아주 크게 확대해 볼까요? 네모난 칸이 나옵니다. 칸마다 색이 숫자로 적혀 있어요. PNG든 JPG든, 텍스처는 가로와 세로로 늘어놓은 커다란 색 표입니다.",
+      "en": "Shall we zoom far into the picture? Square cells appear, and each cell holds a color written as numbers. Whether it is a PNG or a JPG, a texture is one big table of colors laid out across and down."
+    },
+    {
+      "asset": 2,
       "label": "Textures 폴더",
       "ko": "콘텐츠 드로어에서 StarterContent를 열고, Textures 폴더로 들어가세요. 벽돌, 나무, 금속 그림이 모여 있습니다. 폴더가 없다면, 첫 시간에 한 것처럼 먼저 가져오세요.",
       "en": "In the Content Drawer, open StarterContent and go into the Textures folder. Brick, wood and metal images are all here. If you don't have the folder, bring it in first, as we did in the first lesson."
+    },
+    {
+      "asset": 2,
+      "label": "내 그림 가져오기",
+      "ko": "직접 찍은 사진도 쓸 수 있습니다. 이미지 파일을 콘텐츠 드로어로 끌어다 놓으면, 텍스처가 돼요. 가로와 세로는 1024나 2048처럼, 숫자 2를 거듭 곱한 값으로 맞추세요. 조금 뒤에 나올 밉맵을 만들려면 필요합니다.",
+      "en": "You can use a photo you took yourself. Drag an image file into the Content Drawer and it becomes a texture. Make the width and height a power of two, such as 1024 or 2048. The mipmaps we will meet shortly need that.",
+      "hold": 1.0,
+      "holdReason": "따라 하는 시간: 파일을 끌어다 놓는다"
     },
     {
       "asset": 3,
@@ -106,10 +120,24 @@
       "en": "We typed 2, so why do the bricks get smaller? Multiply U by 2, and you already read the end of the image in the middle of the wall. On the other half, the same image starts again from the beginning."
     },
     {
+      "asset": 2,
+      "label": "1보다 작게 하면",
+      "ko": "반대로 1보다 작은 수를 넣으면 어떨까요? 칸마다 글자가 적힌 그림으로 보겠습니다. V를 0.5로 하면, 그림의 위쪽 절반만 읽어요. A부터 D까지만 보이고, 글자가 위아래로 두 배 늘어납니다.",
+      "en": "What if we go below 1 instead? Let us look with a picture that has a letter in each cell. Set V to 0.5 and only the top half of the picture is read. You see only A to D, and the letters stretch to twice the height.",
+      "hold": 0.8,
+      "holdReason": "글자가 늘어난 모양을 본다"
+    },
+    {
       "asset": 14,
       "label": "벽을 늘렸을 때",
       "ko": "벽을 가로로 두 배 늘리면, 벽돌도 같이 늘어나 보입니다. 이럴 때 U 타일링을 2로 하면, 벽돌이 원래 길이로 돌아와요.",
       "en": "Stretch the wall to twice its width, and the bricks get stretched, too. Set U Tiling to 2, and the bricks go back to their normal length."
+    },
+    {
+      "asset": 2,
+      "label": "판자와 스프레이",
+      "ko": "벽에 그리는 그라피티를 떠올려 보세요. 모양대로 구멍을 낸 판자를 벽에 대고, 스프레이를 뿌립니다. 판자를 떼면, 구멍이 있던 곳에만 색이 남아요. 어디에 칠할지를 다른 한 장이 정하는 겁니다. 이것을 마스크라고 합니다.",
+      "en": "Think of graffiti on a wall. You hold up a board with a shape cut out and spray over it. Take the board away and color remains only where the hole was. A second sheet decides where to paint. That is called a mask."
     },
     {
       "asset": 17,
@@ -152,6 +180,12 @@
       "label": "큐브에 입히기",
       "ko": "큐브에 입히면, 구멍으로 뒤에 있는 의자가 보입니다. 겉모습만 뚫린 것이라, 부딪히는 범위는 그대로예요. 캐릭터가 지나갈 수는 없습니다.",
       "en": "Put it on a cube, and you can see the chair behind it through the holes. Only the look has holes. The collision is still a full box, so a character can't walk through."
+    },
+    {
+      "asset": 2,
+      "label": "나뭇잎과 철망",
+      "ko": "이 방법은 나뭇잎에 자주 씁니다. 잎을 한 장씩 모양대로 만들면, 삼각형이 너무 많아져요. 그래서 납작한 판에 잎 그림을 입히고, 나머지를 잘라냅니다. 철망이나 창살도 이렇게 만들 수 있어요.",
+      "en": "This method is often used for leaves. Modeling each leaf in its exact shape would take too many triangles. So a leaf picture goes on a flat sheet and the rest is cut away. Wire fences and bars can be made this way too."
     },
     {
       "asset": 21,
@@ -200,6 +234,14 @@
       "label": "처음 질문의 답",
       "ko": "이제 답할 수 있습니다. 왼쪽 벽에는 색만 있고, 오른쪽 벽에는 방향도 있어요. 그래서 불빛을 옮기면, 오른쪽 벽만 그늘이 바뀝니다.",
       "en": "Now we can answer. The left wall has only color, and the right wall has directions, too. So when the light moves, the shade changes only on the right wall."
+    },
+    {
+      "asset": 2,
+      "label": "한 장씩 더해 보기",
+      "ko": "세 장이 하는 일을 차례로 더해 볼까요? 색만 넣으면, 벽지를 붙인 것 같습니다. 노멀을 넣으면 벽돌 사이가 파인 것처럼 보이고, 러프니스까지 넣으면, 반짝이는 정도도 자리마다 달라져요.",
+      "en": "Shall we add what the three pictures do, one by one? With color alone it looks like wallpaper. Add the normal map and the gaps between bricks look carved in. Add roughness too, and how far the light spreads also changes from place to place.",
+      "hold": 0.8,
+      "holdReason": "세 장을 모두 더한 벽을 본다"
     },
     {
       "asset": 25,
@@ -286,6 +328,24 @@
       "en": "Look at the edge of the wall. The mortar looks deep, but the edge is straight. The shape of the object is still a flat board."
     },
     {
+      "asset": 2,
+      "label": "그림이 차지하는 자리",
+      "ko": "그림은 공짜가 아닙니다. 가로와 세로가 네 배인 그림은, 칸이 열여섯 배예요. 물건 하나에 네다섯 장씩 쓰고, 물건이 수백 개라면 어떨까요? 그래픽카드의 메모리가 금세 찹니다.",
+      "en": "Pictures are not free. A picture four times as wide and tall has sixteen times the cells. What if one object uses four or five of them, and there are hundreds of objects? The graphics card runs out of memory quickly."
+    },
+    {
+      "asset": 2,
+      "label": "아껴 쓰는 방법",
+      "ko": "그래서 멀리 있거나 작은 물건에는, 작은 그림을 씁니다. 벽돌처럼 되풀이되는 무늬는, 한 장을 여러 번 깔아요. 그리고 숫자 하나면 되는 것들은, 아까 본 M처럼, 한 장의 R과 G와 B에 나눠 담습니다.",
+      "en": "So small or distant objects get small pictures. A repeating pattern such as brick is one picture laid many times. And things that need only one number are packed into the R, G and B of a single picture, like the M we just saw."
+    },
+    {
+      "asset": 2,
+      "label": "AI로 줄이는 연구",
+      "ko": "요즘은 AI를 쓰는 연구도 나옵니다. 색과 노멀, 러프니스를 한꺼번에 작게 줄여 두고, 그릴 때 필요한 칸만 되살리는 방식이에요. 텍스처를 아끼는 일이 그만큼 중요하다는 뜻입니다.",
+      "en": "Lately there is research that uses AI. Several pictures, such as color, normal and roughness, are shrunk together, and only the cells needed are restored while drawing. That is how much saving on textures matters."
+    },
+    {
       "asset": 29,
       "label": "직접 해 보기",
       "ko": "확인해 봅시다. 벽돌이 가로로 두 배 들어가게 바꿔 보세요. TextureCoordinate 하나만 고치면, 색과 그늘이 함께 바뀌어야 합니다.",
@@ -296,6 +356,14 @@
       "label": "어긋났다면",
       "ko": "줄눈과 그늘이 어긋나면, UVs로 들어가는 선을 하나씩 따라가 보세요. 혼자 다른 자리를 읽는 그림이 있을 거예요.",
       "en": "If the mortar and the shade don't line up, follow the lines into UVs one by one. You will find an image that reads a different place on its own."
+    },
+    {
+      "asset": 2,
+      "label": "오늘의 과제",
+      "ko": "오늘의 과제입니다. Textures 폴더에서 Walnut을 검색하면, 나무 바닥 그림이 나와요. 이름 끝이 D인 것은 색에, N인 것은 노멀에 이으세요. 넓은 바닥에 입힌 다음, 타일링을 바꿔서, 나무판의 크기를 알맞게 맞춰 보세요.",
+      "en": "Here is today's assignment. Search for Walnut in the Textures folder and wooden floor pictures appear. Connect the one ending in D to color and the one ending in N to normal. Put it on a wide floor and change the tiling until the planks look the right size.",
+      "hold": 1.5,
+      "holdReason": "과제를 적을 시간"
     },
     {
       "asset": 26,

@@ -222,6 +222,68 @@ def sunk(t):           # 49, 50: Mesh at -112: feet in the floor; 150-209 Charac
     run(t, 8., step)
 
 
+# --- the longer lesson (2026-12-26) ---------------------------------------------------------------
+
+def slower(t):         # 51: four seconds of walking, behind at full speed, in front at half speed with half the distance
+    stand(t, (FIT / 2, 1230., 330.), (FIT / 2, 0., 90.), 44.)
+    for x in (0., FIT / 2, FIT):
+        line(t, x, 4.)
+    person(t, 'Body', 0., -130.)
+    person(t, 'Body1', 0., 130.)
+    for name in ('Body', 'Body1'):
+        act(t, 'walk', 0., name)
+    t.settle(60)
+
+    def step(i):
+        s = min(4., i / 60)
+        for name, y, rate in (('Body', -130., 1.), ('Body1', 130., .5)):
+            place(t, FIT / 4 * s * rate, name=name, y=y)
+            act(t, 'walk', s * rate, name)
+    run(t, 5., step)
+
+
+def meeting(t):        # 52: somebody waits; the other one walks up and stops in front (0-359); the camera comes closer
+    stand(t, (0., 900., 210.), (0., 0., 100.), 44.)
+    line(t, -75.)
+    person(t, 'Body', -75. - FIT / 2, 0.)
+    person(t, 'Body1', 90., 0.)
+    act(t, 'idle', 0.)
+    act(t, 'idle', 1.1, 'Body1')
+    t.settle(60)
+
+    def step(i):
+        s = i / 60
+        walked = max(0., min(2., s - 1.))
+        place(t, -75. - FIT / 2 + FIT / 4 * walked - (60. if walked <= 0 else 0.))
+        act(t, *(('walk', walked) if 0 < walked < 2. else ('idle', s)))
+        place(t, 90., turn=TURN + 180., name='Body1')
+        act(t, 'idle', 1.1 + s, 'Body1')
+        q = smooth((i - 170) / 130)
+        t.cam((mix(0., 5., q), mix(900., 520., q), mix(210., 165., q)), (mix(-60., 5., q), 0., mix(100., 112., q)), fov=44.)
+    step(0)
+    t.settle(60)
+    run(t, 7., step)
+
+
+def three_bars(t):     # 55: two seconds standing, two walking, two standing
+    stand(t, (FIT / 4, 830., 210.), (FIT / 4, 0., 95.), 44.)
+    line(t)
+    line(t, FIT / 2)
+    person(t)
+    act(t, 'idle', 0.)
+    t.settle(60)
+
+    def step(i):
+        s = i / 60 % 6
+        walked = max(0., min(2., s - 2.))
+        place(t, FIT / 4 * walked)
+        act(t, *(('walk', walked) if 0 < walked < 2. else ('idle', s)))
+    run(t, 12., step)
+
+
+NEW = {'5.3-half': slower, '5.3-meet': meeting, '5.3-home': three_bars}
 TAKES = {'5.3-spot': spot, '5.3-slide': slide, '5.3-inside': inside, '5.3-elbow': elbow, '5.3-slow': slow, '5.3-empty': empty, '5.3-put': put, '5.3-minus': minus,
          '5.3-rest': rest, '5.3-loop': loops, '5.3-wait': wait, '5.3-forward': going(), '5.3-walk': going(FIT), '5.3-early': going(start=0.), '5.3-ease': going(ease=True),
          '5.3-fit': feet(FIT), '5.3-short': feet(WAY), '5.3-long': feet(LONG), '5.3-sunk': sunk}
+
+TAKES |= NEW

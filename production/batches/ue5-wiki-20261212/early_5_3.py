@@ -7,7 +7,6 @@ Colours: orange = capsule, gold = bones and their motion, blue = where the whole
 from early_5_2 import *
 import gait as g
 
-ZONE = [(7, '5.3 캐릭터 세우고 걷게 하기'), (21, '캐릭터 세우기'), (28, '동작 넣기'), (41, '서 있다가 걷기'), (48, '앞으로 보내기'), (52, '확인하기')]
 ROUND = g.length('walk')                     # seconds of the walking file: four steps
 SHELL, ARROW = '#FF9A2E', '#A9C6FF'          # capsule, and the arrow that points to the front of a character
 STAND_BAR, WALK_BAR = '#5C4A78', '#8C4F8C'   # sections of the Sequencer
@@ -995,68 +994,179 @@ PLAY = chip(330, 100, '▶  플레이', 'green', size=44, screen=True)
 SEQ_MENU = dict(pic='5.1-06')
 PICKED = [field((3, 180, 131, 242), 'Open World', '#0070E0', '#FFFFFF', at=.35, size=25), field((281, 180, 409, 242), 'Basic', '#2F2F2F', '#C0C0C0', at=.35, size=25)]
 SAVE = dialog(1060, 90, 800, '다른 이름으로 레벨 저장', [('MyMap3', 'item')], button='저장', mark=0)
-SCENES = {
-    1: dict(**B(hook), steps=[S(0, '걷는 동작'), S(1, '다리는 부지런히'), S(2, '열 걸음 뒤에도 출발선'), S(3, '무엇이 빠졌을까?')]),
-    2: dict(**B(today), steps=[S(0, '오늘 할 일'), S(1, '캐릭터를 바닥에 세우기'), S(2, '서 있다가 걷고, 앞으로')]),
-    3: dict(**B(only_place), steps=[S(0, '위치만 옮기면'), S(1, '미끄러져 간다'), S(2, '사람은 이렇게 걷지 않는다')]),
-    4: dict(**B(inside), steps=[S(0, '무릎이 굽었다 펴진다'), S(1, '발목도 꺾인다'), S(2, '몸속의 뼈대', 'Skeleton')]),
-    5: dict(**B(linked), steps=[S(0, '팔꿈치 굽히기'), S(1, '손도 따라간다'), S(2, '이어진 뼈'), S(3, '앞의 뼈가 돌면 뒤의 뼈도')]),
-    6: dict(**B(recorded), steps=[S(0, '언제, 얼마나 굽는지'), S(1, '시간 순서로 적은 파일'), S(2, '애니메이션 시퀀스', 'Animation Sequence')]),
-    7: dict(**B(two_things), steps=[S(0, '걷기에 필요한 두 가지'), S(1, '뼈의 움직임, 몸의 위치'), S(2, '하나씩')]),
-    8: [S(0, '새 레벨', 'File  →  New Level', pic='4.3-02'), S(1, 'Open World', focus=(3, 50, 131, 243), pic='4.3-02', over=[*PICKED, frame((434, 517, 517, 543), at=.9)], kind=REMADE), S(2, 'MyMap3로 저장', 'Ctrl + S', pic='5.3-01', over=[SAVE]),
-        S(3, '평평한 땅으로', pic='5.3-01', view=(200, 150, 1000, 600))],
-    9: [S(0, '추가  →  기본  →  캐릭터', 'Basic  →  Character', focus=(0, 249, 248, 276), pic='5.3-02', view=(0, 0, 451, 420), over=[frame((254, 293, 448, 321), at=.8), frame((0, 5, 52, 38))]), S(1, '사람이 없다', pic='5.3-03'),
-        S(2, '알약 모양의 선', focus=(150, 105, 290, 450), pic='5.3-03', view=(60, 80, 380, 480))],
-    10: dict(**B(the_capsule), steps=[S(0, '캡슐', 'Capsule'), S(1, '바닥을 딛고 벽에 부딪히는 몸'), S(2, '보이는 몸은 아직 없다')]),
-    11: [S(0, '연습용 몸', pic=('5.3-rest', 0, 200)), S(1, '콘텐츠 드로어  →  세팅', 'Settings', pic=('5.3-rest', 200, 201), over=[dialog(1060, 90, 800, '콘텐츠 드로어', [('추가', 'text'), ('임포트', 'text'), ('세팅', 'text')], mark=2)]),
-         S(2, '엔진 콘텐츠 표시', 'Show Engine Content', pic=('5.3-rest', 200, 201), over=[dialog(1060, 90, 800, '세팅', [('엔진 콘텐츠 표시', 'check')], mark=0)])],
-    12: dict(**B(five_names), steps=[S(0, 'TutorialTPP 찾기'), S(1, '비슷한 이름 다섯'), S(2, '종류를 읽고 고르기')]),
-    13: dict(**B(by_kind), steps=[S(0, '스켈레탈 메시', 'Skeletal Mesh'), S(1, '스켈레톤', 'Skeleton'), S(2, '우리가 쓸 것')]),
-    14: [S(0, '아웃라이너의 Character', pic='5.3-03', over=[dialog(1060, 90, 800, '아웃라이너    MyMap3', [(a, b) for a, b in PEOPLE if a != 'MyLevelSequence2'], mark=0)]),
+
+
+# --- the longer lesson (2026-12-26) ---------------------------------------------------------------
+
+def three_modes(im, t, starts, j, dt):
+    rows_ = (('Use Animation Blueprint', '상황을 보고 고르기'), ('Use Animation Asset', '파일 하나를 그대로'), ('Use Custom Mode', '직접 만든 방식'))
+    on = None if j == 0 else 0 if j in (1, 2) else 1 if j in (3, 4) else 2 if j in (5, 6) else 0
+    for k, (name, what) in enumerate(rows_):
+        y = 60 + 280 * k
+        box(im, (60, y, 1140, y + 250), '#1A2228', 14, GOLD if on == k else LINE, 5 if on == k else 3)
+        base.fit_text(im, 110, y + 84, name, 56, 980, ivory)
+        if j >= 2 + 2 * k:
+            tx(im, (110, y + 178), what, 48, GOLD if on == k else SUB)
+    if on in (None, 2):
+        n = endless(t * 60, 300)
+        window(im, (1190, 60, 1860, 870), '5.3-rest', min(299, n), .5)
+        return
+    if on == 1:
+        n = round(t * 60) % 300
+        window(im, (1190, 60, 1860, 870), '5.3-spot', n, .5, GOLD)
+        plate(im, 1525, 800, '걷기 하나만', GOLD, 44)
+        return
+    moving = int(dt / 1.4) % 2 == 1
+    take, n = ('5.3-walk', 130 + round(dt * 60) % 200) if moving else ('5.3-wait', round(dt * 60) % 110)
+    window(im, (1190, 60, 1860, 870), take, n, follow(take, n), GOLD)
+    plate(im, 1525, 800, '움직이는 중  →  걷기' if moving else '멈춰 있다  →  서 있기', GREEN if moving else ivory, 38)
+
+
+def mixed_figure(im, x, floor, h, q, second, width=8):
+    """A pose between standing and walking, drawn from both files."""
+    a, b = g.pose('idle', second % g.length('idle')), g.pose('walk', second % ROUND)
+    p = {n: tuple(u + (v - u) * q for u, v in zip(a[n], b[n])) for n in a}
+    s, mid = h / 182., p['pelvis'][1]
+    tone = tuple(round(u + (v - u) * q) for u, v in zip((164, 139, 208), (224, 176, 74)))
+    dark = tuple(round(v * .5) for v in tone)
+    for side, col in (('_r', dark), ('_l', tone)):
+        strokes = [([(x + (p[m][1] - mid) * s, floor - p[m][2] * s), (x + (p[n][1] - mid) * s, floor - p[n][2] * s)], col, width) for m, n in g.LIMBS if side in m + n or side == '_l' and '_' not in (m + n).replace('spine_0', '')]
+        sketch(im, strokes)
+    hx, hy = x + (p['head'][1] - mid) * s, floor - p['head'][2] * s
+    circle(im, round(hx), round(hy - h * .035), round(h * .055), tone, tone, 1)
+
+
+def overlapped(im, t, starts, j, dt):
+    pull = 0. if j == 0 else 10 * ramp(dt, .4, 1.3) if j == 1 else 10. if j < 5 else 10 * (1 - ramp(dt, .3, 1.))
+    f = None if j < 2 or j == 5 else 46 + 18 * (((t - starts[2]) / 2.6) % 1)
+    at, r = timeline(im, (60, 40, 1860, 40 + 76 + 66 * 3 + 10), [PERSON, (1, '애니메이션', SUB, ()), (1, '애니메이션', SUB, ())], f, start=40, end=80, first=38, last=84, across=(40, 50, 60, 70, 80), split=.24)
+    cuts(im, at, r[1], [(38, 60, 'Tutorial_Idle', STAND_BAR)])
+    cuts(im, at, r[2], [(60 - pull, 84, 'Tutorial_Walk_Fwd', WALK_BAR)])
+    if pull > .5:
+        a, b = at(60 - pull), at(60)
+        sketch(im, [([(a, r[1][1] - 4), (a, r[2][3] + 4), (b, r[2][3] + 4), (b, r[1][1] - 4), (a, r[1][1] - 4)], GOLD, 5)])
+        if j == 1 and dt > 1.3:
+            plate(im, (a + b) / 2, r[2][3] + 50, '10프레임', GOLD, 42)
+    if f is not None:
+        ln(im, [(at(f), r[1][1]), (at(f), r[2][3])], ivory, 4)
+        q = max(0., min(1., (f - 50) / 10))
+        mixed_figure(im, 960, 880, 440, q, f / 30)
+        tx(im, (430, 640), '서 있는 자세', 44, '#A48BD0', 'mm')
+        tx(im, (430, 720), f'{100 * (1 - q):.0f}%', 76, ivory, 'mm')
+        tx(im, (1490, 640), '걷는 자세', 44, GOLD, 'mm')
+        tx(im, (1490, 720), f'{100 * q:.0f}%', 76, ivory, 'mm')
+        return
+    mixed_figure(im, 620, 880, 440, 0., 1.6)
+    mixed_figure(im, 1300, 880, 440, 1., .1)
+    if j == 5:
+        plate(im, 960, 640, '다시 맞닿게', GREEN, 50)
+
+
+def half_speed(im, t, starts, j, dt):
+    n = 0 if j < 3 else min(299, round((t - starts[3]) * 60) % 320)
+    at = film(im, '5.3-half', n)
+    if j < 3:
+        rows_ = [('재생 시작 프레임', '0'), ('끝 프레임', '180'), ('재생 속도', '0.5' if j == 2 and dt > 1. else '1.0')]
+        if j >= 1:
+            box(im, (1080, 90, 1860, 500), '#1D2429', 14, LINE, 3)
+            tx(im, (1120, 146), 'Tutorial_Walk_Fwd', 42, ivory)
+            tx(im, (1830, 146), '속성', 34, SUB, 'rm')
+            for k, (name, value) in enumerate(rows_):
+                y = 236 + 92 * k
+                tx(im, (1120, y), name, 40, GOLD if k == 2 and j == 2 else ivory)
+                cell(im, (1560, y - 36, 1820, y + 36), value, GOLD if k == 2 and j == 2 else LINE, ivory, 42)
+        if j == 1 and dt < 1.:
+            draw_over(im, [mouse(820, 560, 'R')], dt, None)
+        return
+    for who, y, rate, name, color in (('Character', -130., 1., '속도 1', BLUE), ('Character1', 130., .5, '속도 0.5', GOLD)):
+        x = loc_of('5.3-half', n, who)[0]
+        p = at((x, y, 205.))[:2]
+        if 120 < p[0] < 1800:
+            plate(im, p[0], p[1], name, color, 40)
+        if j >= 4 and x > 30:
+            a, b = at((0., y + 75, 2.))[:2], at((x, y + 75, 2.))[:2]
+            base.shaft(im, a, b, color, 1, 9)
+            if j >= 5 or n > 200:
+                plate(im, (a[0] + b[0]) / 2, a[1] + 42, f'{x:.0f}', color, 40)
+
+
+def cutscene(im, t, starts, j, dt):
+    n = 0 if j == 0 else min(419, round((t - starts[1]) * 60 * 420 / max(420., 60 * (starts[4] - starts[1]) + 60)))
+    f = n / 2
+    at = film(im, '5.3-meet', n)
+    if j >= 1:
+        box(im, (0, 0, W, 66), '#000000', 0)
+        box(im, (0, EDGE - 66, W, EDGE), '#000000', 0)
+    if j == 0:
+        plate(im, 960, 110, '어디에 쓸까?', GOLD, 56)
+    if j == 1:
+        plate(im, 960, 130, '컷신 (Cutscene)', GOLD, 52)
+    if j == 3 or j == 2:
+        plate(im, *at((-75., 0., 218.))[:2], '정해진 자리', GREEN, 40) if j == 3 else None
+        if j == 2:
+            plate(im, 300, 130, f'{f / 30:.1f}초', ivory, 46)
+    if j >= 4:
+        parts = [('Character', [(0, 30, '', STAND_BAR), (30, 90, '걷기', WALK_BAR), (90, 210, '서 있기', STAND_BAR)]), ('Character2', [(0, 210, '서 있기', STAND_BAR)])]
+        line, r = timeline(im, (200, 600, 1720, 600 + 76 + 70 * 2 + 10), [(0, name, ivory, ()) for name, _ in parts], f, row=70, split=.22, start=0, end=210, first=-6, last=216, across=(0, 30, 90, 210))
+        for k, (_, sections) in enumerate(parts):
+            cuts(im, line, r[k], sections)
+
+
+def three_in_a_row(im, t, starts, j, dt):
+    n = 0 if j == 0 else round((t - starts[1]) * 60) % 720
+    f = n / 2 % 180
+    parts = [(0, 60, 'Tutorial_Idle', STAND_BAR), (60, 120, 'Tutorial_Walk_Fwd', WALK_BAR), (120, 180, 'Tutorial_Idle', STAND_BAR)]
+    shown = parts if j else []
+    window(im, (482, 24, 1438, 480), '5.3-home', n, .5, LINE)
+    keys = ((0, ''), (60, ''), (120, ''), (180, '')) if j >= 4 else ()
+    at, r = timeline(im, (60, 510, 1860, 510 + 76 + 66 * 3 + 10), [PERSON, (1, '애니메이션', SUB, ()), (1, '위치  X', BLUE, tuple(k for k, _ in keys))], f if j else None, **LINE_OF)
+    cuts(im, at, r[1], shown, None)
+    if j:
+        ln(im, [(at(f), r[1][1]), (at(f), r[1][3])], ivory, 4)
+    if j == 0:
+        plate(im, 250, 250, '오늘의 과제', GOLD, 48)
+    if j == 2:
+        for k, x in enumerate((30, 90, 150)):
+            if dt > .5 * k:
+                plate(im, at(x), r[2][3] + 46, '2초', GOLD, 40)
+    if j >= 4:
+        for k in (120, 180):
+            ring(im, at(k), (r[2][1] + r[2][3]) / 2, 30, GOLD, 5)
+        if j == 5:
+            plate(im, at(150), r[2][3] + 46, '같은 값', GOLD, 40)
+        if j == 6:
+            plate(im, at(90), r[2][3] + 46, '770의 절반', GOLD, 40)
+
+
+ORDER = [
+('5.3 캐릭터 세우고 걷게 하기', [dict(**B(hook), steps=[S(0, '걷는 동작'), S(1, '다리는 부지런히'), S(2, '열 걸음 뒤에도 출발선'), S(3, '무엇이 빠졌을까?')]), dict(**B(today), steps=[S(0, '오늘 할 일'), S(1, '캐릭터를 바닥에 세우기'), S(2, '서 있다가 걷고, 앞으로')]), dict(**B(only_place), steps=[S(0, '위치만 옮기면'), S(1, '미끄러져 간다'), S(2, '사람은 이렇게 걷지 않는다')]), dict(**B(inside), steps=[S(0, '무릎이 굽었다 펴진다'), S(1, '발목도 꺾인다'), S(2, '몸속의 뼈대', 'Skeleton')]), dict(**B(linked), steps=[S(0, '팔꿈치 굽히기'), S(1, '손도 따라간다'), S(2, '이어진 뼈'), S(3, '앞의 뼈가 돌면 뒤의 뼈도')]), dict(**B(recorded), steps=[S(0, '언제, 얼마나 굽는지'), S(1, '시간 순서로 적은 파일'), S(2, '애니메이션 시퀀스', 'Animation Sequence')]), dict(**B(two_things), steps=[S(0, '걷기에 필요한 두 가지'), S(1, '뼈의 움직임, 몸의 위치'), S(2, '하나씩')])]),
+('캐릭터 세우기', [[S(0, '새 레벨', 'File  →  New Level', pic='4.3-02'), S(1, 'Open World', focus=(3, 50, 131, 243), pic='4.3-02', over=[*PICKED, frame((434, 517, 517, 543), at=.9)], kind=REMADE), S(2, 'MyMap3로 저장', 'Ctrl + S', pic='5.3-01', over=[SAVE]),
+        S(3, '평평한 땅으로', pic='5.3-01', view=(200, 150, 1000, 600))], [S(0, '추가  →  기본  →  캐릭터', 'Basic  →  Character', focus=(0, 249, 248, 276), pic='5.3-02', view=(0, 0, 451, 420), over=[frame((254, 293, 448, 321), at=.8), frame((0, 5, 52, 38))]), S(1, '사람이 없다', pic='5.3-03'),
+        S(2, '알약 모양의 선', focus=(150, 105, 290, 450), pic='5.3-03', view=(60, 80, 380, 480))], dict(**B(the_capsule), steps=[S(0, '캡슐', 'Capsule'), S(1, '바닥을 딛고 벽에 부딪히는 몸'), S(2, '보이는 몸은 아직 없다')]), [S(0, '연습용 몸', pic=('5.3-rest', 0, 200)), S(1, '콘텐츠 드로어  →  세팅', 'Settings', pic=('5.3-rest', 200, 201), over=[dialog(1060, 90, 800, '콘텐츠 드로어', [('추가', 'text'), ('임포트', 'text'), ('세팅', 'text')], mark=2)]),
+         S(2, '엔진 콘텐츠 표시', 'Show Engine Content', pic=('5.3-rest', 200, 201), over=[dialog(1060, 90, 800, '세팅', [('엔진 콘텐츠 표시', 'check')], mark=0)])], dict(**B(five_names), steps=[S(0, 'TutorialTPP 찾기'), S(1, '비슷한 이름 다섯'), S(2, '종류를 읽고 고르기')]), dict(**B(by_kind), steps=[S(0, '스켈레탈 메시', 'Skeletal Mesh'), S(1, '스켈레톤', 'Skeleton'), S(2, '우리가 쓸 것')]), [S(0, '아웃라이너의 Character', pic='5.3-03', over=[dialog(1060, 90, 800, '아웃라이너    MyMap3', [(a, b) for a, b in PEOPLE if a != 'MyLevelSequence2'], mark=0)]),
          S(1, '디테일의 Mesh', 'Mesh (CharacterMesh0)', focus=(1230, 152, 1790, 179), pic='5.3-06', view=(1225, 60, 1791, 230)), S(2, '스켈레탈 메시 에셋', 'Skeletal Mesh Asset', focus=(15, 275, 540, 345), pic='5.3-04', view=(0, 240, 560, 480)),
-         S(3, 'TutorialTPP 넣기', focus=(310, 818, 656, 852), pic='5.3-04', view=(160, 540, 677, 873))],
-    15: dict(**B(strange), steps=[S(0, '몸이 나타났다'), S(1, '이상한 점은?'), S(2, '발이 캡슐 한가운데'), S(3, '얼굴과 화살표가 다르다')]),
-    16: dict(**B(pivots), steps=[S(0, '기준점', 'Pivot'), S(1, '캡슐은 한가운데'), S(2, '몸은 발밑'), S(3, '두 기준점이 겹쳤다')]),
-    17: dict(**B(raised), steps=[S(0, 'Character 고르기'), S(1, '위치 Z   90', 'Location Z'), S(2, '캡슐의 가운데'), S(3, '바닥에서 90센티미터')]),
-    18: dict(**B(lowered), steps=[S(0, 'Mesh 고르기'), S(1, '위치 Z   -90', 'Location Z'), S(2, '몸만 내려간다')]),
-    19: dict(**B(signs), steps=[S(0, '90에서 90 내리기'), S(1, '발은 0, 바닥'), S(2, '빼기 부호를 빠뜨리면')]),
-    20: dict(**B(faces), steps=[S(0, '회전 Z   -90', 'Rotation Z'), S(1, '몸이 화살표 쪽을 본다'), S(2, '화살표가 앞')]),
-    21: [S(0, '플레이', pic=('5.3-rest', 0, 90), over=[PLAY]), S(1, '두 팔을 벌린 채 가만히', pic=('5.3-rest', 90, 230), over=[PLAY]), S(2, '동작은 아직 없다', pic=('5.3-rest', 230, 299), over=[PLAY])],
-    22: [S(0, '애니메이션 항목', 'Animation', focus=(1228, 500, 1500, 530), pic='5.3-06', view=(1225, 400, 1791, 690)), S(1, '애니메이션 모드', 'Animation Mode', focus=(248, 30, 430, 56), pic='5.3-07'),
+         S(3, 'TutorialTPP 넣기', focus=(310, 818, 656, 852), pic='5.3-04', view=(160, 540, 677, 873))], dict(**B(strange), steps=[S(0, '몸이 나타났다'), S(1, '이상한 점은?'), S(2, '발이 캡슐 한가운데'), S(3, '얼굴과 화살표가 다르다')]), dict(**B(pivots), steps=[S(0, '기준점', 'Pivot'), S(1, '캡슐은 한가운데'), S(2, '몸은 발밑'), S(3, '두 기준점이 겹쳤다')]), dict(**B(raised), steps=[S(0, 'Character 고르기'), S(1, '위치 Z   90', 'Location Z'), S(2, '캡슐의 가운데'), S(3, '바닥에서 90센티미터')]), dict(**B(lowered), steps=[S(0, 'Mesh 고르기'), S(1, '위치 Z   -90', 'Location Z'), S(2, '몸만 내려간다')]), dict(**B(signs), steps=[S(0, '90에서 90 내리기'), S(1, '발은 0, 바닥'), S(2, '빼기 부호를 빠뜨리면')]), dict(**B(faces), steps=[S(0, '회전 Z   -90', 'Rotation Z'), S(1, '몸이 화살표 쪽을 본다'), S(2, '화살표가 앞')]), [S(0, '플레이', pic=('5.3-rest', 0, 90), over=[PLAY]), S(1, '두 팔을 벌린 채 가만히', pic=('5.3-rest', 90, 230), over=[PLAY]), S(2, '동작은 아직 없다', pic=('5.3-rest', 230, 299), over=[PLAY])]]),
+('동작 넣기', [[S(0, '애니메이션 항목', 'Animation', focus=(1228, 500, 1500, 530), pic='5.3-06', view=(1225, 400, 1791, 690)), S(1, '애니메이션 모드', 'Animation Mode', focus=(248, 30, 430, 56), pic='5.3-07'),
          S(2, 'Use Animation Asset', focus=(248, 80, 430, 101), pic='5.3-07'), S(3, '파일 하나를 그대로 틀기', pic=('5.3-spot', 0, 240))],
-    23: [S(0, '플레이할 애님', 'Anim to Play', focus=(30, 78, 590, 145), pic='5.3-08'), S(1, 'Tutorial_Walk_Fwd', focus=(326, 80, 552, 106), pic='5.3-08'),
-         S(2, '루핑, 재생 중', 'Looping, Playing', focus=(30, 150, 280, 173), pic='5.3-08', over=[frame((30, 184, 280, 206), at=1.1)])],
-    24: dict(**B(same_bones), steps=[S(0, '목록이 비었다면'), S(1, '메시부터 확인'), S(2, '같은 뼈대를 쓰는'), S(3, '몸에만 넣을 수 있다')]),
-    25: dict(**B(again), steps=[S(0, '루핑', 'Looping'), S(1, '끄면 네 걸음 뒤 멈춘다'), S(2, '파일에는 네 걸음')]),
-    26: dict(**B(through), steps=[S(0, '파일을 천천히 넘기기'), S(1, '팔은 겨눈 채 그대로'), S(2, '벌어질 때마다 한 걸음'), S(3, '네 걸음이면 끝')]),
-    27: dict(**B(no_way), steps=[S(0, '걷기 시작했다'), S(1, '출발선을 보면'), S(2, '발은 앞뒤로'), S(3, '허리는 늘 선 위에')]),
-    28: dict(**B(what_is_in_it), steps=[S(0, '고장이 아니다'), S(1, '파일에 적힌 것: 뼈의 움직임'), S(2, '파일에 없는 것: 간 거리')]),
-    29: dict(**B(first_stand), steps=[S(0, '하나 더 정하기'), S(1, '2초 서 있다가 걷기'), S(2, '시간은 시퀀서가')]),
-    30: [S(0, '시네마틱', 'Cinematics', (128, 8, 172, 38), pic='5.1-06'), S(1, '레벨 시퀀스 추가', 'Add Level Sequence', (127, 69, 364, 88), pic='5.1-06'),
+    dict(**B(three_modes), steps=[S(0, '세 가지 방식', 'Animation Mode'), S(1, 'Use Animation Blueprint'), S(2, '상황을 보고 고르기'), S(3, 'Use Animation Asset'), S(4, '방금 고른 방식'), S(5, 'Use Custom Mode'), S(6, '직접 만든 방식'), S(7, '첫 번째는 다음 시간에')]),
+    [S(0, '플레이할 애님', 'Anim to Play', focus=(30, 78, 590, 145), pic='5.3-08'), S(1, 'Tutorial_Walk_Fwd', focus=(326, 80, 552, 106), pic='5.3-08'),
+         S(2, '루핑, 재생 중', 'Looping, Playing', focus=(30, 150, 280, 173), pic='5.3-08', over=[frame((30, 184, 280, 206), at=1.1)])], dict(**B(same_bones), steps=[S(0, '목록이 비었다면'), S(1, '메시부터 확인'), S(2, '같은 뼈대를 쓰는'), S(3, '몸에만 넣을 수 있다')]), dict(**B(again), steps=[S(0, '루핑', 'Looping'), S(1, '끄면 네 걸음 뒤 멈춘다'), S(2, '파일에는 네 걸음')]), dict(**B(through), steps=[S(0, '파일을 천천히 넘기기'), S(1, '팔은 겨눈 채 그대로'), S(2, '벌어질 때마다 한 걸음'), S(3, '네 걸음이면 끝')]), dict(**B(no_way), steps=[S(0, '걷기 시작했다'), S(1, '출발선을 보면'), S(2, '발은 앞뒤로'), S(3, '허리는 늘 선 위에')]), dict(**B(what_is_in_it), steps=[S(0, '고장이 아니다'), S(1, '파일에 적힌 것: 뼈의 움직임'), S(2, '파일에 없는 것: 간 거리')])]),
+('서 있다가 걷기', [dict(**B(first_stand), steps=[S(0, '하나 더 정하기'), S(1, '2초 서 있다가 걷기'), S(2, '시간은 시퀀서가')]), [S(0, '시네마틱', 'Cinematics', (128, 8, 172, 38), pic='5.1-06'), S(1, '레벨 시퀀스 추가', 'Add Level Sequence', (127, 69, 364, 88), pic='5.1-06'),
          S(2, 'MyLevelSequence2로 저장', pic=('5.3-wait', 0, 1), over=[dialog(1060, 90, 800, '에셋을 다른 이름으로 저장', [('MyLevelSequence2', 'item')], button='저장', mark=0)]),
-         S(3, '큐브의 시퀀스와 따로', pic=('5.3-wait', 0, 1), over=[dialog(1060, 90, 800, '콘텐츠 드로어', [('MyLevelSequence1    큐브', 'item'), ('MyLevelSequence2    캐릭터', 'item')], mark=1)])],
-    31: dict(**B(two_kinds), steps=[S(0, '두 가지 시퀀스'), S(1, '이름이 비슷하다'), S(2, '애니메이션 시퀀스: 동작 하나'), S(3, '레벨 시퀀스: 시간표')]),
-    32: dict(**B(this_one), steps=[S(0, '아웃라이너의 Character'), S(1, '시퀀서에 끌어다 놓기'), S(2, '콘텐츠 드로어의 메시가 아니다'), S(3, '레벨에 서 있는 캐릭터')]),
-    33: [S(0, 'Character의 더하기', focus=(403, 424, 434, 450), pic='5.3-14', view=(100, 380, 640, 516)), S(1, '애니메이션  →  Tutorial_Idle', 'Animation', focus=(411, 52, 636, 73), pic='5.3-14', view=(400, 30, 1130, 380), over=[frame((676, 122, 850, 168), at=1.1)]),
-         S(2, '같은 방법으로', pic='5.3-14', view=(400, 30, 1130, 380)), S(3, 'Tutorial_Walk_Fwd', focus=(676, 175, 850, 222), pic='5.3-14', view=(400, 30, 1130, 380))],
-    34: dict(**B(bars_and_keys), steps=[S(0, '키가 아니라 막대', 'Section'), S(1, '키: 한 순간의 값'), S(2, '막대: 시작부터 끝까지'), S(3, '이어지는 동작')]),
-    35: dict(**B(lay), steps=[S(0, '서 있는 막대   0 ~ 60'), S(1, '걷는 막대   60 ~ 180'), S(2, '1초는 30프레임'), S(3, '2초 서고 4초 걷기')]),
-    36: dict(**B(stretched), steps=[S(0, '4초까지 늘인 걷기'), S(1, '느려지지 않는다'), S(2, '같은 걸음을 되풀이')]),
-    37: dict(**B(seams), steps=[S(0, '딱 맞닿게'), S(1, '틈: 할 동작이 없다'), S(2, '겹침: 두 자세가 섞인다')]),
-    38: dict(**B(one_by_one), steps=[S(0, '끝 선은 180'), S(1, '한 프레임씩'), S(2, '59는 서기, 60은 걷기')]),
-    39: [S(0, '서지 않고 바로 걷는다면', pic=('5.3-spot', 0, 200), over=[PLAY]), S(1, '시퀀스가 아직 재생되지 않는다', pic=('5.3-spot', 200, 400), over=[PLAY]),
-         S(2, 'MyLevelSequence2', '아웃라이너', pic=('5.3-spot', 400, 580), over=[dialog(1060, 90, 800, '아웃라이너    MyMap3', PEOPLE, mark=3)]), S(3, '자동 재생, 무한 루프', 'Auto Play, Loop Indefinitely', focus=(18, 34, 440, 58), pic='5.3-16', over=[frame((18, 60, 440, 85), at=.9)])],
-    40: dict(**B(whole_round), steps=[S(0, '2초 서고, 4초 걷기'), S(1, '다시 선다'), S(2, '아직은 제자리')]),
-    41: dict(**B(two_loops), steps=[S(0, '루핑과 루프'), S(1, '메시의 루핑: 네 걸음'), S(2, '시퀀스의 루프: 전체')]),
-    42: dict(**B(two_keys), steps=[S(0, '이제 앞으로'), S(1, '트랜스폼 펴기', 'Transform'), S(2, '위치 X에 키', 'Location X'), S(3, '0과 60: 지금 값')]),
-    43: dict(**B(four_hundred), steps=[S(0, '180프레임에는'), S(1, '400을 더한 값'), S(2, 'X 쪽을 보고 있다'), S(3, '보는 쪽으로 간다')]),
-    44: dict(**B(without_60), steps=[S(0, '60에는 왜?'), S(1, '60의 키를 빼면'), S(2, '서 있을 때도 미끄러진다'), S(3, '60의 키가 붙잡는다')]),
-    45: dict(**B(even), steps=[S(0, '걷는 구간은 선형', 'Linear'), S(1, '걸음의 빠르기는 늘 같다'), S(2, '몸만 빨라졌다 느려지면')]),
-    46: dict(**B(slips), steps=[S(0, '400이면 알맞을까?'), S(1, '바닥에 닿은 발'), S(2, '뒤로 밀린다')]),
-    47: dict(**B(longer), steps=[S(0, '몸이 덜 갔다'), S(1, '180의 값을 늘리기'), S(2, '너무 늘리면 앞으로 끌린다')]),
-    48: dict(**B(fits), steps=[S(0, '발이 멈춰 보일 때'), S(1, '이 걷기는 4초에 770쯤'), S(2, '파일마다 다르다')]),
-    49: dict(**B(sunken), steps=[S(0, '확인하기'), S(1, '캡슐은 바닥에'), S(2, '발은 땅속에'), S(3, 'Character일까, Mesh일까?')]),
-    50: dict(**B(lifted), steps=[S(0, '답: Mesh'), S(1, 'Character를 올리면 캡슐도 뜬다'), S(2, '몸만 올리기')]),
-    51: dict(**B(both), steps=[S(0, '처음의 제자리걸음'), S(1, '빠진 것은 위치'), S(2, '둘을 합치면 걸어간다')]),
-    52: dict(**B(by_itself), steps=[S(0, '정해진 시각에만 걷는다'), S(1, '플레이어는 언제 걸을까?'), S(2, '다음 시간   5.4', '애니메이션 블루프린트'), S(3, '캐릭터가 스스로 고르기')]),
-}
+         S(3, '큐브의 시퀀스와 따로', pic=('5.3-wait', 0, 1), over=[dialog(1060, 90, 800, '콘텐츠 드로어', [('MyLevelSequence1    큐브', 'item'), ('MyLevelSequence2    캐릭터', 'item')], mark=1)])], dict(**B(two_kinds), steps=[S(0, '두 가지 시퀀스'), S(1, '이름이 비슷하다'), S(2, '애니메이션 시퀀스: 동작 하나'), S(3, '레벨 시퀀스: 시간표')]), dict(**B(this_one), steps=[S(0, '아웃라이너의 Character'), S(1, '시퀀서에 끌어다 놓기'), S(2, '콘텐츠 드로어의 메시가 아니다'), S(3, '레벨에 서 있는 캐릭터')]), [S(0, 'Character의 더하기', focus=(403, 424, 434, 450), pic='5.3-14', view=(100, 380, 640, 516)), S(1, '애니메이션  →  Tutorial_Idle', 'Animation', focus=(411, 52, 636, 73), pic='5.3-14', view=(400, 30, 1130, 380), over=[frame((676, 122, 850, 168), at=1.1)]),
+         S(2, '같은 방법으로', pic='5.3-14', view=(400, 30, 1130, 380)), S(3, 'Tutorial_Walk_Fwd', focus=(676, 175, 850, 222), pic='5.3-14', view=(400, 30, 1130, 380))], dict(**B(bars_and_keys), steps=[S(0, '키가 아니라 막대', 'Section'), S(1, '키: 한 순간의 값'), S(2, '막대: 시작부터 끝까지'), S(3, '이어지는 동작')]), dict(**B(lay), steps=[S(0, '서 있는 막대   0 ~ 60'), S(1, '걷는 막대   60 ~ 180'), S(2, '1초는 30프레임'), S(3, '2초 서고 4초 걷기')]), dict(**B(stretched), steps=[S(0, '4초까지 늘인 걷기'), S(1, '느려지지 않는다'), S(2, '같은 걸음을 되풀이')]), dict(**B(seams), steps=[S(0, '딱 맞닿게'), S(1, '틈: 할 동작이 없다'), S(2, '겹침: 두 자세가 섞인다')]),
+    dict(**B(overlapped), steps=[S(0, '일부러 겹쳐 보기'), S(1, '10프레임 앞으로'), S(2, '서 있는 자세가'), S(3, '조금씩 걷는 자세로'), S(4, '부드러운 출발'), S(5, '다시 맞닿게')]),
+    dict(**B(one_by_one), steps=[S(0, '끝 선은 180'), S(1, '한 프레임씩'), S(2, '59는 서기, 60은 걷기')]), [S(0, '서지 않고 바로 걷는다면', pic=('5.3-spot', 0, 200), over=[PLAY]), S(1, '시퀀스가 아직 재생되지 않는다', pic=('5.3-spot', 200, 400), over=[PLAY]),
+         S(2, 'MyLevelSequence2', '아웃라이너', pic=('5.3-spot', 400, 580), over=[dialog(1060, 90, 800, '아웃라이너    MyMap3', PEOPLE, mark=3)]), S(3, '자동 재생, 무한 루프', 'Auto Play, Loop Indefinitely', focus=(18, 34, 440, 58), pic='5.3-16', over=[frame((18, 60, 440, 85), at=.9)])], dict(**B(whole_round), steps=[S(0, '2초 서고, 4초 걷기'), S(1, '다시 선다'), S(2, '아직은 제자리')]), dict(**B(two_loops), steps=[S(0, '루핑과 루프'), S(1, '메시의 루핑: 네 걸음'), S(2, '시퀀스의 루프: 전체')])]),
+('앞으로 보내기', [dict(**B(two_keys), steps=[S(0, '이제 앞으로'), S(1, '트랜스폼 펴기', 'Transform'), S(2, '위치 X에 키', 'Location X'), S(3, '0과 60: 지금 값')]), dict(**B(four_hundred), steps=[S(0, '180프레임에는'), S(1, '400을 더한 값'), S(2, 'X 쪽을 보고 있다'), S(3, '보는 쪽으로 간다')]), dict(**B(without_60), steps=[S(0, '60에는 왜?'), S(1, '60의 키를 빼면'), S(2, '서 있을 때도 미끄러진다'), S(3, '60의 키가 붙잡는다')]), dict(**B(even), steps=[S(0, '걷는 구간은 선형', 'Linear'), S(1, '걸음의 빠르기는 늘 같다'), S(2, '몸만 빨라졌다 느려지면')]), dict(**B(slips), steps=[S(0, '400이면 알맞을까?'), S(1, '바닥에 닿은 발'), S(2, '뒤로 밀린다')]), dict(**B(longer), steps=[S(0, '몸이 덜 갔다'), S(1, '180의 값을 늘리기'), S(2, '너무 늘리면 앞으로 끌린다')]), dict(**B(fits), steps=[S(0, '발이 멈춰 보일 때'), S(1, '이 걷기는 4초에 770쯤'), S(2, '파일마다 다르다')]),
+    dict(**B(half_speed), steps=[S(0, '더 느리게 걷게'), S(1, '걷는 막대를 오른쪽 클릭', '속성'), S(2, '재생 속도   0.5', 'Play Rate'), S(3, '다리가 절반 빠르기로'), S(4, '가는 거리도 절반'), S(5, '770이 아니라 385'), S(6, '발이 미끄러지지 않게')]),
+    dict(**B(cutscene), steps=[S(0, '어디에 쓸까'), S(1, '컷신', 'Cutscene'), S(2, '정해진 때에'), S(3, '정해진 자리에'), S(4, '여러 사람을 넣으면'), S(5, '서로의 때를 맞춘다')])]),
+('확인하기', [dict(**B(sunken), steps=[S(0, '확인하기'), S(1, '캡슐은 바닥에'), S(2, '발은 땅속에'), S(3, 'Character일까, Mesh일까?')]), dict(**B(lifted), steps=[S(0, '답: Mesh'), S(1, 'Character를 올리면 캡슐도 뜬다'), S(2, '몸만 올리기')]),
+    dict(**B(three_in_a_row), steps=[S(0, '오늘의 과제'), S(1, '막대 세 개'), S(2, '2초씩, 전부 6초'), S(3, '힌트'), S(4, '걷기가 끝난 뒤의 위치 X'), S(5, '값이 그대로'), S(6, '거리도 절반')]),
+    dict(**B(both), steps=[S(0, '처음의 제자리걸음'), S(1, '빠진 것은 위치'), S(2, '둘을 합치면 걸어간다')]), dict(**B(by_itself), steps=[S(0, '정해진 시각에만 걷는다'), S(1, '플레이어는 언제 걸을까?'), S(2, '다음 시간   5.4', '애니메이션 블루프린트'), S(3, '캐릭터가 스스로 고르기')])]),
+]
+SCENES, ZONE = {}, []
+for _label, _entries in ORDER:
+    for _entry in _entries:
+        SCENES[len(SCENES) + 1] = _entry
+    ZONE.append((len(SCENES), _label))

@@ -1,7 +1,7 @@
 {
   "key": "5.2",
   "title": "5.2 시퀀서로 색과 카메라 바꾸기",
-  "outcome": "머티리얼 파라미터 컬렉션의 두 숫자에 키를 찍어 움직이는 큐브의 색을 바꾼다. 카메라 액터의 위치와 요에 키를 찍어 큐브를 따라가고 카메라 컷으로 장면을 바꾼다. 플레이할 때 생기는 공이 기본 폰임을 알고 게임 모드에서 끈다.",
+  "outcome": "머티리얼 파라미터 컬렉션의 두 숫자에 키를 찍어 움직이는 큐브의 색을 바꾼다. 카메라 액터의 위치와 요에 키를 찍어 큐브를 따라가고 카메라 컷으로 장면을 바꾼다. 플레이할 때 생기는 공이 기본 폰임을 알고 게임 모드에서 끈다. 컬렉션의 숫자를 발광과 불투명도에도 잇고, 두 키로 풍경을 여는 카메라를 만든다.",
   "scenes": [
     {
       "asset": 40,
@@ -62,6 +62,12 @@
       "label": "이름과 디폴트 값",
       "ko": "첫 칸의 이름은 Param1, 디폴트 값은 1입니다. 둘째 칸의 이름은 Param2, 디폴트 값은 0이에요. 다 적었으면, 저장하세요.",
       "en": "Name the first one Param1, with the default value 1. Name the second one Param2, with the default value 0. Then save."
+    },
+    {
+      "asset": 1,
+      "label": "이름은 뜻이 보이게",
+      "ko": "지금은 연습이라, Param1이라고 지었습니다. 숫자가 일곱 개로 늘면, 어떨까요? 다섯 번째가 무엇인지, 만든 사람도 헷갈려요. 실제로 만들 때는, CubeRed처럼, 뜻이 보이는 이름을 지으세요.",
+      "en": "This is practice, so we named it Param1. What if there were seven numbers? Even the person who made them would forget what the fifth one is. In a real project, pick a name that shows its meaning, such as CubeRed."
     },
     {
       "asset": 5,
@@ -140,6 +146,20 @@
       "label": "색만 먼저 도착",
       "ko": "색의 가운데 키만, 40프레임으로 당겨 볼까요? 반환점에 닿기도 전에, 청록이 됩니다. 위치와 색은, 서로 다른 줄이니까요.",
       "en": "Let us move only the middle keys of the color to frame 40. The cube is cyan before it reaches the turning point, because location and color are separate rows."
+    },
+    {
+      "asset": 1,
+      "label": "세 번째 숫자",
+      "ko": "그럼, 파랑까지 바꾸려면요? 같은 방법으로 Param3를 만들어서, MakeFloat4의 Z에 이으면 됩니다. 새로 생긴 줄의 키는, 1, 0, 1입니다. 반환점에서 빨강도 파랑도 빠지니까, 이번에는 초록이 돼요. 숫자가 늘어도, 하는 일은 같습니다.",
+      "en": "And what if we want to change blue as well? Make Param3 in the same way and connect it to Z of MakeFloat4. The keys of the new row are 1, 0, 1. At the turning point both red and blue are gone, so this time it turns green. Even with more numbers, the work is the same."
+    },
+    {
+      "asset": 1,
+      "label": "색이 아닌 숫자에도",
+      "ko": "색에만 쓰는 게 아니에요. 빛나는 세기에 이으면, 불이 서서히 켜집니다. 불투명도에 이으면, 물건이 스르르 사라져요. 시간에 맞춰 숫자를 움직이면, 이렇게, 특수 효과가 됩니다.",
+      "en": "It is not only for color. Connect it to the strength of the glow and a light slowly comes on. Connect it to opacity and an object fades away. Move a number along with time, and it becomes a special effect like this.",
+      "hold": 0.8,
+      "holdReason": "불과 투명도가 함께 바뀌는 것을 한 번 더 본다"
     },
     {
       "asset": 26,
@@ -268,6 +288,20 @@
       "en": "Turn on the camera button in this row, and the viewport follows the cuts. If you cannot look around in the viewport any more, press the button again to turn it off."
     },
     {
+      "asset": 1,
+      "label": "풍경을 여는 카메라",
+      "ko": "영화의 첫 장면처럼, 만들어 볼 수도 있어요. 4장에서 만든 땅에, 카메라를 놓습니다. 가까운 곳에서 시작해, 뒤로 물러나며 올라가게 하세요. 키는, 처음과 끝, 두 개뿐입니다. 제목까지 얹으면, 게임의 첫 화면 같죠? 포트폴리오 영상도, 이렇게 시작해 보세요.",
+      "en": "You can also make something like the first scene of a movie. Place a camera on the land we made in chapter 4. Let it start close, then move back and rise. There are only two keys, the first and the last. Add a title and it looks like the opening of a game. Try starting your portfolio video this way.",
+      "hold": 1.2,
+      "holdReason": "카메라가 멈출 때까지 본다"
+    },
+    {
+      "asset": 1,
+      "label": "천천히 출발, 천천히 멈춤",
+      "ko": "이 카메라의 키를 선형으로 바꿔서, 나란히 놓아 볼게요. 선형은, 갑자기 출발하고, 뚝 멈춥니다. 자동은, 천천히 출발해서, 천천히 멈춰요. 풍경을 보여 주는 카메라에는, 자동이 잘 어울립니다.",
+      "en": "Let me switch the keys of this camera to linear and put the two side by side. Linear starts suddenly and stops with a jerk. Auto starts slowly and stops slowly. For a camera that shows a landscape, Auto is a good match."
+    },
+    {
       "asset": 40,
       "label": "공의 이름",
       "ko": "이제, 그 공을 찾아볼까요? 플레이하는 동안, 아웃라이너를 보세요. DefaultPawn이라는 이름이, 새로 생겼습니다.",
@@ -326,6 +360,14 @@
       "label": "확인하기 답",
       "ko": "큐브의 키입니다. 카메라 컷은, 보는 자리만 바꿔요. 바닥의 줄을 기준으로 보면, 큐브가 정말 튀었는지 알 수 있습니다.",
       "en": "The keys of the cube. A camera cut only changes where we look from. Compare with the lines on the floor, and you can see whether the cube really jumped."
+    },
+    {
+      "asset": 1,
+      "label": "오늘의 과제",
+      "ko": "오늘의 과제는, 카메라 세 대입니다. 하나는, 전체가 보이게 멀리. 하나는, 큐브가 크게 보이게 가까이. 하나는, 위에서. 카메라 컷으로, 셋을 이어 보세요. 한 화면은, 1초보다 길게 두는 게 좋습니다. 너무 빨리 바뀌면, 어디를 볼지 모르거든요.",
+      "en": "Today's assignment is three cameras. One far away, so that everything is visible. One close, so that the cube looks big. One from above. Join the three with camera cuts. It is better to keep each view for more than one second. If they change too fast, nobody knows where to look.",
+      "hold": 1.5,
+      "holdReason": "과제를 적을 시간"
     },
     {
       "asset": 30,

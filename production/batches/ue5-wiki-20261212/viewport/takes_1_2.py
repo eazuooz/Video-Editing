@@ -324,7 +324,137 @@ def cave(t):          # 4, 5
     t.hold(.6)
 
 
+def redlight(t):      # the Add button: a point light (60-), made red (132-), then the sun hidden with the eye in the outliner (240-), and shown again (372-)
+    room(t, eye=(-400., -160., 190.), target=(0., 0., 55.))
+    t.hold(1.)
+    lamp = 'Lamp.PointLightComponent.'
+    t.do('actor Lamp /Script/Engine.PointLight 0 0 170', f'set {lamp}IntensityUnits Unitless', f'set {lamp}Intensity 12000', f'set {lamp}AttenuationRadius 800',
+         f'set {lamp}LightColor (R=255,G=255,B=255,A=255)', 'show BillboardSprites 1', 'select -').settle(24)
+    t.hold(1.2)
+    t.do(f'set {lamp}LightColor (R=255,G=40,B=30,A=255)').settle(24)
+    t.hold(1.8)
+    t.do('hide DirectionalLight 1').settle(24)
+    t.hold(2.2)
+    t.do('hide DirectionalLight 0').settle(24)
+    t.hold(1.)
+
+
+def kinds(t):         # the Show menu: static meshes off (60-) and on (150-), then collision shapes drawn (210-) and off (300-)
+    room(t, eye=(-400., -160., 190.), target=(0., 0., 55.))
+    t.hold(1.)
+    for line, seconds in (('show StaticMeshes 0', 1.5), ('show StaticMeshes 1', 1.), ('show Collision 1', 1.5), ('show Collision 0', .5)):
+        t.do(line).settle(12)
+        t.hold(seconds)
+
+
+def gameview(t):      # G: icons, grid and the arrows of the selected chair (0-89) are not drawn in game view (90-), and come back (180-)
+    room(t, eye=(-430., -190., 230.), target=(-20., 0., 60.))
+    t.do('show BillboardSprites 1', 'show Grid 1', 'select Chair_B', 'gizmo move').settle(24)
+    t.hold(1.5)
+    t.do('game 1').settle(8)
+    t.hold(1.5)
+    t.do('game 0', 'select Chair_B', 'gizmo move').settle(8)
+    t.hold(1.)
+
+
+def angles(t):        # 15: one chair from the front (0-71), round to its side (72-143), held (144-233), then slowly on (234-)
+    t.do(ROOM, SUN, 'show BillboardSprites 0', 'show Grid 0', f'mesh One {CHAIR} 0 0 0 0 180 0', 'select -', 'gizmo none', 'view lit')
+    ring = lambda a: (-235 * math.cos(math.radians(a)), -235 * math.sin(math.radians(a)), 95.)
+    look = (0., 0., 50.)
+    t.cam(ring(0), look).settle(60)
+    t.hold(1.2)
+    t.play(1.2, lambda q, _: t.cam(ring(90 * q), look))
+    t.hold(1.5)
+    t.play(2.6, lambda q, _: t.cam(ring(90 - 50 * q), look))
+    t.hold(.5)
+
+
+TILE = '/Game/StarterContent/Materials/M_Ceramic_Tile_Checker.M_Ceramic_Tile_Checker'
+
+
+def tiles(t):         # 41: four 1 m tiles by eye (0-251) leave gaps; with the move snap at 100 they meet (252-)
+    t.do(ROOM, SUN, 'show BillboardSprites 0', 'show Grid 0')
+    first = [(0., -150., 9.), (6., -43., 9.), (-9., 66., 9.), (5., 158., 9.)]
+    for i, at in enumerate(first):
+        t.do(f'mesh Tile_{i} {CUBE} {at[0]} {at[1]} {at[2]} 0 0 0 1 1 0.16', f'mat Tile_{i} 0 {TILE}').put(f'Tile_{i}', at)
+    t.do('select -', 'gizmo move', 'view lit')
+    t.cam((-420., -60., 330.), (20., 0., 0.))
+    away = lambda i: (-190., -150. + 100 * i + 20, 9.)
+    for i in (1, 2, 3):
+        t.put(f'Tile_{i}', away(i))
+    t.settle(60)
+    t.hold(.6)
+    for i in (1, 2, 3):
+        t.do(f'select Tile_{i}')
+        t.play(.9, lambda q, _: t.put(f'Tile_{i}', mix(away(i), first[i], q)))
+        t.hold(.1)
+    t.do('select -')
+    t.hold(.6)
+    for i in (1, 2, 3):
+        t.put(f'Tile_{i}', (-200., -150. + 100 * i, 9.))
+    t.settle(12)
+    t.hold(.4)
+    for i in (1, 2, 3):
+        t.do(f'select Tile_{i}')
+        for x in (-100., 0.):
+            t.put(f'Tile_{i}', (x, -150. + 100 * i, 9.))
+            t.hold(.42)
+    t.do('select -')
+    t.hold(1.2)
+
+
+def four(t):          # 41: the rotation snap at 90: four directions in four steps (30-)
+    room(t, show='T', eye=(-330., -70., 215.), target=(-40., 75., 35.))
+    t.do(f'mesh Chair_B {CHAIR} {B[0]} {B[1]} {B[2]} 0 -90 0', 'select Chair_B', 'gizmo rotate', 'axis z').put('Chair_B', B, (0, -90, 0)).settle(30)
+    t.hold(.5)
+    for i in range(1, 5):
+        t.put('Chair_B', rot=(0, -90. - 90 * i, 0))
+        t.hold(.6)
+
+
+def slope(t):         # 42: surface snapping: on the floor (0-107), onto the ramp and tilted (108-)
+    t.do(ROOM, SUN, 'show BillboardSprites 0', 'show Grid 0')
+    a = math.radians(22)
+    up, out = (0., math.cos(a), math.sin(a)), (0., -math.sin(a), math.cos(a))
+    foot = (0., 40., 0.)
+    c = [foot[k] + 150 * up[k] - 5 * out[k] for k in range(3)]
+    t.do(f'mesh Ramp {CUBE} {c[0]} {c[1]} {c[2]} 0 0 -22 2.4 3 0.1', f'mat Ramp 0 {TILE}')
+    t.do(f'mesh Box {CUBE} 0 -230 25 0 0 0 0.5 0.5 0.5').put('Box', (0., -230., 25.), (0, 0, 0))
+    t.do('select Box', 'gizmo move', 'view lit')
+    t.cam((-600., -120., 260.), (0., 40., 45.)).settle(60)
+    t.hold(.4)
+    t.play(1.4, lambda q, _: t.put('Box', (0., mix(-230., 14., q), 25.)), linear)
+
+    def climb(q, _):
+        s = mix(36., 200., q)
+        t.put('Box', tuple(foot[k] + s * up[k] + 25 * out[k] for k in range(3)), (0, 0, -22))
+    t.play(1.6, climb, linear)
+    t.hold(1.2)
+
+
+def grow(t):          # 42: the scale snap at 0.25: 1 (0-59), 1.25 (60-), 1.5 (120-)
+    room(t, show='T', eye=(-330., -70., 215.), target=(-40., 75., 35.))
+    t.do(f'mesh Chair_B {CHAIR} {B[0]} {B[1]} {B[2]} 0 -90 0', 'select Chair_B', 'gizmo scale').put('Chair_B', B, (0, -90, 0), (1, 1, 1)).settle(30)
+    for s in (1., 1.25, 1.5):
+        t.put('Chair_B', scale=(s, s, s))
+        t.hold(1. if s < 1.5 else 1.6)
+
+
+def shot(t):          # 58: a small film: the camera moves to the door (24-203), then the door opens (204-323)
+    props = '/Game/StarterContent/Props/'
+    t.do(ROOM, SUN, 'show BillboardSprites 0', 'show Grid 0', f'mesh Frame {props}SM_DoorFrame.SM_DoorFrame 0 0 0', f'mesh Door {props}SM_Door.SM_Door 0 45 0').put('Door', (0., 45., 0.))
+    t.do('select -', 'gizmo none', 'view lit')
+    far, near, look = (-620., -330., 260.), (-330., -40., 130.), (0., 0., 105.)
+    t.cam(far, look).settle(60)
+    t.hold(.4)
+    path(t, far, near, 3., look)
+    t.play(2., lambda q, _: t.put('Door', rot=(0., 100. * q, 0.)))
+    t.hold(1.)
+
+
 TAKES = {'1.2-zoom': zoom, '1.2-wheel': wheel, '1.2-look': look, '1.2-pan': pan, '1.2-walk': walk, '1.2-fov': fov, '1.2-find': find,
          '1.2-modes': modes, '1.2-icons': pick, '1.2-move': move, '1.2-turn': turn, '1.2-axes': axes, '1.2-snap': snap, '1.2-near': near,
          '1.2-flat': flat, '1.2-lift-top': lift(f'top {wide(620)} 0 0 900'), '1.2-lift-side': lift(f'front {wide(620)} 0 0 90'), '1.2-played': played, '1.2-cube': cube,
-         '1.2-alone': alone, '1.2-hidden': hidden, '1.2-village': village, '1.2-cave': cave}
+         '1.2-alone': alone, '1.2-hidden': hidden, '1.2-village': village, '1.2-cave': cave,
+         '1.2-redlight': redlight, '1.2-kinds': kinds, '1.2-game': gameview,
+         '1.2-angles': angles, '1.2-tiles': tiles, '1.2-four': four, '1.2-slope': slope, '1.2-grow': grow, '1.2-shot': shot}

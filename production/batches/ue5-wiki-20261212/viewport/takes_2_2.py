@@ -421,8 +421,179 @@ def sides(t):          # 44: what play shows from the left (0-29) and from the r
     t.cam(RIGHT, (0., 0., 60.)).settle(20).hold(.5)
 
 
+# --- the longer lesson (2026-12-26) ---------------------------------------------------------------
+
+SLOT = 'LightColor (R={:.0f},G={:.0f},B={:.0f},A=255)'
+AWAY = (f'loc {START} 0 3000 100', f'loc {SUN} 0 3000 100', f'loc {SKY} 0 3000 100')
+
+
+def tint(t, slot, a, b, seconds, more=None):
+    """A light goes from one color to another; the color is kept with the numbers of the frame."""
+    def step(q, _):
+        c = mix(a, b, q)
+        t.do(f'set {slot}' + SLOT.format(*c))
+        t.values.setdefault('Color', {})['rgb'] = tuple(round(v) for v in c)
+        if more:
+            more(q)
+    t.play(seconds, step)
+
+
+WHITE, ORANGE, BLUE = (255., 255., 255.), (255., 128., 40.), (70., 110., 255.)
+
+
+def suncolor(t):       # 10: white (0-59), orange (60-, held 144-215), blue (216-, held 300-383), white again
+    sunset_ready(t, -32.)
+    t.values['Color'] = dict(rgb=(255, 255, 255))
+    t.settle(30).hold(1.)
+    tint(t, SUNLIGHT, WHITE, ORANGE, 1.4)
+    t.hold(1.2)
+    tint(t, SUNLIGHT, ORANGE, BLUE, 1.4)
+    t.hold(1.4)
+    tint(t, SUNLIGHT, BLUE, WHITE, 1.)
+    t.hold(.8)
+
+
+def lampcolor(t):      # 16: warm (0-119), white (120-209), purple (210-)
+    night(room(t, eye=(-430., -150., 215.), target=(0., 0., 50.)) or t)
+    lamp(t, (-20., 0., 165.), 9000., 620., (255, 170, 80)).do(ICONS, 'select -', 'gizmo none', *AWAY).settle(30)
+    for color, seconds in (((255., 170., 80.), 2.), ((235., 243., 255.), 1.5), ((165., 60., 255.), 2.4)):
+        t.do(f'set {LAMP}' + SLOT.format(*color)).settle(12)
+        t.hold(seconds)
+
+
+def lamps(t):          # 17: a red lamp (0-89), a blue one as well (90-179), brighter with two white ones more (180-)
+    night(room(t, eye=(-470., 0., 330.), target=(0., 0., 20.)) or t)
+    lamp(t, (-60., -150., 120.), 9000., 420., (255, 20, 20)).do(ICONS, 'select -', 'gizmo none', *AWAY).settle(30)
+    t.hold(1.5)
+    for name, at, color in (('Lamp2', (-60., 150., 120.), (30, 40, 255)), ('Lamp3', (110., -110., 130.), (255, 230, 190)), ('Lamp4', (110., 110., 130.), (255, 230, 190))):
+        slot = f'{name}.PointLightComponent.'
+        t.do('actor {} /Script/Engine.PointLight {:.1f} {:.1f} {:.1f}'.format(name, *at), f'set {slot}IntensityUnits Unitless', f'set {slot}Intensity 9000', f'set {slot}AttenuationRadius 420',
+             f'set {slot}' + SLOT.format(*color), 'select -').settle(16)
+        t.hold(1.5)
+    t.hold(1.)
+
+
+def stage(t):          # 21: three actors in daylight (0-59), the lights out (60-107), one lit (108-215); then one crate of six (216-)
+    from takes_5_3 import TURN, act, person, place
+    t.do(ROOM, 'show BillboardSprites 0', 'show Grid 0', 'select -', 'gizmo none', 'view lit', 'cmd r.TSR.ShadingRejection.Flickering 0')
+    names = ('Body', 'Body1', 'Body2')
+    for i, name in enumerate(names):
+        person(t, name, 0., -190. + 190. * i)
+        place(t, 0., turn=TURN + 180, name=name, y=-190. + 190. * i)
+
+    def breathe(seconds, start):
+        t.play(seconds, lambda q, now: [act(t, 'idle', start + now + .9 * i, name) for i, name in enumerate(names)], linear)
+    for i, name in enumerate(names):
+        act(t, 'idle', .9 * i, name)
+    sun(t, -38, 20)
+    t.cam((-560., 0., 170.), (0., 0., 105.), fov=66.).settle(60)
+    breathe(1., 0.)
+    night(t, .1, .05)
+    t.settle(20)
+    breathe(.8, 1.)
+    spot(t, (-90., 0., 470.), (-78., 0., 0.), 60000., 9., 15.).do('select -', 'show BillboardSprites 0').settle(20)
+    breathe(1.8, 1.8)
+    for name in names:
+        place(t, 0., name=name, y=9000.)
+    for i in range(6):
+        t.do(f'mesh Crate{i} {CUBE} {(-60, 90)[i % 2]} {-300 + 120 * i} 35 0 {i * 23} 0 .7 .7 .7', f'mat Crate{i} 0 /Game/StarterContent/Materials/M_Wood_Oak.M_Wood_Oak')
+    t.do('mesh Prize /Engine/BasicShapes/Sphere.Sphere 90 60 100 0 0 0 .6 .6 .6', 'mat Prize 0 /Game/StarterContent/Materials/M_Metal_Gold.M_Metal_Gold')
+    t.give(SKYLIGHT + 'Intensity', .5).give(SUNLIGHT + 'Intensity', .2)
+    t.put('Spot', (-60., 60., 500.), (-72., 0., 0.)).give(SPOT + 'OuterConeAngle', 14.).settle(24)
+    t.hold(2.2)
+
+
+def fourlights(t):     # 22: only the sun (0-59), only the sky (60-119), only a bulb (120-179), only a spot light (180-239)
+    room(t, eye=(-430., -170., 215.), target=(0., 0., 45.))
+    sun(t, -38, 40)
+    t.give(SKYLIGHT + 'Intensity', .25).settle(30).hold(1.)
+    t.give(SKYLIGHT + 'Intensity', 1.).do(f'set {SUNLIGHT}LightingChannels (bChannel0=False,bChannel1=True,bChannel2=False)').settle(40)      # the sun still colours the sky
+    t.hold(1.)
+    night(t, .1, .02)
+    lamp(t, (-20., 0., 165.), 9000., 520.).do('select -', 'show BillboardSprites 0').settle(24)
+    t.hold(1.)
+    t.give(LAMP + 'Intensity', 0.)
+    spot(t, (0., 0., 420.), (-90., 0., 0.), 60000., 13., 22.).do('select -').settle(24)
+    t.hold(1.)
+
+
+def pushed(t, inside=False):   # 30: the signpost at its place (0-59), pushed back 4 m (60-131), held (-179), turned (180-239), held
+    room(t, eye=(-1150., 420., 470.), target=(-330., -170., 60.))
+    face = aim(BEGIN, (0., 0., 96.))[1]
+    far = tuple(BEGIN[k] - 400 * v for k, v in enumerate((math.cos(math.radians(face)), math.sin(math.radians(face)), 0.)))
+
+    def at(place, turn):
+        t.put(START, place, (0., turn, 0.))
+        if inside:
+            t.cam(place, turn=(-3., turn, 0.))
+    if not inside:
+        t.do(ICONS, f'loc {SUN} 0 3000 100', f'loc {SKY} 0 3000 100', f'select {START}', 'gizmo move')
+    at(BEGIN, face)
+    t.settle(24).hold(1.)
+    t.play(1.2, lambda q, _: at(mix(BEGIN, far, q), face)).hold(.8)
+    if not inside:
+        t.do('gizmo rotate')
+    t.play(1., lambda q, _: at(far, face + 38 * q)).hold(1.4)
+
+
+def pushed_in(t):
+    pushed(t, True)
+
+
+FOUR = [(-300., -300., 96.), (-300., 300., 96.), (300., 300., 96.), (300., -300., 96.)]
+
+
+def many(t):           # 33: four balls in one place (0-89), four signposts (90-149), everybody at an own one (150-)
+    room(t, eye=(-900., 0., 640.), target=(-20., 0., 20.))
+    t.do(f'loc {SUN} 0 3000 100', f'loc {SKY} 0 3000 100', ICONS)
+    place_ = (-300., -300., 96.)
+    turn = lambda p: aim(p, (0., 0., 96.))[1]
+    t.put(START, place_, (0., turn(place_), 0.))
+    colors = ('M_Metal_Gold', 'M_Metal_Copper', 'M_Metal_Steel', 'M_Wood_Oak')
+    for i, mat in enumerate(colors):
+        t.do(f'mesh Ball{i} {BALL} 0 0 -500 0 0 0 0.4375 0.4375 0.4375', f'mat Ball{i} 0 /Game/StarterContent/Materials/{mat}.{mat}').put(f'Ball{i}', tuple(v + 14 * w for v, w in zip(place_, ((0, 0, 0), (1, 0, 0), (0, 1, 0), (1, 1, 0))[i])))
+    t.settle(40).hold(1.5)
+    for i, p in enumerate(FOUR[1:], 1):
+        t.do('actor Start{} /Script/Engine.PlayerStart {:.1f} {:.1f} {:.1f}'.format(i, *p)).put(f'Start{i}', p, (0., turn(p), 0.))
+        t.do('select -').hold(1 / 3)
+    t.play(1.2, lambda q, _: [t.put(f'Ball{i}', mix(place_, p, q)) for i, p in enumerate(FOUR)])
+    t.hold(1.8)
+
+
+def fogcolor(t):       # 50: plain fog (0-59), a green swamp (60-, held -215), an orange desert (216-, held)
+    rows_of(t)
+    t.give(HAZE + 'FogDensity', .07).give(HAZE + 'FogHeightFalloff', .12).settle(20).hold(1.)
+    paint = lambda c: t.do('set {}FogInscatteringLuminance (R={:.4f},G={:.4f},B={:.4f},A=1.0)'.format(HAZE, *c))
+    clear_, green, orange = (0., 0., 0.), (.05, .55, .08), (1.1, .42, .06)
+    swing(t, (clear_, green, 1.2, paint))
+    t.hold(1.4)
+    swing(t, (green, orange, 1.2, paint))
+    t.hold(1.8)
+
+
+def evening(t):        # 51, 55: day (0-59), the sun goes down (60-203), a bulb (204-275), a little fog (276-419); night (420-)
+    room(t, eye=(-470., -120., 190.), target=(0., 20., 75.))
+    t.do(f'set {SKYLIGHT}bRealTimeCapture True', f'loc {START} 0 3000 100')
+    t.give(HAZE + 'FogDensity', .0).give(HAZE + 'FogHeightFalloff', .2)
+    sun(t, -46, 160).settle(60).hold(1.)
+    swing(t, (-46., -3., 2.4, lambda p: sun(t, p, 160)))
+    lamp(t, (-10., 0., 170.), 0., 520., (255, 176, 92)).do('select -')
+    swing(t, (0., 2600., .6, lambda v: t.give(LAMP + 'Intensity', v)))
+    t.hold(.6)
+    swing(t, (0., .09, 1.2, lambda v: t.give(HAZE + 'FogDensity', v)))
+    t.hold(1.2)
+    t.give(HAZE + 'FogDensity', 0.)
+    night(sun(t, -40, 160), .22, .2)
+    t.do(f'set {SUNLIGHT}' + SLOT.format(120, 150, 255)).give(LAMP + 'Intensity', 7000.).settle(40)
+    t.hold(1.5)
+
+
+NEW = {'2.2-suncolor': suncolor, '2.2-lampcolor': lampcolor, '2.2-lamps': lamps, '2.2-stage': stage, '2.2-fourlights': fourlights, '2.2-pushed': pushed, '2.2-pushed-in': pushed_in,
+       '2.2-many': many, '2.2-fogcolor': fogcolor, '2.2-evening': evening}
 TAKES = {'2.2-' + name: take for name, take in dict(
     wrong=wrong, cube=cube, sunmove=sunmove, sunturn=sunturn, sunlow=sunlow, sunpower=sunpower, shade=shade, point=point, radius=radius, power=power, cone=cone, inner=inner,
     outer=outer, outside=lambda t: shoot(t, False), inside=lambda t: shoot(t, True), working=working, start=start, seen=seen, bad=bad, fixed=fixed, up=up, dusk=dusk,
     rayleigh=rayleigh, cloud=cloud, picture=picture, capture=capture, fog=fog, hill=hill, falloff=falloff, clear=clear, beam=beam, plan=plan, sides=sides).items()}
 FILL = {f'2.2-{n}': {} for n in 'wrong cube sunpower power radius point sunmove sunturn outside working start bad fixed plan'.split()} | {'2.2-sunlow': dict(wide=.6, tall=.5)}
+
+TAKES |= NEW

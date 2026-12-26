@@ -1,0 +1,464 @@
+{
+ "1": [
+  [
+   "빨간 구를 지나갑니다.",
+   "Past the red sphere,"
+  ],
+  [
+   "이번엔 초록 원뿔이에요.",
+   "then the green cone."
+  ],
+  [
+   "둘 다 사라졌는데, 캐릭터가",
+   "Both disappear, but only the cone"
+  ],
+  [
+   "지나간 뒤에 원뿔만 다시 나타나죠?",
+   "comes back after the character passes. Why?"
+  ]
+ ],
+ "2": [
+  [
+   "안녕하세요, 얌얌코딩입니다.",
+   "Hello, this is Yamyam Coding."
+  ],
+  [
+   "저번에 우리를 쫓아오던 구를 다시 선택해 주세요.",
+   "Select the sphere that chased us."
+  ],
+  [
+   "부딪힐 때 모습을 숨겨도 길이 막힐까요?",
+   "If we hide it on contact, will it still block the path?"
+  ],
+  [
+   "직접 지나가 보고,",
+   "Let's walk through"
+  ],
+  [
+   "그 차이를 이용해서 원뿔도 만들어 볼게요.",
+   "and use the result to set up the cone."
+  ]
+ ],
+ "3": [
+  [
+   "구가 플레이어를 막도록 설정하고",
+   "Set the sphere to block the player"
+  ],
+  [
+   "시뮬레이션 중 히트 이벤트 생성을 켜 두세요.",
+   "and enable Simulation Generates Hit Events."
+  ],
+  [
+   "구를 선택한 뒤 레벨 블루프린트에서",
+   "Select the sphere, right-click in the Level"
+  ],
+  [
+   "우클릭하고, 이 구의 충돌 이벤트 중",
+   "Blueprint, and add On Actor Hit"
+  ],
+  [
+   "On Actor Hit을 추가합니다.",
+   "from its collision events."
+  ]
+ ],
+ "4": [
+  [
+   "이 신호가 들어오자마자 구를 숨기면",
+   "What if we hide the sphere as soon as we"
+  ],
+  [
+   "어떻게 될까요?",
+   "get this signal?"
+  ],
+  [
+   "플레이어와 만나기 전에 바닥에 먼저 부딪히죠.",
+   "It hits the ground before it reaches the player."
+  ],
+  [
+   "착지하자마자 구가 사라질 수 있으니",
+   "To keep it from disappearing on landing,"
+  ],
+  [
+   "누구와 부딪혔는지 살펴봐야 해요.",
+   "we need to check what it hit."
+  ]
+ ],
+ "5": [
+  [
+   "맨 위 파란 핀인 Self Actor는",
+   "The top blue pin, Self Actor,"
+  ],
+  [
+   "이벤트를 붙인 구입니다.",
+   "is the sphere the event belongs to."
+  ],
+  [
+   "그 아래 Other Actor는 방금 부딪힌 상대예요.",
+   "Other Actor below it is whatever the sphere just hit."
+  ],
+  [
+   "바닥일 수도 있고 우리가 조종하는 캐릭터일 수도 있죠.",
+   "That could be the ground or our character."
+  ]
+ ],
+ "6": [
+  [
+   "Other Actor에서 선을 끌어 같음",
+   "Drag from Other Actor to create an equality node."
+  ],
+  [
+   "노드를 만들고, 나머지 입력에는",
+   "Connect the return value"
+  ],
+  [
+   "Get Player Character의",
+   "of Get Player Character"
+  ],
+  [
+   "반환값을 넣으세요.",
+   "to its other input."
+  ],
+  [
+   "같은 액터라면 빨간 핀에서 참이 나옵니다.",
+   "The red pin outputs true if they're the same actor."
+  ]
+ ],
+ "7": [
+  [
+   "참일 때 실행할",
+   "Add Set Actor"
+  ],
+  [
+   "Set Actor Hidden in Game을 꺼냅니다.",
+   "Hidden in Game for the true case."
+  ],
+  [
+   "New Hidden은 숨길 거냐고 묻는 칸이에요.",
+   "New Hidden asks whether to hide the target."
+  ],
+  [
+   "체크해야 안 보이게 됩니다.",
+   "Check it to make the target invisible."
+  ]
+ ],
+ "8": [
+  [
+   "비교 결과는",
+   "Wire the comparison"
+  ],
+  [
+   "Branch의 Condition에 연결하세요.",
+   "to the Branch condition."
+  ],
+  [
+   "히트에서 나온 흰 선은 Branch로,",
+   "Connect the Hit execution pin"
+  ],
+  [
+   "True만 숨김 노드로 잇습니다. 숨길 대상에는",
+   "to Branch and only True to the hide node."
+  ],
+  [
+   "Self Actor를 연결해야 구가 사라져요.",
+   "Use Self Actor as the target to hide the sphere."
+  ]
+ ],
+ "9": [
+  [
+   "여기서 한 번 컴파일하고 구에 부딪혀 보세요.",
+   "Compile and walk into the sphere."
+  ],
+  [
+   "화면에서 사라진 공 쪽으로 더 걸어가면",
+   "Keep walking toward the invisible ball and you"
+  ],
+  [
+   "뭔가에 걸릴 수 있어요.",
+   "may still run into it."
+  ],
+  [
+   "구를 그리는 일만 멈췄고,",
+   "We stopped drawing it,"
+  ],
+  [
+   "부딪히는 경계는 그대로 남았거든요.",
+   "but its collision shape remains."
+  ]
+ ],
+ "10": [
+  [
+   "그래서 Set Actor Enable Collision을",
+   "Add Set Actor Enable Collision."
+  ],
+  [
+   "붙입니다. 이번엔 충돌을 쓸 거냐고 묻죠.",
+   "This box asks whether collision should be enabled."
+  ],
+  [
+   "방금 숨김은 체크했지만,",
+   "We checked the hide option,"
+  ],
+  [
+   "길을 통과하려면 이쪽 체크는 풀어야 합니다.",
+   "but to clear the path, leave this box unchecked."
+  ]
+ ],
+ "11": [
+  [
+   "숨김 노드의 흰색 출력 핀에서",
+   "Connect the hide node's white"
+  ],
+  [
+   "충돌 노드로 이으세요.",
+   "output to the collision node."
+  ],
+  [
+   "맨 왼쪽 Self Actor에서 파란 선도 하나 더",
+   "Drag a second blue wire from Self Actor"
+  ],
+  [
+   "끌어와 두 노드가 똑같은 구를 가리키게 만듭니다.",
+   "on the left so both nodes act on the same sphere."
+  ]
+ ],
+ "12": [
+  [
+   "이번엔 공이 사라진 자리를 지나갈 수 있죠.",
+   "Now you can cross the spot where the ball disappeared."
+  ],
+  [
+   "구 자체는 레벨에 남아 있어요.",
+   "The actor still exists."
+  ],
+  [
+   "힘을 주는 노드에서 경고가 뜬다면",
+   "If Add Force gives a warning, check whether"
+  ],
+  [
+   "충돌을 끈 뒤에도 매 프레임 구를 밀고",
+   "you're still pushing it every frame after"
+  ],
+  [
+   "있는지 확인하세요.",
+   "disabling collision."
+  ]
+ ],
+ "13": [
+  [
+   "그런데 달리다가 동전을 주울 때마다",
+   "Imagine stopping as if you'd hit a wall"
+  ],
+  [
+   "벽에 부딪히듯 멈추면 불편하겠죠.",
+   "every time you picked up a coin."
+  ],
+  [
+   "구와 떨어진 자리에 원뿔을 놓으세요.",
+   "Place a cone away from the sphere."
+  ],
+  [
+   "이번엔 통과하면서 겹친 순간만 알아내 보겠습니다.",
+   "We'll detect contact while letting the player pass through."
+  ]
+ ],
+ "14": [
+  [
+   "원뿔의 콜리전 프리셋을 OverlapAll로 바꿉니다.",
+   "Set the cone's collision preset to OverlapAll."
+  ],
+  [
+   "원뿔과 캐릭터의 캡슐 양쪽에서",
+   "Enable Generate Overlap Events on both"
+  ],
+  [
+   "오버랩 이벤트 생성이 켜졌는지 확인하세요.",
+   "the cone and the character's capsule."
+  ],
+  [
+   "한쪽만 켜 두면 신호를 놓칩니다.",
+   "Enabling it on just one side won't deliver the event."
+  ]
+ ],
+ "15": [
+  [
+   "원뿔을 선택하고",
+   "Select the cone"
+  ],
+  [
+   "레벨 블루프린트에 Begin Overlap과",
+   "and add Begin Overlap and End Overlap"
+  ],
+  [
+   "End Overlap을 추가합니다.",
+   "in the Level Blueprint."
+  ],
+  [
+   "들어가는 순간에 처음 신호가 오고,",
+   "The first fires on entry, and the second"
+  ],
+  [
+   "완전히 빠져나오면 두 번째 신호가 옵니다.",
+   "fires when you leave the cone completely."
+  ]
+ ],
+ "16": [
+  [
+   "위쪽 이벤트의 Overlapped Actor를",
+   "Connect the upper event's Overlapped"
+  ],
+  [
+   "숨김 노드의 Target에 연결하고",
+   "Actor to the hide node's Target"
+  ],
+  [
+   "New Hidden을 켜세요.",
+   "and check New Hidden."
+  ],
+  [
+   "여기서 Other Actor를 연결하면",
+   "If you use Other Actor,"
+  ],
+  [
+   "안으로 들어온 캐릭터가 사라질 수 있습니다.",
+   "you might hide the character entering the cone."
+  ]
+ ],
+ "17": [
+  [
+   "아래쪽에도 같은 노드를 하나 더 붙이고,",
+   "Add the same node to the lower event,"
+  ],
+  [
+   "이번에는 체크를 풉니다.",
+   "this time leaving the box empty."
+  ],
+  [
+   "빨간 테두리 안을 비교해 보세요.",
+   "Compare the highlighted settings."
+  ],
+  [
+   "위쪽은 숨기고 아래쪽은 다시 보여 주는 설정이죠.",
+   "The upper one hides the cone and the lower one reveals it."
+  ]
+ ],
+ "18": [
+  [
+   "원뿔 안에 들어가서 잠시 멈춰 보세요.",
+   "Step into the cone and pause."
+  ],
+  [
+   "원뿔은 사라져도 겹침 영역은 남겨 둡니다.",
+   "Even though the cone disappears, keep the overlap region active."
+  ],
+  [
+   "그래야 캐릭터가 언제 밖으로",
+   "We need it to detect exactly"
+  ],
+  [
+   "나가는지 끝까지 알 수 있거든요.",
+   "when the character leaves."
+  ]
+ ],
+ "19": [
+  [
+   "이제 한 걸음 더 가 보세요.",
+   "Take another step."
+  ],
+  [
+   "뒤쪽에 원뿔이 다시 보이죠?",
+   "The cone is visible behind you again."
+  ],
+  [
+   "한 번 들어와서 가만히 있는 동안에는",
+   "Standing still inside it doesn't"
+  ],
+  [
+   "들어갔다는 신호가 매 프레임 반복되지 않습니다.",
+   "trigger a fresh entry event every frame."
+  ]
+ ],
+ "20": [
+  [
+   "구는 부딪힌 뒤 길을 비워 줍니다.",
+   "The sphere clears the path after impact."
+  ],
+  [
+   "원뿔은 겹치는 동안만 숨고 빠져나오면 돌아오죠.",
+   "The cone hides only during overlap"
+  ],
+  [
+   "화면 위의 글자는",
+   "and returns on exit."
+  ],
+  [
+   "신호가 온 순간을 보여 주는 표시예요.",
+   "The labels above mark when each event fires."
+  ]
+ ],
+ "21": [
+  [
+   "이제 구는 피하고 원뿔은 모으는",
+   "We'll build a game about dodging spheres"
+  ],
+  [
+   "게임으로 이어가 볼게요.",
+   "and collecting cones."
+  ],
+  [
+   "원래 것까지 구 세 개,",
+   "Duplicate the actors until"
+  ],
+  [
+   "원뿔 네 개가 되도록 복사해 배치합니다.",
+   "you have three spheres and four cones in total."
+  ],
+  [
+   "출발점 바로 앞은 비워 두세요.",
+   "Leave room in front of the spawn point."
+  ]
+ ],
+ "22": [
+  [
+   "레벨 블루프린트에서",
+   "Create both events"
+  ],
+  [
+   "원뿔마다 두 이벤트를 따로 만드세요.",
+   "for each cone in the Level Blueprint."
+  ],
+  [
+   "두 번째 원뿔을 지났는데 첫 번째가 사라진다면,",
+   "If touching the second cone hides the first,"
+  ],
+  [
+   "같은 줄의 Overlapped Actor가",
+   "trace the wire back to Overlapped"
+  ],
+  [
+   "연결됐는지 따라가 보세요.",
+   "Actor on that same row."
+  ]
+ ],
+ "23": [
+  [
+   "구도 각각 자기 히트 이벤트에 연결합니다.",
+   "Give each sphere its own Hit event."
+  ],
+  [
+   "두 번째 구만 건드려 보세요.",
+   "Touch just the second one."
+  ],
+  [
+   "그 구만 사라지고 통과할 수 있으면 성공이에요.",
+   "Only that sphere should vanish and let you through."
+  ],
+  [
+   "다음엔 이 반복된 처리를 묶고,",
+   "Next we'll group the repeated"
+  ],
+  [
+   "같은 원뿔로 두 번 득점하는 문제도 막아 볼게요.",
+   "logic and prevent scoring twice with one cone."
+  ]
+ ]
+}

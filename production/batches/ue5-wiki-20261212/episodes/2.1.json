@@ -1,7 +1,7 @@
 {
   "key": "2.1",
   "title": "2.1 레벨과 액터 만들기",
-  "outcome": "한 스태틱 메시를 여러 액터가 함께 쓰고, 위치·회전·스케일은 액터마다 따로 갖는다는 것을 확인한다. 액터에 컴포넌트를 붙여 만든 모양을 스태틱 메시로 저장하고 머티리얼 슬롯을 나눠 쓴다.",
+  "outcome": "게임의 화면 하나하나가 레벨이고, 레벨에 놓는 것이 모두 액터임을 안다. 빛과 카메라, 하늘을 하나씩 꺼 보며 맡은 일을 구분한다. 한 스태틱 메시를 여러 액터가 함께 쓰고, 위치·회전·스케일은 액터마다 따로 갖는다는 것을 확인한다. 액터에 컴포넌트를 붙여 만든 모양을 스태틱 메시로 저장하고, 도형으로 자기 레벨의 형태를 잡는다.",
   "scenes": [
     {
       "asset": 1,
@@ -16,10 +16,68 @@
       "en": "Hi, this is Yamyam Coding. Today we place cubes and spheres in a level, join two of them, and save them as a shape of our own."
     },
     {
+      "asset": 5,
+      "label": "시작 화면도 레벨",
+      "ko": "게임을 켜면 먼저 시작 화면이 나옵니다. 주인공이 서 있고, 시작과 옵션, 종료 버튼이 보여요. 언리얼에서는 이 시작 화면도 레벨 하나로 만듭니다.",
+      "en": "When you turn a game on, the title screen comes first. The hero stands there with start, options and exit buttons. In Unreal this title screen can be one level too."
+    },
+    {
+      "asset": 5,
+      "label": "플레이와 엔딩",
+      "ko": "시작을 누르면 플레이 레벨로 넘어갑니다. 총을 쏘면서 보스를 잡고 나면, 축하 인사가 나오는 엔딩 레벨로 넘어가요. 그리고 다시 시작 화면으로 돌아옵니다.",
+      "en": "Press start and the game moves to the play level. Shoot your way through and beat the boss, and it moves to the ending level with its congratulations. Then it returns to the title screen."
+    },
+    {
       "asset": 1,
       "label": "레벨에 놓는 액터",
       "ko": "레벨에 놓는 것은 모두 액터입니다. 의자나 테이블은 물론이고, 빛을 비추는 라이트도, 찍을 자리를 정하는 카메라도 액터예요.",
       "en": "Everything you place in a level is an actor. That includes chairs and tables, but also lights and the cameras that decide where to film from."
+    },
+    {
+      "asset": 5,
+      "label": "플레이 화면 속 액터",
+      "ko": "방금 본 플레이 레벨에서 액터를 찾아볼까요? 주인공과 보스는 물론이고, 날아가는 총알 하나하나도 액터입니다. 버튼이나 점수처럼 화면에 붙어 있는 글자는, 위젯이라는 것으로 따로 만들어요. 위젯은 뒤에서 배웁니다.",
+      "en": "Shall we look for actors in that play level? The hero, the boss and every flying bullet are each an actor. Text that sticks to the screen, such as buttons and the score, is made separately with something called a widget. We learn about widgets later."
+    },
+    {
+      "asset": 5,
+      "label": "새 레벨 만들기",
+      "ko": "연습할 레벨을 새로 만들어 봅시다. 파일 메뉴에서 새 레벨을 누르면, 종류를 고르는 창이 나와요. 기본 레벨인 베이직에는 바닥과 조명, 하늘이 들어 있습니다. 빈 레벨은 아무것도 없어서 화면이 새까맣습니다. 베이직을 고르고, 이름을 붙여 저장하세요.",
+      "en": "Let us make a new level to practice in. Choose New Level in the File menu and a window asks for the kind. Basic comes with a floor, lights and a sky. Empty Level has nothing, so the screen is pitch black. Choose Basic and save it with a name.",
+      "hold": 1.2,
+      "holdReason": "따라 할 시간: 방금 말한 조작을 자기 화면에서 해 보기"
+    },
+    {
+      "asset": 5,
+      "label": "햇빛을 끄면",
+      "ko": "레벨에 의자가 있어도, 빛이 없으면 보이지 않습니다. 아웃라이너의 눈 아이콘으로 디렉셔널 라이트를 숨겨 볼게요. 화면이 새까매졌죠. 의자가 사라진 게 아니라, 비춰 주는 빛이 없는 겁니다.",
+      "en": "Even with chairs in the level, nothing shows without light. Let me hide the Directional Light with the eye icon in the Outliner. The screen went black. The chairs are not gone; there is simply no light on them.",
+      "hold": 1.0,
+      "holdReason": "따라 할 시간: 방금 말한 조작을 자기 화면에서 해 보기"
+    },
+    {
+      "asset": 5,
+      "label": "깜깜한 방에 조명 켜기",
+      "ko": "깜깜한 방에 포인트 라이트를 켜면, 전구 주변이 밝아집니다. 스포트라이트를 켜면 손전등처럼 한쪽만 비춰요. 3D 화면에서는 물건만 놓는다고 끝이 아니라, 빛이 어디에 비치는지도 함께 계산해야 합니다.",
+      "en": "Turn on a Point Light in the dark room and the area around the bulb brightens. Turn on a Spot Light and it lights one side only, like a flashlight. In 3D, placing things is not the end; the computer must also work out where the light falls."
+    },
+    {
+      "asset": 5,
+      "label": "카메라가 하는 일",
+      "ko": "영화를 볼 때, 우리는 카메라가 찍은 화면만 봅니다. 게임도 똑같아요. 카메라가 다가가면 의자가 크게 보이고, 옆으로 돌아가면 옆모습이 보입니다. 레벨은 그대로인데, 보는 자리만 달라지는 거죠.",
+      "en": "When we watch a film, we see only what the camera shot. Games are the same. When the camera comes closer the chair looks big, and when it goes around we see its side. The level stays as it is; only the viewpoint changes."
+    },
+    {
+      "asset": 5,
+      "label": "플레이할 때의 카메라",
+      "ko": "플레이를 누르면, 엔진이 준비해 둔 카메라로 레벨을 보게 됩니다. 내가 정한 자리에서 보여 주고 싶다면, 카메라 액터를 놓고 그 카메라를 쓰도록 바꾸면 돼요. 방법은 다음 시간에 자세히 해 보겠습니다.",
+      "en": "When you press Play, you see the level through a camera the engine has ready. To show it from a place you choose, place a camera actor and tell the game to use that one. We will do it step by step next time."
+    },
+    {
+      "asset": 5,
+      "label": "하늘과 안개",
+      "ko": "기본 레벨에는 하늘을 그리는 스카이 애트머스피어와, 먼 곳을 뿌옇게 만드는 포그도 있습니다. 이름만 봐서는 무슨 일을 하는지 모르겠다면, 눈 아이콘으로 하나씩 숨겨 보세요. 화면에서 사라지는 것이 그 액터가 하던 일입니다.",
+      "en": "A Basic level also has a Sky Atmosphere that draws the sky and a Fog that hazes the distance. If a name does not tell you what an actor does, hide them one at a time with the eye icon. Whatever disappears from the screen is the job it was doing."
     },
     {
       "asset": 3,
@@ -41,6 +99,12 @@
     },
     {
       "asset": 5,
+      "label": "점과 면으로 만든 모양",
+      "ko": "3D 모델은 점에서 시작합니다. 점 세 개를 이으면 삼각형이 되고, 삼각형 두 개를 붙이면 네모난 면이 돼요. 그런 면 여섯 개로 큐브를 만듭니다. 의자처럼 복잡한 모델도, 삼각형이 훨씬 많을 뿐이에요.",
+      "en": "A 3D model starts from points. Join three points and you have a triangle; put two triangles together and you have a square face. Six such faces make a cube. Even a complex model like a chair just has many more triangles."
+    },
+    {
+      "asset": 5,
       "label": "스태틱 메시",
       "ko": "메시는 점과 면으로 만든 모양입니다. 스태틱 메시는 그 모양이 변하지 않는다는 뜻이에요. 움직일 수 없다는 뜻이 아니라서, 옮기고 돌려도 됩니다.",
       "en": "A mesh is a shape made of points and faces. Static means that the shape itself does not change. It does not mean you can't move it, so you may move and turn it freely."
@@ -49,7 +113,9 @@
       "asset": 4,
       "label": "큐브 놓기",
       "ko": "큐브를 하나 놓아 볼까요? 툴바의 추가 버튼에서 셰이프를 열고, 큐브를 뷰포트로 끌어다 놓으세요. 아웃라이너에 Cube가 생기면 된 겁니다.",
-      "en": "Let's place a cube. Open Shapes from the add button in the toolbar and drag Cube into the viewport. When Cube shows up in the Outliner, you're done."
+      "en": "Let's place a cube. Open Shapes from the add button in the toolbar and drag Cube into the viewport. When Cube shows up in the Outliner, you're done.",
+      "hold": 1.2,
+      "holdReason": "따라 할 시간: 방금 말한 조작을 자기 화면에서 해 보기"
     },
     {
       "asset": 6,
@@ -62,6 +128,20 @@
       "label": "기즈모 모양",
       "ko": "지난 시간에 쓴 도구를 떠올려 볼까요? 손잡이 끝이 뾰족하면 이동, 둥근 선이면 회전, 네모가 붙어 있으면 크기입니다. 키는 W, E, R이에요.",
       "en": "Remember the tools from last time? Pointed ends mean move, curved lines mean rotate, and little boxes mean scale. The keys are W, E and R."
+    },
+    {
+      "asset": 8,
+      "label": "고르기만 하는 Q",
+      "ko": "W, E, R 옆에는 Q가 있습니다. Q를 누르면 손잡이가 사라지고, 물건을 고르기만 할 수 있어요. 고르려다가 실수로 물건을 자꾸 끌게 된다면, Q로 바꿔 두고 고르세요.",
+      "en": "Next to W, E and R there is Q. Press Q and the handles disappear, so you can only select. If you keep dragging things by accident while selecting, switch to Q first.",
+      "hold": 1.0,
+      "holdReason": "따라 할 시간: 방금 말한 조작을 자기 화면에서 해 보기"
+    },
+    {
+      "asset": 8,
+      "label": "화살표 셋, 방향 여섯",
+      "ko": "화살표가 위를 향한다고 해서, 위로만 움직이는 건 아닙니다. 같은 화살표를 잡고 반대로 끌면 아래로 내려가요. 화살표는 세 개지만, 앞뒤와 양옆, 위아래까지 여섯 방향으로 움직일 수 있습니다.",
+      "en": "An arrow pointing up does not mean it only moves up. Grab the same arrow, drag the other way, and it goes down. There are three arrows, but they give six directions: forward and back, left and right, up and down."
     },
     {
       "asset": 9,
@@ -94,6 +174,12 @@
       "en": "The buttons below filter the settings by type. If you can't find a setting, press All, and check that no text is left in the search box."
     },
     {
+      "asset": 13,
+      "label": "버튼에 적힌 이름",
+      "ko": "버튼 이름도 읽어 볼까요? 일반에는 위치와 크기, 모양이 있고, 피직스에는 떨어지고 부딪히는 설정이 있습니다. 렌더링은 화면에 어떻게 그릴지를 정해요. 지금은 일반만 써도 충분합니다.",
+      "en": "Shall we read the button names too? General has location, size and shape, and Physics has settings for falling and colliding. Rendering decides how it is drawn. For now, General is enough."
+    },
+    {
       "asset": 14,
       "label": "트랜스폼",
       "ko": "위치, 회전, 스케일을 묶어서 트랜스폼이라고 합니다. 위치는 센티미터로, 회전은 각도로 적고, 스케일은 원래 크기의 몇 배인지를 적어요.",
@@ -121,7 +207,9 @@
       "asset": 17,
       "label": "바닥에 딱 맞추기",
       "ko": "기본 큐브는 한 변이 1미터입니다. 가운데에서 밑면까지는 그 절반이니까, Z를 50으로 올리면 바닥에 딱 맞아요.",
-      "en": "The basic cube is one meter on each side. From the center to the bottom is half of that, so raising Z to 50 puts it right on the floor."
+      "en": "The basic cube is one meter on each side. From the center to the bottom is half of that, so raising Z to 50 puts it right on the floor.",
+      "hold": 1.0,
+      "holdReason": "따라 할 시간: 방금 말한 조작을 자기 화면에서 해 보기"
     },
     {
       "asset": 18,
@@ -139,7 +227,9 @@
       "asset": 20,
       "label": "모양만 바꾸기",
       "ko": "디테일의 스태틱 메시 칸을 원뿔이나 공으로 바꿔 보세요. 자리와 크기 값은 그대로인데 모양만 바뀝니다. 다 봤으면 큐브로 돌려놓으세요.",
-      "en": "In Details, change the Static Mesh box to a cone or a sphere. The place and size values stay, and only the shape changes. When you're done, set it back to the cube."
+      "en": "In Details, change the Static Mesh box to a cone or a sphere. The place and size values stay, and only the shape changes. When you're done, set it back to the cube.",
+      "hold": 1.0,
+      "holdReason": "따라 할 시간: 방금 말한 조작을 자기 화면에서 해 보기"
     },
     {
       "asset": 22,
@@ -154,6 +244,12 @@
       "en": "So even if you need a wooden box and a metal box, one shape is enough. Use the same Static Mesh and give each a different material."
     },
     {
+      "asset": 22,
+      "label": "모양은 달라도 같은 금속",
+      "ko": "반대로도 해 볼까요? 공과 큐브를 나란히 놓고, 둘 다 같은 금속을 입힙니다. 이번에는 모양이 다르고 겉모습이 같아요. 모양과 재료를 따로 준비해 두면, 몇 개만으로도 여러 가지 물건을 만들 수 있습니다.",
+      "en": "Shall we do it the other way round? Put a sphere and a cube side by side and give both the same metal. This time the shapes differ and the surface is the same. Keep shapes and materials separate, and a few of each make many different things."
+    },
+    {
       "asset": 23,
       "label": "추가 버튼은 두 개",
       "ko": "이제 액터 하나에 도형을 더 붙여 봅시다. 툴바의 추가는 레벨에 새 액터를 놓고, 디테일의 추가는 지금 고른 액터 안에 부품을 붙입니다.",
@@ -163,7 +259,9 @@
       "asset": 24,
       "label": "큐브에 공 붙이기",
       "ko": "큐브를 고르고, 디테일의 추가에서 스피어를 고르세요. 큐브를 옮기면 공도 따라옵니다. 목록에서 공만 고르면, 큐브는 두고 공만 움직일 수 있어요.",
-      "en": "Select the cube and choose Sphere from Add in Details. Move the cube, and the sphere follows. Select only the sphere in the list, and you can move it while the cube stays."
+      "en": "Select the cube and choose Sphere from Add in Details. Move the cube, and the sphere follows. Select only the sphere in the list, and you can move it while the cube stays.",
+      "hold": 1.2,
+      "holdReason": "따라 할 시간: 방금 말한 조작을 자기 화면에서 해 보기"
     },
     {
       "asset": 25,
@@ -175,7 +273,9 @@
       "asset": 25,
       "label": "모서리만 겹치게",
       "ko": "Cube1을 고르고, 위치의 세 값을 하나씩 50으로 바꿔 보세요. 옆으로, 앞으로, 위로 절반씩 밀려나서 모서리 쪽만 겹칩니다.",
-      "en": "Select Cube1 and change X, Y and Z of its location to 50, one at a time. It shifts by half to the side, forward and up, so only the corners overlap."
+      "en": "Select Cube1 and change X, Y and Z of its location to 50, one at a time. It shifts by half to the side, forward and up, so only the corners overlap.",
+      "hold": 1.0,
+      "holdReason": "따라 할 시간: 방금 말한 조작을 자기 화면에서 해 보기"
     },
     {
       "asset": 26,
@@ -199,7 +299,9 @@
       "asset": 30,
       "label": "이름과 폴더",
       "ko": "Meshes 폴더를 만들고, SampleCubeMesh라는 이름으로 저장하세요. 콘텐츠 드로어를 열어 보면 새 모델이 들어 있어요.",
-      "en": "Make a folder called Meshes, type the name SampleCubeMesh, and save. Open the Content Drawer, and the new model is there."
+      "en": "Make a folder called Meshes, type the name SampleCubeMesh, and save. Open the Content Drawer, and the new model is there.",
+      "hold": 1.2,
+      "holdReason": "따라 할 시간: 방금 말한 조작을 자기 화면에서 해 보기"
     },
     {
       "asset": 32,
@@ -208,10 +310,18 @@
       "en": "The saved model is one piece, so you can't move only the upper cube. If you need a box whose lid opens, don't merge the lid into it."
     },
     {
+      "asset": 32,
+      "label": "원래 액터는 남겨 두기",
+      "ko": "조립할 때 쓴 원래 액터는 지우지 말고 남겨 두세요. 위쪽 큐브를 조금 옮기고 싶어지면, 원래 액터에서 고친 다음 다시 변환하면 됩니다. 합친 모델만 남아 있으면, 처음부터 다시 조립해야 해요.",
+      "en": "Do not delete the original actor you assembled; keep it. If you later want to shift the upper cube a little, fix it in the original and convert again. If only the merged model remains, you have to assemble it from the start."
+    },
+    {
       "asset": 34,
       "label": "두 번 놓아 보기",
       "ko": "SampleCubeMesh를 레벨에 두 번 끌어다 놓아 보세요. 하나를 키우거나 돌려도, 다른 하나는 그대로입니다. 자리와 크기는 액터마다 따로 가지고 있으니까요.",
-      "en": "Drag SampleCubeMesh into the level twice. Scale or turn one, and the other stays the same, because each actor keeps its own place and size."
+      "en": "Drag SampleCubeMesh into the level twice. Scale or turn one, and the other stays the same, because each actor keeps its own place and size.",
+      "hold": 1.0,
+      "holdReason": "따라 할 시간: 방금 말한 조작을 자기 화면에서 해 보기"
     },
     {
       "asset": 33,
@@ -241,7 +351,9 @@
       "asset": 37,
       "label": "평면에 잔디 입히기",
       "ko": "콘텐츠 드로어에서 잔디 머티리얼을 찾아, 평면 위에 끌어다 놓으세요. 평면은 두께가 없어서, 아래쪽에서 올려다보면 안 보일 수 있습니다.",
-      "en": "Find the grass material in the Content Drawer and drop it on the plane. The plane has no thickness, so you may not see it when you look up from below."
+      "en": "Find the grass material in the Content Drawer and drop it on the plane. The plane has no thickness, so you may not see it when you look up from below.",
+      "hold": 1.0,
+      "holdReason": "따라 할 시간: 방금 말한 조작을 자기 화면에서 해 보기"
     },
     {
       "asset": 38,
@@ -254,6 +366,40 @@
       "label": "따로 놓은 것, 붙인 것",
       "ko": "공을 옮겨도 원뿔은 그대로 있습니다. 액터가 서로 다르니까요. 아까 액터 하나에 붙인 큐브 두 개는 함께 움직였죠.",
       "en": "Move the sphere, and the cone stays, because they are different actors. The two cubes we attached to one actor moved together."
+    },
+    {
+      "asset": 38,
+      "label": "되돌리기와 복사",
+      "ko": "옮기다가 엉망이 되면, 컨트롤 Z로 되돌리세요. 누를 때마다 한 단계씩 돌아갑니다. 같은 도형이 하나 더 필요하면 컨트롤 D로 복사하고, 필요 없으면 딜리트로 지워요. 되돌릴 수 있으니까, 마음껏 만져 봐도 됩니다.",
+      "en": "If moving things makes a mess, undo with Ctrl Z. Each press goes back one step. If you need one more of the same shape, copy it with Ctrl D, and remove what you do not need with Delete. You can always undo, so feel free to experiment.",
+      "hold": 1.0,
+      "holdReason": "따라 할 시간: 방금 말한 조작을 자기 화면에서 해 보기"
+    },
+    {
+      "asset": 5,
+      "label": "도형으로 만든 성",
+      "ko": "도형만으로도 그럴듯한 장면이 나옵니다. 큐브로 성벽을 세우고, 원기둥으로 기둥을, 원뿔로 지붕을 올려 볼게요. 처음부터 예쁘게 만들려고 하지 말고, 크기와 자리부터 맞추면 됩니다.",
+      "en": "Plain shapes alone can make a convincing scene. Let me raise castle walls from cubes, towers from cylinders and roofs from cones. Do not try to make it pretty at first; get the size and place right."
+    },
+    {
+      "asset": 5,
+      "label": "블록아웃",
+      "ko": "실제 게임도 이런 순서로 만듭니다. 도형으로 길과 벽부터 놓고, 캐릭터로 걸어 보면서 크기를 고쳐요. 재미있겠다 싶으면 그 자리에 진짜 모델을 넣습니다. 이렇게 형태부터 잡아 보는 일을, 블록아웃이라고 합니다.",
+      "en": "Real games are made in this order too. Paths and walls are laid out with shapes first, and sizes are fixed while walking a character through. Once it feels fun, the real models go in. This step of roughing out the form is called a blockout."
+    },
+    {
+      "asset": 5,
+      "label": "오늘의 과제",
+      "ko": "오늘의 과제입니다. 기본 레벨을 새로 만들고, 도형 다섯 개로 작은 건물을 세워 보세요. 그중 두 개는 하나로 합쳐서 Meshes 폴더에 저장합니다. 저장한 모델을 세 번 놓고, 하나만 머티리얼을 바꿔 보세요.",
+      "en": "Here is today's assignment. Make a new Basic level and build a small building from five shapes. Join two of them into one and save it in the Meshes folder. Place the saved model three times, and change the material of just one.",
+      "hold": 1.5,
+      "holdReason": "따라 할 시간: 방금 말한 조작을 자기 화면에서 해 보기"
+    },
+    {
+      "asset": 5,
+      "label": "손에 익을 때까지",
+      "ko": "오늘 배운 내용은 어렵지 않습니다. 다만 손에 익으려면 시간이 필요해요. 이렇게도 놓아 보고, 저렇게도 돌려 보면서, 설명을 안 봐도 손이 갈 때까지 만져 보세요. 뒤에서 할 작업이 훨씬 편해집니다.",
+      "en": "Nothing we learned today is hard, but getting used to it takes time. Place things this way, turn them that way, and keep at it until your hands know what to do without the explanation. The work ahead becomes much easier."
     },
     {
       "asset": 1,

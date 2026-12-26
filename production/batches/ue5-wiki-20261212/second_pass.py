@@ -52,7 +52,9 @@ LEVELLING = ('phrase levelling inside each take, cut at its pauses and at the al
 def reworded(key):
     """Scenes whose narration was changed in this pass (and so have a new voice take)."""
     log = HERE / 'second-pass-script.json'
-    return sorted(x['scene'] for x in read(log) if x['lesson'] == key) if log.exists() else []
+    found = sorted(x['scene'] for x in read(log) if x['lesson'] == key) if log.exists() else []
+    import late_mix
+    return late_mix.renumber(key, found) if late_mix.extended(key) else found
 
 
 def _quiet_controls():
@@ -68,8 +70,9 @@ def narration(key, job):
     import timeline61 as t
     import course_sound as sound
     import walk_cut as cut
+    import late_mix
     job.mkdir(parents=True, exist_ok=True)
-    if key == '6.1':
+    if key == '6.1' and not late_mix.extended(key):
         script = json.loads((HERE / 'episodes' / '6.1-cues.json').read_text(encoding='utf-8'))
         takes = plan('6.1')
         rows, reports, raw = t._assemble(takes, script)
@@ -166,6 +169,7 @@ def body(key, picture, again=False):
     """
     import course_render as r
     import course_check as qc
+    import late_mix
     import walk_cut as cut
     job = HOME / key
     staged = job / 'body'
@@ -201,7 +205,8 @@ def body(key, picture, again=False):
         names = REPLAYS[key]['take']
         names = names if isinstance(names, list) else [names]
         proof['secondPass']['takeFramesInStillScenes'] = dict(
-            REPLAYS[key], sha256={n: sha(BASE / 'work' / 'ue-native-v1' / 'clips' / n) for n in names})
+            REPLAYS[key], scenes=late_mix.renumber(key, REPLAYS[key]['scenes']) if late_mix.extended(key) else REPLAYS[key]['scenes'],
+            sha256={n: sha(BASE / 'work' / 'ue-native-v1' / 'clips' / n) for n in names})
     if key == '6.1':
         old = read(folder / 'verification.json')
         proof.update({k: old[k] for k in ('nativeInset', 'measuredNativeMessage', 'region') if k in old})

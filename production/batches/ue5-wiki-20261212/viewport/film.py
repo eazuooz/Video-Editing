@@ -373,7 +373,6 @@ def run(lines, label):
     WORK.mkdir(parents=True, exist_ok=True)
     lines = QUALITY + lines
     script, log = WORK / f'{label}.txt', WORK / f'{label}.log'
-    script.write_text('\n'.join(lines) + '\n', 'utf8')
     args = [ENGINE / 'Binaries/Win64/UnrealEditor.exe', PROJECT / 'Yam.uproject', f'-YamStage={script}', '-RenderOffscreen', '-Unattended', '-NoSplash',
             '-NoSound', '-NoLiveCoding', '-NoTextureStreaming', '-NoVSync', '-NoCrashDialog', '-NoP4', '-NoSourceControl', '-NoScreenMessages',
             '-UseFixedTimeStep', '-FPS=60', '-DDC=NoZenLocalFallback', f'-abslog={log}']
@@ -381,6 +380,7 @@ def run(lines, label):
         args.append('-LocalDataCachePath=' + os.environ['UE-LocalDataCachePath'])
     began = time.time()
     with one_editor(), turn_on_gpu(label):
+        script.write_text('\n'.join(lines) + '\n', 'utf8')          # only now: jobs waiting in line share this name
         code = subprocess.call([str(a) for a in args], cwd=PROJECT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=QUIET)
     text = log.read_text('utf8', errors='replace')
     if 'STAGE FINISHED' not in text:

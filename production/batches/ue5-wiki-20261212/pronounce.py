@@ -17,7 +17,7 @@ LESSONS = ("6.2", "6.3", "6.4", "7.1", "7.2", "7.3", "7.4",
 # particle. Keep dotted paths, file stems and internal digits as single tokens.
 _TOKEN = re.compile(
     r"(?<![A-Za-z0-9_])"
-    r"(?P<term>(?:My Widget 1|Player 0)(?![A-Za-z0-9_])|"
+    r"(?P<term>(?:My Widget 1|Player 0|C\+\+|C#)(?![A-Za-z0-9_])|"
     r"[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*)"
     r"(?P<suffix>[가-힣]*)", re.ASCII | re.IGNORECASE
 )
@@ -52,7 +52,7 @@ _READ = {
     "39": "삼십구", "40": "사십", "48": "사십팔", "50": "오십",
     "59": "오십구", "60": "육십", "100": "백", "600": "육백",
     "0.3": "영 점 삼", "0.05": "영 점 영 오", "0.01": "영 점 영 일", "1000": "천", "5.8": "오 점 팔",
-    "5": "오", "8": "팔", "32": "삼십이", "5.6": "오 점 육",
+    "5": "오", "8": "팔", "6": "육", "CubeRed": "큐브 레드", "Param3": "패럼 삼", "385": "삼백팔십오", "Custom": "커스텀", "75": "칠십오", "35": "삼십오", "0.7": "영 점 칠", "300": "삼백", "32": "삼십이", "5.6": "오 점 육",
     # Installing the engine and keeping the project in Git (1.1).
     "File": "파일", "repository": "레포지토리", "UEClass": "유이 클래스", "Git": "깃", "ignore": "이그노어",
     "gitignore": "깃이그노어", "Unreal": "언리얼", "Engine": "엔진", "Blank": "블랭크", "Desktop": "데스크톱",
@@ -60,8 +60,11 @@ _READ = {
     "Changes": "체인지스", "Config": "컨피그", "Saved": "세이브드", "Intermediate": "인터미디에이트",
     "Publish": "퍼블리시", "StarterBox": "스타터 박스", "Starter": "스타터",
     "Minimal_Default": "미니멀 디폴트",
+    # Longer 1.1 (2026-12-26): engine choice, install options, pushing and large files.
+    "C++": "씨 플러스 플러스", "C#": "씨 샵", "macOS": "맥 오에스", "iOS": "아이오에스", "First": "퍼스트",
+    "Push": "푸시", "origin": "오리진", "LFS": "엘에프에스", "FPS": "에프피에스", "F11": "에프 십일", "1.25": "일 점 이오", "T": "티",
     "WASD": "더블유 에이 에스 디",
-    "Real": "리얼", "Capture": "캡처", "Fog": "포그", "Density": "덴시티", "Height": "하이트", "Falloff": "폴오프", "Start": "스타트", "Distance": "디스턴스",
+    "Real": "리얼", "Capture": "캡처", "Fog": "포그", "1024": "천이십사", "Walnut": "월넛", "AI": "에이아이", "JPG": "제이피지", "PNG": "피엔지", "Inscattering": "인스캐터링", "Density": "덴시티", "Height": "하이트", "Falloff": "폴오프", "Start": "스타트", "Distance": "디스턴스",
     "Materials": "머티리얼즈", "M_YamYami": "엠 얌야미", "Constant4Vector": "콘스턴트 포 벡터", "Constant3Vector": "콘스턴트 쓰리 벡터", "G": "지", "Ctrl": "컨트롤",
     "Constant": "콘스턴트", "Opaque": "오페이크", "Translucent": "트랜스루선트", "Delete": "딜리트", "0.1": "영 점 일", "0.8": "영 점 팔", "0.5": "영 점 오",
     "MyMaterial2": "마이 머티리얼 투", "TextureCoordinate": "텍스처 코디네이트", "LinearGradient": "리니어 그레이디언트", "UGradient": "유 그레이디언트", "VGradient": "브이 그레이디언트",
@@ -156,6 +159,10 @@ _READ = {
     "CameraActor2": "카메라 액터 투", "DefaultPawn": "디폴트 폰", "MyGameMode1": "마이 게임 모드 원", "W": "더블유", "40": "사십", "39": "삼십구", "59": "오십구", "60": "육십",
     # A character with a skeleton (5.3).
     "MyMap3": "마이 맵 쓰리", "World": "월드", "Animation": "애니메이션", "Asset": "에셋", "400": "사백", "770": "칠백칠십",
+    # Words of the scenes added on 2026-12-26 (2.3, 6.2, 6.3, 7.3, 7.4).
+    "Visual": "비주얼", "Studio": "스튜디오", "2022": "이천이십이", "Shipping": "시핑", "Alt": "알트", "F4": "에프 포", "if": "이프", "Key": "키",
+    "ERROR": "에러", "GetText": "겟 텍스트", "Node": "노드", "Normal": "노멀", "Impulse": "임펄스",
+    "TextBlock": "텍스트 블록", "TimeText": "타임 텍스트", "ItemText": "아이템 텍스트", "MsgText": "엠에스지 텍스트",
 }
 _READ = {word.casefold(): reading for word, reading in _READ.items()}
 

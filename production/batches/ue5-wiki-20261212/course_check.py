@@ -16,7 +16,8 @@ def check(key,folder,test=False):
     proof,rows=setup(key,folder)
     size=sum(len(row['cues']) for row in rows)
     times=qa.timeline_check(rows,proof,key,len(rows) if test else len(plan(key)),size)
-    if key=='6.1' and not test:
+    import late_mix
+    if key=='6.1' and not test and not late_mix.extended(key):
         approved=read(HERE/'episodes'/'6.1-cues.json')
         for row in rows:
             assert [cue[1:] for cue in row['cues']]==approved[str(row['scene'])]

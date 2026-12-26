@@ -12,7 +12,8 @@ def speech(s):
 def plan(key):
     shots=json.loads((HERE/'episodes'/(key+'.json')).read_text(encoding='utf-8'))['scenes']
     from pronounce import speech as terms
-    lines=[speech(s['ko']) if key=='6.1' else terms(key,s['ko']) for s in shots]
+    first=key=='6.1' and not any('from' in s for s in shots)   # the longer 6.1 reads like the others
+    lines=[speech(s['ko']) if first else terms(key,s['ko']) for s in shots]
     return [(line,BASE/'audio'/key/(str(i+1).zfill(2)+'-'+hashlib.sha256(line.encode()).hexdigest()[:12]+'.wav')) for i,line in enumerate(lines)]
 if __name__=='__main__':
     sys.path.insert(0,str(ROOT/'qwen3-tts'))

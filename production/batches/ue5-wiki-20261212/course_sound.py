@@ -95,6 +95,7 @@ def build(key,job,items=None,lines=None):
         assert ready_audio(key)
         items=plan(key)
     reports=[];rows=[];chunks=[];start=0
+    held=lesson(key)['scenes'];assert len(held)==len(items)
     for n,(spoken,path) in enumerate(items,1):
         pairs=lines[n-1]
         assert t._letters(spoken)==t._letters(speech(key,' '.join(q[0] for q in pairs)))
@@ -111,6 +112,8 @@ def build(key,job,items=None,lines=None):
         gain=float(np.clip(-22-median,-12,12))
         lead=6 if n==1 else 0
         gap=32 if n==len(items) else 16
+        # An optional pause after a scene, so that the viewer can do what was just asked. Seconds, 0 when not given.
+        gap+=round(60*float(held[n-1].get('hold',0)))
         frames=lead+math.ceil(len(x)/t.SPF)+gap
         cuesHere=[[j+lead if j else 0,*line] for j,line in zip(starts,pairs)]
         # Avoid a fast flash at a clause boundary.
