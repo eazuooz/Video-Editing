@@ -1,106 +1,146 @@
 {
-  "episode": "GE16",
-  "boardId": "B16",
-  "title": "슈팅 게임의 재미 | 보스한테 붙으면 왜 총알이 더 많이 나갈까?",
-  "category": "game-essence",
-  "stage": "draft-after-source-and-engine-review",
-  "version": "game-essence-v1",
-  "scenes": [
-    {
-      "id": "01",
-      "title": "버튼을 눌렀는데 총알이 안 나온다",
-      "lines": [
-        "발사 버튼을 똑같이 누르고 있는데, 앞으로 가니까 총알이 더 많이 나와요. 무기를 바꾼 것도 아니고, 공격력은 그대로예요. 그렇다면 맨 앞까지 붙으면 될까요? 바로 이 거리 하나로 슈팅 게임에 고민거리가 생깁니다."
-      ],
-      "en": "I'm pressing fire at the same rate, but moving up lets me shoot more. Same weapon. Same damage per shot. Should I just move all the way forward? That one gap gives us a decision to make in a shoot 'em up."
-    },
-    {
-      "id": "02",
-      "title": "얼마나 가까이 갈까",
-      "lines": [
-        "스페이스 인베이더를 생각해 보세요. 맞히려면 적과 같은 줄로 들어가야 하고 그 자리로 적의 탄도 날아올 수 있어요. 보상을 얻으려고 어느 정도 위험을 감수할까요? 고전 슈팅 게임 중에는 총알이 사라지는 순간을 이용해서 이런 고민을 만든 게임이 있어요."
-      ],
-      "en": "Think of Space Invaders. Line up with a target and you're also in the path of a possible shot. How much risk will you take for that reward? Some classic shooters use the moment a projectile disappears to bring that decision to life."
-    },
-    {
-      "id": "03",
-      "title": "다섯 번째 탄이 기다리는 이유",
-      "lines": [
-        "다라이어스의 오락실 버전은 화면이 가로로 아주 넓어요. 처음 쓰는 기본 탄은 화면에 네 발까지만 떠 있을 수 있죠. 하나, 둘, 셋, 넷. 여기서 한 번 더 누르면 어떻게 될까요? 앞서 쏜 탄이 전부 날아가는 중이라서 새로 쏠 자리가 없어요. 한 발이 화면을 벗어나거나 적에게 맞아 사라지면, 그제야 한 자리가 빕니다."
-      ],
-      "en": "The arcade version of Darius has a very wide screen. At the start, you can have just four of your regular shots on screen. One, two, three, four. What if we press fire once more? All four shots are still flying. There's no room for a new one. Once a shot leaves the screen or hits an enemy and disappears, a slot opens up."
-    },
-    {
-      "id": "04",
-      "title": "2초 동안 같은 입력을 주면",
-      "lines": [
-        "얼마나 차이가 날까요? 숫자를 정해서 실험해 볼게요. 양쪽 다 이 초 동안 십 분의 일 초마다 발사를 시도합니다. 위쪽은 한 발이 사라지기까지 일 초, 아래쪽은 영 점 이 초가 걸려요. 위에선 네 발을 쏘고 기다리는 동안 아래는 계속 쏘고 있죠. 같이 스무 번 눌렀는데, 나간 건 여덟 발과 스무 발이에요."
-      ],
-      "en": "How big could the difference be? Let's try some sample numbers. Both try to fire once every tenth of a second for two seconds. A shot lasts one second at the top and 0.2 seconds at the bottom. The top has to wait after four shots. The bottom keeps firing. Twenty attempts each. Eight shots versus twenty."
-    },
-    {
-      "id": "05",
-      "title": "한 발만 허용한 유니티 실험",
-      "lines": [
-        "이번엔 유니티에서 한 번에 한 발만 날아다니게 해 봤어요. 화면 왼쪽에서 쏘는 파란 탄을 보세요. 상대가 옆으로 비켜서 첫 발은 빗나가고, 돌아왔을 때 두 번째 탄에 맞아요. 다시 쏠 수 있는 기본 대기 시간은 둘 다 영 점 삼 초로 같아요. 실제로 다음 발이 나간 순간을 느리게 다시 볼게요."
-      ],
-      "en": "Now our Unity demo allows only one projectile in flight. Watch the blue shot from the left. The target sidesteps the first shot and gets hit by the second on return. The base cooldown stays at 0.3 seconds for both shots. Let's slow that down and see when the next shot actually comes out."
-    },
-    {
-      "id": "06",
-      "title": "빗나가면 얼마나 손해일까",
-      "lines": [
-        "첫 발은 상대를 지나서 사거리 끝까지 갑니다. 그동안 대기 시간이 다 지나도 아직 탄이 한 자리를 차지하고 있죠. 다음 발이 나오기까지 일흔세 프레임이 걸렸어요. 두 번째 탄은 가까이 다가온 상대에게 맞는 순간 사라져요. 이번엔 서른아홉 프레임 만에 그다음 발이 나갑니다. 초당 예순 장으로 보면 반 초 넘게 차이가 난 거예요."
-      ],
-      "en": "The first shot goes past the target all the way to its range limit. The cooldown is over, but the shot still takes up our one slot. It takes 73 frames to fire the second shot. The second shot hits the approaching target and disappears on contact. This time the next shot comes out after just 39 frames. At sixty frames per second, that's over half a second saved."
-    },
-    {
-      "id": "07",
-      "title": "앞으로 가면 잃는 것",
-      "lines": [
-        "다라이어스에서 보스 앞까지 다가가면 맞힌 탄이 금방 사라져요. 폭탄도 적이나 바닥에 바로 닿으면 다음 폭탄을 빨리 떨어뜨릴 수 있죠. 대신 내가 피할 시간도 짧아집니다. 거리의 위험은 컵헤드에서도 보여요. 파란 보스를 향해 돌진하자 순식간에 몸이 겹쳐요. 왼쪽 아래 체력이 셋에서 둘로 줄었죠."
-      ],
-      "en": "Get close to a boss in Darius and shots disappear quickly on impact. Bombs can drop again sooner if they hit an enemy or the ground nearby. But that leaves less time to dodge. Cuphead shows that danger of proximity. One dash toward the blue boss and suddenly they're touching. Health at the bottom left drops from three to two."
-    },
-    {
-      "id": "08",
-      "title": "벽 옆에 놓인 보상",
-      "lines": [
-        "그라디우스에선 지형까지 신경 써야 합니다. 벽에 부딪히면 목숨을 하나 잃는데 바로 그 옆에 적이 붙어 있어요. 그 적을 잡으려고 높이를 맞추면 나도 벽에 가까워지죠. 강화 캡슐이 거기 있다면 어디까지 들어가서 챙겨 올 건가요? 무기를 고를 때도 이 지형을 다시 떠올리게 돼요."
-      ],
-      "en": "In Gradius you also have to watch the terrain. Hitting a wall costs a life, but an enemy might be right beside it. Line up with that enemy and you're closer to the wall too. If a power capsule appears there, how far in will you go to get it? That same terrain matters when choosing a weapon."
-    },
-    {
-      "id": "09",
-      "title": "두 갈래와 한 줄",
-      "lines": [
-        "더블을 쓰면 정면으로 한 발, 오른쪽 위로 한 발이 같이 나갑니다. 두 발이 한 묶음이에요. 위쪽 벽에 붙은 적도 멀리서 미리 맞힐 수 있죠. 여기서 앞쪽에 적들이 줄지어 나타나면 관통하는 레이저가 탐나요. 두 무기를 함께 쓸 수 없으니까 다가올 지형과 적을 보고 고르게 돼요."
-      ],
-      "en": "Double fires one shot forward and another diagonally up to the right. The two shots form a single volley. You can hit an enemy on the ceiling from a distance as you approach. When enemies line up in front, a piercing Laser looks tempting. The weapons are mutually exclusive. Your choice depends on what lies ahead."
-    },
-    {
-      "id": "10",
-      "title": "높이가 바뀌면 조준도 바뀐다",
-      "lines": [
-        "이번에는 실제 플레이에서 탄이 어디로 가는지 따라가 봅시다. 컵헤드가 통나무 끝에 서서 앞을 향해 쏴요. 오른쪽 아래에 있는 보라색 적은 그대로 남아 있죠. 같은 자리에서 아래로 조준하자 바로 그 자리에 연기가 피어납니다. 발판이 한 칸 낮아졌을 뿐인데 쏠 방향을 새로 골라야 했어요."
-      ],
-      "en": "Let's follow the shots in an actual run. Cuphead reaches the end of a log and fires straight ahead. The purple enemy down to the right is still there. Fire angles down from the same spot. A puff of smoke appears right there. One lower platform and we need a different firing angle."
-    },
-    {
-      "id": "11",
-      "title": "속이 시원한 순간도 필요하다",
-      "lines": [
-        "그럼 총알을 적게 주고 항상 불편하게 만들어야 재밌을까요? 애써 모은 강화 아이템으로 화면을 싹 쓸어 버리는 순간도 좋잖아요. 매번 한 발씩 세느라 바쁘면 그 시원한 맛을 잃을 수도 있어요. 내가 만든 게임에서 딱 한 구간만 탄 수 제한을 풀어 보세요. 그래도 앞으로 갈 이유가 있는지, 마음껏 쏘는 쪽이 더 즐거운지 두 장면을 직접 비교해 보면 됩니다."
-      ],
-      "en": "Does fun depend on restricting shots and making every moment difficult? It can feel great to clear the screen with the power-ups you worked for. Count every shot all the time and you might lose that thrill. Try removing the shot limit in just one section of your game. Do players still have a reason to move up? Is firing freely more satisfying? Play both versions and compare."
-    },
-    {
-      "id": "12",
-      "title": "위험을 감수할 이유",
-      "lines": [
-        "한 발 더 쏘려고 앞으로 갈까요? 벽을 피하려고 무기를 바꿀까요? 어떤 선택을 남길지부터 정하면 우리 게임의 쏘는 맛이 달라집니다."
-      ],
-      "en": "Move up for one more shot? Switch weapons to stay off the wall? Start with the choice you want to offer. That shapes how shooting feels."
-    }
-  ]
+ "episode": "GE16",
+ "boardId": "B16",
+ "title": "총이 있는데 왜 코앞까지 갈까? | 슈팅 게임의 재미는 다가갈 이유를 만드는 데 있다",
+ "category": "game-essence",
+ "stage": "rewritten-after-takeover-2026-12-25",
+ "version": "game-essence-v1",
+ "scenes": [
+  {
+   "id": "01",
+   "title": "총을 들고 코앞까지",
+   "lines": [
+    "몬스터 헌터 월드예요. 사냥꾼이 든 무기는 커다란 총입니다. 그런데 괴물의 입 앞까지 걸어 들어가요. 이만큼 붙었는데도 조준 표시는 사거리 밖입니다. 한 걸음 더 붙어서야 쏩니다. 멀리서 쏘려고 든 총인데 왜 코앞까지 갈까요? 가까이 갈수록 얻는 것이 크게 만들어 두었기 때문이에요."
+   ],
+   "en": "This is Monster Hunter: World. The hunter's weapon is a huge gun. Yet the hunter walks right up to the monster's mouth. Even this close, the aiming mark says out of range. Only one step closer does the shot go off. A gun is for shooting from afar, so why go this close? Because the game pays more the closer we get."
+  },
+  {
+   "id": "02",
+   "title": "오늘 볼 것",
+   "lines": [
+    "가까이 가야 이득인 싸움은 아주 오래된 규칙에서 나왔어요. 먼저 화면에 한 발만 쏠 수 있던 옛 게임의 규칙을 보고, 넓은 화면과 보스, 파워업이 이 규칙을 어떻게 키웠는지, 마지막으로 요즘 게임이 그 맛을 어떻게 남기는지 봅니다."
+   ],
+   "en": "Fights that reward closing in come from a very old rule. First, the old rule of one shot on screen at a time; then how wide screens, bosses and power-ups built on it; and last, how today's games keep that flavor."
+  },
+  {
+   "id": "03",
+   "title": "화면에 한 발",
+   "lines": [
+    "천구백칠십팔 년에 나온 스페이스 인베이더입니다. 아래의 포대로 내려오는 적을 쏘는 게임이에요. 여기에는 규칙이 하나 있습니다. 내 탄은 화면에 한 발만 있을 수 있어요. 빗나간 탄이 화면 끝에 닿아야 다음 탄이 나갑니다. 이 작은 제한이 싸움의 모양을 정해요."
+   ],
+   "en": "This is Space Invaders, released in 1978. A cannon at the bottom shoots the invaders coming down. It has one rule. Only one of our shots can be on screen at a time. A missed shot must reach the top before the next one can fire. This small limit shapes the whole fight."
+  },
+  {
+   "id": "04",
+   "title": "거리와 다음 발",
+   "lines": [
+    "같은 포대 둘을 놓아 볼게요. 탄의 빠르기는 같고 적까지의 거리만 다릅니다. 먼 쪽은 탄이 닿을 때까지 기다려야 해요. 가까운 쪽은 닿자마자 다음 탄이 나갑니다. 같은 시간 동안 맞힌 수가 이만큼 벌어져요. 가까이 가면 쏘는 속도가 빨라지는 셈이죠."
+   ],
+   "en": "Let's set up two identical cannons. Shot speed is the same; only the distance to the enemy differs. The far one must wait until its shot lands. The near one fires again the moment its shot lands. Over the same time, the hit counts drift this far apart. Getting closer works out to a faster rate of fire."
+  },
+  {
+   "id": "05",
+   "title": "가까운 자리의 값",
+   "lines": [
+    "그런데 적도 쏩니다. 멀리 있으면 적의 탄을 보고 피할 시간이 있어요. 가까이 가면 그 시간이 줄어듭니다. 더 빨리 쏠 수 있는 자리가 더 위험한 자리예요. 위험을 무릅쓴 만큼 보상이 따라옵니다. 이 짝을 위험과 보상이라고 불러요."
+   ],
+   "en": "But the enemy shoots too. From far away, there's time to see a shot and dodge it. Up close, that time shrinks. The spot where we shoot faster is the spot with more danger. The more risk we take, the more reward follows. This pairing is called risk and reward."
+  },
+  {
+   "id": "06",
+   "title": "빗나간 한 발의 값",
+   "lines": [
+    "멀리서 빗나가면 다음 발이 그만큼 늦어집니다. 기다리는 시간만 다른 두 사수를 놓아 볼게요. 같은 때에 첫 발을 쏘고, 둘 다 빗나갑니다. 왼쪽은 탄이 사라지자마자 다시 쏴서 맞힙니다. 오른쪽은 다음 발까지 사 초를 기다려야 해요. 그 사이에 상대가 코앞까지 걸어옵니다. 다음 발이 늦을수록 한 발의 무게가 커져요."
+   ],
+   "en": "Miss from far away, and the next shot comes that much later. Here are two shooters who differ only in how long they wait. They fire their first shot together, and both miss. The left one fires again as soon as its shot is gone, and hits. The right one must wait four seconds for the next. In that gap, the opponent walks right up. The later the next shot, the more each shot weighs."
+  },
+  {
+   "id": "07",
+   "title": "지금도 남은 규칙",
+   "lines": [
+    "이 규칙은 그 뒤로도 오래 남았습니다. 록맨 제로예요. 쏜 탄은 맞거나 화면 밖으로 나가야 사라집니다. 화면에 둘 수 있는 탄은 처음에 세 발까지예요. 적 가까이에서는 탄이 금방 사라져 다음 발이 바로 나갑니다."
+   ],
+   "en": "This rule lived on long after that. This is Mega Man Zero. A shot lasts until it hits or leaves the screen. At first, only three shots can be on screen at once. Near an enemy, shots vanish fast, so the next one is ready at once."
+  },
+  {
+   "id": "08",
+   "title": "넓어진 화면",
+   "lines": [
+    "화면이 넓어지면 이 규칙은 더 무거워집니다. 다라이어스는 화면 셋을 옆으로 이어 붙였어요. 화면에 둘 수 있는 탄은 처음에 네 발입니다. 왼쪽 끝에서 쏘면 탄이 화면을 다 건너야 해요. 그동안은 다음 탄을 쏠 수 없습니다. 앞으로 나갈수록 다음 탄을 빨리 쏠 수 있어요. 대신 적이 나타나는 곳과 가까워집니다."
+   ],
+   "en": "On a wider screen, this rule weighs even more. Darius joined three screens side by side. At first, four shots can be on screen at once. Fired from the left edge, a shot must cross it all. Until then, no new shot can be fired. The farther forward we go, the sooner we can fire again. But we also get closer to where enemies appear."
+  },
+  {
+   "id": "09",
+   "title": "보스 앞으로",
+   "lines": [
+    "보스가 나오면 이 줄다리기는 더 팽팽해져요. 메트로이드 드레드의 보스 크레이드입니다. 여러 발을 맞혀야 쓰러지니 더 빨리 쏘고 싶어져요. 배의 상처를 맞히려면 그 앞에 서야 하고, 머리를 맞히려면 벽에 매달려야 해요. 그때 머리가 이쪽으로 달려듭니다. 맞히기 좋은 자리가 맞기도 쉬운 자리입니다."
+   ],
+   "en": "When a boss appears, this tug-of-war gets tighter. This is Kraid, a boss in Metroid Dread. It takes many hits to bring down, so we want to shoot faster. To hit the wound on its belly, we must stand in front of it; to hit the head, we must hang on the wall. And then the head lunges at us. The best spot to land hits is also the easiest spot to get hit."
+  },
+  {
+   "id": "10",
+   "title": "모아서 고르기",
+   "lines": [
+    "그라디우스는 여기에 고르는 재미를 더했어요. 적 무리를 모두 쓰러뜨리면 캡슐이 나옵니다. 하나 먹을 때마다 아래 칸의 불이 한 칸 옮겨 가요. 원하는 칸에 불이 왔을 때 단추를 누르면 그 힘을 얻습니다. 빨리 쓸지, 더 모아서 뒤 칸까지 갈지 정해야 해요. 한 번 맞으면 모은 힘을 전부 잃습니다."
+   ],
+   "en": "Gradius added the fun of choosing to this. Clear a wave of enemies, and a capsule appears. Each one we pick up moves the light one slot over. Press the button when it's lit on the slot we want, and it's ours. Spend it early, or save up for a later slot? We must decide. One hit, and everything we've built up is gone."
+  },
+  {
+   "id": "11",
+   "title": "더블이냐 레이저냐",
+   "lines": [
+    "무기 칸에는 더블과 레이저가 있어요. 더블은 앞과 비스듬한 위, 두 방향으로 나갑니다. 대신 앞으로 나가는 탄이 줄어들어요. 레이저는 적 여럿을 한 번에 꿰뚫습니다. 하지만 둘을 함께 쓸 수는 없어요. 위를 덮을지, 앞을 뚫을지 하나만 골라야 합니다. 제한이 있어서 고르는 일이 재미가 돼요."
+   ],
+   "en": "The weapon slots include Double and Laser. Double fires two ways: forward and diagonally up. In exchange, fewer shots go forward. Laser pierces several enemies at once. But the two can't be used together. Cover above or punch ahead: we can pick only one. Because there's a limit, choosing becomes the fun."
+  },
+  {
+   "id": "12",
+   "title": "오늘의 탄 고르기",
+   "lines": [
+    "이 고르기는 요즘 게임에도 있어요. 처음의 사냥으로 돌아가 볼게요. 오른쪽 아래에 탄의 목록이 있습니다. 탄마다 가진 수가 다르고, 제 힘이 나는 거리도 달라요. 알맞은 거리에 들면 조준 표시가 주황색이 됩니다. 처음에 본 용격탄은 남은 게 세 발, 서너 걸음 안에서만 제 힘이 나요. 탄창이 비면 재장전이 뜨고, 그동안은 쏠 수 없습니다. 화면의 한 발 대신 거리와 남은 탄과 시간을 고르는 거죠."
+   ],
+   "en": "Today's games have this choosing too. Back to the hunt from the start. At the lower right is a list of ammo types. Each type has its own count and its own effective range. At the right distance, the aiming mark turns orange. The Wyvern round from the opening: three left, and good within a few steps. When the magazine runs dry, Reload appears and we can't shoot. Instead of one shot on screen, we weigh distance, ammo left and timing."
+  },
+  {
+   "id": "13",
+   "title": "제한을 푼 게임",
+   "lines": [
+    "제한을 푼 게임도 있어요. 신 광신화 파르테나의 거울입니다. 남은 탄을 세는 표시가 없고, 쏘면 쏘는 대로 나갑니다. 멀리 있는 적들이 차례로 터져요. 화면을 쓸어 버리는 시원함이 있습니다. 그 대신 가까이 갈 까닭은 하나 줄어들어요."
+   ],
+   "en": "Some games remove the limit. This is Kid Icarus: Uprising. No counter for remaining shots: they fly as fast as we fire. Distant enemies burst one after another. There's a thrill in sweeping the screen clean. But one reason to move in close is lost."
+  },
+  {
+   "id": "14",
+   "title": "그래도 다가갈 이유",
+   "lines": [
+    "그래서 이 게임은 다른 까닭을 넣었습니다. 적에게 붙으면 조준 표시의 모양이 바뀌어요. 이때는 쏘는 대신 무기로 직접 칩니다. 큰 적에게 다가가 내려치자 점수가 훌쩍 오릅니다. 무기마다 쏘는 힘과 치는 힘이 따로 매겨져 있어요. 멀리서 쏠지 붙어서 칠지, 고민이 다시 생깁니다."
+   ],
+   "en": "So this game adds a different reason. Get close to an enemy, and the aiming mark changes shape. Now, instead of shooting, we strike with the weapon itself. We close in on a big enemy and strike, and the score jumps. Each weapon is rated separately for shooting and for striking. Shoot from afar or strike up close? The dilemma is back."
+  },
+  {
+   "id": "15",
+   "title": "제한을 두는 자리",
+   "lines": [
+    "정리해 볼게요. 옛 게임은 화면의 탄 수로 다가갈 까닭을 만들었어요. 그 제한을 풀면 시원함을 얻고 긴장을 잃습니다. 그래서 요즘 게임은 제한을 다른 곳에 둬요. 사거리, 가진 탄의 수, 재장전, 근접 공격입니다. 모양은 달라도 묻는 것은 같아요. 위험한 곳으로 들어갈 것인가."
+   ],
+   "en": "Let's sum up. Old games used the on-screen shot limit to make us move in. Remove that limit, and we gain the thrill but lose the tension. So today's games put the limit somewhere else. Range, ammo count, reloading, and melee attacks. The form differs, but the question is the same. Do we step into the dangerous place?"
+  },
+  {
+   "id": "16",
+   "title": "내 게임에 묻기",
+   "lines": [
+    "쏘는 게임을 만든다면 세 가지를 물어보세요. 가까이 가면 무엇을 얻는가. 그 자리에서 무엇을 잃을 수 있는가. 한 발을 쏘고 나면 무엇을 기다려야 하는가. 셋 다 답이 없다면 멀리서 쏘기만 하는 게임이 돼요."
+   ],
+   "en": "If we're making a shooting game, ask three questions. What do we gain by getting close? What could we lose there? After one shot, what must we wait for? With no answer to any of them, it's just shooting from far away."
+  },
+  {
+   "id": "17",
+   "title": "코앞까지 가는 이유",
+   "lines": [
+    "총이 있는데 왜 코앞까지 갈까요? 가까운 자리에 더 큰 보상을 두었기 때문입니다. 한 발의 제한이 그 자리를 만들었고, 지금은 사거리와 남은 탄이 그 일을 이어받았어요. 쏘는 재미는 다가갈 이유에서 나옵니다."
+   ],
+   "en": "With a gun in hand, why go this close? Because the bigger reward was placed up close. A one-shot limit first created that spot, and now range and ammo counts carry on that job. The fun of shooting comes from a reason to move in."
+  }
+ ]
 }
