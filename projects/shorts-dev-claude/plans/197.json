@@ -1,0 +1,183 @@
+{
+ "n": 197,
+ "code": "B56",
+ "slug": "portal-wall-collision",
+ "game": "Portal",
+ "gameKo": "포탈",
+ "headline": [
+  "벽은 그대로 있는데",
+  "상자는 왜 안 막힐까?!"
+ ],
+ "title": {
+  "ko": "벽은 그대로 있는데, 포탈에 넣은 상자는 왜 벽에 안 막힐까? #게임개발 #게임제작 #충돌처리 #물리엔진 #포탈",
+  "en": "The wall is still there, so why does a crate pushed into a portal not hit it? #gamedev #indiedev #collision #physics #portal"
+ },
+ "question": "단단한 벽에 포탈을 열면 상자가 그 벽을 그대로 지나간다. 벽은 그 자리에 있는데 왜 막히지 않을까?",
+ "payoff": "포탈을 그림으로만 붙이면 벽의 충돌은 그대로라 상자가 막힌다. 그래서 포탈을 열 때마다 그 자리의 충돌을 비우고 반대편의 바닥과 물체를 이쪽 계산에 넣어야 한다. 개발자 해설에 따르면 처음 구현은 이 계산에 최대 0.5초가 걸려 포탈을 열 때마다 멈췄고, 포탈 둘레에만 덜 정밀한 임시 충돌을 만드는 방식으로 0.01초까지 줄였다.",
+ "reference": {
+  "codes": [
+   "B56",
+   "C53"
+  ],
+  "channel": "데브조생 (B56)",
+  "url": "https://www.youtube.com/shorts/ZMIFOFZMCuQ",
+  "urls": [
+   "https://www.youtube.com/shorts/ZMIFOFZMCuQ"
+  ],
+  "more": [
+   "https://www.youtube.com/shorts/CGMf-V2YQu4"
+  ],
+  "structure": "다른 방이 보이는 문으로 건너가는 결과 → 문 안에 다른 시점의 그림 → 걸친 몸을 양쪽에 나눠 그리고 위치와 속도를 바꾸기 → 문 자리의 충돌 비우기 → 카메라의 상대 위치 옮기기. 먼저 올린 세 영상(문 안에 문이 보이는 화면, 끊기지 않는 통과, 속도 넘기기)과 겹치지 않게, 이번에는 참고작이 한 줄로 지나간 벽의 충돌만 다룬다. 벽의 충돌을 왜 다시 만들어야 하는지와, 그 계산이 처음에는 얼마나 오래 걸렸고 어떻게 줄였는지를 개발자 해설로 확인해 보여 준다. 참고작의 화면, 대사, 그림은 쓰지 않는다"
+ },
+ "engineChoice": {
+  "policy": "script-demo-engine-choice-v1",
+  "engine": "Unity 6000.6.0f1 (URP 17.6)",
+  "project": "unity/VideoEditing",
+  "scene": "Assets/Editor/ClaudeShorts/Ep197.cs",
+  "question": "벽에 포탈을 붙였을 때 상자가 지나가려면 벽의 충돌에 무엇을 해야 하고, 그 계산이 0.5초 걸릴 때와 0.01초 걸릴 때 화면이 어떻게 다른가",
+  "why": "벽에서 단단한 부분을 따로 색으로 보여 주고, 포탈을 여는 순간 장면 전체를 정확히 30프레임 멈춰 0.5초의 길이를 실제 그대로 보여 주려면 장면을 직접 구성해야 한다. Unity와 Unreal 모두 가능하지만 기존 공용 무대와 기록 도구가 Unity에 있다",
+  "beforeAfter": "포탈 그림만 붙인다(상자가 벽에 막힌다) → 포탈 자리의 충돌을 비우고 반대편 바닥을 벽 뒤에 붙인다(상자가 지나간다) → 포탈을 열 때마다 0.5초 멈춘다(두 번 열어 두 번 멈춘다) → 포탈 둘레만 덜 정밀하게 만든다(멈추지 않고 지나간다)",
+  "status": "직접 구현한 교육용 모형"
+ },
+ "assetRecords": [
+  {
+   "library": "own",
+   "asset": "Ep197.cs",
+   "use": "벽과 포탈, 벽에서 단단한 부분을 나타내는 초록 판, 반대편 방과 그 바닥의 복사본, 상자, 포탈 둘레의 임시 공간"
+  }
+ ],
+ "sfx": true,
+ "shots": {
+  "G1": {
+   "type": "game",
+   "src": "3cv0P2HReVA",
+   "in": 484.9,
+   "layout": "crop",
+   "crop": [
+    375,
+    0,
+    1170,
+    1079
+   ],
+   "chip": "벽을 지나가는 상자",
+   "sub": "포탈",
+   "marks": []
+  },
+  "P1": {
+   "type": "game",
+   "src": "3cv0P2HReVA",
+   "in": 914.6,
+   "layout": "crop",
+   "crop": [
+    150,
+    0,
+    1170,
+    1079
+   ],
+   "chip": "아무 데나 여는 포탈",
+   "sub": "포탈",
+   "cat": "puzzled",
+   "catAt": "bottom",
+   "marks": []
+  },
+  "D1": {
+   "type": "demo",
+   "chip": "그림만 붙이면",
+   "sub": "벽에 막힌다",
+   "overlay": []
+  },
+  "D2": {
+   "type": "demo",
+   "chip": "충돌을 비우고 잇기",
+   "sub": "상자가 지나간다",
+   "overlay": []
+  },
+  "D3": {
+   "type": "demo",
+   "chip": "처음엔 0.5초",
+   "sub": "열 때마다 멈췄다",
+   "overlay": []
+  },
+  "D4": {
+   "type": "demo",
+   "chip": "둘레만, 덜 정밀하게",
+   "sub": "0.01초로 줄었다",
+   "overlay": []
+  },
+  "G2": {
+   "type": "game",
+   "src": "3cv0P2HReVA",
+   "in": 90.6,
+   "layout": "crop",
+   "crop": [
+    375,
+    0,
+    1170,
+    1079
+   ],
+   "chip": "열 때마다 새로 만든다",
+   "sub": "포탈",
+   "cat": "realize",
+   "catAt": "bottom",
+   "marks": []
+  }
+ },
+ "lines": [
+  {
+   "id": 1,
+   "shot": "G1",
+   "ko": "단단한 벽에 포탈을 쏘면, 상자가 벽을 그대로 지나가요. {p|벽은 그 자리에 있는데}, 어떻게 된 걸까요?",
+   "en": "Shoot a portal onto a solid wall and a crate goes straight through it. The wall is still there, so how?"
+  },
+  {
+   "id": 2,
+   "shot": "P1",
+   "ko": "포탈은 거의 {t|아무 데나} 열 수 있어요. 그래서 구멍을 미리 뚫어 둘 수가 없죠.",
+   "en": "A portal can be opened almost anywhere. So the holes cannot be cut in advance."
+  },
+  {
+   "id": 3,
+   "shot": "D1",
+   "ko": "직접 해 볼게요. 포탈 그림만 붙이면, 상자는 벽에 {p|막혀요}.",
+   "en": "Let us try it. With only the picture of a portal, the crate hits the wall."
+  },
+  {
+   "id": 4,
+   "shot": "D2",
+   "ko": "그래서 포탈 자리만 벽의 충돌을 비우고, 반대편 바닥을 그 뒤에 {t|이어 붙였어요}.",
+   "en": "So we clear the wall's collision only where the portal is, and attach the far floor behind it."
+  },
+  {
+   "id": 5,
+   "shot": "D3",
+   "ko": "개발자 해설에 따르면, 처음엔 이 계산에 최대 {p|0.5초}가 걸렸대요. 포탈을 열 때마다 멈춘 거죠.",
+   "en": "According to the developer commentary, this took up to half a second at first. The game paused every time a portal opened.",
+   "say": "개발자 해설에 따르면, 처음엔 이 계산에 최대 영 점 오 초가 걸렸대요. 포탈을 열 때마다 멈춘 거죠."
+  },
+  {
+   "id": 6,
+   "shot": "D4",
+   "ko": "그래서 포탈 둘레에만, 덜 정밀한 충돌을 임시로 만들었대요. 그러자 {t|0.01초}로 줄었죠.",
+   "en": "So they built a less exact, temporary collision only around each portal. That cut it to a hundredth of a second.",
+   "say": "그래서 포탈 둘레에만, 덜 정밀한 충돌을 임시로 만들었대요. 그러자 영 점 영일 초로 줄었죠."
+  },
+  {
+   "id": 7,
+   "shot": "G2",
+   "ko": "포탈은 그림만이 아니에요. 열 때마다 {r|벽의 충돌을 새로 만드는 일}이죠!",
+   "en": "A portal is not just a picture. Every time one opens, the wall's collision is made anew!"
+  }
+ ],
+ "description": {
+  "ko": "단단한 벽에 포탈을 열면 상자가 그 벽을 지나가는 까닭을 다룹니다. 근거는 포탈(2007)에 들어 있는 개발자 해설이며, 팬 위키(Portal Wiki)에 옮겨 적힌 글로 읽었고 게임 속 음성과 직접 대조하지는 못했습니다. 4번 실험실의 해설에서 프로그래머는, 포탈을 거의 어디에나 놓을 수 있어서 물리 시스템이 충돌 모양을 그때그때 바꿀 수 있게 고쳐야 했고 여기에는 포탈 둘레의 벽과 바닥, 포탈 반대편에 있는 물체가 포함된다고 말합니다. 처음 구현은 이 계산에 최대 0.5초(500밀리초)가 걸려 포탈을 만들 때의 멈춤이 꽤 눈에 띄었고, 포탈 둘레에 임시 물리 공간을 만들어 엔진의 표준 방식보다 덜 정확하지만 실제로는 충분한 충돌을 쓰는 방식으로 10밀리초까지 줄여 멈춤을 느낄 수 없게 했다고 설명합니다. 8번 실험실의 해설은 반대편에서 움직이는 물체는 한쪽 포탈에서 다른 쪽으로 복제하고 어떤 물체끼리 부딪힐 수 있는지를 엄격히 정해 처리한다고 말합니다. 임시 공간의 크기와 모양, 자료 구조, 플레이어 자신의 충돌 처리는 이 해설에 나오지 않아 확인하지 못했습니다. Unity 시연은 얌얌코딩의 교육용 모형입니다. 벽에서 단단한 부분을 초록 판으로 나타내고, 포탈 자리를 비운 뒤 반대편 바닥의 복사본을 벽 뒤에 두어 벽을 넘어간 부분은 그 복사본과 부딪히게 했습니다. 타원을 따라 잘게 나눈 조각과 네모난 구멍, 조각의 개수와 만드는 순서는 정확한 충돌과 덜 정밀한 충돌을 구별하려고 직접 정한 표현이고 게임의 구현이 아닙니다. 0.5초 장면은 포탈을 열 때마다 장면 전체를 30프레임(60프레임 기준 0.5초) 동안 실제로 멈춘 것이고, 0.01초는 한 프레임보다 짧아 멈춤 없이 진행했습니다. 화면의 두 막대는 0.5초와 0.01초의 길이를 같은 비율로 그린 것입니다. 같은 게임을 다룬 네 번째 영상이며, 앞의 세 편은 문 안에 문이 보이는 화면, 끊기지 않는 통과, 속도 넘기기를 다뤘습니다.",
+  "en": "Why a crate passes through a solid wall once a portal is opened on it. The basis is the developer commentary included in Portal (2007), read as transcribed on a fan wiki (the Portal Wiki); we could not compare the transcript with the in-game audio. In the Test Chamber 04 commentary a programmer says that because portals can be placed almost anywhere, the physics system had to be changed to allow dynamic changes to its collision representation, which covers the walls and floor around a portal and objects on the opposite side. The first implementation could take up to half a second (500 milliseconds), a pause during portal creation that was quite noticeable; creating temporary physics environments in bubbles around the portals, with collision less accurate than the engine's standard generation but accurate enough in practice, reduced that to 10 milliseconds, which is described as imperceptible. The Test Chamber 08 commentary says moving objects on the other side are handled by cloning objects from one portal to the other and strictly controlling which objects may collide. The size and shape of those bubbles, the data structures and how the player's own collision is handled are not in the commentary and were not confirmed. The Unity demonstration is Yamyam Coding's teaching model. A green sheet marks where the wall is solid; the sheet is cleared at the portal and a copy of the far floor is placed behind the wall, so the part of the crate that has passed the wall is tested against that copy. The fine strips along the oval, the square opening, the number of pieces and the order they are built in are our own way of telling exact collision from rougher collision, not the game's implementation. In the half-second scene the whole scene is really held for 30 frames (half a second at 60 frames per second) each time a portal opens; a hundredth of a second is shorter than one frame, so that scene runs without a pause. The two bars on screen draw half a second and a hundredth of a second to the same scale. This is the fourth video on the game; the earlier three covered a portal seen inside a portal, seamless passage and carrying speed across.",
+  "useKo": "위 영상의 무음 화면 세 구간을 원래 속도로 발췌해 일부를 확대하고 해설과 자막을 추가했습니다. Unity 시연은 얌얌코딩이 직접 구현한 것입니다.",
+  "useEn": "Three silent excerpts of the video above at original speed, partly enlarged, with narration and captions added. The Unity demonstration is our own implementation.",
+  "tech": [
+   "https://theportalwiki.com/wiki/Portal_developer_commentary",
+   "https://www.nicegamehints.com/guide/portal/chamber08/_trivia/chamber08devs"
+  ]
+ },
+ "coverShot": "G1",
+ "coverAt": 486.6
+}
