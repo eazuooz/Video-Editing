@@ -79,7 +79,7 @@ def takes_of(key):
 
 
 def source(key, scene):
-    if not extended(key) or 'from' in scene:
+    if not extended(key) or 'from' in scene or 'number' not in scene:   # the old drawing code asks for a film by asset only
         return _capture(key, scene)
     entry = early.scene_of(key, scene['number'])
     if 'take' not in entry:

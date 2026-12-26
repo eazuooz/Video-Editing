@@ -252,10 +252,10 @@ def practice(im, t, starts, j, dt):
         box(im, (r[0] + 12, r[1] + 12, r[0] + 12 + w, r[1] + 64), INK, 10)
         tx(im, (r[0] + 32, r[1] + 38), name, 32, ivory)
     if j == 3:
-        r = 1210, 330, 1790, 560
+        r = 270, 510, 850, 730
         box(im, r, INK, 16, GOLD, 5)
-        tx(im, (1500, 404), '플레이어 자동 활성화', 42, ivory, 'mm')
-        tx(im, (1500, 486), 'Player 0   →   Disabled', 42, GOLD, 'mm')
+        tx(im, (560, 580), '플레이어 자동 활성화', 42, ivory, 'mm')
+        tx(im, (560, 660), 'Player 0   →   Disabled', 42, GOLD, 'mm')
 
 
 def recap(im, t, starts, j, dt):

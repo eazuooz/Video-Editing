@@ -130,3 +130,15 @@ Compiling the plugin: `-MaxParallelActions=2 -UBADisableWaitOnMem`; the slow par
 Wiki, added on 2026-12-26 after the lessons were measured: 3.4 (the G channel of the M texture as height), 4.1 (creation dialog of 5.8), 4.2 (first curve goes from 1 to 0, Position Offset), 4.3 (no menu at the plus, Blend Method), 5.2 (menus, same place at 40 and 60, colour at 25), 5.3 (distance that fits the walk, Mesh instead of Character).
 
 Nothing was uploaded.
+
+## State 2026-12-27 05:30
+
+18 lessons are longer than on 2026-12-26: talking points of the user's own videos and of the book that the rebuild had dropped are back. The lengths and hashes are in the first entry of `CHECKPOINT.md` and in `second-pass.json`; the older hashes above are history.
+
+- The early lessons are made by `early_pass.py` (`cues`, `check`, `preview`, `retake`, `narration`, `sweep`, `make`). The ten late ones keep their old scenes and add new ones drawn by `late_kit.py`; `late_mix.py` puts the two together, and `second_pass.py retake` and `rebuild` record and render them. A kept scene has `from` in its episode file.
+- `second_pass.py retake 6.1` used to skip the first lesson and leave no ready-to-hear record. It now records it when the lesson is extended.
+- Changing `early.py`, `late_mix.py`, `course_render.py`, `opening.py` or the lesson's own `early_X_Y.py` renders the whole lesson again.
+- Three renders side by side fill the processor. A recording that runs at the same time then slows down to a few takes an hour unless the renders get a lower priority.
+- A ball that rolls out of the picture before the sentence ends (7.2, scene 32) is only seen when the last second of a scene is looked at. Look there, not only at the middle.
+
+Nothing was uploaded.

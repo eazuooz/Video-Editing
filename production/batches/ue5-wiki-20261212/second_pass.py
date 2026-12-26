@@ -128,7 +128,8 @@ def retake(key):
         print(now(), key, 'voice attempt', attempt + 1, 'exit', code, 'still missing', len(missing_takes(key)), flush=True)
         time.sleep(30)
     assert not missing_takes(key), (key, 'see', log)
-    if key != '6.1':
+    import late_mix
+    if key != '6.1' or late_mix.extended(key):
         record, keep = WORK / (key + '-voice-ready.json'), WORK / (key + '-voice-ready.first.json')
         if record.exists() and not keep.exists():
             shutil.copyfile(record, keep)
