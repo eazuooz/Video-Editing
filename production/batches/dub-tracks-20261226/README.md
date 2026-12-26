@@ -11,6 +11,7 @@ Tools for rule `upload-dub-tracks-v1` in [YOUTUBE_PUBLISHING.md](../../../docs/Y
 
 `job.json`: `{"id", "duration", "units": {"en": [{"start", "end", "text"}]}}`, one unit per Korean line, times in seconds of the finished video.
 The narration is then mixed over the video's own game sound and music, never over the finished Korean mix.
+`elden35/` holds the batch version for the 35 Elden Ring Shorts: one job for all Shorts (`build_src.py`, `make_job.py`, `check_text.py`), voices in turns of eight minutes (`voices.sh`), the mix over each Short's own sound (`mix.py`) and the comparison with the uploaded videos (`verify.py`).
 Media, scripts of private videos and reports stay on the media drive, not in this repository.
 
 Measured on 2026-12-26 with the first video (6:20, nine languages):
