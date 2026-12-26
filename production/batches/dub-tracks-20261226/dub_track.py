@@ -21,7 +21,7 @@ def main():
         for i, u in enumerate(U):
             w, sr = sf.read(Path(a.audio) / l / name(i, u['text']), dtype='float32'); assert sr == SR; w = np.asarray(level(w, sr)[0], np.float32)   # later phrases of a take drift quieter
             w = w * 10 ** (np.clip(TARGET - median(w), -12, 12) / 20); k = int(.008 * SR); w[:k] *= np.linspace(0, 1, k); w[-k:] *= np.linspace(1, 0, k)
-            start = max(u['start'], end); lim = (U[i + 1]['start'] if i + 1 < len(U) else job.get('speechEnd', u['end'] + .8)) - GAP
+            start = max(u['start'], end); lim = u.get('limit', U[i + 1]['start'] if i + 1 < len(U) else job.get('speechEnd', u['end'] + .8)) - GAP
             need = (len(w) / SR) / max(.3, lim - start); r = min(MAX, max(1.0, need))
             if r > 1.01: w = tempo(w, r)
             w = w * 10 ** (np.clip(TARGET - median(w), -6, 6) / 20)
