@@ -55,13 +55,13 @@ def strewn(t):         # 6: first one tree, then many of the same; tufts of gras
 
 
 def wall(t):           # 6: a clean wall and floor; the pictures are laid on it in the lesson
-    stand(t, (190., 760., 250.), (0., 0., 160.), 50.)
-    cube(t, 'Wall', (0., -30., 200.), (.62, .55, .46), (9., .3, 4.))
-    cube(t, 'Edge', (0., -8., 9.), WHITE, (9., .16, .18))
+    stand(t, (230., 900., 260.), (0., 40., 120.), 54.)
+    cube(t, 'Wall', (0., -30., 260.), (.5, .44, .37), (16., .3, 5.2))
+    cube(t, 'Edge', (0., -8., 9.), WHITE, (16., .16, .18))
 
     def step(i):
         q = smooth(i / 299)
-        t.cam((mix(230., 130., q), mix(780., 700., q), 250.), (0., 0., 160.), fov=50.)
+        t.cam((mix(230., 130., q), mix(900., 820., q), 260.), (0., 40., 120.), fov=54.)
     step(0)
     t.settle(60)
     run(t, 5., step)
@@ -72,7 +72,7 @@ ORBS = [-440. + 95. * k for k in range(10)]
 
 
 def path(t):           # 32, 36, 45: one kind of pillar used ten times, a row of lights leads to the gate
-    stand(t, (-760., 560., 470.), (90., -20., 70.), 58.)
+    stand(t, (-1300., 120., 440.), (60., 5., 60.), 52.)        # from behind the one who walks, so that no pillar hides the way
     person(t)
     cube(t, 'Way', (40., 0., 1.), (.5, .42, .3), (12.4, 1.7, .02))
     for k, (x, y) in enumerate(PILLARS):

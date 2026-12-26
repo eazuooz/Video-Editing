@@ -543,7 +543,7 @@ LEFT = lambda text, at=-1: field((768, 270, 966, 290), text, tint('4.1-09', 962,
 STATE = dict(pic='4.2-09', view=(0, 20, 372, 280), kind=REMADE)
 ONCE = [field((121, 165, 178, 186), 'Infinite', '#111111', '#8E8E8E', at=-1), field((182, 165, 240, 186), 'Once', '#383838', at=-1)]
 LENGTH = lambda text, at=-1: field((123, 196, 238, 212), text, '#0F0F0F', at=at)
-DELAY = lambda text, at=-1: [field((31, 251, 48, 268), '✓', '#0070E0', at=at), field((123, 252, 238, 268), text, '#0F0F0F', at=at)]
+DELAY = lambda text, at=-1: [field((31, 251, 48, 268), '√', '#0070E0', at=at), field((123, 252, 238, 268), text, '#0F0F0F', at=at)]
 SPOT = dict(pic='4.2-05', view=(0, 200, 580, 535), kind=REMADE)
 BLUES = [field((345, 462, 486, 482), '10.0', '#0F0F0F', at=.1), field((345, 497, 486, 517), '30.0', '#0F0F0F', at=.5)]
 MINE = [field((68, 98, 180, 117), 'MyFountain', tint('4.2-07', 66, 108), at=-1), field((480, 98, 598, 118), 'MyFountain', tint('4.2-07', 478, 108), at=-1)]
@@ -562,7 +562,7 @@ SCENES = {
     8: [S(0, '이제 분수 두 개로', pic=('4.2-duet', 0, 140)), S(1, 'Hanging Particulates 끄기', '체크 풀기', (38, 5, 60, 27), pic='4.2-04', view=(0, 0, 279, 140), over=[field((42, 9, 56, 23), '', '#101010', at=.4)], kind=REMADE), S(2, 'Fountain 하나 더', '템플릿', (875, 82, 1012, 301), pic='4.2-02', view=(560, 30, 1300, 420)),
         S(3, '하얀 분수', pic=('4.2-apart', 0, 179))],
     9: [part('gravity', 'MyFountain의 중력 켜기', 'Gravity Force'), S(1, '다시 In Cone', 'Velocity Mode', (30, 24, 246, 50), pic='4.1-30', view=(0, 10, 372, 160)), S(2, '둘이 겹친다', pic=('4.2-apart', 60, 179)), S(3, 'Position Offset으로 벌리기', pic=('4.2-apart', 180, 330)),
-        S(4, 'Position Offset', 'Initialize Particle', (56, 315, 575, 343), over=[field((58, 319, 75, 339), '✓', '#0070E0', at=.4)], pic='4.2-05', view=(0, 200, 580, 535), kind=REMADE),
+        S(4, 'Position Offset', 'Initialize Particle', (56, 315, 575, 343), over=[field((58, 319, 75, 339), '√', '#0070E0', at=.4)], pic='4.2-05', view=(0, 200, 580, 535), kind=REMADE),
         S(5, 'Y는 -110과 110', pic=('4.2-apart', 330, 539), over=[values(60, 90, 'MyFountain', [('Position Offset  Y', '-110')], 520, .1), values(1340, 90, 'Fountain', [('Position Offset  Y', '110')], 520, .5)])],
     10: [S(0, '먼저 켤 분수', 'MyFountain', pic=('4.2-turns', 0, 90)), S(1, 'Emitter State', focus=(28, 30, 124, 53), pic='4.2-09', view=(0, 0, 372, 280)), S(2, 'Self와 Once', focus=(30, 107, 245, 189), over=[*ONCE], **STATE), S(3, 'Loop Duration  1', '켜 두는 시간', (30, 191, 245, 217), over=[*ONCE, LENGTH('1.0', .3)], **STATE),
          S(4, '1초 동안만 내보낸다', pic=('4.2-turns', 0, 150))],

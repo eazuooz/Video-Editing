@@ -80,7 +80,7 @@ def default(im, t, starts, j):
         tx(im, (960, 700), '남겨 두면  시작하자마자 끝난 게임', 54, RED, 'mm')
 
 
-SCREEN = (330, 50, 1590, 762)
+SCREEN = (330, 50, 1590, 758)
 
 
 def aligned(im, t, starts, j):

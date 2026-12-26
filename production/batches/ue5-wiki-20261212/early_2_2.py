@@ -102,8 +102,7 @@ def gone(im, t, starts, j, dt):
         a, b = ((0, 149), (150, 329))[j]
         play(im, FULL, '2.2-wrong', min(b, a + round(dt * 60)), WIDE)
         return
-    crop = (.0, .1, 1., .1 + 600 / 890 * 1920 / 1080)
-    crop = (.08, .04, .92, .04 + .84 * 600 / 890 * 1920 / 1080)
+    crop = (.083, 0., .917, 1.)
     for rect, at, title, on in ((LEFT, 149, '방금까지 보던 화면', False), (RIGHT, 329, '플레이했더니 나온 화면', True)):
         play(im, rect, '2.2-wrong', at, crop, GOLD if on else LINE)
         under(im, rect, title, lit=on)

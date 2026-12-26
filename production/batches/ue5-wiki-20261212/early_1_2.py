@@ -96,13 +96,13 @@ def recap(im, t, starts, j, dt):
         return
     seconds = round(t * 60)
     a = 20 + seconds % 380
-    play(im, LEFT, '1.2-wheel', a, (.05, .05, .95, .974), GOLD if j == 0 else LINE)
+    play(im, LEFT, '1.2-wheel', a, (.083, 0., .917, 1.), GOLD if j == 0 else LINE)
     tx(im, (495, 745), '화면만 달라졌다', 40, GOLD if j == 0 else ivory, 'mm')
     tx(im, (495, 808), '의자 위치  0   117   0   →   그대로  =  카메라', 32, SUB, 'mm')
     if j == 1:
         k = 240 + min(150, round(dt * 60))
         state = states_of('1.2-cube')[k]
-        play(im, RIGHT, '1.2-cube', k, (.05, .05, .95, .974), GOLD)
+        play(im, RIGHT, '1.2-cube', k, (.083, 0., .917, 1.), GOLD)
         tx(im, (1425, 745), '디테일의 값이 달라졌다', 40, GOLD, 'mm')
         tx(im, (1425, 808), f"큐브 위치 X  0   →   {state['values']['Cube']['loc'][0]:.0f}   =  물건", 32, SUB, 'mm')
 

@@ -2,11 +2,11 @@
 from takes_5_3 import act, person, place, stand
 from takes_5_1 import run
 
-RISE, HIGH = 1.1, 95.                # seconds in the air, height of the jump
+RISE, HIGH = .95, 60.                # seconds in the air, height of the jump
 
 
 def three(t):
-    stand(t, (250., 640., 175.), (0., 0., 105.), 44.)
+    stand(t, (250., 640., 175.), (0., 0., 112.), 47.)
     person(t)
 
     def step(i):

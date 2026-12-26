@@ -1020,17 +1020,17 @@ def two_starts(im, t, starts, j, dt):
 
 
 def three_cameras(im, t, starts, j, dt):
-    views = ((0, '멀리', '전체'), (150, '가까이', '큐브'), (270, '위에서', '바닥'))
+    views = ((0, 149, '멀리'), (156, 252, '가까이'), (278, 398, '위에서'))          # while the cube is in the picture
     if j in (1, 2, 3, 0):
-        for k, (a, name, what) in enumerate(views):
+        for k, (a, b, name) in enumerate(views):
             on = j == k + 1
             x = 40 + 624 * k
-            n = a + min(118 if k else 148, round(max(0., t - starts[1]) * 60) % (120 if k else 150)) if j else a
-            window(im, (x, 180, x + 592, 700), '5.2-shots', n, .5, GOLD if on else LINE)
+            n = a + round(max(0., t - starts[1]) * 60) % (b - a) if j else a + 20
+            window(im, (x, 230, x + 592, 563), '5.2-shots', n, .5, GOLD if on else LINE)
             if j == 0 or j >= k + 1:
-                plate(im, x + 296, 120, name, GOLD if on else ivory, 50)
+                plate(im, x + 296, 160, name, GOLD if on else ivory, 50)
         if j == 0:
-            tx(im, (960, 800), '오늘의 과제', 70, GOLD, 'mm')
+            tx(im, (960, 720), '오늘의 과제', 70, GOLD, 'mm')
         return
     n = round((t - starts[4]) * 60) % 400
     f = n / 2

@@ -37,7 +37,7 @@ def two(im, t, starts, j, dt):
             continue
         a, b = track[j]
         now_ = j == 3 or (first == 0) == (j < 2)
-        play(im, rect, '3.1-boxes', min(b, a + round(dt * 60)), (.5 - .4078, .04, .5 + .4078, .04 + 1.0 * .96), GOLD if now_ else LINE)
+        play(im, rect, '3.1-boxes', min(b, a + round(dt * 60)), (.5 - .4078, 0., .5 + .4078, 1.), GOLD if now_ else LINE)
         x = (rect[0] + rect[2]) / 2
         base.fit_text(im, x, 746, title, 50, 800, GOLD if now_ else ivory, 'mm')
         if j == 3:

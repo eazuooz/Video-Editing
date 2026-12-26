@@ -36,7 +36,7 @@ def player(im, t, starts, j):
     n = {3: 'loop', 4: 'loop', 5: 'stop'}.get(j, 'loop')
     s = t if n == 'loop' else min(1.55, t - starts[5])
     q = (s % 1.6) / 1.6
-    play(im, (1130, 90, 1850, 780), BODY, 180 + round((s % 1.6) * 60), (.2, .02, .8, .92), LINE)
+    play(im, (1130, 90, 1850, 780), BODY, 180 + round((s % 1.6) * 60), (.21, 0., .79, 1.), LINE)
     p = g.node(im, 130, 230, 800, 'Tutorial_Walk_Fwd', ['Sequence Player'], [('', POSE)], HEAD['value'], edge=LINE)
     x0, y0, x1, y1 = p['box']
     box(im, (x0, y1 - 6, x1, y1 + 70), '#1E2226', 8, LINE, 2)
@@ -58,7 +58,7 @@ def boxed(im, t, starts, j):
     on = j == 2 or j == 1 and t > starts[1] + .9
     walk = j == 2 and t > starts[2] + .9 or j == 3 and t < starts[3] + 1.2
     a, b = WALK if walk else STAND
-    play(im, (1190, 90, 1860, 730), BODY, a + round(t * 60) % ((b - a) if not walk else 96), (.2, .02, .8, .92), GOLD if walk else LINE)
+    play(im, (1190, 90, 1860, 730), BODY, a + round(t * 60) % ((b - a) if not walk else 96), (.21, 0., .79, 1.), GOLD if walk else LINE)
     tx(im, (1525, 784), '걷기' if walk else '대기', 50, GOLD if walk else ivory, 'mm')
     w = g.node(im, 60, 130, 360, 'Tutorial_Walk_Fwd', [], [('', POSE)], HEAD['value'], edge=GOLD if walk else LINE)
     i = g.node(im, 60, 400, 360, 'Tutorial_Idle', [], [('', POSE)], HEAD['value'], edge=LINE if walk else GOLD)
@@ -120,7 +120,7 @@ def eyes(im, t, starts, j):
         box(im, (1230, 420, 1830, 760), '#15191C', 14, GOLD if j == 3 else LINE, 5 if j == 3 else 3)
         tx(im, (1530, 470), '바깥' if j < 3 else '프리뷰', 46, GOLD if j == 3 else ivory, 'mm')
         if j >= 3:
-            play(im, (1330, 510, 1730, 740), BODY, 180 + round(t * 60) % 96, (.2, .02, .8, .92), LINE)
+            play(im, (1330, 508, 1730, 733), BODY, 180 + round(t * 60) % 96, (0., 0., 1., 1.), LINE)
         if j == 1:
             base.shaft(im, (1210, 600), (920, 600), COLORS['red'], 1., 10)
             ln(im, [(1040, 550), (1100, 650)], '#FF5A4F', 12), ln(im, [(1100, 550), (1040, 650)], '#FF5A4F', 12)
@@ -188,7 +188,7 @@ def states(im, t, starts, j):
     if j >= 5:
         tx(im, (565, 700), '화살표 하나에  규칙 하나', 52, GOLD, 'mm')
     n = 360 + round(s * 60) if j >= 3 else round(t * 60) % 179
-    play(im, (1200, 90, 1860, 760), BODY, min(539, n), (.2, .0, .8, .94), GOLD if air else LINE)
+    play(im, (1200, 90, 1860, 760), BODY, min(539, n), (.23, 0., .77, 1.), GOLD if air else LINE)
 
 
 SCENES, ZONE = table('5.4', {

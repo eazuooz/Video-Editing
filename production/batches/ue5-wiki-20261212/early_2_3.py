@@ -30,16 +30,16 @@ def blob(cx, cz, w, h, seed, n=30):
 
 def stain(im, at, values):
     layer = im.copy()
-    flat(layer, at, blob(-190., 250., 95., 62., 3), '#6E5F4C')
-    flat(layer, at, blob(-195., 252., 70., 42., 5), '#7D6C57')
-    for x, low in ((-240., 120.), (-205., 90.), (-160., 145.)):
-        flat(layer, at, [(x - 7, -14.6, 230.), (x + 7, -14.6, 230.), (x + 3, -14.6, low), (x - 3, -14.6, low)], '#6E5F4C')
+    flat(layer, at, blob(-190., 205., 95., 56., 3), '#6E5F4C')
+    flat(layer, at, blob(-195., 207., 70., 38., 5), '#7D6C57')
+    for x, low in ((-240., 85.), (-205., 60.), (-160., 105.)):
+        flat(layer, at, [(x - 7, -14.6, 185.), (x + 7, -14.6, 185.), (x + 3, -14.6, low), (x - 3, -14.6, low)], '#6E5F4C')
     im.paste(Image.blend(im, layer, .62))
 
 
 def crack(im, at, values):
-    r, x, z, way = random.Random(8), 120., 395., []
-    while z > 150:
+    r, x, z, way = random.Random(8), 120., 262., []
+    while z > 45:
         way.append((x, -14.6, z))
         x, z = x + r.uniform(-26., 34.), z - r.uniform(14., 30.)
     flat(im, at, way, '#2B2521', 7)
@@ -50,7 +50,7 @@ def crack(im, at, values):
 
 def arrow_on_floor(im, at, values):
     layer = im.copy()
-    flat(layer, at, [(-60., 175., .4), (90., 175., .4), (90., 135., .4), (180., 205., .4), (90., 275., .4), (90., 235., .4), (-60., 235., .4)], '#F4C430')
+    flat(layer, at, [(-60., 125., .4), (90., 125., .4), (90., 85., .4), (180., 155., .4), (90., 225., .4), (90., 185., .4), (-60., 185., .4)], '#F4C430')
     im.paste(Image.blend(im, layer, .85))
 
 
@@ -108,9 +108,10 @@ def product(im, t, starts, j):
 
 def two_ways(im, t, starts, j):
     for k, (x0, step, take, a, n, name, words, crop) in enumerate(((60, 1, '1.2-walk', 0, 300, '의자, 재질', '프로젝트에 추가', (.2, .24, .8, .84)), (980, 2, PATH, 0, 389, '완성된 샘플', '프로젝트 생성', (.12, .1, .88, .86)))):
-        if j < step:
-            continue
         x1 = x0 + 880
+        if j < step:
+            box(im, (x0, 80, x1, 520), '#15191C', 10, LINE, 3), tx(im, ((x0 + x1) // 2, 300), '첫째' if not k else '둘째', 64, SUB, 'mm')
+            continue
         on = (j == 1) if not k else 2 <= j <= 5
         play(im, (x0, 80, x1, 520), take, a + min(n, round((t - starts[step]) * 60) % (n + 60)), crop, GOLD if on else LINE)
         tx(im, ((x0 + x1) // 2, 574), name, 54, GOLD if on else ivory, 'mm')
@@ -164,7 +165,7 @@ def menu(im, r, hot=False):
 
 
 def split(im, t, starts, j):
-    left, right = (60, 110, 920, 626), (1000, 110, 1860, 626)
+    left, right = (60, 110, 920, 594), (1000, 110, 1860, 594)
     if j >= 4:
         return
     menu(im, left, j == 3)
@@ -176,7 +177,7 @@ def split(im, t, starts, j):
         tx(im, (1430, 690), '본편 레벨', 54, GOLD, 'mm'), tx(im, (1430, 764), '시작을 누르면 불러온다', 46, SUB, 'mm')
     else:
         box(im, right, '#15191C', 10, LINE, 3)
-        tx(im, (1430, 368), '아직 불러오지 않았다', 46, SUB, 'mm')
+        tx(im, (1430, 352), '아직 불러오지 않았다', 46, SUB, 'mm')
         tx(im, (1430, 690), '본편 레벨', 54, SUB, 'mm')
 
 
@@ -185,9 +186,10 @@ def builds(im, t, starts, j):
     if j < 1:
         return
     for k, (x0, step, name, sub) in enumerate(((60, 1, 'Development', '문제를 찾는 기능이 있다'), (1000, 4, 'Shipping', '빼고 난 마지막 버전'))):
+        r = (x0, 90, x0 + 860, 574)
         if j < step:
+            box(im, r, '#15191C', 10, LINE, 3), tx(im, (x0 + 430, 664), name, 58, SUB, 'mm')
             continue
-        r = (x0, 90, x0 + 860, 606)
         on = j in ((1, 2, 3, 5) if not k else (4, 6))
         play(im, r, PATH, min(389, 40 + round((t - starts[step]) * 40)), (0., 0., 1., 1.), GOLD if on else LINE)
         if not k and j >= 2:
@@ -197,8 +199,8 @@ def builds(im, t, starts, j):
             for i, w in enumerate(lines[:n]):
                 tx(im, (x0 + 30, 134 + 44 * i), w, 30, GOLD if 'Warn' in w else '#B8C6CC')
         if not k and j >= 3:
-            box(im, (x0 + 6, 548, x0 + 854, 600), '#0B0F12', 4, GREEN, 3)
-            tx(im, (x0 + 26, 574), '>  stat fps', 36, GREEN)
+            box(im, (x0 + 6, 516, x0 + 854, 568), '#0B0F12', 4, GREEN, 3)
+            tx(im, (x0 + 26, 542), '>  stat fps', 36, GREEN)
         tx(im, (x0 + 430, 664), name, 58, GOLD if on else ivory, 'mm')
         tx(im, (x0 + 430, 736), sub if j < 5 or k and j < 6 else ('친구와 시험할 때' if not k else '세상에 내놓을 때'), 46, ivory if j >= 5 else SUB, 'mm')
 
@@ -279,7 +281,7 @@ SCENES, ZONE = table('2.3', {
     S(0, '받기 전에', '이용 조건 읽기'), S(1, '무료라고 적혀 있어도'), S(2, '어디까지 쓸 수 있나'), S(3, '팔 게임에 넣어도 되나'), S(4, '만든 사람을 적어야 하나'), S(5, '라이선스 (License)', '상품 페이지'), S(6, '날짜와 주소도 적어 두기')),
 '물건 하나와 프로젝트 전체': B(two_ways)(
     S(0, 'Fab에서 받는 두 종류'), S(1, '의자나 재질', '지금 프로젝트에 추가'), S(2, '완성된 샘플', 'Stack O Bot'), S(3, '새 프로젝트로'), S(4, '규칙과 설정까지 들어 있다'), S(5, '섞으면 뒤엉킨다'), S(6, '프로젝트에 추가', 'Add to Project'), S(7, '프로젝트 생성', 'Create Project')),
-'샘플에서 볼 세 가지': B(stage(PATH, {0: (0, 200), 1: (200, 200), 2: (0, 0), 3: (0, 0), 4: (0, 389)}, {2: [kinds], 3: [again], 4: [shown]}, until=5), stage('1.2-walk', {5: (0, 300)}, step=5), tag(1, 960, 90, '세 가지만 보기', size=48, until=2), tag(2, 960, 90, '첫째:  어떤 물건으로 채웠나', size=46, until=3), tag(3, 960, 90, '둘째:  같은 물건을 몇 번 썼나', size=46, until=4), tag(4, 960, 90, '셋째:  갈 길을 무엇으로 알리나', size=46, until=5), tag(6, 960, 90, '하나만 골라  우리 방에 따라 하기', size=46))(
+'샘플에서 볼 세 가지': B(stage(PATH, {0: (0, 200), 1: (200, 200), 2: (0, 0), 3: (0, 0), 4: (0, 389)}, {2: [kinds], 3: [again], 4: [shown]}, until=5), stage('1.2-walk', {5: (0, 300)}, step=5), tag(1, 420, 850, '세 가지만 보기', size=48, until=2), tag(2, 420, 850, '첫째:  어떤 물건으로 채웠나', size=46, until=3), tag(3, 420, 850, '둘째:  같은 물건을 몇 번 썼나', size=46, until=4), tag(4, 420, 850, '셋째:  갈 길을 무엇으로 알리나', size=46, until=5), tag(6, 960, 90, '하나만 골라  우리 방에 따라 하기', size=46))(
     S(0, '남이 만든 게임을 열면'), S(1, '세 가지만 보기'), S(2, '첫째', '장면을 채운 물건'), S(3, '둘째', '같은 물건 다시 쓰기'), S(4, '셋째', '갈 길을 알리는 것'), S(5, '다 이해하지 못해도 괜찮다'), S(6, '하나만 따라 하기')),
 '메뉴와 본편을 나누는 까닭': B(split, shot(4, (180, 120), 2.1, '2.3-32', {4: (290, 340, 950, 400), 5: (290, 436, 950, 480)}, (280, 320, 1020, 490)), text(5, 960, 700, '방이 하나뿐이면  두 칸에 같은 레벨', 52, GOLD))(
     S(0, '왜 다른 레벨로 만들까?'), S(1, '메뉴 레벨', '배경 하나와 버튼'), S(2, '그래서 금방 열린다'), S(3, '본편 레벨', '시작을 누르면 불러온다'), S(4, '우리 방은 하나뿐'), S(5, '두 칸에 같은 레벨도 된다')),
@@ -289,7 +291,7 @@ SCENES, ZONE = table('2.3', {
     S(0, 'SDK가 없다고 나오면'), S(1, 'Windows용으로 만들 때'), S(2, 'Visual Studio 2022', '필요할 수 있다'), S(3, '켤 항목은 두 개'), S(4, 'C++를 사용한 데스크톱 개발'), S(5, 'C++를 사용한 게임 개발'), S(6, '코드를 쓰지 않더라도'), S(7, '언리얼이 뒤에서 쓴다'), S(8, '설치한 뒤에는', '에디터 다시 켜기')),
 '기다리는 동안 일어나는 일': B(convert)(
     S(0, '생각보다 오래 걸린다'), S(1, '처음에는 수십 분'), S(2, '레벨이 쓰는 자료를 찾아서'), S(3, 'Windows가 읽을 모양으로'), S(4, '멈춘 것처럼 보여도'), S(5, '로그가 올라오면', '일하고 있다'), S(6, '두 번째부터는'), S(7, '바꿔 둔 것을 다시 쓴다')),
-'화면을 꽉 채우면': B(stage(PATH, {0: (0, 389), 1: (60, 389), 2: (100, 389), 3: (200, 389)}, until=4), text(1, 1700, 70, '닫기 버튼이 없다', 44, GOLD, until=2), press(3, 850, 760, 'Alt', 4, down=lambda s: s > .3), press(3, 1060, 760, 'F4', 4, down=lambda s: s > .6), text(3, 960, 758, '+', 60, until=4), blank(4),
+'화면을 꽉 채우면': B(stage(PATH, {0: (0, 389), 1: (60, 389), 2: (100, 389), 3: (200, 389)}, until=4), tag(1, 1640, 90, '닫기 버튼이 없다', size=46, until=2), press(3, 850, 760, 'Alt', 4, down=lambda s: s > .3), press(3, 1060, 760, 'F4', 4, down=lambda s: s > .6), text(3, 960, 758, '+', 60, until=4), blank(4),
     panel(4, (560, 230, 1360, 560), GOLD, until=6), text(4, 960, 320, '친구에게', 50, SUB, until=6), text(5, 960, 440, '끄는 방법:   Alt + F4', 60, ivory, until=6), film(6, (300, 60, 1620, 802), '6.3-21', {6: (0, 300)}, (0., 0., 1., 1.)))(
     S(0, '화면 전체를 채운다'), S(1, '닫기 버튼도 없다'), S(2, '아직 메뉴가 없으니까'), S(3, 'Alt + F4', '게임 끄기'), S(4, '친구에게 보낼 때도'), S(5, '끄는 방법 알려 주기'), S(6, '화면에 글자 띄우기', '6장에서')),
 })
