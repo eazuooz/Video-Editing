@@ -6,6 +6,7 @@ Current policy: 2026-10-19, `preproduction-first-v1` with `local-final-review-be
 
 - 업로드마다 [쇼핑 제품 태그](docs/YOUTUBE_PUBLISHING.md#쇼핑-제품-태그)를 직접 선정·저장하고 재확인한다.
 - 업로드마다 한국어 외 34개 언어의 제목과 자막을 기본으로 추가하고 저장된 값을 다시 읽어 확인한다. [다국어 제목과 자막](docs/YOUTUBE_PUBLISHING.md#다국어-제목과-자막) `upload-all-languages-v1`
+- 업로드마다 채널 목소리로 읽을 수 있는 9개 언어의 음성 트랙을 만들어 넣는다. 제작할 때 내레이션을 뺀 소리를 따로 남긴다. [다국어 음성](docs/YOUTUBE_PUBLISHING.md#다국어-음성) `upload-dub-tracks-v1`
 
 - Read `shared/publishing/video-production-control.json` and `docs/VIDEO_WORKFLOW.md`, then the selected project's manifest and latest checkpoint. Check relevant input changes; do not replay historical logs or reread every project/script on every turn.
 - 롱폼·강의·쇼츠는 [제작 전 과정의 누락과 부작용 검수](docs/VIDEO_WORKFLOW.md#제작-전-과정의-누락과-부작용-검수)를 기존 검수에 포함한다. 시청자가 오해할 조건, 수정 전후의 효과, 전체 이야기와 편별 실제 납품을 확인한다. `video-end-to-end-review-v1`
