@@ -32,9 +32,8 @@ def spoken(t, other):
     bare = re.sub(r'[\W_]+', '', other)
     def one(m):
         unit = UNITS.get((m[2] or '').lower(), m[2] or ''); ways = numbers(m[1])
-        if re.search('[a-zA-Z]$', t[:m.start()]) and m[1] in ENGLISH:   # MakeFloat4 is read 메이크 플로트 포; another number there stays a digit and counts as wrong
-            ways.append(ENGLISH[m[1]])
-            if not any(w in bare for w in ways): return m[0]
+        if m[1] in ENGLISH: ways.append(ENGLISH[m[1]])   # MakeFloat4 is read 메이크 플로트 포; another number there stays a digit and counts as wrong
+        if re.search('[a-zA-Z]$', t[:m.start()]) and not any(w in bare for w in ways): return m[0]
         after = re.sub(r'[\W_]+', '', t[m.end():])[:1]
         return next((w for tail in (unit + after, unit, '') for w in ways if w + tail in bare), ways[0]) + unit
     return re.sub(r'(\d[\d,]*(?:\.\d+)?)\s*(gb|mb|kb|tb|cm|mm|km|kg|ms|fps|hz|%|m(?![a-z]))?', one, t, flags=re.I)
@@ -46,7 +45,7 @@ def sounds(t):
         if 0 <= k < 11172: h, m, e = HEAD[k // 588], MID[k % 588 // 28], TAIL[k % 28]; out += ('-' if h == 'ㅇ' else h) + m + e
         else: out += c
     for a, b in (('ㅐ', 'ㅔ'), ('ㅒ', 'ㅖ'), ('ㅙ', 'ㅚ'), ('ㅞ', 'ㅚ'), ('ㅢ', 'ㅣ'), ('ㅟ', 'ㅣ'), ('ㄶ', 'ㄴㅎ'), ('ㅀ', 'ㄹㅎ'), ('ㅄ', 'ㅂㅅ'), ('ㄵ', 'ㄴㅈ'), ('ㄳ', 'ㄱㅅ'), ('ㄺ', 'ㄹㄱ'), ('ㄻ', 'ㄹㅁ'), ('ㄼ', 'ㄹㅂ')): out = out.replace(a, b)
-    out = out.replace('ㅈㅎ', 'ㅈㅊ'); out = re.sub('[ㄷㅅㅆㅊㅌ]ㅎ', 'ㅌ', out); out = out.replace('ㄱㅎ', 'ㅋ').replace('ㅂㅎ', 'ㅍ').replace('ㅎ-', '').replace('-', '')
+    out = re.sub('ㅂㅅ?(?=[ㄴㅁ])', 'ㅁ', out); out = out.replace('ㅈㅎ', 'ㅈㅊ'); out = re.sub('[ㄷㅅㅆㅊㅌ]ㅎ', 'ㅌ', out); out = out.replace('ㄱㅎ', 'ㅋ').replace('ㅂㅎ', 'ㅍ').replace('ㅎ-', '').replace('-', '')
     out = re.sub('ㄴ(?=[ㅁㅂㅃㅍ])', 'ㅁ', out); return re.sub('[ㅅㅆㅈㅊㅌ](?=[ㄱ-ㅎ])', 'ㄷ', out)
 def bones(t):
     """Consonant classes, the same for a Korean spelling of an English word and the word itself."""
@@ -77,7 +76,7 @@ def score(text, heard): return round(1 - off(text, heard) / max(1, len(sounds(re
 
 if __name__ == '__main__':
     same = [('그래픽 메모리 팔 기가바이트 이상을', '그래픽 메모리 8GB 이상을'), ('오 점 팔에는 없어서, 오 점 육에서', '5.8에는 없어서 5.6에서'), ('깃허브는 백메가바이트가 넘는', 'GitHub은 100MB가 넘는'), ('도구가 깃이고, 깃허브는', '도구가 기시고 기터브는'),
-            ('체인지스를 볼까요? 컨피그와 세이브드와 인터미디에이트', 'changes를 볼까요 config와 saved와 intermediate'), ('파일이 세 개 있고 두 번', '파일이 3개 있고 2번'), ('매출이 백만 달러', '매출이 100만 달러'), ('푸시 오리진', '푸쉬 오리진'), ('맥 오에스 버전', '맥OS 버전'), ('서드 퍼슨은', '서드 퍼스는'), ('뉴 레포지토리를', 'New Repository를'), ('스무 번 이십사 시간', '20번 24시간'), ('유니티는 씨 샵이라는', '유니티는 C샵이라는'), ('물체끼리 부딪혔는지', '물체끼리 부딪쳤는지'), ('씨 플러스 플러스로도 게임을', 'C++로도 게임을'), ('이름은 마이 머티리얼 투로 하겠습니다', '이름은 MyMaterial2로 하겠습니다'), ('메이크 플로트 포의 엑스에', 'MakeFloat4의 X에'), ('러프의 알파에', 'rough의 알파에')]
+            ('체인지스를 볼까요? 컨피그와 세이브드와 인터미디에이트', 'changes를 볼까요 config와 saved와 intermediate'), ('파일이 세 개 있고 두 번', '파일이 3개 있고 2번'), ('매출이 백만 달러', '매출이 100만 달러'), ('푸시 오리진', '푸쉬 오리진'), ('맥 오에스 버전', '맥OS 버전'), ('서드 퍼슨은', '서드 퍼스는'), ('뉴 레포지토리를', 'New Repository를'), ('스무 번 이십사 시간', '20번 24시간'), ('유니티는 씨 샵이라는', '유니티는 C샵이라는'), ('물체끼리 부딪혔는지', '물체끼리 부딪쳤는지'), ('씨 플러스 플러스로도 게임을', 'C++로도 게임을'), ('이름은 마이 머티리얼 투로 하겠습니다', '이름은 MyMaterial2로 하겠습니다'), ('메이크 플로트 포의 엑스에', 'MakeFloat4의 X에'), ('러프의 알파에', 'rough의 알파에'), ('메탈릭 값만 흑백으로', '메탈릭감만 흑백으로'), ('마이 텍스처 머티리얼 원으로', '마이텍스처 머티리얼1으로')]
     wrong = [('내 컴퓨터의 사양은', '맥 컴퓨터의 사양은'), ('씨 플러스 플러스로도', '플러스 플러스로도'), ('있지만, 이 강의는', '있지만 강의는'), ('깃이그노어에는 기록에서', '펌쿠치 그노에는 기록에서'), ('스타터 박스라는', '스타트업 박스라는'), ('오 점 팔에는', '5.6에는'), ('이번 시간에는 여기까지입니다', '두 번씩 시간에 예 마치 시간이네'), ('세이브드와', '세 세이브도와'), ('메이크 플로트 포의 엑스에', 'MakeFloat3의 X에')]
     for a, b in same: assert off(a, b) <= 1, (a, b, off(a, b), names(spoken(a, b), spoken(b, a)))
     for a, b in wrong: assert off(a, b) >= 2, (a, b, off(a, b))
