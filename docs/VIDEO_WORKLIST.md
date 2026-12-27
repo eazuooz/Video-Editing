@@ -860,3 +860,9 @@ A06 원본 그대로 보존.나머지15편만 실제 게임/원리 도식/화면
 | 작업 | 제목 | 제작 | 검수 | 게시 |
 |---|---|---|---|---|
 | SHORT-PIXELCORE-LIGHT | 물에 비친 빛도 도트로 한 칸씩 찍을까? #게임개발 #픽셀아트 #도트 #AI코딩 #Pixelcore | 세로 60fps · 63.85초 | [로컬 검수](file:///E:/YamyamProduction/shorts-pixelcore-light/v1/output/index.html) · [위키](https://www.yamyamcoding.com/4430b1ff-a61e-81cb-8537-de6d144f027f) | 미업로드 · 제공 클립 공개 권한 확인 필요 |
+
+## 게임 개발 기술 롱폼 · 픽셀코어 실전
+
+| 작업 | 제목 | 제작 | 검수 | 게시 |
+|---|---|---|---|---|
+| VIDEO-PIXELCORE-LANTERN | AI로 도트 게임을 만들면, 등불 하나만 옮길 수 있을까? &#124; 픽셀코어 실전 | 가로 1080p60 · 6분 37초 | [로컬 검수](file:///E:/YamyamProduction/pixelcore-lantern/v1/output/index.html) · [위키](https://www.yamyamcoding.com/4430b1ff-a61e-81cb-8537-de6d144f027f) | 미업로드 · 사용자 검수 대기 |

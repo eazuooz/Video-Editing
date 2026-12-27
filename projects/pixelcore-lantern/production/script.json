@@ -1,0 +1,612 @@
+{
+  "title": "AI로 도트 게임을 만들면, 등불 하나만 옮길 수 있을까? | 픽셀코어 실전",
+  "cues": [
+    {
+      "key": "a01",
+      "ko": "물에 비친 저 불빛, 한 칸씩 다 그린 걸까요?",
+      "en": "Did someone draw every pixel of that reflection?",
+      "reuse": "v01"
+    },
+    {
+      "key": "a02",
+      "ko": "배에서 등불을 옮기면 물 위의 빛도 따라오죠.",
+      "en": "Move the lamp on the boat and its reflection follows.",
+      "reuse": "v02"
+    },
+    {
+      "key": "a03",
+      "ko": "그런데 배가 멈춰 있는데도, 빛은 가만히 있질 않아요. 조금만 더 가까이 가 보죠.",
+      "en": "The boat is still, yet the light keeps moving. Let's take a closer look.",
+      "clause": [
+        31,
+        47
+      ]
+    },
+    {
+      "key": "a04",
+      "ko": "이 짧은 줄 하나가 흔들리니까, 우리 눈에는 호수 전체가 일렁이는 것처럼 느껴집니다.",
+      "en": "As these tiny lines shift, the whole lake seems to ripple.",
+      "clause": [
+        18,
+        27
+      ]
+    },
+    {
+      "key": "a05",
+      "ko": "이런 그림을 인공지능에게 부탁하면, 나중에 등불 하나만 따로 옮길 수도 있을까요?",
+      "en": "If you ask AI to draw this, can you still move just the lamp later?",
+      "clause": [
+        20,
+        28
+      ]
+    },
+    {
+      "key": "a06",
+      "ko": "안녕하세요, 얌얌코딩입니다. 오늘은 픽셀코어로 어떤 장면까지 만들 수 있는지 살펴볼게요.",
+      "en": "Hi, this is Yamyam Coding. Let's explore what you can build with Pixelcore.",
+      "clause": [
+        16,
+        27
+      ]
+    },
+    {
+      "key": "a07",
+      "ko": "먼저 예시 영상을 크게 볼게요. 화면 가운데 떠 있는 비행선에 눈을 고정해 보세요.",
+      "en": "Let's fill the screen with an example. Keep your eyes on the airship in the middle.",
+      "clause": [
+        18,
+        39
+      ]
+    },
+    {
+      "key": "a08",
+      "ko": "앞에는 검은 난간이 있고, 그 뒤로 비행선과 멀리 있는 건물들이 보이죠.",
+      "en": "A dark railing sits in front. The airship and distant buildings appear behind it.",
+      "clause": [
+        15,
+        30
+      ]
+    },
+    {
+      "key": "a09",
+      "ko": "이 그림에서 비행선만 움직이고 싶다면, 처음부터 난간과 배를 따로 다루는 게 편하겠죠.",
+      "en": "To move the airship independently, it helps to keep it separate from the railing.",
+      "clause": [
+        22,
+        35
+      ]
+    },
+    {
+      "key": "a10",
+      "ko": "시계탑도 잠깐 볼까요? 톱니바퀴가 물려 돌아가는 동안, 뒤쪽 벽은 제자리에 남습니다.",
+      "en": "Watch the clock tower. The gears turn against a wall that stays put.",
+      "clause": [
+        13,
+        23
+      ]
+    },
+    {
+      "key": "a11",
+      "ko": "저는 이런 장면을 볼 때, 뭐가 움직이는지보다 뭐가 그대로 남는지부터 봅니다.",
+      "en": "When I look at a scene like this, I first look for what stays still.",
+      "clause": [
+        15,
+        34
+      ]
+    },
+    {
+      "key": "a12",
+      "ko": "그래야 나중에 바꾸고 싶은 부분을 정확하게 집어낼 수 있거든요.",
+      "en": "It lets me identify the exact parts I want to change later."
+    },
+    {
+      "key": "b01",
+      "ko": "픽셀코어는 코딩하는 인공지능에게 그림 그리는 법을 알려 주는 무료 도구예요.",
+      "en": "Pixelcore is a free toolkit that teaches coding agents to draw.",
+      "reuse": "v04",
+      "clause": [
+        18,
+        28
+      ]
+    },
+    {
+      "key": "b02",
+      "ko": "예를 들어 여러분이 달이 뜬 호수를 부탁하면, 코딩 도우미가 장면을 그리는 코드를 작성해요.",
+      "en": "Ask for a moonlit lake and your coding agent writes the code that draws the scene.",
+      "clause": [
+        26,
+        27
+      ]
+    },
+    {
+      "key": "b03",
+      "ko": "픽셀코어에는 그때 참고할 작업 순서와, 브라우저에서 그림을 보여 주는 엔진이 같이 들어 있습니다.",
+      "en": "Pixelcore provides a workflow for the agent and an engine that draws in a browser.",
+      "clause": [
+        22,
+        44
+      ]
+    },
+    {
+      "key": "b04",
+      "ko": "그림이 마음에 들어도, 막상 움직여 보면 금방 어색한 곳이 보여요. 이 장면에서 한번 찾아볼까요?",
+      "en": "A good still can look odd in motion. Can you spot the problem here?",
+      "clause": [
+        38,
+        37
+      ]
+    },
+    {
+      "key": "b05",
+      "ko": "등불은 벌써 오른쪽에 도착했는데, 물 위에는 아직 왼쪽에 불이 켜져 있는 것처럼 보이죠.",
+      "en": "The lantern has moved right. The water still looks as if the lamp were on the left.",
+      "clause": [
+        19,
+        29
+      ]
+    },
+    {
+      "key": "b06",
+      "ko": "등불의 위치만 바꾸면서, 물에 그려 둔 빛은 그대로 놔뒀기 때문입니다.",
+      "en": "I moved only the lantern and left its reflection painted in place.",
+      "clause": [
+        14,
+        25
+      ]
+    },
+    {
+      "key": "b07",
+      "ko": "이걸 고치기 위해서, 제가 같은 원리를 따로 구현한 호수 장면을 한 겹씩 열어 볼게요.",
+      "en": "To fix this, let's unpack a lake scene I built to demonstrate the principle.",
+      "clause": [
+        12,
+        26
+      ]
+    },
+    {
+      "key": "b08",
+      "ko": "가령, 달 뜬 호수에 작은 배를 띄워 달라고 해 볼게요.",
+      "en": "For example, ask for a small boat on a moonlit lake.",
+      "reuse": "v05"
+    },
+    {
+      "key": "b09",
+      "ko": "멀리 있는 숲부터 그리고, 그 앞에 물과 배를 놓아요.",
+      "en": "Draw the distant forest first. Put the water and the boat in front.",
+      "reuse": "v06"
+    },
+    {
+      "key": "b10",
+      "ko": "여기서 배를 먼저 그리고 물을 나중에 덮어 쓰면, 배 밑바닥이 물에 잘려 나가요.",
+      "en": "If we draw the boat before the water, the water cuts off the hull.",
+      "clause": [
+        28,
+        38
+      ]
+    },
+    {
+      "key": "b11",
+      "ko": "이번에는 물을 먼저 채우고, 그 위에 배를 올려 볼게요. 나무판자 끝까지 선명하게 보이죠.",
+      "en": "Fill in the water first and lay the boat on top. Now we can see the whole hull.",
+      "clause": [
+        32,
+        49
+      ]
+    },
+    {
+      "key": "b12",
+      "ko": "이렇게 따로 그렸다가 순서대로 포개는 그림 한 장 한 장을 레이어라고 부릅니다.",
+      "en": "These images are stacked in order. Each one is called a layer.",
+      "clause": [
+        21,
+        35
+      ]
+    },
+    {
+      "key": "b13",
+      "ko": "여기에 등불을 하나 켜 볼까요?",
+      "en": "Now let's light a lantern.",
+      "reuse": "v07"
+    },
+    {
+      "key": "c01",
+      "ko": "불빛 바로 아래를 보세요. 물결마다 밝은 선이 끊겨 있죠?",
+      "en": "Look below the lamp. The ripples break up the streak of light.",
+      "reuse": "v08"
+    },
+    {
+      "key": "c02",
+      "ko": "물결에 따라 빛이 비치는 자리가 조금씩 달라져서 그래요.",
+      "en": "Each ripple shifts where the light appears.",
+      "reuse": "v09"
+    },
+    {
+      "key": "c03",
+      "ko": "이걸 직접 그릴 땐 가장 단순한 모양부터 출발해도 돼요. 아래로 길게 선을 하나 긋습니다.",
+      "en": "Start with a simple shape. Draw a long vertical line below the lamp.",
+      "clause": [
+        32,
+        27
+      ]
+    },
+    {
+      "key": "c04",
+      "ko": "지금은 빛이 물 위에 자처럼 딱 붙어 있죠. 이 선을 가로로 잘게 잘라 볼게요.",
+      "en": "It looks like a ruler stuck to the water. Slice it into thin horizontal strips.",
+      "clause": [
+        25,
+        42
+      ]
+    },
+    {
+      "key": "c05",
+      "ko": "어떤 줄은 왼쪽으로 두 칸, 바로 아래 줄은 오른쪽으로 한 칸씩 밀어 줍니다.",
+      "en": "Move one strip two pixels left, and the one below it a pixel right.",
+      "clause": [
+        16,
+        32
+      ]
+    },
+    {
+      "key": "c06",
+      "ko": "이제 몇 줄은 어둡게 남겨 두세요. 금빛 사이로 파란 물이 보이기 시작합니다.",
+      "en": "Leave some rows dark. Blue water starts to show between the gold streaks.",
+      "clause": [
+        20,
+        22
+      ]
+    },
+    {
+      "key": "c07",
+      "ko": "여기서 줄마다 아무 데로나 튀게 하면, 물결이 아니라 화면에 잡음이 낀 것처럼 보여요.",
+      "en": "If the strips jump around at random, the result looks like static.",
+      "clause": [
+        22,
+        37
+      ]
+    },
+    {
+      "key": "c08",
+      "ko": "왼쪽을 보다가 오른쪽을 보세요. 오른쪽은 이웃한 줄들이 조금씩 시간을 두고 따라오죠.",
+      "en": "Compare the two. On the right, neighboring rows follow each other with a small delay.",
+      "clause": [
+        18,
+        17
+      ]
+    },
+    {
+      "key": "c09",
+      "ko": "학교에서 그려 본 사인 곡선이 이럴 때 쓸모가 있어요. 오르락내리락하는 값을 옆으로 눕혀 볼게요.",
+      "en": "A sine wave comes in handy. Turn its ups and downs on their side.",
+      "clause": [
+        31,
+        28
+      ]
+    },
+    {
+      "key": "c10",
+      "ko": "곡선이 오른쪽으로 불룩한 곳에선 불빛도 오른쪽으로, 반대쪽에선 왼쪽으로 밀립니다.",
+      "en": "Where the curve bulges right, the light shifts right. On the other side it shifts left.",
+      "clause": [
+        29,
+        54
+      ]
+    },
+    {
+      "key": "c11",
+      "ko": "이 곡선을 시간에 따라 흘려보내면, 짧은 선들이 차례로 움직이면서 물결이 돼요.",
+      "en": "As the curve travels, the strips move in sequence to form ripples.",
+      "clause": [
+        20,
+        22
+      ]
+    },
+    {
+      "key": "d01",
+      "ko": "이번엔 배를 그대로 두고, 등불만 반대쪽으로 옮겨 볼게요.",
+      "en": "Let's leave the boat where it is and move just the lamp.",
+      "reuse": "v10"
+    },
+    {
+      "key": "d02",
+      "ko": "아까 환하던 쪽은 어두워지고, 새로 옮긴 쪽이 밝아집니다.",
+      "en": "The old spot goes dark and the new one lights up.",
+      "reuse": "v11"
+    },
+    {
+      "key": "d03",
+      "ko": "양쪽에서 똑같은 한 칸만 골라 볼게요. 등불이 왼쪽에 있을 때는 이 칸이 연한 노란색입니다.",
+      "en": "Let's track one pixel in both versions. With the lamp on the left, it's pale yellow.",
+      "clause": [
+        22,
+        40
+      ]
+    },
+    {
+      "key": "d04",
+      "ko": "오른쪽으로 옮기면 짙은 남색으로 돌아와요. 이 사이에 배와 물결은 전혀 움직이지 않았어요.",
+      "en": "Move the lamp right and the pixel returns to dark blue. The boat and ripples stayed still.",
+      "clause": [
+        24,
+        56
+      ]
+    },
+    {
+      "key": "d05",
+      "ko": "빛의 위치를 바탕으로 픽셀마다 밝기를 다시 계산한 거예요.",
+      "en": "The light's position tells us how bright to make each pixel.",
+      "reuse": "v12"
+    },
+    {
+      "key": "d06",
+      "ko": "여기서 중요한 건, 등불과 물빛이 같은 위치 정보를 쓴다는 겁니다.",
+      "en": "The key is that the lamp and its reflection share the same position value.",
+      "clause": [
+        19,
+        44
+      ]
+    },
+    {
+      "key": "d07",
+      "ko": "이번에는 등불만 꺼 볼까요? 오른쪽에 남아 있는 푸른 빛은 달이 물에 비친 거예요.",
+      "en": "Switch off the lantern. The blue streak on the right is the reflection of the moon.",
+      "clause": [
+        16,
+        24
+      ]
+    },
+    {
+      "key": "d08",
+      "ko": "두 빛을 따로 계산해 뒀으니, 하나를 꺼도 다른 쪽은 계속 반짝일 수 있죠.",
+      "en": "We calculate the two lights separately, so one can shine with the other switched off.",
+      "clause": [
+        17,
+        40
+      ]
+    },
+    {
+      "key": "e01",
+      "ko": "그럼 실제 픽셀코어에서는 이 과정이 어떻게 보일까요? 이번엔 도구에 들어 있는 예제를 직접 실행해 봤어요.",
+      "en": "How does Pixelcore itself show this process? I ran one of its bundled examples.",
+      "clause": [
+        30,
+        45
+      ]
+    },
+    {
+      "key": "e02",
+      "ko": "대나무 통으로 물이 떨어집니다. 통이 기울 때 물이 닿는 자리를 잘 보세요.",
+      "en": "Water falls into a bamboo tube. Watch where it lands as the tube tips.",
+      "clause": [
+        18,
+        32
+      ]
+    },
+    {
+      "key": "e03",
+      "ko": "같은 순간을 세 가지로 나눠 볼게요. 먼저 물체가 가진 바탕색만 남겨 봅니다.",
+      "en": "Let's break one frame into three views, starting with the base colors.",
+      "clause": [
+        21,
+        40
+      ]
+    },
+    {
+      "key": "e04",
+      "ko": "그 옆은 카메라에서 얼마나 떨어져 있는지를 밝기로 표시한 깊이 화면이에요.",
+      "en": "The depth view uses brightness to represent distance from the camera.",
+      "clause": [
+        24,
+        31
+      ]
+    },
+    {
+      "key": "e05",
+      "ko": "뒤쪽 산은 어둡고, 앞에 있는 대나무는 밝죠. 햇빛을 받아서 밝은 걸까요?",
+      "en": "The distant peaks look dark and the bamboo looks brighter. Is that sunlight?",
+      "clause": [
+        26,
+        59
+      ]
+    },
+    {
+      "key": "e06",
+      "ko": "여기서 밝다는 건 카메라에 더 가깝다는 뜻이에요. 실제로 빛을 받은 곳은 옆 화면에서 볼 수 있습니다.",
+      "en": "In this view, lighter means closer. The lighting appears in the next view.",
+      "clause": [
+        28,
+        36
+      ]
+    },
+    {
+      "key": "e07",
+      "ko": "오른쪽 등불 주변을 보세요. 바탕색에 조명이 더해지니까 나무와 바위에 따뜻한 색이 번지죠.",
+      "en": "Look near the lamp on the right. Lighting adds warmth to the wood and rocks.",
+      "clause": [
+        16,
+        33
+      ]
+    },
+    {
+      "key": "e08",
+      "ko": "이렇게 나눠 보면, 밤 장면이 너무 어두울 때 어디부터 고쳐야 할지도 눈에 들어와요.",
+      "en": "When a night scene looks too dark, these views tell you where to start.",
+      "clause": [
+        26,
+        35
+      ]
+    },
+    {
+      "key": "e09",
+      "ko": "저는 먼저 바탕색을 봅니다. 거기서 캐릭터가 잘 보이면, 그다음엔 조명이 닿는 범위를 살펴보죠.",
+      "en": "I check the base colors first. If the character is clear there, I look at how far the light reaches.",
+      "clause": [
+        16,
+        31
+      ]
+    },
+    {
+      "key": "f01",
+      "ko": "이렇게 만든 장면에 점프와 충돌 규칙을 더하면 어떻게 될까요?",
+      "en": "What happens if you add jumping and collision rules?",
+      "reuse": "v13"
+    },
+    {
+      "key": "f02",
+      "ko": "이번에는 게임 화면을 보죠. 오른쪽 위 발판까지 어떻게 갈지 눈으로 먼저 따라가 보세요.",
+      "en": "Let's watch this in play. Trace a route to the upper platform with your eyes.",
+      "clause": [
+        16,
+        26
+      ]
+    },
+    {
+      "key": "f03",
+      "ko": "뛰기 전부터 다음에 밟을 곳을 알 수 있어야, 플레이어가 점프할 거리를 가늠할 수 있습니다.",
+      "en": "You need to see where to land before you can judge how far to jump.",
+      "clause": [
+        26,
+        30
+      ]
+    },
+    {
+      "key": "f04",
+      "ko": "한번 발판 앞쪽을 배경과 비슷한 색으로 바꿔 볼게요. 끝이 어디인지 금방 찾을 수 있나요?",
+      "en": "Let's give the platform an edge that blends in with the background. Can you still see where it ends?",
+      "clause": [
+        30,
+        68
+      ]
+    },
+    {
+      "key": "f05",
+      "ko": "이번엔 윗면에만 가느다란 빛을 얹었습니다. 뛰어야 할 곳과 내려설 곳이 한눈에 들어오죠.",
+      "en": "Now add a thin highlight along the top. The takeoff and landing points stand out.",
+      "clause": [
+        24,
+        40
+      ]
+    },
+    {
+      "key": "f06",
+      "ko": "같은 원리를 적의 움직임에도 쓸 수 있어요. 먼저 실제 속도로 보겠습니다.",
+      "en": "The same idea can help you read an enemy. Watch at normal speed first.",
+      "clause": [
+        25,
+        42
+      ]
+    },
+    {
+      "key": "f07",
+      "ko": "저 보스가 휘두르는 덩굴, 어두운 곳에서도 어디로 뻗는지 보이죠?",
+      "en": "Watch the glowing vine. You can follow the boss's strike even in the dark.",
+      "reuse": "v14",
+      "clause": [
+        15,
+        24
+      ]
+    },
+    {
+      "key": "f08",
+      "ko": "천천히 다시 보면, 끝에 달린 밝은 점이 바닥에 닿는 순간을 따라갈 수 있어요.",
+      "en": "Watch again in slow motion. Follow the bright tip until it touches down.",
+      "clause": [
+        11,
+        28
+      ]
+    },
+    {
+      "key": "f09",
+      "ko": "이 점을 보고 알 수 있는 건 공격의 방향이에요. 실제로 어디까지 맞는지는 게임의 충돌 판정이 결정합니다.",
+      "en": "The tip tells us where the attack goes. Collision rules determine what it can hit.",
+      "clause": [
+        28,
+        40
+      ]
+    },
+    {
+      "key": "f10",
+      "ko": "처음엔 물에 비친 빛을 봤는데, 이제는 빛으로 다음 행동까지 읽고 있는 거죠.",
+      "en": "We started with a reflection. Now we're using light to read what happens next.",
+      "clause": [
+        18,
+        30
+      ]
+    },
+    {
+      "key": "g01",
+      "ko": "여기까지 보고 직접 만들어 보고 싶다면, 먼저 작업할 폴더를 하나 열어 주세요.",
+      "en": "To try this yourself, open a folder for the project.",
+      "clause": [
+        23,
+        22
+      ]
+    },
+    {
+      "key": "g02",
+      "ko": "직접 해 보려면 이 명령으로 픽셀코어를 추가하고,",
+      "en": "To try it, add Pixelcore with this command.",
+      "reuse": "v15"
+    },
+    {
+      "key": "g03",
+      "ko": "어떤 장면에서 무엇이 움직일지 한 문장으로 적어 보세요.",
+      "en": "Describe the scene and what should move in one sentence.",
+      "reuse": "v16"
+    },
+    {
+      "key": "g04",
+      "ko": "저라면 이렇게 시작할게요. 달이 뜬 호수에 배를 한 척 띄우고, 방향키로 등불을 옮기게 해 줘.",
+      "en": "I'd start with this. Put a boat on a moonlit lake and let me move the lamp with the arrow keys.",
+      "clause": [
+        15,
+        21
+      ]
+    },
+    {
+      "key": "g05",
+      "ko": "여기에 한 가지를 더 부탁합니다. 물결을 멈춰 놓고도 등불을 옮길 수 있게 해 줘.",
+      "en": "Add one more request. Let me move the lantern even while the waves are paused.",
+      "clause": [
+        19,
+        22
+      ]
+    },
+    {
+      "key": "g06",
+      "ko": "이제 멈춘 화면에서 좌우를 눌러 보면, 물에 비친 빛이 제대로 따라오는지 바로 확인할 수 있어요.",
+      "en": "Freeze the waves and press left and right. Does the reflection follow the lamp?",
+      "clause": [
+        22,
+        43
+      ]
+    },
+    {
+      "key": "g07",
+      "ko": "물결을 다시 켰을 때도, 반짝임이 등불 아래에 모여 있다면 처음 원했던 장면이 된 겁니다.",
+      "en": "Start the waves again. The glints should still gather beneath the lantern.",
+      "clause": [
+        14,
+        23
+      ]
+    },
+    {
+      "key": "g08",
+      "ko": "마지막으로 첫 장면을 다시 볼게요. 물에 비친 저 빛은 등불의 위치와 물결의 움직임으로 그렸습니다.",
+      "en": "Back to the opening shot. We drew the reflection from the lamp position and the motion of the water.",
+      "clause": [
+        20,
+        26
+      ]
+    },
+    {
+      "key": "g09",
+      "ko": "뭘 따로 움직일지, 뭐가 함께 따라올지 정해 보세요. 그때부터 그림이 내 조작에 반응하기 시작하니까요.",
+      "en": "Decide what moves on its own and what follows. That's when the picture starts responding to you.",
+      "clause": [
+        30,
+        47
+      ]
+    }
+  ]
+}
