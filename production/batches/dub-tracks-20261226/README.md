@@ -23,9 +23,10 @@ Measured on 2026-12-26 with the first video (6:20, nine languages):
 - Batches of eight need 0.5 to 0.65 seconds of work per second of speech on the RTX 5070 Ti.
 - The browser tool takes files up to 10 MB: MP3 at 192 kbps fits about seven minutes.
 
-Uploading (2026-12-28, 41 videos, 287 tracks; `upload-receipt-20261228.json`):
+Uploading (2026-12-28, 41 videos, 287 tracks and 20 Japanese ones in place of failed automatic dubs; `upload-receipt-20261228.json`):
 
 - Copy the finished files to `shared/output/dub-upload/` (ignored by Git) first. Files outside the project folder need an approval for every upload.
 - Skip a language whose row already shows an automatic dub. Its draft is never deleted.
-- After the upload a row shows "처리 중… 95%" for up to ten minutes, then "게시됨". Open every page again: about 3 of 100 tracks stay at 95% or end as "처리 실패" although the file is sound.
-- A failed row offers only "삭제"; a new file can be added after that. Ask the user before deleting.
+- After the upload a row shows "처리 중… 95%" for up to ten minutes, then "게시됨". Open every page again: about 3 of 100 tracks stay at 95% or end as "처리 실패" although the file is sound. Some need 40 minutes or more.
+- A failed or stuck row offers only "삭제". Ask the user before deleting. After "삭제" and "확인" the same dialog shows "추가"; add the file and press "업데이트" once. Uploading the same file again worked for all nine tracks of ours.
+- After "업데이트", stay on the page until the row reads "처리 중", then about ten seconds more. Leaving after three seconds deleted the old track but did not save the new one (18 rows, uploaded again).
