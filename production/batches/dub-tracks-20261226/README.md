@@ -22,3 +22,10 @@ Measured on 2026-12-26 with the first video (6:20, nine languages):
 - Timbre only, eight lines each: zh 0.97, fr 0.97, de 1.0, ja 1.0. This is the default now.
 - Batches of eight need 0.5 to 0.65 seconds of work per second of speech on the RTX 5070 Ti.
 - The browser tool takes files up to 10 MB: MP3 at 192 kbps fits about seven minutes.
+
+Uploading (2026-12-28, 41 videos, 287 tracks; `upload-receipt-20261228.json`):
+
+- Copy the finished files to `shared/output/dub-upload/` (ignored by Git) first. Files outside the project folder need an approval for every upload.
+- Skip a language whose row already shows an automatic dub. Its draft is never deleted.
+- After the upload a row shows "처리 중… 95%" for up to ten minutes, then "게시됨". Open every page again: about 3 of 100 tracks stay at 95% or end as "처리 실패" although the file is sound.
+- A failed row offers only "삭제"; a new file can be added after that. Ask the user before deleting.
