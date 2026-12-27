@@ -19,6 +19,7 @@ def plan(key):
     from pronounce import speech as terms
     first=key=='6.1' and not any('from' in s for s in shots)   # the longer 6.1 reads like the others
     lines=[speech(s['ko']) if first else terms(key,s['ko']) for s in shots]
+    if key=='6.1' and new_voice(key): lines=[terms('6.2',speech(s['ko'])) for s in shots]   # the channel voice misreads English spellings
     return [(line,take_folder(key)/(str(i+1).zfill(2)+'-'+hashlib.sha256(line.encode()).hexdigest()[:12]+'.wav')) for i,line in enumerate(lines)]
 if __name__=='__main__':
     sys.path.insert(0,str(ROOT/'qwen3-tts'))

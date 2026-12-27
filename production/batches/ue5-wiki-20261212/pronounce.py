@@ -77,7 +77,7 @@ _READ = {
     "SampleCubeMesh": "샘플 큐브 메시", "Meshes": "메시스", "Cube1": "큐브 원", "Cube": "큐브",
     "Q": "큐", "C": "씨", "Esc": "이에스씨", "15": "십오", "90": "구십", "45": "사십오", "30": "삼십", "20": "이십", "180": "백팔십", "360": "삼백육십",
     # Blueprint, UI, collision, gameplay and animation editor labels.
-    "Activate": "액티베이트", "Active": "액티브", "Actor": "액터", "Add": "애드",
+    "Only": "온리", "Activate": "액티베이트", "Active": "액티브", "Actor": "액터", "Add": "애드",
     "addValue": "애드 밸류", "Anim": "애님", "AnimGraph": "애님 그래프",
     "AnimInstance": "애님 인스턴스", "Animation": "애니메이션",
     "Appearance": "어피어런스", "Append": "어펜드", "Auto": "오토",
