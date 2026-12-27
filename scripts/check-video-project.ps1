@@ -145,8 +145,10 @@ if ($schemaVersion -ge 2) {
         }
     }
 
-    if ([string]$manifest.tts.model -notmatch 'Qwen3-TTS-12Hz-1\.7B-Base') {
-        Add-Failure 'schema 2 projects must use the standard Qwen3-TTS 1.7B Base model'
+    if ([string]$manifest.tts.engine -eq 'voxcpm2') {
+        Add-Pass 'TTS uses the channel voice (VoxCPM2, voxcpm-tts/voice.json)'
+    } elseif ([string]$manifest.tts.model -notmatch 'Qwen3-TTS-12Hz-1\.7B-Base') {
+        Add-Failure 'schema 2 projects must use the channel voice (tts.engine voxcpm2) or, for repairs of older videos, Qwen3-TTS 1.7B Base'
     } else {
         Add-Pass 'TTS model uses Qwen3-TTS 1.7B Base'
     }

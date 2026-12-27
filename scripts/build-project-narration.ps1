@@ -40,11 +40,12 @@ function Resolve-RepoPath([string]$RelativePath) {
 function Invoke-PythonTool {
     param(
         [Parameter(Mandatory = $true)][string]$Script,
-        [Parameter(Mandatory = $true)][string[]]$Arguments
+        [Parameter(Mandatory = $true)][string[]]$Arguments,
+        [string]$Runtime = $python
     )
 
     $scriptPath = Join-Path $repoRoot $Script
-    & $python -X utf8 $scriptPath @Arguments
+    & $Runtime -X utf8 $scriptPath @Arguments
     if ($LASTEXITCODE -ne 0) {
         throw "$Script failed with exit code $LASTEXITCODE"
     }
@@ -68,7 +69,19 @@ if (-not (Test-Path -LiteralPath $referenceTextPath -PathType Leaf)) {
 }
 
 Write-Host "[1/4] Rendering scene-context narration and Korean captions..."
-Invoke-PythonTool -Script 'qwen3-tts/render_narration.py' -Arguments @(
+# voxcpm2-channel-voice-v1: new narration uses the channel voice. The old engine stays only for small repairs
+# in videos that were already narrated with it.
+$renderScript = 'qwen3-tts/render_narration.py'
+$renderPython = $python
+if ([string]$manifest.tts.engine -eq 'voxcpm2') {
+    $renderScript = 'voxcpm-tts/render_project.py'
+    $voice = Get-Content -LiteralPath (Join-Path $repoRoot 'voxcpm-tts/voice.json') -Raw -Encoding utf8 | ConvertFrom-Json
+    $renderPython = [string]$voice.python
+    if (-not (Test-Path -LiteralPath $renderPython -PathType Leaf)) {
+        throw "Channel voice environment not found: $renderPython"
+    }
+}
+Invoke-PythonTool -Script $renderScript -Runtime $renderPython -Arguments @(
     '--project', $Project,
     '--batch-size', '1'
 )
