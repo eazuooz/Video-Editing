@@ -865,4 +865,4 @@ A06 원본 그대로 보존.나머지15편만 실제 게임/원리 도식/화면
 
 | 작업 | 제목 | 제작 | 검수 | 게시 |
 |---|---|---|---|---|
-| VIDEO-PIXELCORE-LANTERN | AI로 도트 게임을 만들면, 등불 하나만 옮길 수 있을까? &#124; 픽셀코어 실전 | 가로 1080p60 · 6분 37초 | [로컬 검수](file:///E:/YamyamProduction/pixelcore-lantern/v1/output/index.html) · [위키](https://www.yamyamcoding.com/4430b1ff-a61e-81cb-8537-de6d144f027f) | 미업로드 · 사용자 검수 대기 |
+| VIDEO-PIXELCORE-LANTERN | AI로 도트 게임 만드는데 필요한 핵심 스킬들을 모아봤습니다. | 가로 1080p60 · 6분 37초 | [검수 승인](file:///E:/YamyamProduction/pixelcore-lantern/v1/output/index.html) · [위키](https://www.yamyamcoding.com/4430b1ff-a61e-81cb-8537-de6d144f027f) | [예약](https://youtu.be/yz8Bqi2njVY) · 2026-12-28 08:00 KST |

@@ -21,4 +21,8 @@
 4. `check.py`로 전체 디코딩과 자막 구간을 검증한다. `audit_voice.py`는 음성 및 믹스를 대본과 대조한다. 인식이 다른 구간은 직접 듣는다. 저장소의 `node scripts/collect-video-output.cjs pixelcore-lantern`은 프로젝트의 production/local/v1/sources에 복사한 완성본 4개를 수집한다. 검수 서버를 띄운 뒤 `verify_delivery.py`로 수집본과 웹 전송 결과가 일치하는지 확인한다.
 5. 데이터는 `script.json`의 cues 72개와 `timeline.json`의 60fps first 이상 stop 미만 구간을 사용한다. `cuts.json`은 제공 클립이 쓰인 부분만 기록한다. 다른 테이크를 쓸 때는 자막, 시점과 음량을 다시 검수한다.
 
-채널 업로드와 예약은 검수 이후 별도로 진행한다.
+## 공개 예약
+
+[AI로 도트 게임 만드는데 필요한 핵심 스킬들을 모아봤습니다.](https://youtu.be/yz8Bqi2njVY) · 2026년 12월 28일 오전 8시(한국시간)
+
+[업로드 및 편성 기록](publishing/youtube-upload.json)에 검수본 해시와 공개 일정, 언어별 작업을 남겼다. 업로드한 썸네일은 youtube.jpg이며, cover.jpg는 로컬 검수 페이지용이다. 재현 작업에서 영상이나 설명을 다시 만들 때는 게시 시점의 [한국어](publishing/description.ko.txt)와 [영어](publishing/description.en.txt) 설명을 보존한다.
