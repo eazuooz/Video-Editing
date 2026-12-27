@@ -94,6 +94,7 @@ def build(key,job,items=None,lines=None):
     if items is None:
         assert ready_audio(key)
         items=plan(key)
+    t.use(take_rate(key))
     reports=[];rows=[];chunks=[];start=0
     held=lesson(key)['scenes'];assert len(held)==len(items)
     for n,(spoken,path) in enumerate(items,1):
@@ -121,7 +122,7 @@ def build(key,job,items=None,lines=None):
             c=cuesHere[i];c[0]=max(cuesHere[i-1][0]+57,min(c[0],frames-57*(len(cuesHere)-i)))
         assert frames-cuesHere[-1][0]>=45
         rows.append(dict(scene=n,start=start,frames=frames,cues=cuesHere))
-        tail=t._measure(x[-720:],240,240)
+        ms=t.RATE//100;tail=t._measure(x[-3*ms:],ms,ms)
         digest=sha(path)
         cleanup=clean_pause(key,n,digest,x,sr)
         x*=10**(gain/20);x[:48]*=np.linspace(0,1,48);x[-48:]*=np.linspace(1,0,48)
@@ -135,7 +136,7 @@ def build(key,job,items=None,lines=None):
     job.mkdir(parents=True,exist_ok=True)
     mono=job/'narration24.wav';mix=job/'mix.wav'
     sf.write(mono,np.concatenate(chunks),t.RATE,subtype='FLOAT')
-    result=t._master(mono,mix,start*t.SPF*2)
+    result=t._master(mono,mix,start*t.SPF*(t.MASTER//t.RATE))
     log=WORK/(key+'-voice.log');flagged={}
     if log.is_file():
         for ln in log.read_text(encoding='utf-8',errors='replace').splitlines():

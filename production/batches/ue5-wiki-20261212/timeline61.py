@@ -22,6 +22,14 @@ from take_leveling import level
 
 FPS, RATE, MASTER = 60, 24000, 48000
 SPF = RATE // FPS
+
+
+def use(rate):
+    """Sample rate of the takes: 24000 for Qwen, 48000 for the channel voice."""
+    global RATE, SPF
+    RATE, SPF = rate, rate // FPS
+
+
 DEST = BASE / "work" / "lesson61"
 FIRST_LEAD = 6  # opening.py's t = max(0, j / 60 - .10)
 WATCH_TAILS = (6, 11, 15)
@@ -243,8 +251,8 @@ def _review(path, reports, flagged):
         for entry in reports:
             i = entry["scene"]
             start, end = entry["startSample24k"] / RATE, entry["endSample24kExclusive"] / RATE
-            stream.seek(entry["startSample24k"] * 2)
-            x = stream.read(entry["sourceSamples"] * 2, dtype="float32")[:, 0]
+            stream.seek(entry["startSample24k"] * (MASTER // RATE))
+            x = stream.read(entry["sourceSamples"] * (MASTER // RATE), dtype="float32")[:, 0]
             median = _median(x, MASTER)
             entry["mixActiveMedianDb"] = round(median, 2)
             note = flagged.get(Path(entry["file"]).stem)

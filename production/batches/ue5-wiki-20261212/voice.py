@@ -9,12 +9,17 @@ def speech(s):
     for a,b in ALIASES.items():
         s=re.sub(r'(?<![A-Za-z])'+re.escape(a)+r'(?![A-Za-z])',b,s)
     return s
+# Lessons read by the channel voice (VoxCPM2, 48 kHz takes); every other lesson keeps its 24 kHz Qwen takes.
+NEW_VOICE=HERE/'new-voice.json'
+def new_voice(key):return NEW_VOICE.is_file() and key in json.loads(NEW_VOICE.read_text(encoding='utf-8'))
+def take_rate(key):return 48000 if new_voice(key) else 24000
+def take_folder(key):return BASE/('audio-voxcpm2' if new_voice(key) else 'audio')/key
 def plan(key):
     shots=json.loads((HERE/'episodes'/(key+'.json')).read_text(encoding='utf-8'))['scenes']
     from pronounce import speech as terms
     first=key=='6.1' and not any('from' in s for s in shots)   # the longer 6.1 reads like the others
     lines=[speech(s['ko']) if first else terms(key,s['ko']) for s in shots]
-    return [(line,BASE/'audio'/key/(str(i+1).zfill(2)+'-'+hashlib.sha256(line.encode()).hexdigest()[:12]+'.wav')) for i,line in enumerate(lines)]
+    return [(line,take_folder(key)/(str(i+1).zfill(2)+'-'+hashlib.sha256(line.encode()).hexdigest()[:12]+'.wav')) for i,line in enumerate(lines)]
 if __name__=='__main__':
     sys.path.insert(0,str(ROOT/'qwen3-tts'))
     import render_narration as q

@@ -1,6 +1,6 @@
 """Finite UE5 local course selection. Never publish or change scheduled work."""
 import os, sys, msvcrt, contextlib, time, json, re, hashlib, ctypes, subprocess, shutil, datetime
-from voice import HERE, ROOT, BASE, plan
+from voice import HERE, ROOT, BASE, plan, new_voice, take_rate
 from pathlib import Path
 
 NEW=('6.2','6.3','6.4','7.1','7.2','7.3','7.4','5.4','2.3')
@@ -69,7 +69,7 @@ def wav_ok(f):
     import wave
     try:
         with wave.open(str(f),'rb') as w:
-            return w.getframerate()==24000 and w.getnchannels()==1 and w.getnframes()>20000 and f.stat().st_size>=w.getnframes()*w.getsampwidth()
+            return w.getframerate()==(48000 if 'audio-voxcpm2' in f.parts else 24000) and w.getnchannels()==1 and w.getnframes()>20000 and f.stat().st_size>=w.getnframes()*w.getsampwidth()
     except Exception:return False
 def done_takes(key):
     if key=='6.1':return 30
