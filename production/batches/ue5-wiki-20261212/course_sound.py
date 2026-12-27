@@ -1,6 +1,7 @@
 """Align bilingual cue breaks to the approved readings, retain all source samples."""
 from course_scope import *
 from pronounce import speech
+from voice import read_aloud
 import timeline61 as t
 import soundfile as sf
 import numpy as np
@@ -99,10 +100,10 @@ def build(key,job,items=None,lines=None):
     held=lesson(key)['scenes'];assert len(held)==len(items)
     for n,(spoken,path) in enumerate(items,1):
         pairs=lines[n-1]
-        assert t._letters(spoken)==t._letters(speech(key,' '.join(q[0] for q in pairs)))
+        assert t._letters(spoken)==t._letters(read_aloud(key,' '.join(q[0] for q in pairs)))
         x,sr=sf.read(path,dtype='float32')
         assert x.ndim==1 and sr==t.RATE and len(x)>=t.RATE and np.isfinite(x).all()
-        spokenCues=[(speech(key,s),en) for s,en in pairs]
+        spokenCues=[(read_aloud(key,s),en) for s,en in pairs]
         # Cue positions come from the take as recorded. Phrase levelling
         # changes gain only, so every sample keeps its place.
         starts,_=t._align(x,spokenCues)

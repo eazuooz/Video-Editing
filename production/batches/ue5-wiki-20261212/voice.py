@@ -14,12 +14,14 @@ NEW_VOICE=HERE/'new-voice.json'
 def new_voice(key):return NEW_VOICE.is_file() and key in json.loads(NEW_VOICE.read_text(encoding='utf-8'))
 def take_rate(key):return 48000 if new_voice(key) else 24000
 def take_folder(key):return BASE/('audio-voxcpm2' if new_voice(key) else 'audio')/key
+def read_aloud(key,line):
+    """What the channel voice was given for a subtitle line. 6.1 is read like the other lessons, because that voice misreads English spellings."""
+    from pronounce import speech as terms
+    return terms('6.2',speech(line)) if key=='6.1' and new_voice(key) else terms(key,line)
 def plan(key):
     shots=json.loads((HERE/'episodes'/(key+'.json')).read_text(encoding='utf-8'))['scenes']
-    from pronounce import speech as terms
-    first=key=='6.1' and not any('from' in s for s in shots)   # the longer 6.1 reads like the others
-    lines=[speech(s['ko']) if first else terms(key,s['ko']) for s in shots]
-    if key=='6.1' and new_voice(key): lines=[terms('6.2',speech(s['ko'])) for s in shots]   # the channel voice misreads English spellings
+    first=key=='6.1' and not new_voice(key) and not any('from' in s for s in shots)   # the longer 6.1 reads like the others
+    lines=[speech(s['ko']) if first else read_aloud(key,s['ko']) for s in shots]
     return [(line,take_folder(key)/(str(i+1).zfill(2)+'-'+hashlib.sha256(line.encode()).hexdigest()[:12]+'.wav')) for i,line in enumerate(lines)]
 if __name__=='__main__':
     sys.path.insert(0,str(ROOT/'qwen3-tts'))
