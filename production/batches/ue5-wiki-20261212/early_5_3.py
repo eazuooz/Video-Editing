@@ -142,6 +142,7 @@ HALF = ROUND * 60 / 4                        # pictures of one step
 def hook(im, t, starts, j, dt):
     first = max(0., 10 * HALF - (starts[3] - .15) * 60)          # ten steps are done when the third line ends
     n = first + t * 60
+    skip = max(0, int(((starts[3] - .15) * 60 - 10 * HALF) / HALF))          # a slower voice leaves room for more: the count then starts later
     at = film(im, '5.3-spot', endless(n, 600))
     if j == 0:
         plate(im, 420, 110, '걷는 동작', GOLD, 48)
@@ -149,7 +150,7 @@ def hook(im, t, starts, j, dt):
         floor_line(im, at)
         x, y = at((0., 120., 0.))[:2]
         plate(im, x + 170, y - 6, '출발선', RED, 42)
-        plate(im, 420, 110, f'{min(99, int(n / HALF))}걸음', GOLD, 56)
+        plate(im, 420, 110, f'{min(10, max(0, int(n / HALF) - skip))}걸음', GOLD, 56)
     if j == 3:
         plate(im, 1440, 110, '무엇이 빠졌을까?', ivory, 48)
 

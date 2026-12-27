@@ -179,7 +179,7 @@ def scatter(im, t, starts, j, dt):
     box(im, (eye_at[0] - 14, eye_at[1] - 56, eye_at[0] + 14, eye_at[1]), '#F3F5F4', 12)
     tx(im, (eye_at[0] + 34, eye_at[1] - 30), '보는 사람', 32, ivory)
     circle(im, *source, 46, '#FFE39A' if not low else '#FF9A5A', ivory, 3)
-    tx(im, (source[0] + 64, source[1] - (0 if not low else 66)), '낮의 해' if not low else '낮아진 해', 36, ivory)
+    tx(im, (source[0] + 64, source[1]) if not low else (source[0] + 100, source[1] - 134), '낮의 해' if not low else '낮아진 해', 36, ivory)
     q = ramp(dt, .1, 1.3)
     a = source[0] + (0 if not low else 48), source[1] + (48 if not low else 0)
     b = (560, ground_y - 66) if not low else (540, ground_y - 40)
