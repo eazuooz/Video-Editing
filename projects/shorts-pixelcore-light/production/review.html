@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>등불이 옮겨 가는 밤 · 얌얌코딩 쇼츠 검수</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#08141e;color:#f7f5ea;font:16px/1.55 "Pretendard","Malgun Gothic",sans-serif;word-break:keep-all}
+main{margin:auto;display:flex;gap:clamp(22px,6vw,92px);max-width:1080px;min-height:100svh;align-items:center;justify-content:center;padding:24px}
+video{width:min(44vw,50vh,486px);aspect-ratio:9/16;display:block;background:black;outline:1px solid #314859;border-radius:6px}
+section{width:min(415px,45vw)}small{font-weight:bold;color:#81d1c7;letter-spacing:1px}
+h1{letter-spacing:-.04em;font-size:clamp(27px,3vw,40px);line-height:1.3;margin:14px 0}b,time{color:#ffda7a}
+p{color:#bfd0da;font-size:15px}nav{margin:24px 0;border-top:1px solid #2c4454}
+button,a{color:inherit;font:inherit;cursor:pointer;text-decoration:none}button{display:flex;gap:16px;text-align:left;padding:10px 4px;width:100%;border:0;border-bottom:1px solid #2c4454;background:none}
+time{font:15px/1.6 monospace;}button:hover,button[aria-current=true]{background:#11343d;color:#97ecda}
+a{display:inline-block;font-size:14px;text-decoration:underline;text-underline-offset:4px;padding:4px 8px 5px 0}footer{color:#94abb8}label{display:inline-block;cursor:pointer;margin-right:14px;font-size:15px}input{accent-color:#7ad5cc}
+@media(max-width:680px){main{flex-direction:column;justify-content:flex-start;padding:16px;gap:18px}video{width:min(100%,39svh)}section{width:min(100%,435px)}h1{margin:6px 0}nav{margin:14px 0}}
+</style>
+<main>
+<video src="shorts-pixelcore-light.captioned.mp4" poster="cover.jpg" preload="metadata" playsinline controls aria-label="물에 비친 불빛 쇼츠"></video>
+<section><small>얌얌코딩　/　게임 개발 기술 쇼츠</small>
+<h1>물에 비친 빛도 도트로<br><b>한 칸씩 찍을까?</b></h1>
+<p>1분 04초　·　1080 × 1920　·　60 fps</p>
+<label><input type="radio" name="cut" value="captioned" checked> 한글 자막본</label>
+<label><input type="radio" name="cut" value="clean"> 무자막본</label>
+<nav aria-label="장면별 바로 보기">
+<button data-f="0"><time>00:00</time>배 아래 주황빛을 따라가 보세요</button>
+<button data-f="422"><time>00:07</time>픽셀코어가 만드는 도트 풍경</button>
+<button data-f="900"><time>00:15</time>숲과 물, 배를 겹쳐 호수 만들기</button>
+<button data-f="1482"><time>00:25</time>물결 사이로 끊기는 빛 확대</button>
+<button data-f="1910"><time>00:32</time>등불만 옮겨 같은 픽셀 비교</button>
+<button data-f="2620"><time>00:44</time>발판 점프와 보스 공격 다시 보기</button>
+<button data-f="3103"><time>00:52</time>설치 명령과 요청문 예시</button>
+<button data-f="3543"><time>00:59</time>첫 장면의 답</button>
+</nav>
+<footer>
+<a download href="shorts-pixelcore-light.captioned.mp4">자막 MP4</a>
+<a download href="shorts-pixelcore-light.clean.mp4">무자막 MP4</a>
+<a download href="shorts-pixelcore-light.ko.srt">한글 SRT</a>
+<a download href="shorts-pixelcore-light.en.srt">영문 SRT</a>
+<a download href="cover.jpg">표지</a><br>
+<a href="https://www.yamyamcoding.com/4430b1ff-a61e-81cb-8537-de6d144f027f" target="_blank" rel="noopener">얌얌위키에서 시연 원리 읽기 ↗</a>
+</footer>
+</section></main>
+<script>
+const v=document.querySelector('video'), marks=[...document.querySelectorAll('button')];
+for(const b of marks)b.onclick=()=>{v.currentTime=Number(b.dataset.f)/60;v.play()};
+v.ontimeupdate=()=>{let active=marks.filter(b=>+b.dataset.f<=v.currentTime*60+.01).pop();for(const b of marks)b.setAttribute("aria-current",String(active===b))};
+let pending;
+for(const r of document.querySelectorAll('input'))r.onchange=()=>{
+ const pos=pending||{t:v.currentTime,run:!v.paused};pending=pos;
+ v.onloadedmetadata=()=>{v.currentTime=pos.t;if(pos.run)v.play();pending=null;v.onloadedmetadata=null};
+ v.src='shorts-pixelcore-light.'+r.value+'.mp4';v.load();
+};
+</script></html>

@@ -854,3 +854,9 @@ A06 원본 그대로 보존.나머지15편만 실제 게임/원리 도식/화면
 [새 검수본](http://127.0.0.1:9353/) · [이전 검수본](http://127.0.0.1:9352/) · [검수 기록](../projects/reference-video-20261210/planning/meadow-v5-review.json) · [얌얌코딩 위키](https://www.yamyamcoding.com/4320b1ff-a61e-81e3-aaa1-cf271a90cca1)
 
 <!-- SHADER-UNREAL-20261211-END -->
+
+## 개발 기술 쇼츠 · 픽셀코어와 도트 조명
+
+| 작업 | 제목 | 제작 | 검수 | 게시 |
+|---|---|---|---|---|
+| SHORT-PIXELCORE-LIGHT | 물에 비친 빛도 도트로 한 칸씩 찍을까? #게임개발 #픽셀아트 #도트 #AI코딩 #Pixelcore | 세로 60fps · 63.85초 | [로컬 검수](file:///E:/YamyamProduction/shorts-pixelcore-light/v1/output/index.html) · [위키](https://www.yamyamcoding.com/4430b1ff-a61e-81cb-8537-de6d144f027f) | 미업로드 · 제공 클립 공개 권한 확인 필요 |
