@@ -115,8 +115,10 @@ def record(items, out, redo=(), before=None, language='ko'):
             if best[i][0] > 1: left.append((i, text, f)); print(f'{i} {q} sounds off, heard: {said}', flush=True)
         todo = left
     ear = None; gc.collect(); torch.cuda.empty_cache()
-    for i, text, _ in todo: print(f'CHECK {i} {best[i][0]} sounds off\n  script {text}\n  heard  {best[i][1]}', flush=True)
-    print(f'done, {len(todo)} lines to look at by hand', flush=True); return [i for i, _, _ in todo]
+    # Every line that is still wrong is named, also one left over from a run that was cut off.
+    still = [(i, t) for i, t, _ in items if book.get(i, {}).get('off', 0) > 1 and book[i]['text'] == t and book[i]['voice'] == key]
+    for i, text in still: print(f"CHECK {i} {book[i]['off']} sounds off\n  script {text}\n  heard  {book[i]['heard']}", flush=True)
+    print(f'done, {len(still)} lines to look at by hand', flush=True); return [i for i, _ in still]
 
 def render_chunks(items, batch_size=1, force_scenes=None, *, before_batch=None):
     """Same call as qwen3-tts/render_narration.render_chunks: items have key, text and path."""

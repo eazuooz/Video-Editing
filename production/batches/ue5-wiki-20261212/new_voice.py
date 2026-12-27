@@ -19,7 +19,7 @@ if __name__ == '__main__':
     key, redo = sys.argv[1], {int(n) for n in sys.argv[3:]}
     assert new_voice(key), 'add the lesson to new-voice.json first'
     items = plan(key)
-    channel_voice.reserve('ue5-wiki-' + key)
+    channel_voice.reserve('ue5-wiki-' + key, wait=12 * 3600)
     with hold('new-voice-' + key):
         left = channel_voice.record([(path.stem, text, path) for text, path in items], items[0][1].parent,
                                     {path.stem for n, (_, path) in enumerate(items, 1) if n in redo})
