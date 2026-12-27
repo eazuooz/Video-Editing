@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from read_back import off, score
 CONFIG = json.loads((Path(__file__).parent / 'voice.json').read_text(encoding='utf-8'))
 LONGEST = .65   # seconds; the longest pause kept inside a line
-TRIES = 4   # a take is good when at most one sound differs from the script (read_back.py)
+TRIES = 6   # a take is good when at most one sound differs from the script (read_back.py)
 
 def path(p): p = Path(p); return p if p.is_absolute() else ROOT / p
 def reserve(project, *more, ask=None, wait=3600):
@@ -94,7 +94,9 @@ def record(items, out, redo=(), before=None, language='ko'):
     todo = [x for x in items if x[0] in redo or not x[2].exists() or (x[0] in book and (book[x[0]]['text'] != x[1] or book[x[0]]['voice'] != key))]
     for i, _, f in todo:
         if f.exists(): shutil.copy2(f, f.with_name(f'{f.stem}-previous-{datetime.now(timezone.utc):%Y%m%dT%H%M%S}.wav'))
-    print(f'{len(todo)} of {len(items)} lines to record', flush=True); voice = ear = None; best = {}; first = {i: book.get(i, {}).get('seed', 0) for i, _, _ in todo}
+    print(f'{len(todo)} of {len(items)} lines to record', flush=True); voice = ear = None; first = {i: book.get(i, {}).get('last', book.get(i, {}).get('seed', 0)) for i, _, _ in todo}
+    # A line that was still wrong is replaced only by a better take. A right one that somebody wants again is always replaced.
+    best = {i: (book[i]['off'], book[i]['heard']) for i, t, f in todo if f.exists() and book.get(i, {}).get('off', 0) > 1 and book[i]['text'] == t and book[i]['voice'] == key}
     for turn in range(TRIES):
         if not todo: break
         if ear: ear = None; gc.collect(); torch.cuda.empty_cache()
@@ -109,7 +111,7 @@ def record(items, out, redo=(), before=None, language='ko'):
             if i not in best or q < best[i][0]:
                 best[i] = (q, said); shutil.move(g, f); book[i] = dict(text=text, voice=key, seed=first[i] + turn + 1, heard=said, off=q, score=score(text, said), tries=turn + 1)
             else: g.unlink()
-            save()
+            book[i]['last'] = first[i] + turn + 1; save()   # the next request goes on with seeds nobody has tried
             if best[i][0] > 1: left.append((i, text, f)); print(f'{i} {q} sounds off, heard: {said}', flush=True)
         todo = left
     ear = None; gc.collect(); torch.cuda.empty_cache()
