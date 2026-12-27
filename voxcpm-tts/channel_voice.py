@@ -27,6 +27,7 @@ def reserve(project, *more, ask=None, wait=3600):
     more = more or ('cuda:0', False, CONFIG['gpuMinimumFreeMiB']); t0, told = time.time(), 0
     while True:
         try: return ask(project, *more)
+        except FileNotFoundError: time.sleep(1)   # the job before us let go of the card while the guard was reading its note: ask again
         except SystemExit as e:
             if not str(e).startswith(('GPU capacity', 'Unregistered GPU')) or time.time() - t0 > wait: raise
             if time.time() - told > 60: print('waiting:', str(e)[:90], flush=True); told = time.time()
