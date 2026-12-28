@@ -19,3 +19,11 @@
 6. 도착점이 같은 두 개선안을 놓고 피드백을 멈출 기준을 정한다. 예산이나 일정이 남아도 관객이 차이를 읽는지 먼저 본다.
 
 [참고 주제](https://www.youtube.com/watch?v=rV1Vnt1dVlQ) · [영문 자막 전사](https://raw.githubusercontent.com/flossbud/sakurai-game-design/b6ddbf46278d828affc4e625d4ae3deadb522919/episodes/transcripts/224-all-to-destroy-one-wall.md)
+
+## 녹화 파일 확인
+
+유니티 시연 12컷을 각 4초씩 녹화했다. 1920×1080, 60fps, 총 2,880프레임을 전부 디코딩해 시간 순서를 확인했다. 각 컷의 6개 시점에서 영상이 정상적으로 표시되는지 검사했다.
+
+멈춤 시연과 통과 시연을 같은 프레임에서 확인했다. 긴 나뭇조각 아래에서는 119번째와 220번째 프레임 모두 공이 멈춘다. 조각을 짧게 만든 장면에서는 화면 왼쪽으로 이동하는 공이 보인다. 실제 겹침은 녹화할 때 검사한 값으로 판단한다.
+
+시연 파일 SHA-256 `deac0b35c54b9ab21864d3adc50e627eb68f4759bfcb4d89bc0128fc7d2d9709`

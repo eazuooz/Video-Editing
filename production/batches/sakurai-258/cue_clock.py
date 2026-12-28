@@ -156,9 +156,25 @@ def stamp(rows, lang):
     ) + "\n"
 
 
+def soften_false_start(sound, rate, chunk_sha, edit):
+    """Remove a reviewed false start without shifting the following caption."""
+    a, b = edit['startSample'], edit['endSample']
+    ramp = round(rate * .005)
+    if chunk_sha != edit['chunkSha256'] or not (0 <= a < a + 2*ramp <= b <= len(sound)):
+        raise ValueError("Speech repair belongs to a different take or has invalid bounds")
+    fixed = sound.copy()
+    fade = np.linspace(1, 0, ramp)
+    fixed[a:a+ramp] = np.rint(sound[a:a+ramp] * fade)
+    fixed[a+ramp:b-ramp] = 0
+    fixed[b-ramp:b] = np.rint(sound[b-ramp:b] * fade[::-1])
+    return fixed
+
+
 def build(voice, stem, script, blocks, gap, script_dir, pilot=None, first=None):
     limits = minimum_frames(script_dir, script)
-    leads = load(script_dir/'edit-blueprint.json').get('listenFirstFrames', {})
+    plan = load(script_dir/'edit-blueprint.json')
+    leads = plan.get('listenFirstFrames', {})
+    repairs = plan.get('speechRepairs', {})
     episode = script['episode']
     timing = load(voice / (stem + ".timing.json"))
     wav = voice / (stem + ".wav")
@@ -210,6 +226,9 @@ def build(voice, stem, script, blocks, gap, script_dir, pilot=None, first=None):
             intervals = [(start + a, start + b) for a, b in first]
         else:
             sound = pcm[begin:end]
+            if sid in repairs:
+                sound = soften_false_start(sound, rate, scene["chunkSha256"], repairs[sid])
+                audit["speechRepair"] = repairs[sid]
             intervals = [(BRAND + round((position + a*rate) / spf),
                           BRAND + round((position + b*rate) / spf)) for a, b in bounds]
         pieces.append(sound)
