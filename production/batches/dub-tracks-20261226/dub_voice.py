@@ -10,6 +10,7 @@ import numpy as np, soundfile as sf
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'ue5-wiki-20261212')); from take_leveling import level
 
 R = Path(__file__).resolve().parents[3]; LEASE = R / 'shared/output/GPU_HANDOFF.json'
+HOLD = R / 'shared/output/DUB_TRACKS_HOLD'  # while this file exists the next turn is left to another project
 LANG = {'en': 'English', 'ja': 'Japanese', 'zhs': 'Chinese', 'de': 'German', 'es': 'Spanish', 'fr': 'French', 'it': 'Italian', 'pt': 'Portuguese', 'ru': 'Russian'}
 # characters per second the voice normally reaches; used only to spot takes that lost or repeated words
 RATE = {'en': 13.5, 'ja': 6.2, 'zhs': 4.4, 'de': 13.5, 'es': 13.5, 'fr': 13.4, 'it': 13.0, 'pt': 13.0, 'ru': 12.5}
@@ -32,7 +33,7 @@ class Lease:
         t0 = time.time(); told = False
         while True:
             free = int(subprocess.check_output(['nvidia-smi', '--query-gpu=memory.free', '--format=csv,noheader,nounits'], text=True).split()[0])
-            if not LEASE.exists() and free >= 7000:
+            if not HOLD.exists() and not LEASE.exists() and free >= 7000:
                 try:
                     with open(LEASE, 'x', encoding='utf-8') as f: json.dump({'project': s.p, 'state': 'tts_running', 'pid': os.getpid(), 'at': time.time()}, f)
                     return s

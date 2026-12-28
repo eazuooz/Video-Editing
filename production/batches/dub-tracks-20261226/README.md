@@ -13,6 +13,8 @@ Tools for rule `upload-dub-tracks-v1` in [YOUTUBE_PUBLISHING.md](../../../docs/Y
 The narration is then mixed over the video's own game sound and music, never over the finished Korean mix.
 `elden35/` holds the batch version for the 35 Elden Ring Shorts: one job for all Shorts (`build_src.py`, `make_job.py`, `check_text.py`), voices in turns of eight minutes (`voices.sh`), the mix over each Short's own sound (`mix.py`) and the comparison with the uploaded videos (`verify.py`).
 `next6/` does the same for four mechanics Shorts, a Gemini Short and the GPT-Ada video: `beds.py` finds each video's sound parts, and `mix.py` repeats that video's original sound recipe with the new voice (`mix.py ko` rebuilds the Korean sound to prove the recipe, `cmp.py` measures the difference: −53 to −58 dB).
+`shorts50/` is for Shorts whose own sound parts no longer exist: sentences and times come from the Korean subtitles in Studio, `unmix.py` takes the voice out of the downloaded video (Demucs 4.1.0, model `955717e8`, in its own environment on the media drive), and `mix.py` puts the new voice over the rest, as loud as the Korean one was.
+While `shared/output/DUB_TRACKS_HOLD` exists, `dub_voice.py` and `dub_check.py` leave the graphics card to other projects. Create it when another project asks for a turn and delete it afterwards.
 `dub_voice.py --redo` silently ignores languages that are missing from the job file, so name the job that holds them.
 Media, scripts of private videos and reports stay on the media drive, not in this repository.
 
