@@ -72,27 +72,37 @@ UI_GROUPS = {
 }
 
 
-def ui_check(group='01-05'):
-    dest=BASE/'review'/f'ui-{group}-v1'
+TECH_GROUPS = {
+    '01-04':('1~4',
+        '얌얌코딩 유니티 직접 촬영. 파일 이름과 타격 계산, 감속 거리와 연습장 티켓은 설명용 예시입니다.',
+        ['엉뚱한 동작이 열렸어요','두 가지 이름순 정렬','미리 보기를 끄고 찾기',
+         '표를 바꿨는데 그대로예요','공격력 2가 만든 차이','걷기와 돌진의 갈림길','같은 출발, 다른 정지 거리',
+         '재현 절차 남기기','작은 네모의 위치 확인','수정 후 다시 시험하기']),
+}
+
+
+def ui_check(group='01-05', series='ui'):
+    groups,title,short={'ui':(UI_GROUPS,'게임 UI','UI'), 'tech':(TECH_GROUPS,'프로그래밍과 기술','프로그래밍')}[series]
+    dest=BASE/'review'/f'{series}-{group}-v1'
     proof=load(dest/'proof.json')
-    movie=dest/f'ui-{group}.mp4'
-    if proof['kind']!='silent-ui-examples-only' or proof['sha256']!=sha256(movie.read_bytes()).hexdigest():
+    movie=dest/f'{series}-{group}.mp4'
+    if proof['kind']!=f'silent-{series}-examples-only' or proof['sha256']!=sha256(movie.read_bytes()).hexdigest():
         raise ValueError('Check UI examples before serving')
     page=(HERE/'game-ui'/'visual_check.html').read_text('utf8')
     cuts=proof['cuts']
     at=0
     for cut in cuts:
         if cut['at']!=at or at%60 or cut['frames']<=0:
-            raise ValueError('Check UI segment timings')
+            raise ValueError('Check segment timings')
         at+=cut['frames']
-    name,details,titles=UI_GROUPS[group]
+    name,details,titles=groups[group]
     if len(cuts)!=len(titles) or proof['frames']!=at or at%60:
-        raise ValueError('UI example index changed')
+        raise ValueError('Example index changed')
     items=[[c['at']//60,c['code'][1:]+'　'+title] for c,title in zip(cuts,titles)]
     minutes,seconds=divmod(at//60,60)
     links='　'.join(f'<a href="/{key}"'+(' aria-current="page"' if key==group else '')+
-                    f'>UI {UI_GROUPS[key][0]}편</a>' for key in sorted(UI_GROUPS))
-    fields=dict(episode=name,number=len(items),first=cuts[0]['code'],movie='/'+movie.name,links=links,
+                    f'>{short} {groups[key][0]}편</a>' for key in sorted(groups))
+    fields=dict(title=title,series=short,episode=name,number=len(items),first=cuts[0]['code'],movie='/'+movie.name,links=links,
                 duration=f'{minutes}분 {seconds}초',details=details,
                 items=json.dumps(items,ensure_ascii=False))
     for key,value in fields.items():
@@ -111,7 +121,11 @@ def ui_pages(start):
 
 
 if __name__ == '__main__':
-    if sys.argv[1:2]==['--ui']:
+    if sys.argv[1:2]==['--tech']:
+        pages,movies=ui_check('01-04','tech')
+        pages['/01-04']=pages['/']
+        port=9371
+    elif sys.argv[1:2]==['--ui']:
         group=sys.argv[2] if len(sys.argv)>2 else '01-05'
         pages,movies=ui_pages(group)
         port={'01-05':9368,'06-10':9369,'11-15':9370}[group]

@@ -53,8 +53,12 @@ LAST_CUTS=[
 
 def main(dest,group='01-05'):
     cuts={'01-05':CUTS,'06-10':NEXT_CUTS,'11-15':LAST_CUTS}[group]
+    render_examples(dest, 'ui', group, cuts)
+
+
+def render_examples(dest, series, group, cuts):
     dest.mkdir(parents=True,exist_ok=False)
-    video=dest/f'ui-{group}.mp4'
+    video=dest/f'{series}-{group}.mp4'
     modules={code:media(code) for code in sorted({r[0] for r in cuts})}
     total=60*sum(x[2] for x in cuts)
     cmd=['ffmpeg','-nostdin','-v','error','-xerror','-n','-threads','2','-filter_threads','2',
@@ -88,7 +92,7 @@ def main(dest,group='01-05'):
         for j,fr in enumerate(v.decode(stream)):
             assert abs(j/60-fr.time)<.0001
         assert j+1==count
-    save(dest/'proof.json',dict(kind='silent-ui-examples-only',frames=total,cuts=records,sha256=sha(video)))
+    save(dest/'proof.json',dict(kind=f'silent-{series}-examples-only',frames=total,cuts=records,sha256=sha(video)))
     print('Decoded',total,video,flush=True)
 
 
