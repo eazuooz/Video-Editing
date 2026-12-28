@@ -2,7 +2,8 @@
 from http.server import ThreadingHTTPServer
 from urllib.parse import urlsplit
 from review_local import BASE, Review
-from inventory import load
+from inventory import load,HERE
+import json,sys
 from hashlib import sha256
 
 GROUPS = {'01-06':'1~6편 · 박자와 타격', '07-10':'7~10편 · 음악과 동작', '11-14':'11~14편 · 공간과 단서'}
@@ -53,6 +54,24 @@ class Listen(Review):
             self.wfile.write(pages[key])
 
 
+def ui_check():
+    dest=BASE/'review'/'ui-01-05-v1'
+    proof=load(dest/'proof.json')
+    movie=dest/'ui-01-05.mp4'
+    if proof['kind']!='silent-ui-examples-only' or proof['sha256']!=sha256(movie.read_bytes()).hexdigest():
+        raise ValueError('Check UI examples before serving')
+    page=(HERE/'game-ui'/'visual_check.html').read_bytes()
+    items=json.loads(page.decode().split('const scenes=',1)[1].split(';',1)[0])
+    if [at*60 for at,_ in items]!=[cut['at'] for cut in proof['cuts']] or proof['frames']!=6480:
+        raise ValueError('UI example index changed')
+    return {'/':page},{'/'+movie.name:movie}
+
+
 if __name__ == '__main__':
-    pages,movies = checked_pages()
-    ThreadingHTTPServer(('127.0.0.1',9367),Listen).serve_forever()
+    if sys.argv[1:]==['--ui']:
+        pages,movies=ui_check()
+        port=9368
+    else:
+        pages,movies=checked_pages()
+        port=9367
+    ThreadingHTTPServer(('127.0.0.1',port),Listen).serve_forever()
