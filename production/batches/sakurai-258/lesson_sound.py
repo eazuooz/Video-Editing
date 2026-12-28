@@ -42,7 +42,7 @@ def windows(module, clock):
         raise ValueError('Scene lengths disagree with bodyFrames')
 
 
-def _native(path, x, y, frames):
+def _native(path, x, y, frames, *, solo=False):
     """Fit a single audible cut. Reset each source clock to avoid cumulative drift."""
     count = SPF * frames
     rate = (y-x)*FPS / frames
@@ -50,7 +50,7 @@ def _native(path, x, y, frames):
         raise ValueError(f'Check the picture speed of {path.name}: {rate:.3f}x')
     # The two-second lead is added by the shared mixer, never by a source decoder.
     tempo = '' if abs(rate-1) < 1e-8 else f'atempo={rate:.10f},'
-    graph = (f'asetpts=N/SR/TB,{tempo}loudnorm=I=-23:TP=-4:LRA=10,'
+    graph = (f'asetpts=N/SR/TB,{tempo}loudnorm=I={-17 if solo else -23}:TP=-4:LRA=10,'
              f'aresample=48000,apad,atrim=end_sample={count},'
              f'afade=t=in:ns=480,afade=t=out:ss={count-480}:ns=480')
     raw = subprocess.check_output([
@@ -139,14 +139,22 @@ def make_mix(work: Path, module, clock: dict, sources: dict, narration: Path) ->
     if 'narrationSha256' in clock and sha(Path(narration)) != clock['narrationSha256']:
         raise ValueError('Voice take changed after subtitles were timed')
     cuts = list(windows(module, clock))
-    voice, levels = _levels(work, Path(narration).resolve(), clock)
+    if clock.get('channelVoice'):
+        voice = Path(narration).resolve()
+        levels = dict(channel=clock['channelVoice'], method='channel paragraph normalization', outputSha256=sha(voice))
+    else:
+        voice, levels = _levels(work, Path(narration).resolve(), clock)
     ambient = np.zeros((clock['bodyFrames']*SPF, 2), dtype='<i2')
     tracks = []
     for sid, key, start, end, x, y in cuts:
         # The pillar audio was cut to the same time zero as the local video.
         audio_key = 'pillarAudio' if key == 'pillar' else key
         src = ROOT / sources[audio_key]
-        data = _native(src, x, y, end-start)
+        scene = next(s for s in clock['scenes'] if s['id'] == sid)
+        lead = scene.get('listenFirstFrames', 0)
+        if lead and (sid not in getattr(module, 'SOLO_AUDIO_SCENES', ()) or end > scene['startFrame']+lead):
+            raise ValueError(f'Listening example overlaps the narration in {sid}')
+        data = _native(src, x, y, end-start, solo=bool(lead))
         ambient[(start-BRAND)*SPF:(end-BRAND)*SPF] = data
         tracks.append(dict(scene=sid, video=key, audio=audio_key, startFrame=start,
                            endFrameExclusive=end, sourceStart=x, sourceEnd=y))
@@ -157,9 +165,14 @@ def make_mix(work: Path, module, clock: dict, sources: dict, narration: Path) ->
     listing.write_text("file 'game.wav'\n", encoding='utf-8')
     target = work/'mix.m4a'
     pauses = music_pauses(module, clock, cuts)
-    mix_prepared_audio(voice, music, listing, clock['bodyFrames'], target, music_pauses=pauses)
+    bed = work/'music-and-effects.flac'
+    mix_prepared_audio(voice, music, listing, clock['bodyFrames'], target, music_pauses=pauses, bed=bed)
+    stem = sf.info(bed)
+    if (stem.samplerate, stem.channels, stem.frames) != (RATE, 2, (clock['bodyFrames']+BRAND+OUTRO)*SPF):
+        raise ValueError(f'Check the dubbing bed length: {stem}')
     scores = _alignment(target, voice, clock)
     save(work/'mix.json', dict(sha256=sha(target), levels=levels, music=str(music),
+                               dubbingBed=dict(name=bed.name,sha256=sha(bed),samples=stem.frames),
                                frameCount=BRAND+clock['bodyFrames']+OUTRO, tracks=tracks,
                                alignment=scores, musicPausesSeconds=pauses, humanListened=False))
     if not all(r['passed'] for r in scores):

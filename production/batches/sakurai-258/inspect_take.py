@@ -94,7 +94,16 @@ def inspect(work):
     mix = work/'audio/mix.m4a'
     assert sha(mix)==load(work/'audio/mix.json')['sha256'] and audio_hash(movie)==audio_hash(mix)
     record = dict(rec,duration=rec['frames']/60,cues=rec['captionPairs'])
-    result = check(record,folder,work/'audio/narration-balanced.wav')
+    voice = work/('clock/narration.wav' if clock.get('channelVoice') else 'audio/narration-balanced.wav')
+    if clock.get('channelVoice'):
+        assert sha(voice) == clock['narrationSha256']
+    result = check(record, folder, voice)
+    audio = load(work/'audio/mix.json')
+    if 'dubbingBed' in audio:
+        bed = audio['dubbingBed']
+        assert sha(work/'audio'/bed['name']) == bed['sha256']
+        assert bed['samples'] == rec['frames'] * 800
+        result['dubbingBed'] = bed
     qa = work/'qa'
     qa.mkdir(exist_ok=True)
     pages = contact_sheet(movie,clock,qa/'captioned.jpg')

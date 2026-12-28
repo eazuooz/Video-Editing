@@ -187,7 +187,7 @@ def audio_mix(rows, sources, body_frames, work, voice, destination, media_cache=
     return narration_receipt
 
 
-def mix_prepared_audio(balanced_voice, music, listing, body_frames, destination, *, music_pauses=()):
+def mix_prepared_audio(balanced_voice, music, listing, body_frames, destination, *, music_pauses=(), bed=None):
     """Mix sample-aligned retained stems, including the two-second branding."""
     total = body_frames/FPS + 12
     # Music backs out of timestamped listening exercises. Leave the
@@ -207,12 +207,16 @@ def mix_prepared_audio(balanced_voice, music, listing, body_frames, destination,
        '[music][music_side]sidechaincompress=threshold=0.045:ratio=3.2:attack=14:release=250[under];'
        f'[2:a]volume=-5dB,adelay=2000:all=1,asetpts=N/SR/TB,apad,atrim=duration={total}[games];'
        '[games][game_side]sidechaincompress=threshold=0.045:ratio=3.2:attack=15:release=350[game_under];'
-       '[voice][under][game_under]amix=inputs=3:normalize=0,alimiter=limit=0.79:level=false:latency=true[mix]')
+       + ('[under]asplit=2[music_out][music_dub];[game_under]asplit=2[game_out][game_dub];'
+          '[music_dub][game_dub]amix=inputs=2:normalize=0[bed];[voice][music_out][game_out]'
+          if bed is not None else '[voice][under][game_under]') +
+       'amix=inputs=3:normalize=0,alimiter=limit=0.79:level=false:latency=true[mix]')
     shared.ff('-threads',2,'-filter_threads',2,'-filter_complex_threads',2,
         '-i',balanced_voice,'-threads',2,'-stream_loop',-1,'-i',music,
         '-threads',2,'-f','concat','-safe',0,'-i',listing,
         '-filter_complex',graph,'-map','[mix]','-t',total,'-c:a','aac','-b:a','256k',
-        '-ar',48000,'-ac',2,'-threads',2,destination)
+        '-ar',48000,'-ac',2,'-threads',2,destination,
+        *(['-map','[bed]','-t',total,'-ar',48000,'-ac',2,'-c:a','flac',bed] if bed is not None else []))
 
 def main(episode):
     source, work, output = paths(episode)

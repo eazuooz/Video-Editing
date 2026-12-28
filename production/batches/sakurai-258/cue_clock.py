@@ -1,4 +1,4 @@
-"""Bilingual timing after Qwen's full read-back. --check never writes.
+"""Bilingual timing after the full read-back. --check never writes.
 Examples: cue_clock.py --code A02 --check
           cue_clock.py --code A03 --work local/sakurai-we03/<digest>
 
@@ -158,6 +158,7 @@ def stamp(rows, lang):
 
 def build(voice, stem, script, blocks, gap, script_dir, pilot=None, first=None):
     limits = minimum_frames(script_dir, script)
+    leads = load(script_dir/'edit-blueprint.json').get('listenFirstFrames', {})
     episode = script['episode']
     timing = load(voice / (stem + ".timing.json"))
     wav = voice / (stem + ".wav")
@@ -166,7 +167,7 @@ def build(voice, stem, script, blocks, gap, script_dir, pilot=None, first=None):
     if not report["complete"] or report["sceneCount"] != len(blocks):
         raise ValueError("Await a complete ASR read-back")
     pcm, rate = sf.read(wav, dtype="int16")
-    assert pcm.ndim == 1 and rate == 24000
+    assert pcm.ndim == 1 and rate in (24000,48000)
     spf = rate // FPS
     gap_samples = round(gap * rate)
     original_end = position = 0
@@ -185,8 +186,9 @@ def build(voice, stem, script, blocks, gap, script_dir, pilot=None, first=None):
         assert begin == original_end + (gap_samples if scenes else 0)
         assert not np.any(pcm[original_end:begin]), "Expected silence between scenes"
         chunk, sr = sf.read(voice / "chunks" / f"{sid}-scene.wav", dtype="int16")
-        # Qwen fades the 6 ms edges in the mix. Verify the interior against the ASR take.
-        assert sr == rate and np.array_equal(chunk[144:-144], pcm[begin+144:end-144]), sid
+        # The channel renderer fades the 6 ms edges in the mix. Verify the interior against the ASR take.
+        edge = round(rate * .006)
+        assert sr == rate and len(chunk) == end-begin and np.array_equal(chunk[edge:-edge], pcm[begin+edge:end-edge]), sid
         try:
             bounds, audit = align(rec["expected"], units, proof, scene["duration"])
         except ValueError as error:
@@ -196,6 +198,12 @@ def build(voice, stem, script, blocks, gap, script_dir, pilot=None, first=None):
             position += gap_samples
         original_end = end
         start = BRAND + round(position / spf)
+        lead = leads.get(sid, 0)
+        if not isinstance(lead, int) or not 0 <= lead <= limits.get(sid, 0):
+            raise ValueError(f"{sid}: listening window must fit the planned demonstration")
+        if lead:
+            pieces.append(np.zeros(lead * spf, dtype=pcm.dtype))
+            position += lead * spf
         use_pilot = episode == "WE01" and sid == "01"
         if use_pilot:
             sound = pilot
@@ -219,7 +227,7 @@ def build(voice, stem, script, blocks, gap, script_dir, pilot=None, first=None):
             review.append(dict(id=sid, reasons=notes))
         if scenes:
             scenes[-1]["endFrameExclusive"] = start
-        scenes.append(dict(id=sid, startFrame=start, voiceEndFrameExclusive=voice_end,
+        scenes.append(dict(id=sid, startFrame=start, listenFirstFrames=lead, voiceEndFrameExclusive=voice_end,
                            actionEndFrameExclusive=stop, extraActionFrames=extra,
                            chunkSha256=scene["chunkSha256"], asrSha256=sha(asr),
                            alignment=audit, source="pilot" if use_pilot else "asr"))
@@ -308,13 +316,19 @@ def main():
         target = work / "clock"
         target.mkdir(exist_ok=True)
         path = target / "narration.wav"
-        samples, rides = ride(samples, clock["sampleRate"], clock)
+        if tts.get("engine") == "voxcpm2":
+            # Each VoxCPM2 paragraph has already passed the channel's leveler.
+            if clock["sampleRate"] != 48000:
+                raise ValueError("Unexpected channel sample rate")
+            clock["channelVoice"] = tts["channelId"]
+        else:
+            samples, rides = ride(samples, clock["sampleRate"], clock)
+            save(target / "narration-ride.json", rides)
+            before, after = ([r[k] for r in rides] for k in ("offsetDb", "resultDb"))
+            clock["voiceRide"] = dict(rows="narration-ride.json", beforeDb=[min(before), max(before)],
+                                      afterDb=[min(after), max(after)])
+            print(summary(rides))
         sf.write(path, samples, clock["sampleRate"], subtype="PCM_16")
-        save(target / "narration-ride.json", rides)
-        before, after = ([r[k] for r in rides] for k in ("offsetDb", "resultDb"))
-        clock["voiceRide"] = dict(rows="narration-ride.json", beforeDb=[min(before), max(before)],
-                                  afterDb=[min(after), max(after)])
-        print(summary(rides))
         clock["narrationSha256"] = sha(path)
         for lang in ("ko", "en"):
             (target / f"{episode}.{lang}.srt").write_text(stamp(clock["cues"], lang), encoding="utf8")

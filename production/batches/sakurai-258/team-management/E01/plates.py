@@ -36,23 +36,46 @@ def world(f, raw):
     f.im.paste(raw.crop(FIELD), (185, 197))
 
 
+def map_cut(i, source_first, source_open, source_close, show, hide):
+    """Keep both 1x transitions. Cut only the wait in the middle of the big map."""
+    start = max(0, show - (source_open-source_first))
+    omitted = max(0, source_close-source_first + start-hide)
+    cut = (show + hide)//2
+    skip = omitted if i >= cut else 0
+    index = source_first + max(0, i-start) + skip
+    return index, f"중간 {skip/60:.1f}초 생략" if skip else "1배속"
+
+
 def opening(i, grab):
-    # Allow the viewer to find the ball before the actual map transition.
-    idx = min(1349, 660 + max(0, i - 100))
-    tag = "지도를 열기 전" if i < 100 else "1배속" if i < 790 else "지도를 접은 뒤"
+    show = max(62, cue("01", 2, .14) + 30)
+    hide = max(show+90, cue("01", 4, .32) + 29)
+    idx, tag = map_cut(i, 660, 706, 1277, show, hide)
+    if idx == 660:
+        tag = "지도를 열기 전"
+    elif idx >= 1349:
+        tag = "지도를 접은 뒤  ·  위치 비교"
     f = Frame("지도를 보느라 공격을 놓쳤다면?", UNITY + "  ·  " + tag)
-    world(f, grab("orb", idx / 60))
-    if i < 100:
+    world(f, grab("orb", min(idx, 1349) / 60))
+    if idx == 660:
         f.dot(1182, 450, Y, 47, True)
-    elif i >= 790:
-        f.note("저 공이 적의 공격이라면 누가 이 장면을 봐야 할까요?")
+        f.note("상자 왼쪽의 공이 어디까지 가는지 보세요.")
+    elif idx >= 1349:
+        f.dot(1182, 450, Y, 43, True)
+        f.text(1182, 350, "처음", 38, Y)
+        f.arrow(1114, 451, 853, 451, Y, 7)
+        f.text(794, 350, "지금", 38, WHITE)
+        if i >= cue("01", 7, .75):
+            f.note("저 공이 적의 공격이라면 누가 이 장면을 봐야 할까요?")
     return f
 
 
 def two_views(i, grab):
-    if i < 420:
-        f = Frame("지도를 펼치면 잠깐 쉴 수 있을까?", UNITY + "  ·  다른 시연")
-        world(f, grab("pause", 3 + i / 60))
+    show = max(112, cue("02", 2, .11) + 19)
+    hide = max(show+58, cue("02", 3, .23) + 19)
+    idx, tag = map_cut(i, 180, 292, 503, show, hide)
+    if idx < 600:
+        f = Frame("지도를 펼치면 잠깐 쉴 수 있을까?", UNITY + "  ·  다른 시연  ·  " + tag)
+        world(f, grab("pause", idx / 60))
         f.note("인물의 발과 지도의 흰 네모를 보세요.")
         return f
     f = Frame("같은 지도를 두고 다른 생각", "개발팀 사례  ·  두 가지 시연")
@@ -84,6 +107,18 @@ def tunnel(i, grab):
 
 
 def bulletin(i, grab):
+    if i < cue("04", 4, .35):
+        f = Frame("벽 한 조각이 게임이 되기까지", "팀 내 정보 공유")
+        items = (("orb", 19, (706, 224, 1496, 664), "작업 소식", "바꾼 이유를 적고"),
+                 ("passage", 5.4, TOP, "오늘의 한 컷", "동료의 화면을 보고"),
+                 ("orb", 21.5, (698, 286, 1484, 724), "다 같이 시연", "함께 돌려 봅니다"))
+        for j, (k, t, rect, title, action) in enumerate(items):
+            x = 104 + 596*j
+            f.text(x+257, 255, title, 48, Y if j == 2 else G)
+            f.pic(x, 332, 514, 286, grab(k, t), rect)
+            f.text(x+257, 704, action, 38, WHITE)
+            if j: f.arrow(x-65, 475, x-16, 475, G, 6)
+        return f
     f = Frame("매일 짧은 작업 소식 한 편", "팀 내부 예시  ·  오늘의 작업 소식")
     for j, t in enumerate((11.5, 14)):
         x = 88 + 904 * j
@@ -103,7 +138,15 @@ def reply(i, grab):
     f = Frame("공격을 만든 동료의 답글", "팀 내부 예시  ·  작업 소식")
     pair(f, (grab("orb", 12), grab("orb", 19)), ("지도를 펼친 직후", "7초 뒤"),
          (706, 224, 1496, 664))
-    if i >= cue("05", 3, .26):
+    if i >= cue("05", 4, .38):
+        # A fixed pair of crops. Only reveal the location after the viewer has tried to find it.
+        for x, source_x in ((89, 1280), (1005, 1043)):
+            cx = x + round((source_x-706) * 826/790)
+            f.dot(cx, 530, Y, 45, True)
+            f.arrow(cx, 385, cx, 470, Y, 6)
+    if i >= cue("05", 6, .60):
+        f.text(960, 814, "결정한 이유와 아직 걱정되는 점을 함께 적습니다.", 43, G)
+    elif i >= cue("05", 2, .15):
         f.text(960, 815, "“잠깐만요. 지도가 커지면 공이 가려지겠는데요?”", 46, WHITE)
     return f
 
@@ -133,15 +176,17 @@ def passage(i, grab):
         x = 89 + 916 * j
         f.pic(x, 267, 826, 460, raw, rect)
         f.text(x + 413, 206, desc, 44, G if not j else Y)
-    if i >= 642:
+    if i >= cue("07", 6, .65):
         f.text(960, 814, "가려지는 동안에도 위치를 알려 줄까요?", 44, WHITE)
+    elif i >= cue("07", 3, .32):
+        f.text(960, 814, "“다리 통행료를 안 내서 그런가 봐요.”", 44, Y)
     return f
 
 
 def showcase(i, grab):
     f = Frame("몇 달에 한 번, 같이 돌려 보기", "팀 내부 예시  ·  프로젝트 발표회")
     for j, (line, ratio, t, what, rect) in enumerate((
-            (1, 0., 9, "상자로 가는 길", (752, 376, 1460, 730)),
+            (5, .48, 9, "상자로 가는 길", (752, 376, 1460, 730)),
             (6, .59, 14, "큼직한 지도", (596, 277, 1304, 631)),
             (7, .74, 21.5, "통로 위를 지나는 공", (776, 374, 1484, 728)))):
         active = i >= cue("08", line, ratio)
