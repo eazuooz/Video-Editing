@@ -117,7 +117,24 @@ MARKETING_GROUPS = {
          '첫 방에서 체험 끝내기','뛰는 지점이 다른 두 번의 점프','잉클링 동작 다시 찾기','피해율에서 규칙 찾기']),
 }
 
+GRAB_GROUPS = {
+    '01-05':('1~5',
+        '<a href="/jump-and-knock.mp4#t=16">1편 소리 켜고 노크 비교하기</a> · '
+        '<a href="http://127.0.0.1:9374/">마케팅 시연</a> · '
+        '<a href="http://127.0.0.1:9372/">프로그래밍 시연</a>'
+        '<br>얌얌코딩 유니티 시연과 게임 화면 발췌·확대·해설. 게임 원음 제외. '
+        '<a href="https://www.youtube.com/watch?v=kfiiYm3iuKY">동물의 숲 · LongplayArchive / Nintendo</a> · '
+        '<a href="https://www.youtube.com/watch?v=xGMXMs1rVns">엘든 링 · Royalty Free Game Clips / Bandai Namco Entertainment · FromSoftware</a> · '
+        '<a href="https://www.youtube.com/watch?v=TJ-G3SPMDuU">포르자 호라이즌 5 · C Δ I O / Microsoft · Playground Games · CC BY</a> · '
+        '<a href="https://www.youtube.com/watch?v=PPJQfYBL_nM">링 피트 · Marc Ruef / Nintendo · CC BY 4.0</a> · '
+        '<a href="https://www.youtube.com/watch?v=pCsbEAwCrTc">데드 셀 · Marrevca / Motion Twin · CC BY</a>',
+        ['불빛에 맞춰 뛰면','여섯 프레임의 차이','물고기가 찌에 다가올 때',
+         '내 체력과 적 체력','옆 차와 나란히 달릴 때','방망이가 닿는 순간',
+         '같은 가격에 두 시간과 서른 시간','능력치가 1에서 2로','방 안에서 삼색이 찾기','등이 올라오는 순간']),
+}
+
 VISUAL_SERIES = {
+    'grab-bag':(GRAB_GROUPS,'게임 잡학','게임 잡학'),
     'ui':(UI_GROUPS,'게임 UI','UI'),
     'tech':(TECH_GROUPS,'프로그래밍과 기술','프로그래밍'),
     'marketing':(MARKETING_GROUPS,'게임 마케팅','마케팅'),
@@ -164,7 +181,16 @@ def ui_pages(start,series='ui'):
 
 
 if __name__ == '__main__':
-    if sys.argv[1:2]==['--marketing']:
+    if sys.argv[1:2]==['--grab']:
+        pages,movies=ui_pages('01-05','grab-bag')
+        demo=BASE/'review'/'M01-timing-v1'
+        clip=demo/'jump-and-knock.mp4'
+        audit=load(demo/'proof.json')
+        if audit['kind']!='M01-timing-exercise' or audit['sha256']!=sha256(clip.read_bytes()).hexdigest():
+            raise ValueError('Check the jump and knock clip')
+        movies['/'+clip.name]=clip
+        port=9375
+    elif sys.argv[1:2]==['--marketing']:
         group=sys.argv[2] if len(sys.argv)>2 else '01-04'
         pages,movies=ui_pages(group,'marketing')
         port={'01-04':9373,'05-09':9374}[group]
