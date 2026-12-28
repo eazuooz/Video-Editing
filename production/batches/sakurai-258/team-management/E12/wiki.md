@@ -43,7 +43,7 @@
 ## 참고 자료와 실황
 
 - [한국닌텐도 새먼 런 안내](https://www.nintendo.com/kr/switch/av5ja/coop/index.html)
-- [스플래툰 3 버전 4.0.0 변경 내역](https://www.nintendo.com/kr/news/article/V2szU0VqVHRzNzZDYUYzb1pXZWpOQT)
+- [스플래툰 3 버전 4.0.0 변경 내역](https://www.nintendo.com/kr/news/article/V2szU0VqVHRzNzZDYUYzb1pXZWpOQT) · [일본 닌텐도 버전 4.0.0의 새먼 런 변경표](https://support.nintendo.com/jp/switch/software_support/av5ja/400.html)
 - [슈퍼 스매시브라더스 얼티밋 플레이 인원](https://www.nintendo.com/kr/products/switch/smashbros/)
 - Squid, Kid, Salmonid의 [Splatoon 3: The power of the Dynamo Roller in Salmon Run](https://www.youtube.com/watch?v=lMZ4imltwcw). 촬영자 [저작자 표시 라이선스](https://www.youtube.com/t/creative_commons)에 따라 동작 일부를 발췌·확대했고 속도를 조절해 원음 대신 해설을 넣었습니다.
 - 얌얌코딩 유니티 자체 시연의 사거리와 회복 비교
