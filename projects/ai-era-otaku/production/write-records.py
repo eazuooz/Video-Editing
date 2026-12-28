@@ -47,11 +47,11 @@ records = [
 write(P / 'production/review-ledger.json', {'schemaVersion': 1, 'slug': project['slug'], 'policyId': 'preproduction-first-v1', 'updatedAt': now, 'masterHashes': masters, 'records': records, 'teachingVisualReview': review,
       'humanListening': 'pending — not done', 'humanViewing': 'pending — not done', 'userReview': 'pending — local links delivered, no review recorded yet',
       'publicRights': 'Game recordings are CC BY or released by their recorders and credited; the Slotbound store trailer is third-party media quoted without sound for commentary, no licence obtained; page screens are our own recordings.', 'encodedLoudness': loud, 'reuseRule': 'evidence is reused only for identical master hashes'})
-duration = round(plan['totalFrames'] / 60, 2); final = 'output/ai-era-otaku/ai-era-otaku.captioned.mp4'
+duration = round(plan['totalFrames'] / 60, 2); final = delivery['directory'] + '/ai-era-otaku.captioned.mp4'
 write(P / 'production/checkpoint.json', {'schemaVersion': 1, 'slug': project['slug'], 'updatedAt': now, 'stage': 'local-final-review-delivered-not-uploaded', 'blockers': [], 'masterHashes': masters,
       'nextAction': f'User reviews {final}. After that review and an explicit yes: upload the same SHA256, thumbnail, KO/EN metadata, 34 subtitle languages, dub tracks, product tags, companion wiki article.',
       'notDone': ['YouTube upload (waits for the user\'s review)', 'companion wiki article (needs the uploaded video)', 'dub tracks and translated subtitles (upload stage)', 'human viewing/listening'], 'gpuPolicy': 'cooperative lease file only; no foreign process termination',
-      'localReview': {'folder': 'output/ai-era-otaku', 'captioned': final, 'durationSeconds': duration, 'narrationFreeMix': HERE + 'production/local/edit/narration-free-mix.wav', 'userReview': 'pending'}})
+      'localReview': {'folder': delivery['directory'], 'captioned': final, 'durationSeconds': duration, 'narrationFreeMix': HERE + 'production/local/edit/narration-free-mix.wav', 'userReview': 'pending'}})
 project['status'] = 'local-final-review-candidate'; project.setdefault('video', {})['durationSeconds'] = duration
 project['editing'].update({'timingStatus': 'measured-and-asr-aligned', 'measuredScreenShare': {**plan['measuredShare'], 'bodySeconds': round(plan['bodyFrames'] / 60, 2), 'note': 'dominant picture; cards are overlays; no quota'}})
 project['finalRender'] = {'masterHashes': masters, 'durationSeconds': duration, 'openItems': ['사람이 직접 보고 듣는 검수는 아직 하지 않았습니다.', '유튜브 업로드 전입니다.'], 'knownIssues': review.get('remainingGaps', [])}

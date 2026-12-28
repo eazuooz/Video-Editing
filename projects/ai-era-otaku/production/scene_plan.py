@@ -127,8 +127,8 @@ PLAN = {
 ],
 '06': [
     {'clips': [G('mhw-hammer', 2.6)], 'over': [num('14가지', '고를 수 있는 무기 종류', '14가지', y=170, x='right')]},
-    {'clips': [G('mhw-hammer', 29.6, to='태도는', chip='몬스터 헌터: 월드 · 해머'), G('mhw-longsword', 19.4, to='헤비보우건은', chip='몬스터 헌터: 월드 · 태도'), G('mhw-bowgun', 1.0, to='같은', chip='몬스터 헌터: 월드 · 헤비보우건'), G('mhw-longsword', 3.0, to='한 판씩', chip='몬스터 헌터: 월드 · 태도'), G('mhw-bowgun', 11.0, chip='몬스터 헌터: 월드 · 헤비보우건')],
-     'over': [card(label('해머', '바짝 붙어 머리 노리기', size=42), '해머는', x='right', y=170, end='태도는'), card(label('태도', '간격을 재며 길게 베기', size=42), '태도는', x='right', y=170, end='헤비보우건은'), card(label('헤비보우건', '거리를 두고 쏘기', size=42), '헤비보우건은', x='right', y=170, end='같은'), card(label('알아내는 방법', '한 판씩 직접 들고 나가기', 'teal', 44), '직접', y=680, accent='teal')]},
+    {'clips': [G('mhw-hammer', 29.6, to='태도는', chip='몬스터 헌터: 월드 · 해머'), G('mhw-longsword', 19.4, to='커다란', chip='몬스터 헌터: 월드 · 태도'), G('mhw-bowgun', 1.0, to='같은', chip='몬스터 헌터: 월드 · 헤비보우건'), G('mhw-longsword', 3.0, to='한 판씩', chip='몬스터 헌터: 월드 · 태도'), G('mhw-bowgun', 11.0, chip='몬스터 헌터: 월드 · 헤비보우건')],
+     'over': [card(label('해머', '바짝 붙어 머리 노리기', size=42), '해머는', x='right', y=170, end='태도는'), card(label('태도', '간격을 재며 길게 베기', size=42), '태도는', x='right', y=170, end='커다란'), card(label('헤비보우건', '거리를 두고 쏘기', size=42), '커다란', x='right', y=170, end='같은'), card(label('알아내는 방법', '한 판씩 직접 들고 나가기', 'teal', 44), '직접', y=680, accent='teal')]},
     {'chip': '이음오피스 선생님의 GitHub', 'clips': [Rt('github', 0.4, to='그렇게'), Rt('ieum', 0.4, chip='이음오피스')],
      'over': [num('70개 이상', '공개 저장소', '70개', x='right', y=560, note='다른 사람의 원본을 가져와 고친 것 포함', end='그렇게'), num('16만+', '내려받은 횟수', '16만', x='right', y=560, color='green')]},
     {'clips': [G('polybridge', hit=(314.7, '무너집니다'), to='그런데'), G('polybridge', 353.4, to='약한'), G('polybridge', 412.0, to='그렇게'), G('polybridge', hit=(431.5, '건너가요'))],

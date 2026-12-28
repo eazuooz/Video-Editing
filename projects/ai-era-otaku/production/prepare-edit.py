@@ -138,6 +138,10 @@ def cue_time(sid, j, cue):
     raise KeyError(f'cue {cue!r} not found in paragraph {sid}-{j + 1}: ' + ' / '.join(c['text'].replace(chr(10), ' ') for c in captions if a / FPS - 0.3 <= c['start'] < b / FPS))
 # --- cuts ---------------------------------------------------------------------
 used = {}; runs = {}; UNITY = Path('E:/YamyamProduction/ai-era-otaku/v1/unity')  # recording -> list of (start, end) already shown, to forbid repeats
+import subprocess
+def clip_frames(p):
+    if not Path(p).exists(): return 0
+    return int(subprocess.check_output(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=nb_frames', '-of', 'csv=p=0', str(p)], text=True).split(',')[0])
 cuts, layers, chip_runs = [], [], []; last_mark = None
 define_span = {}  # chip title -> [(in, out)] of its definition cards (the chip takes the card's place when it leaves)
 def fit_filter(m, crop):
@@ -160,6 +164,8 @@ for s in scenes:
             elif tag == 'U':
                 cls, shot = name.split(':'); params = {q: round(second(sid, j, v, x), 3) if q not in ('split', 'warm', 'carry') else v for q, v in c['p'].items()}; cut['chip'] = c['chip']; assert not [r0 for r0 in runs.get(cls, []) if r0['name'] == shot], shot
                 runs.setdefault(cls, []).append({'name': shot, 'frames': frames, 'p': params}); cut.update(sourceFile=(UNITY / cls / 'full' / f'{shot}.mp4').as_posix(), sourceSha256=None, sourceStart=0, holdFrames=0, filter='fps=60,setsar=1', footage='own-unity-demo', unity={'class': cls, 'shot': shot, 'p': params})
+                got = clip_frames(cut['sourceFile'])   # word times move by a few frames when a line is recorded again: up to 0.1 s of the last frame is held instead of capturing again
+                if got and 0 < frames - got <= 6: cut['holdFrames'] = frames - got
             else:
                 rec = recordings[name]; cut['chip'] = c.get('chip', 'topic')
                 if 'mark' in c:
