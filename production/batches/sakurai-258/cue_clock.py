@@ -134,7 +134,8 @@ def align(text, units, proof, duration):
             b = max(b, prev["timestamp"][1])
         words.append({"text": word, "timestamp": [a, b]})
     assert captions.normalized(text) == ''.join(captions.normalized(u["ko"]) for u in units)
-    shown = [figures(unit) for unit in units]
+    # Align product names read back in Korean to their spoken form, keeping official spelling on screen.
+    shown = [unit["ko"] if unit.get("timeSpoken") else figures(unit) for unit in units]
     starts, ends, audit = captions.align_characters(" ".join(shown), words, duration, {}, .93)
     bounds, cursor = [], 0
     for unit, label in zip(units, shown, strict=True):
