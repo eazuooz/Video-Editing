@@ -1,0 +1,324 @@
+{
+  "episode": "FX07",
+  "boardId": "H07",
+  "category": "effects",
+  "title": "빌보드 기법 | 굴러오는 쇠공의 반짝임은 왜 제자리에 있을까?",
+  "script": "narration.json",
+  "sourceReview": "source-review.json",
+  "status": "draft",
+  "output": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 60,
+    "openingSec": 2,
+    "recapApproxSec": 10
+  },
+  "minActionFrames": {
+    "01": 780,
+    "02": 780,
+    "03": 780,
+    "04": 780,
+    "05": 780,
+    "06": 780,
+    "07": 780,
+    "08": 780,
+    "09": 780,
+    "10": 780,
+    "11": 780,
+    "12": 780,
+    "13": 780,
+    "14": 600
+  },
+  "story": "쇠공의 흰 점을 본다. 공 그림과 카메라를 따로 돌린 뒤 폭발의 한순간과 아이템의 측면, 위에서 보는 표식으로 이어 간다.",
+  "timing": "슈퍼 마리오 64의 두 구간에서 동작을 온전히 반복한다. 부두에서 관찰할 때는 같은 카메라로 찍은 화면끼리 나란히 둔다.",
+  "presentation": "게임에서 보이는 단서는 확대해 표시한다. 실제 기하와 계산은 직접 만든 정사영 카메라와 유니티 무대의 기록을 쓴다.",
+  "nativeDecision": {
+    "selected": "Unity",
+    "used": true,
+    "alternative": "같은 판을 따라 도는 경우와 고정된 경우에 옆과 위에서 보이는 면적을 재고, 입체 물체나 불꽃과 섞이는 모습을 동시에 보여준다.",
+    "pilot": "정면·측면·위에서 본 판의 면적, 금속 고리와의 가림, 잔불 주위 사각형의 방향을 살펴본다.",
+    "unity": "VideoEditing · Assets/Editor/BoardStudy.cs · EffectStage.cs · Yamyam.Effects.BoardStudy.Record"
+  },
+  "scenes": [
+    {
+      "id": "01",
+      "question": "쇠공 하나가 언덕을 굴러옵니다. 어디가 제일 밝은지 보세요.",
+      "caption": "굴러오는 쇠공의 흰 점",
+      "anchor": "슈퍼 마리오 육십사에 나오는 이 공입니다.",
+      "route": "cut",
+      "clips": [
+        {
+          "media": "hill",
+          "startSec": 10.4,
+          "endSec": 12.33
+        }
+      ],
+      "board": "옆에서 보면 종이처럼 얇을 텐데, 어떻게 들키지 않을까요?"
+    },
+    {
+      "id": "02",
+      "question": "우리도 부두에 작은 공을 띄워 볼게요.",
+      "caption": "그림 한 장을 세운다면",
+      "anchor": "왼쪽은 공 그림을 판에 붙이고 그대로 세웠습니다.",
+      "route": "unity",
+      "clips": [
+        {
+          "media": "boards",
+          "startSec": 0,
+          "endSec": 4
+        },
+        {
+          "media": "boards",
+          "startSec": 4,
+          "endSec": 8
+        }
+      ],
+      "board": "이렇게 카메라 쪽으로 돌아서는 평면을 빌보드라고 해요."
+    },
+    {
+      "id": "03",
+      "question": "이번엔 투명했던 모서리를 보이게 해 볼게요.",
+      "caption": "모서리가 없는 공",
+      "anchor": "네모 한 장을 대각선으로 나누면 삼각형 두 개가 나옵니다.",
+      "route": "unity",
+      "clips": [
+        {
+          "media": "boards",
+          "startSec": 8,
+          "endSec": 12
+        },
+        {
+          "media": "boards",
+          "startSec": 44,
+          "endSec": 48
+        },
+        {
+          "media": "boards",
+          "startSec": 4,
+          "endSec": 8
+        }
+      ],
+      "board": "그래서 빛을 받은 자리까지 그림에 미리 그려 둘 수 있어요."
+    },
+    {
+      "id": "04",
+      "question": "산꼭대기에서 기다리던 왕도 살펴볼까요?",
+      "caption": "산 정상에서 만난 왕",
+      "anchor": "돌아서자 흰 수염과 눈이 옆에서 나타납니다.",
+      "route": "cut",
+      "clips": [
+        {
+          "media": "hill",
+          "startSec": 39.86,
+          "endSec": 42.02
+        }
+      ],
+      "board": "달라 보일 부분에만 깊이를 준 거죠."
+    },
+    {
+      "id": "05",
+      "question": "부두의 공에도 금속 고리를 하나 둘러 볼게요.",
+      "caption": "그림에 입체 하나 더하기",
+      "anchor": "처음엔 둥근 고리가 공을 감쌉니다.",
+      "route": "unity",
+      "clips": [
+        {
+          "media": "boards",
+          "startSec": 4,
+          "endSec": 8
+        },
+        {
+          "media": "boards",
+          "startSec": 12,
+          "endSec": 16
+        }
+      ],
+      "board": "공이 얼마나 두꺼운지 상상하게 만드는 건 이 고리예요."
+    },
+    {
+      "id": "06",
+      "question": "이제 공을 치우고 불꽃을 한번 터뜨려 볼게요.",
+      "caption": "불꽃을 공중에 멈추기",
+      "anchor": "불길이 한창 번질 때 시간을 멈춥니다.",
+      "route": "unity",
+      "clips": [
+        {
+          "media": "boards",
+          "startSec": 52,
+          "endSec": 56
+        },
+        {
+          "media": "boards",
+          "startSec": 16,
+          "endSec": 20
+        }
+      ],
+      "board": "이런 조각 하나하나를 파티클이라고 해요."
+    },
+    {
+      "id": "07",
+      "question": "왼쪽에선 불꽃이 놓인 자리에 테두리를 그렸습니다.",
+      "caption": "겹쳐 놓고 옆에서 보면",
+      "anchor": "한 장은 앞에, 한 장은 그보다 뒤에 있어요.",
+      "route": "unity",
+      "clips": [
+        {
+          "media": "boards",
+          "startSec": 16,
+          "endSec": 20
+        },
+        {
+          "media": "boards",
+          "startSec": 20,
+          "endSec": 24
+        }
+      ],
+      "board": "그래서 옆에서도 빈틈이 잘 안 보여요."
+    },
+    {
+      "id": "08",
+      "question": "이번엔 불꽃 사이에 튀어나가는 잔불을 조금 섞어 볼게요.",
+      "caption": "작은 조각이 더하는 깊이",
+      "anchor": "손전등을 켠 것처럼 환해지는 빛은 어디가 앞인지 알기 어렵죠.",
+      "route": "unity",
+      "clips": [
+        {
+          "media": "boards",
+          "startSec": 20,
+          "endSec": 24
+        },
+        {
+          "media": "boards",
+          "startSec": 24,
+          "endSec": 28
+        },
+        {
+          "media": "boards",
+          "startSec": 52,
+          "endSec": 56
+        }
+      ],
+      "board": "가까이 오는 것과 멀어지는 게 섞여서 깊이가 더 잘 느껴집니다."
+    },
+    {
+      "id": "09",
+      "question": "불꽃 한 장은 삼각형 두 개면 됐죠.",
+      "caption": "삼각형 둘이 가벼운 이유",
+      "anchor": "아홉 장을 다 합쳐도 열여덟 개입니다.",
+      "route": "unity",
+      "clips": [
+        {
+          "media": "boards",
+          "startSec": 16,
+          "endSec": 20
+        },
+        {
+          "media": "boards",
+          "startSec": 20,
+          "endSec": 24
+        }
+      ],
+      "board": "화면을 가득 채우는 연기라면 겹치는 면적도 살펴야겠죠."
+    },
+    {
+      "id": "10",
+      "question": "대난투에서 바닥에 떨어지는 음식에도 이런 방식이 쓰였어요.",
+      "caption": "돌아서는 물건",
+      "anchor": "그런데 물건이 내 쪽만 보고 있으면 이상하게 느껴질 때가 있어요.",
+      "route": "unity",
+      "clips": [
+        {
+          "media": "boards",
+          "startSec": 36,
+          "endSec": 40
+        },
+        {
+          "media": "boards",
+          "startSec": 40,
+          "endSec": 44
+        }
+      ],
+      "board": "그럼 위에서 내려다보면 어떨까요?"
+    },
+    {
+      "id": "11",
+      "question": "왼쪽 표식은 카메라와 마주 보려고 뒤로 눕습니다.",
+      "caption": "세로축 하나만 남기면",
+      "anchor": "오른쪽은 표식을 기둥에 꽂았다고 생각해 보세요.",
+      "route": "unity",
+      "clips": [
+        {
+          "media": "boards",
+          "startSec": 48,
+          "endSec": 52
+        },
+        {
+          "media": "boards",
+          "startSec": 56,
+          "endSec": 60
+        }
+      ],
+      "board": "이렇게 세로축으로만 도는 그림이 와이축 빌보드예요."
+    },
+    {
+      "id": "12",
+      "question": "표식 대신 처음의 공을 올려 볼게요.",
+      "caption": "하늘에서 내려다보기",
+      "anchor": "옆에 있을 때는 두 공 모두 동그랗습니다.",
+      "route": "unity",
+      "clips": [
+        {
+          "media": "boards",
+          "startSec": 28,
+          "endSec": 32
+        },
+        {
+          "media": "boards",
+          "startSec": 32,
+          "endSec": 36
+        }
+      ],
+      "board": "언제든 동그랗게 보여야 하는 불빛이라면 어느 쪽이 좋을까요?"
+    },
+    {
+      "id": "13",
+      "question": "이번엔 쇠공이 커지는 동안 흰 점을 찾아보세요.",
+      "caption": "다시 언덕에서",
+      "anchor": "흰 점이 공과 같이 다가와도 줄곧 위쪽에 있죠.",
+      "route": "cut",
+      "clips": [
+        {
+          "media": "hill",
+          "startSec": 10.4,
+          "endSec": 12.33
+        }
+      ],
+      "board": "시점을 옮겼을 때 무엇이 계속 나를 보는지 찾는 겁니다."
+    },
+    {
+      "id": "14",
+      "question": "같이 도는 그림을 찾고, 위에서도 보세요.",
+      "caption": "빌보드 알아보는 법",
+      "anchor": "공은 둥글게 남나요?",
+      "route": "recap",
+      "clips": [
+        {
+          "media": "boards",
+          "startSec": 0,
+          "endSec": 4
+        },
+        {
+          "media": "boards",
+          "startSec": 4,
+          "endSec": 8
+        },
+        {
+          "media": "boards",
+          "startSec": 32,
+          "endSec": 36
+        }
+      ],
+      "board": "세로로 선 판은 얇아집니다."
+    }
+  ]
+}
