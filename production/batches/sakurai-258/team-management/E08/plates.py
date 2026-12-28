@@ -223,10 +223,19 @@ def words(t,grab):
     raw=grab('stick',stamp)
     for i,x in enumerate((480,1440)):
         f.pic(120+945*i,269,735,403,raw,(x-410,268,x+410,718))
-    if not stop:
-        f.note('0.45배속  ·  두 점이 오른쪽 끝에 닿는 순서를 보세요')
-    elif t<cue('11',4):
-        f.text(960,747,'같은 끝 위치, 다른 입력 속도',52,Y)
+    # Record the first fully tilted frame independently of dash onset.
+    # The right dash begins at frame 157, before the stick reaches 1.0.
+    n=int(stamp*60+1e-6)
+    if not stop or t<cue('11',4):
+        for x,at,color in ((487,265,G),(1432,160,Y)):
+            label=('입력 전' if n<145 else '미는 중') if n<at else f'끝에 도착   ·   {at}프레임'
+            f.text(x,728,label,39,color if n>=at else M)
+        if n<265:
+            f.note('0.45배속   ·   두 점이 오른쪽 끝에 닿는 순서를 보세요.')
+        elif not stop:
+            f.note('0.45배속   ·   오른쪽이 105프레임 먼저 끝에 닿습니다.')
+        else:
+            f.note('같은 끝 위치   ·   오른쪽이 1.75초 먼저 도착')
     else:
         f.text(960,728,'대시     스틱을 빠르게 미세요',51,Y)
         f.text(960,824,'처음 보는 사람도 달릴 수 있을까?',40,M)

@@ -192,11 +192,29 @@ def poses(t,grab):
     if t<4.5:
         return still('애니메이터  ·  뻗기 전에 보이는 자세',f'ARMS  ·  기본 속도  {int(t/1.5)+1}/3',
                      grab('fight',9.5+t%1.5),'몸을 돌리고','팔을 뻗기')
+    if t<9:
+        # One full replay at 1/3 speed after the three uninterrupted runs.
+        frame=570+round((t-4.5)*60)//3
+        label, detail = (('오른팔을 뒤로','몸을 비트는 준비') if frame<598 else
+                         ('팔을 앞으로','끝이 휘는 궤적') if frame<630 else
+                         ('맞은 뒤의 반응','상대의 몸이 밀려남'))
+        return still('오른팔에서 상대의 몸까지','ARMS  ·  1/3배속',
+                     grab('fight',frame/60),label,detail)
     f=Frame('애니메이터가 잡는 세 자세','ARMS  ·  한 동작에서')
-    for j,(sec,label) in enumerate([(9.6,'팔을 뒤로'),(10.3,'팔을 앞으로'),(10.7,'상대가 밀려남')]):
+    # Rectangles are anchored to the source pixels of three exact stills.
+    for j,(frame,label,left,rect) in enumerate((
+        (588,'팔을 뒤로',260,(282,775,542,1029)),
+        (618,'팔을 앞으로',411,(1075,221,1484,462)),
+        (642,'상대가 밀려남',374,(745,99,1218,504)))):
         x=86+j*596
         f.text(x+278,220,label,44,(G,Y,WHITE)[j])
-        f.pic(x,274,556,483,grab('fight',sec),(374,48,1526,1049))
+        f.pic(x,274,556,483,grab('fight',frame/60),(left,48,left+1152,1049))
+        x0,y0,x1,y1=rect
+        frame_box=(x+round((x0-left)*556/1152),274+round((y0-48)*483/1001),
+                   x+round((x1-left)*556/1152),274+round((y1-48)*483/1001))
+        x0,y0,x1,y1=frame_box
+        f.d.rectangle((x0-3,y0-3,x1+3,y1+3),outline=BG,width=10)
+        f.d.rectangle(frame_box,outline=R,width=5)
     f.note('공격을 알리는 동작은 어디서 시작될까요?')
     return f
 

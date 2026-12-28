@@ -66,28 +66,49 @@ def yesterday(t,grab):
 
 
 def inputs(t,grab):
-    dt=since('02',t,2,7.9,-.45)
-    moving=0<=dt<7.9
-    stamp=1.85+dt%3.95 if moving else 1.9 if dt<0 else 5.5
-    tag=f'기본 속도  {int(dt/3.95)+1}/2' if moving else '정지'
+    # DS08/08: t=2 starts the simulated outward input. The shared edge
+    # protection expires at t=4.2, before the right actor falls on frame 253.
+    i=round(t*60)
+    if i < 3*237:
+        n=111+i%237
+        tag=f'기본 속도  {i//237+1}/3'
+    elif i < 3*237+174:
+        n=240+(i-3*237)//2
+        tag='0.5배속   ·   발판 끝'
+    else:
+        n=330
+        tag='정지'
+    stamp=n/60
     f=Frame('얼마나 오래 눌렀나요?','유니티  ·  '+tag)
-    if dt>=7.9 and t>=cue('02',5):
+    if i>=3*237+174:
         for j,(s,caption) in enumerate([(3.4,'잠깐 멈출 때'),(5.5,'계속 눌렀을 때')]):
             x=124+906*j
             f.text(x+377,212,caption,42,(M,Y)[j])
             spread(f,grab('hold',s),x,272,754)
-        f.note('입력을 유지한 시간이 달랐습니다.')
+        f.note('시연 설정   ·   왼쪽은 0.45초만, 오른쪽은 계속 눌렀습니다.')
         return f
     raw=grab('hold',stamp)
     for j in range(2):
         x=261+910*j
-        player(f,raw,j,x,257,398)
+        player(f,raw,j,x+16,244,366)
         f.text(x+199,210,('짧게 누른 뒤 놓기','같은 방향으로 계속 누르기')[j],42,(G,Y)[j])
+        if i>=237:
+            # Start showing the controls after one clean pass. The bars show
+            # command duration, not how far the character traveled.
+            held=max(0,min(n-120,27 if j==0 else 228))
+            down=n>=120 and (j==1 or n<147)
+            color=(G,Y)[j] if down else M
+            f.line(x-36,725,x+434,725,GRID,11)
+            if held:
+                f.line(x-36,725,x-36+round(470*held/228),725,color,11)
+            f.text(x+199,770,'입력 전' if n<120 else '누르는 중' if down else '0.45초 뒤 놓음',36,color)
     f.line(925,189,925,738,GRID,4)
     if stamp>=5.25:
         f.note('왼쪽은 위에 남고, 오른쪽은 아래에 도착합니다.')
     elif stamp>=253/60:
         f.note('오른쪽만 발판 밖으로 이동')
+    elif n>=134:
+        f.note('둘 다 발판 끝에서 멈춥니다.')
     else:
         f.note('같은 위치에서 같은 쪽으로 출발')
     return f

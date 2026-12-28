@@ -39,8 +39,10 @@ def register(code, receipt_sha):
           status='local-editorial-sample-checked', userReviewed=False, published=False))
     state['delivered'][code] = record
     state['prepared'].pop(code,None)
-    state['activeVoice'] = {}
+    state['activeVoice'] = state.pop('aheadVoice',{})
     state['next'] = queue[idx+1]['id'] if idx+1<len(queue) else None
+    if state['activeVoice'] and state['activeVoice']['code']!=state['next']:
+        raise ValueError('Review queue and selected successor do not match')
     save(path,state)
     print(code,url,'next',state['next'])
 

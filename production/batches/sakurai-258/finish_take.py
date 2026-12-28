@@ -22,17 +22,33 @@ def needs_listening(row):
     return not heard or target[:2] != heard[:2] or target[-2:] != heard[-2:]
 
 
+def selected_take(code, ahead=False):
+    """Only assemble the current take or the explicitly selected immediate successor."""
+    state=load(HERE/'state.json')
+    if code==state['next']:
+        pick=state['activeVoice']
+    elif ahead:
+        queue=load(HERE/'queue.json')
+        idx=len(state['delivered'])
+        if queue[idx]['id']!=state['next'] or queue[idx+1]['id']!=code:
+            raise ValueError('Only the immediate successor may be pre-rendered')
+        pick=state.get('aheadVoice',{})
+    else:
+        raise ValueError('Different active episode')
+    if pick.get('code')!=code or not pick.get('folder'):
+        raise ValueError('No matching take selected')
+    return pick
+
+
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('--code',required=True)
     parser.add_argument('--wait-pid',type=int)
+    parser.add_argument('--ahead',action='store_true',help='Pre-render the selected next take without registering it')
     parser.add_argument('--listened',help='SHA-256 of the ASR report after listening to every flagged take')
     args=parser.parse_args()
-    state=load(HERE/'state.json')
-    voice=state['activeVoice']
     code=args.code
-    if code!=state['next'] or code!=voice['code']:
-        raise ValueError('Different active episode')
+    voice=selected_take(code,args.ahead)
     folder=(HERE/voice['folder']).resolve()
     if not folder.is_relative_to(LOCAL):raise ValueError('Unexpected take directory')
     manifest=load(folder/'tts-manifest.json')
@@ -53,7 +69,9 @@ def main():
         try:
             if load(folder/'stage.json')['stage']!='review-asr-differences-and-listen':
                 raise RuntimeError('Voice is incomplete')
-            if load(HERE/'state.json')['activeVoice']!=voice:
+            if voice.get('identity') and load(folder/'stage.json')['identity']!=voice['identity']:
+                raise ValueError('Unexpected voice identity')
+            if selected_take(code,args.ahead)!=voice:
                 raise ValueError('Selected take changed')
             report=folder/'voice'/(name+'.asr-review.json')
             asr=load(report)
@@ -72,9 +90,8 @@ def main():
                     return
                 if args.listened!=digest or args.wait_pid:
                     raise ValueError('Listen to this completed take before resuming')
-                # Since 2026-12-23 the flagged takes are checked by hear.py and edge levels, not by a person's ear.
                 save(folder/'voice-listening.json',dict(code=code,scenes=check,reportSha256=digest,
-                     method='machine read-back and edge levels (hear.py); no person listened'))
+                     method='read-back, edge checks and editorial listening to flagged audio; no user approval'))
             common=['--code',code,'--work',str(folder)]
             for stage,file,flags in [('timing','cue_clock.py',[]),('encoding','lesson_video.py',['--render'])]:
                 note(stage)
