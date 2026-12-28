@@ -15,3 +15,20 @@
 - 화면 시안 SHA-256 `cca6d9acf5759e1435643d89e080f22fe6b692cf797d4a91000be0e5d8fdb349`
 - 소리 비교 SHA-256 `78d43027d44eeb2ac0b80c878044f9b236a536e72086ce82eb1359004f4a2415`
 - 점프와 로파이 방은 유니티 시연. [동물의 숲](https://www.youtube.com/watch?v=kfiiYm3iuKY) LongplayArchive / Nintendo · [엘든 링](https://www.youtube.com/watch?v=xGMXMs1rVns) Royalty Free Game Clips / Bandai Namco Entertainment · FromSoftware · [포르자 호라이즌 5](https://www.youtube.com/watch?v=TJ-G3SPMDuU) C Δ I O / Microsoft · Playground Games, CC BY · [링 피트](https://www.youtube.com/watch?v=PPJQfYBL_nM) Marc Ruef / Nintendo, CC BY 4.0 · [데드 셀](https://www.youtube.com/watch?v=pCsbEAwCrTc) Marrevca / Motion Twin, CC BY. 구간 발췌·확대·해설 및 원음 제거. 편별 이용 조건과 원자료는 각 편 source-review.json에 기록했다.
+
+## 6~10편
+
+[두 묶음으로 열기](http://127.0.0.1:9376/) · [1~5편](http://127.0.0.1:9376/01-05) · [노크 비교](http://127.0.0.1:9376/jump-and-knock.mp4#t=16)
+
+| 편 | 첫 장면 | 두 번째 장면 | 확인할 점 |
+|---|---|---|---|
+| 6 그때와 지금 | 0:00 점프할 자리 | 0:10 두 화면 | 뛸 위치가 숨은 경우와 목적지를 먼저 보여 준 경우를 비교한다. |
+| 7 유한회사 소라 | 0:22 난이도 | 0:32 취소 | 난이도와 점수 관계는 디렉터가 할 판단의 예다. 달력은 별도의 가상 계약이다. |
+| 8 다운로드판과 패키지판 | 0:42 상자 | 0:52 가격 | 패키지와 다운로드 번호의 2018년 국내 안내 가격을 비교한다. |
+| 9 소라의 재택근무 방식 | 1:02 소파와 책상 | 1:16 대전 효과 | 유니티로 꾸민 공간에서 실제 대전으로 이어진다. 같은 프레임 중 오른쪽만 어둡게 조정한다. |
+| 10 과거와의 경쟁 | 1:26 네 줄 | 1:36 방해 뿌요 | 한쪽에서는 내 판의 네 줄이, 다른 쪽에서는 상대 판 위의 예고가 달라진다. |
+
+무음 시안 1분 48초, 1920×1080, 초당 60장. 게임 원음 제외. 음성 포함 본편과 분리한다. 승인한 PC에서 두 묶음을 다시 열 때는 제작 실행기를 거쳐 `listen_local.py --grab 06-10`을 사용한다. 두 시안과 노크 실험의 검증 기록이 모두 있어야 한다.
+
+- 화면 시안 SHA-256 `8a012adac3e7dc84dcf6d884a7d5d6f6dcb52ed4354c9e9eb6af3913fbd93e6a`
+- 유니티 로파이 방은 채널 자체 제작. [슈퍼 마리오브라더스](https://www.youtube.com/watch?v=HGmyQS09VGQ) Gameplay Project / Nintendo, CC BY · [오디세이](https://www.youtube.com/watch?v=_wH_-1saHnw) Fox - No Copyright Gameplay / Nintendo, CC BY · [용사](https://www.youtube.com/watch?v=oX3RHKcbCnE) SpectreBull / LongplayArchive / Nintendo · [젤다의 전설](https://www.youtube.com/watch?v=kjSH8R2fk2c) Archive 64 / NintendoBlackCrisis / Nintendo · [대전](https://www.youtube.com/watch?v=663UvTXbzbM) LongplayArchive / Nintendo · [테트리스](https://www.youtube.com/watch?v=lt1Lal2gh_E) TDC Lost / Tetris Holding, CC BY · [뿌요뿌요 피버](https://www.youtube.com/watch?v=_kgYAk0B6Ok) LongplayArchive / SEGA. 발췌·정지·표식·명도와 재생 속도 조절, 기술 해설.

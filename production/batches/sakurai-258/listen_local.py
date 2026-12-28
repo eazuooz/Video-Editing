@@ -118,6 +118,21 @@ MARKETING_GROUPS = {
 }
 
 GRAB_GROUPS = {
+    '06-10':('6~10',
+        '<a href="/01-05">1~5편으로 돌아가기</a> · '
+        '<a href="http://127.0.0.1:9357/queue#M06">본편 제작 현황</a> · '
+        '<a href="http://127.0.0.1:9374/">마케팅 시연</a>'
+        '<br>게임 화면 일부 발췌·정지·확대·명도 비교, 게임 원음 제외. 유니티 방은 얌얌코딩 제작. '
+        '<a href="https://www.youtube.com/watch?v=HGmyQS09VGQ">슈퍼 마리오브라더스 · Gameplay Project / Nintendo · CC BY</a> · '
+        '<a href="https://www.youtube.com/watch?v=_wH_-1saHnw">오디세이 · Fox - No Copyright Gameplay / Nintendo · CC BY</a> · '
+        '<a href="https://www.youtube.com/watch?v=oX3RHKcbCnE">용사 · SpectreBull / LongplayArchive / Nintendo</a> · '
+        '<a href="https://www.youtube.com/watch?v=kjSH8R2fk2c">젤다의 전설 · Archive 64 / NintendoBlackCrisis / Nintendo</a> · '
+        '<a href="https://www.youtube.com/watch?v=663UvTXbzbM">대전 · LongplayArchive / Nintendo</a> · '
+        '<a href="https://www.youtube.com/watch?v=lt1Lal2gh_E">테트리스 · TDC Lost / Tetris Holding · CC BY</a> · '
+        '<a href="https://www.youtube.com/watch?v=_kgYAk0B6Ok">뿌요뿌요 피버 · LongplayArchive / SEGA</a>',
+        ['숨겨진 버섯 찾기','버섯과 파워문의 차이','난이도와 점수가 함께 바뀌면',
+         '출시 직전에 취소되면','보물 상자를 열기 전에','패키지와 다운로드 가격',
+         '집에서 일할 자리','같은 순간을 다르게 본다면','네 줄이 사라지는 순간','상대 판에 뜨는 예고']),
     '01-05':('1~5',
         '<a href="/jump-and-knock.mp4#t=16">1편 소리 켜고 노크 비교하기</a> · '
         '<a href="http://127.0.0.1:9374/">마케팅 시연</a> · '
@@ -182,14 +197,15 @@ def ui_pages(start,series='ui'):
 
 if __name__ == '__main__':
     if sys.argv[1:2]==['--grab']:
-        pages,movies=ui_pages('01-05','grab-bag')
+        group=sys.argv[2] if len(sys.argv)>2 else '01-05'
+        pages,movies=ui_pages(group,'grab-bag')
         demo=BASE/'review'/'M01-timing-v1'
         clip=demo/'jump-and-knock.mp4'
         audit=load(demo/'proof.json')
         if audit['kind']!='M01-timing-exercise' or audit['sha256']!=sha256(clip.read_bytes()).hexdigest():
             raise ValueError('Check the jump and knock clip')
         movies['/'+clip.name]=clip
-        port=9375
+        port={'01-05':9375,'06-10':9376}[group]
     elif sys.argv[1:2]==['--marketing']:
         group=sys.argv[2] if len(sys.argv)>2 else '01-04'
         pages,movies=ui_pages(group,'marketing')
