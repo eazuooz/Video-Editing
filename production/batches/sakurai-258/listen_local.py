@@ -55,6 +55,10 @@ class Listen(Review):
 
 
 UI_GROUPS = {
+    '11-15':('11~15',
+        '기사와 길 안내, 로봇 및 비행 시연은 얌얌코딩 유니티 촬영에 설정과 표시 예시를 더했습니다. '
+        '<a href="https://www.youtube.com/watch?v=MGf0VEuAju8">슬라임 랜처 2 · Marie Moonflower / Monomi Park LLC (CC BY)</a> · 원음 제외, 장비 화면 확대.',
+        ["점프는 두 곳, 공격은 어디에?","배치를 바꾼 뒤 시험하기","한 번 눌렀을 때의 차이","이동하는 동안 길 안내","이름을 가린 도움말","슬라임 랜처 2의 장비 비용","그림만으로 맞히기","글자 없이 첫 연습까지","숫자는 그대로, 무늬만 이동","연료 표시가 비행기를 가리면"]),
     '01-05':('1~5',
         '얌얌코딩의 유니티 선택 메뉴·화살·문·로봇과 언리얼 야간 골목에 설명용 표시를 더했습니다. 글자와 번역은 자체 예시입니다.',
         ['막대와 글자 사이','글자 옆에 표시하면','네 글자와 열한 글자','큰 글씨와 창 높이','골목에서 가방 찾기',
@@ -86,7 +90,9 @@ def ui_check(group='01-05'):
         raise ValueError('UI example index changed')
     items=[[c['at']//60,c['code'][1:]+'　'+title] for c,title in zip(cuts,titles)]
     minutes,seconds=divmod(at//60,60)
-    fields=dict(episode=name,number=len(items),first=cuts[0]['code'],movie=movie.name,
+    links='　'.join(f'<a href="/{key}"'+(' aria-current="page"' if key==group else '')+
+                    f'>UI {UI_GROUPS[key][0]}편</a>' for key in sorted(UI_GROUPS))
+    fields=dict(episode=name,number=len(items),first=cuts[0]['code'],movie='/'+movie.name,links=links,
                 duration=f'{minutes}분 {seconds}초',details=details,
                 items=json.dumps(items,ensure_ascii=False))
     for key,value in fields.items():
@@ -94,13 +100,21 @@ def ui_check(group='01-05'):
     return {'/':page.encode()},{'/'+movie.name:movie}
 
 
+def ui_pages(start):
+    pages,movies={},{}
+    for key in UI_GROUPS:
+        chapter,videos=ui_check(key)
+        pages['/'+key]=chapter['/']
+        movies.update(videos)
+    pages['/']=pages['/'+start]
+    return pages,movies
+
+
 if __name__ == '__main__':
-    if sys.argv[1:]==['--ui']:
-        pages,movies=ui_check()
-        port=9368
-    elif sys.argv[1:]==['--ui','06-10']:
-        pages,movies=ui_check('06-10')
-        port=9369
+    if sys.argv[1:2]==['--ui']:
+        group=sys.argv[2] if len(sys.argv)>2 else '01-05'
+        pages,movies=ui_pages(group)
+        port={'01-05':9368,'06-10':9369,'11-15':9370}[group]
     else:
         pages,movies=checked_pages()
         port=9367
