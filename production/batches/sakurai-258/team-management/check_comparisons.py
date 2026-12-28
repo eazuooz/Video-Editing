@@ -1,4 +1,4 @@
-"""Match the on-screen numbers to the Unity captures used by E02–E08."""
+"""Match the on-screen numbers to the Unity captures used by E02–E14."""
 import json
 from pathlib import Path
 
@@ -79,6 +79,42 @@ def verify():
     dash = next(i for i, r in enumerate(stick) if "대시" in r["rightState"])
     assert full == [265,160] and (full[0]-full[1])/60 == 1.75 and dash == 157
     print("E08 full stick, right dash", full, dash)
+
+    jump = capture("E10", "jump")
+    landing = next(i for i,r in enumerate(jump) if r["states"]==["landed","landed"])
+    assert landing == 161
+    dx = [round(jump[landing]["positions"][j]["x"]-jump[0]["positions"][j]["x"], 2)
+          for j in range(2)]
+    assert dx == [2.16, -.39]
+    assert all(round(max(r["positions"][j]["y"] for r in jump),2) == 2.10 for j in range(2))
+    assert jump[120]["positions"][1]["x"] == max(r["positions"][1]["x"] for r in jump[:landing])
+    print("E10 jump landing", landing, dx)
+
+    save = capture("E11","save")
+    assert all(r["values"][:3] == [0, int(i>=840), 0] for i,r in enumerate(save))
+    print("E11 reroll at 840, committed reward preserved")
+
+    duel = capture("E12","duel")
+    conditions = [[2.4,4.8,1.8,4], [2.4,2.4,1.8,4], [2.4,2.4,1.8,1.8]]
+    for n,settings in enumerate(conditions):
+        part = duel[480*n:480*(n+1)]
+        assert all([round(x,1) for x in row["values"][:4]] == settings for row in part)
+        arrives = [next(i for i,row in enumerate(part) if row["outcome"].split(" / ")[j]=="True")
+                   for j in (0,1)]
+        assert arrives == [348, 263 if n<2 else 348]
+        assert round((arrives[0]-arrives[1])/60,2) == (1.42 if n<2 else 0)
+        print("E12 trial", n+1, "contact frames", arrives)
+
+    race = capture("E13","rule")
+    assert all(abs(row["values"][1]-row["values"][2]) < .0001 for row in race[600:960])
+    assert [round(race[i]["values"][1],2) for i in (660,900)] == [3.30,2.40]
+    print("E13 matching gaps", 3.30, 2.40)
+
+    boost = capture("E14","boost")
+    x = [round(o["position"]["x"],3) for o in boost[900]["objects"][:2]]
+    assert x == [-3.35,5.145]
+    assert round((x[1]-3)/(x[0]+5),2) == 1.30
+    print("E14 knockback positions", x)
 
 
 if __name__ == "__main__":

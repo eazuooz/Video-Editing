@@ -222,10 +222,19 @@ def compare(s,t,grab):
     if split:
         for x,point,title in ((108,4.5,'첫판  ·  사거리 4.8'),(1016,12.5,'둘째 판  ·  사거리 2.4')):
             f.pic(x,276,799,405,grab('duel',point),(960,308,1840,750))
-            f.text(x+400,727,title,38,M)
+            f.text(x+400,727,title+'   ·   4.38초에 접근',38,Y)
     else:
         f.pic(86,277,1748,439,grab('duel',stamp),DUEL)
-        f.text(960,757,rate,34,M)
+        # Each trial starts eight seconds after the previous one. Measure on
+        # the Unity clock, including when the replay is slowed or paused.
+        tick=round((stamp-8*i)*60)
+        if tick>=348:
+            reached='동시 도착' if i==2 else '노랑 쪽 상대가 1.42초 먼저 도착'
+            f.text(960,757,rate+'   ·   '+reached,39,G if i==2 else Y)
+        elif i!=2 and tick>=263:
+            f.text(960,757,rate+'   ·   노랑 쪽 상대가 붙었습니다',39,Y)
+        else:
+            f.text(960,757,rate,34,M)
     f.note(note)
     return f
 
