@@ -35,6 +35,16 @@ FOLLOW_UP=[
     ('I09',['11'],'다시 움직일 때 쇳소리가 더 크게 남은 쪽은요?',440,'첫 번째입니다. 두 번 다 같은 자세를 10프레임 더 붙잡았어요.'),
     ('I10',['01'],'같은 주문을 듣고 만든 두 효과음입니다.',348,'‘세게’라는 말에서 한쪽은 무게를, 다른 쪽은 선명함을 떠올렸죠.'),
     ('I10',['12'],'배경이 달라질 때 소리도 바뀌었나요?',352,'같은 소리를 두 번 썼어요. 명중하는 순간도 같아요.')]
+FINALE=[
+    ('I11',['03'],'장작, 비, 바람은 어떤 순서로 들리나요?',1598,'장작이 갈라지고, 창에 비가 오고, 낮은 바람이 남아요.'),
+    ('I11',['05'],'저장 확인음을 키운 건 어느 쪽일까요?',569,'두 번 다 같은 크기예요. 두 번째는 주변 소리만 줄였어요.'),
+    ('I12',['01'],'어느 쪽이 여유로운 밤낚시에 어울리나요?',1521,'같은 낚시예요. 여유와 긴장 중 어떤 느낌을 살릴지 골라 보세요.'),
+    ('I12',['05'],'코너를 빠져나갈 때 어느 곡이 가장 신나나요?',950,'세 곡의 평균 제곱근 음량을 맞추고 같은 코너를 반복했어요.'),
+    ('I13',['05'],'세 소리의 높이는 같을까요?',526,'높이는 같아요. 여덟 칸 중 위에 머문 길이가 한 칸, 두 칸, 네 칸이에요.'),
+    ('I13',['11'],'같은 말을 두 번째에는 어떻게 저장했을까요?',668,'작은 계단을 한 번에 한 칸씩 오르내리며 목소리를 따라갔어요.'),
+    ('I13',['09'],'동전이 나올 때 낮은 음이 계속 나는 쪽은요?',899,'두 번째예요. 첫 번째에서는 낮은 음이 반 초 동안 쉬었어요.'),
+    ('I14',['01','08'],'먼저 소리로 떠올려 보고 장면을 맞춰 보세요.',1304,'망치, 마법 화살, 비 오는 방의 저장 신호 순서예요.'),
+    ('I14',['11'],'처음 4초는 무음입니다. 몇 번 저장한 걸까요?',816,'각각 두 번입니다. 화면의 체크 표시와 소리를 함께 비교해 보세요.')]
 HOLD=198
 
 
@@ -62,7 +72,7 @@ def label(frame,code,text,answer,fraction):
 
 
 def main(dest,series='01-06'):
-    cases={'01-06':CASES,'07-10':FOLLOW_UP}[series]
+    cases={'01-06':CASES,'07-10':FOLLOW_UP,'11-14':FINALE}[series]
     if dest.drive.upper() not in ('D:','E:') or dest.exists():
         raise ValueError(dest)
     dest.mkdir(parents=True)
@@ -125,7 +135,8 @@ def main(dest,series='01-06'):
         assert r>.95,(cut,r)
         cut['aacCorrelation']=round(float(r),6)
     save(dest/'proof.json',dict(kind='examples-only',frames=frames,cuts=cuts,sha256=sha(video)))
-    (dest/'index.html').write_bytes(Path(__file__).with_name('listening_reel.html' if series=='01-06' else 'listening_07_10.html').read_bytes())
+    template='listening_reel.html' if series=='01-06' else 'listening_'+series.replace('-', '_')+'.html'
+    (dest/'index.html').write_bytes(Path(__file__).with_name(template).read_bytes())
     print(video,frames)
 
 
