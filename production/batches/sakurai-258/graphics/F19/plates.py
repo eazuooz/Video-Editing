@@ -32,10 +32,31 @@ def one(f,image,title):
     f.text(960,836,title,38)
 
 
-def lineup(f,images,labels):
+def grounded(f,image,x,y,w,h,*,seated=False,close=False):
+    # Crops keep the same pixel scale in the three-way comparison. Feet land
+    # at y=987, but the seated clip's support point is y=635..640 in the take.
+    rect=(287,54,1574,835) if close else PORTRAIT
+    left,top,right,bottom=rect
+    contact=638 if seated else 987
+    floor=y+round(h*(contact-top)/(bottom-top)) if close else y+round(h*987/1080)
+    offset=floor-y-round(h*(contact-top)/(bottom-top))
+    paper=image.getpixel((0,0))
+    f.d.rectangle((x,y,x+w-1,y+h-1),fill=paper)
+    f.pic(x,y+offset,w,h-offset,image,(left,top,right,top+round((h-offset)*(bottom-top)/h)))
+    # Keep the support under the contact edge, outside the silhouette.
+    f.line(x+12,floor+4,x+w-12,floor+4,'#ccb999',3)
+    cx=x+round(w*((914 if seated else 970)-left)/(right-left))
+    r=round(w*(151 if seated else 108)/(right-left))
+    f.line(cx-r,floor+4,cx+r,floor+4,'#a48a66',5)
+
+
+def lineup(f,images,labels,*,actions=False):
     for j,(image,label) in enumerate(zip(images,labels)):
         x=380+580*j
-        f.pic(x-269,220,538,538,image,PORTRAIT)
+        if actions:
+            grounded(f,image,x-269,220,538,538,seated=j==1)
+        else:
+            f.pic(x-269,220,538,538,image,PORTRAIT)
         f.text(x,187,label,33,G if j==1 else Y)
 
 
@@ -96,7 +117,7 @@ def action(f,s,k,t,tau,take):
         color=s=='11'
         shots=(0,6,8) if color else (1,7,9)
         labels=('사진 준비','지도 보기','걸어가기') if color else ('첫 번째','두 번째','세 번째')
-        lineup(f,[take(i,sec) for i in shots],labels)
+        lineup(f,[take(i,sec) for i in shots],labels,actions=True)
         f.note({'10':'사진을 찍으려는 사람과 길을 찾는 사람을 골라 보세요.',
                 '11':'같은 여행객이라도 행동은 달라집니다.',
                 '14':'누구인지, 무엇을 하는지 확인하세요.'}[s])
@@ -105,7 +126,9 @@ def action(f,s,k,t,tau,take):
         pair(f,take(2,phase),take(3,phase),('플레이어가 보는 모습','플레이어가 읽는 윤곽'))
         f.note('관객이 캐릭터를 어디서 만나는지 먼저 정합니다.')
     elif s=='13':
-        pair(f,take(6,sec),take(7,sec),('가지고 있는 짐','지도를 바라보는 자세'))
+        for x,i,label in ((508,6,'가지고 있는 짐'),(1412,7,'지도를 바라보는 자세')):
+            f.text(x,201,label,38,Y if i==6 else G)
+            grounded(f,take(i,sec),x-424,246,848,514,seated=True,close=True)
         f.note('길을 잃었다는 느낌이 전해지나요?')
 
 
