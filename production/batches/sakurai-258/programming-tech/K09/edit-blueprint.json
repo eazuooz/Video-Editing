@@ -1,0 +1,173 @@
+{
+  "episode": "PT09",
+  "boardId": "K09",
+  "category": "programming-tech",
+  "title": "투명도 기능 | 방패 뒤에서 손목이 어떻게 움직이는지 보이세요?",
+  "script": "narration.json",
+  "sourceReview": "source-review.json",
+  "status": "draft",
+  "output": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 60,
+    "openingSec": 2,
+    "recapApproxSec": 10
+  },
+  "minActionFrames": {
+    "01": 840,
+    "02": 840,
+    "03": 840,
+    "04": 840,
+    "05": 840,
+    "06": 840,
+    "07": 840,
+    "08": 840,
+    "09": 600
+  },
+  "story": "왼손을 찾아보고 전체 투명과 장비만 투명한 상태를 비교한 뒤 망토 아래 자세를 본다. 담당자별 관찰과 체력 막대·표시를 정리한다.",
+  "timing": "방어 149번과 회전 99번에서 장비만 켠 상태와 끈 상태를 대조한다. 두 번 촬영한 손 좌표가 일치한다.",
+  "presentation": "같은 자세의 두 유니티 검사 화면을 섞어서 소품만 반투명하게 보인다. 재질을 바꾸는 엔진 기능의 원리를 비교한다. 체력 표시와 손 좌표 고리를 설명용으로 넣는다.",
+  "nativeDecision": {
+    "selected": "Unity",
+    "used": true,
+    "alternative": "유니티에서 실제 기사의 Block, 2H_Melee_Attack_Spin 동작을 같은 시간에 샘플링한다. 방패와 망토를 따로 숨긴 버전을 만들고 실측 위치를 검사한다.",
+    "pilot": "방어 0,50,149 및 회전 99,122번에서 장비가 가리는 부위와 왼손을 확인했다. 각 비교 쌍의 240프레임 좌표가 일치했다."
+  },
+  "scenes": [
+    {
+      "id": "01",
+      "question": "방패를 올릴 때 기사의 왼손만 따라가 보세요.",
+      "caption": "왼손은 얼굴까지 올라갔을까요?",
+      "anchor": "손목이 어느 높이에서 멈췄죠?",
+      "route": "cut",
+      "clips": [
+        {
+          "media": "shield",
+          "startSec": 0,
+          "endSec": 8
+        }
+      ],
+      "board": "이럴 때 동작을 확인하는 방법이 있습니다."
+    },
+    {
+      "id": "02",
+      "question": "캐릭터를 통째로 흐리게 해 볼게요.",
+      "caption": "한 군데만 흐리게 만들기",
+      "anchor": "확인하려던 팔도 같이 흐려졌죠.",
+      "route": "cut",
+      "clips": [
+        {
+          "media": "shield",
+          "startSec": 0,
+          "endSec": 8
+        }
+      ],
+      "board": "민트색 팔이 보이기 시작해요."
+    },
+    {
+      "id": "03",
+      "question": "오른쪽은 방패를 아예 숨겼습니다.",
+      "caption": "방패 위치와 손 위치를 함께 봅니다",
+      "anchor": "왼쪽은 방패가 어디에 있었는지 알 수 있고,",
+      "route": "cut",
+      "clips": [
+        {
+          "media": "shield",
+          "startSec": 0,
+          "endSec": 8
+        }
+      ],
+      "board": "두 화면의 동그라미가 같은 손 위치에 있습니다."
+    },
+    {
+      "id": "04",
+      "question": "이번에는 기사가 한 바퀴 돕니다.",
+      "caption": "망토가 등을 덮는 순간",
+      "anchor": "등을 보일 때 망토가 허리를 가려요.",
+      "route": "cut",
+      "clips": [
+        {
+          "media": "shield",
+          "startSec": 8,
+          "endSec": 16
+        }
+      ],
+      "board": "등과 허리의 방향을 비교하기 쉬워졌죠."
+    },
+    {
+      "id": "05",
+      "question": "천이 늦게 따라오면 몸이 언제 멈췄는지 헷갈리기도 해요.",
+      "caption": "흔들리는 소품을 잠깐 치우면",
+      "anchor": "먼저 소품을 숨기고 중심 동작부터 확인해요.",
+      "route": "cut",
+      "clips": [
+        {
+          "media": "shield",
+          "startSec": 8,
+          "endSec": 16
+        }
+      ],
+      "board": "몸과 소품을 따로 확인하는 순서예요."
+    },
+    {
+      "id": "06",
+      "question": "동작을 만든 사람은 팔이 잘 움직이는지 궁금하고,",
+      "caption": "누구에게 어떤 화면을 보여줄까요?",
+      "anchor": "장비를 만든 사람은 방패가 손에 맞는지 궁금해요.",
+      "route": "cut",
+      "clips": [
+        {
+          "media": "shield",
+          "startSec": 0,
+          "endSec": 8
+        }
+      ],
+      "board": "둘 다 같은 순간을 기준으로 이야기할 수 있어요."
+    },
+    {
+      "id": "07",
+      "question": "그런데 체력 막대랑 표시가 팔을 가리고 있네요.",
+      "caption": "캐릭터 바깥도 정리해 볼게요",
+      "anchor": "체력 막대만 내리고 손 위치 표시는 남겨 볼까요?",
+      "route": "cut",
+      "clips": [
+        {
+          "media": "shield",
+          "startSec": 0,
+          "endSec": 8
+        }
+      ],
+      "board": "무엇이 동작을 가렸는지 찾기도 쉬워요."
+    },
+    {
+      "id": "08",
+      "question": "확인할 때는 팔과 손을 표시했지만,",
+      "caption": "한 장을 남기기 전에",
+      "anchor": "장면 자체를 보여줄 때는 표시를 지웁니다.",
+      "route": "cut",
+      "clips": [
+        {
+          "media": "shield",
+          "startSec": 0,
+          "endSec": 8
+        }
+      ],
+      "board": "완성된 모습에서도 동작이 잘 읽히는지 봅니다."
+    },
+    {
+      "id": "09",
+      "question": "같은 순간을 멈추고 가리는 것만 잠깐 숨겨 보세요.",
+      "caption": "보이는 부분만 바꿔 보세요",
+      "anchor": "다시 켰을 때도 동작이 잘 보이는지 확인하세요.",
+      "route": "recap",
+      "clips": [
+        {
+          "media": "shield",
+          "startSec": 0,
+          "endSec": 8
+        }
+      ],
+      "board": "다시 켰을 때도 동작이 잘 보이는지 확인하세요."
+    }
+  ]
+}
