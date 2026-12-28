@@ -12,7 +12,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from inventory import load, save
 from check_scenes import check, ROOT
 from early import ink, G, WHITE, Y, GRID
-from lesson_sound import _native, SPF, RATE
+from lesson_sound import _excerpt, SPF, RATE
 from lesson_video import open_media, validate, sha
 
 # Closing frame holds are editorial reading time. They do not enter a lesson clock.
@@ -77,8 +77,7 @@ def main(dest,series='01-06'):
             size=round(module.REFERENCE_SECONDS[sid]*60)
             length=round(b*size)
             assert a==0 and length>0
-            wave=_native(paths[key],x,y,length,solo=True,
-                         preserve_dynamics=sid in getattr(module,'PRESERVE_DYNAMICS',()))
+            wave=_excerpt(module,sid,paths[key],x,y,length,solo=True)
             waves.append(wave)
             cuts.append(dict(code=code,sid=sid,at=frames,count=length,span=size,ask=ask))
             frames+=length

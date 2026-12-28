@@ -73,6 +73,18 @@ def _native(path, x, y, frames, *, solo=False, preserve_dynamics=False):
     return part
 
 
+def _excerpt(module, sid, path, x, y, frames, *, solo):
+    # Continuous test tones need more headroom than percussive demonstrations.
+    keep = sid in getattr(module, 'PRESERVE_DYNAMICS', ())
+    trim = getattr(module, 'LISTENING_TRIM_DB', {}).get(sid, 0)
+    if trim and (not solo or not -18 <= trim <= 0):
+        raise ValueError(f'Invalid listening trim for {sid}: {trim}')
+    data = _native(path, x, y, frames, solo=solo, preserve_dynamics=keep)
+    if not trim:
+        return data
+    return np.rint(data.astype(float) * 10**(trim/20)).astype('<i2')
+
+
 def _levels(work, narration, clock):
     info = sf.info(narration)
     duration = info.frames / info.samplerate
@@ -163,8 +175,7 @@ def make_mix(work: Path, module, clock: dict, sources: dict, narration: Path) ->
         lead = scene.get('listenFirstFrames', 0)
         if lead and (sid not in getattr(module, 'SOLO_AUDIO_SCENES', ()) or end > scene['startFrame']+lead):
             raise ValueError(f'Listening example overlaps the narration in {sid}')
-        keep = sid in getattr(module, 'PRESERVE_DYNAMICS', ())
-        data = _native(src, x, y, end-start, solo=bool(lead), preserve_dynamics=keep)
+        data = _excerpt(module, sid, src, x, y, end-start, solo=bool(lead))
         ambient[(start-BRAND)*SPF:(end-BRAND)*SPF] = data
         tracks.append(dict(scene=sid, video=key, audio=audio_key, startFrame=start,
                            endFrameExclusive=end, sourceStart=x, sourceEnd=y))
