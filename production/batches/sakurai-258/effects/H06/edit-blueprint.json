@@ -1,0 +1,444 @@
+{
+  "episode": "FX06",
+  "boardId": "H06",
+  "category": "effects",
+  "title": "타격 표시 | 주먹은 맞았는데 왜 빗나간 것 같을까?",
+  "script": "narration.json",
+  "sourceReview": "source-review.json",
+  "status": "draft",
+  "output": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 60,
+    "openingSec": 2,
+    "recapApproxSec": 10
+  },
+  "minActionFrames": {
+    "01": 821,
+    "02": 821,
+    "03": 821,
+    "04": 821,
+    "05": 821,
+    "06": 821,
+    "07": 821,
+    "08": 821,
+    "09": 821,
+    "10": 821,
+    "11": 821,
+    "12": 821,
+    "13": 821,
+    "14": 821,
+    "15": 821,
+    "16": 821,
+    "17": 821,
+    "18": 821,
+    "19": 600
+  },
+  "story": "발끝이 지나간 곳에 왜 별이 남을까? 서로 다른 게임에서 타격 표시를 찾고 자체 제작한 태엽 권투 장난감으로 일곱 기준을 시험한다.",
+  "timing": "실황은 해당 동작 직전부터 속도를 유지한 뒤 그 지점으로 돌아가 느리게 본다. 권투 실험은 한 번에 240장으로 몸과 효과의 시계를 분리한다.",
+  "presentation": "실황에서 관찰할 수 있는 색과 움직임, 유니티에서 검증할 수 있는 접촉 규칙과 판정을 구별한다.",
+  "nativeDecision": {
+    "selected": "Unity",
+    "used": true,
+    "alternative": "공격과 피격을 확인할 원의 접점과 효과 위치, 정지한 몸과 계속 가는 효과를 독립적으로 기록하려고 직접 2D 무대를 제작했다.",
+    "pilot": "로봇이 맞고, 막고, 피하는 상황을 확인한다. 타격 표시의 중심과 판정 영역이 만난 곳, 연타에서 표시가 사라지는 프레임을 대조한다.",
+    "unity": "VideoEditing · Assets/Editor/MarkStudy.cs · EffectStage.cs · Yamyam.Effects.MarkStudy.Record"
+  },
+  "scenes": [
+    {
+      "id": "01",
+      "question": "지금 이 발차기, 어디에 맞았는지 보셨어요?",
+      "caption": "어디에 맞았을까요?",
+      "anchor": "발끝만 따라가면 상대를 지나쳐 버린 것 같아요.",
+      "route": "cut",
+      "clips": [
+        {
+          "media": "sf2",
+          "startSec": 6.58,
+          "endSec": 8.18
+        }
+      ],
+      "board": "맞은 곳에 띄워 주는 이런 효과를 타격 표시라고 해요."
+    },
+    {
+      "id": "02",
+      "question": "여기 태엽을 감으면 주먹이 나가는 장난감이 있어요.",
+      "caption": "같은 주먹을 두 번 보면",
+      "anchor": "주먹이 닿자마자 오른쪽 로봇이 뒤로 밀려납니다.",
+      "route": "unity",
+      "clips": [
+        {
+          "media": "marks",
+          "startSec": 0,
+          "endSec": 4
+        },
+        {
+          "media": "marks",
+          "startSec": 24,
+          "endSec": 28
+        }
+      ],
+      "board": "이 작은 표시가 알려 주는 걸 다른 게임에서도 찾아봅시다."
+    },
+    {
+      "id": "03",
+      "question": "대난투에서 캡틴 팔콘이 연달아 주먹을 내지릅니다.",
+      "caption": "한 대씩 끊어 보기",
+      "anchor": "노란 빛 뒤로 하얀 선이 손을 따라 휘어져요.",
+      "route": "cut",
+      "clips": [
+        {
+          "media": "falcon",
+          "startSec": 14.16,
+          "endSec": 14.82
+        }
+      ],
+      "board": "제가 연타를 만들 때 먼저 보는 게 이 간격이에요."
+    },
+    {
+      "id": "04",
+      "question": "록맨 제로에선 오른쪽에 서 있는 기계를 보세요.",
+      "caption": "기계와 쇳조각",
+      "anchor": "총알이 지나가고 하얀 자국 뒤에 주황색 불이 일어요.",
+      "route": "cut",
+      "clips": [
+        {
+          "media": "zero",
+          "startSec": 22.85,
+          "endSec": 24.35
+        }
+      ],
+      "board": "맞는 순간과 부서지는 모습을 차례로 읽을 수 있어요."
+    },
+    {
+      "id": "05",
+      "question": "하데스 투에서 도끼가 도는 쪽을 따라가 볼게요.",
+      "caption": "바닥이 어두울 때",
+      "anchor": "어두운 바닥 위에 붉은 자국이 생기고 안쪽은 하얗게 빛나죠.",
+      "route": "cut",
+      "clips": [
+        {
+          "media": "siren",
+          "startSec": 25.61,
+          "endSec": 27.41
+        }
+      ],
+      "board": "그럼 우리 장난감은 맞은 것과 막은 걸 어떻게 구별할까요?"
+    },
+    {
+      "id": "06",
+      "question": "왼쪽은 주먹에 맞고, 오른쪽은 방패로 막습니다.",
+      "caption": "막았을 때도 신호가 필요해요",
+      "anchor": "막은 쪽엔 둥근 파란 테두리를 한 겹 더 둘렀어요.",
+      "route": "unity",
+      "clips": [
+        {
+          "media": "marks",
+          "startSec": 24,
+          "endSec": 28
+        },
+        {
+          "media": "marks",
+          "startSec": 92,
+          "endSec": 96
+        },
+        {
+          "media": "marks",
+          "startSec": 96,
+          "endSec": 100
+        }
+      ],
+      "board": "이 셋을 구분할 수 있다면, 다음엔 효과의 힘을 정할 차례예요."
+    },
+    {
+      "id": "07",
+      "question": "같은 주먹인데 왼쪽은 살짝 건드린 것처럼 보이죠.",
+      "caption": "첫째, 힘에 맞는 크기",
+      "anchor": "주먹보다 작은 별 하나를 켰습니다.",
+      "route": "unity",
+      "clips": [
+        {
+          "media": "marks",
+          "startSec": 4,
+          "endSec": 8
+        },
+        {
+          "media": "marks",
+          "startSec": 8,
+          "endSec": 12
+        }
+      ],
+      "board": "우리 게임의 가장 약한 공격부터 나란히 놓고 비교해 보세요."
+    },
+    {
+      "id": "08",
+      "question": "왼쪽은 주먹 앞에 빛만 더했어요.",
+      "caption": "둘째, 빛과 모양의 균형",
+      "anchor": "배경에 빛을 더해서 밝히는 방식을 가산 합성이라고 해요.",
+      "route": "unity",
+      "clips": [
+        {
+          "media": "marks",
+          "startSec": 12,
+          "endSec": 16
+        },
+        {
+          "media": "marks",
+          "startSec": 16,
+          "endSec": 20
+        }
+      ],
+      "board": "눈을 어디에 둘지 정해 주는 거예요."
+    },
+    {
+      "id": "09",
+      "question": "주먹 주위에 원 하나, 몸통 주위에 원 하나를 그려 볼게요.",
+      "caption": "셋째, 진짜로 닿은 곳",
+      "anchor": "앞쪽 원은 공격을 검사하는 범위, 히트박스예요.",
+      "route": "unity",
+      "clips": [
+        {
+          "media": "marks",
+          "startSec": 24,
+          "endSec": 28
+        }
+      ],
+      "board": "표시를 어느 쪽에 그려야 할까요?"
+    },
+    {
+      "id": "10",
+      "question": "일단 상대편 원 한가운데에 별을 찍어 봤습니다.",
+      "caption": "몸통 가운데가 어색한 이유",
+      "anchor": "아직 주먹은 얼굴 옆인데, 별은 눈을 지나가 버렸죠.",
+      "route": "unity",
+      "clips": [
+        {
+          "media": "marks",
+          "startSec": 20,
+          "endSec": 24
+        },
+        {
+          "media": "marks",
+          "startSec": 24,
+          "endSec": 28
+        }
+      ],
+      "board": "판정이 넉넉한 게임일수록 이런 차이를 꼭 확인하세요."
+    },
+    {
+      "id": "11",
+      "question": "이번엔 별 뒤로 둥근 고리를 펼쳤어요.",
+      "caption": "넷째, 겹치는 순서",
+      "anchor": "로봇보다 뒤에서 퍼지니까 몸이 또렷하게 보이죠.",
+      "route": "unity",
+      "clips": [
+        {
+          "media": "marks",
+          "startSec": 24,
+          "endSec": 28
+        },
+        {
+          "media": "marks",
+          "startSec": 28,
+          "endSec": 32
+        },
+        {
+          "media": "marks",
+          "startSec": 32,
+          "endSec": 36
+        },
+        {
+          "media": "marks",
+          "startSec": 36,
+          "endSec": 40
+        }
+      ],
+      "board": "같은 자리에서도 모양 하나가 재질을 알려 줍니다."
+    },
+    {
+      "id": "12",
+      "question": "맞는 순간, 로봇의 눈이 어떻게 바뀌었을까요?",
+      "caption": "다섯째, 표정이 보이나요?",
+      "anchor": "표시를 너무 크게 그리면 표정을 놓치게 돼요.",
+      "route": "unity",
+      "clips": [
+        {
+          "media": "marks",
+          "startSec": 40,
+          "endSec": 44
+        },
+        {
+          "media": "marks",
+          "startSec": 44,
+          "endSec": 48
+        },
+        {
+          "media": "marks",
+          "startSec": 48,
+          "endSec": 52
+        }
+      ],
+      "board": "벽을 먼저 그리고, 그 위에 별, 마지막으로 얼굴을 그렸습니다."
+    },
+    {
+      "id": "13",
+      "question": "이번엔 세 번 연달아 칩니다. 몇 번 맞는지 세어 보세요.",
+      "caption": "여섯째, 다음 주먹이 오기 전에",
+      "anchor": "왼쪽은 첫 번째 별이 남아 있을 때 다음 주먹이 들어옵니다.",
+      "route": "unity",
+      "clips": [
+        {
+          "media": "marks",
+          "startSec": 52,
+          "endSec": 56
+        },
+        {
+          "media": "marks",
+          "startSec": 56,
+          "endSec": 60
+        }
+      ],
+      "board": "연타가 빠를수록 한 번에 보여 줄 시간을 짧게 잡아 보세요."
+    },
+    {
+      "id": "14",
+      "question": "밤에는 하얀 별이 잘 보입니다.",
+      "caption": "일곱째, 밝은 바닥으로 옮겨 보기",
+      "anchor": "같은 별을 햇볕이 들 때 띄워 볼까요?",
+      "route": "unity",
+      "clips": [
+        {
+          "media": "marks",
+          "startSec": 60,
+          "endSec": 64
+        },
+        {
+          "media": "marks",
+          "startSec": 64,
+          "endSec": 68
+        },
+        {
+          "media": "marks",
+          "startSec": 68,
+          "endSec": 72
+        },
+        {
+          "media": "marks",
+          "startSec": 72,
+          "endSec": 76
+        }
+      ],
+      "board": "밝은 곳에선 남색이, 어두운 곳에선 흰색이 윤곽을 살려 줘요."
+    },
+    {
+      "id": "15",
+      "question": "지금부터는 주먹하고 불꽃을 따로 보세요.",
+      "caption": "주먹이 멈춘 사이",
+      "anchor": "맞자마자 잠깐 동작을 멈추는 걸 히트 스톱이라고 해요.",
+      "route": "unity",
+      "clips": [
+        {
+          "media": "marks",
+          "startSec": 76,
+          "endSec": 80
+        },
+        {
+          "media": "marks",
+          "startSec": 80,
+          "endSec": 84
+        }
+      ],
+      "board": "주먹은 붙어 있는데 충격이 퍼져 나가는 게 보이죠."
+    },
+    {
+      "id": "16",
+      "question": "같은 순간에서 넉 장 간격으로 펼쳐 봤습니다.",
+      "caption": "멈춰 있는 동안 한 장씩",
+      "anchor": "주먹의 앞쪽에 그어 둔 세로선을 보세요.",
+      "route": "unity",
+      "clips": [
+        {
+          "media": "marks",
+          "startSec": 80,
+          "endSec": 84
+        }
+      ],
+      "board": "멈춘 틈에 어디가 맞았는지 한 번 더 보여 주는 거예요."
+    },
+    {
+      "id": "17",
+      "question": "대난투에는 맞은 사람이 보는 재미있는 표시가 하나 더 있어요.",
+      "caption": "어느 쪽으로 날아갈까?",
+      "anchor": "맞고 멈춘 사이에 방향을 입력하면 날아갈 방향을 조금 바꿀 수 있죠.",
+      "route": "unity",
+      "clips": [
+        {
+          "media": "marks",
+          "startSec": 84,
+          "endSec": 88
+        },
+        {
+          "media": "marks",
+          "startSec": 88,
+          "endSec": 92
+        }
+      ],
+      "board": "노란 화살표 끝과 잠시 뒤 로봇이 가는 곳을 비교해 보세요."
+    },
+    {
+      "id": "18",
+      "question": "이번엔 여러분이 하나만 골라서 고쳐 보세요.",
+      "caption": "어떤 표시를 먼저 고칠까요?",
+      "anchor": "별은 크고 화려한데 눈을 가리고 있네요.",
+      "route": "unity",
+      "clips": [
+        {
+          "media": "marks",
+          "startSec": 40,
+          "endSec": 44
+        },
+        {
+          "media": "marks",
+          "startSec": 20,
+          "endSec": 24
+        },
+        {
+          "media": "marks",
+          "startSec": 48,
+          "endSec": 52
+        },
+        {
+          "media": "marks",
+          "startSec": 56,
+          "endSec": 60
+        }
+      ],
+      "board": "마지막으로 다음 주먹이 오기 전에 사라지는지 볼게요."
+    },
+    {
+      "id": "19",
+      "question": "맞은 곳에 표시하고, 얼굴이 보이는지 살펴보세요.",
+      "caption": "한 번에 읽히는 타격 표시",
+      "anchor": "밝은 곳과 어두운 곳에서 한 번씩 확인하고요.",
+      "route": "recap",
+      "clips": [
+        {
+          "media": "marks",
+          "startSec": 24,
+          "endSec": 28
+        },
+        {
+          "media": "marks",
+          "startSec": 72,
+          "endSec": 76
+        },
+        {
+          "media": "marks",
+          "startSec": 56,
+          "endSec": 60
+        }
+      ],
+      "board": "다음 공격이 오기 전에 자리를 비워 주세요."
+    }
+  ]
+}
