@@ -1,0 +1,122 @@
+{
+  "episode": "PT02",
+  "boardId": "K02",
+  "category": "programming-tech",
+  "title": "조정하기 쉬운 게임 만들기 | 공격력 2 올렸는데 한 발이나 줄었다고요?",
+  "stage": "draft-after-source-and-engine-review",
+  "version": "pt-v1",
+  "scenes": [
+    {
+      "id": "01",
+      "title": "공격력이 둘 올랐을 뿐인데",
+      "lines": [
+        "달 아래 작은 표적이 보이죠? 체력은 스물넷이에요. 한 발에 십씩 깎으면 두 발을 맞혀도 넷이 남아요. 한 발의 위력을 십이로 바꿔 볼까요? 단 두 발에 끝나요. 세 번째 발을 통째로 아꼈죠."
+      ],
+      "en": "See that little target under the moon? It has 24 HP. Deal 10 a shot and it has 4 left after two hits. What if each shot deals 12 instead? Two shots finish it. You save an entire shot."
+    },
+    {
+      "id": "02",
+      "title": "한 곳만 바꿔서 다시 해 보기",
+      "lines": [
+        "어떤 쪽이 재미있는지는 직접 쏴 봐야 압니다. 먼저 총알이 표적에 닿으면 체력을 깎는다고 정해요. 얼마나 깎을지는 옆에 따로 적어 두죠. 이렇게 조절하려고 꺼내 둔 값을 매개변수라고 해요."
+      ],
+      "en": "You have to play both versions to judge the feel. First, subtract health when a shot hits the target. Keep the amount in a separate field. A value exposed for tuning is called a parameter."
+    },
+    {
+      "id": "03",
+      "title": "처음 결과는 같습니다",
+      "lines": [
+        "왼쪽은 체력에서 십을 빼라고 바로 적었습니다. 오른쪽은 공격력 칸의 숫자를 읽어 와서 뺍니다. 둘 다 첫 발에 체력이 열넷으로 줄죠. 이제 기획자가 직접 바꿔 보려면 어디를 열어야 할까요?"
+      ],
+      "en": "The left side subtracts 10 directly. The right reads a value from the power field. Both leave 14 HP after the first shot. Where should a designer go to change it?"
+    },
+    {
+      "id": "04",
+      "title": "동작은 그대로 숫자만",
+      "lines": [
+        "오른쪽 표에서 십을 십이로 올렸어요. 같은 자리에서 쏘고 같은 순간에 터집니다. 왼쪽에는 열넷, 오른쪽에는 열둘이 남았어요. 움직임을 건드리지 않고 한 발의 결과만 바꾼 거죠."
+      ],
+      "en": "I raised the right-hand value from 10 to 12. Both shots launch and hit at the same time. There are 14 points left on the left and 12 on the right. Only the damage per shot has changed."
+    },
+    {
+      "id": "05",
+      "title": "공격 하나에 필요한 숫자는 몇 개일까요?",
+      "lines": [
+        "대난투에서 상대를 날려 보내는 장면을 보세요. 피해를 얼마나 줄지, 상대를 얼마나 멀리 보낼지, 조정하려는 항목이 하나둘 늘어납니다. 한꺼번에 펼쳐 놓으면 옆 칸을 잘못 고르기도 쉬워요."
+      ],
+      "en": "Watch a fighter get launched in Smash Bros. How much damage? How far should they fly? That's already a growing list of things to tune. It's easy to pick the wrong cell in a crowded sheet."
+    },
+    {
+      "id": "06",
+      "title": "오늘 만질 칸만 남깁니다",
+      "lines": [
+        "대난투 개발팀은 엑셀에서 수치를 관리했어요. 자주 쓰지 않는 항목은 숨길 수 있게 했죠. 우리 표도 발사 간격과 속도를 잠시 접어 둘게요. 오늘 볼 두 가지 공격의 위력만 남습니다."
+      ],
+      "en": "The Smash team managed tuning values in Excel. They could hide fields they rarely adjusted. Let's fold away our shot interval and speed columns. Now we only see the power of our two attacks."
+    },
+    {
+      "id": "07",
+      "title": "보조탄은 항상 절반",
+      "lines": [
+        "기본탄의 위력을 십으로, 보조탄은 오로 정했어요. 기본탄을 십이로 올리고 옆 칸을 잊었다면요? 보조탄은 오에 머물죠. 절반보다 약해졌어요. 두 칸 사이의 약속을 수식으로 적어 둡시다."
+      ],
+      "en": "Our primary shot deals 10. The secondary deals 5. What if we change 10 to 12 and forget the other cell? The secondary stays at 5, less than half now. Let's encode the relationship in a formula."
+    },
+    {
+      "id": "08",
+      "title": "한 칸 고치면 두 칸이 변합니다",
+      "lines": [
+        "보조탄 칸에 기본탄을 둘로 나눈다고 적었어요. 기본탄을 십이로 올리면 자동으로 육이 되죠. 열여섯까지 올리면 보조탄은 얼마일까요? 여덟입니다. 다시 십이와 육으로 돌려둘게요."
+      ],
+      "en": "The secondary cell divides primary power by two. When primary power is 12, the result is 6. Raise the primary to 16. What happens to the secondary? Eight. Let's go back to 12 and 6 now."
+    },
+    {
+      "id": "09",
+      "title": "표를 고쳤는데 왜 세 발이죠?",
+      "lines": [
+        "표에는 분명히 십이로 바꿔 뒀어요. 그런데 두 발을 맞혀도 표적에 체력 넷이 남았죠. 실행 중인 게임이 예전 값인 십을 읽고 있습니다. 새 숫자를 게임까지 보내야 해요."
+      ],
+      "en": "The sheet clearly says 12. But two shots still leave the target with 4 HP. The running game is still using the old value, 10. We need to get the new number into the game."
+    },
+    {
+      "id": "10",
+      "title": "수정한 값이 게임에 닿기까지",
+      "lines": [
+        "표에 있는 값을 게임이 읽을 수 있는 형태로 바꿔요. 이 변환 과정을 거쳐서 테스트 기기에 보내고, 실행 중인 게임에서 새 수치를 읽게 합니다. 마지막 칸에도 십이가 떴을 때 다시 쏴 봐요."
+      ],
+      "en": "Convert the spreadsheet into data the game can read. Send the converted data to the test device. Have the running game load the new values. When the last field reads 12, try another shot."
+    },
+    {
+      "id": "11",
+      "title": "고치는 시간보다 긴 기다림",
+      "lines": [
+        "초기 대난투 두 작품은 한 번 변환하는 데 십 분쯤 걸렸죠. 수치를 글로 적은 파일을 고치고 게임도 다시 켜야 했어요. 세 가지를 따로 시험하면 기다리는 시간만 약 삼십 분이죠. 개발팀은 이 기다림을 어떻게 줄였을까요?"
+      ],
+      "en": "For the first two Smash games, conversion took about ten minutes. The team edited text files and restarted the game. Three separate tests could mean 30 minutes of waiting. How did the team shorten that wait?"
+    },
+    {
+      "id": "12",
+      "title": "버튼 한 번으로 여러 기기에",
+      "lines": [
+        "나중에는 엑셀에 변환 버튼을 붙였어요. 한 번 누르면 켜 둔 개발 기기들에 새 값이 전달됐죠. 여러 사람이 같은 설정을 놓고 시험할 수 있게 됐습니다. 어떤 설정을 시험했는지 함께 적으면 비교도 쉬워요."
+      ],
+      "en": "Later the team added a conversion button to Excel. One click sent new values to active development kits. More teammates could test the same settings. Keep a shared record of settings to compare results."
+    },
+    {
+      "id": "13",
+      "title": "한 발의 차이를 다시 보세요",
+      "lines": [
+        "자, 양쪽 다 새로 시작할게요. 표적의 체력은 스물넷. 두 번째 탄이 닿을 때 남은 체력을 보세요. 오른쪽은 끝났고, 왼쪽은 한 번 더 쏴야 해요. 딱 이 한 발을 더 쏘는 재미가 필요한지 판단하는 겁니다."
+      ],
+      "en": "Fresh targets on both sides, each with 24 HP. Check the health after the second shot. The right is done. The left needs one more shot. Decide whether that extra shot makes the fight more fun."
+    },
+    {
+      "id": "14",
+      "title": "숫자 하나를 바꾼 뒤 할 일",
+      "lines": [
+        "자주 고칠 숫자를 꺼내고, 함께 변할 값은 연결하세요. 같은 장면을 다시 해 봐야 차이를 알 수 있어요."
+      ],
+      "en": "Expose the values you tweak and link related ones. Replay the same situation to feel the change."
+    }
+  ]
+}
