@@ -42,7 +42,7 @@ def windows(module, clock):
         raise ValueError('Scene lengths disagree with bodyFrames')
 
 
-def _native(path, x, y, frames, *, solo=False):
+def _native(path, x, y, frames, *, solo=False, preserve_dynamics=False):
     """Fit a single audible cut. Reset each source clock to avoid cumulative drift."""
     count = SPF * frames
     rate = (y-x)*FPS / frames
@@ -50,7 +50,10 @@ def _native(path, x, y, frames, *, solo=False):
         raise ValueError(f'Check the picture speed of {path.name}: {rate:.3f}x')
     # The two-second lead is added by the shared mixer, never by a source decoder.
     tempo = '' if abs(rate-1) < 1e-8 else f'atempo={rate:.10f},'
-    graph = (f'asetpts=N/SR/TB,{tempo}loudnorm=I={-17 if solo else -23}:TP=-4:LRA=10,'
+    # In a level comparison, normalize the clip once. Automatic gain riding
+    # would partially erase the differences between consecutive footfalls.
+    level = '' if preserve_dynamics else f'loudnorm=I={-17 if solo else -23}:TP=-4:LRA=10,'
+    graph = (f'asetpts=N/SR/TB,{tempo}{level}'
              f'aresample=48000,apad,atrim=end_sample={count},'
              f'afade=t=in:ns=480,afade=t=out:ss={count-480}:ns=480')
     raw = subprocess.check_output([
@@ -61,6 +64,12 @@ def _native(path, x, y, frames, *, solo=False):
     part = np.frombuffer(raw, dtype='<i2').reshape(-1, 2)
     if len(part) != count or not np.any(part):
         raise ValueError(('Silent or truncated native sound', path, x, y))
+    if preserve_dynamics:
+        if not solo or tempo:
+            raise ValueError('Only isolated, normal-speed examples may retain their dynamics')
+        peak = np.abs(part.astype(np.int32)).max()
+        target = round(32768 * 10**(-7/20))  # -7 dBFS sample peak
+        return np.rint(part.astype(np.float64) * (target / peak)).astype('<i2')
     return part
 
 
@@ -154,7 +163,8 @@ def make_mix(work: Path, module, clock: dict, sources: dict, narration: Path) ->
         lead = scene.get('listenFirstFrames', 0)
         if lead and (sid not in getattr(module, 'SOLO_AUDIO_SCENES', ()) or end > scene['startFrame']+lead):
             raise ValueError(f'Listening example overlaps the narration in {sid}')
-        data = _native(src, x, y, end-start, solo=bool(lead))
+        keep = sid in getattr(module, 'PRESERVE_DYNAMICS', ())
+        data = _native(src, x, y, end-start, solo=bool(lead), preserve_dynamics=keep)
         ambient[(start-BRAND)*SPF:(end-BRAND)*SPF] = data
         tracks.append(dict(scene=sid, video=key, audio=audio_key, startFrame=start,
                            endFrameExclusive=end, sourceStart=x, sourceEnd=y))
