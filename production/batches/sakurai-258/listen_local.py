@@ -118,6 +118,14 @@ MARKETING_GROUPS = {
 }
 
 GRAB_GROUPS = {
+    '21-25':('21~25',
+        '<a href="/16-20">16~20편으로 돌아가기</a> · '
+        '<a href="http://127.0.0.1:9357/queue#M21">본편 제작 현황</a> · '
+        '<a href="/jump-and-knock.mp4">점프와 노크 실험</a>'
+        '<br>달빛 배달·점프·도트는 자체 유니티 시연입니다. 선물 추첨의 이름과 시간은 예시입니다. '
+        '<a href="https://www.youtube.com/watch?v=kjSH8R2fk2c">야생의 숨결 · Archive 64 / NintendoBlackCrisis · Nintendo</a> '
+        '등반 구간 일부를 발췌해 속도를 조절하고 정지·표시했습니다. 원음 제외.',
+        ['여덟 자리','한 칸을 빼면','점프 한 번','세 장으로 설명하기','불빛의 첫 줄','흰빛 한 칸','한 대와 세 명','0초에 가까운 사람','눈 덮인 턱','첫 시선과 힌트']),
     '16-20':('16~20',
         '<a href="/11-15">11~15편으로 돌아가기</a> · '
         '<a href="http://127.0.0.1:9357/queue#M16">본편 제작 현황</a> · '
@@ -226,7 +234,7 @@ if __name__ == '__main__':
         if audit['kind']!='M01-timing-exercise' or audit['sha256']!=sha256(clip.read_bytes()).hexdigest():
             raise ValueError('Check the jump and knock clip')
         movies['/'+clip.name]=clip
-        port={'01-05':9375,'06-10':9376,'11-15':9377,'16-20':9378}[group]
+        port={'01-05':9375,'06-10':9376,'11-15':9377,'16-20':9378,'21-25':9379}[group]
     elif sys.argv[1:2]==['--marketing']:
         group=sys.argv[2] if len(sys.argv)>2 else '01-04'
         pages,movies=ui_pages(group,'marketing')
