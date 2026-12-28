@@ -1,7 +1,7 @@
 """GR09 · Independent style tests and selected commentary footage."""
 from math import cos, pi, sin
 
-from early import BG, G, GRID, M, R, WHITE, Y, Frame, clamp
+from early import BG, G, GRID, M, R, WHITE, Y, CaptureFrame as Frame, clamp
 
 REFERENCE_SECONDS = {f"{i:02d}": d for i, d in enumerate(
     (19, 32, 25, 30, 23, 26, 28, 30, 25, 27, 25, 24, 30, 10), 1)}

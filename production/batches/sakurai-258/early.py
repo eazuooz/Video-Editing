@@ -54,6 +54,19 @@ class Frame:
     def note(self,s):
         self.text(960,823,s,40)
 
+class CaptureFrame(Frame):
+    """Only for immutable frames from grab(). Keep up to two crops for the life of that frame."""
+    def pic(self,x,y,w,h,src,crop=(180,80,1740,890)):
+        key=(w,h,tuple(crop))
+        cache=getattr(src,'_yam_crops',None)
+        if cache is None:
+            src._yam_crops=cache={}
+        if key not in cache:
+            if len(cache)==2:
+                cache.pop(next(iter(cache)))
+            cache[key]=src.crop(crop).resize((w,h),Image.Resampling.LANCZOS)
+        self.im.paste(cache[key],(x,y))
+
 def replay(raw,rate,game):
     result = raw.copy()
     ImageDraw.Draw(result).rectangle((1390 if game=='Unity' else 1035,0,1919,97 if game=='Unity' else 78),fill=BG)
