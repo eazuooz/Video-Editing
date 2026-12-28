@@ -118,6 +118,17 @@ MARKETING_GROUPS = {
 }
 
 GRAB_GROUPS = {
+    '11-15':('11~15',
+        '<a href="/06-10">6~10편으로 돌아가기</a> · '
+        '<a href="http://127.0.0.1:9357/queue#M11">본편 제작 현황</a> · '
+        '<a href="http://127.0.0.1:9374/">마케팅 시연</a>'
+        '<br>정원은 언리얼, 비행기와 로봇은 유니티 시연입니다. 로봇 팀과 비용은 가정한 예입니다. '
+        '게임 자료 일부 발췌·정지·크기와 속도 조정·해설, 원음 제외. '
+        '<a href="https://www.nintendo.com/jp/famicom/software/hvc-ma/index.html">마리오브라더스 · Nintendo</a> · '
+        '<a href="https://www.youtube.com/watch?v=HGmyQS09VGQ">슈퍼 마리오브라더스 · Gameplay Project / Nintendo · CC BY</a> · '
+        '<a href="https://www.youtube.com/watch?v=lhKsShEradU">별의 커비 · Gameplay For Editors / BradentesGameRoom · Nintendo / HAL · CC BY</a>',
+        ['글자 크기와 몸의 거리','화면에 들어온 반사광','출시할 효과 고르기','게임을 싣고 간 기차','점프할 때 먼저 보는 곳',
+         '세 친구의 게임 팩','첫 기둥 앞에서','절벽 위치 바꾸기','로봇의 눈과 빛','지금부터 더 들 돈']),
     '06-10':('6~10',
         '<a href="/01-05">1~5편으로 돌아가기</a> · '
         '<a href="http://127.0.0.1:9357/queue#M06">본편 제작 현황</a> · '
@@ -205,7 +216,7 @@ if __name__ == '__main__':
         if audit['kind']!='M01-timing-exercise' or audit['sha256']!=sha256(clip.read_bytes()).hexdigest():
             raise ValueError('Check the jump and knock clip')
         movies['/'+clip.name]=clip
-        port={'01-05':9375,'06-10':9376}[group]
+        port={'01-05':9375,'06-10':9376,'11-15':9377}[group]
     elif sys.argv[1:2]==['--marketing']:
         group=sys.argv[2] if len(sys.argv)>2 else '01-04'
         pages,movies=ui_pages(group,'marketing')

@@ -32,3 +32,19 @@
 
 - 화면 시안 SHA-256 `8a012adac3e7dc84dcf6d884a7d5d6f6dcb52ed4354c9e9eb6af3913fbd93e6a`
 - 유니티 로파이 방은 채널 자체 제작. [슈퍼 마리오브라더스](https://www.youtube.com/watch?v=HGmyQS09VGQ) Gameplay Project / Nintendo, CC BY · [오디세이](https://www.youtube.com/watch?v=_wH_-1saHnw) Fox - No Copyright Gameplay / Nintendo, CC BY · [용사](https://www.youtube.com/watch?v=oX3RHKcbCnE) SpectreBull / LongplayArchive / Nintendo · [젤다의 전설](https://www.youtube.com/watch?v=kjSH8R2fk2c) Archive 64 / NintendoBlackCrisis / Nintendo · [대전](https://www.youtube.com/watch?v=663UvTXbzbM) LongplayArchive / Nintendo · [테트리스](https://www.youtube.com/watch?v=lt1Lal2gh_E) TDC Lost / Tetris Holding, CC BY · [뿌요뿌요 피버](https://www.youtube.com/watch?v=_kgYAk0B6Ok) LongplayArchive / SEGA. 발췌·정지·표식·명도와 재생 속도 조절, 기술 해설.
+
+## 11~15편 · 장면 열 개
+
+[시연 목록](http://127.0.0.1:9377/) · [절벽 두 곳 비교](http://127.0.0.1:9377/grab-bag-11-15.mp4#t=74) · [통합 검수표](http://127.0.0.1:9357/queue#M11)
+
+| 편 | 첫 장면 | 두 번째 장면 | 확인할 점 |
+|---|---|---|---|
+| 11 | 0:00 정원의 안내 | 0:10 창문 반사 | 같은 자리에 앉아 글자 크기와 조명 방향을 따로 바꾼다. |
+| 12 | 0:20 폭발의 잔상 | 0:32 게임을 실은 신칸센 | 오늘 출시판에 넣을 효과를 고른 뒤, 완성한 롬을 도쿄에서 교토까지 옮기던 시절로 돌아간다. |
+| 13 | 0:42 점프의 시선 | 0:54 빌려 쓰는 게임 팩 | 한 화면과 옆으로 긴 화면에서 무엇을 먼저 찾는지 살펴본다. 뒤에서는 같은 기종을 산 세 친구가 게임 팩을 돌려 본다. |
+| 14 | 1:04 첫 기둥 | 1:14 움직인 절벽 | 커비가 뛰고 나서도 높이를 바꿀 기회를 본다. 다음 실험에서는 발밑을 보고 움직이는 쪽만 새 절벽에서 내려간다. |
+| 15 | 1:28 로봇의 눈 | 1:38 지금부터 더 들 돈 | 가상의 팀에서 조명 문제를 해결해도 개발을 멈출 수 있다. 추가 비용 네 칸과 예상 수입 세 칸의 차이를 본다. |
+
+1분 48초, 6,480프레임, 1920×1080 60fps. 본편 녹음 전 무음 시안. 전체 프레임 디코딩, 장면 열 곳의 부분 재생과 시작·중간·끝 30장, 세 탭의 30개 장면 이동과 반복·연속 재생·다시 보기를 확인했다. SHA-256 `ca2a8714f3d0775fbef648fcf87dc49b300fb94eb746bb105abb4bf79e7ec5b8`.
+
+정원은 직접 만든 언리얼 시연, 비행기와 로봇은 유니티 시연이다. [마리오브라더스](https://www.nintendo.com/jp/famicom/software/hvc-ma/index.html) Nintendo 화면 인용 · [슈퍼 마리오브라더스](https://www.youtube.com/watch?v=HGmyQS09VGQ) Gameplay Project / Nintendo, CC BY · [별의 커비](https://www.youtube.com/watch?v=lhKsShEradU) Gameplay For Editors / BradentesGameRoom / Nintendo / HAL, CC BY. 장면 발췌·정지·크기와 재생 속도 변경·해설, 게임 원음 제외.
