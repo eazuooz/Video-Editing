@@ -1,5 +1,6 @@
 """GR13: test identical pixels, then inspect details needed for play."""
 from PIL import Image
+from functools import lru_cache
 
 from early import G, M, WHITE, Y, Frame
 
@@ -182,6 +183,21 @@ def lamp(k,grab):
 def render(scene,progress,grab):
     t=round(progress*REFERENCE_SECONDS[scene]*60)/60
     k,tau=timing(scene,t)
+    # Copy a held image before the compositor writes captions on it.
+    if scene=='02' or (scene=='08' and k<3):
+        return paint(scene,t,k,tau,grab)
+    end={'01':.78,'03':1.18,'08':.85,'10':2.43}.get(scene,0)
+    if tau>=end:
+        return held(scene,k,end,grab).copy()
+    return paint(scene,t,k,tau,grab)
+
+
+@lru_cache(maxsize=1)
+def held(scene,k,end,grab):
+    return paint(scene,0,k,end,grab)
+
+
+def paint(scene,t,k,tau,grab):
     if scene=='02':return room(t,k,grab).im
     if scene=='03':return grey(k,tau).im
     if scene in ('05','06'):return display(k,scene,grab).im
