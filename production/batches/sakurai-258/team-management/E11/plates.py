@@ -335,8 +335,8 @@ def relay(i, grab):
 
 
 def regression(i, grab):
-    if i < cue("17", 5,.59):
-        f = Frame("새 상자까지 전부 물약이 된다면?", UNITY + "  ·  회귀 테스트 예시")
+    if i < cue("17", 6,.63):
+        f = Frame("새 상자까지 전부 물약이 된다면?", "회귀 테스트  ·  Regression Test")
         for j, name in enumerate(("이미 연 상자", "새 상자")):
             x = 160+901*j
             raw = grab("save", 14.25 if not j else 1.5)
