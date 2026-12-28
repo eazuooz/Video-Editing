@@ -28,6 +28,7 @@ public static class KnightStudy20 {
     static Dictionary<string,AnimationClip> clips;
     static AnimationClip clip;
     static Material costume;
+    static Yamyam.Filming.SampledSkins skins;
     static StreamWriter meta;
     static Transform footL,footR,hand;
     static void Set(){
@@ -55,6 +56,7 @@ public static class KnightStudy20 {
         costume.SetTexture("_BaseMap",map);costume.SetFloat("_Smoothness",.21f);
     }
     static void Clear(){
+        skins?.Dispose();skins=null;
         if(figure)UnityEngine.Object.DestroyImmediate(figure);
     }
     static void Select(int k){
@@ -135,9 +137,11 @@ public static class KnightStudy20 {
             cam.Render();
             for(int k=0;k<Takes.Length;k++) {
                 Select(k);
+                skins=new Yamyam.Filming.SampledSkins(figure);
                 for(int i=0;i<240;i++) {
                     if(pilot && i!=0 && i!=50 && i!=96 && i!=142 && i!=211)continue;
                     Pose(k,i);
+                    skins.Refresh();
                     cam.Render();
                     RenderTexture.active=rt;
                     tex.ReadPixels(new Rect(0,0,w,h),0,0,false);

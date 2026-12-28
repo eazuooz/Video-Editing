@@ -24,6 +24,7 @@ public static class TouristStudy19 {
     static PlayableGraph graph;
     static AnimationClipPlayable sampler;
     static readonly List<Material> owned=new();
+    static Yamyam.Filming.SampledSkins skins;
     static StreamWriter meta;
     static Animator animator;
     static Renderer[] renderers;
@@ -74,6 +75,7 @@ public static class TouristStudy19 {
 
     static void Clear() {
         if(graph.IsValid())graph.Destroy();
+        skins?.Dispose();skins=null;
         if(figure)UnityEngine.Object.DestroyImmediate(figure);
         foreach(var mat in owned)UnityEngine.Object.DestroyImmediate(mat);
         owned.Clear();colors.Clear();
@@ -165,12 +167,14 @@ public static class TouristStudy19 {
             cam.Render();
             for(int k=0;k<Takes.Length;k++) {
                 Select(k);
+                skins=new Yamyam.Filming.SampledSkins(figure);
                 // Let activation curves settle before reading the first displayed frame.
                 Pose(k,0);cam.Render();
                 Pose(k,0);cam.Render();
                 for(int i=0;i<240;i++) {
                     if(pilot && i!=0 && i!=50 && i!=96 && i!=142 && i!=211)continue;
                     Pose(k,i);
+                    skins.Refresh();
                     cam.Render();
                     RenderTexture.active=rt;
                     tex.ReadPixels(new Rect(0,0,w,h),0,0,false);

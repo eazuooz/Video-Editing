@@ -356,7 +356,7 @@ def motion(f,s,k,t,tau,take):
         if s=='21' and k>=2:
             f.line(1099,524,1356,540,Y,6)
             if k>=3:f.arrow(1099,514,1350,453,G,7)
-        if s=='22' and (.36<phase<.62):
+        if s=='22' and (.36<phase<.52):
             f.dot(1356,540,G,38,True)
             burst(f,1448 if k<2 else 1356,540,42,Y)
     elif s=='25':
