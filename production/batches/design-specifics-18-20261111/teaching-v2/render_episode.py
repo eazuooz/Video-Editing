@@ -187,7 +187,7 @@ def audio_mix(rows, sources, body_frames, work, voice, destination, media_cache=
     return narration_receipt
 
 
-def mix_prepared_audio(balanced_voice, music, listing, body_frames, destination, *, music_pauses=(), bed=None):
+def mix_prepared_audio(balanced_voice, music, listing, body_frames, destination, *, music_pauses=(), bed=None, voice_gain_db=None):
     """Mix sample-aligned retained stems, including the two-second branding."""
     total = body_frames/FPS + 12
     # Music backs out of timestamped listening exercises. Leave the
@@ -200,7 +200,10 @@ def mix_prepared_audio(balanced_voice, music, listing, body_frames, destination,
     # Canonical sample clocks are required after loudnorm/resampling/delay.
     # Without them, mixed FFmpeg 9 inputs discarded nearly two seconds of the
     # intended narration lead-in despite apparently correct stream endpoints.
-    graph = ('[0:a]loudnorm=I=-16:TP=-2:LRA=8,aresample=48000,pan=stereo|c0=c0|c1=c0,'
+    # A pre-balanced voice can use one measured gain across long listening gaps.
+    voice_filter = ('loudnorm=I=-16:TP=-2:LRA=8' if voice_gain_db is None
+                    else f'volume={voice_gain_db:.3f}dB')
+    graph = (f'[0:a]{voice_filter},aresample=48000,pan=stereo|c0=c0|c1=c0,'
        f'adelay=2000:all=1,asetpts=N/SR/TB,apad,atrim=duration={total},asplit=3[voice][music_side][game_side];'
        f'[1:a]loudnorm=I=-31:TP=-9:LRA=9,volume=-1dB,aresample=48000,asetpts=N/SR/TB,atrim=duration={total},'
        f'{dips}afade=t=in:d=0.6,afade=t=out:st={total-2}:d=2[music];'

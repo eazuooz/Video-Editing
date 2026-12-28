@@ -68,6 +68,9 @@ def relevel(code):
         assert state["activeVoice"]["code"] == code
     work = (HERE/(row or state["activeVoice"])["folder"]).resolve()
     clock = load(work/"clock/clock.json")
+    channel = clock.get("channelVoice")
+    if channel and "integratedGainDb" in load(work/"audio/mix.json")["levels"]:
+        return print(code, "already mixed with fixed gain", flush=True)
     if clock.get("voiceRide"):
         return print(code, "already even", flush=True)
     ep = clock["episode"]
@@ -78,16 +81,19 @@ def relevel(code):
     bind(module, clock)
     even = work/"even"
     if even.exists():
-        shutil.rmtree(even)                       # an unfinished attempt of this script
+        raise FileExistsError(even)
     (even/"clock").mkdir(parents=True)
     pcm, rate = sf.read(work/"clock/narration.wav", dtype="int16")
     assert sha(work/"clock/narration.wav") == clock["narrationSha256"]
-    out, rows = ride(pcm, rate, clock)
-    sf.write(even/"clock/narration.wav", out, rate, subtype="PCM_16")
-    save(even/"clock/narration-ride.json", rows)
-    off, res = ([r[k] for r in rows] for k in ("offsetDb", "resultDb"))
-    clock.update(narrationSha256=sha(even/"clock/narration.wav"), narrationBeforeRide=clock["narrationSha256"],
-                 voiceRide=dict(rows="narration-ride.json", beforeDb=[min(off), max(off)], afterDb=[min(res), max(res)]))
+    if channel:
+        shutil.copy2(work/"clock/narration.wav", even/"clock/narration.wav")
+    else:
+        out, rows = ride(pcm, rate, clock)
+        sf.write(even/"clock/narration.wav", out, rate, subtype="PCM_16")
+        save(even/"clock/narration-ride.json", rows)
+        off, res = ([r[k] for r in rows] for k in ("offsetDb", "resultDb"))
+        clock.update(narrationSha256=sha(even/"clock/narration.wav"), narrationBeforeRide=clock["narrationSha256"],
+                     voiceRide=dict(rows="narration-ride.json", beforeDb=[min(off), max(off)], afterDb=[min(res), max(res)]))
     for f in (work/"clock").glob("*.srt"):
         shutil.copy2(f, even/"clock"/f.name)
     save(even/"clock/clock.json", clock)
@@ -107,8 +113,10 @@ def relevel(code):
                                      soundReplaced=datetime.date.today().isoformat(),
                                      hashes={p.name: sha(p) for p in sorted(target.glob(ep+".*"))}))
     inspect(even)
-    report = dict(voice=clock["voiceRide"], mixBefore=heard(work/"audio/mix.m4a", clock), mixAfter=heard(mix, clock))
+    report = dict(voice=clock.get("voiceRide") or load(even/"audio/mix.json")["levels"], mixBefore=heard(work/"audio/mix.m4a", clock), mixAfter=heard(mix, clock))
     for f in ("narration-balanced.json", "mix.json"):              # name the places where the files end up
+        if channel and f == "narration-balanced.json":
+            continue
         text = (even/"audio"/f).read_text(encoding="utf-8")
         (even/"audio"/f).write_text(text.replace("\\\\even\\\\", "\\\\"), encoding="utf-8", newline="\n")
     save(even/"audio/even-voice.json", report)

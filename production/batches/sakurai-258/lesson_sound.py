@@ -1,6 +1,7 @@
 """Mix Work Ethic episodes on the same 60 fps clock used for the picture."""
 from pathlib import Path
 import math
+import re
 import subprocess
 import sys
 
@@ -145,6 +146,18 @@ def music_pauses(module, clock, cuts):
     return spans
 
 
+def integrated_gain(path):
+    """Measure the mono programme once. Never raise room tone between words."""
+    result = subprocess.run(
+        ['ffmpeg', '-nostdin', '-hide_banner', '-nostats', '-i', str(path),
+         '-af', 'ebur128=framelog=verbose', '-f', 'null', '-'],
+        stderr=subprocess.PIPE, check=True, creationflags=subprocess.CREATE_NO_WINDOW)
+    matches = re.findall(rb'\bI:\s+(-?[0-9.]+) LUFS', result.stderr)
+    if not matches or not -36 < float(matches[-1]) < -6:
+        raise ValueError('Check integrated voice loudness before mixing')
+    return round(-16.0 - float(matches[-1]), 3)
+
+
 def make_mix(work: Path, module, clock: dict, sources: dict, narration: Path) -> Path:
     """Return an AAC mix. Inputs are a body-only mono WAV and absolute video frames."""
     work = Path(work).resolve()
@@ -187,7 +200,11 @@ def make_mix(work: Path, module, clock: dict, sources: dict, narration: Path) ->
     target = work/'mix.m4a'
     pauses = music_pauses(module, clock, cuts)
     bed = work/'music-and-effects.flac'
-    mix_prepared_audio(voice, music, listing, clock['bodyFrames'], target, music_pauses=pauses, bed=bed)
+    gain = integrated_gain(voice) if clock.get('channelVoice') else None
+    if gain is not None:
+        levels['integratedGainDb'] = gain
+    mix_prepared_audio(voice, music, listing, clock['bodyFrames'], target, music_pauses=pauses,
+                       bed=bed, voice_gain_db=gain)
     stem = sf.info(bed)
     if (stem.samplerate, stem.channels, stem.frames) != (RATE, 2, (clock['bodyFrames']+BRAND+OUTRO)*SPF):
         raise ValueError(f'Check the dubbing bed length: {stem}')
