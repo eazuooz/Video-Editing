@@ -1,6 +1,6 @@
 """GR18. One character, one common mouth cycle, one camera per comparison."""
 from math import cos,sin,pi
-from early import Frame,G,M,Y,WHITE,clamp
+from early import CaptureFrame as Frame,G,M,Y,WHITE,clamp
 
 REFERENCE_SECONDS={f"{i:02}":sec for i,sec in enumerate(
     (16,17,16,15,19,16,16,17,16,16,17,16,17,17,10),1)}

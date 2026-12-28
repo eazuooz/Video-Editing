@@ -1,5 +1,5 @@
 """GR19. Keep pose time, silhouette and wardrobe versions locked to the same frames."""
-from early import Frame,G,M,Y,WHITE,clamp
+from early import CaptureFrame as Frame,G,M,Y,WHITE,clamp
 
 REFERENCE_SECONDS={f"{i:02}":sec for i,sec in enumerate(
     (14,16,16,16,15,15,15,15,16,16,16,16,18,10),1)}

@@ -1,6 +1,6 @@
 """GR20. Deliberately separate the source case, our Unity tests and the schematic examples."""
 from math import sin,cos,pi
-from early import Frame,G,M,Y,R,WHITE,clamp
+from early import CaptureFrame as Frame,G,M,Y,R,WHITE,clamp
 
 REFERENCE_SECONDS={f"{i:02}":sec for i,sec in enumerate(
     [15,15,17,17,17,15,15,17,15,17,15,17,17,17,17,17,17,17,17,17,17,15,17,15,15,15,17,17,17,17,15,15,15,17,15,17,10],1)}
