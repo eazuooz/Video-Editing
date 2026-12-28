@@ -1,0 +1,330 @@
+{
+  "episode": "FX10",
+  "boardId": "H10",
+  "category": "effects",
+  "title": "점멸 효과 | 하얗게 빛냈는데 왜 캐릭터가 사라질까?",
+  "script": "narration.json",
+  "sourceReview": "source-review.json",
+  "status": "draft",
+  "output": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 60,
+    "openingSec": 2,
+    "recapApproxSec": 10
+  },
+  "minActionFrames": {
+    "01": 840,
+    "02": 840,
+    "03": 840,
+    "04": 840,
+    "05": 840,
+    "06": 840,
+    "07": 840,
+    "08": 840,
+    "09": 840,
+    "10": 840,
+    "11": 840,
+    "12": 840,
+    "13": 840,
+    "14": 840,
+    "15": 840,
+    "16": 600
+  },
+  "story": "체력의 변화와 피격 부위를 먼저 찾은 뒤 대비, 거리, 상태 표시와 림 라이트를 같은 정찰 로봇에서 확인한다.",
+  "timing": "게임 세 종류를 같은 순간의 정지 화면으로 읽는다. 한 번만 천천히 밝히고 고정하는 실험으로 반복 점멸을 피한다.",
+  "presentation": "밝기 한계 10칸은 선형 값의 비유다. 눈밭 색 배경에서의 흰빛과 그늘을 비교한다. 카메라 크기 이외의 조건을 고정한다.",
+  "nativeDecision": {
+    "selected": "Unity",
+    "used": true,
+    "alternative": "같은 정사영 카메라로 색과 거리, 셰이더 출력을 따로 제어하고 실제 렌더 화면에서 면적을 검산한다.",
+    "pilot": "밝은 배경에서 둘레가 사라지는지, 양팔 그늘과 눈의 변화, 두 카메라에서 실제로 변한 픽셀 비율을 확인한다.",
+    "unity": "VideoEditing · Assets/Editor/BeaconStudy.cs · Beacon.shader · Yamyam.Effects.BeaconStudy.Record"
+  },
+  "scenes": [
+    {
+      "id": "01",
+      "question": "왼쪽 아래 숫자를 손으로 가리고 봐 주세요.",
+      "caption": "체력이 줄어든 순간",
+      "anchor": "컵헤드가 버섯 바로 앞에 착지합니다.",
+      "route": "cut",
+      "clips": [
+        {
+          "media": "forest",
+          "startSec": 11.12,
+          "endSec": 11.48
+        }
+      ],
+      "board": "숫자를 보기 전에 어디서 맞았는지 알아챘나요?"
+    },
+    {
+      "id": "02",
+      "question": "이번엔 메트로이드 드레드에서 빛나는 자리를 찾아보죠.",
+      "caption": "빛이 닿는 범위",
+      "anchor": "총알이 날아가는 방향을 따라가 보세요.",
+      "route": "cut",
+      "clips": [
+        {
+          "media": "kraid",
+          "startSec": 2.21,
+          "endSec": 2.23
+        }
+      ],
+      "board": "어디를 쐈는지 찾기엔 왼쪽이 편하죠."
+    },
+    {
+      "id": "03",
+      "question": "밝아졌다 돌아오는 순간에 눈이 갑니다.",
+      "caption": "점멸을 한 장씩 보면",
+      "anchor": "게임에서 이런 변화를 점멸 효과라고 불러요.",
+      "route": "unity",
+      "clips": [
+        {
+          "media": "beacon",
+          "startSec": 4,
+          "endSec": 8
+        }
+      ],
+      "board": "여기선 빛이 들어오는 과정만 천천히 볼게요."
+    },
+    {
+      "id": "04",
+      "question": "유니티로 만든 정찰 로봇입니다.",
+      "caption": "흰빛을 더하면",
+      "anchor": "눈이 들어 있는 검은 유리와 하얀 머리 덮개를 보세요.",
+      "route": "unity",
+      "clips": [
+        {
+          "media": "beacon",
+          "startSec": 0,
+          "endSec": 4
+        },
+        {
+          "media": "beacon",
+          "startSec": 4,
+          "endSec": 8
+        }
+      ],
+      "board": "눈과 유리가 어디서 갈라졌는지 찾기 어려워졌죠."
+    },
+    {
+      "id": "05",
+      "question": "숫자로 한 번 볼까요? 한 줄에 열 칸이 있어요.",
+      "caption": "두 칸의 밝기",
+      "anchor": "유리는 한 칸, 덮개는 여덟 칸 밝기라고 해 보죠.",
+      "route": "diagram",
+      "clips": [],
+      "board": "밝은 쪽이 먼저 한계에 닿은 겁니다."
+    },
+    {
+      "id": "06",
+      "question": "이번에는 빛을 받은 로봇을 그대로 두고 배경만 바꿀게요.",
+      "caption": "눈밭에서 사라진 이유",
+      "anchor": "왼쪽은 밤하늘 색이고 오른쪽은 눈밭 색입니다.",
+      "route": "unity",
+      "clips": [
+        {
+          "media": "beacon",
+          "startSec": 4,
+          "endSec": 8
+        },
+        {
+          "media": "beacon",
+          "startSec": 8,
+          "endSec": 12
+        }
+      ],
+      "board": "배경과 몸 사이의 밝기 차이까지 작아졌거든요."
+    },
+    {
+      "id": "07",
+      "question": "눈밭에서 로봇을 다시 찾아봅시다.",
+      "caption": "어두운 띠 하나",
+      "anchor": "이번에는 몸의 가장자리에 어두운 띠를 남겼어요.",
+      "route": "unity",
+      "clips": [
+        {
+          "media": "beacon",
+          "startSec": 12,
+          "endSec": 16
+        },
+        {
+          "media": "beacon",
+          "startSec": 20,
+          "endSec": 24
+        }
+      ],
+      "board": "가장자리가 묻혀도 가운데 밝은 부분은 남아 있습니다."
+    },
+    {
+      "id": "08",
+      "question": "로봇의 입체감까지 살려 볼게요.",
+      "caption": "빛이 닿지 않은 쪽",
+      "anchor": "왼쪽 위에서 조명을 비춘다고 생각해 보세요.",
+      "route": "unity",
+      "clips": [
+        {
+          "media": "beacon",
+          "startSec": 8,
+          "endSec": 12
+        },
+        {
+          "media": "beacon",
+          "startSec": 16,
+          "endSec": 20
+        }
+      ],
+      "board": "짧게 빛나는 순간에도 몸의 방향을 읽을 수 있어요."
+    },
+    {
+      "id": "09",
+      "question": "여기서 카메라가 멀어지면 로봇이 작아집니다.",
+      "caption": "얼마나 크게 보일까",
+      "anchor": "오른쪽에도 왼쪽과 똑같은 세기로 빛을 줬어요.",
+      "route": "unity",
+      "clips": [
+        {
+          "media": "beacon",
+          "startSec": 4,
+          "endSec": 8
+        },
+        {
+          "media": "beacon",
+          "startSec": 28,
+          "endSec": 32
+        }
+      ],
+      "board": "이대로 확대해서 같은 빛을 쓰면 훨씬 눈부실 수 있죠."
+    },
+    {
+      "id": "10",
+      "question": "실제로 뛰어다닐 크기로 줄여서 다시 볼까요?",
+      "caption": "작아져도 보이는 부분",
+      "anchor": "왼쪽 안테나는 겨우 보일 겁니다.",
+      "route": "unity",
+      "clips": [
+        {
+          "media": "beacon",
+          "startSec": 28,
+          "endSec": 32
+        },
+        {
+          "media": "beacon",
+          "startSec": 32,
+          "endSec": 36
+        }
+      ],
+      "board": "그다음 가까운 화면에서 눈이 편하게 빛의 양을 줄여요."
+    },
+    {
+      "id": "11",
+      "question": "빛에 뜻을 붙이면 다음 행동까지 알려 줄 수 있어요.",
+      "caption": "흰색일 때와 노란색일 때",
+      "anchor": "쓰러졌다 일어날 때는 잠깐 공격이 통하지 않게 해 보죠.",
+      "route": "unity",
+      "clips": [
+        {
+          "media": "beacon",
+          "startSec": 4,
+          "endSec": 8
+        },
+        {
+          "media": "beacon",
+          "startSec": 36,
+          "endSec": 40
+        }
+      ],
+      "board": "색을 헷갈릴 때도 구분할 수 있게 글자까지 붙였어요."
+    },
+    {
+      "id": "12",
+      "question": "암즈에서 주먹이 멀리 날아가는 장면입니다.",
+      "caption": "누구의 상태일까",
+      "anchor": "위쪽에 파란 테두리가 생겼죠.",
+      "route": "cut",
+      "clips": [
+        {
+          "media": "fight",
+          "startSec": 5.32,
+          "endSec": 5.58
+        }
+      ],
+      "board": "우리 로봇도 얼굴이 남도록 가장자리만 밝혀 볼게요."
+    },
+    {
+      "id": "13",
+      "question": "가운데 눈은 처음과 같은 색입니다.",
+      "caption": "얼굴을 살리는 빛",
+      "anchor": "그런데 팔 바깥과 머리 옆에 푸른빛이 생겼어요.",
+      "route": "unity",
+      "clips": [
+        {
+          "media": "beacon",
+          "startSec": 0,
+          "endSec": 4
+        },
+        {
+          "media": "beacon",
+          "startSec": 40,
+          "endSec": 44
+        }
+      ],
+      "board": "바깥 선을 한 번 그리는 것과 차이가 나죠."
+    },
+    {
+      "id": "14",
+      "question": "공을 얼굴 가까이 들었다고 생각해 보세요.",
+      "caption": "어느 면을 밝힐까",
+      "anchor": "공 한가운데는 나를 똑바로 향하고 있죠.",
+      "route": "unity",
+      "clips": [
+        {
+          "media": "beacon",
+          "startSec": 40,
+          "endSec": 44
+        }
+      ],
+      "board": "여기선 그 각도가 커지는 가장자리에 푸른빛을 더했습니다."
+    },
+    {
+      "id": "15",
+      "question": "마지막으로 모니터에서 실제로 보일 시간을 생각해 볼까요?",
+      "caption": "한순간에 읽히려면",
+      "anchor": "일 초에 예순 장을 보여 주는 게임을 예로 들게요.",
+      "route": "unity",
+      "clips": [
+        {
+          "media": "beacon",
+          "startSec": 40,
+          "endSec": 44
+        }
+      ],
+      "board": "그래서 저는 정지 화면을 본 뒤 실제 기기에서 다시 확인해요."
+    },
+    {
+      "id": "16",
+      "question": "먼저 누구에게 무슨 일이 생겼는지 정합니다.",
+      "caption": "어디를 밝힐지 정하는 순서",
+      "anchor": "밝은 배경과 어두운 배경에서 몸을 찾아보세요.",
+      "route": "recap",
+      "clips": [
+        {
+          "media": "beacon",
+          "startSec": 36,
+          "endSec": 40
+        },
+        {
+          "media": "beacon",
+          "startSec": 12,
+          "endSec": 16
+        },
+        {
+          "media": "beacon",
+          "startSec": 32,
+          "endSec": 36
+        }
+      ],
+      "board": "마지막은 실제 플레이 거리에서 확인하면 됩니다."
+    }
+  ]
+}
