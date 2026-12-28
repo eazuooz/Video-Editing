@@ -118,6 +118,16 @@ MARKETING_GROUPS = {
 }
 
 GRAB_GROUPS = {
+    '26-31':('26~31',
+        '<a href="/flash-and-knock.mp4">28편 섬광과 노크 3번 비교 · 소리 켜기</a> · '
+        '<a href="/21-25">21~25편</a> · <a href="http://127.0.0.1:9357/queue#M26">본편 제작 현황</a>'
+        '<br>마지막 점프는 원리를 설명하는 자체 예시입니다. '
+        '<a href="https://www.nintendo.com/jp/famicom/software/zelda1/index.html">젤다의 전설</a> · '
+        '<a href="https://www.nintendo.com/jp/famicom/software/fmc-met/index.html">메트로이드</a> · '
+        '<a href="https://www.youtube.com/watch?v=HGmyQS09VGQ">슈퍼 마리오브라더스 · Gameplay Project / Nintendo · CC BY</a>. '
+        '정지, 발췌, 감속 및 해설. 원음 제외.',
+        ['동굴과 갈림길','점프 높이와 새 길','선반 뒤의 선들','스위치 영상선 하나','첫 소리와 섬광','문턱을 지나는 순간',
+         '승자가 바뀐 이유','버섯을 먹은 순간','두 번에 나눠 그리기','빗살처럼 보이는 공','세 칸에서 다섯 칸','기본값이 들어간 자리']),
     '21-25':('21~25',
         '<a href="/16-20">16~20편으로 돌아가기</a> · '
         '<a href="http://127.0.0.1:9357/queue#M21">본편 제작 현황</a> · '
@@ -234,7 +244,13 @@ if __name__ == '__main__':
         if audit['kind']!='M01-timing-exercise' or audit['sha256']!=sha256(clip.read_bytes()).hexdigest():
             raise ValueError('Check the jump and knock clip')
         movies['/'+clip.name]=clip
-        port={'01-05':9375,'06-10':9376,'11-15':9377,'16-20':9378,'21-25':9379}[group]
+        demo=BASE/'review'/'M28-timing-v1'
+        clip=demo/'flash-and-knock.mp4'
+        audit=load(demo/'proof.json')
+        if audit['kind']!='M28-timing-exercise' or audit['sha256']!=sha256(clip.read_bytes()).hexdigest():
+            raise ValueError('Check the target flash and knock clip')
+        movies['/'+clip.name]=clip
+        port={'01-05':9375,'06-10':9376,'11-15':9377,'16-20':9378,'21-25':9379,'26-31':9380}[group]
     elif sys.argv[1:2]==['--marketing']:
         group=sys.argv[2] if len(sys.argv)>2 else '01-04'
         pages,movies=ui_pages(group,'marketing')
