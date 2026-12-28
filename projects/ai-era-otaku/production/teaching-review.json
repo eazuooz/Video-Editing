@@ -1,0 +1,57 @@
+{
+  "policyId": "teaching-visual-review-loop-v1",
+  "comparedAgainst": "the outline the user supplied (planning/production-plan.json, outline mapping) and the storyboard in production/scene_plan.py",
+  "method": "frame sampling by the production agent, not continuous human viewing",
+  "pictureMethod": "storyboard composite of every card and caption before rendering, shot-change detection on every cut, overlap/position/duration check of every card, then contact sheets of the encoded captioned master (1080p and 375 px wide)",
+  "pictureLimits": "sampled frames; nobody has watched the whole video at normal speed yet",
+  "rounds": [
+    {
+      "round": 1,
+      "material": "storyboard composites of all 37 paragraphs with the measured narration times",
+      "findings": [
+        "the store trailer's title card appeared while the narration described the soldiers fighting",
+        "the strategy-game shot jumped to a black unexplored map under the first explanation",
+        "a game chip covered the card that names the two compared ages",
+        "the minus sign in three number cards had no glyph and showed as an empty box",
+        "subtitles inside the Pikmin recording showed through the senior-to-AI diagram",
+        "the ieumOffice home page carried the label of the GitHub page",
+        "the respawn map of Splatoon stood behind the definition of PMF"
+      ],
+      "fixes": [
+        "other stretches of the same recordings, card and chip positions, a stronger dim behind the diagram, a plain hyphen for the minus sign, one label per page (scene_plan.py)"
+      ],
+      "recheck": "storyboard drawn again with the measured times; all seven points gone"
+    },
+    {
+      "round": 2,
+      "material": "frame sheets of the captured Unity demos",
+      "findings": [
+        "the three weekend games stood still for 8.8 s while the narration explained why trying is cheap now",
+        "the finished half of the square-versus-game comparison began with unfinished grey walls"
+      ],
+      "fixes": [
+        "the three games now assemble piece by piece until they start (WeekendGames.cs)",
+        "warm-up steps count as finished, so the comparison opens on the finished game (SquareToGame.cs)"
+      ],
+      "recheck": "both demos captured again and viewed"
+    },
+    {
+      "round": 3,
+      "material": "shot-change detection on all footage cuts (check-shot-edges.py) and a computed check of every card's place and time",
+      "findings": [
+        "the player of the strategy game jumps the camera away for about half a second in eleven places inside six cuts",
+        "three cuts ended or began within 0.1-0.3 s of another shot"
+      ],
+      "fixes": [
+        "all strategy-game shots moved to stretches without a camera jump; the compared pair starts after the jump; three starts shifted"
+      ],
+      "recheck": "detection run again: no camera jump or stray shot left; no two cards overlap and none leaves the frame"
+    }
+  ],
+  "remainingGaps": [
+    "Splatoon and Monster Hunter move fast by nature; those shots are kept at native speed.",
+    "Most game recordings have the recorder's commentary, so their sound is not used; only Pikmin 4 and our own demos are heard under the narration.",
+    "The Steam trailer of Slotbound is shown without sound for commentary; no licence was obtained from the developer.",
+    "Seven quick instruction cards stay about one second each because they follow the spoken list."
+  ]
+}

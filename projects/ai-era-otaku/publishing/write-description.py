@@ -7,7 +7,7 @@ used = {c['source'].split(':', 1)[1] for c in plan['cuts'] if c['source'].starts
 def tc(s): s = int(s); return f'{s // 60:02d}:{s % 60:02d}'
 starts = [0] + [s['startFrame'] / 60 for s in plan['scenes'][1:]]
 KO = ['코딩을 모르는 한 사람의 18억', '시대가 원하는 사람은 계속 바뀌었다', '왜 신입 자리부터 사라질까', 'AI가 축복인 사람들은 무엇이 다를까', '나만의 일을 찾는 방법, MMF', '많이 부딪혀 보는 게 유일한 답', '정리: 억지로 배우기 전에 만들고 싶은 것부터']
-EN = ['A solo dev who can\'t code and $1.3M in a week', 'The kind of person each age wanted', 'Why entry-level jobs go first', 'What people blessed by AI do differently', 'Finding your own work: MMF', 'Trying many things is the only answer', 'Recap: start from something you want to make']
+EN = ['A solo dev who can\'t code and $1.3M in a week', 'The kind of person each age wanted', 'Why entry-level jobs go first', 'What AI-blessed people do differently', 'Finding your own work: MMF', 'Trying many things is the only answer', 'Recap: start from something you want to make']
 assert len(KO) == len(EN) == len(plan['scenes'])
 def footer(lang):
     t = (OLD / f'upload-description.{lang}.txt').read_text(encoding='utf8'); a = t.index('🎮'); b = t.rindex('━━━━━━━━━━━━━━━━━━'); return t[a:b].rstrip() + '\n\n━━━━━━━━━━━━━━━━━━\n'
@@ -31,17 +31,16 @@ KO_BODY = '''코딩을 전혀 모르는 한 사람이 만든 게임이 일주일
 - 초기 스타트업 신입 채용 76% 감소는 2019년과 비교한 값입니다.
 - 세일즈포스의 개발자 채용 0명은 2026년 1월에 끝난 회계 연도 이야기이고, 4월에는 신입과 인턴 1,000명 채용을 발표했습니다.
 - 이음오피스의 16만은 사용자 수가 아니라 내려받은 횟수입니다(2026년 12월 29일 화면 기준).'''
-EN_BODY = '''A game made by one person who cannot code sold 200,000 copies and earned about 1.8 billion won (roughly $1.3 million) in a week. In the same months, entry-level developer jobs kept shrinking. Why is the same AI a crisis for some people and a blessing for others? This video checks it with eight real games.
+EN_BODY = '''One person who cannot code made a game that sold 200,000 copies and earned about $1.3 million in a week. Meanwhile, entry-level developer jobs keep shrinking. Why is the same AI a crisis for some and a blessing for others?
 
-- When the age changes, the winning condition changes. Jobs that only carry out instructions are the first to move to AI.
-- Overwhelming results come from people who want to make something so badly that they never stop trying, fixing and asking again.
-- You do not find your own work at a desk. You find it by trying many small things fast and asking: does it fit me, am I good at it, do I like it? That is MMF (Me Market Fit).
+- When the age changes, the winning condition changes.
+- The best results come from people who never stop trying, fixing and asking again.
+- You find your own work by trying many small things fast. That is MMF (Me Market Fit).
 
 What the numbers cover
-- The drop of nearly 20% is for software developers aged 22 to 25, since 2024.
-- The 76% drop in entry-level hiring at early-stage startups is compared with 2019.
-- Salesforce hired no new engineers in the fiscal year that ended in January 2026. In April it announced 1,000 new grads and interns.
-- The 160,000 for ieumOffice counts downloads, not users (as shown on December 29, 2026).'''
+- Nearly -20%: software developers aged 22 to 25, since 2024. -76%: entry-level hiring at early-stage startups vs. 2019.
+- Salesforce: no new engineers in the fiscal year that ended January 2026; 1,000 new grads and interns announced in April.
+- ieumOffice: 160,000 downloads, not users (December 29, 2026).'''
 OUT = {'ko': (KO_BODY, KO, '출처·자료 및 제작 도구', '게임 녹화 (CC BY 또는 녹화자가 허락한 영상, 일부 구간 사용)', '기사와 자료', '- 슬롯바운드 트레일러와 각 게임 화면의 저작권은 권리자에게 있으며, 해설을 위해 일부 구간만 인용했습니다. 해설 음성이 있는 녹화와 트레일러는 소리 없이 사용했습니다.\n- 두부 시제품, 네모 게임, 작은 게임 세 편은 설명을 위해 Unity로 직접 만들었습니다.\n- 음악: Nimbus — Eveningland (YouTube Audio Library) · 제작 도구: Unity, FFmpeg, Pillow, Puppeteer, VoxCPM2'),
        'en': (EN_BODY, EN, 'Sources, materials and tools', 'Game recordings (CC BY or released by the recorder, short excerpts)', 'Articles and references', '- The Slotbound trailer and all game images belong to their owners and are quoted in short excerpts for commentary. Recordings with commentary and the trailer are used without their sound.\n- The tofu prototype, the square game and the three small games were made by us in Unity for this explanation.\n- Music: Nimbus — Eveningland (YouTube Audio Library) · Tools: Unity, FFmpeg, Pillow, Puppeteer, VoxCPM2')}
 for lang, (body, names_, h1, h2, h3, tail) in OUT.items():

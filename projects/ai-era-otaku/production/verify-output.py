@@ -9,17 +9,18 @@ project = json.loads((P / 'project.json').read_text(encoding='utf8')); N = R / p
 def run(cmd): return subprocess.run(cmd, cwd=R, capture_output=True, check=True).stdout
 def sha(p): return hashlib.sha256(p.read_bytes()).hexdigest()
 plan = json.loads((O / 'edit-plan.json').read_text(encoding='utf8')); layout = json.loads((O / 'caption-layout.json').read_text(encoding='utf8')); LEAD = plan['leadSeconds']
-results = []
-for kind in ['clean', 'captioned']:
+from concurrent.futures import ThreadPoolExecutor
+def check(kind):   # both files at the same time, each decoded and measured side by side
     f = O / f'ai-era-otaku-{kind}.mp4'; digest = sha(f); receipt = Q / (kind + '-integrity.json')
-    if receipt.exists() and json.loads(receipt.read_text()).get('sha256') == digest: results.append(json.loads(receipt.read_text())); continue
+    if receipt.exists() and json.loads(receipt.read_text()).get('sha256') == digest: return json.loads(receipt.read_text())
     info = json.loads(run(['ffprobe', '-v', 'error', '-show_streams', '-show_format', '-of', 'json', str(f)])); video = next(s for s in info['streams'] if s['codec_type'] == 'video'); audio = next(s for s in info['streams'] if s['codec_type'] == 'audio')
     assert (video['width'], video['height'], video['r_frame_rate'], int(video['nb_frames'])) == (1920, 1080, '60/1', plan['totalFrames'])
-    run(['ffmpeg', '-v', 'error', '-xerror', '-i', str(f), '-f', 'null', '-'])
+    side = ThreadPoolExecutor(1); decode = side.submit(run, ['ffmpeg', '-v', 'error', '-xerror', '-i', str(f), '-f', 'null', '-'])
     pts = run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'frame=best_effort_timestamp_time', '-of', 'csv=p=0', str(f)]).decode().splitlines(); times = [float(s.split(',')[0]) for s in pts if s.strip() and s.split(',')[0].strip()]
     assert len(times) == plan['totalFrames'] and all(abs(b - a - 1 / 60) < .00004 for a, b in zip(times, times[1:]))
-    adts = run(['ffmpeg', '-v', 'error', '-i', str(f), '-map', '0:a', '-c:a', 'copy', '-f', 'adts', '-'])
-    result = {'kind': kind, 'sha256': digest, 'bytes': f.stat().st_size, 'frames': len(times), 'width': 1920, 'height': 1080, 'fps': 60, 'fullDecodePassed': True, 'ptsMonotonicAndUniform': True, 'aacSha256': hashlib.sha256(adts).hexdigest(), 'sampleRate': audio['sample_rate'], 'duration': float(info['format']['duration'])}; receipt.write_text(json.dumps(result, indent=2) + '\n'); results.append(result)
+    decode.result(); adts = run(['ffmpeg', '-v', 'error', '-i', str(f), '-map', '0:a', '-c:a', 'copy', '-f', 'adts', '-'])
+    result = {'kind': kind, 'sha256': digest, 'bytes': f.stat().st_size, 'frames': len(times), 'width': 1920, 'height': 1080, 'fps': 60, 'fullDecodePassed': True, 'ptsMonotonicAndUniform': True, 'aacSha256': hashlib.sha256(adts).hexdigest(), 'sampleRate': audio['sample_rate'], 'duration': float(info['format']['duration'])}; receipt.write_text(json.dumps(result, indent=2) + '\n'); return result
+with ThreadPoolExecutor(2) as ex: results = list(ex.map(check, ['clean', 'captioned']))
 assert results[0]['aacSha256'] == results[1]['aacSha256']
 for name, src in [('stem', O / 'narration-stem.wav'), ('encoded', O / 'ai-era-otaku-captioned.mp4')]:
     dest = Q / (name + '-mono.wav'); receipt = Q / (name + '-mono-source.json'); signature = {'sourceSha256': sha(src), 'sampleRate': 48000, 'channels': 1}
