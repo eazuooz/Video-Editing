@@ -87,8 +87,30 @@ TECH_GROUPS = {
 }
 
 
+MARKETING_GROUPS = {
+    '01-04':('1~4',
+        '낚시, 문과 점프는 얌얌코딩 유니티 시연입니다. 상점 문구와 체험판 안내는 가상 예시입니다. '
+        '<a href="http://127.0.0.1:9372/">프로그래밍 시연</a> · '
+        '<a href="http://127.0.0.1:9370/">UI 시연</a> · '
+        '<a href="http://127.0.0.1:9367/">오디오 비교</a>'
+        '<br>발췌, 정지 및 해설 · 원음 제외. '
+        '<a href="https://www.youtube.com/watch?v=i1V8GVqfvEg">거위 · House House / LongplayArchive</a> · '
+        '<a href="https://www.youtube.com/watch?v=O4-7-bJWUsc">잉클링 · Nintendo</a> · '
+        '<a href="https://www.youtube.com/watch?v=663UvTXbzbM">대전 · Nintendo 외 / LongplayArchive</a>',
+        ['두 문장 중 골라 보기','1점, 3점, 0점','상점 그림을 작게 줄이면',
+         '열쇠를 가져가기 직전','산책과 장난의 차이','사라지는 자물쇠',
+         '첫 방에서 체험 끝내기','뛰는 지점이 다른 두 번의 점프','잉클링 동작 다시 찾기','피해율에서 규칙 찾기']),
+}
+
+VISUAL_SERIES = {
+    'ui':(UI_GROUPS,'게임 UI','UI'),
+    'tech':(TECH_GROUPS,'프로그래밍과 기술','프로그래밍'),
+    'marketing':(MARKETING_GROUPS,'게임 마케팅','마케팅'),
+}
+
+
 def ui_check(group='01-05', series='ui'):
-    groups,title,short={'ui':(UI_GROUPS,'게임 UI','UI'), 'tech':(TECH_GROUPS,'프로그래밍과 기술','프로그래밍')}[series]
+    groups,title,short=VISUAL_SERIES[series]
     dest=BASE/'review'/f'{series}-{group}-v1'
     proof=load(dest/'proof.json')
     movie=dest/f'{series}-{group}.mp4'
@@ -118,7 +140,7 @@ def ui_check(group='01-05', series='ui'):
 
 def ui_pages(start,series='ui'):
     pages,movies={},{}
-    for key in (UI_GROUPS if series=='ui' else TECH_GROUPS):
+    for key in VISUAL_SERIES[series][0]:
         chapter,videos=ui_check(key,series)
         pages['/'+key]=chapter['/']
         movies.update(videos)
@@ -127,7 +149,10 @@ def ui_pages(start,series='ui'):
 
 
 if __name__ == '__main__':
-    if sys.argv[1:2]==['--tech']:
+    if sys.argv[1:2]==['--marketing']:
+        pages,movies=ui_pages('01-04','marketing')
+        port=9373
+    elif sys.argv[1:2]==['--tech']:
         group=sys.argv[2] if len(sys.argv)>2 else '01-04'
         pages,movies=ui_pages(group,'tech')
         port={'01-04':9371,'05-09':9372}[group]
