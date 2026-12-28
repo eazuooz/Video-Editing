@@ -88,6 +88,21 @@ TECH_GROUPS = {
 
 
 MARKETING_GROUPS = {
+    '05-09':('5~9',
+        '그림을 오래 붙잡는 시간과 플레이에서 보여 줄 순간을 비교합니다. '
+        '<a href="http://127.0.0.1:9357/queue#L05">통합 작업표</a> · '
+        '<a href="http://127.0.0.1:9372/">프로그래밍</a> · '
+        '<a href="http://127.0.0.1:9370/">UI 시연</a>'
+        '<br>기사 시연 · Kay Lousberg / KayKit · 직접 유니티 촬영. 발췌·가감속·정지·자막, 게임 원음 제외. '
+        '<a href="https://www.youtube.com/watch?v=URBom7N3t6I">셀레스트 · UltraPita (CC BY)</a> · '
+        '<a href="https://www.youtube.com/watch?v=MGf0VEuAju8">슬라임 랜처 2 · Marie Moonflower / Monomi Park (CC BY)</a> · '
+        '<a href="https://www.youtube.com/watch?v=p42eilV3Cyk">스트리트 파이터 6 · Capcom France / ©CAPCOM (CC BY)</a> · '
+        '<a href="https://www.youtube.com/watch?v=5YfjnU40JWg">ARMS · LongplayArchive / Nintendo</a> · '
+        '<a href="https://www.youtube.com/watch?v=lhKsShEradU">별의 커비 · Gameplay For Editors / BradentesGameRoom (CC BY)</a> · '
+        '<a href="https://www.youtube.com/watch?v=RHJqAJE_lWs">표적 맞히기 · LongplayArchive / Nintendo</a>',
+        ['투구 속 눈을 14프레임과 73프레임','망토에서 검으로','다리가 무너지는 쪽',
+         '네 마리가 있던 첫 칸','장기에프가 잡기 직전','상대가 반격하기까지',
+         '어린이와 초보자','커비가 기둥을 넘는 법','발판이 잘린 사진','평일 다섯 편과 여섯 언어']),
     '01-04':('1~4',
         '낚시, 문과 점프는 얌얌코딩 유니티 시연입니다. 상점 문구와 체험판 안내는 가상 예시입니다. '
         '<a href="http://127.0.0.1:9372/">프로그래밍 시연</a> · '
@@ -150,8 +165,9 @@ def ui_pages(start,series='ui'):
 
 if __name__ == '__main__':
     if sys.argv[1:2]==['--marketing']:
-        pages,movies=ui_pages('01-04','marketing')
-        port=9373
+        group=sys.argv[2] if len(sys.argv)>2 else '01-04'
+        pages,movies=ui_pages(group,'marketing')
+        port={'01-04':9373,'05-09':9374}[group]
     elif sys.argv[1:2]==['--tech']:
         group=sys.argv[2] if len(sys.argv)>2 else '01-04'
         pages,movies=ui_pages(group,'tech')
