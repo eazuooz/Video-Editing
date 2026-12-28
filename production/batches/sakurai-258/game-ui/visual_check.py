@@ -23,11 +23,26 @@ CUTS=[
 ]
 
 
-def main(dest):
+NEXT_CUTS=[
+ ('J06', '04', 10, ('창밖이 우주라면 어떨까요?', '같은 말을 쓴 메뉴를 하나 더 놓았습니다.', '색과 테두리, 글자 모양을 비교해 보세요.', '어느 쪽이 더 신나는 게임처럼 보이나요?')),
+ ('J06', '07', 12, ('왼쪽 작은 카드 두 장을 보세요.', '빛이 옆으로 넘어갑니다.', '어느 칸이 열렸는지 알 수 있죠.', '제단으로 돌아가면 비슷한 빛이 남아 있어요.')),
+ ('J07', '03', 10, ('오른쪽 위 파란 칸을 골랐어요.', '다음 화면도 온통 파랗습니다.', '두 화면을 나란히 두면 더 잘 보여요.', '처음 누른 칸의 색이 남아 있죠.')),
+ ('J07', '10', 10, ('어떤 소리를 줄이려던 걸까요?', '이번엔 색을 빼 볼게요.', '구름과 빗소리라는 이름이 남았습니다.', '음악은 그대로 두고 빗소리만 줄였어요.')),
+ ('J08', '03', 10, ('버튼 오른쪽 끝을 누릅니다.', '반응이 없네요.', '실제로 눌리는 곳은 빨간 선 안쪽입니다.', '입력 범위를 키우면 같은 자리에서 눌립니다.')),
+ ('J08', '08', 12, ('오른쪽 위의 단어 끝이 잘렸어요.', '글자만 줄이면 옆 칸보다 작아집니다.', '두 줄로 놓고 글씨 크기를 되돌렸어요.', '옆 칸을 넓히는 방법도 있습니다.')),
+ ('J09', '05', 12, ('위쪽 돌기와 바퀴의 홈을 보세요.', '돌기가 다음 홈으로 넘어갑니다.', '노래도 딱 한 칸 움직입니다.', '한 칸만 되돌리면 다시 빗소리 골목이에요.')),
+ ('J09', '06', 12, ('오른쪽 아래를 보세요.', '맨 오른쪽 동료의 체력이 거의 바닥났어요.', '회복 기술은 세 개 중 맨 아래에 있습니다.', '옆에 바로 고를 수 있는 버튼 표시가 있죠.')),
+ ('J10', '08', 14, ('두 기사가 함께 뛰어오릅니다.', '오른쪽만 일시정지를 눌렀어요.', '왼쪽은 착지했고 오른쪽은 떠 있습니다.', '남은 동작을 이어서 볼 수 있죠.')),
+ ('J10', '09', 12, ('노란 선은 멈췄을 때 발끝의 높이예요.', '여기서부터 이어집니다.', '대사가 있다면 목소리와 자막도 멈춰야겠죠.', '문장 중간에서도 함께 움직이는지 확인하세요.')),
+]
+
+
+def main(dest,group='01-05'):
+    cuts={'01-05':CUTS,'06-10':NEXT_CUTS}[group]
     dest.mkdir(parents=True,exist_ok=False)
-    video=dest/'ui-01-05.mp4'
-    modules={code:media(code) for code in sorted({r[0] for r in CUTS})}
-    total=60*sum(x[2] for x in CUTS)
+    video=dest/f'ui-{group}.mp4'
+    modules={code:media(code) for code in sorted({r[0] for r in cuts})}
+    total=60*sum(x[2] for x in cuts)
     cmd=['ffmpeg','-nostdin','-v','error','-xerror','-n','-threads','2','-filter_threads','2',
          '-f','rawvideo','-pix_fmt','rgb24','-s','1920x1080','-r','60','-i','pipe:0','-an',
          '-vf','scale=out_color_matrix=bt709,format=yuv420p','-c:v','libx264','-threads:v','4',
@@ -36,7 +51,7 @@ def main(dest):
     count=0
     records=[]
     with subprocess.Popen(cmd,stdin=subprocess.PIPE,creationflags=subprocess.BELOW_NORMAL_PRIORITY_CLASS) as ff:
-        for code,sid,secs,lines in CUTS:
+        for code,sid,secs,lines in cuts:
             mod,paths=modules[code]
             frames=secs*60
             print(code,sid,count,flush=True)
@@ -63,4 +78,4 @@ def main(dest):
     print('Decoded',total,video,flush=True)
 
 
-if __name__=='__main__':main(Path(sys.argv[1]))
+if __name__=='__main__':main(Path(sys.argv[1]),*sys.argv[2:])

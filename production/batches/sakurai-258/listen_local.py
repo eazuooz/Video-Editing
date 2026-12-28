@@ -54,23 +54,53 @@ class Listen(Review):
             self.wfile.write(pages[key])
 
 
-def ui_check():
-    dest=BASE/'review'/'ui-01-05-v1'
+UI_GROUPS = {
+    '01-05':('1~5',
+        '얌얌코딩의 유니티 선택 메뉴·화살·문·로봇과 언리얼 야간 골목에 설명용 표시를 더했습니다. 글자와 번역은 자체 예시입니다.',
+        ['막대와 글자 사이','글자 옆에 표시하면','네 글자와 열한 글자','큰 글씨와 창 높이','골목에서 가방 찾기',
+         '화살이 지나간 자리','문이 열린 뒤의 기다림','표정과 말풍선','잘못 강조한 글자','강조할 단어 옮기기']),
+    '06-10':('6~10',
+        '유니티 기사와 메뉴는 얌얌코딩 시연입니다. 실황은 원음을 빼고 화면을 확대하거나 설명을 더했습니다. '
+        '<a href="https://www.youtube.com/watch?v=NQtB2pZb1l4">하데스 II · ScatterGamez / Supergiant Games (CC BY)</a> · '
+        '<a href="https://www.youtube.com/watch?v=oX3RHKcbCnE">대난투 · SpectreBull / LongplayArchive / Nintendo</a> · '
+        '<a href="https://www.youtube.com/watch?v=lfrg85f6TyI">33 원정대 · Zutch Korr / Sandfall Interactive (CC BY)</a>',
+        ["메뉴의 첫인상","하데스 II의 카드","대난투의 파란 메뉴","흑백으로도 구분될까?","눌러도 반응이 없는 이유","번역한 글자가 잘린다면","손끝으로 한 칸만 돌리기","33 원정대의 기술 선택","한쪽만 멈춘 점프","다시 재생하는 순간"]),
+}
+
+
+def ui_check(group='01-05'):
+    dest=BASE/'review'/f'ui-{group}-v1'
     proof=load(dest/'proof.json')
-    movie=dest/'ui-01-05.mp4'
+    movie=dest/f'ui-{group}.mp4'
     if proof['kind']!='silent-ui-examples-only' or proof['sha256']!=sha256(movie.read_bytes()).hexdigest():
         raise ValueError('Check UI examples before serving')
-    page=(HERE/'game-ui'/'visual_check.html').read_bytes()
-    items=json.loads(page.decode().split('const scenes=',1)[1].split(';',1)[0])
-    if [at*60 for at,_ in items]!=[cut['at'] for cut in proof['cuts']] or proof['frames']!=6480:
+    page=(HERE/'game-ui'/'visual_check.html').read_text('utf8')
+    cuts=proof['cuts']
+    at=0
+    for cut in cuts:
+        if cut['at']!=at or at%60 or cut['frames']<=0:
+            raise ValueError('Check UI segment timings')
+        at+=cut['frames']
+    name,details,titles=UI_GROUPS[group]
+    if len(cuts)!=len(titles) or proof['frames']!=at or at%60:
         raise ValueError('UI example index changed')
-    return {'/':page},{'/'+movie.name:movie}
+    items=[[c['at']//60,c['code'][1:]+'　'+title] for c,title in zip(cuts,titles)]
+    minutes,seconds=divmod(at//60,60)
+    fields=dict(episode=name,number=len(items),first=cuts[0]['code'],movie=movie.name,
+                duration=f'{minutes}분 {seconds}초',details=details,
+                items=json.dumps(items,ensure_ascii=False))
+    for key,value in fields.items():
+        page=page.replace('@'+key+'@',str(value))
+    return {'/':page.encode()},{'/'+movie.name:movie}
 
 
 if __name__ == '__main__':
     if sys.argv[1:]==['--ui']:
         pages,movies=ui_check()
         port=9368
+    elif sys.argv[1:]==['--ui','06-10']:
+        pages,movies=ui_check('06-10')
+        port=9369
     else:
         pages,movies=checked_pages()
         port=9367
