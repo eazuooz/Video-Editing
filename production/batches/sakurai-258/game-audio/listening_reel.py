@@ -25,6 +25,16 @@ CASES=[
     ('I05',['12'],'두 번째 줄에서 소리 하나가 달라집니다. 어느 칸일까요?',1140,'가운데 한 칸만 나무에서 돌로 바꿨어요.'),
     ('I06',['08','09'],'대답이 묻히는 순간을 찾아보세요.',520,'대답은 같은 시각에 나와요. 질문을 줄이니 신호가 들리죠.'),
     ('I06',['16'],'어느 쪽이 검을 피할 시간을 더 많이 줄까요?',510,'두 번째는 검이 움직이기 전에 신호를 줍니다.')]
+FOLLOW_UP=[
+    ('I07',['01'],'음악이 시작 신호보다 먼저 들린 건 어느 쪽일까요?',648,'첫 버전에는 준비 중에 들리는 전주가 1초 더 있어요.'),
+    ('I07',['04'],'팔이 더 빨리 뻗는 듯 느껴졌나요?',703,'두 영상은 같은 속도예요. 뒤쪽 음악만 1.2배로 바꿨어요.'),
+    ('I08',['06'],'처음에 어떤 소리가 앞으로 나왔나요?',709,'먼저 낮은 쪽을, 다음에는 높은 쪽을 강조했어요.'),
+    ('I08',['10'],'어느 쪽이 물방울과 동시에 들리나요?',809,'처음엔 동시에, 다음에는 한 박의 절반인 0.25초 뒤에 납니다.'),
+    ('I09',['04'],'두 번째는 망치 소리를 미리 틀었을까요?',424,'둘 다 닿을 때 소리를 틀었어요. 두 번째가 더 빨리 커져요.'),
+    ('I09',['08'],'각각 몇 번 쳤는지 맞혀 보세요.',491,'두 번 다 다섯 번입니다. 두 번째는 잔향이 작아 틈이 생겨요.'),
+    ('I09',['11'],'다시 움직일 때 쇳소리가 더 크게 남은 쪽은요?',440,'첫 번째입니다. 두 번 다 같은 자세를 10프레임 더 붙잡았어요.'),
+    ('I10',['01'],'같은 주문을 듣고 만든 두 효과음입니다.',348,'‘세게’라는 말에서 한쪽은 무게를, 다른 쪽은 선명함을 떠올렸죠.'),
+    ('I10',['12'],'배경이 달라질 때 소리도 바뀌었나요?',352,'같은 소리를 두 번 썼어요. 명중하는 순간도 같아요.')]
 HOLD=198
 
 
@@ -51,15 +61,16 @@ def label(frame,code,text,answer,fraction):
     return frame.tobytes()
 
 
-def main(dest):
+def main(dest,series='01-06'):
+    cases={'01-06':CASES,'07-10':FOLLOW_UP}[series]
     if dest.drive.upper() not in ('D:','E:') or dest.exists():
         raise ValueError(dest)
     dest.mkdir(parents=True)
-    inputs={k:media(k) for k in sorted(set(x[0] for x in CASES))}
+    inputs={k:media(k) for k in sorted(set(x[0] for x in cases))}
     waves=[]
     cuts=[]
     frames=0
-    for code,scenes,ask,reveal,answer in CASES:
+    for code,scenes,ask,reveal,answer in cases:
         module,paths=inputs[code]
         for sid in scenes:
             [(key,a,b,x,y)]=module.audio_windows(sid)
@@ -78,7 +89,7 @@ def main(dest):
     audio=dest/'solo.wav'
     src=np.concatenate(waves)
     sf.write(audio,src,RATE,subtype='PCM_16')
-    video=dest/'audio-01-06.mp4'
+    video=dest/f'audio-{series}.mp4'
     cmd=['ffmpeg','-nostdin','-v','error','-xerror','-n','-threads','2','-filter_threads','2',
          '-f','rawvideo','-pix_fmt','rgb24','-s','1920x1080','-r','60','-i','pipe:0','-i',str(audio),
          '-vf','scale=out_color_matrix=bt709,format=yuv420p','-c:a','aac','-b:a','224k',
@@ -115,9 +126,9 @@ def main(dest):
         assert r>.95,(cut,r)
         cut['aacCorrelation']=round(float(r),6)
     save(dest/'proof.json',dict(kind='examples-only',frames=frames,cuts=cuts,sha256=sha(video)))
-    (dest/'index.html').write_bytes(Path(__file__).with_suffix('.html').read_bytes())
+    (dest/'index.html').write_bytes(Path(__file__).with_name('listening_reel.html' if series=='01-06' else 'listening_07_10.html').read_bytes())
     print(video,frames)
 
 
 if __name__=='__main__':
-    main(Path(sys.argv[1]))
+    main(Path(sys.argv[1]),*sys.argv[2:])

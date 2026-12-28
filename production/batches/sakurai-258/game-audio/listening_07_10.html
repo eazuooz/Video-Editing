@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>게임 소리 비교 실험 9개 · 얌얌코딩</title>
+<style>
+*{box-sizing:border-box}body{background:#09130f;color:#faf6eb;font:16px/1.55 "Malgun Gothic",sans-serif;margin:0}
+main{width:min(1400px,95%);margin:2.5vh auto}header{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}h1{font-size:clamp(20px,2.2vw,33px);margin:0}
+a{color:#86d9c6;text-underline-offset:4px}header b,time{color:#f1d284}header a{margin-left:auto}p,details{color:#bbccc4}section{display:grid;grid-template-columns:minmax(0,1fr) minmax(308px,26%);gap:20px}
+video{display:block;width:100%;aspect-ratio:16/9;background:#000}nav{display:flex;flex-direction:column}
+button{color:inherit;font:inherit;border:none;background:none;padding:.68em .5em;text-align:left;border-top:1px solid #33433e;cursor:pointer;flex:1}
+button:hover,button[aria-current=true]{background:#183029;color:#91e3ce}button:focus-visible{outline:2px solid #f1d284}
+time{font:15px monospace;margin-right:12px}small{font-size:13px;color:#afc6bc}label{cursor:pointer;margin-left:14px}
+input{accent-color:#84d1c0}details{margin-top:16px;border-top:1px solid #33433e;padding-top:10px}summary{cursor:pointer}
+@media(max-width:950px){section{display:block}nav{margin-top:10px}main{width:94%}p{font-size:14px}header a{margin:0}button{font-size:15px;padding:10px 4px}}
+</style>
+<main>
+<header><b>얌얌코딩</b><h1>게임 소리 비교 실험 9개</h1><a href="http://127.0.0.1:9357/queue#I07">전체 작업표</a></header>
+<p>오디오 7~10편에서 소리 실험만 뽑았습니다. 두 번 듣고 난 뒤 화면 아래에 바꾼 부분이 나옵니다.</p>
+<section>
+<div><video controls playsinline preload="metadata" src="audio-07-10.mp4"></video>
+<button id="again">이 실험 다시 듣기</button><label><input type="checkbox" id="repeat"> 이 실험만 반복</label></div>
+<nav aria-label="실험 선택"></nav>
+</section>
+<details><summary>영상과 소리 출처</summary>
+<p><a href="https://www.youtube.com/watch?v=663UvTXbzbM">슈퍼 스매시브라더스 얼티밋</a> · Spazbo4 / LongplayArchive · <a href="https://www.youtube.com/watch?v=5YfjnU40JWg">ARMS</a> · LongplayArchive / Nintendo. 실황의 소리는 끄고 청취용 음악을 붙였습니다.</p>
+<p><a href="https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1900022">Wholesome</a> · Kevin MacLeod (incompetech.com) · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · 발췌, 전주 조립, 템포·음량 조절, 페이드<br>
+<a href="https://opengameart.org/content/lo-fi-and-chill-collection">Morning Coffee</a> · HoliznaCC0 · <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a> · 발췌 및 대역별 음량 조절</p>
+<p><a href="https://www.yamyamcoding.com/41b0b1ff-a61e-8171-8cf1-fa0b0af02ece">로파이 방</a>, 수조, 대장간, 마법 화살은 얌얌코딩 유니티 시연입니다. 물방울과 망치, 화살의 효과음도 직접 만들었습니다.</p>
+</details>
+<small>오디오 편 사전 검수용 · 1080p 60fps · 1분 30초</small></main>
+<script>
+const scenes=[[0,"경기 시작과 전주"],[12.8,"팔이 뻗는 속도"],[25.1,"가락을 다르게 듣는 이유"],[38.4,"반 박 늦게 울리는 수조"],[49.7,"닿는 순간과 어택"],[58,"망치 소리 세어 보기"],[66.9,"히트 스톱과 소리"],[75.2,"마법 화살의 무게"],[82.5,"낮과 밤에 듣는 명중 신호"]];
+const v=document.querySelector('video'),repeat=document.querySelector('#repeat');
+let current=0;
+const buttons=scenes.map(([s,title],i)=>{
+ const b=document.createElement('button'),time=document.createElement('time');
+ time.textContent=Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+ b.append(time,title); b.onclick=()=>playAt(i);document.querySelector('nav').append(b);return b;
+});
+function select(i){current=i;buttons.forEach((b,j)=>b.setAttribute('aria-current',String(j===i)))}
+function playAt(i){select(i);v.currentTime=scenes[i][0];v.play().catch(()=>{});}
+function locate(){return scenes.reduce((j,[s],i)=>s<=v.currentTime+.001?i:j,0)}
+document.querySelector('#again').onclick=()=>playAt(current);
+v.onseeked=()=>select(locate());
+v.ontimeupdate=()=>{
+ if(v.seeking)return;
+ const next=locate();if(next===current)return;
+ if(repeat.checked&&next===current+1&&!v.paused)playAt(current);else select(next);
+};
+v.onended=()=>{if(repeat.checked)playAt(current)};
+select(0);
+</script></html>
