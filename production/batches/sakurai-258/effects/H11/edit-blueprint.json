@@ -1,0 +1,324 @@
+{
+  "episode": "FX11",
+  "boardId": "H11",
+  "category": "effects",
+  "title": "파티클 효과의 한계 | 물방울 48개를 입자 12개로 보여 주는 법",
+  "script": "narration.json",
+  "sourceReview": "source-review.json",
+  "status": "draft",
+  "output": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 60,
+    "openingSec": 2,
+    "recapApproxSec": 10
+  },
+  "minActionFrames": {
+    "01": 900,
+    "02": 900,
+    "03": 900,
+    "04": 900,
+    "05": 900,
+    "06": 900,
+    "07": 900,
+    "08": 900,
+    "09": 900,
+    "10": 900,
+    "11": 900,
+    "12": 900,
+    "13": 900,
+    "14": 900,
+    "15": 900,
+    "16": 900,
+    "17": 600
+  },
+  "story": "별이 흩어지는 장면을 수조의 입자 수와 연결하고 동시 등장 수, 표현 면적, 연속 공격의 제약을 살핀 뒤 처음의 별로 돌아온다.",
+  "timing": "비교 구간을 정속 세 번과 감속으로 보여 주고 시간표에서는 같은 주기를 펼친다. 뒤에서는 좌표와 작은 칸을 정지 비교한다.",
+  "presentation": "1080p 원본 비율을 유지한다. 위치와 시각, 판 개수는 기록 파일에서 읽는다. 저장 공간의 비율은 격자 면적으로 설명한다.",
+  "nativeDecision": {
+    "selected": "Unity",
+    "used": true,
+    "alternative": "카메라 방향에 고정한 꼬마 수조에서 4개 분출구의 수명과 생성 규칙을 바꾼다. 빌보드 셰이더로 한 장에 1개 또는 4개를 그린다.",
+    "pilot": "한 프레임에 남은 판 수, 겹친 방울 수, 사각형 합계 면적과 출구 위치를 검증한다.",
+    "unity": "VideoEditing · Assets/Editor/TankStudy.cs · Bubbles.shader · Yamyam.Effects.TankStudy.Record"
+  },
+  "scenes": [
+    {
+      "id": "01",
+      "question": "바닥에 있던 적이 사라지는 순간을 보세요.",
+      "caption": "한 번에 몇 개가 보이나요",
+      "anchor": "별이 위아래로 흩어집니다.",
+      "route": "cut",
+      "clips": [
+        {
+          "media": "puff",
+          "startSec": 110.6,
+          "endSec": 112.02
+        }
+      ],
+      "board": "마지막에 같은 장면으로 돌아와서 확인해 보죠."
+    },
+    {
+      "id": "02",
+      "question": "물속에 공기를 불어넣어 볼게요.",
+      "caption": "수조에서 입자를 세는 법",
+      "anchor": "바닥에 공기가 나오는 구멍이 네 군데 있습니다.",
+      "route": "unity",
+      "clips": [
+        {
+          "media": "tank",
+          "startSec": 0,
+          "endSec": 4
+        }
+      ],
+      "board": "그림이 붙어 있는 판 하나를 입자 하나로 셀게요."
+    },
+    {
+      "id": "03",
+      "question": "왼쪽은 구멍마다 일 초에 여섯 개씩 올라옵니다.",
+      "caption": "남아 있는 시간",
+      "anchor": "한 번에 네 군데니까 일 초에 스물네 개예요.",
+      "route": "unity",
+      "clips": [
+        {
+          "media": "tank",
+          "startSec": 0,
+          "endSec": 4
+        },
+        {
+          "media": "tank",
+          "startSec": 4,
+          "endSec": 8
+        }
+      ],
+      "board": "이렇게 태어나서 사라질 때까지가 입자의 수명이에요."
+    },
+    {
+      "id": "04",
+      "question": "그런데 물방울이 수조 중간에서 뚝 끊겼어요.",
+      "caption": "같은 높이까지 보내려면",
+      "anchor": "올라가는 속도는 그대로인데 움직일 시간이 줄었으니까요.",
+      "route": "unity",
+      "clips": [
+        {
+          "media": "tank",
+          "startSec": 4,
+          "endSec": 8
+        },
+        {
+          "media": "tank",
+          "startSec": 8,
+          "endSec": 12
+        }
+      ],
+      "board": "대신 빠르게 끓어오르는 물처럼 보이기 시작해요."
+    },
+    {
+      "id": "05",
+      "question": "속도를 유지하면서 수를 줄일 수도 있을까요?",
+      "caption": "네 개씩 묶은 그림",
+      "anchor": "오른쪽에서 가까이 붙은 네 방울을 따라가 보세요.",
+      "route": "unity",
+      "clips": [
+        {
+          "media": "tank",
+          "startSec": 12,
+          "endSec": 16
+        },
+        {
+          "media": "tank",
+          "startSec": 16,
+          "endSec": 20
+        }
+      ],
+      "board": "왼쪽은 서로 멀어져도 오른쪽은 같이 움직입니다."
+    },
+    {
+      "id": "06",
+      "question": "테두리를 켜서 직접 세 볼게요.",
+      "caption": "마흔여덟 개를 열두 장으로",
+      "anchor": "구멍 하나에서 올라온 네모가 세 장씩 있죠.",
+      "route": "unity",
+      "clips": [
+        {
+          "media": "tank",
+          "startSec": 16,
+          "endSec": 20
+        },
+        {
+          "media": "tank",
+          "startSec": 20,
+          "endSec": 24
+        }
+      ],
+      "board": "대신 한 방울만 먼저 사라지게 하려면 더 손을 봐야 해요."
+    },
+    {
+      "id": "07",
+      "question": "다음은 공기를 짧게 뿜고 잠시 쉬게 했습니다.",
+      "caption": "같은 순간에 몰릴 때",
+      "anchor": "왼쪽은 네 군데가 동시에 터지죠.",
+      "route": "unity",
+      "clips": [
+        {
+          "media": "tank",
+          "startSec": 24,
+          "endSec": 28
+        },
+        {
+          "media": "tank",
+          "startSec": 28,
+          "endSec": 32
+        }
+      ],
+      "board": "그런데 가장 붐빌 때의 수는 달라졌어요."
+    },
+    {
+      "id": "08",
+      "question": "한 바퀴를 시간표로 펼쳐 봤습니다.",
+      "caption": "한꺼번에 남은 수",
+      "anchor": "왼쪽은 짧은 순간에 마흔여덟 개가 다 살아 있죠.",
+      "route": "diagram",
+      "clips": [],
+      "board": "같은 수를 만들어도 이렇게 한순간의 부담을 나눌 수 있습니다."
+    },
+    {
+      "id": "09",
+      "question": "이쪽은 물방울이 네 개밖에 없는 것 같죠.",
+      "caption": "자리를 바꿔 보세요",
+      "anchor": "실제로는 한 자리마다 다섯 개씩 겹쳐 있습니다.",
+      "route": "unity",
+      "clips": [
+        {
+          "media": "tank",
+          "startSec": 32,
+          "endSec": 36
+        },
+        {
+          "media": "tank",
+          "startSec": 36,
+          "endSec": 40
+        }
+      ],
+      "board": "같은 곳을 여러 번 덧그리는 일도 줄어듭니다."
+    },
+    {
+      "id": "10",
+      "question": "방울을 크게 그려서 빈 곳을 채우는 방법도 있습니다.",
+      "caption": "크게 그리면 더 쌀까",
+      "anchor": "오른쪽을 보면 멀리서도 모양이 잘 보이죠.",
+      "route": "unity",
+      "clips": [
+        {
+          "media": "tank",
+          "startSec": 40,
+          "endSec": 44
+        },
+        {
+          "media": "tank",
+          "startSec": 44,
+          "endSec": 48
+        }
+      ],
+      "board": "투명한 부분까지 처리하는 비용도 함께 살펴야 해요."
+    },
+    {
+      "id": "11",
+      "question": "이번에는 슈퍼 스매시브라더스 얼티밋의 대전 장면입니다.",
+      "caption": "큰 한 방과 연속 공격",
+      "anchor": "오른쪽 비탈에서 초록빛이 튑니다.",
+      "route": "cut",
+      "clips": [
+        {
+          "media": "spirit",
+          "startSec": 51.59,
+          "endSec": 53.31
+        }
+      ],
+      "board": "어느 쪽에서 방금 맞았는지 구분하기 어려워지겠죠."
+    },
+    {
+      "id": "12",
+      "question": "두 순간을 옆에 나란히 놓아 볼게요.",
+      "caption": "효과가 비켜 줘야 하는 자리",
+      "anchor": "첫 번째는 위아래로 뻗은 선이 길어요.",
+      "route": "cut",
+      "clips": [
+        {
+          "media": "spirit",
+          "startSec": 51.91,
+          "endSec": 52.94
+        }
+      ],
+      "board": "이어질 타격이 읽힐 만큼만 흔적을 남기는 겁니다."
+    },
+    {
+      "id": "13",
+      "question": "처음에 봤던 별의 커비로 돌아오죠.",
+      "caption": "처음의 별로 돌아가면",
+      "anchor": "검은 별 바로 위와 아래에 있는 하얀 별을 보세요.",
+      "route": "cut",
+      "clips": [
+        {
+          "media": "puff",
+          "startSec": 111.18,
+          "endSec": 111.5
+        }
+      ],
+      "board": "재생할 때는 순서대로 꺼내 보여 줍니다."
+    },
+    {
+      "id": "14",
+      "question": "우리도 점 하나를 네 번 옮겨 볼게요.",
+      "caption": "좌표를 적어 두는 방법",
+      "anchor": "첫 칸은 가운데, 다음 칸은 오른쪽 위입니다.",
+      "route": "diagram",
+      "clips": [],
+      "board": "대신 동작을 많이 준비할수록 저장해 둘 자료도 늘어납니다."
+    },
+    {
+      "id": "15",
+      "question": "성문 쪽으로 작은 별들이 날아가는 장면입니다.",
+      "caption": "작은 칸을 아껴 쓰기",
+      "anchor": "밝은 배경에선 검은 선이 보이죠.",
+      "route": "cut",
+      "clips": [
+        {
+          "media": "puff",
+          "startSec": 91,
+          "endSec": 91.36
+        }
+      ],
+      "board": "작은 그림 안에서도 두 색이 역할을 나눠 가진 거예요."
+    },
+    {
+      "id": "16",
+      "question": "그림이 작아도 저장하는 칸은 더 클 수 있어요.",
+      "caption": "작은 그림을 담는 큰 칸",
+      "anchor": "가로 여덟, 세로 열여섯 칸을 배정했다고 해 보죠.",
+      "route": "diagram",
+      "clips": [],
+      "board": "무엇을 아껴야 할지는 기기와 그리는 방식에 따라 달라지죠."
+    },
+    {
+      "id": "17",
+      "question": "한꺼번에 보이는 수부터 세 보세요.",
+      "caption": "입자를 늘리기 전에",
+      "anchor": "수명과 위치를 바꾸고, 같이 움직일 것끼리 묶습니다.",
+      "route": "recap",
+      "clips": [
+        {
+          "media": "tank",
+          "startSec": 20,
+          "endSec": 24
+        },
+        {
+          "media": "tank",
+          "startSec": 36,
+          "endSec": 40
+        }
+      ],
+      "board": "마지막엔 다음 동작이 보이는지 확인하세요."
+    }
+  ]
+}
