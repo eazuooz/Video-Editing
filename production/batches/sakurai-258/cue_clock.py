@@ -228,7 +228,9 @@ def build(voice, stem, script, blocks, gap, script_dir, pilot=None, first=None):
         else:
             sound = pcm[begin:end]
             if sid in repairs:
-                sound = soften_false_start(sound, rate, scene["chunkSha256"], repairs[sid])
+                edits = repairs[sid]
+                for edit in edits if isinstance(edits, list) else [edits]:
+                    sound = soften_false_start(sound, rate, scene["chunkSha256"], edit)
                 audit["speechRepair"] = repairs[sid]
             intervals = [(BRAND + round((position + a*rate) / spf),
                           BRAND + round((position + b*rate) / spf)) for a, b in bounds]
