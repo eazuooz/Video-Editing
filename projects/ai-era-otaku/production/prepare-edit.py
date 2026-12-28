@@ -54,21 +54,26 @@ def cues(lang):
         lines = block.splitlines(); a, b = [seconds(x) + LEAD for x in lines[1].split(' --> ')]; out.append([a, b, lines[2:]])
     return out
 ko, en = cues('ko'), cues('en'); assert len(ko) == len(en)
-# A cue must not end on a word that belongs to the next clause: that word moves to the next cue, and the boundary
-# moves to the moment the word is spoken (Whisper word time of the same narration file).
-REGROUP = []
+# A cue must not end on words that belong to the next clause: they move to the next cue, and the boundary moves to the
+# moment they are spoken (counted over the recognised words inside the cue, so pauses do not shift it).
+REGROUP = ['스탠퍼드 대학의 올해 에이아이 인덱스를 보면,', '초기 스타트업의', '처음에는 돌도 석탄도 내 손으로 캐고,', '나르는 일도,', '세일즈포스는 올해 사월,', '졸리면 자고,', '피엠에프,', '그중 하나가,',
+           '기획서가 좋아서가 아니라,', '두부는 나중에 오징어가 됐지만,', '수업 도구, 학습지 생성기,', '셋, 맞나, 잘하나,', '딱 맞는 하나를 찾으면,', '에이아이를']
 scene_start = {}
 for e in timing['entries']: scene_start.setdefault(e['scene_id'], e['start'] + LEAD)
-spoken = [(scene_start[p.stem] + w['timestamp'][0], w['text'].strip()) for p in sorted((N / 'asr').glob('*.json')) for w in read(p)['words']]
+bare = lambda t: re.sub(r'[^0-9A-Za-z가-힣]', '', t)
+spoken = [(scene_start[p.stem] + w['timestamp'][0], max(1, len(bare(w['text'])))) for p in sorted((N / 'asr').glob('*.json')) for w in read(p)['words'] if w['timestamp'][0] is not None]
 moved = []; todo = list(REGROUP)
 for i in range(len(ko) - 1):
-    text = ' '.join(ko[i][2])
-    if todo and text.endswith(' ' + todo[0]) and i not in [m['cue'] - 1 for m in moved]:
-        word = todo.pop(0); near = [t for t, w in spoken if w.strip('.,') == word and ko[i][1] - 1.5 <= t <= ko[i][1] + 0.2]; assert len(near) == 1, (word, ko[i], near)
-        cut = round(near[0] - 0.02, 3); assert ko[i][0] + 1.0 < cut < ko[i][1]
-        ko[i][2] = [text[:-len(word)].rstrip()]; ko[i + 1][2] = [word + ' ' + ' '.join(ko[i + 1][2])]
+    text = ' '.join(' '.join(ko[i][2]).split())
+    if todo and text.endswith(' ' + todo[0]):
+        phrase = todo.pop(0); keep = text[:-len(phrase)].rstrip(); goal = len(bare(keep)) / len(bare(text)); words = [(t, n) for t, n in spoken if ko[i][0] - .12 <= t < ko[i][1] - .05]; seen = 0; total_ = sum(n for _, n in words)
+        for t, n in words:
+            if seen + n / 2 >= goal * total_: break
+            seen += n
+        cut = round(t - 0.02, 3); assert ko[i][0] + 0.7 < cut < ko[i][1], (phrase, ko[i], cut)
+        ko[i][2] = [keep]; ko[i + 1][2] = [phrase + ' ' + ' '.join(ko[i + 1][2])]
         for rows in (ko, en): rows[i][1] = cut; rows[i + 1][0] = cut
-        moved.append({'cue': i + 1, 'word': word, 'boundary': cut})
+        moved.append({'cue': i + 1, 'words': phrase, 'boundary': cut})
 assert not todo, todo
 for lang, rows in (('ko', ko), ('en', en)):
     blocks = []; prev = 0
@@ -156,7 +161,7 @@ for s in scenes:
                 cls, shot = name.split(':'); params = {q: round(second(sid, j, v, x), 3) if q not in ('split', 'warm', 'carry') else v for q, v in c['p'].items()}; cut['chip'] = c['chip']; assert not [r0 for r0 in runs.get(cls, []) if r0['name'] == shot], shot
                 runs.setdefault(cls, []).append({'name': shot, 'frames': frames, 'p': params}); cut.update(sourceFile=(UNITY / cls / 'full' / f'{shot}.mp4').as_posix(), sourceSha256=None, sourceStart=0, holdFrames=0, filter='fps=60,setsar=1', footage='own-unity-demo', unity={'class': cls, 'shot': shot, 'p': params})
             else:
-                rec = recordings[name]; cut['chip'] = 'topic'
+                rec = recordings[name]; cut['chip'] = c.get('chip', 'topic')
                 if 'mark' in c:
                     mk = next(q for q in rec['marks'] if q.get('found') and q['text'].startswith(c['mark'])); at = mk['start'] - 0.25; avail = mk['end'] - at - 0.1; cut.update(mark={'text': mk['text'], 'lines': mk['lines'], 'stable': mk.get('stable')})
                     layers.append({'fn': 'marks', 'a': [mk['lines']], 'k': {}, 'tIn': round(x / FPS + min(0.7, need * .25), 3), 'tOut': round(y / FPS - 0.05, 3), 'scene': sid, 'paragraph': j + 1})

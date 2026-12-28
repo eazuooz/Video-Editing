@@ -27,7 +27,7 @@ namespace ClaudeShorts {
       static readonly Vector2[] BUMP = { V(-1.6f, 3.5f), V(-9, 3.5f), V(-1.6f, -.4f), V(-9, -.4f), V(3, 1), V(9, 4), V(3, 4), V(9, -.9f) };
       static readonly Vector2[] LITTLE = { V(4, 0), V(4, 4), V(-4, 4), V(-4, -2), V(2, -2), V(0, 3) };
       public void Step(int lv, int f) {
-        snd = null; for (int i = 1; i <= lv; i++) if (at[i] < 0) at[i] = f; if (freeze > 0) { freeze--; return; }
+        snd = null; for (int i = 1; i <= lv; i++) if (at[i] == -1) at[i] = f; if (freeze > 0) { freeze--; return; }
         if (hit > 0) hit--; shake *= .86f; if (inv > 0) inv--; if (cool > 0) cool--;
         // ---- who is near
         En near = null; float nd = 99; foreach (var e in en) if (e.on) { float dd = (e.p - p).magnitude; if (dd < nd) { nd = dd; near = e; } }
@@ -57,11 +57,11 @@ namespace ClaudeShorts {
       }
       void Emit(Vector2 q, float sp, int life, bool coin) { foreach (var b in bits) if (b.life <= 0 && b.coin == coin) { float a = Rnd() * 6.283f, s = sp * (.35f + .65f * Rnd()); b.p = q; b.v = V(Mathf.Cos(a), Mathf.Sin(a)) * s; b.life = b.max = life; return; } }
       public void Draw(int lv, int f) {
-        Func<float, float, float, Vector3> P3 = (x, y, z) => new Vector3(x, y, z); float age5 = at[5] < 0 ? -1 : f - at[5], wipe = age5 < 0 ? -99 : Mathf.Lerp(X0 - 1.5f, X1 + 1.5f, Stage.Ease(age5 / 40f)); bool done = age5 > 40; Func<float, bool> art = x => x < wipe;
+        Func<float, float, float, Vector3> P3 = (x, y, z) => new Vector3(x, y, z); float age5 = at[5] == -1 ? -1 : f - at[5], wipe = age5 < 0 ? -99 : Mathf.Lerp(X0 - 1.5f, X1 + 1.5f, Stage.Ease(age5 / 40f)); bool done = age5 > 40; Func<float, bool> art = x => x < wipe;
         for (int i = 0; i < gridStrips.Length; i++) { float x = -15 + i + .5f; artStrips[i].SetActive(art(x)); gridStrips[i].SetActive(!art(x)); }
         sweep.SetActive(age5 >= 0 && !done); sweep.transform.localPosition = P3(wipe, 1.4f, -4);
-        float pop2 = at[2] < 0 ? 0 : Stage.Ease((f - at[2]) / 14f), over = at[2] < 0 ? 1 : 1 + .16f * Mathf.Sin(Mathf.Clamp01((f - at[2]) / 22f) * Mathf.PI); border.SetActive(at[2] >= 0 && !done); border.transform.localScale = Vector3.one; borderArt.SetActive(done);
-        for (int i = 0; i < WALLS.Length; i++) { bool a = art(WALLS[i].x); wallSq[i, 0].SetActive(at[2] >= 0 && !a); wallArt[i, 0].SetActive(at[2] >= 0 && a); wallSq[i, 0].transform.localScale = new Vector3(WALLS[i].z * 2 * pop2 * over, WALLS[i].w * 2 * pop2 * over, 1); }
+        float pop2 = at[2] == -1 ? 0 : Stage.Ease((f - at[2]) / 14f), over = at[2] == -1 ? 1 : 1 + .16f * Mathf.Sin(Mathf.Clamp01((f - at[2]) / 22f) * Mathf.PI); border.SetActive(at[2] != -1 && !done); border.transform.localScale = Vector3.one; borderArt.SetActive(done);
+        for (int i = 0; i < WALLS.Length; i++) { bool a = art(WALLS[i].x); wallSq[i, 0].SetActive(at[2] != -1 && !a); wallArt[i, 0].SetActive(at[2] != -1 && a); wallSq[i, 0].transform.localScale = new Vector3(WALLS[i].z * 2 * pop2 * over, WALLS[i].w * 2 * pop2 * over, 1); }
         // player
         bool pa = art(p.x), blink = inv > 0 && inv / 5 % 2 == 1; float sq = atk >= 0 && atk < 6 ? 1.12f : 1; sqr.SetActive(!pa && !blink); sqr.transform.localPosition = P3(p.x, p.y, -1); sqr.transform.localScale = P3(sq, 2 - sq, 1);
         d.g.SetActive(pa && !blink); dollSh.SetActive(pa); if (pa) { bool side = Mathf.Abs(face.x) > .5f; int st = (int)(walked * 2.2f) % 2; var pic = side ? d.side[key.sqrMagnitude > 0 ? st : 0] : d.front[0]; if (d.m.GetTexture("_BaseMap") != pic) d.m.SetTexture("_BaseMap", pic); d.g.transform.localScale = new Vector3(face.x < 0 && side ? -1 : 1, 1.5f, 1); d.g.transform.localPosition = P3(p.x, p.y + .2f + (key.sqrMagnitude > 0 && st == 1 ? .06f : 0), -1.2f); dollSh.transform.localPosition = P3(p.x, p.y - .52f, -.5f); }
@@ -72,7 +72,7 @@ namespace ClaudeShorts {
           e.sq.transform.localScale = P3(pop * .9f, pop * .9f, 1); e.sq.GetComponent<MeshRenderer>().sharedMaterial = e.flash > 3 ? white : redSq; e.body.transform.localScale = P3(1.25f * pop * (1 + wob), .94f * pop * (1 - wob), 1); var tx = e.flash > 3 ? slimeW : wob > 0 ? slimeA : slimeB; if (e.m.GetTexture("_BaseMap") != tx) e.m.SetTexture("_BaseMap", tx); }
         foreach (var b in bits) { b.g.SetActive(b.life > 0); if (b.life > 0) { b.g.transform.localPosition = P3(b.p.x, b.p.y, -2); float k = b.coin ? .5f * (b.life < 12 ? b.life / 12f : 1) : .26f * b.life / b.max; b.g.transform.localScale = P3(b.coin ? k * Mathf.Max(.2f, Mathf.Abs(Mathf.Cos(b.life * .12f))) : k, k, 1); } }
         for (int i = 0; i < 4; i++) { bool on = i == 0 ? key.y > 0 : i == 1 ? key.x < 0 : i == 2 ? key.y < 0 : key.x > 0; keyMat[i].SetColor("_Color", on ? Stage.Hex(0xe8cf83) : Stage.Hex(0x39414f)); }
-        hud.SetActive(at[6] >= 0); if (at[6] >= 0) { scoreText.text = scoreShade.text = "SCORE " + score; for (int i = 0; i < 3; i++) hearts[i].GetComponent<MeshRenderer>().sharedMaterial = i < hp ? heartOn : heartOff; }
+        hud.SetActive(at[6] != -1); if (at[6] != -1) { scoreText.text = scoreShade.text = "SCORE " + score; for (int i = 0; i < 3; i++) hearts[i].GetComponent<MeshRenderer>().sharedMaterial = i < hp ? heartOn : heartOff; }
       }
       public Material redSq;
     }
@@ -114,7 +114,7 @@ namespace ClaudeShorts {
     public void Build() { a = Make("Arena", 0, false); b = Make("Arena-one-request", 100, true); camB = Stage.AddCamera(new Rect(0, 0, .497f, 1), Stage.Hex(0x0b0d13)); }
     static int Lv(Shot s, float t) { int n = 1; for (int i = 2; i <= 6; i++) if (t >= s.P("t" + i, 9999)) n = i; return n; }
     public void Frame(Shot s, int f, float u, float t) {
-      bool split = s.P("split") > 0; if (shot != s.name || f < simF) { bool keep = s.P("carry") > 0 && f == 0 && shot != null && shot != s.name && !split; if (!keep) { a.Reset(); b.Reset(); if (split) { a.p = V(-3, 1); b.p = V(-4, -2); } for (int i = 0; i < (int)s.P("warm"); i++) { a.Step(Lv(s, 0), i - 100000); b.Step(1, i - 100000); } } else for (int i = 0; i < 7; i++) if (a.at[i] >= 0) a.at[i] -= 100000; shot = s.name; simF = -1; }
+      bool split = s.P("split") > 0; if (shot != s.name || f < simF) { bool keep = s.P("carry") > 0 && f == 0 && shot != null && shot != s.name && !split; if (!keep) { a.Reset(); b.Reset(); if (split) { a.p = V(-3, 1); b.p = V(-4, -2); } for (int i = 0; i < (int)s.P("warm"); i++) { a.Step(Lv(s, 0), i - 100000); b.Step(1, i - 100000); } } else for (int i = 0; i < 7; i++) if (a.at[i] != -1) a.at[i] -= 100000; shot = s.name; simF = -1; }
       int show = (int)(s.P("appear") * 60); while (simF < f) { simF++; if (simF >= show) { a.Step(Lv(s, simF / 60f), simF); b.Step(1, simF); } if (simF == f && a.snd != null && f >= show) WideStage.Snd(a.snd); }
       int lv = Lv(s, t); a.Draw(lv, f); var cam = Stage.cam; cam.orthographic = true; cam.orthographicSize = VH; float sh = lv >= 6 ? a.shake : 0; var jit = new Vector3(Mathf.Sin(f * 2.7f), Mathf.Cos(f * 3.3f), 0) * sh * .5f;
       camB.gameObject.SetActive(split); b.root.gameObject.SetActive(split);

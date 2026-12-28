@@ -27,6 +27,7 @@ plan = read(O / 'edit-plan.json'); assert plan['timing'] == 'measured-and-asr-al
 stage = sys.argv[1] if len(sys.argv) > 1 else 'cuts'
 if stage == 'cuts':
     from concurrent.futures import ThreadPoolExecutor
+    if 'footage-only' in sys.argv: plan['cuts'] = [c for c in plan['cuts'] if c['footage'] != 'own-unity-demo']   # early pass while the demos are still being captured
     hashes = {}
     for f in {c['sourceFile'] for c in plan['cuts']}: hashes[f] = None
     with ThreadPoolExecutor(6) as ex: hashes = dict(zip(hashes, ex.map(lambda f: sha(R / f), hashes)))
@@ -41,6 +42,7 @@ if stage == 'cuts':
             receipt.write_text(json.dumps(sig, indent=2) + '\n')
         assert frames(out) == c['frames'], (c['id'], frames(out), c['frames']); return c['id']
     with ThreadPoolExecutor(3) as ex: print('Rendered', len(list(ex.map(one, plan['cuts']))), 'cuts', flush=True)
+    if 'footage-only' in sys.argv: raise SystemExit(0)
     (O / 'body-concat.txt').write_text('\n'.join("file '" + (C / (c['id'] + '.mp4')).as_posix() + "'" for c in plan['cuts']) + '\n', encoding='utf8')
     run(['ffmpeg', '-hide_banner', '-y', '-loglevel', 'warning', '-f', 'concat', '-safe', '0', '-i', str(O / 'body-concat.txt'), '-vf', 'settb=expr=1/60,setpts=N,setsar=1', '-r', '60', '-fps_mode', 'cfr', *enc, str(O / 'body-footage.mp4')], 'body-concat')
     assert frames(O / 'body-footage.mp4') == plan['bodyFrames']; print('body-footage', plan['bodyFrames'], 'frames')

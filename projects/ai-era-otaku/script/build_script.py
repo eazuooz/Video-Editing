@@ -70,7 +70,7 @@ S = [
  ("06", "많이 부딪혀 보는 게 유일한 답", "Trying many things is the only answer", [
   ("몬스터 헌터에서 무기를 고르는 일과 비슷합니다. 무기 종류가 열네 가지나 되는데, 설명만 읽어서는 뭐가 내 무기인지 알 수 없어요.",
    "It is like choosing a weapon in Monster Hunter. There are fourteen weapon types, and reading descriptions will not tell you which one is yours."),
-  ("해머는 바짝 붙어서 머리를 노리고, 태도는 간격을 재며 길게 베고, 헤비보우건은 거리를 두고 쏩니다. 같은 사냥인데 손에 남는 느낌이 전혀 달라요. 한 판씩 직접 들고 나가 봐야, 이건 내 무기다 하는 순간이 옵니다.",
+  ("해머는 바짝 붙어서 머리를 노리고, 태도는 간격을 재며 길게 베고, 헤비 보우건은 거리를 두고 쏩니다. 같은 사냥인데 손에 남는 느낌이 전혀 달라요. 한 판씩 직접 들고 나가 봐야, 이건 내 무기다 하는 순간이 옵니다.",
    "The hammer gets in close and goes for the head, the long sword reads the distance and cuts wide, and the heavy bowgun shoots from afar. It is the same hunt, yet each feels completely different in your hands. Only by taking each one out for a hunt does the moment come: this one is mine."),
   ("이음오피스를 만든 선생님의 깃허브를 보면 그 과정이 그대로 남아 있습니다. 공개된 저장소가 일흔 개가 넘어요. 수업 도구, 학습지 생성기, 고전 문학 게임. 대부분은 거의 알려지지 않은 작은 시도였습니다. 그렇게 만들어 본 끝에 십육만 번 내려받은 프로그램이 나왔어요.",
    "The GitHub page of the teacher behind IeumOffice still shows that process. There are more than seventy public repositories: class tools, worksheet generators, a classical literature game. Most were small attempts almost nobody noticed. After making all of those came the program that was downloaded 160,000 times."),
