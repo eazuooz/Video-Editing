@@ -1,0 +1,114 @@
+{
+  "episode": "GR16",
+  "boardId": "F16",
+  "category": "graphics",
+  "title": "최종 출력 | 캐릭터는 잘 만들었는데 게임에 넣으면 왜 안 보일까?",
+  "stage": "draft-after-source-and-engine-review",
+  "version": "graphics-v1",
+  "scenes": [
+    {
+      "id": "01",
+      "title": "옷의 무늬가 어디로 갔을까",
+      "lines": [
+        "가슴 한가운데, 가느다란 검은 줄 보이세요? 작업할 땐 여기까지 잘 보였습니다. 그런데 이 캐릭터를 밤거리로 데려가 볼게요. 옷에 들인 공이 게임 화면에서도 그대로 보일까요?"
+      ],
+      "en": "Can you make out the thin black line across the chest? It was easy to see while working on the model. Now let’s take this character out onto a street at night. How much of that detail will come through in the game?"
+    },
+    {
+      "id": "02",
+      "title": "게임을 하는 거리에서 다시 보기",
+      "lines": [
+        "가슴을 보려고 해도 저는 뒤에 있는 창문부터 눈에 들어와요. 창문이 훨씬 밝죠. 캐릭터가 차지하는 자리도 작아졌어요. 우리가 게임을 할 때는 이걸 한꺼번에 보잖아요. 그래서 화면이 우리 눈에 오기 직전까지 한번 따라가 보려고 합니다."
+      ],
+      "en": "I try to look at the chest, but my eyes go to the windows first. The windows are brighter. The character also takes up less space. This is what we see all at once when we play. Let’s follow a frame all the way to the display."
+    },
+    {
+      "id": "03",
+      "title": "그림 한 장을 잠시 두는 자리",
+      "lines": [
+        "지금 보이는 장면을 한 장만 멈춰 볼게요. 창문 한 귀퉁이를 확대하면 작은 점마다 색이 들어 있죠. 이렇게 그림 한 장을 그리면서 값을 담아 두는 자리가 필요합니다. 그 자리를 프레임 버퍼라고 부릅니다."
+      ],
+      "en": "Let’s freeze one frame of the street. Zoom in on a window corner. Every pixel has a color. We need somewhere to store those values as we draw the picture. We call that storage a frame buffer."
+    },
+    {
+      "id": "04",
+      "title": "한 장을 보면서 다음 장을 그린다",
+      "lines": [
+        "라이더스 리퍼블릭에서 눈 덮인 산을 날아 볼게요. 지금 한 장이 화면에 보이는 동안, 다음 장을 다른 곳에 그릴 수 있어요. 두 장을 번갈아 쓴다고 해 보죠. 다음 장이 준비되면 보여 줄 차례를 넘깁니다. 실제론 중간에 쓰는 그림이 더 있을 수 있어요. 여기서는 한 장만 따라가죠."
+      ],
+      "en": "Let’s fly over a snowy mountain in Riders Republic. As you see one image, the next can be drawn in another buffer. With two buffers we can switch to the next image when it’s ready. There may be more intermediate images. We’ll follow just one."
+    },
+    {
+      "id": "05",
+      "title": "화면 전체에 손대는 순간",
+      "lines": [
+        "이제 거리와 사람을 그린 한 장이 여기 있습니다. 이 상태에서 색을 쭉 빼 볼게요. 사람 옷도, 창문 불빛도 같이 바뀌죠. 이렇게 그려진 화면을 가지고 밝기나 색을 다시 다듬는 게 후처리입니다. 방금은 원리가 잘 보이게 같은 장면을 편집하면서 색을 뺐습니다."
+      ],
+      "en": "Here’s a frame of the street and the character. Let’s drain the color. The suit and the window light both change. Adjusting brightness or color in a rendered image is post-processing. For clarity, I removed the color in the edit on a single still."
+    },
+    {
+      "id": "06",
+      "title": "한 장에서 딱 하나만 바꿔 보기",
+      "lines": [
+        "왼쪽은 우리가 언리얼에서 찍은 화면입니다. 오른쪽에만 색을 더 진하게 입혀 볼게요. 이걸 채도를 높인다고 해요. 먼저 오른쪽 창문, 그다음엔 바닥에 있는 돌을 보세요. 한쪽을 손보려다가 다른 곳까지 바뀌는 이유가 여기 있습니다."
+      ],
+      "en": "On the left is our capture from Unreal Engine. On the right I’ll make the colors more intense by raising saturation. Look at the window on the right, then at the stones on the ground. That’s why a change meant for one spot can affect the rest."
+    },
+    {
+      "id": "07",
+      "title": "빛이 이웃한 물건까지 이어질 때",
+      "lines": [
+        "이번에는 물에 비친 밝은 부분을 따라가 보죠. 세로로 길던 빛이 짧아지고 여러 갈래로 나뉩니다. 물 바깥의 불빛과 물 위의 반짝임을 한 장소에서 보게 되죠. 반사가 어떤 단계에서 만들어졌는지는 이 화면만 보고 짚기 어렵습니다."
+      ],
+      "en": "This time, follow the bright patch reflected on the water. The long streak gets shorter, then breaks into separate glints. We see the light by the pool and the glints on the water together. The finished picture alone can’t tell us which pass produced it."
+    },
+    {
+      "id": "08",
+      "title": "밝게 만들면 더 잘 보일까",
+      "lines": [
+        "물결을 잘 보이게 하려고 장면 전체를 확 밝혀 볼게요. 오른쪽 수면을 보세요. 반짝이는 자리가 하얗게 뭉치기 시작합니다. 너무 밝게 만들어서 밝은 색들이 같은 흰색에 걸렸어요. 뒤쪽 창틀과 물가도 같이 보고 밝기를 다시 내립니다."
+      ],
+      "en": "I’ll brighten the whole shot to bring out the ripples. Watch the water on the right. The bright spots start to merge. Several bright shades have hit the same limit and turned white. I’ll bring it back down while checking the window and pool edge."
+    },
+    {
+      "id": "09",
+      "title": "배경이 바뀌어도 놓치지 않을까",
+      "lines": [
+        "이제 실제로 움직이는 장면에서 확인해 보겠습니다. 눈 덮인 비탈 위에서 양팔을 펼친 사람을 찾아보세요. 잠깐만 화면을 작게 줄여도 인물의 위치를 짚을 수 있나요? 이제 나무 사이를 지나갈 때도 같은 자리를 봐 주세요."
+      ],
+      "en": "Let’s see how that holds up in motion. Look for the rider with arms spread against the snowy slope. Can you still point to the rider when the picture gets smaller? Keep looking there as we move into the trees."
+    },
+    {
+      "id": "10",
+      "title": "옷 색은 그대로인데",
+      "lines": [
+        "화면 한가운데는 아까랑 비슷하죠. 뒤에 지나가는 색이 바뀌었습니다. 눈밭에서 잘 보이던 팔이 어두운 나무와 겹치면 어떤가요? 둘을 나란히 놓으면 어느 쪽에서 자세를 읽기 쉬운지 판단할 수 있어요. 플레이할 때는 이 두 곳을 몇 초 만에 오갈 수도 있습니다."
+      ],
+      "en": "The rider is near the center again. Now the background has changed. What happens when the arm that stood out on snow crosses trees? Side by side, it’s easier to judge where you can read the pose. In play, the scenery can change again within seconds."
+    },
+    {
+      "id": "11",
+      "title": "한 부분을 고치기 전에",
+      "lines": [
+        "다시 처음 골목입니다. 만약 사람이 눈에 더 잘 띄어야 한다면요? 가슴에 줄을 하나 더 그리기 전에 먼저 이 거리에서 확인해 보세요. 저라면 여기서 뒤쪽의 불빛을 조금 누르는 실험부터 하겠습니다. 머리와 어깨가 읽히는지, 밤거리의 느낌도 살아 있는지 같이 보는 거죠."
+      ],
+      "en": "Back in the alley, what if the person needs to stand out more? Before adding another line to the suit, check it from this distance. I’d first try dimming the lights in the background a little. I’d check the head and shoulders and the mood of the street together."
+    },
+    {
+      "id": "12",
+      "title": "무엇이 먼저 보였나요",
+      "lines": [
+        "마지막으로 방금 날아간 길을 다시 보여 드릴게요. 처음 보는 사람한테 어디부터 봤는지 물어보면 좋습니다. 내가 손본 곳을 미리 알려 주면 다들 그곳을 쳐다보거든요. 최종 출력을 살피는 사람은 이렇게 플레이하는 시선까지 챙겨야 합니다."
+      ],
+      "en": "Here’s that flight one last time. Ask a new viewer what caught their eye first. Tell them what you changed and they’ll look straight at it. Reviewing the final image also means following the player’s gaze."
+    },
+    {
+      "id": "13",
+      "title": "마지막 한 장에서 볼 것",
+      "lines": [
+        "다 만든 장면을 실제로 플레이할 크기에서 보세요. 한 곳을 고쳤다면 옆에 있는 것까지 다시 확인하는 겁니다."
+      ],
+      "en": "Look at the finished scene at the size you’ll play it. When you adjust one part, check its neighbors too."
+    }
+  ]
+}
