@@ -155,6 +155,21 @@ def observe(f,s,t,k,grab):
 def render(scene,progress,grab):
     t = round(progress*REFERENCE_SECONDS[scene]*60)/60
     k,tau = time_at(scene,t)
+    if scene == '03' or (scene in ('10','11') and k>=2):
+        return held(scene,k,0.,grab).copy()
+    if scene in ('05','06','08'):
+        moving = (k in (0,3)) if scene == '08' else k==1
+        return held(scene,k,min(1.6,tau) if moving else 0.,grab).copy()
+    return paint(scene,t,k,tau,grab)
+
+
+@lru_cache(maxsize=1)
+def held(scene,k,tau,grab):
+    # Only use this for a still, or the settled part of a grade.
+    return paint(scene,0.,k,tau,grab)
+
+
+def paint(scene,t,k,tau,grab):
     tag = FLY if scene in ('09','10','12') else UE
     if scene in ('05','06','08'):
         tag = '언리얼 캡처  ·  편집 실험'

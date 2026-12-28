@@ -1,7 +1,7 @@
 """GR15. Observe contact in the Unity room, isolate one rule, return to the room."""
 from math import cos, exp, pi, sin
 
-from early import Frame, G, GRID, M, R, WHITE, Y
+from early import CaptureFrame as Frame, G, GRID, M, R, WHITE, Y
 
 REFERENCE_SECONDS = {f"{i:02d}":v for i,v in enumerate(
     (17,18,20,19,19,22,19,17,18,17,18,17,10),1)}
