@@ -4,4 +4,4 @@
 
 한 번만 바꿔 보자. 기본탄을 10에서 12로 바꾸고 보조탄은 기본탄의 절반을 읽도록 한다. 변환된 게임 데이터와 실행 기기에서도 12와 6이 되는지 확인한다. 이전 값이 보이면 어떤 단계에서 갱신이 멈췄는지 찾는다.
 
-유니티 실험의 발사체와 폭발은 실제 캡처다. 체력과 위력은 이 수업용으로 계산해 표시했다. [대난투 실황](https://www.youtube.com/watch?v=663UvTXbzbM) · Spazbo4 / LongplayArchive · Nintendo · 얼티밋 무음 발췌. [주제 참고](https://www.youtube.com/watch?v=nGaajB8m5Q0)
+유니티 실험의 발사체와 폭발은 실제 캡처다. 체력과 위력은 이 수업용으로 계산해 표시했다. [대난투 실황](https://www.youtube.com/watch?v=wn5EsQn5NLA) · Spazbo4 / LongplayArchive · Nintendo · Wii U 무음 발췌. [주제 참고](https://www.youtube.com/watch?v=nGaajB8m5Q0)

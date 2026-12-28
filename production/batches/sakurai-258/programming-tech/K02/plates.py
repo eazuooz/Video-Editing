@@ -98,7 +98,7 @@ def render(scene,progress,grab):
     t=round(progress*span)
     k=sum(t>=a for a in starts[1:])
     u=(t-starts[k])/max(1, (starts+[span])[k+1]-starts[k])
-    tag='유니티  ·  체력 계산 합성' if n in (1,4,9,13) else '대난투 얼티밋  ·  실황' if n in (5,11) else '조정 방법  ·  자체 예시'
+    tag='유니티  ·  체력 계산 합성' if n in (1,4,9,13) else '대난투 Wii U  ·  실황' if n in (5,11) else '조정 방법  ·  자체 예시'
     f=Frame(TITLES[n-1],tag)
     if n in (1,4,9,13):range_test(f,n,k,t,starts,grab)
     elif n in (2,3):
