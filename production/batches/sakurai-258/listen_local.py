@@ -73,6 +73,12 @@ UI_GROUPS = {
 
 
 TECH_GROUPS = {
+    '05-09':('5~9',
+        '로봇, 기사와 시점 비교는 얌얌코딩 유니티 시연입니다. 이동 방향과 파일 합치기는 원리도입니다. '
+        '<a href="https://www.youtube.com/watch?v=663UvTXbzbM">대난투 얼티밋 · LongplayArchive · Nintendo / HAL Laboratory 외</a> · 원음 제외, 발췌 및 정지.',
+        ['속도와 이동 거리는 달라요','손을 뗀 뒤 얼마나 밀릴까?','램프와 풀의 색',
+         '두 번째 공격이 빗나간다면','대난투에서 착지한 곳','두 사람이 고친 부분 찾기',
+         '민트색이 사라진 이유','손과 몸 사이의 거리','방패 뒤에 숨은 손목','회전할 때 망토가 가리는 곳']),
     '01-04':('1~4',
         '얌얌코딩 유니티 직접 촬영. 파일 이름과 타격 계산, 감속 거리와 연습장 티켓은 설명용 예시입니다.',
         ['엉뚱한 동작이 열렸어요','두 가지 이름순 정렬','미리 보기를 끄고 찾기',
@@ -110,10 +116,10 @@ def ui_check(group='01-05', series='ui'):
     return {'/':page.encode()},{'/'+movie.name:movie}
 
 
-def ui_pages(start):
+def ui_pages(start,series='ui'):
     pages,movies={},{}
-    for key in UI_GROUPS:
-        chapter,videos=ui_check(key)
+    for key in (UI_GROUPS if series=='ui' else TECH_GROUPS):
+        chapter,videos=ui_check(key,series)
         pages['/'+key]=chapter['/']
         movies.update(videos)
     pages['/']=pages['/'+start]
@@ -122,9 +128,9 @@ def ui_pages(start):
 
 if __name__ == '__main__':
     if sys.argv[1:2]==['--tech']:
-        pages,movies=ui_check('01-04','tech')
-        pages['/01-04']=pages['/']
-        port=9371
+        group=sys.argv[2] if len(sys.argv)>2 else '01-04'
+        pages,movies=ui_pages(group,'tech')
+        port={'01-04':9371,'05-09':9372}[group]
     elif sys.argv[1:2]==['--ui']:
         group=sys.argv[2] if len(sys.argv)>2 else '01-05'
         pages,movies=ui_pages(group)
