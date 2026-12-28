@@ -1,5 +1,5 @@
 """GR10. Separate the viewer's task from the pixels on screen."""
-from early import BG, G, GRID, M, R, WHITE, Y, Frame, clamp
+from early import BG, G, GRID, M, R, WHITE, Y, CaptureFrame as Frame, clamp
 
 REFERENCE_SECONDS = {f"{i:02d}": length for i, length in enumerate(
     (16, 18, 17, 16, 18, 17, 17, 17, 17, 19, 18, 18, 18, 10), 1)}
