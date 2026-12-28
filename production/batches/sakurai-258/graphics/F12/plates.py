@@ -210,6 +210,20 @@ def mountains(s,t,k,grab):
 def render(scene,progress,grab):
     t=round(progress*REFERENCE_SECONDS[scene]*60)/60
     k=stage(scene,t)
+    # Once motion ends, draw each distinct caption cue once. Copy before adding subtitles.
+    end={'01':9.47,'02':6.7,'03':2.1,'04':10.45,'05':0,'06':7.88,'07':0,
+         '08':0,'09':10.4,'10':0,'11':9.47,'12':5.16,'13':0}[scene]
+    if t>=end:
+        return held(scene,end,k,grab).copy()
+    return paint(scene,t,k,grab)
+
+
+@lru_cache(maxsize=1)
+def held(scene,t,k,grab):
+    return paint(scene,t,k,grab)
+
+
+def paint(scene,t,k,grab):
     if scene in ('01','03','08','11','13'):
         return paired(scene,t,k,grab).im
     if scene in ('02','12'):

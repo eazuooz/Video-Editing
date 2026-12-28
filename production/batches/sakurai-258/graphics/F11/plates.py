@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 
 from PIL import ImageOps
-from early import BG, G, GRID, M, R, WHITE, Y, Frame
+from early import BG, G, GRID, M, R, WHITE, Y, CaptureFrame as Frame
 
 PLAN=json.loads(Path(__file__).with_name('edit-blueprint.json').read_text(encoding='utf-8-sig'))
 SHOTS={a['id']:a for a in PLAN['scenes']}
