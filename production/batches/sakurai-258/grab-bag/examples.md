@@ -48,3 +48,19 @@
 1분 48초, 6,480프레임, 1920×1080 60fps. 본편 녹음 전 무음 시안. 전체 프레임 디코딩, 장면 열 곳의 부분 재생과 시작·중간·끝 30장, 세 탭의 30개 장면 이동과 반복·연속 재생·다시 보기를 확인했다. SHA-256 `ca2a8714f3d0775fbef648fcf87dc49b300fb94eb746bb105abb4bf79e7ec5b8`.
 
 정원은 직접 만든 언리얼 시연, 비행기와 로봇은 유니티 시연이다. [마리오브라더스](https://www.nintendo.com/jp/famicom/software/hvc-ma/index.html) Nintendo 화면 인용 · [슈퍼 마리오브라더스](https://www.youtube.com/watch?v=HGmyQS09VGQ) Gameplay Project / Nintendo, CC BY · [별의 커비](https://www.youtube.com/watch?v=lhKsShEradU) Gameplay For Editors / BradentesGameRoom / Nintendo / HAL, CC BY. 장면 발췌·정지·크기와 재생 속도 변경·해설, 게임 원음 제외.
+
+## 16~20편 · 장면 열 개
+
+[게임 잡학 1~20편 시연 목록](http://127.0.0.1:9378/) · [발판의 끝을 옮기면](http://127.0.0.1:9378/grab-bag-16-20.mp4#t=56) · [테트리스 회전](http://127.0.0.1:9378/grab-bag-16-20.mp4#t=72) · [본편 작업표](http://127.0.0.1:9357/queue#M16)
+
+| 편 | 첫 장면 | 두 번째 장면 | 확인할 점 |
+|---|---|---|---|
+| 16 | 0:00 낚시찌와 객석 | 0:12 메들리 | 찌가 잠길 때 몸에 힘이 들어가는지 본다. 음악회 순서 하나에 들어간 여러 곡을 그림으로 센다. |
+| 17 | 0:24 마지막 동전 | 0:36 한 번 더 할까 | 직접 만든 세 기계에서 해 본 게임과 처음 보는 게임을 비교한다. |
+| 18 | 0:46 시작 피해 | 0:56 발판의 끝 | 붉은 점선 너머로 밀린 사람이 화면에 남도록 기준선을 바꾸고 다시 시험한다. |
+| 19 | 1:12 보통 속도 | 1:24 ¼속도 | 막대가 닿은 뒤 돌아가는 구간을 세 번 보고 느리게 다시 확인한다. |
+| 20 | 1:36 고쇼가와라 | 1:48 앞판 | 큰 등의 아래쪽과 교체한 기기로 옮겨 가는 노란 앞판을 짚어 본다. |
+
+2분, 7,200프레임, 1920×1080 60fps. 내레이션과 음악을 넣기 전의 **무음 시안**이다. 전체 디코딩, 장면별 영상 구간 열 곳 및 표본 30장, 네 탭에 걸친 40개 장면 이동, 반복·자동 이동·다시 보기를 확인했다. SHA-256 `b1efc48fba323639e6db3e5b5f0d7dcf6013bc8c7c68d896d4b824b2f23ca771`.
+
+오락실과 이동 거리 실험은 유니티 시연이다. 게임기 앞판은 설명용 그림이다. [모여봐요 동물의 숲](https://www.youtube.com/watch?v=kfiiYm3iuKY) LongplayArchive / Nintendo · [테트리스](https://www.youtube.com/watch?v=lt1Lal2gh_E) TDC Lost / Tetris Holding · CC BY · [고쇼가와라 축제 기록](https://www.nintendo.co.jp/3ds/akdj/mii/) Nintendo. 실황 일부 발췌, 정지, 재생 속도 및 크기 변경과 해설, 원음 제외.

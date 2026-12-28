@@ -118,6 +118,16 @@ MARKETING_GROUPS = {
 }
 
 GRAB_GROUPS = {
+    '16-20':('16~20',
+        '<a href="/11-15">11~15편으로 돌아가기</a> · '
+        '<a href="http://127.0.0.1:9357/queue#M16">본편 제작 현황</a> · '
+        '<a href="/jump-and-knock.mp4">점프와 노크 실험</a>'
+        '<br>오락실과 밀려나는 거리는 자체 유니티 시연입니다. 앞판은 설명용 그림입니다. '
+        '실황은 짧게 발췌하고 일부 정지·확대·속도 변경, 원음 제외. '
+        '<a href="https://www.youtube.com/watch?v=kfiiYm3iuKY">모여봐요 동물의 숲 · LongplayArchive / Nintendo</a> · '
+        '<a href="https://www.youtube.com/watch?v=lt1Lal2gh_E">테트리스 · TDC Lost / Tetris Holding · CC BY</a> · '
+        '<a href="https://www.nintendo.co.jp/3ds/akdj/mii/">고쇼가와라 축제 기록 · Nintendo</a>',
+        ['낚시찌와 객석','메들리 한 줄','마지막 동전','복습과 탐험','시작 피해량','발판을 늘리면','막대가 닿은 뒤','고정 지연 시간','거리의 게임 축제','새 게임기와 옛 앞판']),
     '11-15':('11~15',
         '<a href="/06-10">6~10편으로 돌아가기</a> · '
         '<a href="http://127.0.0.1:9357/queue#M11">본편 제작 현황</a> · '
@@ -216,7 +226,7 @@ if __name__ == '__main__':
         if audit['kind']!='M01-timing-exercise' or audit['sha256']!=sha256(clip.read_bytes()).hexdigest():
             raise ValueError('Check the jump and knock clip')
         movies['/'+clip.name]=clip
-        port={'01-05':9375,'06-10':9376,'11-15':9377}[group]
+        port={'01-05':9375,'06-10':9376,'11-15':9377,'16-20':9378}[group]
     elif sys.argv[1:2]==['--marketing']:
         group=sys.argv[2] if len(sys.argv)>2 else '01-04'
         pages,movies=ui_pages(group,'marketing')
