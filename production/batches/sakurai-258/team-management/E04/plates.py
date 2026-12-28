@@ -248,19 +248,41 @@ def onboarding(i):
 
 def gate(f,n):
     for j,x in enumerate((425,1468)):
-        ready=n>=(720,840)[j]
+        ready=n>=(DOOR_OPEN,INPUT_ON)[j]
         c=G if ready else R if j else Y
         f.dot(x-249,205,c,17)
         f.text(x,205,("문 열림 완료" if ready else "문이 열리는 중" if n>300 else "문 열기 전") if j==0 else ("이동 허용" if ready else "이동 대기"),45,c)
 
 
+DOOR_OPEN = 720
+INPUT_ON = 840
+
+
+def control_marker(f, n, left=76, top=243, scale=1):
+    # DS17/03, bottom HUD bar in the video crop. Keep the original fill visible.
+    c = R if n < INPUT_ON else G
+    x, y = left + round(154*scale), top + round(433*scale)
+    w, h = round(500*scale), round(24*scale)
+    f.d.rounded_rectangle((x-10,y-10,x+w+10,y+h+10),8,outline=BG,width=8)
+    f.d.rounded_rectangle((x-9,y-9,x+w+9,y+h+9),7,outline=WHITE,width=4)
+    f.arrow(x+w+95,y+h//2,x+w+22,y+h//2,BG,14)
+    f.arrow(x+w+95,y+h//2,x+w+22,y+h//2,c,7)
+
+
 def screen(i,grab):
     f=Frame("문이 열리면 바로 움직일 수 있을까?",CAM)
-    k=step("10",i,.23,.42,.63,.78)
-    n=276+i if i<780 else 778 if k<4 else 904
+    # Start with one uninterrupted run. Use the replay only during the question.
+    if i<780:
+        n=276+i
+        note="기본 속도   ·   왼쪽 아래 조작 표시를 보세요."
+    else:
+        n=min(904,696+i-780)
+        note="다시 보기   ·   문이 열린 뒤 발이 언제 움직이는지 보세요."
     object_strip(f,grab,n/60)
     gate(f,n)
-    f.note("기본 속도   ·   왼쪽 아래 조작 표시를 보세요." if i<780 else ("문은 열렸고 아직 이동 대기 중입니다." if n==778 else "첫발은 이쪽에서 나옵니다."))
+    if i>=780:
+        control_marker(f,n)
+    f.note(note)
     return f
 
 
@@ -271,17 +293,26 @@ def wait(i,grab):
         n=696+i//2
         object_strip(f,grab,n/60)
         gate(f,n)
-        f.line(226,668,733,668,BG,11)
-        f.line(226,668,733,668,WHITE,5)
-        f.note("0.5배속   ·   화면이 준비된 뒤 조작이 돌아오기까지")
+        control_marker(f,n)
+        # A single scale measures source time even at half speed.
+        span=min(INPUT_ON-DOOR_OPEN,max(0,n-DOOR_OPEN))
+        f.line(484,766,1436,766,GRID,12)
+        x=484+round(952*span/(INPUT_ON-DOOR_OPEN))
+        if span:
+            f.line(484,766,x,766,G if n>=INPUT_ON else Y,12)
+        f.dot(x,766,WHITE,12)
+        f.text(443,766,"문 열림",35,Y,"r")
+        f.text(1477,766,"이동 허용",35,G if n>=INPUT_ON else M,"l")
+        f.note("0.5배속   ·   시연 속 대기 시간   %d / 120프레임" % span)
     else:
-        for j,n in enumerate((720,840)):
+        for j,n in enumerate((DOOR_OPEN,INPUT_ON)):
             x=83+j*903
             src=grab("door",n/60)
-            pic(f,src,x,275,843,406,(76,320,1074,800))
+            pic(f,src,x,275,843,409,(76,315,1074,800))
+            control_marker(f,n,x,275,843/998)
             f.text(x+421,217,("12초   ·   문 열림","14초   ·   이동 허용")[j],47,(Y,G)[j])
             f.text(x+421,740,("전진 입력 대기","전진 입력 허용")[j],40,(R,G)[j])
-        f.note("시연을 위해 정한 2초   ·   120프레임" if k<3 else "최종 검사에서 확인할 시점은 어디일까요?")
+        f.note("시연에 넣은 대기 시간   ·   14초 − 12초 = 2초" if k<3 else "최종 검사에서 확인할 시점은 어디일까요?")
     return f
 
 

@@ -34,6 +34,22 @@ def tracks(f, img, captions, views=TRACK):
         f.pic(x, 269, 830, 467, img, views[j])
 
 
+def distances(f, frame, right_speed=.60):
+    # The DS07 root positions travel from -2 to +2. A camera zoom changes
+    # the image distance only. Both rulers always span the same four units.
+    seconds = (frame - 120) / 60
+    for j, (rate, color) in enumerate(((.60, G), (right_speed, Y))):
+        x = 101 + 914*j
+        distance = min(4., max(0., seconds*rate))
+        tip = x + round(638*distance/4)
+        f.line(x, 766, x+638, 766, GRID, 10)
+        f.line(x+638, 750, x+638, 782, WHITE, 4)
+        f.line(x, 766, tip, 766, color, 10)
+        f.dot(tip, 766, color, 11)
+        label = "도착" if distance==4 else f"{distance:.2f} / 4"
+        f.text(x+728,765,label,31,color if distance==4 else WHITE)
+
+
 def tennis(f, img):
     f.im.paste(img.resize((1248, 702), Image.Resampling.BILINEAR), (336, 167))
 
@@ -89,6 +105,7 @@ def footsteps(i, grab):
     labels = (("보행 재생  0.45배", "보행 재생  1.05배") if 360 <= i < 570
               else ("천천히 디딘다", "자주 디딘다"))
     tracks(f, img, labels, views)
+    distances(f,frame)
     if i >= 849:
         f.note("발을 딛는 박자를 바꿔도 도착은 같습니다.")
     elif 360 <= i < 570:
@@ -102,7 +119,16 @@ def speed(i, grab):
     if i < 420:
         f = Frame("이동 속력을 바꾸면?", DEMO + "  ·  1배속")
         tracks(f, grab("travel", 2 + i / 60), ("초당 0.60", "초당 1.05"))
+        distances(f,120+i,1.05)
         f.note("출발선에서 목표선까지 거리 4  ·  게임 안의 단위")
+        return f
+    # Compare one shared instant before showing the two different finish times.
+    split = max(485, cue("04", 5, .54))
+    if i < split:
+        f = Frame("오른쪽이 도착한 바로 그 순간", DEMO + "  ·  같은 시각")
+        tracks(f, grab("travel",349/60), ("왼쪽은 1.71 남음","오른쪽 도착"))
+        distances(f,349,1.05)
+        f.note("출발 후 약 3.8초   ·   오른쪽이 먼저 끝에 닿습니다.")
         return f
     f = Frame("같은 거리에 걸린 시간", DEMO + "  ·  각자 도착한 순간")
     for j, (frame, name) in enumerate(((520, "왼쪽"), (349, "오른쪽"))):
@@ -176,8 +202,9 @@ def camera(i, grab):
     start = cue("09", 3, .2)
     frame = min(524, 120 + max(0, i - start))
     tracks(f, grab("camera", frame / 60), ("가까운 카메라", "먼 카메라"), VIEWS)
+    distances(f,frame)
     if frame < 520:
-        f.note("같은 인물을 서로 다른 거리에서 찍었습니다.")
+        f.note("화면에서는 다르게 보여도 이동 거리는 같습니다.")
     else:
         f.note("작게 보이는 오른쪽도 같은 시각에 도착")
     return f

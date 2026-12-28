@@ -167,13 +167,14 @@ def run_panels(f,frame,n,detail=False):
         x=69+925*j
         f.text(x+427,226,("인물을 가운데에","진행 방향을 더 넓게")[j],49,(G,Y)[j])
         pic(f,frame,x,287,856,474,area)
+        limit=(237,157)[j]
         if detail:
-            limit=(237,157)[j]
             if n>=limit:
                 # Position in each source viewport from native telemetry.
                 px=round(x+856*(.99904549-.00234293*(n-limit)))
                 f.line(px,466,px,544,BG,11)
-                f.arrow(px,466,px,544,Y,7)
+                f.arrow(px,466,px,544,(G,Y)[j],7)
+                f.line(x+4,757,x+852,757,(G,Y)[j],7)
             f.text(x+427,828,"통 중심이 화면 안에" if n>=limit else "통 중심이 화면 밖에",41,G if n>=limit else M)
 
 
@@ -181,7 +182,10 @@ def test(i,grab):
     f=Frame("통의 위치는 두고 카메라만 바꿉니다.",CAM)
     moving=i<792
     n=90+i%264 if moving else 188
-    run_panels(f,grab("barrel",n/60),n)
+    run_panels(f,grab("barrel",n/60),n,detail=i>=528)
+    if i>=528:
+        f.text(960,181,"3 / 3" if moving else "동시 정지",29,WHITE)
+        return f
     f.text(960,831,("기본 속도    "+str(1+i//264)+" / 3" if moving else "같은 시각에 멈춤")+"   ·   화면 오른쪽 가장자리를 보세요.",41)
     return f
 
@@ -196,9 +200,18 @@ def measure(i,grab):
         return f
     for j,(n,area) in enumerate(((237,LEFT),(157,RIGHT))):
         x=188+867*j
-        pic(f,grab("barrel",n/60),x,220,677,375,area)
-        f.arrow(x+634,352,x+673,426,(G,Y)[j],8)
-        f.text(x+337,664,("중앙   ·   237프레임","앞쪽   ·   157프레임")[j],44,(G,Y)[j])
+        pic(f,grab("barrel",n/60),x,177,677,375,area)
+        f.arrow(x+634,310,x+673,383,(G,Y)[j],8)
+        f.text(x+337,600,("중앙   ·   237프레임","앞쪽   ·   157프레임")[j],42,(G,Y)[j])
+    # The two stills show different instants. Put them on a single measured clock.
+    first, last = 390 + 5*(157-120), 390 + 5*(237-120)
+    f.line(390,696,1190,696,GRID,6)
+    f.line(first,696,last,696,WHITE,7)
+    for px,col,tag in ((first,Y,"앞쪽"),(last,G,"중앙")):
+        f.dot(px,696,col,11)
+        f.text(px,657,tag,30,col)
+    f.text((first+last)//2,660,"80프레임",33,WHITE)
+    f.text(1348,694,"시간 순서 →",33,M)
     f.text(960,772,"80프레임 차이   ÷   초당 60프레임   ≈   1.33초",47,WHITE)
     f.text(960,853,"화면 진입 시점   ·   녹화 첫 장을 0으로 계산" if k<3 else "점프가 쉬워졌는지는 처음 하는 사람이 확인할 차례입니다.",35,M)
     return f

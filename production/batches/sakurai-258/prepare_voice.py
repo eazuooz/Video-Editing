@@ -30,6 +30,7 @@ def setup(ahead=None):
                   voiceProfile=profile.relative_to(ROOT).as_posix(),channelId=channel['id'],
                   language='Korean',reference=channel['reference'],referenceText=channel['referenceText'],
                   renderMode='scene',gpuProfileReason='Approved VoxCPM2 profile, one scene at a time under the shared GPU handoff guard.',
+                  tailRatioThreshold=.07,tailDecayMsThreshold=70,
                   gpuMinimumFreeMiB=channel['gpuMinimumFreeMiB'],edgeFadeSeconds=.006)
     name='sakurai-'+script['episode'].lower()
     settings['sceneGapSeconds']=.72
