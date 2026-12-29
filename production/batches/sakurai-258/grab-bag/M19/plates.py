@@ -35,7 +35,8 @@ def bar(f,n,t,k,u,starts,grab):
     f.text(1365,228,item,40,Y)
     if n==2:
         f.pic(1067,268,596,433,im,(916,383,1332,685))
-        f.text(1365,749,['처음 닿을 때','회전할 수 있다','접촉  →  고정','고정 지연  ·  Lock Delay'][k],47,G)
+        detail='처음 닿을 때' if pos<354.57 else '회전할 수 있다'
+        f.text(1365,749,detail if k<2 else ('접촉  →  고정' if k==2 else '고정 지연  ·  Lock Delay'),47,G)
     elif n==10:
         for j in range(4):
             x=1095+180*j
@@ -74,7 +75,8 @@ def ahead(f,n,t,k,u,grab):
             mark(f,566,326,157,44,G)
             f.pic(1252,316,504,345,im,(798,162,1134,392))
         else:
-            f.pic(1311,224,386,508,grab('tetris',221.15),(1080,472,1273,980))
+            f.pic(1311,224,386,508,grab('tetris',221.15),(1080,495,1273,1003))
+            mark(f,1554,529,118,177,Y)
         f.text(x,776,['하늘색 막대','착지할 자리','고스트 피스','오른쪽 끝으로'][k],42,Y)
     else:
         for j,s in enumerate((221.15,222.20)):
@@ -129,6 +131,11 @@ def promise(f,n,k):
         for x in (1113,1610):
             f.d.rounded_rectangle((x,637,x+91,778),18,fill=G)
         f.line(1207,703,1604,703,M,5)
+        for j,x in enumerate((1276,1530)):
+            c=(G,Y)[j]
+            f.dot(x,610,c,40)
+            f.d.rounded_rectangle((x-51,658,x+51,731),17,fill=c)
+            for knee in (x-32,x+32):f.line(knee,723,knee,766,c,24)
     else:f.text(1405,673,['실행 파일도 검토','어떻게 같이 하지?','패드 한 대 더','온라인으로 될 줄 알았는데'][k],40,G)
     f.note('친구가 어디에 있어야 할까요?' if n==8 else '게임을 켜기 전에 알 수 있는 조건')
 
