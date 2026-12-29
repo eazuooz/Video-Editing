@@ -47,20 +47,21 @@ def tube(f,n,k,u):
             f.text(1542,596,'빛이 나는 자리',36)
         f.text(960,836,'브라운관 단면  ·  경로를 단순화한 그림',33,M)
 
-def sweep(f,t,span):
-    # Expand the scan to one slow traversal per shot.
-    v=min(8,t/span*9)
+def sweep(f,k,u):
+    # Stretch the first blanking interval into the sentence about retrace.
+    pos=[u,1+max(0,(u-.32)/.68)*2,3+2*u,5+min(1,u/.78)*3][k]
+    returning=k==1 and u<.32
     for i in range(8):
         y=266+72*i
         f.line(240,y,1350,y,GRID,14)
-        bright=max(0,min(1,v-i))
-        if bright:
-            end=240+round(bright*1110)
-            f.line(240,y,end,y,G if i>=v-1 else '#408778',14)
-            if bright<1:f.dot(end,y,Y,23)
-    f.text(1553,408,'주사선',49,Y)
-    f.text(1553,505,'한 줄씩',37)
-    f.text(1553,596,'느리게 보기',31,M)
+        fraction=max(0,min(1,(pos-i)/.87))
+        if fraction:
+            end=240+round(fraction*1110)
+            f.line(240,y,end,y,G if pos<i+1 else '#408778',14)
+            if fraction<1:f.dot(end,y,Y,23)
+    f.text(1572,408,'잠깐 꺼짐' if returning else ('주사선' if k>=2 else '빛나는 점'),46,Y)
+    f.text(1572,505,'한 줄씩',37)
+    f.text(1572,596,'느리게 보기',31,M)
 
 def desk(f,k):
     f.line(210,720,1710,720,Y,14)
@@ -131,10 +132,19 @@ def field(f,n,k,u):
     if n==15 and k>=2:f.arrow(1295,756,1548,756,Y,8)
 
 def game(f,n,k,u,t,grab):
-    f.text(942,851,'소닉 오리진스   ·   '+('공중에 뜬 순간' if n==7 else '테두리 가림을 가정한 비교'),37,M)
     if n==7:
-        f.pic(402,184,1112,625,grab('sonic',14+min(2,1.99*(k+u))),FULL)
+        # Replay the same take, then isolate the airborne frame for the signal diagram.
+        sec=[14+min(2.42,t/60),15.43+u*.48,15.91,15.91][k]
+        f.pic(402,184,1112,625,grab('sonic',sec),FULL)
+        if k>=2:
+            f.dot(978,381,Y,65,True)
+        if k==3:
+            f.line(1043,381,1426,381,Y,6)
+            f.arrow(1426,381,1592,381,Y,6)
+            f.text(1710,381,'신호 도착',39,Y)
+        f.text(960,851,'소닉 오리진스   ·   '+['점프 동작','같은 점프를 느리게','공중에 뜬 순간','이 한 장이 보이기까지'][k],37,M)
         return
+    f.text(942,851,'소닉 오리진스   ·   테두리 가림을 가정한 비교',37,M)
     # Freeze for an identical A/B. No fake score drawn into the footage.
     im=grab('sonic',31.5)
     for i in (0,1):
@@ -166,7 +176,7 @@ def render(scene,progress,grab):
             f.arrow(1022,493,1240,493,G,10)
             f.dot(1516,493,WHITE,178)
             f.text(1516,773,'멀리서 본 흰 점',41)
-    elif n==5:sweep(f,t,span)
+    elif n==5:sweep(f,k,u)
     elif n==6:desk(f,k)
     elif n in (7,17):game(f,n,k,u,t,grab)
     elif n in (8,12):signal(f,n,k,u)
