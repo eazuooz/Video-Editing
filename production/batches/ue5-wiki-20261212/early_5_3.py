@@ -156,7 +156,7 @@ def hook(im, t, starts, j, dt):
 
 
 def today(im, t, starts, j, dt):
-    cards(im, t, starts, [(1, '바닥에 세우기', 'Character와 Mesh', ('5.3-put', 640), (430, 200, 1490, 870)), (2, '서 있다가 걷기', '시퀀서 (Sequencer)', ('5.3-wait', 220), (430, 200, 1490, 870)),
+    sequencer_intro(im, t, starts, '5.3 캐릭터 세우고 걷게 하기', [(1, '바닥에 세우기', 'Character와 Mesh', ('5.3-put', 640), (430, 200, 1490, 870)), (2, '서 있다가 걷기', '시퀀서 (Sequencer)', ('5.3-wait', 220), (430, 200, 1490, 870)),
                           (2, '앞으로 보내기', '위치 X', ('5.3-walk', 260), (520, 240, 1500, 860))])
 
 

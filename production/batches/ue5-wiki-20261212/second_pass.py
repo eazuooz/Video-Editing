@@ -397,7 +397,9 @@ def deliver(key, trial=False):
         files[target.name] = data
     for lang, field in (('ko', 1), ('en', 2)):
         name = f'{key}.{lang}.srt'
-        save(work / name, shifted_srt(rows, field))
+        from review_english import final_lines
+        reviewed = final_lines(key, rows) if lang == 'en' and not trial else rows
+        save(work / name, shifted_srt(reviewed, field))
         files[name] = dict(sha256=sha(work / name))
     same = same_picture(src / f'{key}.captioned.mp4', work / f'{key}.captioned.mp4', frames)
     chapters = [[round((row['start'] + INTRO) / 60, 3), scene['label']] for row, scene in zip(rows, read(src / 'script.json')['scenes'])]

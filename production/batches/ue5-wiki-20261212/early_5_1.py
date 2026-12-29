@@ -182,8 +182,18 @@ def hook(im, t, starts, j, dt):
         plate(im, 960, 850, '무엇이 다를까?', ivory, 50)
 
 
+def sequencer_intro(im, t, starts, title, items):
+    # Show the actual three exercises even during the voiced greeting. End on
+    # the original frame so that the next scene's crossfade is continuous.
+    cards(im, t, starts, items, wait=True)
+    if t < starts[-1]:
+        heading = im.copy()
+        tx(heading, (960, 58), title, 48, GOLD, 'mm')
+        im.paste(Image.blend(heading, im, ramp(t, starts[-1] - .32, starts[-1])))
+
+
 def today(im, t, starts, j, dt):
-    cards(im, t, starts, [(1, '큐브 움직이기', '시퀀서 (Sequencer)', ('5.1-one', 62), (380, 260, 1560, 940)), (2, '돌아서는 느낌', '튕기듯, 부드럽게', ('5.1-two', 84), (520, 190, 1700, 870)),
+    sequencer_intro(im, t, starts, '5.1 시퀀서로 움직이기', [(1, '큐브 움직이기', '시퀀서 (Sequencer)', ('5.1-one', 62), (380, 260, 1560, 940)), (2, '돌아서는 느낌', '튕기듯, 부드럽게', ('5.1-two', 84), (520, 190, 1700, 870)),
                           (3, '빙글빙글', '회전도 함께', ('5.1-spin', 460), (420, 230, 1600, 910))])
 
 

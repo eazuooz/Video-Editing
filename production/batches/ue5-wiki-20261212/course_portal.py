@@ -8,6 +8,9 @@ def load(path,default=None):
     try:return read(path)
     except (FileNotFoundError,PermissionError,ValueError):return default or {}
 def snapshot():
+    current=load(BASE/'status.json')
+    if current.get('edition')=='20261229':
+        return current
     book=catalog()
     rows=[]
     for k,section in book['sections'].items():
@@ -41,6 +44,7 @@ def snapshot():
                 rows=rows,voice=sum(r['count'] for r in rows),takes=list(shots.values()).count('verified'))
 def publish():
     data=snapshot()
+    if data.get('edition')=='20261229':return data
     raw=json.dumps(data,ensure_ascii=False).replace('</','<\\/')
     save(BASE/'course.html',(HERE/'course_page.html').read_text(encoding='utf8').replace('@@DATA@@',raw))
     save(BASE/'status.json',raw)
@@ -59,7 +63,8 @@ class Handler(BaseHTTPRequestHandler):
         url=urlsplit(self.path)
         path=unquote(url.path).removeprefix('/') or 'course.html'
         if self.headers.get('Host','').split(':')[0] not in ('localhost','127.0.0.1'):return self.send_error(403)
-        if not re.fullmatch(r'(?:index\.html|course\.html|status\.json|captures/[\d.-]+\.(?:png|jpg|mp4)|work/ue-native-v1/clips/[\d.-]+\.mp4|review/(?:[\w.-]+/)?[\w.-]+\.(?:jpg|png|mp4|srt|html))',path):return self.send_error(404)
+        master=re.fullmatch(r'delivery/(\d\.\d)/\1\.(?:captioned\.mp4|clean\.mp4|ko\.srt|en\.srt)',path)
+        if not (master and master[1] in ALL) and not re.fullmatch(r'(?:index\.html|note-audit\.html|course\.html|status\.json|captures/[\d.-]+\.(?:png|jpg|mp4)|work/ue-native-v1/clips/[\d.-]+\.mp4|review/(?:[\w.-]+/)?[\w.-]+\.(?:jpg|png|mp4|srt|html))',path):return self.send_error(404)
         f=(BASE/path).resolve()
         if not f.is_relative_to(BASE.resolve()) or not f.is_file():return self.send_error(404)
         size=f.stat().st_size;start=0;stop=size-1

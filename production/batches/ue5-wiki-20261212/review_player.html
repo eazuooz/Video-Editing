@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>언리얼 엔진 5 입문 · 강의 검수실 | 얌얌코딩</title><link rel="icon" href="data:,">
+<style>
+:root{--ink:#192b26;--muted:#52635c;--line:#d7dfd9;--bg:#f7f8f5;--green:#0a5946;--mint:#e2f2e9;--warm:#915314}
+*{box-sizing:border-box}body{margin:0;font:15px/1.57 "Pretendard","Malgun Gothic",sans-serif;letter-spacing:-.02em;color:var(--ink);background:var(--bg);word-break:keep-all;overflow-wrap:anywhere}
+button,a,input,select{font:inherit;color:inherit}a{color:var(--green);text-underline-offset:4px}button{cursor:pointer;font-weight:650;background:white;border:1px solid var(--line);padding:7px 13px;border-radius:8px}
+button:hover,.ln:hover{background:#edf4ef}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #e3a144;outline-offset:2px}
+header{background:#10372e;color:white}.wrap,main{width:min(1510px,95%);margin:auto}.wrap{display:flex;gap:16px;align-items:center;justify-content:space-between;padding:13px 0}
+.brand{display:flex;gap:10px;align-items:center;font-size:18px;font-weight:850}.brand svg{width:34px}.wrap small{font-size:13px;color:#ceeadd}.tag{color:#ecf1d7;font-size:14px}
+.lead{padding:23px 0 20px;display:flex;align-items:end;justify-content:space-between;gap:16px;flex-wrap:wrap}.lead h1{font-size:clamp(23px,2.2vw,34px);letter-spacing:-.05em;margin:0 0 4px;line-height:1.33}
+.muted,small{color:var(--muted)}.lead .muted{font-size:14px}.count{font-variant-numeric:tabular-nums;color:var(--green);font-weight:700}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) clamp(335px,30vw,440px);gap:22px;align-items:start}.screen,.list{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+video{background:#0b1414;width:100%;aspect-ratio:16/9;display:block}.control,.switch,.links,.tabs,.line,.rowtop,.tools,.actions,.jump{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.control,.line,.jump,.rowtop,.tools{justify-content:space-between}.control{background:#13231f;color:white;padding:10px 16px;font-size:14px}.control button{color:#dce7df;background:#233b34;border:1px solid #48615a;padding:5px 11px}.control button[aria-pressed=true]{background:#e0f3e8;color:#0c4637}.control label{cursor:pointer}
+input[type=checkbox]{accent-color:var(--green);vertical-align:middle;width:16px;height:16px}.line{margin-bottom:6px}.track{padding:18px 20px}.eyebrow{font-weight:700;color:var(--green);font-size:14px}.track h2{font-size:22px;line-height:1.4;margin:3px 0}
+.note{margin:8px 0 11px;line-height:1.65}.jump{border-radius:10px;padding:10px 12px;background:var(--mint);color:#103f34}.jump button{color:white;background:var(--green);border-color:var(--green);font-size:14px}
+.links{font-size:14px;gap:8px 17px;margin:14px 0 0}.links a{font-weight:670}details{border-top:1px solid var(--line);margin:16px 0 0}summary{cursor:pointer;font-weight:750;padding:13px 0 3px}.chapters{max-height:356px;overflow:auto;margin-top:8px}
+.ln{display:flex;align-items:start;gap:14px;width:100%;text-align:left;font-size:14px;background:transparent;border:0;border-radius:6px;padding:9px;font-weight:500}
+.time{font:600 13px/1.7 Consolas,monospace;white-space:nowrap;color:var(--green)}.ln span:last-child{flex:1}.ln[aria-current=true]{background:var(--mint)}.ln small{display:block;margin-top:4px;font-size:14px}.ln .en{font-size:13px;line-height:1.5}
+.list{position:sticky;top:12px}.list h2{font-size:18px;margin:0}.rail{padding:15px 16px 10px}.tools{gap:8px;padding-top:9px}.tools input,.tools select{min-width:0;width:100%;border-radius:7px;border:1px solid #bdcfc6;padding:7px 10px;background:#fff;font-size:14px}
+.tools input{flex:1}.tools select{width:113px}.queue{overflow-y:auto;height:clamp(420px,calc(100vh - 302px),820px);overscroll-behavior:contain;scrollbar-color:#b1c1b7 #fff}.group{margin:0;padding:7px 16px;background:#f0f4f0;color:#41574b;font-weight:700;font-size:13px;position:sticky;top:0;z-index:1}
+.lesson{width:100%;display:grid;grid-template-columns:34px minmax(0,1fr) 46px;align-items:baseline;column-gap:8px;border:none;border-bottom:1px solid #e5ebe6;border-radius:0;position:relative;padding:12px 14px;text-align:left;line-height:1.48}
+.lesson[aria-current=true]{background:var(--mint);box-shadow:inset 4px 0 var(--green)}.lesson .num{color:var(--green)}.lesson .title{font-weight:700}.lesson small{font-size:12px;grid-column:2/-1;margin-top:4px;font-weight:500}.lesson small strong{font-weight:700;color:var(--warm)}.lesson time{font:13px Consolas,monospace;text-align:right;color:var(--muted)}.end{border-top:1px solid var(--line);padding:10px 16px;font-size:13px;color:var(--muted)}.qa{font-size:14px}.qa ul{padding-left:20px}.qa li{margin-bottom:8px}.actions{gap:7px}.actions button{font-size:14px}.actions button:disabled{color:#94a39b;background:#f2f4f1;cursor:default}footer{margin:22px 0 38px;font-size:13px;color:var(--muted)}#error{color:#8b251e;background:#ffebe4;padding:12px}#error[hidden]{display:none}
+@media(max-width:940px){.grid{grid-template-columns:1fr}.list{position:static}.queue{height:auto;max-height:68vh}.lead{gap:8px}.track{padding:14px}.brand{font-size:16px}.wrap small{display:none}.count{font-size:14px}.jump{font-size:14px}.tag{font-size:12px}.control{padding:9px 10px;font-size:13px}.switch{gap:5px}.track h2{font-size:19px}.lead{padding:16px 0 14px}.links{gap:7px 12px}.lesson{font-size:14px}.line{gap:4px}.note{font-size:14px}.actions button{padding:5px 9px}}
+.lead h1{text-wrap:balance}.speed{display:flex;align-items:center;gap:5px}.speed select{color:white;border:1px solid #48615a;background:#233b34;border-radius:6px;padding:4px 6px}
+@media(max-width:440px){.lead h1{font-size:clamp(18px,5.6vw,23px)}.links{column-gap:12px}.links a{font-size:13px}}
+</style></head>
+<body>
+<header><div class="wrap"><div class="brand"><svg viewBox="0 0 40 36" aria-hidden="true"><path d="M4 17 5 3 16 9Q20 8 24 9L35 3 36 17Q40 33 20 34Q0 33 4 17" fill="#f8e2ab"/><path d="M12 18v2m16-2v2m-12 4q2 3 4 0 2 3 4 0" fill="none" stroke="#10372e" stroke-width="2.7" stroke-linecap="round"/></svg>얌얌코딩 <small>강의 검수실</small></div><span class="tag" id="state"></span></div></header>
+<main><div class="lead"><div><h1 id="book"></h1><div class="muted" id="stats"></div></div><span class="count" id="progress"></span></div>
+<div class="grid">
+<section class="screen" id="watch"><video id="player" preload="metadata" controls playsinline></video>
+<div id="error" role="alert" hidden>영상을 열 수 없어요. 아래 MP4 링크로 파일을 직접 열 수 있어요.</div>
+<div class="control"><div class="switch"><button id="cap" aria-pressed="true">자막본</button><button id="clean" aria-pressed="false">무자막본</button></div><label class="speed">속도 <select id="speed"><option value=".75">0.75배</option><option value=".9">0.9배</option><option value="1" selected>1배</option><option value="1.25">1.25배</option><option value="1.5">1.5배</option><option value="2">2배</option></select></label><label><input id="auto" type="checkbox" checked> 다음 강의 자동 재생</label></div>
+<div class="track"><div class="line"><span id="chapter" class="eyebrow"></span><div class="actions"><button id="prev">이전</button><button id="next">다음</button></div></div>
+<h2 id="topic"></h2><div class="note" id="comment"></div><div class="jump"><b id="point"></b><button id="seek">이 장면 재생</button></div>
+<div class="links"><a id="with">자막 MP4</a><a id="without">무자막 MP4</a><a id="ko" download>한국어 SRT</a><a id="en" download>영어 SRT</a><a id="wiki" target="_blank" rel="noopener">위키 노트</a></div>
+<details id="review"><summary>세 차례 검수 결과</summary><div id="info" class="qa"></div></details>
+<details id="details"><summary id="subTitle"></summary><div class="chapters" id="scenes"></div></details>
+</div></section>
+<aside class="list"><div class="rail"><div class="rowtop"><h2>강의 목차</h2><a href="#watch" id="current">현재 강의로</a></div>
+<div class="tools"><input id="query" type="search" placeholder="강의명이나 장면 찾기" aria-label="강의와 장면 검색"><select id="filter" aria-label="표시할 강의"><option value="all">전체 강의</option><option value="media">영상 수정</option><option value="subs">영어 수정</option></select></div></div>
+<nav class="queue" id="queue" aria-label="위키 순서"></nav><div id="result" class="end" aria-live="polite"></div></aside>
+</div>
+<footer>검수 기록은 이 컴퓨터에만 저장됩니다. 전체 파일의 화면·음성·자막을 자동 검사하고 각 장면의 대표 화면과 주의 구간을 직접 확인했어요. 검수 횟수는 단계별 점검을 기준으로 집계했어요.</footer></main>
+<script>
+const D=@@DATA@@, $=id=>document.getElementById(id), v=$('player'), rows=D.rows;
+const clock=n=>[Math.floor(n/60),Math.floor(n%60)].map(i=>String(i).padStart(2,'0')).join(':');
+const link=(r,ext)=>'delivery/'+r.k+'/'+r.k+'.'+ext;
+const text=(id,t)=>$(id).textContent=t;
+const el=(tag,t='',cl)=>{let x=document.createElement(tag);x.textContent=t;if(cl)x.className=cl;return x};
+const find=k=>rows.findIndex(r=>r.k===k);
+let i=-1,mode='captioned',active=-1,version=0,offset=0;
+$('speed').onchange=()=>{v.defaultPlaybackRate=v.playbackRate=Number($('speed').value)};
+v.addEventListener('ratechange',()=>{
+ const rate=v.playbackRate;
+ if(![...$('speed').options].some(o=>Number(o.value)===rate))$('speed').add(new Option(rate+'배',rate));
+ $('speed').selectedIndex=[...$('speed').options].findIndex(o=>Number(o.value)===rate);
+ if(v.defaultPlaybackRate!==rate)v.defaultPlaybackRate=rate;
+});
+text('book',D.bookTitle);text('state',D.finished?'사용자 검수 대기  ·  미게시':'내부 검수 중  ·  미게시');
+text('stats','총 7개 장  ·  '+rows.length+'편  ·  '+D.duration+'  ·  1080p60  ·  한영 자막');
+text('progress',D.finished?'내부 검수 3회 완료  ·  '+D.shots.toLocaleString('ko')+'장면':'내부 검수 진행 중');
+function list(scroll=false){
+ const q=$('query').value.trim().toLowerCase(), filter=$('filter').value;
+ const pane=$('queue'),old=pane.scrollTop;pane.replaceChildren();let chapter='',found=0;
+ rows.forEach((r,idx)=>{
+ if(filter==='media'&&!r.media||filter==='subs'&&!r.edits)return;
+ const hit=q&&!r.title.toLowerCase().includes(q)?r.scenes.find(s=>(s[1]+' '+s[2]+' '+s[3]).toLowerCase().includes(q)):null;
+ if(q&&!hit&&!r.title.toLowerCase().includes(q))return;
+ if(r.chapter!==chapter){pane.append(el('h3',r.chapter,'group'));chapter=r.chapter}
+ const b=el('button','','lesson');b.dataset.key=r.k;b.setAttribute('aria-current',String(idx===i));
+ const note=el('small',hit?'찾은 장면  '+clock(hit[0])+'  '+hit[1]:r.n+'장면 · '+(D.finished?'3회 검수':'검사 중'));
+ if(!hit&&r.media)note.append(el('strong','  ·  '+r.media));
+ b.append(el('span',r.k,'num'),el('span',r.title.slice(r.k.length+1),'title'),el('time',clock(r.seconds)),note);
+ b.onclick=()=>{select(idx,hit?hit[0]:0,true);$('watch').scrollIntoView({block:'start'})};
+ pane.append(b);found++});
+ const current=pane.querySelector('[aria-current=true]');
+ pane.scrollTop=scroll&&current?current.getBoundingClientRect().top-pane.getBoundingClientRect().top+old-70:old;
+ text('result',found+'편 표시  ·  영상 수정 '+rows.filter(r=>r.media).length+'편  ·  영어 수정 '+rows.filter(r=>r.edits).length+'편');
+}
+function load(t,play){
+ const gen=++version,r=rows[i];offset=t;$('error').hidden=true;
+ for (const id of ['cap','clean'])$(id).setAttribute('aria-pressed',String((id==='cap')===(mode==='captioned')));
+ v.pause();v.preload=t?'auto':'metadata';v.onloadedmetadata=()=>{if(gen===version&&t)v.currentTime=Math.min(t,v.duration-.025)};
+ if(!play&&!t&&r.poster)v.poster=r.poster;else v.removeAttribute('poster');
+ v.onerror=()=>{$('error').hidden=false};v.src=link(r,mode+'.mp4')+'?v='+r.hash;v.load();
+ if(play)v.play().catch(()=>{});
+}
+function select(idx,t=0,play=false){
+ if(idx<0||idx>=rows.length)return;
+ i=idx;active=-1;const r=rows[i];history.replaceState(null,'','#'+r.k+(t?'@'+t:''));
+ text('chapter',r.chapter+'  /  '+(idx+1)+'번째 강의');text('topic',r.title);text('comment',r.note);
+ $('prev').disabled=!idx;$('next').disabled=idx===rows.length-1;
+ const p=r.scenes[r.focus-1];text('point',clock(p[0])+'  ·  '+p[1]);$('seek').onclick=()=>jump(p[0]);
+ for(const [name,ext] of [['with','captioned.mp4'],['without','clean.mp4'],['ko','ko.srt'],['en','en.srt']])$(name).href=link(r,ext);
+ $('wiki').href=r.wiki;const info=$('info');info.replaceChildren();const ul=el('ul');
+ r.tests.forEach(t=>ul.append(el('li',t)));info.append(ul);
+ text('subTitle','장면별 대사와 한영 자막  ·  '+r.n+'장면');
+ const pane=$('scenes');pane.replaceChildren();
+ for(const [t,label,ko,en] of r.scenes){
+ const b=el('button','','ln'), col=el('span',label);col.append(el('small',ko),el('small',en,'en'));
+ b.append(el('span',clock(t),'time'),col);b.onclick=()=>jump(t);pane.append(b)}
+ pane.scrollTop=0;list(true);load(t,play)
+}
+function jump(t){v.currentTime=t;v.play().catch(()=>{});$('watch').scrollIntoView({block:'start'})}
+function change(m){if(mode===m)return;mode=m;load(v.readyState?v.currentTime:offset,!v.paused)}
+$('cap').onclick=()=>change('captioned');$('clean').onclick=()=>change('clean');
+$('next').onclick=()=>select(i+1,0,true);$('prev').onclick=()=>select(i-1,0,true);
+$('current').onclick=e=>{e.preventDefault();$('query').value='';$('filter').value='all';list(true);$('watch').scrollIntoView({block:'start'})};
+$('filter').onchange=$('query').oninput=()=>list();
+v.addEventListener('ended',()=>{if($('auto').checked&&i<rows.length-1)select(i+1,0,true)});
+v.addEventListener('timeupdate',()=>{if(i<0)return;const r=rows[i],n=r.scenes.findLastIndex(s=>s[0]<=v.currentTime+.005);if(n===active)return;
+ const buttons=$('scenes').children;if(buttons[active])buttons[active].removeAttribute('aria-current');if(buttons[n])buttons[n].setAttribute('aria-current','true');active=n});
+function route(){const [key,at]=location.hash.slice(1).split('@'), idx=find(key);mode='captioned';select(idx<0?0:idx,Math.max(0,Number(at)||0))}
+window.addEventListener('hashchange',route);route()
+</script></body></html>

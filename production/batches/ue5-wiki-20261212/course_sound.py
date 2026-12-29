@@ -80,10 +80,16 @@ def cues(key):
 def clean_pause(key,n,digest,x,sr):
     # A quiet stray plosive at 6.22 s before 빨간 in this specific take.
     # Leave the actual word (6.35 s), alignment and source WAV intact.
-    if (key,n,digest)!=('7.4',3,'32cccfa49d90706093076f802888177d4f34be909e722cc09b561df816705e9f'):
+    if (key,n,digest)==('7.4',3,'32cccfa49d90706093076f802888177d4f34be909e722cc09b561df816705e9f'):
+        assert sr==24000 and len(x)==278400
+        a,b,fade=148800,151680,240
+    elif (key,n,digest)==('7.3',10,'65e90f37d5b329479d1079951c0a481b945e26d32016b525957864235a3db8d4'):
+        # Two short ticks in the gap after 'in', before 'Game' at 2.40 s.
+        assert sr==48000
+        a,b,fade=round(2.07*sr),round(2.32*sr),round(.015*sr)
+        assert np.max(np.abs(x[a:b]))<.07
+    else:
         return []
-    assert sr==24000 and len(x)==278400
-    a,b,fade=148800,151680,240
     envelope=np.full(b-a,.01,dtype=x.dtype)
     envelope[:fade]=np.linspace(1,.01,fade)
     envelope[-fade:]=envelope[:fade][::-1]
