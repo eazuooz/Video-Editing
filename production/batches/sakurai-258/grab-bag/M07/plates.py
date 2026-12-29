@@ -9,9 +9,21 @@ def audio_windows(scene):return ()
 
 def gameplay(f,n,k,u,grab):
     if n==1:
-        at=(7.4+.6*u,8+1.1*u,9.12,9.12)[k]
-        f.pic(355,172,1216,684,grab('hero',at),FULL)
-        if k==1:f.d.rounded_rectangle((362,609,674,826),17,outline=Y,width=7)
+        if k<2:
+            # Keep the two solid portraits in view on either side of the cursor change.
+            at=8.04 if not k else (8.04 if u<.3 else 8.62+.5*(u-.3)/.7)
+            f.pic(355,172,1216,684,grab('hero',at),FULL)
+            if k==1:f.d.rounded_rectangle((362,609,674,826),17,outline=Y,width=7)
+        else:
+            f.pic(80,214,1024,576,grab('hero',9.12),FULL)
+            f.text(1477,270,'게임을 함께 만드는 사람들',40,WHITE)
+            for j in range(5):person(f,1197+j*140,400,G)
+            if k==2:
+                f.text(1477,636,'모두 한 회사 직원일까?',49,Y)
+            else:
+                f.line(1161,514,1793,514,GRID,5)
+                f.text(1477,626,'소라의 제작 직원',41,M)
+                f.text(1477,718,'직접 채용은 드물었어요',47,Y)
         return
     if n==3:
         at=11.58+.36*u if not k else 37.9+.61*u
