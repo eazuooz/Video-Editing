@@ -12,7 +12,7 @@ LABELS={int(key):value for key,value in {"2":["가지고 다니는 3DS","거실�
 SLOTS={int(key):value for key,value in {"1":[192.35,201.7],"5":[43.55,52.25],"7":[101.6,107.15],"19":[192.42,204.4],"25":[133.28,147.5],"26":[1.06,9.3],"27":[31.32,34.06],"30":[216,222.1]}.items()}
 PULSE={
     2:[0,0,1,-1],3:[0,0,1,-1],10:[0,1,2,2],11:[0,0,1,2],12:[0,0,1,2],14:[-1,0,1,1],
-    15:[-1,0,1,2],16:[0,0,1,-1],17:[0,0,0,1],18:[0,1,2,-1],23:[0,0,-1,1],24:[1,2,0,-1]
+    15:[-1,0,-1,2],16:[0,0,1,-1],17:[0,0,0,1],18:[0,1,2,-1],23:[0,0,-1,1],24:[1,2,0,-1]
 }
 FOCUS={
     1:['화면 아래 여섯 칸','양쪽 끝의 선수','멀어질수록 작은 선수','화면을 따로 준다면?'],
@@ -33,7 +33,10 @@ def still(f,src,x,y,maxw,maxh):
 def photos(f,grab,n,k):
     if n==15:
         still(f,grab('custom1',0),960,448,1575,494)
-        xs=[428,960,1492]
+        # Center each label on the corresponding third of the official strip.
+        src=grab('custom1',0)
+        third=round(min(1575,494*src.width/src.height)/3)
+        xs=[960-third,960,960+third]
     else:
         keys=PAGES[n]
         spacing=882 if len(keys)==2 else 588
@@ -41,8 +44,9 @@ def photos(f,grab,n,k):
         for x,key in zip(xs,keys):
             still(f,grab(key,0),x,443,spacing-44,501)
     for j,x in enumerate(xs):
-        c=Y if PULSE[n][k]==j else G if PULSE[n][k]<0 else M
-        f.line(x-207,731,x+207,731,c,7)
+        c=Y if PULSE[n][k]==j or (n==15 and k==3 and j==1) else G if PULSE[n][k]<0 else M
+        half=(third-31)//2 if n==15 else 207
+        f.line(x-half,731,x+half,731,c,7)
         f.text(x,786,LABELS[n][j],40,c)
     if n==23:f.text(960,863,'1초 ÷ 60장  ≈  한 장에 16.7ms',36,Y)
     if n==24:f.text(960,863,'그림 자료는 Wii U 판  ·  등장하는 요소의 예',32,M)
@@ -55,7 +59,11 @@ def play(f,grab,n,k,t,starts):
         video=104+((t/60-(b-a))/3)%3.1
         speed='1/3 속도  ·  재생'
     if n==27:
-        video=(a+t/60%(b-a)) if k<2 else 41+((t-starts[2])/60)%7.45
+        if k<2:video=a+t/60%(b-a)
+        elif k==2:
+            video=32.61
+            speed='등장 자세  ·  정지'
+        else:video=41+((t-starts[3])/60)%7.45
     raw=grab('stock',video)
     f.pic(93,174,1192,670,raw,FULL)
     x=1560
@@ -65,8 +73,18 @@ def play(f,grab,n,k,t,starts):
             pos=1347+j*86
             f.dot(pos,421,WHITE,24,True)
             f.text(pos,421,j+1,24)
+            if k==0:
+                left=132+184*j
+                f.line(left,850,left+153,850,Y,7)
     elif n==7:
         f.arrow(x,481,x,375,G,8)
+        if t/60>=b-a and 105.4<=video<=106.25:
+            # Keep the pointer clear of the fighter and the launch flash.
+            rise=max(0,min(1,(video-105.74)/.18))
+            sx=93+round(1192*(.61-.07*rise))
+            sy=174+round(670*(.44-.34*rise))
+            f.arrow(sx-198,sy+55,sx-78,sy+8,BG,16)
+            f.arrow(sx-198,sy+55,sx-78,sy+8,Y,9)
     elif n==26:
         for j in range(3):
             f.line(1371,413,1472+j*93,369+48*j,GRID,5)
@@ -76,7 +94,8 @@ def play(f,grab,n,k,t,starts):
         for j in range(4):
             f.line(x-190+j*99,431,x-109+j*99,431,Y if k==j else GRID,11)
     f.text(x,596,FOCUS[n][k],37,Y)
-    f.text(x,777,'실제 여섯 명의 대전' if n==1 else '같은 구간 반복' if n!=7 else '날아가는 순간',33,M)
+    note={1:'실제 여섯 명의 대전',7:'날아가는 순간',27:'게임 속 등장과 대전'}.get(n,'같은 구간 반복')
+    f.text(x,777,note,33,M)
 
 def badge(f,x,y,r,c):
     f.dot(x,y-r*.27,c,r*.27)
@@ -111,7 +130,7 @@ def board(f,k,u):
     amount=min(1,(k+u)/3)
     for j in range(2):
         x=976+528*(1-amount)*(2*j-1)
-        y=358+235*j
+        y=317+318*j
         f.arrow(x,y,976,476,GRID)
         badge(f,x,y,58,G if j==0 else Y)
     f.d.rectangle([906,406,1046,546],fill=BG,outline=Y,width=6)
@@ -119,16 +138,16 @@ def board(f,k,u):
     f.text(960,800,'같은 판에서 서로의 목표가 보입니다',43)
 
 def people(f,k,u):
-    f.text(960,236,'네 사람이 같은 조합을 고른 경우',43)
+    f.text(960,236,'네 사람이 같은 조합을 고른 경우' if k>1 else '한 사람이 조종하는 캐릭터 수',43)
     for j in range(4):
         x=399+j*374
         badge(f,x,393,61,G)
         f.line(x,462,x,534,GRID,6)
         for sign in (-1,1):
-            if sign==1 and k==0:continue
+            if sign==1 and (k==0 or k==1 and j>0):continue
             f.line(x,534,x+sign*66,589,GRID,6)
             f.dot(x+sign*73,625,Y,39)
-    f.text(960,789,'동시에 움직이는 대상이  4 × 2 = 8' if k>0 else '플레이어 네 명',48,Y)
+    f.text(960,789,'동시에 움직이는 대상이  4 × 2 = 8' if k>1 else '첫 번째 플레이어가 둘을 조종' if k==1 else '플레이어 네 명',48,Y)
 
 STEPS={
  8:['반다이 남코 스튜디오','초기에 협업 발표','전체 경기의 속도','X와 DX의 사이'],
