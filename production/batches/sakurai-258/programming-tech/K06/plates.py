@@ -19,8 +19,10 @@ def play(f,n,k,u,t,starts,grab):
         if n==12:sec=(30.1,30.1+u*1.5,31.6,30.1)[k]
     f.pic(355,173,1210,681,grab(key,sec),FULL)
     if n==4 and k>=2:f.arrow(1230,559,803,261,Y)
-    if n in (1,12) and sec==30.1:f.dot(541,576,Y,94,True)
-    if n==2 and k==2:f.arrow(1081,535,1394,225,Y)
+    if n in (1,12) and sec==30.1:f.dot(487,560,Y,86,True)
+    if n==2:
+        if k<3:f.dot(1471,766,Y,75,True)
+        if k==2:f.arrow(882,527,1041,381,Y)
 
 def curve(f,x,y,dx,h,u,c):
     def position(t):return round(x+dx*t),round(y-4*h*t*(1-t))
