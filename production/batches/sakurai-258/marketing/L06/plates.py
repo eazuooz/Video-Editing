@@ -7,17 +7,23 @@ FULL=(0,0,1920,1080)
 def audio_windows(scene):return ()
 
 def trailer(f,n,k,u,grab,elapsed):
-    if n==1:sec=min(55.65,47+elapsed) if k<3 else 55.5
+    if n==1:sec=min(55.5,47+elapsed*1.16) if k<3 else 55.5
     elif n==2:sec=(55.5,55.9,61.5+min(3.9,4.6*u),65.4)[k]
     elif n==9:sec=(47+u*3,50+u*2,52+u*3.6,55.5)[k]
     else:sec=(53.7+u*1.8,64.35+min(1.05,1.8*u),65.4,65.4)[k]
     f.pic(360,174,1200,675,grab('bridge',sec),FULL)
     if n==9 and not k:f.pic(360,174,1200,675,grab('bridge',sec),(0,300,1376,1074))
+    if n==1 and k==3:
+        # The jump has stopped short. Leave the route open until the dash is introduced.
+        f.dot(1019,639,Y,48,True)
+        f.line(1239,657,1370,657,Y,7)
+    if n==2 and k==2 and sec<64.35:
+        f.d.rounded_rectangle((1184,453,1407,613),12,outline=Y,width=5)
     if n==10 and k>1:
         f.d.rounded_rectangle((644,219,1276,342),16,fill=BG)
         f.text(960,281,'Celeste   ·   셀레스트',52,WHITE)
 
-def screen(f,n,k,u,grab):
+def screen(f,n,k,u,grab,local):
     if n==3:
         for i,name in enumerate(('제작사','세계관','인물 소개','플레이')):
             x=408+i*370
@@ -28,9 +34,12 @@ def screen(f,n,k,u,grab):
             f.text(960,424,('제작사 로고','어느 행성에 농장이 생겼습니다','그곳에 온 한 사람')[k],61,WHITE)
         else:f.pic(576,187,768,432,grab('slime',3+3.6*u),FULL)
         return
-    if n==4:sec=(3+min(3.6,4*u),6.45,13.7+min(2,3*u),16+u*3)[k]
+    if n==4:sec=(3+min(3.6,4*u),5.65+min(.8,1.25*u),13.7+min(2,3*u),16+u*3)[k]
     elif n==6:sec=(4.8,5.2+1.3*u,13.7,16+u*5)[k]
-    else:sec=(13.7,13.7+u*1.05,(13.8,14.10,14.4,14.75)[min(3,int(u*4))],14.75+u*2)[k]
+    else:
+        # Align the slot replay with "셋, 둘, 하나, 마지막" on the 60 fps voice track.
+        number=sum(local>=frame for frame in (26,49,77))
+        sec=(13.7,13.7+u*1.05,(13.8,14.10,14.4,14.75)[number],14.75+u*2)[k]
     src=grab('slime',sec)
     f.pic(154,210,1024,576,src,FULL)
     f.pic(1322,330,392,368,src,(688,820,884,1004))
@@ -77,7 +86,7 @@ def render(scene,progress,grab):
         trailer(f,n,k,u,grab,t/60)
     elif n in (3,4,6,8):
         f=Frame(TITLES[n-1],'가상 편집 예시' if n==3 else '슬라임 랜처 2   ·   플레이')
-        screen(f,n,k,u,grab)
+        screen(f,n,k,u,grab,t-starts[k])
     else:
         f=Frame(TITLES[n-1],'원리도')
         explain(f,n,k,u)
