@@ -26,7 +26,8 @@ def folders(f,n,k,u,grab):
         tag(f,x,277,728,labels[i],Y if i else G,52,active or n==15 and k<3)
         if active and (n!=15 or i):
             if sword:
-                sec=12.6+min(1.48,u*4) if k<3 or n==15 else 13.58
+                # Stop on the extended blade, so a late look still reveals the answer.
+                sec=min(13.58,12.6+u*3) if k<3 or n==15 else 13.58
             else:
                 sec=.1+min(3.48,u*4)
             f.pic(x-400,384,800,450,grab('knight',sec),FULL)
