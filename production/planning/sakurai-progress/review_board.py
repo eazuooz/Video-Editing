@@ -11,6 +11,14 @@ def read(path):
     return json.loads(path.read_text(encoding='utf-8-sig'))
 
 
+def chapters(entries, frames):
+    result = [[0, '처음부터']]
+    for seconds, label in entries:
+        assert label.strip() and result[-1][0] < seconds < frames / 60
+        result.append([round(seconds, 3), label])
+    return result
+
+
 def snapshot(db):
     state = read(BATCH / 'state.json')
     done = state['delivered']
@@ -20,12 +28,17 @@ def snapshot(db):
     assert len(rows) == 258 and len(queue) == 192
     assert list(done) == [r['id'] for r in queue[:len(done)]]
     changes = {}
+    design_path = BATCH.parent / 'design-specifics-18-20261111/teaching-v2/local/evidence-v3/chapters.json'
+    design = {d['id']: d['chapters'] for d in read(design_path)} if design_path.is_file() else {}
     for proof in prior['rows']:
         row = rows[proof['source']]
         assert row['id'] == proof['id'] and row['ours'] == proof['project']
         if proof['proof'] == 'review':
             tag = '기존 유지' if row['ours'] in state['design']['keep'] else '보완본'
             changes[row['id']] = dict(links=[proof['url']], note=tag, frames=proof['frames'])
+            if row['ours'] in design:
+                times = ((c['at'], c['title']) for c in design[row['ours']])
+                changes[row['id']]['chapters'] = chapters(times, proof['frames'])
         elif proof['proof'] == 'upload-record':
             url = 'https://studio.youtube.com/video/' + proof['videoId'] + '/edit'
             changes[row['id']] = dict(status='업로드 기록', links=[url], day='', note='공개 상태 확인 전')
@@ -51,6 +64,14 @@ def snapshot(db):
             assert rec['episode'] == title['episode']
             entry.update(status='검수 대기', links=[rec['review']], frames=rec['frames'],
                          note=f"한영 자막 {rec['cuePairs']}쌍")
+            clock = BATCH / rec['folder'] / 'clock/clock.json'
+            if clock.is_file():
+                pairs = zip(read(clock)['scenes'], title['scenes'], strict=True)
+                times = []
+                for timing, scene in pairs:
+                    assert timing['id'] == scene['id']
+                    times.append((timing['startFrame'] / 60, scene['title']))
+                entry['chapters'] = chapters(times, rec['frames'])
         changes[row['id']] = entry
     assert len(changes) == len(rows)
     return dict(asOf=date.today().isoformat(), channelDate=prior['asOf'][:10],

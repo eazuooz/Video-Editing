@@ -14,6 +14,7 @@
 #theater a{color:#ffda78}
 #theater .flex{gap:8px}
 #theater .flex:last-child{margin-top:11px;font-size:14px}
+#chapter{width:100%;margin-top:8px}
 #film,#nowPlaying{min-width:0;flex:1}
 #screen{display:block;aspect-ratio:16/9;width:100%;max-height:65dvh;background:#000;margin:10px auto}
 #movieError{color:#ffda78;padding-bottom:10px}
@@ -29,7 +30,7 @@
 <main><div class="stats" id="stats"></div>
 <div class="notice" id="info"><b>12월 12일 보관본</b>　<a href="./">현재 제작 현황 열기</a><br><small>아래 공개·예약 통계는 12월 12일 기록입니다.</small></div>
 <nav><button id="home">재생목록별 진행</button><button id="all">편별 작업표</button><button id="dates">공개 예정</button></nav>
-<div class="flex" id="playlistActions" hidden><button id="watch" type="button">연속 재생</button><button id="resume" type="button" hidden>이어 보기</button><small>검수 대기 중인 영상만 순서대로 재생해요. 마지막 시청 위치는 이 브라우저에 저장돼요.</small></div>
+<div class="flex" id="playlistActions" hidden><button id="watch" type="button">연속 재생</button><button id="resume" type="button" hidden>이어 보기</button><b id="runningTime"></b><small>검수 대기 중인 영상만 순서대로 재생해요. 마지막 시청 위치는 이 브라우저에 저장돼요.</small></div>
 <section id="overview">
 <div class="flex"><h2>주제별 제작 현황</h2><small>목록명을 누르면 편별 원제와 대응 영상을 볼 수 있어요.</small></div>
 <div class="panel"><table class="sum"><thead><tr><th>공식 목록</th><th>고유 주제</th><th>제작</th><th>공개</th><th>예약</th><th>비공개</th><th>확인 필요</th><th>검수 대기</th><th>대체</th><th>미착수</th><th>원본</th></tr></thead><tbody id="summary"></tbody><tfoot id="total"></tfoot></table></div>
@@ -53,6 +54,7 @@
   <select id="film" aria-label="다른 편 선택"></select>
   <button id="nextFilm" type="button">다음 편</button>
  </div>
+ <select id="chapter" aria-label="장면 선택" hidden></select>
  <div class="flex"><label><input type="checkbox" id="continuous" checked> 연속 재생</label><span id="position"></span><a id="direct" target="_blank" rel="noopener">현재 영상 열기 ↗</a></div>
 </dialog>
 <script>
@@ -116,6 +118,9 @@ try{bookmark=JSON.parse(localStorage.getItem(bookmarkKey))}catch{}
 function refreshWatch(){
  playable=current?filter(visible,'검수 대기'):[];
  $('playlistActions').hidden=!playable.length;
+ const seconds=Math.round(playable.reduce((total,row)=>total+row.frames,0)/60);
+ const h=Math.floor(seconds/3600);
+ $('runningTime').textContent=(h?h+'시간 ':'')+Math.floor(seconds/60)%60+'분 '+seconds%60+'초';
  $('watch').textContent=playable.length>1?'목록 연속 재생 · '+playable.length+'편':'검수본 재생';
  const resume=playable.find(r=>r.id===bookmark?.id&&r.frames===bookmark.frames);
  $('resume').hidden=!resume;
@@ -136,6 +141,11 @@ function chooseFilm(i,play=true,seek=0){
  screenVideo.pause();
  playing=playable[i];
  $('film').selectedIndex=i;
+ const chapter=$('chapter');
+ chapter.hidden=!playing.chapters?.length;
+ chapter.replaceChildren(...(playing.chapters||[]).map(([s,title])=>
+  new Option(Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')+'　'+title,s)));
+ chapter.disabled=true;
  $('nowPlaying').textContent=playing.id+'　'+(playing.name||playing.ko);
  $('position').textContent=(i+1)+' / '+playable.length;
  $('previousFilm').disabled=i===0;
@@ -144,6 +154,7 @@ function chooseFilm(i,play=true,seek=0){
  screenVideo.src=mediaBase(playing)+'captioned.mp4';
  $('direct').href=screenVideo.src;
  screenVideo.onloadedmetadata=()=>{
+  chapter.disabled=false;
   if(seek>0&&seek<screenVideo.duration-1)screenVideo.currentTime=seek;
  };
  if(play)screenVideo.play().catch(()=>{});
@@ -159,7 +170,14 @@ $('resume').onclick=()=>playList(playable.findIndex(r=>r.id===bookmark?.id),true
 $('film').onchange=()=>chooseFilm($('film').selectedIndex);
 $('previousFilm').onclick=()=>chooseFilm($('film').selectedIndex-1);
 $('nextFilm').onclick=()=>chooseFilm($('film').selectedIndex+1);
-screenVideo.ontimeupdate=remember;
+$('chapter').onchange=()=>{screenVideo.currentTime=Number($('chapter').value)};
+screenVideo.ontimeupdate=()=>{
+ remember();
+ if(playing?.chapters && screenVideo.readyState>0){
+  const index=playing.chapters.findLastIndex(([s])=>s<=screenVideo.currentTime);
+  if(index>=0&&$('chapter').selectedIndex!==index)$('chapter').selectedIndex=index;
+ }
+};
 screenVideo.onerror=()=>{if(playing)$('movieError').hidden=false};
 screenVideo.onended=()=>{if($('continuous').checked&&playing)chooseFilm($('film').selectedIndex+1)};
 $('stopWatching').onclick=()=>theater.close();
