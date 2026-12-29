@@ -24,10 +24,10 @@ def positions():
     assert len(poses)==960 and poses[:240]==poses[240:480] and poses[480:720]==poses[720:]
     return poses
 
-def view(f,x,side,grab,spin,step,amount,legend,marker=False,fade=False,bar=False):
+def view(f,x,side,grab,spin,step,amount,legend,marker=False,fade=False,bar=False,close=False):
     group=2 if spin else 0
     sample=group*4+step/60
-    crop=(199,16,1721,1064)
+    crop=(455,302,1354,921) if close else (199,16,1721,1064)
     scaled=(side,round(1048*side/1522))
     y=235
     def layer(sec):
@@ -39,8 +39,8 @@ def view(f,x,side,grab,spin,step,amount,legend,marker=False,fade=False,bar=False
     f.im.paste(im,(x,y))
     f.text(x+side//2,188,legend,39,Y if amount<1 else WHITE)
     sx,sy=positions()[group*240+step]
-    px=round(x+(sx-crop[0])*side/1522)
-    py=round(y+(sy-crop[1])*side/1522)
+    px=round(x+(sx-crop[0])*side/(crop[2]-crop[0]))
+    py=round(y+(sy-crop[1])*scaled[1]/(crop[3]-crop[1]))
     if marker:
         f.dot(px,py,Y,31,True)
         f.arrow(px-138,py+90,px-29,py+23,Y,5)
@@ -65,6 +65,9 @@ def render(scene,progress,grab):
     elif n==5:step=min(239,t-starts[2] if k>=2 else t)
     elif n==8:step=min(149,t-starts[2] if k>=2 else t)
     else:step=min(149,t)
+    if (n==1 and k<3) or (n==4 and k<2):
+        view(f,541,839,grab,spin,step,1.,'등을 보이는 순간' if spin and k else '회전 공격' if spin else '방패 올리기')
+        return f.im
     f1,f2=(1.,1.)
     left,right='원래 모습','원래 모습'
     mark1=mark2=False
@@ -72,7 +75,7 @@ def render(scene,progress,grab):
         if k>=2:f2=.35;right='방패 35%'
     elif n==2:
         left='전체 28%'
-        f2=.35;right='방패만 35%'
+        if k>=2:f2=.35;right='방패만 35%'
     elif n in (3,6):
         f1,f2=.35,0.
         left,right='방패 35%','방패 숨김'
@@ -92,7 +95,7 @@ def render(scene,progress,grab):
     else:
         f2=0 if not k else 1
         left,right='원래 모습','방패 숨김' if not k else '다시 켬'
-    view(f,97,839,grab,spin,step,f1,left,mark1,fade=n==2,bar=n==7)
-    view(f,985,839,grab,spin,step,f2,right,mark2)
+    view(f,97,839,grab,spin,step,f1,left,mark1,fade=n==2,bar=n==7,close=n in (3,7))
+    view(f,985,839,grab,spin,step,f2,right,mark2,close=n in (3,7))
     f.text(960,854,'같은 회전 공격  ·  망토의 영향' if spin else '같은 방어 동작  ·  민트색 팔의 위치',34,G)
     return f.im
