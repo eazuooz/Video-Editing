@@ -20,11 +20,14 @@ def still(f,grab,key,cx,cy,width):
 
 def context(f,n,k,t,u,grab):
     if n==5:
-        at=30.13+t%77/60 if t<231 else 30.13+1.28*(k+u)/4
+        length=round(REFERENCE_SECONDS['05']*60)
+        at=30.13+t%77/60 if t<231 else 30.13+1.28*(t-231)/max(1,length-231)
         f.pic(88,203,1144,644,grab('cook',at),FULL)
-        for y in [312,724]:
-            f.d.rounded_rectangle((476,y-66,905,y+64),radius=23,outline=Y,width=5)
-        f.text(1532,362,'뗏목 두 개',40,M)
+        for y,x0,x1,h in [(365,473,904,76),(685,415,959,136)]:
+            f.d.rounded_rectangle((x0,y-h,x1,y+h),radius=23,outline=Y,width=6)
+        stage=f'기본 속도  {1+t//77} / 3' if t<231 else '느리게 다시 보기'
+        f.text(1532,264,stage,34,G)
+        f.text(1532,369,'뗏목 두 개',40,M)
         f.text(1532,486,'한 화면에 함께',49,Y)
         f.text(1532,666,'위쪽과 아래쪽을 보세요',35,G)
         return
@@ -38,8 +41,15 @@ def context(f,n,k,t,u,grab):
     f.dot(1460,545,Y,17)
     f.text(1460,604,'먼저 뛴 사람',32,Y)
     f.dot(px,594,G,16)
-    f.text(px+50,657,'친구',31,G)
+    f.text(px+52 if px>1010 else 900,657,'친구',31,G)
     f.text(1361,800,'스크롤 방향  →',35,WHITE)
+
+def marker(f,x,y,returning):
+    if not returning:
+        f.dot(x,y,G,19)
+        return
+    f.d.polygon([(x,y-28),(x+9,y-9),(x+30,y-8),(x+14,y+7),(x+18,y+27),
+                 (x,y+17),(x-18,y+27),(x-14,y+7),(x-30,y-8),(x-9,y-9)],fill=G)
 
 def camera(f,n,k,u):
     # Same world coordinates for both rules. Only the viewpoint and recovery change.
@@ -48,11 +58,13 @@ def camera(f,n,k,u):
     helper=274+128*v
     together=(front+helper)/2
     focus=together if n==7 else front
-    if n==9:helper+=int(940*max(0,min(1,(k+u-1.13)/.89)))
+    jump=max(0,min(1,(k+u-1.04)/1.18)) if n==9 else 0
+    helper+=int(912*jump)
+    flying=0<jump<1
     f.text(958,223,'전체 길에서 본 위치',34,M)
     f.line(177,325,1746,325,GRID,7)
     f.dot(front,325,Y,18)
-    f.dot(helper,325,G,16)
+    marker(f,helper,325,flying)
     f.text(283,242,'동료',35,G)
     f.text(1620,244,'앞사람',35,Y)
     if n==6:
@@ -69,10 +81,17 @@ def camera(f,n,k,u):
     for j in range(-4,15):
         x=round(960+171*j-focus)
         if 502<x<1416:f.line(x,687,x,724,GRID,8)
+    # Keep the same landing mark in world space for both camera rules.
+    target=round(960+1710-focus)
+    if 551<target<=1369:
+        f.line(target-56,683,target+56,683,WHITE,10)
+        f.text(target,558,'착지점',30,WHITE)
     for at,color,word in [(front,Y,'앞사람'),(helper,G,'헬퍼')]:
         x=round(960+at-focus)
         if 504<=x<=1416:
-            f.dot(x,605,color,21)
+            if word=='헬퍼':
+                marker(f,x,605-round(180*jump*(1-jump)),flying)
+            else:f.dot(x,605,color,21)
             if abs(front-helper)>135:f.text(max(560,min(1360,x)),656,word,30,color)
         else:
             dx=-1 if x<504 else 1
@@ -146,8 +165,8 @@ def examples(f,n,k,u):
             f.text(x,362,['첫 타에 끝','세 번째까지'][j],44,WHITE)
             remaining=1 if not j else 4
             for i,damage in enumerate((1,1,2)):
-                used=(i==0 if j==0 else k>=1)
-                used=used and (i==0 or k>=2)
+                hit_at=(.44,) if j==0 else (1.42,2.12,2.65)
+                used=i<len(hit_at) and k+u>=hit_at[i]
                 if used:remaining=max(0,remaining-damage)
                 f.dot(x-209+209*i,529,(Y if used else GRID),45,True)
                 f.text(x-209+209*i,528,str(i+1),32,WHITE)
@@ -160,14 +179,15 @@ def examples(f,n,k,u):
         f.text(960,224,'이어 붙일 경사로  ·  설명을 위한 두 단면',40,M)
         for row,y in enumerate([459,734]):
             gap=61 if row==0 else 0
+            slide=round(105*(1-min(1,k+u-1))) if n==23 and k>=1 else 105 if n==23 else 0
             for j in range(4):
-                x=657+254*j
+                x=657+254*j+(slide if j>=2 else 0)
                 start=y-j*40+(gap if j>=2 else 0)
                 f.d.polygon([(x,start),(x+248,start-40),(x+248,y+89),(x,y+89)],fill=GRID)
                 f.line(x,start,x+248,start-40,G,11)
                 f.line(x,start+15,x+248,start-25,(R if row==0 and j>=2 else M),5)
             f.text(322,y-33,['경계가 어긋난다','끝의 높이를 맞춘다'][row],38,WHITE)
-            if k>0 or n==24:f.dot(1165,y-80+gap//2,Y,50,True)
+            if k>1 or n==24:f.dot(1165,y-80+gap//2,Y,50,True)
         return
     raise ValueError(n)
 
