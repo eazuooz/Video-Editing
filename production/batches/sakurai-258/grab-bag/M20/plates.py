@@ -31,6 +31,14 @@ def machine(f,x,y,c):
 
 def console(f,n,k,u):
     a,b=451,1337
+    if n==12 and k==3:
+        z=min(1,u*2)
+        z=z*z*(3-2*z)
+        machine(f,round(b+870*z),498,'#96ADB0')
+        machine(f,round(a-750*z),498,'#425165')
+        panel(f,round(b+(960-b)*z),498,Y,'이름')
+        if z==1:f.text(960,812,'기기 모양이 달라져 앞판만 보관',41,G)
+        return
     for i,x in enumerate((a,b)):
         machine(f,x,498,'#425165' if not i else '#96ADB0' if k>0 else GRID)
     f.text(a+50,808,'처음 쓰던 기기',38)
@@ -42,7 +50,6 @@ def console(f,n,k,u):
     px=round(a+(b-a)*off)
     panel(f,px,498,Y,label,off==0)
     if 0<off<1:f.text(896,193,'떼어 낸 앞판',40,Y)
-    if k==3 and n==12:f.text(921,432,'그다음 세대에는?',35,G)
 
 
 def remote(f,n,k):
@@ -111,14 +118,24 @@ def festival(f,n,k,grab):
         if k==3:f.text(x,714,'받침대의 Mii 모자이크',41,G)
     else:
         f.text(x,281,['날개와 몸의 거리','옆에서 보는 모양','제작팀에 전달할 모형','3D 프린팅'][k],44,Y)
-        for i in range(3):
+        if k<2:
+            f.d.rounded_rectangle((1230,413,1351,634),42,fill=G)
+            f.text(1291,697,'몸',37,G)
+            x=1292 if not k else 1595
+            f.d.polygon([(x-38,583),(x-7,425),(x+72,350),(x+41,511)],fill=Y)
+            if k:
+                f.arrow(1367,530,1543,530,WHITE,6)
+                f.text(1595,697,'날개',37,Y)
+            else:
+                f.text(1535,520,'겹쳐 보이면?',40,WHITE)
+        for i in range(3 if k>=2 else 0):
             x=1255+195*i
             f.d.polygon([(x,435),(x+78,482),(x,529),(x-78,482)],fill=G)
             f.d.polygon([(x,535),(x+78,489),(x+78,599),(x,644)],fill='#478C84')
             f.d.polygon([(x,535),(x-78,489),(x-78,599),(x,644)],fill='#30565B')
             if k>1:
                 for y in range(545,646,14):f.line(x,y,x+78,y-46,M,2)
-        f.text(1452,718,'모형은 약 세 점',37,G)
+        if k>1:f.text(1452,718,'모형은 약 세 점',37,G)
     f.text(584,821,'닌텐도  ·  2011년 축제 안내 자료',31,M)
 
 
@@ -149,6 +166,18 @@ def cabinet(f,n,k,u,t):
     for x in (-179,179):f.dot(*point(x,55),Y,15)
     f.dot(560,481,WHITE,12)
     f.text(1383,315,['애프터 버너','앞뒤와 좌우','부품이 닳으면','교체용 부품을 출력'][k],49,Y)
+    if k==1:
+        f.text(560,786,'앞에서 본 좌우 기울기',36,WHITE)
+        x,y=1383,539
+        f.d.polygon([(x-72,y+160),(x+72,y+160),(x,y+8)],fill=GRID)
+        a=.31*sin(t/60*2.7)
+        def side(dx,dy):
+            return round(x+dx*cos(a)-dy*sin(a)),round(y+dx*sin(a)+dy*cos(a))
+        f.d.polygon([side(*pt) for pt in ((-210,-88),(-128,-88),(-79,-37),(35,-37),(53,-90),(152,-90),(202,32),(-180,32))],fill=Y)
+        f.dot(x,y,BG,11)
+        f.line(x-225,y+160,x+225,y+160,M,6)
+        f.text(x,786,'옆에서 본 앞뒤 기울기',36,WHITE)
+        return
     for i in range(3):
         r=73 if i==1 else 46
         x=1200+180*i
