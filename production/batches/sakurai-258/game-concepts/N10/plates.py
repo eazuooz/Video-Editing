@@ -9,7 +9,7 @@ def audio_windows(scene):return ()
 
 from math import sin,cos,pi
 PAGES={int(key):value for key,value in {"2":["big1"],"4":["control9","control8"],"5":["fight1"],"6":["play1","play4","play5"],"8":["big1"],"9":["fl2","stage6"],"11":["control9","play4","play6"],"25":["enemy1","enemy7","enemy10"],"26":["tool1","stage4","stage5"],"27":["tool4","tool5","tool9"],"28":["fight8","fight10"],"29":["move1","move3","move4"],"30":["fight2"],"34":["fs3","fs4"]}.items()}
-SLOTS={int(key):value for key,value in {"1":[36,42.3],"13":[36,39.8],"14":[46,49.25],"15":[0.25,4.65],"16":[1,4.6],"17":[5,13],"18":[52,56.8],"20":[41,49.3],"22":[36,41.6],"23":[52,56.5],"31":[72,81.3],"37":[36,42.3]}.items()}
+SLOTS={int(key):value for key,value in {"1":[40.95,44.2],"13":[46.46,47.9],"14":[46.7,49.25],"15":[0.25,4.65],"16":[1,4.6],"17":[5,13],"18":[52,56.8],"20":[41,49.3],"22":[36,41.6],"23":[52,56.5],"31":[72,81.3],"37":[40.95,44.2]}.items()}
 LABELS={
     2:['기계에 대한 의견','그 기계에 맞는 한 작품'],
     4:['앞으로 길게 뻗은 길','시야로 날아오는 적'],
@@ -43,10 +43,10 @@ def press(f,grab,n,k,u):
         f.pic(613-w//2,481-h//2,w,h,src,(0,0,*src.size))
         step=130 if n==30 else 185
         for j,word in enumerate(notes):
-            marker(f,1235,480+(j-(len(notes)-1)/2)*step,j+1,word,j==(k if n==30 else k//2))
+            marker(f,1235,480+(j-(len(notes)-1)/2)*step,j+1,word,j==({2:(-1,0,0,1),30:(1,0,2,3)}[n][k] if n in (2,30) else k//2))
         return
     step=880 if len(keys)==2 else 593
-    selected={4:(0,1,1,-1),6:(0,1,2,2),9:(0,0,1,-1),11:(1,0,2,-1),
+    selected={4:(0,1,1,-1),6:(-1,0,2,2),27:(-1,-1,-1,-1),9:(0,0,1,-1),11:(1,0,2,-1),
               26:(0,0,1,2),28:(0,0,1,-1),29:(0,1,2,-1),34:(-1,0,1,-1)}.get(n,(0,1,2,-1))[k]
     for j,key in enumerate(keys):
         x=round(960+(j-(len(keys)-1)/2)*step)
@@ -60,7 +60,7 @@ def press(f,grab,n,k,u):
 
 WATCH={
     1:['빨간 눈 찾기','옆에서 오는 적','길까지 고른다면?','비행부터 연습'],
-    13:['화면 깊숙한 골목','가운데의 붉은 점','길 끝을 겨누는 동안','지금 크기를 기억하세요'],
+    13:['화면 깊숙한 골목','위에서 나타난 적','시야가 좁아질 때','다시 보기  ·  적과 피트'],
     14:['주인공과 키 비교','일부 적의 크기','피트의 4~5배까지','멀리서도 알아보게'],
     15:['패드를 기울이면 걷기','짧게 튕기면 돌진','입력 속도의 차이','발사도 함께'],
     16:['왼쪽  ·  모은 탄','오른쪽  ·  연속 사격','이동 방향도 확인','돌진과 사격의 조합'],
@@ -77,6 +77,13 @@ def action(f,grab,n,k,t,starts):
     a,b=SLOTS[n]
     # The recording shows both 3DS screens in the same frame.
     take=a+(t/60)%(b-a)
+    if n==13:
+        # The enemy enters from the top at 47 s. Show the approach before revealing this.
+        if k==0:take=a+min(.46,t/60)
+        elif k==1:take=46.92+min(.77,(t-starts[1])/60)
+        elif k==2:take=46.8+min(.88,(t-starts[2])/180)
+        else:take=46.78+min(.91,(t-starts[3])/180)
+    if n==14 and k in (1,2):take=47.69
     if n==16 and k<2:
         # Loop only the SIDE DASH panel while the speaker describes it.
         take=2.13+((t-starts[k])%86)/60
@@ -91,6 +98,16 @@ def action(f,grab,n,k,t,starts):
     if n in (18,22,23):
         f.pic(x-302,188,604,362,src,(0,648,1080,1296))
         f.text(x,611,'위아래 같은 순간',34,M)
+        if n in (22,23) and k<2:
+            lower=(n==22)==(k==0)
+            f.line(1211 if lower else 87,560 if lower else 844,1812 if lower else 1167,560 if lower else 844,Y,8)
+    elif n==15 and k<2:
+        # The stick inset illustrates input speed. Footage shows the dash, not the thumb.
+        f.text(x,263,'패드 입력 예시',35,M)
+        f.dot(x,436,GRID,124,True)
+        amount=ramp((t-starts[k])%84,0,50 if k==0 else 7)
+        f.dot(x+round(amount*80),436,G if k==0 else Y,42)
+        f.text(x,602,'천천히 밀기' if k==0 else '짧게 튕기기',42,WHITE)
     elif n==31:
         f.text(x,316,'진입할 때',38,M)
         f.text(x,417,'2.0',90,G)
@@ -115,7 +132,11 @@ def action(f,grab,n,k,t,starts):
             if j<2:f.line(1249,y,1249,y+130,GRID,6)
             if j<=k:marker(f,1249,y,j+1,word,j==k)
     f.line(1240,675,1780,675,GRID,5)
-    if n in (16,18,20,22,23,31) or k==3:
+    if n==13 and k<3:
+        f.text(x,757,('길 끝에서 잠시 멈춤','등장 직후 멈춤','느리게 다시 보기')[k],34,G)
+    elif n==14 and k in (1,2):
+        f.text(x,757,'같은 순간  ·  크기 비교',34,G)
+    elif n in (15,16,18,20,22,23,31) or k==3:
         f.text(x,754,WATCH[n][k],41,Y)
     else:
         f.line(1240,705,1240+540*((take-a)/(b-a)),705,G,7)
@@ -133,7 +154,7 @@ CHAIN={
 def diagram(f,n,k,u,t,span):
     if n in CHAIN:
         phrases=CHAIN[n]
-        turn=min(2,k) if n!=38 else (int(u>.46) if k==0 else 2)
+        turn={3:(-1,0,0,1),7:(-1,0,1,2),10:(1,0,2,2),21:(1,1,-1,2),35:(0,1,2,2),36:(0,1,1,2)}.get(n,(int(u>.46),2))[k]
         for j,label in enumerate(phrases):
             x=394+j*569
             color=Y if j==turn else G if j<turn else M
@@ -179,7 +200,7 @@ def diagram(f,n,k,u,t,span):
             f.line(960,455,960,740,Y,4)
             f.text(960,818,'경고가 끝난 다음에 피할 틈이 필요합니다',39)
     elif n==19:
-        x=331+1086*ramp(t,0,span*.37)-112*ramp(t,span*.49,span*.28)
+        x=331+1086*(ramp(u,.08,.81) if k==0 else 1)-112*(ramp(u,.12,.62) if k==2 else int(k>2))
         f.line(300,459,1610,459,GRID,7)
         f.dot(1305,459,Y,69,True)
         f.dot(1305,459,Y,16)
@@ -190,6 +211,8 @@ def diagram(f,n,k,u,t,span):
         f.text(x,614,'조준점',41,G)
         f.text(960,798,'길게 밀어 크게 돌기' if k<2 else '짧게 끌어 조준점 맞추기',45)
     elif n in (32,33):
+        if n==32:
+            f.text(1053,210,('두 팀이 겨룹니다','팀원 모두가 함께 쓰는 눈금','한 번 쓰러질 때  ·  10칸에서 2칸 소모','같은 10칸에서  ·  더 강한 무기는 5칸 소모')[k],39,Y)
         for j in range(2):
             y=332+j*242
             f.text(337,y,['빛','어둠'][j],47,[Y,G][j])
@@ -198,9 +221,10 @@ def diagram(f,n,k,u,t,span):
                 if j==0:
                     if n==32:count=[10,10,8,5][k]
                     else:count=2 if k==0 and u<.46 else 0
+                elif n==33 and k>=2:count=0
                 f.line(493+113*p,y,590+113*p,y,(Y if not j else G) if p<count else GRID,60)
             if count==0:
-                f.text(1051,y,'마지막에 쓰러진 사람  →  천사',40,WHITE)
+                f.text(1051,y,'우리 팀  ·  천사 보호' if k>=2 and not j else '상대 팀  ·  천사 공격' if j else '마지막에 쓰러진 사람  →  천사',40,WHITE)
         f.text(960,757,'무기의 가치에 따른 손실 비교  ·  눈금은 설명용' if n==32 else '우리 천사는 지키고 상대 천사를 쓰러뜨립니다',42,G)
     else:raise ValueError(n)
 
