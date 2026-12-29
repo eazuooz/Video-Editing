@@ -46,19 +46,22 @@ def render(scene,progress,grab):
         if k==3:
             at=51+min(6,(t-starts[k])/60)
     elif n==2:
-        at=min(11.96,elapsed)
+        at=min(11.96,11.96*progress)
         crop=zoom((360,235,1264,711),progress)
     elif n==3:
-        at=min(11.96,elapsed)
+        at=min(11.96,11.96*progress)
         if k>=2:crop=zoom((190,142,1520,855),min(1,(t-starts[2])/210))
     elif n==4:
-        at=min(23.93,elapsed)
+        # Standing beside the seat, sitting, book up, then reading.
+        if k==0:at=4.4+2.45*u
+        elif k==1:at=6.85+2.8*u
+        else:at=min(23.93,9.65+(t-starts[2])/60)
     elif n==5:
-        at=min(11.97,max(0,elapsed-.4))
+        at=min(11.97,11.97*progress)
         crop=(540,316,1404,802)
         if k==1:marker=(1350,372,141)
     elif n==6:
-        at=(t*.7/60)%11.98
+        at=min(11.97,11.97*progress)
         crop=(550,390,1398,867)
         if k==1:marker=(616,630,111)
     elif n==7:
