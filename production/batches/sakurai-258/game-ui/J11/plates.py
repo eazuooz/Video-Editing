@@ -43,10 +43,14 @@ def try_it(f,k,n,u,t,starts,grab):
         layout=SWAPPED
         idx=0
     else:
-        start=max(starts[0],starts[1]-61)
-        switch=max(start+219,round((starts[1]+starts[2])*.5))
+        # Show the landing before the button changes, then the blade during "검을 휘두릅니다".
+        start=max(starts[0],starts[1]-60)
+        switch=round(starts[1]+.45*(starts[2]-starts[1]))
         idx=int(t>=switch)
-        sec=min(3.75,.1+max(0,t-start)/60) if not idx else min(14.1,12.6+(t-switch)/75)
+        if not idx:
+            sec=.1+3.55*max(0,t-start)/max(1,switch-start)
+        else:
+            sec=12.6+min(1.5,(t-switch)/75)
         layout=SWAPPED
     f.pic(246,213,653,653,grab('knight',round(sec*60)/60),(420,0,1500,1080))
     pad(f,1382,layout,idx)
