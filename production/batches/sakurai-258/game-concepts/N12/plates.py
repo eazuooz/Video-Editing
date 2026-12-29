@@ -7,7 +7,7 @@ FULL=(0,0,1920,1080)
 def audio_windows(scene):return ()
 
 
-SHOTS={int(k):v for k,v in {"1":["smash",12.15,13.1],"7":["tie",2.35,4.35],"10":["peach",19.32,22.56],"11":["hero",42.85,52.5],"13":["peach",23.3,31.85],"21":["smash",29.2,38.72],"22":["smash",44.05,45.31],"23":["smash",47.2,60.5],"24":["smash",65.5,78.9],"25":["smash",1.25,10.1],"29":["hero",8,9.22],"30":["hero",53.25,64.38],"32":["hero",62,71.35],"34":["hero",8,9.22],"36":["smash",81,96.2]}.items()}
+SHOTS={int(k):v for k,v in {"1":["smash",12.15,13.1],"7":["tie",2.35,4.35],"10":["peach",19.32,22.56],"11":["hero",42.85,52.5],"13":["peach",28.55,31.42],"21":["smash",29.2,38.72],"22":["smash",44.05,45.31],"23":["smash",47.2,60.5],"24":["smash",65.5,78.9],"25":["smash",1.25,10.1],"29":["hero",8,9.22],"30":["hero",53.25,64.38],"32":["hero",62,71.35],"34":["hero",8,9.22],"36":["smash",81,96.2]}.items()}
 PHOTOS={int(k):v for k,v in {"2":["info4","info12"],"4":["info31","rules9"],"6":["info12","info4","info5"],"12":["what1","what2"],"15":["stage9","stage8"],"16":["stage2"],"19":["rules1","sp2"],"27":["sp3","sp4"]}.items()}
 LABEL={"info4":"얼음 타기","info12":"스네이크","info5":"울프","info31":"불꽃과 타격","rules9":"위로 날아가는 선수","what1":"위를 노린 공격","what2":"공중에서 주고받기","stage9":"움직이는 얼음","stage8":"집 안에서 대전","stage2":"평평한 바닥과 발판","rules1":"원래 대전의 구성","sp1":"간식으로 레벨 올리기","sp2":"유적 탐색","sp3":"도장에서 배우기","sp4":"새로 얻은 스피릿"}
 OBSERVE={
@@ -39,6 +39,10 @@ def film(f,grab,n,t,k,starts):
         if second>=b-a:
             when=a+(second-(b-a))/3%(b-a)
             tag='다시 보기  ·  1/3 속도'
+    if n==7 and second<b-a:tag='소개 영상  ·  기본 속도'
+    if n==24 and k in (1,2):
+        when=32.8
+        tag='전투 전 선택  ·  정지'
     if n in (1,22,34):
         tag='멈춰 보기'
         when={1:12.5,22:44.8,34:8.8}[n]
@@ -74,12 +78,29 @@ def film(f,grab,n,t,k,starts):
         if k<2:
             f.pic(1360,348,448,203,frame,(0,894,403,1077))
             f.d.rectangle([95,795,244,858],outline=Y,width=4)
+            # The enlarged meter is above the hit points.
+            f.line(1366,410 if k else 531,1617,410 if k else 531,Y,5)
         else:
             f.text(x,410,'용사',52,G)
             f.text(x,508,'주문과 마력',39)
         f.text(x,670,['남은 체력  HP','주문에 쓰는 MP','각자의 싸움법','첫 공개 영상'][k],38,Y)
         return
-    if n==34:
+    if n==24 and k in (1,2):
+        if k==1:
+            f.d.rounded_rectangle((212,622,366,679),10,outline=Y,width=5)
+            f.pic(1396,410,375,140,frame,(194,702,439,794))
+        else:
+            f.d.rounded_rectangle((722,346,1275,605),16,outline=Y,width=6)
+            f.text(x,455,'서포터 두 자리',39,G)
+    elif n==10 and second>=b-a and 19.88<=when<=20.75:
+        f.arrow(386,344,536,477,BG,15)
+        f.arrow(386,344,536,477,Y,8)
+        f.text(x,432,'피치  ·  불꽃에 맞는 중',34,G)
+    elif n==13 and second>=b-a and 28.96<=when<30.09:
+        f.text(x,438,'날아가는 시간',36,G)
+        f.line(1398,509,1768,509,GRID,9)
+        f.line(1398,509,1398+370*(when-28.96)/1.13,509,Y,9)
+    elif n==34:
         for j in range(8):
             f.dot(x-150+100*(j%4),413+95*(j//4),G if j<2*k+2 else GRID,28,True)
     elif n==11:
@@ -201,7 +222,7 @@ def distance(f,k,u):
         f.dot(x,y-53,c,24)
         f.dot(1533,y-53-(1-z)*136,R,19,True)
         if row and k>=2:
-            f.arrow(1304,y-102,1522,y-102,R)
+            f.arrow(1261,y-102,1533,y-102,R)
             f.text(1419,y-161,'한 걸음 부족',33,Y)
     f.text(593,856,'거리 설명용 예  ·  한 걸음의 길이는 일정',31,M)
 
