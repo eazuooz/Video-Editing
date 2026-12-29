@@ -9,6 +9,7 @@ from math import cos,sin,pi
 LEAD={'01':318,'13':498,'22':318}
 SOLO_AUDIO_SCENES=tuple(LEAD)
 PRESERVE_DYNAMICS=SOLO_AUDIO_SCENES
+MUSIC_PREROLL_FRAMES=9
 for sid,lead in LEAD.items():
     REFERENCE_SECONDS[sid]+=lead/60
 
@@ -210,7 +211,7 @@ def group(f,n,k,u):
 
 
 def chest(f,n,k,u,t,grab):
-    sec=132.7+min(6.28,t/87) if n==19 else (134.71+min(1.89,t/93) if not k else 138.96)
+    sec=(132.7+1.12*u,133.82+.89*u,134.71+.59*u,135.3+.98*u)[k] if n==19 else (134.71+min(1.89,t/93) if not k else 138.96)
     # Keep the 1440 x 1080 capture at its native aspect.
     frame=grab('kokiri',sec)
     f.pic(145,182,916,687,frame,(0,0,1440,1080))

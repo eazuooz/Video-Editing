@@ -143,7 +143,9 @@ def music_pauses(module, clock, cuts):
         if spans and spans[-1][1] == a:
             a = spans.pop()[0]
         spans.append((a,b))
-    return spans
+    # The mixer updates gain by audio block. Clear the bed ahead of exact A/B listening tests.
+    lead = getattr(module, 'MUSIC_PREROLL_FRAMES', 0) / FPS
+    return [(max(0, begin - lead), end) for begin, end in spans]
 
 
 def integrated_gain(path):
