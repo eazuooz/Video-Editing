@@ -21,6 +21,9 @@ const SHOTS = {
     {find: ['졸리면 자고, 깨어 있는 시간에는 거의 개발했다'], hold: 8}, {find: ['코드는 사실상 거의 전부 AI가 썼다'], hold: 8}]},
   'hai': {tidy: 'news', url: 'https://hai.stanford.edu/news/inside-the-ai-index-12-takeaways-from-the-2026-report', steps: [{hold: 4},
     {find: ['Employment among software developers aged 22–25 has plummeted nearly 20% since 2024'], hold: 10}]},
+  // the same article with its headcount charts by age group in view (the paragraph under them sits low on the screen)
+  'haichart': {tidy: 'news', url: 'https://hai.stanford.edu/news/inside-the-ai-index-12-takeaways-from-the-2026-report', steps: [{hold: 2},
+    {find: ['Productivity gains from AI are appearing'], y: 930, hold: 15}]},
   'signalfire': {tidy: 'news', decline: [1749, 951],  // the cookie box lives in a frame of its own: its Reject button is pressed by position
     url: 'https://www.signalfire.com/blog/signalfire-state-of-talent-report-2026', steps: [{hold: 4},
     {find: ['down ~76% at early stage startups', '76% at early stage'], hold: 9}]},
@@ -32,12 +35,20 @@ const SHOTS = {
   'ieumstory': {url: 'https://ieumoffice.com/story', steps: [{hold: 4},
     {find: ['코딩 강의를 몇 번 듣다가 그만둔 적이'], hold: 8}, {find: ['최종 목표로 잡은 숫자가 3,000건'], hold: 8}]},
   'github': {zoom: 1.5, url: 'https://github.com/pblsketch?tab=repositories', steps: [{hold: 4}, {scroll: 2600, step: 4}, {hold: 3}]},
+  // the repositories named in the narration, parked: page 1 (count, classical-literature games), page 2 (lesson tools, worksheet maker)
+  'gitgames': {zoom: 1.5, url: 'https://github.com/pblsketch?tab=repositories', steps: [{hold: 9},
+    {find: ['고전문학 학습 게임: 이생규장전'], also: ['고전문학 학습 게임: 보길도의 하루', '고등학생용 학습 게임', '고등학생용 고전문학 학습 게임'], hold: 9}]},
+  'gittools': {zoom: 1.5, url: 'https://github.com/pblsketch?page=2&tab=repositories', steps: [{hold: 2},
+    {find: ['로컬 AI 활동지 생성·편집·검수·내보내기 도구'], also: ['수행평가 채점기준표(루브릭)를 설계·개선하는 교사용 AI 스킬'], hold: 9}]},
   'anthropic': {url: 'https://www.anthropic.com/research/economic-index-march-2026-report', steps: [{hold: 4},
     {find: ['High tenure users are more likely to use Claude to iterate on their work'], hold: 8}, {find: ['long-tenure users are about 5 percentage points more likely to have a successful conversation'], hold: 8}]},
   'tubefilter': {tidy: 'news', aside: true, url: 'https://www.tubefilter.com/2016/03/15/youtube-dating-site-steve-chen/', steps: [{hold: 5},
     {find: ['was meant to be an online dating site'], hold: 9}]},
   'iwata0': {url: 'https://iwataasks.nintendo.com/interviews/wiiu/splatoon/0/0', steps: [{hold: 5},
     {find: ['We had at least seventy ideas.'], hold: 8}, {find: ['There was a white thing and a black thing shaped like blocks of tofu'], hold: 9}]},
+  // the picture of that prototype stands right above the quoted sentence: the sentence is parked low, so that the picture is in view
+  'iwatatofu': {url: 'https://iwataasks.nintendo.com/interviews/wiiu/splatoon/0/0', steps: [{hold: 2},
+    {find: ['There was a white thing and a black thing shaped like blocks of tofu'], y: 790, hold: 10}]},
   'iwata1': {url: 'https://iwataasks.nintendo.com/interviews/wiiu/splatoon/0/1/', steps: [{hold: 3},
     {find: ['I think having that prototype to play was a big factor.'], hold: 9}]},
 };
@@ -117,6 +128,8 @@ async function tidy(page, mode) {
     sweep(); window.__ycSweep = setInterval(sweep, 350);
   }, mode).catch(() => {});
 }
+// Rectangles of further texts that stand in the same parked view (step.also).
+async function also(page, texts, px) { if (!texts) return undefined; const out = []; for (const text of texts) { const lines = await page.evaluate(LOCATE, text); out.push({text, lines: lines ? px(lines) : null}); } return out; }
 async function main() {
   const ids = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(SHOTS);
   for (const id of ids) for (let attempt = 1; attempt <= 3; attempt++) {
@@ -158,7 +171,8 @@ async function main() {
             for (const text of step.find) { lines = await page.evaluate(LOCATE, text); if (lines) { used = text; break; } }
             if (!lines) { meta.marks.push({text: step.find[0], found: false}); continue; }
             for (let k = 0; k < 6; k++) {
-              const delta = lines[0].y - FOCUS_Y / Z; if (Math.abs(delta) < 4) break;
+              const delta = lines[0].y - (step.y || FOCUS_Y) / Z;  // step.y: where the sentence is parked, in video pixels
+              if (Math.abs(delta) < 4) break;
               await wheelBy(page, delta, Math.max(6, Math.min(48, Math.round(Math.abs(delta) / 70)))); await sleep(700);
               lines = await page.evaluate(LOCATE, used); if (!lines) break;
             }
@@ -167,7 +181,7 @@ async function main() {
             await page.screenshot({path: path.join(OUT, `${id}-${++n}.png`)}).catch(() => {});
             await sleep(step.hold * 1000);
             const after = await page.evaluate(LOCATE, used) || lines;
-            meta.marks.push({text: used, found: true, start, end: now(), lines: px(lines), stable: JSON.stringify(after) === JSON.stringify(lines), still: `${id}-${n}.png`});
+            meta.marks.push({text: used, found: true, start, end: now(), lines: px(lines), also: await also(page, step.also, px), stable: JSON.stringify(after) === JSON.stringify(lines), still: `${id}-${n}.png`});
           } else if (step.scroll) { const start = now(); await wheelBy(page, step.scroll, step.step || 4); meta.marks.push({scroll: step.scroll, start, end: now()}); }
           else { const start = now(); if (!n) await Promise.race([sleep(15000).then(() => { throw new Error('no frames: the browser tab is not being drawn'); }), page.screenshot({path: path.join(OUT, `${id}-probe.png`)})]); if (!n) await page.screenshot({path: path.join(OUT, `${id}-0.png`)}).catch(() => {}); await sleep(step.hold * 1000); meta.marks.push({hold: true, start, end: now()}); }
         }

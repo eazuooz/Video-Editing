@@ -28,12 +28,14 @@ for s, e in zip(ko, en):
         def walk(o):
             global bad
             for k, v in o.items():
-                if k in ('cue', 'end'): need(v, k)
+                if k == 'cue' or k == 'end' and not o.get('until'): need(v, k)
+                elif k == 'end' and isinstance(v, str) and v not in display(' '.join(s['lines'][j + o['until']].split())): bad += 1; print(w, 'end word not found', v)
+                elif k == 'cues': [need(c, 'step') for c in v]
                 elif k == 'rows' and o['fn'] == 'LIST': [need(r[1], 'list') for r in v]
                 elif k == 'cells': [walk(x) for x in v]
                 elif k in ('left', 'right') and o['fn'] == 'COLUMNS': need(v[2], 'column')
             a, b = o.get('cue'), o.get('end')
-            if isinstance(a, str) and isinstance(b, str) and at(a) is not None and at(b) is not None and at(b) <= at(a): bad += 1; print(w, 'ends before it starts', a, b)
+            if not o.get('until') and isinstance(a, str) and isinstance(b, str) and at(a) is not None and at(b) is not None and at(b) <= at(a): bad += 1; print(w, 'ends before it starts', a, b)
         for o in spec.get('over', []): walk(o)
 print('problems', bad)
 if '--captions' in sys.argv:

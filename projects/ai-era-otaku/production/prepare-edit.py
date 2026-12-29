@@ -12,6 +12,7 @@ from PIL import ImageFont
 R = Path(__file__).resolve().parents[3]; P = R / 'projects/ai-era-otaku'; O = P / 'production/local/edit'; O.mkdir(parents=True, exist_ok=True)
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import overlay_render as ov
+from spoken_numbers import spell
 def read(p): return json.loads(p.read_text(encoding='utf8'))
 def save(p, v): p.write_text(json.dumps(v, ensure_ascii=False, indent=2) + '\n', encoding='utf8')
 project = read(P / 'project.json'); tts = project['tts']; N = R / tts['outputDir']; STEM = tts['filenameStem']
@@ -29,9 +30,10 @@ def wrap(text):
     # Two lines at most; break after a comma or full stop when that keeps both lines readable, otherwise at the most even point.
     if font.getlength(text) <= 1570: return text
     words = text.split(); width = lambda i: (font.getlength(' '.join(words[:i])), font.getlength(' '.join(words[i:])))
-    fits = [i for i in range(1, len(words)) if max(width(i)) <= 1570]; assert fits, text
+    fits = [i for i in range(1, len(words)) if max(width(i)) <= 1570 and ' '.join(words[i - 1:i + 1]) != '건설 순서를']; assert fits, text
     clause = [i for i in fits if words[i - 1][-1] in ',.?' and min(width(i)) >= 0.3 * max(width(i))]
-    split = min(clause or fits, key=lambda i: abs(width(i)[0] - width(i)[1]))
+    topic = [i for i in fits if re.search(r'(는|은|도|면|며|해)$', words[i - 1]) and min(width(i)) >= 0.48 * max(width(i))]
+    split = min(clause or topic or fits, key=lambda i: abs(width(i)[0] - width(i)[1]))
     return ' '.join(words[:split]) + '\n' + ' '.join(words[split:])
 def stamp(s, ass=False):
     scale = 100 if ass else 1000; t = round(s * scale); h, t = divmod(t, 3600 * scale); m, t = divmod(t, 60 * scale); sec, ms = divmod(t, scale)
@@ -53,28 +55,41 @@ def cues(lang):
     for block in (R / project['paths']['bodyCaptionsKo' if lang == 'ko' else 'bodyCaptionsEn']).read_text(encoding='utf8').strip().split('\n\n'):
         lines = block.splitlines(); a, b = [seconds(x) + LEAD for x in lines[1].split(' --> ')]; out.append([a, b, lines[2:]])
     return out
-ko, en = cues('ko'), cues('en'); assert len(ko) == len(en)
-# A cue must not end on words that belong to the next clause: they move to the next cue, and the boundary moves to the
-# moment they are spoken (counted over the recognised words inside the cue, so pauses do not shift it).
-REGROUP = ['스탠퍼드 대학의 올해 에이아이 인덱스를 보면,', '초기 스타트업의', '처음에는 돌도 석탄도 내 손으로 캐고,', '나르는 일도,', '세일즈포스는 올해 사월,', '졸리면 자고,', '피엠에프,', '그중 하나가,',
-           '기획서가 좋아서가 아니라,', '두부는 나중에 오징어가 됐지만,', '수업 도구, 학습지 생성기,', '셋, 맞나, 잘하나,', '딱 맞는 하나를 찾으면,', '에이아이를']
+ko = cues('ko')
+# One clause or sentence per cue. move: these words at the end of a cue belong to the next one; split: a cue ends after these
+# words; join: the cue that starts with these words is added to the one before. Every new boundary is the moment the words are
+# spoken, counted over the recognised words inside the cue (pauses do not shift it).
+OPS = [('split', '인덱스를 보면,'), ('move', '모든 직군을 합쳐 이천십구'), ('split', '칠십육 퍼센트 줄었습니다.'), ('split', '공장을 짓는 게임이에요.'), ('move', '나르는 일도,'), ('split', '차례로 기계가 가져가요.'), ('move', '세일즈포스는 이천이십육 년 사월,'), ('move', '졸리면 자고,'),
+       ('move', '수레에 선풍기를 붙이듯,'), ('split', '탈것을 만드는 게임입니다.'), ('move', '피엠에프, 프로덕트 마켓 핏.'), ('split', '맞아떨어진 상태를 말합니다.'), ('split', '방향을 바꾸는 거예요.'), ('join', '방향을 바꾸는 거예요.'), ('move', '두부는 나중에 오징어가 됐지만,'), ('move', '코드를 올려 두는 사이트 깃허브에,'),
+       ('move', '둘,'), ('move', '셋, 맞나, 잘하나, 좋아하나,'), ('split', '세 가지에 답한다.'), ('move', '딱 맞는 하나를 찾으면,'), ('move', '에이아이를')]
 scene_start = {}
 for e in timing['entries']: scene_start.setdefault(e['scene_id'], e['start'] + LEAD)
-bare = lambda t: re.sub(r'[^0-9A-Za-z가-힣]', '', t)
-spoken = [(scene_start[p.stem] + w['timestamp'][0], max(1, len(bare(w['text'])))) for p in sorted((N / 'asr').glob('*.json')) for w in read(p)['words'] if w['timestamp'][0] is not None]
-moved = []; todo = list(REGROUP)
-for i in range(len(ko) - 1):
-    text = ' '.join(' '.join(ko[i][2]).split())
-    if todo and text.endswith(' ' + todo[0]):
-        phrase = todo.pop(0); keep = text[:-len(phrase)].rstrip(); goal = len(bare(keep)) / len(bare(text)); words = [(t, n) for t, n in spoken if ko[i][0] - .12 <= t < ko[i][1] - .05]; seen = 0; total_ = sum(n for _, n in words)
-        for t, n in words:
-            if seen + n / 2 >= goal * total_: break
-            seen += n
-        cut = round(t - 0.02, 3); assert ko[i][0] + 0.7 < cut < ko[i][1], (phrase, ko[i], cut)
-        ko[i][2] = [keep]; ko[i + 1][2] = [phrase + ' ' + ' '.join(ko[i + 1][2])]
-        for rows in (ko, en): rows[i][1] = cut; rows[i + 1][0] = cut
-        moved.append({'cue': i + 1, 'words': phrase, 'boundary': cut})
-assert not todo, todo
+bare = lambda t: re.sub(r'[^0-9A-Za-z가-힣]', '', t); letters = lambda t: len(bare(t.replace('에이아이', 'AI')))
+spoken = [(scene_start[p.stem] + w['timestamp'][0], max(1, letters(spell(w['text'])))) for p in sorted((N / 'asr').glob('*.json')) for w in read(p)['words'] if w['timestamp'][0] is not None]
+def moment(row, keep):
+    """When the words after `keep` begin inside this cue."""
+    text = ' '.join(row[2]); goal = letters(keep) / letters(text); words = [(t, n) for t, n in spoken if row[0] - .12 <= t < row[1] - .05]; seen = 0; total_ = sum(n for _, n in words)
+    for t, n in words:
+        if seen + n / 2 >= goal * total_: break
+        seen += n
+    cut = round(t - 0.02, 3); assert row[0] + 0.5 < cut < row[1] - 0.3, (keep, row, cut); return cut
+moved = []
+for op, phrase in OPS:
+    said = lambda i: ' '.join(' '.join(ko[i][2]).split())
+    if op == 'join': i = next(i for i in range(1, len(ko)) if said(i).startswith(phrase)); ko[i - 1] = [ko[i - 1][0], ko[i][1], [said(i - 1) + ' ' + said(i)]]; del ko[i]
+    elif op == 'move':
+        i = next(i for i in range(len(ko) - 1) if said(i).endswith(' ' + phrase)); keep = said(i)[:-len(phrase)].rstrip(); cut = moment(ko[i], keep); ko[i + 1] = [cut, ko[i + 1][1], [phrase + ' ' + said(i + 1)]]; ko[i] = [ko[i][0], cut, [keep]]
+    else:
+        i = next(i for i in range(len(ko)) if phrase + ' ' in said(i)); keep = said(i)[:said(i).index(phrase) + len(phrase)]; cut = moment(ko[i], keep); ko[i:i + 1] = [[ko[i][0], cut, [keep]], [cut, ko[i][1], [said(i)[len(keep):].strip()]]]
+    moved.append({'cue': i + 1, 'change': op, 'words': phrase, 'boundary': ko[i][1]})
+# English: one written line per Korean cue, so both languages say the same thing at the same time.
+EN_LINES = [l.strip() for l in (P / 'script/captions.en.txt').read_text(encoding='utf8').splitlines() if l.strip()]
+def wrap_en(text):
+    if len(text) <= 48: return [text]
+    w = text.split(); k = min(range(1, len(w)), key=lambda k: abs(len(' '.join(w[:k])) - len(' '.join(w[k:])))); return [' '.join(w[:k]), ' '.join(w[k:])]
+if len(EN_LINES) != len(ko): (O / 'cues.ko.txt').write_text('\n'.join(display(' '.join(r[2])) for r in ko) + '\n', encoding='utf8'); raise SystemExit(f'script/captions.en.txt has {len(EN_LINES)} lines, the Korean captions {len(ko)}; see cues.ko.txt')
+assert max(len(l) for l in EN_LINES) <= 100, max(EN_LINES, key=len)
+en = [[a, b, wrap_en(l)] for (a, b, _), l in zip(ko, EN_LINES)]
 for lang, rows in (('ko', ko), ('en', en)):
     blocks = []; prev = 0
     for i, (a, b, lines) in enumerate(rows, 1):
@@ -95,11 +110,11 @@ for c in captions:
 save(O / 'caption-layout.json', {'style': 'boxed-white-forest-v1', 'cueRule': 'caption-clause-keyword-v1', 'regrouped': moved, 'rows': captions, 'textWidthMaximum': 1570, 'allMeasured': True})
 
 # --- scene plan ------------------------------------------------------------
-PAGE = {'hai': '연구소 공식 글 · 직접 녹화', 'signalfire': '조사 보고서 · 직접 녹화', 'anthropic': '연구 보고서 · 직접 녹화', 'ieum': '공식 누리집 · 직접 녹화', 'ieumstory': '공식 누리집 · 직접 녹화', 'github': 'GitHub 화면 · 직접 녹화', 'iwata0': '닌텐도 공식 인터뷰 · 직접 녹화', 'iwata1': '닌텐도 공식 인터뷰 · 직접 녹화'}
-GAME = {'slotbound': '슬롯바운드', 'aoe2': '에이지 오브 엠파이어 2', 'aoe2-compare': '암흑 시대 | 봉건 시대', 'factorio-hand': '팩토리오', 'factorio-mega': '팩토리오 · 큰 공장', 'pikmin4': '피크민 4', 'totk': '젤다의 전설 티어스 오브 더 킹덤', 'splatoon3': '스플래툰 3', 'mhw-hammer': '몬스터 헌터: 월드', 'mhw-longsword': '몬스터 헌터: 월드', 'mhw-bowgun': '몬스터 헌터: 월드', 'polybridge': '폴리 브리지'}
+PAGE = {'hai': '연구소 공식 글 · 직접 녹화', 'haichart': '연구소 공식 글 · 직접 녹화', 'signalfire': '조사 보고서 · 직접 녹화', 'anthropic': '연구 보고서 · 직접 녹화', 'ieum': '공식 누리집 · 직접 녹화', 'ieumstory': '공식 누리집 · 직접 녹화', 'github': 'GitHub 화면 · 직접 녹화', 'gitgames': 'GitHub 화면 · 직접 녹화', 'gittools': 'GitHub 화면 · 직접 녹화', 'iwata0': '닌텐도 공식 인터뷰 · 직접 녹화', 'iwata1': '닌텐도 공식 인터뷰 · 직접 녹화', 'iwatatofu': '닌텐도 공식 인터뷰 · 직접 녹화'}
+GAME = {'slotbound': '슬롯바운드', 'aoe2': '에이지 오브 엠파이어 2', 'aoe2-compare': '암흑 시대 | 봉건 시대', 'aoe2-trailer': '에이지 오브 엠파이어 2', 'factorio-hand': '팩토리오', 'factorio-mega': '팩토리오 · 큰 공장', 'pikmin4': '피크민 4', 'totk': '젤다의 전설 티어스 오브 더 킹덤', 'splatoon3': '스플래툰 3', 'mhw-hammer': '몬스터 헌터: 월드', 'mhw-longsword': '몬스터 헌터: 월드', 'mhw-bowgun': '몬스터 헌터: 월드', 'mhw-feel': '몬스터 헌터: 월드', 'polybridge': '폴리 브리지'}
 def kind_of(src):
     tag, name = src.split(':', 1)
-    return '스팀 공식 트레일러' if name == 'slotbound' else '실제 플레이 화면' if tag == 'G' else 'Unity로 제작' if tag == 'U' else PAGE.get(name, '기사 화면 · 직접 녹화')
+    return media[name].get('kind') or '실제 플레이 화면' if tag == 'G' else 'Unity로 제작' if tag == 'U' else PAGE.get(name, '기사 화면 · 직접 녹화')
 from scene_plan import PLAN
 # --- timing helpers ---------------------------------------------------------
 total = math.ceil((LEAD + timing['duration_seconds'] + 10) * FPS)
@@ -160,7 +175,7 @@ for s in scenes:
                 m = media[name]; at = c['hit'][0] - (cue_time(sid, j, c['hit'][1]) + 0.25 - x / FPS) if c['hit'] else c['at'] if c['at'] is not None else used[name][-1][1]; assert 0 <= at and at + need <= m['duration'] - 0.03, (sid, j + 1, name, at, need, m['duration'])
                 for (p, q) in used.get(name, []): assert at >= q - 0.01 or at + need <= p + 0.01, ('repeated footage', sid, j + 1, name, round(at, 2), round(at + need, 2), p, q)
                 used.setdefault(name, []).append((at, at + need)); cut['chip'] = GAME[name] if c['chip'] == 'auto' else c['chip']
-                cut.update(sourceFile=m['file'], sourceSha256=m['sha256'], sourceStart=round(at, 3), holdFrames=0, filter=fit_filter(m, c['crop']), crop=c['crop'], footage='official-game-trailer' if name == 'slotbound' else 'independent-gameplay', game=m['game'], gameSound=bool(m.get('sound') and c['chip']))
+                cut.update(sourceFile=m['file'], sourceSha256=m['sha256'], sourceStart=round(at, 3), holdFrames=0, filter=fit_filter(m, c['crop']), crop=c['crop'], footage='official-game-trailer' if m.get('kind') else 'independent-gameplay', game=m['game'], gameSound=bool(m.get('sound') and c['chip']))
             elif tag == 'U':
                 cls, shot = name.split(':'); params = {q: round(second(sid, j, v, x), 3) if q not in ('split', 'warm', 'carry') else v for q, v in c['p'].items()}; cut['chip'] = c['chip']; assert not [r0 for r0 in runs.get(cls, []) if r0['name'] == shot], shot
                 runs.setdefault(cls, []).append({'name': shot, 'frames': frames, 'p': params}); cut.update(sourceFile=(UNITY / cls / 'full' / f'{shot}.mp4').as_posix(), sourceSha256=None, sourceStart=0, holdFrames=0, filter='fps=60,setsar=1', footage='own-unity-demo', unity={'class': cls, 'shot': shot, 'p': params})
@@ -172,12 +187,21 @@ for s in scenes:
                     mk = next(q for q in rec['marks'] if q.get('found') and q['text'].startswith(c['mark'])); at = mk['start'] - 0.25; avail = mk['end'] - at - 0.1; cut.update(mark={'text': mk['text'], 'lines': mk['lines'], 'stable': mk.get('stable')})
                     layers.append({'fn': 'marks', 'a': [mk['lines']], 'k': {}, 'tIn': round(x / FPS + min(0.7, need * .25), 3), 'tOut': round(y / FPS - 0.05, 3), 'scene': sid, 'paragraph': j + 1})
                 else: at = c['at']; avail = rec['duration'] - at - 0.1
-                use = min(avail, need); cut.update(sourceFile=rec['file'], sourceSha256=rec['sha256'], sourceStart=round(at, 3), holdFrames=frames - round(use * FPS), filter='fps=60,setsar=1', footage='own-browser-recording', url=rec['url'])
+                use = min(avail, need, c.get('use') or need); cut.update(sourceFile=rec['file'], sourceSha256=rec['sha256'], sourceStart=round(at, 3), holdFrames=frames - round(use * FPS), filter=(c['vf'] + ',' if c.get('vf') else '') + 'fps=60,setsar=1', footage='own-browser-recording', url=rec['url'])
             cuts.append(cut); x = y
         # explanation layers of this paragraph
         def until_time(n): return para[(sid, j + n)][1] / FPS - 0.12
-        def span(e):
-            t0 = cue_time(sid, j, e['cue']); t1 = cue_time(sid, j, e['end']) - 0.12 if e.get('end') is not None else until_time(e.get('until', 0)); return round(t0, 3), round(t1, 3)
+        def span(e):   # `end` is a word of the paragraph in which the layer ends (until=n: n paragraphs later)
+            u = e.get('until', 0); t0 = cue_time(sid, j, e['cue']); t1 = cue_time(sid, j + u, e['end']) - 0.12 if e.get('end') is not None else until_time(u); return round(t0, 3), round(t1, 3)
+        def dim_span(e):   # darkening starts and ends exactly with a cut, without a fade there (otherwise the footage flashes up for a moment)
+            u = e.get('until', 0); edge = lambda f: round(f / FPS - 0.004, 3); cut_words = lambda q: {c.get('to') for c in PLAN[sid][q]['clips']}; k = dict(e['k'])
+            t0 = cue_time(sid, j, e['cue'])
+            if e['cue'] == 0: t0 = edge(a); k['hard_in'] = True
+            elif e['cue'] in cut_words(j): t0 = edge(round(t0 * FPS)); k['hard_in'] = True
+            if e.get('end') is None: t1 = edge(para[(sid, j + u)][1]); k['hard_out'] = True
+            elif e['end'] in cut_words(j + u): t1 = edge(round(cue_time(sid, j + u, e['end']) * FPS)); k['hard_out'] = True
+            else: t1 = cue_time(sid, j + u, e['end']) - 0.12
+            return k, round(t0, 3), round(t1, 3)
         def add(fn, args, kwargs, t0, t1): layers.append({'fn': fn, 'a': args, 'k': kwargs, 'tIn': t0, 'tOut': t1, 'scene': sid, 'paragraph': j + 1})
         if 'define' in spec:
             t0 = a / FPS + 0.3; t1 = cue_time(sid, j, spec['defineEnd']) - 0.15 if spec.get('defineEnd') else b / FPS - 0.5
@@ -199,6 +223,10 @@ for s in scenes:
                 for c, w in cells:
                     t0 = round(cue_time(sid, j, c['cue']), 3); t1 = round(cue_time(sid, j, c['end']) - 0.12 if c.get('end') is not None else until_time(e['until']), 3)
                     add(c['fn'], c['a'] + [xx, e['y']], c['k'], t0, t1); xx += w + e['gap']
+            elif e['fn'] == 'STEPS':
+                at_ = [cue_time(sid, j, c) for c in e['cues']]; stop = cue_time(sid, j, e['end']) - 0.12 if e.get('end') else until_time(0)
+                for n, t0 in enumerate(at_): add('stepbar', [e['names'], n, e['y']], {'first': n == 0, 'last': n == len(at_) - 1}, round(t0, 3), round(at_[n + 1] if n + 1 < len(at_) else stop, 3))
+            elif e['fn'] == 'dim': add('dim', e['a'], *dim_span(e))
             else: add(e['fn'], e['a'], e['k'], *span(e))
 cuts.sort(key=lambda c: c['startFrame']); at = 120
 for i, c in enumerate(cuts): assert c['startFrame'] == at, (i, c, at); at += c['frames']; c['endFrame'] = at; c['id'] = f'cut-{i + 1:03d}'

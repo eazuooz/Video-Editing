@@ -29,6 +29,6 @@ if code == 0:
     manifest = read(P / 'project.json'); manifest['paths']['captionsKo'] = manifest['paths']['bodyCaptionsKo']; manifest['paths']['captionsEn'] = manifest['paths']['bodyCaptionsEn']
     ALT = P / 'production/align-manifest.json'; ALT.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n', encoding='utf8')
     with (L / 'align.log').open('w', encoding='utf8') as log:
-        code = subprocess.call([str(PY), '-X', 'utf8', 'qwen3-tts/align_project_subtitles.py', '--project', P.name, '--manifest', ALT.relative_to(R).as_posix()], cwd=R, stdout=log, stderr=subprocess.STDOUT)
+        code = subprocess.call([str(PY), '-X', 'utf8', 'projects/ai-era-otaku/production/align-captions.py', '--project', P.name, '--manifest', ALT.relative_to(R).as_posix()], cwd=R, stdout=log, stderr=subprocess.STDOUT)
 save('ASR-and-alignment-ready-for-direct-full-text-review' if code == 0 else 'ASR-or-alignment-failed', exitCode=code)
 sys.exit(code)

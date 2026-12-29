@@ -38,7 +38,7 @@ class Layer:
         self.a_in = 0.45 if kind == 'mark' else 0.32; self.a_out = 0.2
     def state(self, t):
         if t < self.t_in or t >= self.t_out: return None
-        p_in = ease((t - self.t_in) / self.a_in); p_out = ease((self.t_out - t) / self.a_out)
+        p_in = ease((t - self.t_in) / self.a_in) if self.a_in else 1.0; p_out = ease((self.t_out - t) / self.a_out) if self.a_out else 1.0   # 0 = no fade (a layer that starts or ends together with a cut)
         return (round(p_in, 3), round(p_out, 3))
     def paint(self, canvas, state):
         p_in, p_out = state; img = self.image
@@ -46,7 +46,7 @@ class Layer:
             w = max(1, round(img.width * p_in)); dy = 0
             if getattr(self, 'reverse', False): full = Image.new('RGBA', img.size, (0, 0, 0, 0)); full.paste(img.crop((img.width - w, 0, img.width, img.height)), (img.width - w, 0)); img = full
             else: img = img.crop((0, 0, w, img.height))
-        elif self.kind == 'dim': dy = 0
+        elif self.kind in ('dim', 'still'): dy = 0
         else: dy = round(14 * (1 - p_in))
         alpha = (p_in if self.kind != 'mark' else 1.0) * p_out
         if alpha < 0.999:
@@ -64,8 +64,15 @@ def rich(d, x, y, spans, f_size, bold=False):
         f = font(f_size, bold or role in ('title',)); d.text((x, y), text, font=f, fill=ROLE.get(role, INK) + (255,)); x += width(text, f)
     return x
 
-def dim(t_in, t_out, strength=0.55):
-    return Layer(Image.new('RGBA', (W, H), (0, 0, 0, int(255 * strength))), 0, 0, t_in, t_out, 'dim', 'dim')
+def dim(t_in, t_out, strength=0.55, side=None, hard_in=False, hard_out=False):
+    """Darkens the footage: all of it, or with side=(x0, x1) only the left part (full up to x0, nothing from x1 on)."""
+    img = Image.new('RGBA', (W, H), (0, 0, 0, int(255 * strength)))
+    if side:
+        a = Image.new('L', (W, 1)); a.putdata([int(255 * strength * (1 if x < side[0] else 0 if x >= side[1] else (1 + math.cos(math.pi * (x - side[0]) / (side[1] - side[0]))) / 2)) for x in range(W)]); img.putalpha(a.resize((W, H)))
+    l = Layer(img, 0, 0, t_in, t_out, 'dim', 'dim')
+    if hard_in: l.a_in = 0
+    if hard_out: l.a_out = 0
+    return l
 def chip(title, sub, t_in, t_out):
     ft, fs = font(34, True), font(25)
     w = int(max(width(title, ft), width(sub, fs))) + 62; h = 104 if sub else 68
@@ -153,10 +160,42 @@ def marks(line_rects, t_in, t_out, color=MARK, stagger=0.28):
         d.rounded_rectangle((0, h - 8, w - 1, h - 2), radius=3, fill=color + (255,))
         out.append(Layer(img, r['x'] - pad, r['y'] - pad, t_in + i * stagger, t_out, 'mark', 'mark'))
     return out
-def tag(text, x, y, t_in, t_out, color=MARK):
+def tag(text, x, y, t_in, t_out, color=MARK, center=False, size=28):
+    """Short label on the picture; with center the label's middle stands at x."""
+    if size != 28: f = font(size, True); w = int(width(text, f)) + 48; h = int(size * 1.62); img = Image.new('RGBA', (w, h), (0, 0, 0, 0)); d = ImageDraw.Draw(img); d.rounded_rectangle((0, 0, w - 1, h - 1), radius=10, fill=color + (255,)); d.text((24, size * .1), text, font=f, fill=BG + (255,)); return Layer(img, x - w // 2 if center else x, y, t_in, t_out, 'card', 'tag:' + text)
     f = font(28, True); w = int(width(text, f)) + 36; img = Image.new('RGBA', (w, 48), (0, 0, 0, 0)); d = ImageDraw.Draw(img)
     d.rounded_rectangle((0, 0, w - 1, 47), radius=8, fill=color + (255,)); d.text((18, 5), text, font=f, fill=BG + (255,))
-    return Layer(img, x, y, t_in, t_out, 'card', 'tag:' + text)
+    return Layer(img, x - w // 2 if center else x, y, t_in, t_out, 'card', 'tag:' + text)
+def bracket(x0, x1, y, text, t_in, t_out, color=YELLOW, size=36, above=False):
+    """Bracket under (or above) a row of cards, drawn left to right, with one label for all of them."""
+    k = 3; f = font(size, True); tw = int(width(text, f)) + 40; W0 = x1 - x0; H0 = 40 + size + 26; img = Image.new('RGBA', (W0 * k, H0 * k), (0, 0, 0, 0)); d = ImageDraw.Draw(img); m = lambda v: H0 - v if above else v
+    for a, b in (((6, 0), (6, 24)), ((6, 24), (W0 - 6, 24)), ((W0 - 6, 24), (W0 - 6, 0))): d.line([(a[0] * k, m(a[1]) * k), (b[0] * k, m(b[1]) * k)], fill=color + (255,), width=8 * k)
+    ty = 0 if above else 36; img = img.resize((W0, H0), Image.LANCZOS); d = ImageDraw.Draw(img); d.rounded_rectangle(((W0 - tw) / 2, ty, (W0 + tw) / 2, ty + H0 - 37), radius=8, fill=color + (255,)); d.text(((W0 - tw) / 2 + 20, ty + 2), text, font=f, fill=BG + (255,))
+    return Layer(img, x0, y, t_in, t_out, 'mark', 'bracket:' + text)
+
+def grid(names, y, t_in, t_out, title=None, cols=7, cell=(236, 66), gap=14, size=32, color=YELLOW, x='center'):
+    """Every name of a counted set in one panel, so that a spoken count can be seen (centred)."""
+    f, ft = font(size, True), font(36, True); rows = -(-len(names) // cols); w = cols * cell[0] + (cols - 1) * gap + 64; top = 84 if title else 28; h = top + rows * cell[1] + (rows - 1) * gap + 28
+    img, d = panel(w, h, color)
+    if title: d.text((32, 20), title, font=ft, fill=color + (255,))
+    for i, n in enumerate(names):
+        cx, yy = 32 + i % cols * (cell[0] + gap), top + i // cols * (cell[1] + gap); d.rounded_rectangle((cx, yy, cx + cell[0], yy + cell[1]), radius=10, fill=(34, 40, 52, 255), outline=LINE + (255,), width=2); d.text((cx + (cell[0] - width(n, f)) / 2, yy + (cell[1] - size * 1.42) / 2), n, font=f, fill=INK + (255,))
+    return Layer(img, W - 60 - w if x == 'right' else (W - w) // 2, y, t_in, t_out, 'card', 'grid')
+
+def row_card(text, x, y, t_in, t_out, w=420, number=None, color=YELLOW, size=36, role='ink'):
+    """One compact row of a list that grows with the words; the rows stay, so a short phrase can still be read."""
+    f = font(size, True); h = int(size * 1.42) + 26; img, d = panel(w, h, color); x0 = 34
+    if number is not None: r0 = h / 2; d.ellipse((26, r0 - 22, 70, r0 + 22), fill=color + (255,)); fn = font(30, True); d.text((48 - width(str(number), fn) / 2, r0 - 22), str(number), font=fn, fill=BG + (255,)); x0 = 86
+    assert x0 + width(text, f) <= w - 20, ('row text too wide', text, w); d.text((x0, 11), text, font=f, fill=ROLE.get(role, INK) + (255,)); return Layer(img, W - 60 - w if x == 'right' else x, y, t_in, t_out, 'card', 'row:' + text)
+def stepbar(names, active, y, t_in, t_out, size=36, color=YELLOW, first=False, last=False):
+    """All steps on one connected line with the current one filled; one layer per state, exchanged without a fade."""
+    f, fn = font(size, True), font(30, True); ws = [int(width(s, f)) + 108 for s in names]; gap = 56; w = sum(ws) + gap * (len(names) - 1) + 40; h = 92; img, d = panel(w, h, None, 244); x = 20
+    for i, (s, cw) in enumerate(zip(names, ws)):
+        on, done = i == active, i < active; c = BG if on else INK if done else MUTED
+        if on: d.rounded_rectangle((x, 12, x + cw, h - 13), radius=12, fill=color + (255,))
+        d.ellipse((x + 16, h / 2 - 22, x + 60, h / 2 + 22), fill=(BG if on else color if done else LINE) + (255,)); d.text((x + 38 - width(str(i + 1), fn) / 2, h / 2 - 22), str(i + 1), font=fn, fill=(color if on else BG) + (255,)); d.text((x + 74, h / 2 - size * .71), s, font=f, fill=c + (255,)); x += cw
+        if i < len(names) - 1: d.line((x + 10, h / 2, x + gap - 22, h / 2), fill=MUTED + (255,), width=6); d.polygon([(x + gap - 8, h / 2), (x + gap - 26, h / 2 - 12), (x + gap - 26, h / 2 + 12)], fill=MUTED + (255,)); x += gap
+    l = Layer(img, (W - w) // 2, y, t_in, t_out, 'still', f'steps:{active}'); l.a_in = 0.3 if first else 0; l.a_out = 0.2 if last else 0; return l
 
 # ---------- pictograms (drawn at 4x and reduced, so edges stay smooth) ----------
 def icon(name, size, color=INK, second=MUTED):
@@ -188,6 +227,10 @@ def icon_card(name, title, lines, x, y, t_in, t_out, w=400, color=YELLOW, size=1
     ic = icon(name, size, color if name in ('question', 'heart', 'puzzle', 'star', 'chip') else INK); img.alpha_composite(ic, ((w - size) // 2, 34)); yy = 34 + size + 16; d.text(((w - width(title, ft)) / 2, yy), title, font=ft, fill=color + (255,)); yy += 60
     for l in lines: d.text(((w - width(l, fl)) / 2, yy), l, font=fl, fill=INK + (255,)); yy += 46
     return Layer(img, x, y, t_in, t_out, 'card', 'icon:' + title)
+def mini_card(name, title, text, x, y, t_in, t_out, w=440, color=INK, accent=YELLOW):
+    """Small icon beside two short lines: the era row once more in the recap."""
+    img, d = panel(w, 118, None); d.rounded_rectangle((0, 0, w - 1, 8), radius=4, fill=accent + (255,)); img.alpha_composite(icon(name, 76, color), (22, 24)); d.text((116, 18), title, font=font(26), fill=MUTED + (255,)); d.text((116, 52), text, font=font(36, True), fill=color + (255,)); assert 116 + width(text, font(36, True)) <= w - 12, text
+    return Layer(img, x, y, t_in, t_out, 'card', 'mini:' + title)
 def node(name, title, x, y, t_in, t_out, color=INK, count=1, size=120):
     """Person or AI pictogram(s) with a name under it; (x, y) is the centre of the pictogram."""
     f = font(36, True); w = max(int(width(title, f)), count * (size + 16)) + 40; img = Image.new('RGBA', (w, size + 66), (0, 0, 0, 0)); d = ImageDraw.Draw(img); ic = icon(name, size, color); total = count * size + (count - 1) * 16
@@ -242,7 +285,7 @@ def preview(layers, t, base=None):
 
 COLORS = {'yellow': YELLOW, 'title': YELLOW, 'teal': TEAL, 'red': RED, 'green': GREEN, 'ink': INK, 'muted': MUTED, 'mark': MARK}
 FUNCS = {'dim': dim, 'chip': chip, 'text_card': text_card, 'number_card': number_card, 'quote_card': quote_card, 'question_card': question_card,
-         'list_item': list_item, 'heading': heading, 'column_card': column_card, 'bars': bars, 'marks': marks, 'tag': tag, 'icon_card': icon_card, 'node': node, 'arrow': arrow, 'ring': ring, 'stamp': stamp, 'timeline': timeline}
+         'list_item': list_item, 'heading': heading, 'column_card': column_card, 'bars': bars, 'marks': marks, 'tag': tag, 'bracket': bracket, 'grid': grid, 'icon_card': icon_card, 'mini_card': mini_card, 'row_card': row_card, 'stepbar': stepbar, 'node': node, 'arrow': arrow, 'ring': ring, 'stamp': stamp, 'timeline': timeline}
 def build(spec, t_in=None, t_out=None):
     """Layers for one planned element {'fn', 'a', 'k', 'tIn', 'tOut'} (colours given by role name)."""
     k = {key: (COLORS[v] if key in ('color', 'accent') and isinstance(v, str) else v) for key, v in (spec.get('k') or {}).items() if v is not None}

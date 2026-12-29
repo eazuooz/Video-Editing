@@ -1,60 +1,114 @@
 {
-  "policyId": "teaching-visual-review-loop-v1",
-  "comparedAgainst": "the outline the user supplied (planning/production-plan.json, outline mapping) and the storyboard in production/scene_plan.py",
-  "method": "frame sampling by the production agent, not continuous human viewing",
-  "pictureMethod": "storyboard composite of every card and caption before rendering, shot-change detection on every cut, overlap/position/duration check of every card, then contact sheets of the encoded captioned master (1080p and 375 px wide)",
-  "pictureLimits": "sampled frames; nobody has watched the whole video at normal speed yet",
+ "policyId": "teaching-visual-review-loop-v1",
+ "comparedAgainst": "the outline the user supplied (planning/production-plan.json, outline mapping) and the storyboard in production/scene_plan.py",
+ "method": "frame sampling by the production agent, not continuous human viewing",
+ "pictureMethod": "storyboard composite of every card and caption before rendering, shot-change detection on every cut, overlap/position/duration check of every card, then contact sheets of the encoded captioned master (1080p and 375 px wide)",
+ "pictureLimits": "sampled frames; nobody has watched the whole video at normal speed yet",
+ "rounds": [
+  {
+   "round": 1,
+   "material": "storyboard composites of all 37 paragraphs with the measured narration times",
+   "findings": [
+    "the store trailer's title card appeared while the narration described the soldiers fighting",
+    "the strategy-game shot jumped to a black unexplored map under the first explanation",
+    "a game chip covered the card that names the two compared ages",
+    "the minus sign in three number cards had no glyph and showed as an empty box",
+    "subtitles inside the Pikmin recording showed through the senior-to-AI diagram",
+    "the ieumOffice home page carried the label of the GitHub page",
+    "the respawn map of Splatoon stood behind the definition of PMF"
+   ],
+   "fixes": [
+    "other stretches of the same recordings, card and chip positions, a stronger dim behind the diagram, a plain hyphen for the minus sign, one label per page (scene_plan.py)"
+   ],
+   "recheck": "storyboard drawn again with the measured times; all seven points gone"
+  },
+  {
+   "round": 2,
+   "material": "frame sheets of the captured Unity demos",
+   "findings": [
+    "the three weekend games stood still for 8.8 s while the narration explained why trying is cheap now",
+    "the finished half of the square-versus-game comparison began with unfinished grey walls"
+   ],
+   "fixes": [
+    "the three games now assemble piece by piece until they start (WeekendGames.cs)",
+    "warm-up steps count as finished, so the comparison opens on the finished game (SquareToGame.cs)"
+   ],
+   "recheck": "both demos captured again and viewed"
+  },
+  {
+   "round": 3,
+   "material": "shot-change detection on all footage cuts (check-shot-edges.py) and a computed check of every card's place and time, then the encoded frames at 1080p and 375 px wide",
+   "findings": [
+    "the player of the strategy game jumps the camera away for about half a second in eleven places inside six cuts",
+    "three cuts ended or began within 0.1-0.3 s of another shot",
+    "the three step cards covered the titles of the weekend games (seen at 375 px)",
+    "the Salesforce article carried the label of the hiring survey"
+   ],
+   "fixes": [
+    "all strategy-game shots moved to stretches without a camera jump; the compared pair starts after the jump; three starts shifted",
+    "step cards moved above the titles; the article has its own label"
+   ],
+   "recheck": "detection run again: no camera jump or stray shot left; no two cards overlap and none leaves the frame; the encoded frames of every cut and caption viewed on contact sheets"
+  }
+ ],
+ "remainingGaps": [
+  "Splatoon and Monster Hunter move fast by nature; those shots are kept at native speed.",
+  "Recordings with a commentator and the two store trailers are shown without their sound.",
+  "The store trailers of Slotbound and Age of Empires II are quoted for commentary; no licence was obtained from the companies.",
+  "Five quick labels stay a little over one second because they follow the spoken words."
+ ],
+ "requestedReviews": {
+  "request": "2026-12-30, the user: run the review three times, check that the footage and the game examples fit, fix what needs fixing, then upload to YouTube",
+  "method": "whole video each time: one frame per second on contact sheets, close-ups of every card, ring and cut edge; words checked against the source pages; narration and final sound read back by speech recognition",
   "rounds": [
-    {
-      "round": 1,
-      "material": "storyboard composites of all 37 paragraphs with the measured narration times",
-      "findings": [
-        "the store trailer's title card appeared while the narration described the soldiers fighting",
-        "the strategy-game shot jumped to a black unexplored map under the first explanation",
-        "a game chip covered the card that names the two compared ages",
-        "the minus sign in three number cards had no glyph and showed as an empty box",
-        "subtitles inside the Pikmin recording showed through the senior-to-AI diagram",
-        "the ieumOffice home page carried the label of the GitHub page",
-        "the respawn map of Splatoon stood behind the definition of PMF"
-      ],
-      "fixes": [
-        "other stretches of the same recordings, card and chip positions, a stronger dim behind the diagram, a plain hyphen for the minus sign, one label per page (scene_plan.py)"
-      ],
-      "recheck": "storyboard drawn again with the measured times; all seven points gone"
-    },
-    {
-      "round": 2,
-      "material": "frame sheets of the captured Unity demos",
-      "findings": [
-        "the three weekend games stood still for 8.8 s while the narration explained why trying is cheap now",
-        "the finished half of the square-versus-game comparison began with unfinished grey walls"
-      ],
-      "fixes": [
-        "the three games now assemble piece by piece until they start (WeekendGames.cs)",
-        "warm-up steps count as finished, so the comparison opens on the finished game (SquareToGame.cs)"
-      ],
-      "recheck": "both demos captured again and viewed"
-    },
-    {
-      "round": 3,
-      "material": "shot-change detection on all footage cuts (check-shot-edges.py) and a computed check of every card's place and time, then the encoded frames at 1080p and 375 px wide",
-      "findings": [
-        "the player of the strategy game jumps the camera away for about half a second in eleven places inside six cuts",
-        "three cuts ended or began within 0.1-0.3 s of another shot",
-        "the three step cards covered the titles of the weekend games (seen at 375 px)",
-        "the Salesforce article carried the label of the hiring survey"
-      ],
-      "fixes": [
-        "all strategy-game shots moved to stretches without a camera jump; the compared pair starts after the jump; three starts shifted",
-        "step cards moved above the titles; the article has its own label"
-      ],
-      "recheck": "detection run again: no camera jump or stray shot left; no two cards overlap and none leaves the frame; the encoded frames of every cut and caption viewed on contact sheets"
-    }
-  ],
-  "remainingGaps": [
-    "Splatoon and Monster Hunter move fast by nature; those shots are kept at native speed.",
-    "Most game recordings have the recorder's commentary, so their sound is not used; only Pikmin 4 and our own demos are heard under the narration.",
-    "The Steam trailer of Slotbound is shown without sound for commentary; no licence was obtained from the developer.",
-    "Seven quick instruction cards stay about one second each because they follow the spoken list."
+   {
+    "round": 1,
+    "material": "first finished master (531 s), all seconds on 23 sheets, against the narration",
+    "findings": [
+     "a number card stood on the wrong sentence and several cards covered the thing they explained",
+     "the first animals of the strategy game were called sheep but the recording shows water buffalo",
+     "the drop of entry-level developers was counted from 2024 although the chart and the study count from late 2022",
+     "the vehicle part in the Zelda example was called a wheel and boards although a cart with two fans is built"
+    ],
+    "fixes": [
+     "thirteen picture corrections in scene_plan.py",
+     "the four sentences corrected and recorded again with the channel voice"
+    ]
+   },
+   {
+    "round": 2,
+    "material": "second master, own check plus an independent reviewer who only got the outline, the script and the pictures",
+    "findings": [
+     "\"one month ago\" style dates would be wrong after the upload, so every date now names the year",
+     "the hiring survey counts all jobs and Salesforce means junior and senior alike; both limits were missing",
+     "ieumOffice was described as made from nothing, but it is built on open-source programs, and 160,000 counts downloads, not users",
+     "PMF was explained as a method instead of the state of fitting the market",
+     "the tofu prototype sentence claimed more than the interview says",
+     "Monster Hunter and MMF were not explained for people who do not know them"
+    ],
+    "fixes": [
+     "nineteen paragraphs rewritten and recorded again, captions and English text follow",
+     "the winning team is ringed on the Splatoon result screen, the official Age of Empires battle shows what the new soldiers do, 28 clip edges, cards and rings moved"
+    ]
+   },
+   {
+    "round": 3,
+    "material": "third master (572 s), all 572 seconds on 24 sheets, plus shot-change detection on every cut",
+    "findings": [
+     "the ring around the download count crossed the digits",
+     "the Splatoon passage behind \"put it out, watch the reaction, change direction\" showed only a defeat with its cards on top of the game's own panel",
+     "a quarter of a second of empty dark picture before the three small games",
+     "one blurred frame at the start of the \"otaku\" shot",
+     "the English caption named won while the English title names dollars"
+    ],
+    "fixes": [
+     "ring centred on the count",
+     "new stretch of the same recording: the player goes in and is hit, opens the map, then jumps somewhere else, each on its own word, with two short labels",
+     "the first small game is on screen from the first frame (WeekendGames.cs)",
+     "clip starts five frames later in sharp picture",
+     "English caption gives about $1.3 million as on the source page"
+    ]
+   }
   ]
+ }
 }
