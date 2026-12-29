@@ -34,13 +34,17 @@ def jump(f,n,k,u):
         ang=j*pi/5-pi/2
         r=51 if j%2==0 else 22
         pts.append((round(cx+r*cos(ang)),round(cy+r*sin(ang))))
-    f.d.polygon(pts,fill=Y)
     p=min(1,max(0,(u-.10)/.76))
     if n==18 and k==3:p=min(.5,p)
     altitude=4*p*(1-p)*height
     x=round(359+506*p)
     y=805-round(94*altitude)
     f.d.rounded_rectangle((x-26,y-56,x+26,y),9,fill=G)
+    collected=height==target and p>=.5
+    if collected:
+        f.dot(cx,cy,Y,71,True)
+    else:
+        f.d.polygon(pts,fill=Y)
     if n in (18,21):
         for i,(key,num) in enumerate([('설정한 높이',5),('다시 쓴 값',3),('점프에 쓴 값',height)]):
             if i==1 and n==18 and k==0:continue
@@ -49,7 +53,7 @@ def jump(f,n,k,u):
             f.text(1165,yy,key,40,col,'l')
             f.text(1668,yy,str(num),56,col)
             if not overwrite and i==1:f.line(1122,yy,1737,yy,WHITE,5)
-        if not overwrite:f.text(1420,814,'별에 도착',43,Y)
+        if collected:f.text(1420,814,'별에 도착',43,Y)
     else:
         f.text(1362,374,'설정',44,M)
         f.text(1362,504,'5칸' if edit else '3칸',83,G)
