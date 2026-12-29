@@ -1,0 +1,168 @@
+{
+ "n": 11105,
+ "code": "LD11.05",
+ "slug": "leveldesign-11-05-path-first-dungeon",
+ "topicId": "11.05",
+ "voice": "voxcpm2",
+ "game": "Spelunky 2",
+ "gameKo": "스펠렁키 2",
+ "headline": [
+  "매번 새로 생기는 던전",
+  "왜 출구는 안 막힐까?!"
+ ],
+ "title": {
+  "ko": "들어갈 때마다 바뀌는 던전, 출구로 가는 길은 왜 늘 있을까? #게임개발 #게임제작 #레벨디자인 #절차적생성 #스펠렁키",
+  "en": "The dungeon changes every time, so why is there always a way out? #gamedev #indiedev #leveldesign #procedural #spelunky"
+ },
+ "question": "들어갈 때마다 모양이 바뀌는 던전인데, 출구로 가는 길은 왜 늘 남아 있을까?",
+ "payoff": "길을 먼저 긋고, 그 길에 구멍이 맞는 방을 끼우고, 나머지 방과 가시와 괴물은 마지막에 더하기 때문이다. 무작위로 보여도 만드는 순서가 정해져 있다.",
+ "reference": {
+  "codes": [
+   "LD11.05"
+  ],
+  "label": "주제 참고 도서",
+  "labelEn": "Topic reference (book)",
+  "channel": "Christopher W. Totten, An Architectural Approach to Level Design (11장)",
+  "url": "",
+  "urls": [],
+  "structure": "기존 초안(projects/shorts-leveldesign-11-05)의 순서를 지킨다: 출구가 막히는 문제 → 방 칸과 입구 → 옆이나 아래로 잇는 필수 경로 → 바닥 줄에서 출구 → 구멍이 맞는 방 조각 → 곁방 → 가시와 적 → 제작 순서가 숨어 있다. 책의 문장과 그림은 쓰지 않는다",
+  "channelEn": "Christopher W. Totten, An Architectural Approach to Level Design (chapter 11)"
+ },
+ "engineChoice": {
+  "policy": "script-demo-engine-choice-v1",
+  "engine": "Unity 6000.6.0f1 (URP 17.6)",
+  "project": "unity/VideoEditing",
+  "scene": "Assets/Editor/ClaudeShorts/Ep11105.cs",
+  "question": "타일을 아무렇게나 놓을 때와 길을 먼저 그을 때, 출구까지 이어지는 던전이 얼마나 나오는가",
+  "why": "천 개의 던전을 실제로 만들어 길을 찾아 세고, 같은 계산으로 방이 끼워지는 장면을 보여 줘야 한다. Unity와 Unreal 모두 가능하지만 코드로 던전을 짓고 바로 찍는 기존 공용 무대가 Unity에 있다",
+  "beforeAfter": "타일 무작위(입구의 빛이 출구에 못 닿음, 천 번 중 막힌 횟수) → 길 먼저(주사위로 잇고 바닥 줄에서 출구) → 구멍이 맞는 방 → 나머지 방과 위협 → 천 번 다시 만들어도 이어짐",
+  "status": "직접 구현한 교육용 모형"
+ },
+ "assetRecords": [
+  {
+   "library": "own",
+   "asset": "Ep11105.cs",
+   "use": "방 조각 그림, 던전 생성과 길 찾기, 탐험가, 문, 가시, 괴물, 금화"
+  }
+ ],
+ "sfx": true,
+ "shots": {
+  "G1": {
+   "type": "game",
+   "src": "steam-256796140",
+   "in": 70.65,
+   "layout": "crop",
+   "crop": [
+    380,
+    0,
+    1170,
+    1080
+   ],
+   "chip": "매번 새로 생기는 동굴",
+   "sub": "스펠렁키 2",
+   "marks": []
+  },
+  "D1": {
+   "type": "demo",
+   "chip": "아무렇게나 놓으면",
+   "sub": "길이 막힌다",
+   "overlay": []
+  },
+  "D2": {
+   "type": "demo",
+   "chip": "빈 칸 열여섯",
+   "sub": "길부터 긋는다",
+   "overlay": []
+  },
+  "D3": {
+   "type": "demo",
+   "chip": "주사위로 잇는 길",
+   "sub": "길이 끝나는 곳이 출구",
+   "overlay": []
+  },
+  "D4": {
+   "type": "demo",
+   "chip": "구멍이 맞는 방만",
+   "sub": "사람이 만든 방을 끼운다",
+   "overlay": []
+  },
+  "D5": {
+   "type": "demo",
+   "chip": "나머지는 그다음",
+   "sub": "천 번 만들어도 이어진다",
+   "overlay": []
+  },
+  "G2": {
+   "type": "game",
+   "src": "steam-256796140",
+   "in": 115.5,
+   "layout": "crop",
+   "crop": [
+    380,
+    0,
+    1170,
+    1080
+   ],
+   "chip": "길이 먼저, 모험은 다음",
+   "sub": "스펠렁키 2",
+   "marks": []
+  }
+ },
+ "lines": [
+  {
+   "id": 1,
+   "shot": "G1",
+   "ko": "들어갈 때마다 모양이 바뀌는 던전이에요. 그런데 {t|출구로 가는 길}은 왜 늘 있을까요?",
+   "en": "This dungeon changes shape every time you enter. So why is there always a way to the exit?"
+  },
+  {
+   "id": 2,
+   "shot": "D1",
+   "ko": "벽을 아무렇게나 놓으면 이렇게 막혀요. 우리 모형에선 {p|천 번 중 991번}이나 못 나갔죠.",
+   "say": "벽을 아무렇게나 놓으면 이렇게 막혀요. 우리 모형에선 천 번 중 구백아흔한 번이나 못 나갔죠.",
+   "en": "Put walls down at random and the way is blocked. In our model 991 of 1,000 caves had no way out."
+  },
+  {
+   "id": 3,
+   "shot": "D2",
+   "ko": "그래서 원작 스펠렁키는 방 {t|열여섯 칸}을 깔고, 맨 윗줄에서 길부터 그어요.",
+   "en": "So the original Spelunky lays out sixteen rooms and first draws a way, starting in the top row."
+  },
+  {
+   "id": 4,
+   "shot": "D3",
+   "ko": "주사위대로 옆이나 아래로 가다가, 맨 아랫줄에서 또 내려가라고 나오면? 거기가 {r|출구}예요.",
+   "en": "A roll of the dice sends it sideways or down. And when the bottom row is told to go down again? That is the exit."
+  },
+  {
+   "id": 5,
+   "shot": "D4",
+   "ko": "그 길에는 사람이 미리 만든 방 중에서, {t|구멍이 맞는 방}만 골라 끼워요.",
+   "en": "Onto that way go rooms made by people in advance, but only ones whose openings match."
+  },
+  {
+   "id": 6,
+   "shot": "D5",
+   "ko": "남은 방이랑 가시, 괴물은 그다음이에요. 그래서 천 번을 다시 만들어도 {r|길은 남아요}.",
+   "en": "The other rooms, the spikes and the creatures come after that. So even in a thousand new caves the way remains."
+  },
+  {
+   "id": 7,
+   "shot": "G2",
+   "ko": "제멋대로 같아도 순서가 있었던 거예요. {t|길이 먼저}, 모험은 그다음이죠!",
+   "en": "It looked random, but there was an order. The way comes first, the adventure second!"
+  }
+ ],
+ "description": {
+  "ko": "들어갈 때마다 모양이 바뀌는 던전에서, 출구로 가는 길이 왜 늘 남아 있는지 다룹니다. 만드는 순서는 다리우스 카제미가 공개한 원작 스펠렁키의 생성 방식 해설을 근거로 했습니다. 해설에 따르면 한 층은 가로 넷, 세로 넷의 방으로 이루어지고, 맨 윗줄의 한 방에서 출발해 주사위 값에 따라 옆이나 아래로 길을 이어 갑니다. 맨 아랫줄에서 다시 내려가라는 값이 나오면 그 방이 출구가 됩니다. 그 길에는 드나들 구멍이 맞는 방 틀만 놓고, 나머지 방과 가시, 적, 보물은 그 뒤에 더합니다. 시연의 방 그림과 던전 생성, 길 찾기는 직접 만든 모형입니다. 천 번 중 991번이 막혔다는 값은 같은 벽 비율로 칸마다 무작위로 벽을 놓은 우리 모형을 세어 얻은 결과이며 게임의 수치가 아닙니다. 같은 모형에서 길을 먼저 그은 던전은 천 번 모두 출구까지 이어졌습니다. 영상 속 게임 화면은 후속작 스펠렁키 2의 공식 예고편이며, 2편도 똑같은 방식으로 만들어지는지는 확인하지 않았습니다.",
+  "en": "Why a dungeon that changes every time you enter still has a way to the exit. The order of steps follows Darius Kazemi's public explanation of how the original Spelunky builds a level. A level is four by four rooms. The way starts in a room of the top row and goes sideways or down according to a dice roll. When the roll says down again in the bottom row, that room becomes the exit. Only room templates with matching openings are put on the way, and the other rooms, spikes, enemies and treasure come after that. The rooms, the generator and the path search in the demonstration are our own model. The 991 blocked caves out of 1,000 were counted in our model with walls placed tile by tile at random at the same share of rock; it is not a number from the game. In the same model all 1,000 caves with the way drawn first led to the exit. The game footage is the official trailer of the sequel, Spelunky 2, and we did not check whether the sequel builds its levels in exactly the same way.",
+  "useKo": "위 예고편에서 두 구간을 원래 속도로 발췌해 일부를 확대하고 해설과 자막을 추가했습니다. Unity 시연은 얌얌코딩이 직접 구현한 것입니다.",
+  "useEn": "Two excerpts of the trailer above at original speed, partly enlarged, with narration and captions added. The Unity demonstration is our own implementation.",
+  "tech": [
+   "https://tinysubversions.com/spelunkyGen/",
+   "http://tinysubversions.com/spelunkyGen2"
+  ]
+ },
+ "coverShot": "G1",
+ "coverAt": 71.0
+}
