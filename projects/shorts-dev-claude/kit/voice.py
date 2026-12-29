@@ -1,5 +1,6 @@
-"""Approved Qwen3-TTS narration for one episode: one take per sentence, level-matched, read back by ASR,
-and cut into caption cues at recognized word times. usage: voice.py <ep> [tts|asr|all] [--redo 3,7]"""
+"""Narration for one episode: one take per sentence, level-matched, read back by ASR, and cut into caption cues at recognized word times.
+Plans with "voice": "voxcpm2" use the channel voice (voxcpm2-channel-voice-v1); older plans keep the Qwen3-TTS takes they were made with.
+usage: voice.py <ep> [tts|asr|all] [--redo 3,7]"""
 import re, sys, time, uuid
 from difflib import SequenceMatcher
 from common import *
@@ -32,8 +33,16 @@ def trim(a, sr):
     s = max(0, on[0] * n - round(EDGE * sr)); e = min(len(a), (on[-1] + 1) * n + round(EDGE * sr)); out = a[s:e].copy()
     k = round(0.008 * sr); out[:k] *= np.linspace(0, 1, k); out[-k:] *= np.linspace(1, 0, k); return out
 
+def tts_channel(ep, pl, takes, dest, redo):
+    """The channel voice runs in its own Python; it waits for the graphics card, reads every take back and records a wrong one again."""
+    cfg = read(R / 'voxcpm-tts/voice.json'); items = [dict(id=f'{ep:03}-{i:02}', text=take_text(pl, tk)) for i, tk in enumerate(takes, 1)]; store(dest / 'lines.json', items)
+    cmd = [cfg['python'], '-u', '-X', 'utf8', str(R / 'voxcpm-tts/channel_voice.py'), str(dest / 'lines.json'), str(dest / 'vox'), '--project', 'shorts-dev-claude'] + (['--redo', ','.join(f'{ep:03}-{i:02}' for i in redo)] if redo else [])
+    code = subprocess.call(cmd); assert code in (0, 3), ('channel voice stopped', code)   # 3: some lines still differ after every try; the read-back below shows them
+    store(dest / 'takes.json', [dict(i=i, file=f"vox/{it['id']}.wav", text=it['text'], lines=[l['id'] for l in tk], sha256=sha(dest / 'vox' / (it['id'] + '.wav'))) for i, (it, tk) in enumerate(zip(items, takes), 1)]); print('takes', len(items), 'channel voice', cfg['id'], 'left to look at' if code else '')
+
 def tts(ep, redo=()):
     pl = plan(ep); dest = AUD / f'{ep:03}'; dest.mkdir(parents=True, exist_ok=True); takes = takes_of(pl)
+    if pl.get('voice') == 'voxcpm2': return tts_channel(ep, pl, takes, dest, redo)
     sys.path.insert(0, str(R / 'qwen3-tts')); import render_narration as e
     e.CHUNK_DIR = e.OUTPUT_DIR = dest; e.MAX_RENDER_ATTEMPTS = 3; e.MAX_NEW_TOKENS = 480  # about 38 s of speech; one sentence is under 10 s, so a runaway take ends early
     items = []
@@ -64,12 +73,12 @@ def asr(ep):
     mid = 'openai/whisper-large-v3-turbo'
     model = AutoModelForSpeechSeq2Seq.from_pretrained(mid, dtype=torch.float16, low_cpu_mem_usage=True).to('cuda:0'); proc = AutoProcessor.from_pretrained(mid)
     pipe = pipeline('automatic-speech-recognition', model=model, tokenizer=proc.tokenizer, feature_extractor=proc.feature_extractor, device='cuda:0')
-    cues = []; report = []; pos = 0.0; prev_shot = None; voice = []; sr0 = 24000
+    cues = []; report = []; pos = 0.0; prev_shot = None; voice = []; sr0 = 48000 if pl.get('voice') == 'voxcpm2' else 24000
     for r, tk in zip(rec, takes):
         a, sr = sf.read(dest / r['file'], dtype='float32'); assert sr == sr0
         if a.ndim == 2: a = a.mean(axis=1)
         raw_med = speech_median(a, sr); gain = max(-12, min(12, TARGET_DB - raw_med)); a = trim(a, sr) * np.float32(10 ** (gain / 20))
-        tmp = dest / ('_asr-' + r['file']); sf.write(tmp, a, sr)
+        tmp = dest / ('_asr-' + Path(r['file']).name); sf.write(tmp, a, sr)
         out = pipe(str(tmp), return_timestamps='word', generate_kwargs={'language': 'korean', 'task': 'transcribe'}); tmp.unlink()
         words = [w for w in out['chunks'] if w['timestamp'][0] is not None]
         dur = len(a) / sr; chars = []; times = []
@@ -107,7 +116,7 @@ def asr(ep):
         print(r['i'], round(sim, 3), round(dur, 2), out['text'].strip()[:60], flush=True)
     # cues are contiguous: each cue lasts until the next one starts (gaps belong to the earlier cue)
     for c, n in zip(cues, cues[1:]): c['end'] = n['start']
-    total = pos + 0.9; cues[-1]['end'] = total; n = round(total * sr0); track = np.zeros(n, np.float32)
+    total = pos + pl.get('tail', 0.9); cues[-1]['end'] = total; n = round(total * sr0); track = np.zeros(n, np.float32)
     for start, a in voice: i = round(start * sr0); track[i:i + len(a)] += a[:max(0, n - i)]
     sf.write(dest / 'voice.wav', track, sr0, subtype='FLOAT')
     low = [r for r in report if r['similarity'] < 0.82]

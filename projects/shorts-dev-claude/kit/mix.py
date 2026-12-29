@@ -24,12 +24,12 @@ def sound_events(ep, pl, runs):
     assert g == len(rows) and out; return out
 def mix(ep):
     check_storage(); d = AUD / f'{ep:03}'; pl, cues, runs, total = timeline(ep); n = total * 800; tm = read(d / 'timing.json')
-    v, sr = sf.read(d / 'voice.wav', dtype='float32'); assert sr == 24000 and sha(d / 'voice.wav') == tm['voiceSha']
-    lead = np.zeros(round(HEAD * sr), np.float32); v = np.concatenate([lead, v]); v = np.pad(v, (0, max(0, n // 2 - len(v))))[:n // 2]; sf.write(d / 'voice-timeline.wav', v, sr, subtype='FLOAT')
+    v, sr = sf.read(d / 'voice.wav', dtype='float32'); r2 = 48000 // sr; assert sr in (24000, 48000) and sha(d / 'voice.wav') == tm['voiceSha']   # r2: samples of the mix per voice sample
+    lead = np.zeros(round(HEAD * sr), np.float32); v = np.concatenate([lead, v]); v = np.pad(v, (0, max(0, n // r2 - len(v))))[:n // r2]; sf.write(d / 'voice-timeline.wav', v, sr, subtype='FLOAT')
     ff('-i', d / 'voice-timeline.wav', '-af', TAME + ',aresample=48000,pan=stereo|c0=c0|c1=c0', '-c:a', 'pcm_f32le', d / 'voice-tamed.wav')
     I, _ = loud(d / 'voice-tamed.wav'); vg = -16 - I
     ff('-ss', '13', '-stream_loop', '-1', '-i', MUSIC, '-t', f'{n / 48000:.4f}', '-af', 'aresample=48000,aformat=channel_layouts=stereo', '-c:a', 'pcm_f32le', d / 'music-raw.wav')
-    Im, _ = loud(d / 'music-raw.wav'); mg = -32 - Im; dur = n / 48000
+    Im, _ = loud(d / 'music-raw.wav'); target = pl.get('musicLufs', -32); mg = target - Im; dur = n / 48000
     graph = (f'[0:a]volume={vg:.3f}dB,alimiter=limit=0.75:attack=5:release=50:level=false:latency=true,asplit=2[vo][key];'
              f'[1:a]volume={mg:.3f}dB,afade=t=in:d=0.25,afade=t=out:st={dur - 0.8:.3f}:d=0.8[bg];'
              '[bg][key]sidechaincompress=threshold=0.045:ratio=3.2:attack=15:release=350:makeup=1[duck];'
@@ -48,9 +48,9 @@ def mix(ep):
     # per-cue speech level in the final master (same speech windows as the source takes)
     lv = []
     for c in cues:
-        a = c['a'] * 800; b = c['b'] * 800; seg = mono[a:b]; k = 2400; fr = seg[:len(seg) // k * k].reshape(-1, k); e = 10 * np.log10((fr * fr).mean(axis=1) + 1e-12); vs = v[a // 2:b // 2]; vf = vs[:len(fr) * (k // 2)].reshape(-1, k // 2); ve = 10 * np.log10((vf * vf).mean(axis=1) + 1e-12); act = e[:len(ve)][ve >= ve.max() - 22]   # only frames where the narrator is speaking
+        a = c['a'] * 800; b = c['b'] * 800; seg = mono[a:b]; k = 2400; fr = seg[:len(seg) // k * k].reshape(-1, k); e = 10 * np.log10((fr * fr).mean(axis=1) + 1e-12); vs = v[a // r2:b // r2]; vf = vs[:len(fr) * (k // r2)].reshape(-1, k // r2); ve = 10 * np.log10((vf * vf).mean(axis=1) + 1e-12); act = e[:len(ve)][ve >= ve.max() - 22]   # only frames where the narrator is speaking
         lv.append(round(float(np.median(act)) + corr, 2))
-    store(d / 'mix.json', dict(ep=ep, soundEffects=len(events), frames=total, samples=n, voiceGainDb=round(vg, 3), musicGainDb=round(mg, 3), musicTargetLufs=-32, duck=dict(threshold=0.045, ratio=3.2, attackMs=15, releaseMs=350), onsetTaming=TAME,
+    store(d / 'mix.json', dict(ep=ep, soundEffects=len(events), frames=total, samples=n, voiceGainDb=round(vg, 3), musicGainDb=round(mg, 3), musicTargetLufs=target, duck=dict(threshold=0.045, ratio=3.2, attackMs=15, releaseMs=350), onsetTaming=TAME,
           correctionDb=round(corr, 3), finalLufs=If, finalPeakDbfs=pk, cueSpeechMedianDb=lv, cueLevelRangeDb=round(max(lv) - min(lv), 2), adjacentMaxStepDb=round(max(abs(a - b) for a, b in zip(lv, lv[1:])), 2), music='Nimbus — Eveningland (YouTube Audio Library)', musicSha=sha(MUSIC), masterSha=sha(d / 'master.m4a'), humanListening='pending'))
     for f in ('voice-timeline.wav', 'voice-tamed.wav', 'music-raw.wav'): (d / f).unlink()
     print('mix', round(If, 2), 'LUFS peak', pk, 'cue level range', round(max(lv) - min(lv), 2), 'dB')

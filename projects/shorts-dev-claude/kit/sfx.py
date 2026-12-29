@@ -23,7 +23,11 @@ def psst():
     e = .7 * np.exp(-((t - .05) / .022) ** 2) + np.where(t > .10, np.minimum(1, (t - .10) / .02) * np.exp(-np.maximum(0, t - .20) * 22), 0)
     y = _band(n, 1800, 11000, 7) * e; return .24 * y / np.abs(y).max()
 def soft(): return .40 * knock()
-SOUNDS = dict(whoosh=whoosh, hit=hit, knock=knock, drum=drum, psst=psst, soft=soft)
+def pluck(f):
+    """One short marimba-like note, for demos where a press plays a tone."""
+    n = int(.55 * SR); t = np.arange(n) / SR; y = np.sin(2 * np.pi * f * t) * np.exp(-t * 9) + .30 * np.sin(2 * np.pi * 3.93 * f * t) * np.exp(-t * 32) + .10 * _band(n, 1500, 5000, 8) * np.exp(-t * 220); y[:72] *= np.linspace(0, 1, 72); y[-2400:] *= np.linspace(1, 0, 2400); return .30 * y / np.abs(y).max()
+NOTES = [392.0, 440.0, 523.25, 587.33, 659.25, 783.99, 880.0, 1046.5]   # five-tone scale from G4 to C6
+SOUNDS = dict(whoosh=whoosh, hit=hit, knock=knock, drum=drum, psst=psst, soft=soft, **{f'n{i}': (lambda f=f: pluck(f)) for i, f in enumerate(NOTES)})
 REAR = ([1000, 1500, 2200, 3300, 4800, 7000, 9500, 12000], [-2.9, -2.7, -4.8, -3.6, -3.2, -4.6, -6.1, -11.9])   # back minus front, dB, from the ear-flap wave model of episode 136
 def place(y, az):
     """Headphone placement of a mono sound: 0 front, 90 right, 180 back, -90 left. Spherical-head delay and shadow (Woodworth; Brown and Duda), duller from behind."""
