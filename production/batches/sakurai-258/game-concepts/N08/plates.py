@@ -54,21 +54,34 @@ def photos(f,g,n,k,u):
     still(f,g,key,548,519,889,653,k>=1)
     f.text(1437,359,main,47,Y)
     f.line(1157,452,1717,452,G if k>=1 else GRID,7)
+    if n==12:
+        for j,label in enumerate(('더러울 때   →   청소','아플 때   →   치료')):
+            if k>j:f.text(1437,552+j*111,label,41,Y if k==j+1 else WHITE)
+        return
+    if n==14 and k<2:sub='무엇을 눌러야 할까?'
+    if n==13 and k<2:sub='느낌표가 보이면 누르기'
     f.text(1437,555,sub,38,WHITE)
     if n in (13,14):
         q=['신호 대기','느낌표','폭탄','손을 멈추기'] if n==13 else ['오른쪽에서','가위','가위 버튼','같은 모양 선택']
-        f.text(1437,721,q[k],43,R if n==13 and k>1 else G)
+        if n==14 and k<2:
+            x=round(1700-263*ramp(u,0,.9)) if k==0 else 1437
+            f.dot(x,717,G,83,True)
+            f.text(x,717,'가위',43,G)
+        elif n==13 and k in (1,2):
+            if k==1:f.text(1437,696,'!',105,Y)
+            else:
+                f.dot(1437,696,R,55)
+                f.line(1465,663,1497,612,R,12)
+            f.text(1437,816,q[k],36,WHITE)
+        else:f.text(1437,721,q[k],43,R if n==13 and k>1 else G)
 
 def meal(f,g,n,k,t,u,starts):
     off=4 if n>=28 else 0
     def frame(id):return g('meal',off+id/60)
     if n in (21,28):
-        id=t
-        if t>=240:
-            a,b=({21:[(0,65),(23,124),(37,202),(32,78)],
-                  28:[(0,64),(0,120),(100,120),(120,168)]}[n])[k]
-            if starts[k]<240:u=max(0,(t-240)/max(1,(starts+[t+1])[k+1]-240))
-            id=round(a+(b-a)*min(1,u*1.27))
+        a,b=({21:[(0,35),(35,202),(0,201),(33,82)],
+              28:[(0,20),(20,119),(120,142),(142,167)]}[n])[k]
+        id=round(a+(b-a)*min(1,u*1.23))
         f.pic(134,178,1652,601,frame(id),(0,209,1920,906))
         for side in range(2):
             x=532+856*side
@@ -151,6 +164,12 @@ def details(f,n,k,u):
                 y=b+(i-2)*15
                 f.line(a-94,y,a-52,y,Y,6)
                 f.line(a+52,y,a+94,y,Y,6)
+        if k<2:
+            f.text(1378,353,'나이토 칸',51,Y)
+            f.text(1378,488,'드래곤 퀘스트 Ⅲ · Ⅳ',41,WHITE)
+            f.text(1378,597,'주임 프로그래머',40,G)
+            f.text(670,851,'개발 장비 예시',34,M)
+            return
         f.text(1378,316,'개발용 보드',48,WHITE)
         f.text(1378,467,'1㎡에 조금 못 미친 크기',40,Y)
         f.text(1378,626,'나무판 위의 회로 기판',39,G)
@@ -189,7 +208,8 @@ def details(f,n,k,u):
         }[n]
         for j,(a,b) in enumerate(points):
             x=960+(j-(len(points)-1)*.5)*(815 if n==32 else 574)
-            c=Y if j==min(k,len(points)-1) else G
+            active={15:[0,0,1,2],16:[-1,2,-1,-1],25:[0,1,1,2]}.get(n)
+            c=Y if (j==min(k,len(points)-1) if active is None else active[k] in (-1,j)) else G
             f.dot(x,451,c,144,True)
             f.text(x,451,a,44,WHITE)
             f.text(x,723,b,45,c)
