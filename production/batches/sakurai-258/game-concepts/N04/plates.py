@@ -9,38 +9,57 @@ def audio_windows(scene):return ()
 
 # Editorial excerpts of the later release. Keep the HUD and a consistent scale.
 REPLAY={
-    1: ([27.82,28.24,28.96,29.45,29.80],['러플레의 누적 대미지','21.3%  →  40.5%','왼쪽으로 난 흔적','다음 공격은 어디로?']),
-    12:([21.51,24.77,26.98,27.85,28.06],['두 사람 사이의 거리','오른쪽 위에서 내려온다','빨간 실드를 켠다','기다릴까, 파고들까?']),
-    17:([28.23,28.81,29.32,30.21,31.31],['맞기 직전','40.5%로 계속하는 대전','왼쪽에 착지','양쪽에서 거리 재기']),
-    28:([26.33,27.75,28.34,29.92,31.37],['두 사람만 남은 판','아이템을 끈다고 가정','실드가 풀린 뒤','다음에 닿을 자리'])
+    1: ([27.82,28.55,29.06,29.45,29.80],['러플레의 누적 대미지','21.3%  →  40.5%','왼쪽으로 난 흔적','다음 공격은 어디로?']),
+    12:([25.67,25.67,27.16,27.92,28.06],['두 사람 사이의 거리','오른쪽 위에서 내려온다','빨간 실드를 켠다','기다릴까, 파고들까?']),
+    17:([28.23,28.60,29.32,30.21,31.31],['맞기 직전','40.5%로 계속하는 대전','왼쪽에 착지','양쪽에서 거리 재기']),
+    28:([27.75,27.75,27.85,29.92,31.37],['두 사람만 남은 판','아이템을 끈다고 가정','실드가 풀린 뒤','다음에 닿을 자리'])
 }
 
 def replay(f,n,k,t,u,grab):
     beats,labels=REPLAY[n]
-    length=round(60*(beats[-1]-beats[0]))
-    if t<length:
-        at=beats[0]+t/60
-        caption='한 번에 보기'
+    # The preview fits inside the first line. Restart at the lead-in, even on a fast read.
+    start,end={17:(28.23,30.21),28:(27.75,30.16)}.get(n,(beats[0],beats[-1]))
+    length=round(60*(end-start))
+    split=CUE_FRAMES.get(f'{n:02}',[0,255])[1]
+    preview=t<min(length,split)
+    if preview:
+        at=start+t/60
+        caption='기본 속도'
     else:
-        at=beats[k]+(beats[k+1]-beats[k])*min(1,u*1.62)
+        phase=u if k else (t-length)/max(1,split-length)
+        at=beats[k]+(beats[k+1]-beats[k])*min(1,phase*1.35)
+        if n in (12,28) and k==0:at=end
         caption='구간별 관찰'
-    f.pic(73,195,1184,666,grab('peach',at),FULL)
     f.text(1546,265,caption,34,M)
-    f.text(1546,376,labels[k] if t>=length else '두 사람의 위치',41,Y)
+    label=labels[k]
+    if n==1 and k==1 and at<28.94:label='피치가 공격하면?'
+    if n==17 and k==1 and at<28.94:label='다시 보는 한 대'
+    if n==28 and k==2:
+        # Let the viewer see the shield go out before returning to the wider exchange.
+        if u<.28:
+            at=27.85+.17*(u/.28)
+        else:
+            at=28.02+1.90*min(1,(u-.28)/.67)
+        if int(at*60000/1001+1e-6)<1676:label='실드가 보일 때'
+    f.pic(73,195,1184,666,grab('peach',at),FULL)
+    f.text(1546,376,'두 사람의 위치' if preview else label,41,Y)
     if n in (1,17):
         f.d.rounded_rectangle((619,713,763,836),radius=18,width=6,outline=Y)
         if n==1 or k<2:
             f.text(1546,588,'맞기 직전   21.3%',37,WHITE)
-            if k>=1 and (n==17 or at>=28.82):f.text(1546,685,'맞은 뒤   40.5%',39,G)
+            if not preview and k>=1 and at>=28.94:f.text(1546,685,'맞은 뒤   40.5%',39,G)
         else:
             f.text(1546,590,'러플레      피치',34,WHITE)
             f.arrow(1520,675,1360,675,G)
             f.arrow(1570,675,1730,675,Y)
     else:
         f.text(1546,565,'공격을 재는 순간',34,M)
-        for j,what in enumerate(['접근','실드','공격']):
+        # The shield is visible from frame 1665 through 1675 at 60000/1001 fps.
+        src=int(at*60000/1001+1e-6)
+        stage=0 if src<1665 else 1 if src<1676 else 2
+        for j,what in enumerate(['접근','실드','해제']):
             x=1386+j*164
-            f.dot(x,654,G if j==int(at>27.47)+int(at>28.19) else GRID,17)
+            f.dot(x,654,G if j==stage else GRID,17)
             f.text(x,730,what,32,WHITE)
 
 SIZE={'four':(256,193),'shield':(256,192),'throw':(256,192),
@@ -52,7 +71,7 @@ def still(f,grab,key,cx,cy,w):
     h=round(w*ih/iw)
     f.pic(cx-w//2,cy-h//2,w,h,grab(key,0),(0,0,iw,ih))
 
-def archive(f,n,k,grab):
+def archive(f,n,k,u,grab):
     if n==22 and k==0:
         still(f,grab,'four',556,528,881)
         f.dot(866,542,Y,97,True)
@@ -65,11 +84,21 @@ def archive(f,n,k,grab):
             still(f,grab,key,x,502,797)
             f.text(x,842,what,39,G if k==1 and i==0 else WHITE)
         return
-    if n in (14,16,19,21):
+    if n==19:
+        still(f,grab,'stick',960,375,1404)
+        for j,(label,x,c,travel) in enumerate([('천천히',295,G,.82),('튕기기',1054,Y,.20)]):
+            pos=min(1,max(0,(k+u-j-.10)/travel))
+            f.text(x+236,659,label,37,c)
+            f.line(x,747,x+472,747,GRID,8)
+            f.line(x+472,717,x+472,777,WHITE,5)
+            if pos:f.line(x,747,x+round(472*pos),747,c,9)
+            f.dot(x+round(472*pos),747,c,20)
+        f.note('같은 끝 위치까지의 시간  ·  입력 예시')
+        return
+    if n in (14,16,21):
         key,notes={
            14:('launch',['피해가 쌓인다','아래쪽 퍼센트','멀어지는 착지 지점','다음 공격은 닿을까?']),
            16:('returning',['발판 밖','공중 점프  →  위 필살기','복귀  ·  발판으로 돌아오기','발판의 끝과 탈락 경계는 다르다']),
-           19:('stick',['왼쪽부터 약공격  ·  강공격  ·  스매시 공격','옆으로 톡 튕기며 공격','같은 방향  ·  같은 끝 위치','스틱이 움직이는 시간은?']),
            21:('roster',['대전 준비','누구를 고를까?','처음 만나는 8명  +  물음표 4개','가장 먼저 눈에 들어온 얼굴은?'])
         }[n]
         still(f,grab,key,960,479,1172 if n==21 else 1412)
@@ -133,7 +162,11 @@ def plan(f,n,k,u):
             f.text(1510,540,'감시 카메라',44,M)
             r=max(0,min(1,(v-.04)*1.34))
             x,y=min(1038,421+r*997),601-max(0,r*997-617)*.76
-            f.dot(x,y,G if x<=926 else (Y if k>=2 else M),22)
+            if x<=926 or y<=501:
+                f.dot(x,y,G if x<=926 else Y,22)
+            else:
+                f.dot(x,y,M,23,True)
+                f.text(1510,734,'시야 밖',38,R)
             f.text(1510,630,'나  ·  세로 복도' if k>=2 else '가  ·  가로 복도',38,Y if k>=2 else G)
             f.note('시야 전환을 설명하는 가상의 복도')
         return
@@ -237,7 +270,7 @@ def render(scene,progress,grab):
         replay(f,n,k,t,u,grab)
     elif n in (2,8,14,16,19,21,22,23,25,26,27):
         f=Frame(TITLES[n-1],'초대 대난투  ·  정지 자료')
-        archive(f,n,k,grab)
+        archive(f,n,k,u,grab)
     else:
         f=Frame(TITLES[n-1],'원리 도식')
         plan(f,n,k,u)
