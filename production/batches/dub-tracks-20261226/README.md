@@ -17,6 +17,7 @@ The narration is then mixed over the video's own game sound and music, never ove
 Order: files as `download/<id>.mp4`, `unmix.py cuda` (about two minutes of graphics card time for 57 minutes of video), then `mixall.sh`. Before uploading, `leak.py` compares the loudness of the rest while the voice speaks and in pauses, and `bedcheck.py` lets speech recognition read the rest: of 844 lines one was still half readable, at -73 dB. What stays loud is drums and game effects.
 Downloading from Studio: in the user's Chrome "오프라인 저장" saves without a window into the folder set in Chrome; the built-in browser opens a Windows save window that only the user can answer. The file name is the title, so match files by click order, title and length, and move them out of that folder at once.
 Uploading many tracks: a script in each Studio page opens the dialog and checks language and file name, and one helper per page only hands over the files. Five pages took 22 minutes for 350 tracks.
+Reading the states later: a Studio page that stays open keeps showing old states ("처리 중") for hours. Load the language page of each video afresh before counting.
 While `shared/output/DUB_TRACKS_HOLD` exists, `dub_voice.py` and `dub_check.py` leave the graphics card to other projects. Create it when another project asks for a turn and delete it afterwards.
 `dub_voice.py --redo` silently ignores languages that are missing from the job file, so name the job that holds them.
 Media, scripts of private videos and reports stay on the media drive, not in this repository.
