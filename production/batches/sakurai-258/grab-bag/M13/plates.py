@@ -76,6 +76,29 @@ def chapter(f,grab,n,k,u):
             if k:f.arrow(1260,718,1260,577,WHITE,6)
             f.text(1376,819,'아래에서 점프  ·  원리',38,WHITE)
 
+def brick(f,x,y):
+    for row in range(3):
+        cuts=(0,39,78) if row!=1 else (0,18,60,78)
+        top=y+row*26
+        for a,b in zip(cuts,cuts[1:]):
+            f.d.rectangle((x+a,top,x+b-4,top+21),fill=Y)
+            f.line(x+a,top+18,x+b-4,top+18,'#b98243',5)
+
+def page(f,x,y,book,second):
+    c=Y if second else G
+    if book:
+        f.d.rounded_rectangle((x-37,y-46,x+37,y+46),8,outline=c,width=6)
+        f.line(x-21,y-43,x-21,y+43,c,5)
+        f.text(x+9,y,2 if second else 1,35,c)
+    elif second:
+        f.d.polygon([(x-54,y+38),(x-36,y-27),(x+7,y-49),(x+40,y-22),(x+54,y+38)],fill=c)
+        f.d.polygon([(x-29,y+39),(x-16,y-9),(x+8,y-16),(x+19,y-2),(x+25,y+39)],fill=BG)
+    else:
+        for dx,off in ((-27,10),(22,-9)):
+            f.line(x+dx,y+5,x+dx,y+43,c,10)
+            for dy in (-4,17):
+                f.d.polygon([(x+dx-32,y+off+dy+12),(x+dx+32,y+off+dy+12),(x+dx,y+off+dy-42)],fill=c)
+
 def pace(f,grab,n,k,u):
     if n==8:
         sec=(5.3+1.1*u,6.4+2.3*u,8.7+2.3*u,11+u)[k]
@@ -99,16 +122,16 @@ def pace(f,grab,n,k,u):
                     a=x-353+i*72
                     f.d.rounded_rectangle((a,668,a+62,735),6,fill=c)
                 f.text(x,808,f'{num} KB',51,c)
+        if k>=1:f.text(959,630,'한 칸에 4 KB',35,M)
         if k==3:f.text(959,808,'16 KB 차이',42,WHITE)
     elif n==12:
         f.pic(130,172,741,695,grab('nes',min(10.3,6.4+1.6*(k+u))),NES)
         f.text(1390,305,'한 가지 모양',46,Y)
-        f.d.rectangle((1349,385,1427,463),outline=Y,width=8)
+        brick(f,1349,385)
         if k>=2:
             f.arrow(1388,490,1388,582,G)
-            for j in range(6):
-                a=1128+j*89
-                f.d.rectangle((a,608,a+78,686),outline=Y,width=8)
+            for j in range(min(6,1+int(8*u)) if k==2 else 6):
+                brick(f,1128+j*89,608)
             f.text(1391,788,'여러 위치에 배치',45,G)
     else:
         f.pic(140,175,736,690,grab('nes',14+2.5*(k+u)),NES)
@@ -153,6 +176,7 @@ def hardware(f,n,k,u):
         f.text(418,265,'책장' if desk else '팩 안의 자료',48,M)
         f.text(1467,265,'책상' if desk else '본체에서 읽는 창',48,M)
         for j in (0,1):
+            page(f,135,431+214*j,desk,j==1)
             tile(f,418,431+214*j,(('책 한 권','다른 책') if desk else ('숲 그림','동굴 그림'))[j],(G,Y)[j])
         f.d.rounded_rectangle((1180,353,1754,719),14,outline=WHITE,width=7)
         if k:
@@ -161,7 +185,8 @@ def hardware(f,n,k,u):
             f.line(623,y,827,y,c,7)
             f.line(827,y,827,536,c,7)
             f.arrow(827,536,1180,536,c,7)
-            tile(f,1467,536,(('책 한 권','다른 책') if desk else ('숲 그림','동굴 그림'))[int(k>=2)],c,363)
+            page(f,1467,458,desk,k>=2)
+            tile(f,1467,605,(('책 한 권','다른 책') if desk else ('숲 그림','동굴 그림'))[int(k>=2)],c,363)
         if k==3:f.text(960,819,'바꿔 주는 칩' if desk else '뱅크 전환  ·  같은 주소로 다른 자료 읽기',44,Y)
     elif n==16:
         tile(f,429,355,'본체의 소리',G,447)
