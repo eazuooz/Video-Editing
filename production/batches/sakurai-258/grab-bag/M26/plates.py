@@ -1,7 +1,7 @@
 from early import CaptureFrame as Frame,G,M,WHITE,Y,GRID,R,BG,ink
 from kit import ramp
 REFERENCE_SECONDS={f"{i:02}":17 if i!=19 else 10 for i in range(1,20)}
-TITLES=["이 모험은 언제 시작됐을까?","검 한 자루를 들고","모험을 이어 가는 말","높이 올라가고 싶다면","계단 위에 누가 있나","다른 무대에서 다시 만나다","긴 모험을 담을 자리","내일 다시 켠다면","게임 팩에 쓰인 단위","한 칸이 더 생기면","길이 갈라지는 드라이브","도착지는 같아도","집에 있는 컴퓨터에서는","누군가에겐 첫 게임기","옆자리 친구만 아는 것","그 얘기를 못 들었다면","발견할 기회를 남기는 법","그해의 다른 실험","다음 갈림길"]
+TITLES=["이 모험은 언제 시작됐을까?","검 한 자루를 들고","모험을 이어 가는 말","높이 올라가고 싶다면","계단 아래의 적","다른 무대에서 다시 만나다","긴 모험을 담을 자리","내일 다시 켠다면","게임 팩에 쓰인 단위","한 칸이 더 생기면","길이 갈라지는 드라이브","도착지는 같아도","집에 있는 컴퓨터에서는","누군가에겐 첫 게임기","옆자리 친구만 아는 것","그 얘기를 못 들었다면","발견할 기회를 남기는 법","그해의 다른 실험","다음 갈림길"]
 CUE_FRAMES={}
 FULL=(0,0,1920,1080)
 def audio_windows(scene):return ()
@@ -28,6 +28,18 @@ def calendar(f,n,k,grab):
     if key=='cast2' and k>=1:
         f.dot(491,580,Y,34,True)
         f.arrow(320,680,456,603,Y,6)
+        f.text(491,721,'위치 비교  →',37,M)
+        f.line(1105,546,1348,546,M,10)
+        for j in range(5):
+            x=1348+44*j
+            y=546+29*j
+            f.line(x,y,x,y+29,M,8)
+            f.line(x,y+29,x+44,y+29,M,8)
+        f.line(1105,691,1610,691,M,10)
+        for y,col,role in ((507,G,'나'),(651,Y,'적')):
+            f.dot(1295,y,col,27)
+            f.text(1180,y,role,41,col)
+        if k>=2:f.arrow(1448,651,1345,651,Y,9)
     if key=='zel' and k==1:f.dot(491,560,G,31,True)
     if key=='zel4' and k==3:
         for x,x2 in ((450,292),(530,690)):
@@ -95,11 +107,11 @@ def maze(f,n,k,u):
     x,y=650,415
     if n==16:
         x=int(650+(-1)**k*238*(1-2*u))
-        y=410+88*(k%2)
+        y=410+int(88*ramp(u,0,1)) if k%2==0 else 498-int(88*ramp(u,0,1))
     f.dot(x,y,Y,20)
     f.dot(x,y,BG,8)
     if n==15 and k>=2:
-        for pos in (1350,1500):f.arrow(pos,712,pos,600,Y,11)
+        for pos in (1350,1500)[:1+int(k==3 or u>=.58)]:f.arrow(pos,712,pos,600,Y,11)
     f.text(1431,371,{15:'벽 앞에서',16:'힌트 없이 혼자',17:'빛이 새는 틈'}[n],58,Y)
     f.text(1431,492,{15:'비밀의 문',16:'여기에 문이 있을까?',17:'지나가도 괜찮은 곳'}[n],40)
 
@@ -132,7 +144,7 @@ def render(scene,progress,grab):
                 x=712+302*j
                 f.d.rectangle((x,y-57,x+283,y+57),fill=G if row else Y)
         if k>=1:f.text(1061,205,'당시 일반적인 게임 팩과 비교',35,M)
-        if k>=1:f.text(1650,581,'약 3배',36,G)
+        if k>=1:f.text(1697,581,'약 3배',36,G)
         if k>=2:f.text(1055,768,'진행 기록   →   내일 이어 하기',45,G)
     elif n==9:
         f.text(960,288,'메가비트 롬',61,Y)
@@ -147,7 +159,7 @@ def render(scene,progress,grab):
             x=482+j*480
             f.d.rounded_rectangle((x-163,365,x+163,692),12,outline=G if j<2 else Y,width=9)
             f.text(x,518,'방 '+str(j+1),50)
-            if j:f.arrow(x-300,528,x-187,528,G)
+            if j:f.arrow(x-300,528,x-187,528,G,7)
         if n==19 or k==3:
             f.arrow(930,731,517,731,Y)
             f.text(1395,515,'열쇠로 다시 열기' if n==10 else '다음 선택은?',44,Y)
