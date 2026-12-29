@@ -58,7 +58,8 @@ def dock(f,n,k,u):
 
 
 def ranges(f,n,k,u):
-    gap=470-45*(clamp(k-1+u) if n==4 else clamp(k-2+u) if n==3 else 1)
+    approach=clamp(k-1+1.45*u) if n==4 else clamp(k-2+1.35*u) if n==3 else 1
+    gap=495-121*approach
     x=565 if n!=5 else 565-237*clamp(k+u)
     y=693
     f.line(116,776,1801,776,GRID)
@@ -68,18 +69,23 @@ def ranges(f,n,k,u):
     if n==5:
         f.arrow(520,690,395,690,G)
         f.dot(331,517,Y,22)
+        f.line(565,386,565,705,GRID,5)
+        f.dot(565,386+319*clamp(k-1+u),R,13)
         if k>=1:
             f.dot(331,517,R,65,True)
             f.text(175,518,'지뢰',46,R)
             f.arrow(338,378,645,378,G)
     else:
-        f.arrow(x-74,y,x-74,y-425,G,10)
+        f.arrow(x-74,y,x-74,y-374,G,10)
         if k>=2 or n==3:
-            f.arrow(639,y-gap,639,y-gap+425,R,10)
+            f.arrow(639,y-gap,639,y-gap+374,R,10)
+        if approach==1:
+            f.line(483,y-gap,516,y-gap,G,7)
+            if k>=2 or n==3:f.line(614,y,647,y,R,7)
         if n==4:
             f.text(975,496,'같은 사거리',46,Y)
     step(f,x,y,'나')
-    step(f,565,max(220,y-gap),'적',R)
+    step(f,565,y-gap,'적',R)
     f.note(['서로를 향해 다가가요','내가 쏠 수 있는 순간, 상대도 쏠 수 있어요','날아오는 총알과 다음 발판을 같이 봅니다'][n-3])
 
 
@@ -110,10 +116,15 @@ def roster(f,n,k,u):
 
 def partner(f,n,k,u):
     t=(k+u)/4
+    if n==10:t=(.02,.18,.33,.58)[k]+(.16,.15,.25,.42)[k]*u
     friend=1255
     target=957
     player=957
     rise=0
+    if n==10:
+        rise=208*sin(pi*clamp(4*t))
+        friend=765+490*clamp(t*4)
+        target=520+437*clamp((t-.25)*4)
     if n==11:
         player=friend
         rise=205*sin(pi*clamp((t-.48)*2.1))
@@ -127,7 +138,7 @@ def partner(f,n,k,u):
         x=207+i*150
         lift=38*sin(pi*clamp((t-.43)*6)) if abs(x-player)<71 and n in (10,11) else 0
         box(f,x,505-lift,142,46,M,GRID)
-    step(f,friend,432-rise,'친구',Y)
+    step(f,friend,432+249*(1-clamp(t*4)) - rise if n==10 else 432-rise,'친구',Y)
     if n<12:
         step(f,player,679-104*sin(pi*clamp((t-.33)*3)),'나')
         if k<2:f.arrow(player,604,player,537,G)
@@ -167,7 +178,7 @@ def controls(f,n,k,u):
     for i,x in enumerate((547,1373)):
         c=(G,Y)[i]
         f.text(x,268,['왼손  ·  이동','오른손  ·  공격'][i],53,c)
-        hold=1 if n==19 and k>=3 else 1-clamp(4*u) if n==19 and k==1 else 0 if n==19 and k==2 else clamp((k+u-i)*2)
+        hold=1 if n==19 and k>=3 else 1-clamp(4*u) if n==19 and k==1 else 0 if n==19 and k==2 else clamp((k+u-(0 if n==19 else i))*2)
         f.dot(x,658,GRID,82)
         tip=x+hold*135
         f.line(x,658,tip,403,c,20)
@@ -192,8 +203,9 @@ def buttons(f,n,k,u):
     for i,label in enumerate(('왼쪽','오른쪽') if not pad else ('','점프' if n==23 else '')):
         f.dot(1223+248*i,522-86*i,Y if label else GRID,97)
         if label:f.text(1223+248*i,522-86*i,label,38,BG)
+        if n==22 and i==1 and k==3 and u*4%1<.55:f.dot(1471,436,G,121,True)
     f.text(957,222,['어디부터 누를까요?','버튼 두 개로 이동','이동과 점프를 양손으로'][2 if n==23 else int(not pad)],43,WHITE)
-    f.note('왼손은 방향, 오른손은 점프' if n==23 else '오른쪽으로 달리려면 오른쪽 버튼을 계속 눌러요')
+    f.note('왼손은 방향, 오른손은 점프' if n==23 else '오른쪽으로 달리려면 오른쪽 버튼을 계속 눌러요' if k>=2 else '지금 손이 먼저 가는 곳은 어디예요?')
 
 
 def layers(f,k,u):
@@ -232,9 +244,9 @@ def experiment(f,n,k,t,u,grab):
     elif n==26:
         frame=0 if k<=1 else round(119*u) if k==2 else 46
     elif n==30:
-        frame=min(t,239) if k<2 else round(88*u) if k==2 else 88
+        frame=min(67,t//5) if k<2 else round(67+21*u) if k==2 else 88
     else:
-        frame=round(239*clamp((k%2+u)*.6))
+        frame=round((88+70*u,158+68*u,88+92*u,180+58*clamp(u*1.34))[k])
     f.pic(90,163,1248,702,grab(key,base+frame/60),(0,0,1920,1080))
     a,b={
         20:('닿는 순간','눈의 변화' if k<3 else '타격 표시 추가'),
@@ -247,13 +259,18 @@ def experiment(f,n,k,t,u,grab):
     f.text(1580,330,a,45,G)
     f.text(1580,445,b,40,Y)
     if n==21 and k>0:
-        for i in range(4):f.dot(1469+73*i,580,G,27,ring=i>=(1 if k==1 else 4))
-        f.text(1580,669,'두 점을 먼저 채우면 승리',32,M)
+        points=1 if k==1 or k==2 and u<.24 else 2 if k==2 and u<.57 else 4
+        for i in range(4):f.dot(1469+73*i,580,G,27,ring=i>=points)
+        f.text(1580,669,{1:'반 점',2:'한 점',4:'두 점을 먼저 채우면 승리'}[points],34,M)
     else:
         f.arrow(1634,627,1388,627,M)
         if n==31:
-            x=402 if k<2 else 1026
-            f.arrow(x,218,x,296,Y)
+            if k<2:
+                f.arrow(449,203,396,262,Y)
+                if frame>=156:f.dot(354,308,R,76,True)
+            else:
+                f.arrow(1175,227,1109,322,Y)
+                if frame>=138:f.arrow(1044,410,1243,410,G,6)
         if n==24 and k>=2 and frame>=138:f.dot(966,433,Y,65,True)
 
 
@@ -302,7 +319,7 @@ def costs(f,n,k,u):
 
 
 def steps(f,k,u):
-    t=(k%2+u)/2
+    t=clamp((k%2+u)/1.74)
     for j,steps in enumerate([40,5]):
         def pos(t):
             return 440+1160*t,453+294*j-169*min(1,t*2,(1-t)*2)
@@ -324,7 +341,9 @@ def dive(f,n,k,u):
     step(f,x,y,'적',R)
     f.line(373,662,x-64,662,GRID,6)
     shot=clamp(u*1.3)
-    f.arrow(374,662,400+(x-488)*shot,662,Y)
+    reach=1635 if n==37 and k<2 else x-50
+    f.arrow(374,662,400+(reach-400)*shot,662,Y)
+    if shot==1 and y==662:f.dot(x,662,Y,65,True)
     if n==37:
         f.arrow(1410,342,1049,600,R)
         if k<2:f.text(892,407,'사정거리 위쪽',44,M)
