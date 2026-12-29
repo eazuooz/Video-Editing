@@ -6,6 +6,22 @@
 @media(max-width:900px){.stats{grid-template-columns:repeat(4,1fr)}.stats button{padding:8px 10px}.stats b{font-size:20px}.sum td:first-child,.sum th:first-child{position:sticky;left:0;background:#f7faf5;min-width:136px}td,th{padding:9px}.filters input{width:100%;flex-basis:100%}#detail table,#detail tbody,#detail tr,#detail td{display:block;min-width:0;width:auto!important;height:auto!important}#detail thead{display:none}#detail tr{border-bottom:1px solid #ced9cf;padding:10px}#detail td{padding:3px 6px;border:none}#detail td:first-child{font-weight:bold;font-size:13px}#detail td:nth-child(4),#detail td:nth-child(5){display:inline-block}}
 @media(max-width:540px){.stats{grid-template-columns:repeat(3,1fr)}.stats span{font-size:13px}.wrap{padding:16px 0}.primary{margin-top:0}.stats{margin-bottom:10px}nav{gap:14px}.filters select{max-width:100%}}
 .stats.live{grid-template-columns:repeat(auto-fit,minmax(min(150px,45%),1fr))}
+#theater{width:min(1140px,96vw);border:0;border-radius:10px;color:#f8f8ed;background:#112f27;padding:14px;max-height:96dvh}
+#theater::backdrop{background:#05110ed9}
+#theater button,#theater select{color:#162f28}
+#theater button:disabled{opacity:.55;cursor:default}
+#theater input{min-width:0;accent-color:#ffda78}
+#theater a{color:#ffda78}
+#theater .flex{gap:8px}
+#theater .flex:last-child{margin-top:11px;font-size:14px}
+#film,#nowPlaying{min-width:0;flex:1}
+#screen{display:block;aspect-ratio:16/9;width:100%;max-height:65dvh;background:#000;margin:10px auto}
+#movieError{color:#ffda78;padding-bottom:10px}
+#playlistActions button{background:#155e49;color:#fff;border:0;font-weight:bold}
+#playlistActions button:hover{background:#0b432f}
+#playlistActions{justify-content:start;margin:12px 0}
+#playlistActions small{color:#425d53}
+@media(max-width:560px){#theater{padding:10px;font-size:14px}#theater button{padding:8px}#film{order:-1;flex-basis:100%}}
 </style>
 <header><div class="wrap"><div class="flex"><span class="mark">얌얌코딩　/　영상 제작</span><small>2026. 12. 12. 기준　·　한국시간</small></div>
 <div class="flex"><div><h1>마사히로 재생목록 작업표</h1><p>전체 258개 주제 중 <strong>66개 반영</strong>　·　신규 제작 65편 + 기존 영상 대체 1건　·　25.6%</p></div><a class="primary" href="./design-review.html">18편 원본 비교 검수</a><a class="primary" href="http://127.0.0.1:9356/" target="_blank">12월 12일 검수본 ↗</a></div>
@@ -13,6 +29,7 @@
 <main><div class="stats" id="stats"></div>
 <div class="notice" id="info"><b>12월 12일 보관본</b>　<a href="./">현재 제작 현황 열기</a><br><small>아래 공개·예약 통계는 12월 12일 기록입니다.</small></div>
 <nav><button id="home">재생목록별 진행</button><button id="all">편별 작업표</button><button id="dates">공개 예정</button></nav>
+<div class="flex" id="playlistActions" hidden><button id="watch" type="button">연속 재생</button><button id="resume" type="button" hidden>이어 보기</button><small>검수 대기 중인 영상만 순서대로 재생해요. 마지막 시청 위치는 이 브라우저에 저장돼요.</small></div>
 <section id="overview">
 <div class="flex"><h2>주제별 제작 현황</h2><small>목록명을 누르면 편별 원제와 대응 영상을 볼 수 있어요.</small></div>
 <div class="panel"><table class="sum"><thead><tr><th>공식 목록</th><th>고유 주제</th><th>제작</th><th>공개</th><th>예약</th><th>비공개</th><th>확인 필요</th><th>검수 대기</th><th>대체</th><th>미착수</th><th>원본</th></tr></thead><tbody id="summary"></tbody><tfoot id="total"></tfoot></table></div>
@@ -27,6 +44,17 @@
 <p>공식 19개 재생목록의 고유 영상 300편 중 공지 3편과 모음집 39편은 참고용입니다. Uploads 두 목록은 같은 257편을 반대 순서로 담고 있습니다. 이름과 순서는 11월 19일 목록에서 가져와 12월 12일 공식 편수와 대조했습니다. 한국어 주제는 이해를 돕기 위한 요약입니다.</p>
 <p>작업표와 12월 12일 YouTube Studio 일반 동영상 목록, 같은 날 저장한 예약표, 디자인 세부 검수 기록을 참조했습니다. 공개일과 예약일을 구분하며 비공개 영상의 날짜는 업로드일입니다. 이 표는 기준일의 기록입니다.</p></details>
 <footer class="flex"><a href="https://www.youtube.com/@sora_sakurai_en/playlists" target="_blank">공식 재생목록 ↗</a><a href="https://studio.youtube.com/channel/UCOgtkPoyC0VXhCs7Xk3jvjQ/videos/upload" target="_blank">얌얌코딩 Studio ↗</a></footer></main>
+<dialog id="theater" aria-labelledby="nowPlaying">
+ <div class="flex"><b id="nowPlaying"></b><button id="stopWatching" type="button">닫기</button></div>
+ <video id="screen" controls playsinline preload="metadata" aria-label="한글 자막 검수본"></video>
+ <div id="movieError" hidden>영상을 불러오지 못했어요. 이 컴퓨터의 로컬 검수 서버를 확인해 주세요.</div>
+ <div class="flex">
+  <button id="previousFilm" type="button">이전 편</button>
+  <select id="film" aria-label="다른 편 선택"></select>
+  <button id="nextFilm" type="button">다음 편</button>
+ </div>
+ <div class="flex"><label><input type="checkbox" id="continuous" checked> 연속 재생</label><span id="position"></span><a id="direct" target="_blank" rel="noopener">현재 영상 열기 ↗</a></div>
+</dialog>
 <script>
 const db=/*DATA*/null;
 const $=id=>document.getElementById(id),cats=db.categories,rows=db.rows,core=rows.filter(r=>r.status!=='참고');
@@ -77,6 +105,72 @@ $('category').add(new Option('전체 제작 대상',''));$('category').add(new O
 for(const [k,c]of Object.entries(cats))$('category').add(new Option(c.name,k));
 for(const s of ['모든 상태','제작 완료',...states,...(current?[]:['게시 점검']),'참고'])$('stage').add(new Option(s,s==='모든 상태'?'':s));
 let visible=[];
+function mediaBase(row){
+ const base=row.links[0].split('#')[0].replace(/captioned\.mp4$/,'');
+ return row.cat==='D'?base+row.ours+'/':base;
+}
+const theater=$('theater'),screenVideo=$('screen');
+const bookmarkKey='yamyam.sakurai.position.v1';
+let playable=[],bookmark,playing=null;
+try{bookmark=JSON.parse(localStorage.getItem(bookmarkKey))}catch{}
+function refreshWatch(){
+ playable=current?filter(visible,'검수 대기'):[];
+ $('playlistActions').hidden=!playable.length;
+ $('watch').textContent=playable.length>1?'목록 연속 재생 · '+playable.length+'편':'검수본 재생';
+ const resume=playable.find(r=>r.id===bookmark?.id&&r.frames===bookmark.frames);
+ $('resume').hidden=!resume;
+ if(resume)$('resume').textContent=resume.id+' 이어 보기';
+}
+function remember(){
+ if(!playing||screenVideo.readyState<1||!screenVideo.currentSrc||screenVideo.currentSrc!==screenVideo.src)return;
+ const whole=Math.floor(screenVideo.currentTime);
+ if(!Number.isFinite(whole)||whole<1||screenVideo.error)return;
+ const t=screenVideo.ended?0:whole;
+ if(bookmark?.id===playing.id&&bookmark.t===t)return;
+ bookmark={id:playing.id,frames:playing.frames,t};
+ try{localStorage.setItem(bookmarkKey,JSON.stringify(bookmark))}catch{}
+}
+function chooseFilm(i,play=true,seek=0){
+ if(!playable[i])return;
+ remember();
+ screenVideo.pause();
+ playing=playable[i];
+ $('film').selectedIndex=i;
+ $('nowPlaying').textContent=playing.id+'　'+(playing.name||playing.ko);
+ $('position').textContent=(i+1)+' / '+playable.length;
+ $('previousFilm').disabled=i===0;
+ $('nextFilm').disabled=i===playable.length-1;
+ $('movieError').hidden=true;
+ screenVideo.src=mediaBase(playing)+'captioned.mp4';
+ $('direct').href=screenVideo.src;
+ screenVideo.onloadedmetadata=()=>{
+  if(seek>0&&seek<screenVideo.duration-1)screenVideo.currentTime=seek;
+ };
+ if(play)screenVideo.play().catch(()=>{});
+}
+function playList(i,play=true,seek=0){
+ if(!playable[i])return;
+ $('film').replaceChildren(...playable.map(row=>new Option(row.id+'　'+row.ko)));
+ theater.showModal();
+ chooseFilm(i,play,seek);
+}
+$('watch').onclick=()=>playList(0);
+$('resume').onclick=()=>playList(playable.findIndex(r=>r.id===bookmark?.id),true,bookmark?.t);
+$('film').onchange=()=>chooseFilm($('film').selectedIndex);
+$('previousFilm').onclick=()=>chooseFilm($('film').selectedIndex-1);
+$('nextFilm').onclick=()=>chooseFilm($('film').selectedIndex+1);
+screenVideo.ontimeupdate=remember;
+screenVideo.onerror=()=>{if(playing)$('movieError').hidden=false};
+screenVideo.onended=()=>{if($('continuous').checked&&playing)chooseFilm($('film').selectedIndex+1)};
+$('stopWatching').onclick=()=>theater.close();
+theater.onclose=()=>{
+ remember();
+ playing=null;
+ screenVideo.pause();
+ screenVideo.removeAttribute('src');
+ screenVideo.load();
+ refreshWatch();
+};
 function render(){
  const k=$('category').value,s=$('stage').value,q=$('query').value.trim().toLowerCase(),ref=cats[k];
  let base=k==='*'||(!k&&s==='참고')?rows:!k?core:rows.filter(r=>k in r.pos).sort((a,b)=>a.pos[k]-b.pos[k]);
@@ -85,11 +179,11 @@ function render(){
  $('heading').textContent=ref?.name||s||'편별 작업표';
  $('count').textContent=visible.length+'편 표시 / '+base.length+'편';
  $('playlist').hidden=!ref;if(ref){$('playlist').href=ref.link;$('playlist').textContent='공식 재생목록 ↗'}
+ refreshWatch();
  $('items').innerHTML=visible.map(r=>{
  let ourLinks=r.links.map((u,i)=>link(u,r.status==='제작 중'?'진행 보기 ↗':r.status==='검수 대기'?'검수본 열기 ↗':r.status==='확인 필요'?'기존 주소':r.status==='미착수'?'연관 영상':r.links.length>1?'영상 '+(i+1):u.includes('studio.')?'Studio ↗':'영상 ↗')).join('　');
  if(current && r.status==='검수 대기'){
-    const base=r.links[0].split('#')[0].replace(/captioned\.mp4$/,'');
-    const media=r.cat==='D'?base+r.ours+'/':base;
+    const media=mediaBase(r);
     ourLinks+='<small>'+['clean.mp4','ko.srt','en.srt'].map((file,i)=>link(media+file,['무자막','한글 자막','영문 자막'][i])).join(' · ')+'</small>';
  }
  let ours=(r.ours?'<b>'+esc(r.ours)+'</b>　':'')+ourLinks;
@@ -120,4 +214,6 @@ if(selected && core.some(r=>r.id.split(' · ').includes(selected))){
  render();
 }else if(Object.hasOwn(cats,selected)) show(selected);
 else show('','',true);
+const from=new URLSearchParams(location.search).get('watch');
+if(current&&from)playList(playable.findIndex(r=>r.id.split(' · ').includes(from)),false);
 </script></html>
