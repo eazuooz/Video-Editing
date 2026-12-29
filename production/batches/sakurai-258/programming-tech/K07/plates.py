@@ -14,17 +14,33 @@ def field(f,x,y,w,s,c,sz=43):
     f.text(x,y,s,sz,c)
 
 def robots(f,n,k,t,grab):
-    for i,x in enumerate((132,1010)):
-        mint=(n==1 and not i) or (n!=1 and i)
-        title='연습장' if n==1 and not i else '달빛 배달'
+    original=('연습장',True,'어제')
+    renamed=('달빛 배달',False,'첫 줄만 변경')
+    merged=('달빛 배달',True,'두 수정 병합')
+    if n==1:
+        pair=(original,('달빛 배달',False,'오늘'))
+    elif n==6:
+        pair=(renamed,('연습장',True,'마지막 줄만 변경') if k<2 else merged)
+    elif n==8:
+        if k<2:
+            pair=(('연습장',True,'색을 고친 공용 파일'),('달빛 배달',False,'동료의 사본'))
+        else:
+            pair=(('달빛 배달',False,'파일 전체 덮어쓰기'),('달빛 배달',True,'변경한 줄만 합치기'))
+    else:
+        pair=(('달빛 배달',False,'색을 잃은 파일'),('달빛 배달',True,'제목과 색 모두 확인'))
+    for i,(title,mint,label) in enumerate(pair):
+        x=(132,1010)[i]
         c=G if mint else Y
         tick=175+t%56
         frame=grab('courier',(8 if mint else 4)+tick/60)
         zoom=frame.crop((815,38,1103,200)).resize((770,433),Image.Resampling.NEAREST)
         f.im.paste(zoom,(x,309))
         field(f,x+385,239,715,title,c)
-        label={1:('어제','오늘'),6:('첫 줄만 변경','두 수정 병합'),8:('파일 전체 덮어쓰기','변경한 줄만 합치기'),10:('색을 잃은 파일','제목과 색 모두 확인')}
-        f.text(x+385,811,label[n][i],39,c)
+        f.text(x+385,811,label,39,c)
+        if (n==8 and k>=2 and i==k-2) or (n==10 and i==1 and k==1):
+            f.d.rectangle((x-4,305,x+774,746),outline=c,width=7)
+        if n==10 and k==0 and i==1:
+            f.d.rounded_rectangle((x+14,175,x+756,302),19,outline=WHITE,width=5)
 
 def changes(f,n,k):
     if n==3:
