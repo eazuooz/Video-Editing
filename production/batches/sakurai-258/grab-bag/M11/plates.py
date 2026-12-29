@@ -11,11 +11,19 @@ MESSAGE='왼쪽 석등을 찾아가세요.'
 
 def garden(f,n,k,u,grab):
     if n==2:
-        for i,(x,y,w,h,tag) in enumerate(((150,335,432,243,'손에 든 화면'),(821,246,928,522,'거실 화면'))):
+        for i,(x,y,w,h,tag) in enumerate(((150,310,432,243,'손에 든 화면'),(821,198,928,522,'거실 화면'))):
             if k<i:continue
             f.d.rounded_rectangle((x-20,y-20,x+w+20,y+h+20),21,outline=G if not i else Y,width=7)
             f.pic(x,y,w,h,grab('gardenoverview',3),FULL)
-            f.text(x+w//2,y+h+68,tag,35,WHITE)
+            f.text(x+w//2,y+h+54,tag,35,WHITE)
+        if k>=2:
+            for x,y,space,label in ((218,844,296,'가까이'),(908,844,758,'멀리')):
+                f.dot(x,y,WHITE,23,True)
+                f.dot(x+8,y,G,7)
+                f.line(x+37,y,x+space//2-47,y,Y,4)
+                f.line(x+space//2+47,y,x+space-15,y,Y,4)
+                f.line(x+space,y-27,x+space,y+27,Y,10)
+                f.text(x+space//2,y+2,label,33,Y)
         return
     if n==8 and k>=1:
         f.text(960,493,('','잠시 먼 곳을 보세요','눈을 천천히 깜빡여 보세요','잠깐 쉬어 가요')[k],50,M)
@@ -23,8 +31,12 @@ def garden(f,n,k,u,grab):
     f.pic(320,158,1280,720,grab('gardenoverview',4 if n in (1,6) else .12+min(7.62,(k+u)*1.92)),FULL)
     large=(n in (8,10) or (n==1 and k>=2) or (n==6 and k>0))
     text=ink(MESSAGE,53 if large else 28,WHITE)
-    width=389 if n==6 and (k==0 or k==1) else max(695,text.width+89)
-    f.d.rounded_rectangle((360,721,360+width,841),22,fill=BG,outline=Y if n==6 and k==1 else G,width=4)
+    width=max(695,text.width+89)
+    if n==6 and k<=2:
+        # Wait for the second sentence before widening the box.
+        widen=min(1,max(0,(u-.52)/.17)) if k==2 else 0
+        width=round(389+(width-389)*widen*widen*(3-2*widen))
+    f.d.rounded_rectangle((360,721,360+width,841),22,fill=BG,outline=Y if n==6 and k>0 and width<695 else G,width=4)
     tile=text.crop((0,0,min(width-53,text.width),text.height))
     f.im.paste(tile,(388,781-tile.height//2),tile)
     if (n==1 and k==3) or n==10:
