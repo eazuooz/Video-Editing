@@ -24,9 +24,19 @@ def layer(f,grab,mode,t,x,y,w,h,clip):
 def run_again(t,k,starts):
     return min(239,t-(starts[2] if k>=2 else 0))
 
+def coast(t,k,starts,release):
+    # Match the first pass to the spoken release. Show one full-speed replay.
+    if k==3:
+        return t-starts[3]
+    if t<=release:
+        return max(0,90+(t-release)//2)
+    return min(239,90+max(0,t-starts[2])//2)
+
 def deliveries(f,n,k,t,starts,grab):
-    tick=run_again(t,k,starts)
-    if n in (1,30) and k==1:tick=90
+    if n==32:
+        tick=min(239,max(0,t-144)) if k<2 else min(239,t-starts[2])
+    else:
+        tick=coast(t,k,starts,307 if n==1 else 185)
     layer(f,grab,5 if n==32 else 10,tick,136,188,1648,616,(32,45,268,133))
     if n==32:
         x=136+round((176-32)*1648/236)
@@ -35,7 +45,9 @@ def deliveries(f,n,k,t,starts,grab):
     if tick<90:chip(f,397,693,'입력   →',G,344)
     else:chip(f,397,693,'손을 뗌',Y,344)
     if tick>=145 and n!=32:chip(f,1433,683,'수령 완료',Y,357)
-    f.text(960,849,'목표선에 멈추기' if n==32 else '버튼을 놓은 뒤의 거리',38,WHITE)
+    caption='목표선에 멈추기' if n==32 else '버튼을 놓은 뒤의 거리'
+    if n!=32:caption+= '   ·   원래 속도로 다시 보기' if k==3 else '   ·   느리게 보기'
+    f.text(960,849,caption,38,WHITE)
 
 def fan(f,n,k,t,starts,grab):
     tick=run_again(t,k,starts)
@@ -69,6 +81,9 @@ def double(f,n,k,t,starts,grab):
             20:('빠르게 멈춤','천천히 멈춤'),22:('바로 서기','더 미끄러지기'),
             25:('풀만 놓기','파란 램프 추가'),27:('같은 구역','한 타일 위로')}
     tick=run_again(t,k,starts)
+    if n==20:
+        tick=coast(t,k,starts,218)
+        f.text(960,215,'원래 속도' if k==3 else '느리게',31,M)
     for i,mode in enumerate(SLOTS[n-1]):
         x=96+i*892
         col=(G,Y)[i]
@@ -79,13 +94,13 @@ def double(f,n,k,t,starts,grab):
             top=20
             layer(f,grab,mode,tick,x,294,836,500,(138,top-12,182,top+14))
         elif n in (15,16):
-            if k==1:tick=112 if n==15 else 185
+            if k<2:tick=min(239,t//2)
+            f.text(960,215,'느리게' if k<2 else '원래 속도',31,M)
             layer(f,grab,mode,tick,x,285,836,534,(34,0,286,161))
             if k in (1,3):
                 f.line(x+249,351,x+330,351,PALE,4)
                 f.line(x+502,351,x+583,351,PALE,4)
         elif n in (20,22):
-            if k==1 and n==20:tick=90
             layer(f,grab,mode,tick,x,302,836,449,(25,27,267,157))
             if tick>=90:
                 xx=x+round((164-25)*836/242)
