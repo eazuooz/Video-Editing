@@ -23,7 +23,7 @@ def film(f,n,k,u):
         if k>=2:f.text(945,800,'오늘 저녁   ·   2시간',52,Y)
         return
     if n in (1,2,10):
-        f.text(960,236,'오늘 저녁에 볼 수 있는 시간   ·   2시간',44,M)
+        f.text(960,236,'오늘 저녁에 볼 수 있는 시간   ·   2시간' if n!=10 else '지금 무엇을 눌러 볼까?',44,M)
         if n==1 and k==0:
             f.dot(960,549,Y,199,True)
             f.line(960,549,805,549,WHITE,10)
@@ -69,14 +69,14 @@ def blocks(f,n,k,u,grab):
         f.d.rounded_rectangle((1209,221,1441,553),14,outline=G,width=6)
 
 def combo(f,n,k,u,grab):
-    if n==7:at=(56.7,56.7+.42*u,57.12+.67*u,57.79)[k]
+    if n==7:at=(55.82+.21*u,56.03+1.09*u,57.12+.67*u,57.79)[k]
     else:at=(67.5+1.26*min(1,u*1.5),68.76,68.76+.64*u,69.4)[k]
     raw=grab('puyo',at)
     f.pic(120,166,1044,696,raw,PUYO)
     if n==7:
         if k<2:
             f.text(1508,310,'왼쪽 판',44,M)
-            f.pic(1220,388,576,264,raw,(94,608,610,845))
+            f.pic(1220,388,576,350,raw,(97,747,635,1074))
         else:
             f.d.rounded_rectangle((775,195,1006,270),12,outline=BG,width=11)
             f.d.rounded_rectangle((775,195,1006,270),12,outline=Y,width=5)
@@ -102,8 +102,9 @@ def render(scene,progress,grab):
     elif n in (7,8):
         f=Frame(TITLES[n-1],'뿌요뿌요 피버')
         combo(f,n,k,u,grab)
-    elif n==11:
-        f=Frame(TITLES[n-1],'정리')
+    elif n==11 or (n==10 and k==3):
+        f=Frame(TITLES[n-1],'정리' if n==11 else '테트리스 · 뿌요뿌요 피버')
+        if n==10:k,u=0,0.
         f.pic(83,266,834,486,grab('tetris',46.31+.91*min(1,u*1.5) if not k else 47.22),(48,0,1901,1080))
         f.pic(1050,266,729,486,grab('puyo',67.5+1.2*u if not k else 68.7),PUYO)
         f.text(500,811,'내 판에서 네 줄 지우기',40,G)
