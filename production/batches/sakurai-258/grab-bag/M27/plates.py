@@ -69,13 +69,18 @@ def shelves(f,n,k,u):
             f.text(x+124,568,NAMES[i],40)
         wide=n==7
         top=316 if not k else 316+int((68 if wide else 186)*(slide(u) if k==1 else 1))
+        if n==6:top=502
+        if wide and k>=2:top=384-int(68*(slide(u) if k==2 else 1))
         w=336 if wide else 229
         box(f,956-w//2,top,w,129,PAPER,R if wide else Y)
         if k>=2 and n==6:
             f.text(956,top+38,'정원',36,BG)
             f.text(956,top+91,'1986. 10. 1',29,BG)
-        else:f.dot(956,top+64,BG,31,True)
-        if wide and k>0:
+        elif wide and k==3:
+            f.text(956,top+38,'정원 2',36,BG)
+            f.text(956,top+91,'1994. 10. 1',29,BG)
+        elif n!=6:f.dot(956,top+64,BG,31,True)
+        if wide and k==1 and u>.38:
             for x in (808,1103):f.dot(x,491,R,20,True)
         if n==5:q='한 개만 먼저 넣어 봅니다'
         elif n==6:q='보이는 쪽에 제목과 날짜' if k>=2 else '어느 게임이었을까요?'
@@ -254,12 +259,13 @@ def cabinet(f,n,k,u):
             pos=623+focus*58+(14 if n==25 else 0)
             colour=SKY if n==25 else Y
             cable(f,567,230+focus*81+(16 if n==25 else 0),pos,colour,10)
-            f.line(pos,745,1199,745,colour,9)
-            f.arrow(1199,745,1199,625,colour,9)
+            port=1160+focus*91
+            f.line(pos,745,port,745,colour,9)
+            f.arrow(port,745,port,625,colour,9)
             box(f,1108,443,572,174,SLATE,M)
             for i in range(6):f.dot(1160+i*91,530,colour if i==focus and k>=2 else GRID,22)
             f.text(1390,342,'영상 입력 선택기' if n==23 else '전원별 표시 예시',44)
-            f.text(1480,747,ROOMS[focus] if k>=2 else '어느 기기?',46,Y)
+            f.text(1618,747,ROOMS[focus] if k>=2 else '어느 기기?',46,Y)
         else:
             for i,(name,c) in enumerate([('HDMI 영상',Y),('전원',SKY),('통신',G)]):
                 f.line(1179,320+i*119,1276,320+i*119,c,13)
