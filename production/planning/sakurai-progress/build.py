@@ -76,6 +76,6 @@ assert counts=={'미착수':192,'검수 대기':18,'공개':34,'예약':9,'비�
 payload=dict(asOf='2026-12-12',categories=cats,counts=counts,rows=data)
 (P/'progress.json').write_text(json.dumps(payload,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
 if (P/'board.template.html').exists():
-    template=(P/'board.template.html').read_text('utf8')
-    (P/'index.html').write_text(template.replace('/*DATA*/null',json.dumps(payload,ensure_ascii=False,separators=(',',':')).replace('</','<\\/')),encoding='utf8')
+    from review_board import render
+    render()
 print(counts)
