@@ -33,6 +33,9 @@ def aisle(f,n,t,k,u,grab):
         f.d.rounded_rectangle((a-20,214,a+w+20,bottom+61),30,fill='#172321',outline=c,width=5)
         f.text(x,272,name,42,c)
         sec=origin+min(frames-1,t%(frames+21))/60
+        if idx==0 and n!=17 and k==1:
+            # Put the extension and recovery under the spoken punch cue.
+            sec=.1+1.89*u
         f.pic(a,340,w,h,grab(key,sec),FULL)
         f.d.rectangle((x-51,bottom+22,x+51,bottom+34),fill=c)
     if n!=7:
@@ -71,7 +74,7 @@ def dial(f,n,k,u,t):
 
 def shopping(f,n,k,u,t,grab):
     if n==6:
-        f.pic(388,169,1144,644,grab('courier',.1+min(3.47,3.47*u)),FULL)
+        f.pic(388,169,1144,644,grab('marks',.1+min(3.47,3.47*u)),FULL)
         f.text(972,854,('50엔씩 4번','남은 동전 한 개','다시 해 볼까?','다른 게임은 어떨까?')[k],39,Y)
         for j in range(4):
             spent=0 if k==0 else (min(3,1+int(u*4)) if k==1 else 3)
