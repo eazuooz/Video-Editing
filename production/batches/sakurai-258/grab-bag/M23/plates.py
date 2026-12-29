@@ -65,7 +65,7 @@ def count_up(f,n,k,u,t):
                     f.d.rectangle((a,y-27,a+49,y+23),fill=G if (8>>j)&digit else GRID)
         f.note(['A는 10, F는 15','0부터 15까지','왼쪽부터 8, 4, 2, 1','네 칸으로 16가지'][k])
     else:
-        vals={5:[-1,0,1+min(1,int(u*2)),3],6:[4,4,5+min(2,int(u*3)),8],7:[9,10,11+min(3,int(u*4)),15]}
+        vals={5:[-1,0,1+int(u>=.405),3],6:[4,4,5+int(u>=.21)+int(u>=.42),8],7:[9,10,11+sum(u>=t0 for t0 in (.12,.34,.52)),15]}
         v=vals[n][k]
         number(f,644,319,v,160,G)
         if v>0:
@@ -107,11 +107,23 @@ def reveal(f,n,k,u,t):
                 f.text(1077+i*171,y,num,43,G if i==0 else Y)
         if k>=2:f.text(1519,505,'가운데 4줄',45,Y)
     elif n in (12,13):
+        if n==12 and k<2:
+            board(f,301,269,65)
+            f.text(561,207,'꺼짐과 켜짐',39)
+            if not k:
+                for i,(colour,txt) in enumerate(((GRID,'0  ·  꺼짐'), (G,'1  ·  켜짐'))):
+                    y=378+i*175
+                    f.d.rectangle((1084,y,1195,y+111),fill=colour)
+                    f.text(1394,y+55,txt,50)
+            else:
+                f.arrow(888,534,1031,534,Y,6)
+                board(f,1101,269,65,mode='color')
+                f.text(1361,207,'투명과 세 가지 색',39)
+            return
         for j,label in enumerate(['첫째 장','둘째 장','겹친 결과']):
             x=143+608*j
-            if n==12 and k<2 and j<2:continue
-            f.text(x+216,242,label if k or n==13 else '윤곽만',39)
-            board(f,x,325,54,mode=['low','high','color' if k or n==13 else 'mono'][j])
+            f.text(x+216,242,label,39)
+            board(f,x,325,54,mode=['low','high','color'][j])
             if n==13 or k==3:
                 px,py=[(0,0),(3,6),(1,4),(4,2)][k if n==13 else 3]
                 a=x+54*px
