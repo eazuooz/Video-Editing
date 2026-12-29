@@ -1,0 +1,181 @@
+{
+ "n": 10206,
+ "code": "LD02.06",
+ "slug": "leveldesign-02-06-dots-keep-the-key-puzzle",
+ "topicId": "02.06",
+ "voice": "voxcpm2",
+ "game": "Celeste",
+ "gameKo": "셀레스트",
+ "headline": [
+  "열쇠를 잠긴 방에",
+  "넣어 버렸다?!"
+ ],
+ "title": {
+  "ko": "열쇠를 잠긴 방 안에 넣으면? 벽을 지워야 보이는 게임 맵의 비밀 #게임개발 #게임제작 #레벨디자인 #인디게임 #셀레스트",
+  "en": "The key is locked inside! Dots find the mistake #gamedev #indiedev #leveldesign #indiegame #celeste"
+ },
+ "question": "던전의 벽과 바닥을 전부 지웠는데 왜 열쇠 퍼즐은 그대로 남을까?",
+ "payoff": "열쇠 퍼즐의 알맹이는 방 모양이 아니라 무엇을 먼저 얻어야 다음으로 갈 수 있는가 하는 순서다. 방을 점으로, 문을 선으로 바꾸고 시작점부터 따라가면 열쇠가 잠긴 문 뒤에 있는 실수가 바로 보인다. 다른 것은 그대로 두고 열쇠 점만 문 앞쪽으로 옮기면 끝까지 이어지고, 벽을 다시 세워도 그 순서는 남는다.",
+ "reference": {
+  "codes": [
+   "LD02.06"
+  ],
+  "label": "주제 참고 도서",
+  "labelEn": "Topic reference (book)",
+  "channel": "Christopher W. Totten, An Architectural Approach to Level Design (2장)",
+  "url": "",
+  "urls": [],
+  "structure": "기존 초안(projects/shorts-leveldesign-02-06)의 순서를 지킨다: 실제 잠긴 문과 열쇠 → 방을 점으로, 잠긴 문을 선 위의 조건으로 → 연결은 그대로 두고 열쇠 위치만 문 뒤에서 앞으로 → 실제 방으로 돌아와 순서가 남아 있음을 확인. 열쇠가 문 뒤에 있는 실수를 맨 앞의 궁금증으로 당겼다. 책의 문장과 그림, Boss Keys 분석 영상은 쓰지 않는다"
+ },
+ "engineChoice": "Unity에서 같은 던전의 벽을 내리고 올리면서 점과 선으로 바꾸고, 시작점에서 갈 수 있는 곳을 실제 규칙(열쇠가 있어야 문을 지난다)으로 차례로 밝힐 수 있다.",
+ "assetRecords": [
+  {
+   "library": "own",
+   "asset": "Ep10206.cs",
+   "use": "방 일곱 개짜리 던전, 점과 선 그림, 열쇠와 자물쇠"
+  },
+  {
+   "library": "own",
+   "asset": "YamCat.cs",
+   "use": "얌얌코딩 고양이와 친구들"
+  }
+ ],
+ "sfx": true,
+ "tail": 0.7,
+ "shots": {
+  "G1": {
+   "type": "game",
+   "src": "c3IbaEYVUbY",
+   "layout": "crop",
+   "marks": [],
+   "in": 559.95,
+   "crop": [
+    355,
+    0,
+    1170,
+    1080
+   ],
+   "gameKo": "셀레스트",
+   "chip": "가시 사이의 열쇠",
+   "sub": "셀레스트",
+   "gamma": 1.35
+  },
+  "D1": {
+   "type": "demo",
+   "chip": "열쇠가 문 뒤에 있다",
+   "sub": "방 일곱 개짜리 던전",
+   "overlay": [],
+   "p": {
+    "in": 0.226
+   }
+  },
+  "D2": {
+   "type": "demo",
+   "chip": "벽을 지운다",
+   "sub": "방은 점, 문은 선",
+   "overlay": [],
+   "p": {
+    "wall": 0.255,
+    "dot": 0.62,
+    "line": 0.8
+   }
+  },
+  "D3": {
+   "type": "demo",
+   "chip": "열쇠 자리만 바꾼다",
+   "sub": "시작점부터 따라가기",
+   "overlay": [],
+   "after": 0.3,
+   "p": {
+    "stuck": 0.3,
+    "go": 0.164
+   }
+  },
+  "D4": {
+   "type": "demo",
+   "chip": "벽을 다시 세운다",
+   "sub": "순서는 그대로",
+   "overlay": [],
+   "after": 0.5
+  },
+  "G2": {
+   "type": "game",
+   "src": "c3IbaEYVUbY",
+   "layout": "crop",
+   "marks": [],
+   "in": 769.1,
+   "crop": [
+    980,
+    380,
+    770,
+    711
+   ],
+   "gameKo": "셀레스트",
+   "chip": "열쇠 먼저, 문은 나중",
+   "sub": "셀레스트",
+   "gamma": 1.35
+  }
+ },
+ "lines": [
+  {
+   "id": "10206-01",
+   "shot": "G1",
+   "ko": "열쇠다! 이걸로 {t|잠긴 문}을 열어요.",
+   "en": "A key! It opens {t|the locked door}."
+  },
+  {
+   "id": "10206-02",
+   "shot": "D1",
+   "ko": "그런데 열쇠를, {p|잠긴 방 안에} 두면요?",
+   "en": "But what if the key is {p|inside the locked room}?"
+  },
+  {
+   "id": "10206-03",
+   "shot": "D1",
+   "ko": "덜컹덜컹! {p|아무도 못 깨는} 게임이 돼요.",
+   "en": "Rattle, rattle! {p|Nobody can finish} this game."
+  },
+  {
+   "id": "10206-04",
+   "shot": "D2",
+   "ko": "이런 실수는 벽을 지우면 보여요. {t|방은 점, 문은 선}!",
+   "en": "Erase the walls and you can see it. {t|Rooms are dots, doors are lines}!"
+  },
+  {
+   "id": "10206-05",
+   "shot": "D3",
+   "ko": "시작부터 따라가 볼까요? 문 앞에서 {p|딱 막히죠}.",
+   "en": "Follow it from the start. At the door {p|we are stuck}."
+  },
+  {
+   "id": "10206-06",
+   "shot": "D3",
+   "ko": "열쇠만 문 앞으로 옮기면, {r|끝까지} 이어져요!",
+   "en": "Move only the key to the front and it goes {r|all the way}!"
+  },
+  {
+   "id": "10206-07",
+   "shot": "D4",
+   "ko": "벽을 다시 세워도 {t|순서}는 그대로! 그게 진짜 퍼즐이에요.",
+   "en": "Raise the walls again and {t|the order} stays. That is the real puzzle."
+  },
+  {
+   "id": "10206-08",
+   "shot": "G2",
+   "ko": "열쇠 먼저, 문은 나중! {r|철컥}!",
+   "en": "Key first, door later! {r|Click}!"
+  }
+ ],
+ "description": {
+  "ko": "열쇠와 잠긴 문이 있는 맵에서는 방의 모양보다 순서가 먼저입니다. 방을 점으로, 이어진 길을 선으로 바꾸고 잠긴 문에는 필요한 열쇠를 적으면, 무엇이 무엇보다 먼저여야 하는지만 남습니다. 이런 그림을 의존 관계 그래프(Dependency Graph) 또는 미션 그래프(Mission Graph)라고 부릅니다. 시연에서는 방 일곱 개와 길, 잠긴 문 하나를 그대로 두고 열쇠의 위치만 바꿨습니다. 열쇠가 하나뿐이고 돌아가는 길도 없는 맵이라, 열쇠가 잠긴 문 뒤에 있으면 시작점에서 다섯 방까지만 갈 수 있습니다. 열쇠를 문 앞쪽 방으로 옮기면 일곱 방 모두에 갈 수 있습니다. 게임 속 물건의 자리를 무작위로 섞는 랜더마이저를 연구한 논문도 같은 문제를 다룹니다. 바위를 부수는 망치가 바위 밑에 숨어 있으면 게임을 끝낼 수 없으므로, 세계를 점과 선의 그래프로 바꾸고 지금 가진 물건으로 갈 수 있는 곳을 계산합니다. 열쇠가 여러 개이거나 다른 길이 있는 게임에서는 그 조건도 그래프에 함께 적어야 합니다. 이 그림은 막힌 곳을 찾는 도구이며, 싸움의 재미나 분위기까지 알려 주지는 않습니다.",
+  "en": "In a map with a key and a locked door, the order matters before the shape of the rooms. Turn rooms into dots and paths into lines, write the needed key on the locked door, and only what has to come first remains. Such a drawing is called a dependency graph or mission graph. In the demonstration the seven rooms, the paths and the one locked door stay the same and only the key moves. There is a single key and no way around, so with the key behind the locked door only five rooms can be reached from the start. With the key in a room before the door, all seven can. A paper on randomizers, which shuffle where items are in a game, deals with the same problem: if the hammer that breaks rocks lies under a rock, the game cannot be finished, so the world is turned into a graph and the reachable places are computed from the items in hand. Games with several keys or other routes need those conditions in the graph as well. The drawing finds dead ends; it does not tell whether a fight is fun or a place has mood.",
+  "useKo": "크리에이티브 커먼즈 저작자 표시 라이선스로 공개된 플레이 영상에서 두 구간을 원래 속도로 소리 없이 발췌하고, 일부를 확대하고 밝기를 올린 뒤 해설과 자막을 추가했습니다. Unity 시연은 얌얌코딩이 직접 구현한 것입니다.",
+  "useEn": "Two excerpts at original speed, without sound, from gameplay shared under a Creative Commons Attribution license, partly enlarged and brightened, with narration and captions added. The Unity demonstration is our own implementation.",
+  "tech": [
+   "https://doi.org/10.1109/ACCESS.2021.3069114",
+   "https://www.boristhebrave.com/2021/02/27/lock-and-key-dungeons"
+  ]
+ },
+ "coverShot": "G2",
+ "coverAt": 769.95
+}
