@@ -55,13 +55,13 @@ def evidence(f,n,k,u,grab):
 
 
 def trial(f,n,k,u,t,grab):
-    extended=n==22 and (k==3 and u>.28)
+    extended=n==22 and k==3
     if n==12:
         position=9.85+min(3.51,t/117)
     elif n==13:
         position=9.85+min(3.51,t/97)
-    elif k==3 and u>.29:
-        position=9.85+min(3.51,(u-.29)*5.45)
+    elif extended:
+        position=9.85+min(3.51,max(0,u-.17)*7.7)
     else:position=13.36
     raw=grab('boost',position)
     rects=((234,399,862,771),(1019,399,1647,771))
@@ -70,7 +70,7 @@ def trial(f,n,k,u,t,grab):
         f.text(x+399,244,('시작 피해 0','시작 피해 30')[j],46,(G,Y)[j])
         f.pic(x,322,798,473,raw,rect)
         if n!=12:
-            shift=71*min(1,u/.28) if n==22 and k==3 else 0
+            shift=71*min(1,u/.17) if extended else 0
             edge=x+538+round(shift)
             for y in range(361,696,29):
                 f.line(edge,y,edge,y+18,R,6)
@@ -84,14 +84,22 @@ def trial(f,n,k,u,t,grab):
 def hand(f,n,k,u):
     if n==18:
         for j,x in enumerate((511,1401)):
-            f.dot(x,480,'#3d4746',231)
-            f.dot(x,480,'#101c20',199)
-            f.dot(x,480,'#7b8889',151)
-            for r in [133,117,100]:
-                f.dot(x,480,'#b4bfbb' if j==0 else '#879390',r,True)
-            f.text(x,787,('처음의 돌기','오래 쓴 뒤')[j],43,WHITE)
-        f.arrow(803,480,1115,480,Y,9)
-        if k>=2:f.text(960,218,'전작을 오래 즐긴 팀',43,Y)
+            f.dot(x,455,'#3d4746',172)
+            f.dot(x,455,'#101c20',148)
+            f.dot(x,455,'#7b8889',117)
+            if not j:
+                for r in (99,82,65):f.dot(x,455,'#e2eada',r,True)
+            # Side view of the edge under the player's thumb.
+            f.d.rounded_rectangle((x-212,688,x+212,730),12,fill='#7b8889')
+            for dx in (-180,-141,-102,102,141,180):
+                if not j:
+                    f.d.rounded_rectangle((x+dx-12,654,x+dx+12,703),12,fill=Y)
+                else:
+                    f.line(x+dx-11,688,x+dx+11,688,G,5)
+            f.text(x,799,('손끝에 걸리는 돌기','오래 쓰며 닳은 자리')[j],41,WHITE)
+        f.arrow(803,455,1115,455,Y,9)
+        f.text(960,212,'스틱을 위에서 보면' if k<2 else '전작을 오래 즐긴 팀',43,Y)
+        f.text(960,698,'옆에서 본 모양',35,M)
     elif n==20:
         for j in range(7):
             x=148+241*j
