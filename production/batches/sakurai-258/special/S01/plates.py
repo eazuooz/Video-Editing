@@ -15,7 +15,7 @@ TAKES = {
     1:(0, '지금 자리', '조금 앞', '아래 두 곳 중 하나를 골라 보세요', '두 발을 함께 쏘면?'),
     2:(0, '빗나감', '명중', '같은 시간에 같은 거리를 날아가요', '움직이는 시간만큼 앞을 봅니다'),
     7:(0, '현재', '예상 위치', '표적은 멈추지 않아요', '표적이 지나는 길목을 먼저 잡아요'),
-    12:(1, '회전', '회전 + 추진', '기수는 두 곳 모두 위로', '왼쪽은 계속 옆으로 갑니다'),
+    12:(1, '회전', '회전 + 추진', '먼저 두 화살표의 방향을 보세요', '왼쪽은 계속 옆으로 갑니다'),
     13:(1, '직선', '곡선', '점 사이의 간격은 같은 시간이에요', '오른쪽 속도가 남아 있어요'),
     16:(2, '여섯 개', '네 개', '윗줄의 시간이 다 되기 전에 돌아오세요', '문이 닫히는 순간을 보세요'),
     17:(2, '문 앞에서 멈춤', '문 통과', '두 칸 더 가면', '돌아올 때도 두 칸을 더 써요'),
@@ -35,11 +35,22 @@ def experiment(f,n,k,t,u,grab):
     take,left,right,question,answer=TAKES[n]
     # Hold the choice frame until the viewer has heard both options.
     if n in (1,37):
-        frame=min(t,108) if k<3 else 108+round(131*clamp(u*1.5))
+        frame=round(108*clamp(u*1.15)) if k==0 else 108 if k<3 else 108+round(104*clamp(u*1.38))
+    elif n==2:
+        # First hold the result, then replay only the interval from firing to impact.
+        frame=202 if k<2 else 108+round(94*clamp(.68*(k-2+u)))
+    elif n==12:
+        frame=round((55*u,55+38*u,93+49*u,142+97*clamp(u*1.4))[k])
+    elif n==13:
+        frame=239 if k==0 else 81+round(158*clamp((k-1+u)*.47))
+    elif n==17:
+        frame=round((107+15*u,122+54*clamp(1.38*u),81+41*u,122+54*clamp(1.38*u))[k])
+    elif n==22:
+        frame=round((25*u,25+8*u,33+80*u,113+121*clamp(u*1.42))[k])
     elif n==35:
         frame=0 if k<2 else round(239*clamp((k-2+u)*.63))
     elif n==16:
-        frame=round(30*u) if k==0 else round(30+50*(k-1+u))
+        frame=round((10*u,10+23*u,33+57*u,90+30*u)[k])
     else:
         frame=min(239,t) if k<2 else round(239*clamp(.6*(k-2+u)))
     raw=grab('decisions',take*4+frame/60)
@@ -82,7 +93,7 @@ def formation(f,n,k,u):
         f.text(x,240,label,46,G if j else Y)
         for edge in (-1,1):
             f.line(x+edge*382,325,x+edge*382,707,GRID,8)
-        travel=clamp((k+u-1)*.64) if n==6 else clamp(.42*(k+u))
+        travel=clamp((k+u-1)*.98) if n==6 else clamp(.78*(k+u))
         for i in range(9):
             removed=(i in ((3,4,5) if j==0 else (0,1,8)))
             dx=(i-4)*72
@@ -90,7 +101,7 @@ def formation(f,n,k,u):
                 continue
             c=(R if removed and k>=2+j else M) if n==5 else (G if j else Y)
             for row in range(3):
-                drop=86*clamp((travel-.84)/.16) if n==6 and j==0 else 0
+                drop=86*clamp((travel-.84)/.16) if n==5 or j==0 else 0
                 f.dot(x+dx+min(1,travel/.84)*72,421+75*row+drop,c,22)
         if n==6 and k>=2:
             f.text(x,739,'아직 한 칸 남음' if j else '벽에 닿아 아래로',39,G if j else R)
@@ -121,16 +132,17 @@ def dive(f,n,k,u):
         f.dot(a,266,M if a not in (540,1380) else GRID,21)
     for j in range(1 if n==8 else 2):
         def point(t):
-            return (540+724*t*t if j==0 else 1380-175*t*t,266+432*t)
+            return (540+724*t*t if j==0 else 1380+174*t*t,266+432*t)
         t=clamp(.37*(k+u-j*.83))
         for i in range(23):
             f.dot(*point(i/22),GRID,7)
         f.dot(*point(t),Y if not j else R,26)
     if n==9:
-        x=1264+318*clamp((k+u)*.64)
+        x=1264+290*clamp((k+u)*1.15)-150*clamp((k+u-2)*.95)
         f.dot(x,700,G,24)
-        f.arrow(1295,767,1582,767,G)
-        f.text(1440,837,'다음에 피할 자리',38,G)
+        if k<2:f.arrow(1295,767,1554,767,G)
+        else:f.arrow(1554,767,1404,767,G)
+        f.text(1440,837,'첫 번째 회피' if k<2 else '다시 한 발 왼쪽으로',38,G)
     else:
         f.text(960,837,'처음 줄을 떠나 아래로 파고듭니다',44,WHITE)
 
@@ -180,10 +192,10 @@ def grip(f,n,k,u):
             f.d.rectangle([a,y,a+212,y+189],outline=GRID,width=8)
             if close:f.d.rectangle([a,y,a+212,y+187*close],fill=R)
     pos=clamp(k+u-2)
-    x=551+pos*246 if n==19 else 551
+    x=561+pos*246 if n==19 else 561
     for i in range(2):
         a=x+i*165
-        y=701-267*(pos if i==0 and n!=20 else 0)
+        y=701-267*(pos if i==0 and n==18 else 0)
         f.dot(a,y,G if i==0 else Y,24)
         b=1247+i*322
         dx=96 if n==19 and k>=2 else 0
@@ -193,7 +205,8 @@ def grip(f,n,k,u):
         f.dot(b+dx,486+dy,G if i==0 else Y,33)
         f.text(b,679,'왼손' if i==0 else '오른손',44,M)
     if n==20:
-        f.dot(640,218+380*clamp((k+u)*.31),R,35)
+        f.dot(640,219+375*clamp((k+u)*.3),R,35)
+        if k>=2:f.line(561,737,726,737,G,8)
     f.note({18:'한 손으로 버티고 다음 손을 위로',19:'닫히는 창 옆으로 두 막대를 함께',20:'화분이 오면 두 막대를 아래로'}[n])
 
 
@@ -209,12 +222,14 @@ def flight(f,n,k,u):
         f.text(1597,330,'정면',48,G)
         if k>=2:
             f.arrow(361,364,966,657,Y,9)
+            f.d.rectangle((922,675,1010,718),outline=Y,width=6)
+            f.dot(1718,329,R,30)
             f.text(1146,673,'아래쪽',48,Y)
     else:
         f.d.rectangle((1120,608,1350,717),outline=Y,width=6)
         f.text(1235,662,'FUEL',45,Y)
         shape=[(308,329),(949,329),(1235,504),(1235,599)]
-        progress=(k+u)*.94 if n==23 else min(3,3*(k+u))
+        progress=(.28*u if k==0 else .28+1.72*u if k==1 else 2+clamp(1.6*(k-2+u))) if n==23 else min(3,2*(k+u))
         for j,((x,y),(a,b)) in enumerate(zip(shape,shape[1:])):
             t=clamp(progress-j)
             if t>0:
@@ -222,11 +237,12 @@ def flight(f,n,k,u):
                 f.dot(x+(a-x)*t,y+(b-y)*t,WHITE,15)
         if n==23:
             for j,(a,b,z) in enumerate([(690,259,'옆으로'),(1234,359,'비스듬히'),(1427,542,'수직으로')]):
-                if k>=j+1:f.text(a,b,z,41,Y)
+                if progress>=j:f.text(a,b,z,41,Y)
         else:
             f.text(915,248,'남은 연료',41,M)
             f.line(1105,246,1700,246,GRID,20)
-            f.line(1105,246,1105+round(150+336*clamp(k-1+u)),246,G,20)
+            fuel=235-95*clamp((k+u)/1.5)+360*clamp((k-1.5+u)*2)
+            f.line(1105,246,1105+round(fuel),246,G,20)
     f.note({21:'지상과 공중, 어느 버튼을 누를까요?',23:'스크램블의 낙하 경로  ·  방향을 나눈 도식',24:'연료 탱크까지 미리 거리를 둡니다'}[n])
 
 
@@ -276,7 +292,8 @@ def tunnel(f,n,k,u):
     for x in (571,1339):
         f.line(x,331,x,584,GRID,94)
     f.line(525,575,1385,575,GRID,91)
-    if n!=30 or k<2:
+    falling=(n==30 and k>=2) or (n==31 and k==3)
+    if not falling:
         f.dot(955,348,Y,69,True)
         f.text(955,348,'돌',44,Y)
     t=clamp((k-1+u)*.76)
@@ -288,8 +305,8 @@ def tunnel(f,n,k,u):
         f.dot(x,576,R,42 if n==29 and k>=1 else 25)
     if n==31:
         f.dot(955+179*clamp((k-2.6+u)*3),575+134*clamp((k-2+u)*2),G,24)
-    if n==30 and k>=2:
-        a=clamp((k-2+u)*.8)
+    if falling:
+        a=clamp((k-2+u)*.8) if n==30 else clamp(1.55*u)
         f.dot(955,348+202*a,Y,83)
         f.text(955,348+202*a,'돌',44,BG)
     f.note(['지나갈 곳을 파면서 공격할 자리도 정합니다','두 길이 만나는 곳에 떨어뜨려요','내가 숨을 곳부터 확인하세요'][n-29])
