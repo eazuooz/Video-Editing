@@ -41,21 +41,27 @@ def room(f,n,k,u):
                 lit=n==7 and k>=2 and order<=int((k-2+u)*3)+1
                 f.dot(x+47,y+40,Y if lit else '#3c4948',19)
                 if lit:f.text(x+47,y+38,str(order),26,BG)
-    f.dot(652,575,Y,25)
-    f.dot(652,575,BG,10)
+    leave=ramp(u,.1,.7) if n==7 and k==3 else 0
+    py=round(575-319*leave)
     if n==7:
         f.line(309,189,993,189,G,9)
-        if k>=1:f.dot(651,247,Y,34,True)
+        if k==2:f.dot((651,847,455)[min(2,int(u*3))],247,Y,34,True)
         if k==3:
             f.d.rectangle((603,188,699,307),fill='#293a38')
-            f.text(651,246,'1',32,Y)
+    f.dot(652,py,Y,25)
+    f.dot(652,py,BG,10)
     if n==8:
         if k==1:f.dot(651,247,Y,34,True)
         if k>=2:
             for i in range(6):
                 f.dot(652-min(i,3)*55,575-max(i-3,0)*53,G,9)
+    if n==11:
+        for sign,col in ((-1,G),(1,Y)):
+            if sign>0 and not k:continue
+            for i in range(1,7):
+                f.dot(652+sign*min(i,3)*55,575-max(i-3,0)*53,col,9)
     msgs={6:['출구는 어디지?','출구는 어디지?','힌트 하나만!','어느 벽일까?'],
-          7:['위쪽 벽','첫 단추를 찾아요','가운데부터','정답까지 본 뒤'],
+          7:['위쪽 벽','어느 단추부터?','가운데부터','정답까지 본 뒤'],
           8:['방에 들어서자마자','미리 본 단서','발이 향한 곳','첫 기록'],
           10:['오늘 해 볼 일','게임 하나','처음 들어간 방','어디로 갔나요?'],
           11:['내가 처음 본 것','그다음에 볼 것']}
