@@ -6,6 +6,7 @@ CUE_FRAMES={}
 FULL=(0,0,1920,1080)
 SOLO_AUDIO_SCENES=('10','11','13')
 PRESERVE_DYNAMICS=SOLO_AUDIO_SCENES
+MUSIC_PREROLL_FRAMES=9
 TRIAL={10:(75,75),11:(135,75),13:(135,135)}
 def audio_windows(scene):
     if scene not in SOLO_AUDIO_SCENES:return ()
@@ -17,7 +18,7 @@ def audio_windows(scene):
 from math import cos,sin,pi
 def mark(f,x,y,word,c=Y):
     f.dot(x,y,c,21)
-    f.text(x,y-59,word,32,c)
+    f.text(x+77,y-59,word,36,c)
 
 def hall(f,k,n):
     line=['실시간 플레이','신 광신화 파르테나의 거울','실패하면 종료','시계와 게임','체력에 눈이 간다면','두 번의 도전'][[2,3,7,8,18,19].index(n)]
@@ -118,15 +119,15 @@ def track(f,n,k,u):
         f.text(1597,392,'다음 장면',36,M)
     else:
         pos=[880,1377]
+        if n in (6,12):
+            f.line(880,236,880,753,Y,5)
+            f.text(880,819,'같은 시간',37,Y)
         for j,label in enumerate(['먼저 성공','늦게 성공']):
             y=360+291*j
             f.text(280,y,label,41)
             f.line(530,y,1666,y,GRID,15)
             f.line(530,y,pos[j],y,G,16)
             mark(f,pos[j],y,'통과',G)
-        if n in (6,12):
-            f.line(884,236,884,753,Y,5)
-            f.text(884,819,'같은 시간',37,Y)
         if n==12 and k>=3:
             f.arrow(934,736,1357,736,Y)
             f.text(1385,819,'기준 바꾸기',37,Y)
@@ -159,15 +160,15 @@ def door(f,n,k,u,t,span):
         f.d.rectangle((1288,y-100,1309,y+100),fill=G)
         f.text(1472,y-73,'문턱',35,G)
         # Both players walk the same route; only the lower one pauses to look.
-        time=4.9*(t/span) if n==20 else (3 if k<2 else min(4.89,3+1.9*(k-2+u)))
-        travel=time if not i else time-min(1.6,max(0,time-1.35))
+        time=5.5*t/span if n==20 else (3 if k<2 else min(5.5,3+2.5*(k-2+u)))
+        travel=time if not i else time-min(1.82,max(0,time-1.20))
         if i:
             f.d.rectangle((780,y+50,863,y+121),fill='#c57542',outline=Y,width=7)
             f.line(781,y+77,862,y+77,Y,6)
             f.text(821,y+176,'상자',33,Y)
         x=round(501+min(travel/3,1.29)*798)
         f.dot(x,y,Y,28)
-        if n==21 and k>=2:
+        if n==21 and k>=2 and x>=1299:
             f.dot(1299,y,Y,44,True)
         if n==21 and k<2:f.text(845,y-99,'3초 뒤  ·  '+('통과' if not i else '아직 상자 앞'),35,Y)
 
