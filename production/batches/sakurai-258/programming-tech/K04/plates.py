@@ -35,7 +35,16 @@ def contact(f,n,k,t,grab):
     if n==9 and k>=2:
         f.d.rounded_rectangle((1036,348,1744,814),18,outline=G,width=6)
     if n==4 and k:
-        f.text(960,302,('거리','효과','소리')[k-1],41,Y)
+        if k==1:
+            # Add each job when the narrator names it during the freeze.
+            label='판정 거리'
+            if t>=238:label+='    ·    빛'
+            if t>=265:label+='    ·    소리'
+        elif k==2:
+            label='타격감    ·    밸런스'
+        else:
+            label='판정 확인 완료    ·    빛과 소리 대기'
+        card(f,960,270,872,label,G if k==3 else Y,39)
     if show and large:
         for x,label,color in ((530,'빗나감',R),(1390,'적중',G)):
             card(f,x,260,325,label,color,39)
