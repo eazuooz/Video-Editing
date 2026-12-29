@@ -8,15 +8,31 @@ def audio_windows(scene):return ()
 
 
 def dish(f,n,k,u,grab):
-    if n==1:sec=(10.5+1.8*u,12.3+3.7*u,16+1.6*u,17.6+1.7*u)[k]
-    else:sec=(10.5,11.2+2.6*u,13.8+3.8*u,17.6+1.7*u)[k]
-    f.pic(368,179,1184,666,grab('cook',sec),FULL)
+    if n==1:
+        # Show the result by the end of the line about resisting cold.
+        sec=(11.5+1.15*u,12.65+5.65*u,18.3+.5*u,18.8+.5*u)[k]
+        crop=(640,362,1440,812) if k==0 else (401,224,1553,872)
+    else:
+        sec=(10.5,11.2+2.6*u,13.8+3.8*u,17.6+1.7*u)[k]
+        crop=FULL
+    f.pic(368,179,1184,666,grab('cook',sec),crop)
+    if n==1 and k>=2:
+        f.d.rounded_rectangle((681,712,1239,803),10,fill=BG)
+        f.text(960,758,'추위를 견디는 요리   ·   5분',43,Y)
 
 def scroll(f,n,k,u,grab):
     sec=(24.5+2.55*u,27.2,27.2+.99*u,28.2)[k] if n==6 else (27.2,27.2,27.2+.82*u,28.2)[k]
     im=grab('cells',sec)
     if n==6 or k<2:
-        f.pic(368,179,1184,666,im,FULL)
+        crop=FULL
+        if n==6 and k==0:
+            crop=(698,159,1850,807)
+        elif k==1 or n==7:
+            crop=(291,9,1627,761)
+        f.pic(368,179,1184,666,im,crop)
+        if n==6 and k==3:
+            f.d.rounded_rectangle((383,787,433,842),8,outline=Y,width=5)
+            f.arrow(535,699,441,782,Y,6)
         return
     f.pic(68,222,1104,621,im,FULL)
     f.d.rounded_rectangle((74,780,248,841),9,outline=Y,width=6)
