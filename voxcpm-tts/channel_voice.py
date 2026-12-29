@@ -20,6 +20,35 @@ LONGEST = .65   # seconds; the longest pause kept inside a line
 TRIES = 6   # a take is good when at most one sound differs from the script (read_back.py)
 
 def path(p): p = Path(p); return p if p.is_absolute() else ROOT / p
+
+def model_folder(configured):
+    """Use an opt-in verified disk copy without changing the voice or take identity."""
+    source = path(configured)
+    receipt = os.environ.get('YAM_VOICE_CACHE_RECEIPT')
+    if not receipt:
+        return source
+    try:
+        document = Path(receipt)
+        index = json.loads(document.read_text(encoding='utf8'))
+        cached = document.parent / source.name
+        files = index['files']
+        if Path(index['source']) != source or not {'model.safetensors', 'audiovae.pth'} <= files.keys():
+            return source
+        if {f.name for f in cached.iterdir()} != set(files):
+            return source
+        if {f.name for f in source.iterdir() if not f.name.startswith('.')} != set(files):
+            return source
+        for name, (size, original_time, cache_time, digest) in files.items():
+            a, b = (source / name).stat(), (cached / name).stat()
+            if a.st_size != size or b.st_size != size or (a.st_mtime_ns, b.st_mtime_ns) != (original_time, cache_time):
+                return source
+            with (cached / name).open('rb') as buf:
+                if hashlib.file_digest(buf, 'sha256').hexdigest() != digest:
+                    return source
+        return cached
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return source
+
 def reserve(project, *more, ask=None, wait=3600):
     """The shared graphics-card guard. A busy desktop or another job is waited for, never pushed aside."""
     sys.path.insert(0, str(ROOT / 'qwen3-tts'))
@@ -50,7 +79,7 @@ class Voice:
         if k:
             from voxcpm.model.voxcpm2 import LoRAConfig
             k['lora_config'] = LoRAConfig(**json.loads((path(s.c['lora']) / 'lora_config.json').read_text(encoding='utf-8'))['lora_config'])
-        s.m = VoxCPM.from_pretrained(str(path(s.c['model'])), load_denoiser=False, optimize=bool(s.c.get('compile')), **k); s.sr = s.m.tts_model.sample_rate
+        s.m = VoxCPM.from_pretrained(str(model_folder(s.c['model'])), load_denoiser=False, optimize=bool(s.c.get('compile')), **k); s.sr = s.m.tts_model.sample_rate
         ref = str(path(s.c['reference'])); s.who = dict(prompt_wav_path=ref, prompt_text=path(s.c['referenceText']).read_text(encoding='utf-8').strip(), reference_wav_path=ref)
     def say(s, text, seed=1):
         s.torch.manual_seed(seed); s.np.random.seed(seed)

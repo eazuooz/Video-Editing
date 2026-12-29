@@ -85,7 +85,11 @@ def voice(code,manifest,identity,live,home,retake=False):
     # The approved channel renderer waits for a safe GPU lease. Never fall
     # back to a different voice when the card is busy.
     record('synthesis','cuda:0')
-    subprocess.run(tts+['--device','cuda:0'],check=True,cwd=ROOT,creationflags=subprocess.BELOW_NORMAL_PRIORITY_CLASS)
+    env = os.environ.copy()
+    receipt = Path('D:/YamyamProduction/sakurai-voice-cache/quality-20261220/cache/verified.json')
+    if receipt.is_file():
+        env['YAM_VOICE_CACHE_RECEIPT'] = str(receipt)
+    subprocess.run(tts+['--device','cuda:0'],check=True,cwd=ROOT,env=env,creationflags=subprocess.BELOW_NORMAL_PRIORITY_CLASS)
     mirror(manifest,home)
     if retake:
         after=fingerprints()
