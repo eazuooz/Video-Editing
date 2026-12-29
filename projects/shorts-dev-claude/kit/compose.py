@@ -142,10 +142,13 @@ def caption_sprite(text):
     if tw(probe, plain, f)[0] > 900: f = font(44)
     rows = [parts]
     if tw(probe, plain, f)[0] > 900:      # two balanced rows at a space
-        words = plain.split(' ')
-        def cost(i):                      # even halves, but rather after a comma or full stop and never next to a one-letter word
+        words = plain.split(' '); spans, q = [], 0
+        for w, c in parts:
+            if c != '#101010': spans.append((q, q + len(w)))
+            q += len(w)
+        def cost(i):                      # even halves, but rather after a comma or full stop, never next to a one-letter word or inside an emphasised phrase
             wa, wb = tw(probe, ' '.join(words[:i]), f)[0], tw(probe, ' '.join(words[i:]), f)[0]
-            return abs(wa - wb) - (320 if words[i - 1][-1] in ',.?!' else 0) + (200 if len(words[i].strip(',.?!')) == 1 and words[i - 1][-1] not in ',.?!' else 0) + (200 if len(words[i - 1].strip(',.?!')) == 1 else 0) + (5000 if max(wa, wb) > lim else 0)
+            at = len(' '.join(words[:i])); return (260 if any(x < at < y for x, y in spans) else 0) + abs(wa - wb) - (320 if words[i - 1][-1] in ',.?!' else 0) + (200 if len(words[i].strip(',.?!')) == 1 and words[i - 1][-1] not in ',.?!' else 0) + (200 if len(words[i - 1].strip(',.?!')) == 1 else 0) + (5000 if max(wa, wb) > lim else 0)
         wide = lambda i: max(tw(probe, ' '.join(words[:i]), f)[0], tw(probe, ' '.join(words[i:]), f)[0])
         for size, lim in ((44, 900), (44, 960), (40, 960)):      # a very long line first gets a little more width, then a smaller font
             f = font(size); best = min(range(1, len(words)), key=cost)
