@@ -79,14 +79,19 @@ def cup(f,n,k,t,u,grab,starts):
             f.text(960,684,'반짝이는 면이 몇 개 보이나요?',45,Y)
         return
     if n==5:
-        at=4+(t%240)/60 if k<2 else 8+((t-starts[2])%240)/60
+        # Hold the top view for both counts. Unfold the band as the narration moves to faces.
+        at=4+1.35*(k+u)/2 if k<2 else 8+((t-starts[2])%240)/60
         labels=('3변','12변') if k<2 else ('띠 하나   3 × 2 = 6','띠 하나   12 × 2 = 24')
     else:
         at=(4 if n==13 and k==0 else 0)+(t%240)/60
-        labels={4:('같은 높이','같은 반지름') if k==1 else ('세 면씩 두른 컵','열두 면씩 두른 컵'),
+        labels={4:('둘레 3변','둘레 12변'),
                 12:('전시 화면','돌려 보세요'),13:('꺾이는 테두리','움직이는 빛') if k<2 else ('처음 보던 옆선','한결 매끈해진 옆선'),
                 15:('한 판을 즐기고','구경하는 시간까지')}[n]
-    f.pic(276,148,1368,706,grab('cups',at),(0,20,1920,1011))
+    if n==4:
+        if k>=1:f.text(960,188,'두 컵의 높이와 최대 반지름은 같아요',38,WHITE)
+        f.pic(336,228,1248,607,grab('cups',at),(0,20,1920,954))
+    else:
+        f.pic(276,148,1368,706,grab('cups',at),(0,20,1920,1011))
     for i,s in enumerate(labels):f.text(616+688*i,852,s,35,[Y,G][i])
 
 def texture(f,k):
@@ -122,7 +127,7 @@ def playback(f,k,u):
     for j in range(3):
         x=941+295*j
         active=k-1==j
-        if j>k-1 and k==1:continue
+        if j>k:continue
         f.text(x+119,311,f'구간  {j+1}',38,WHITE)
         for a in range(45):
             h=8+abs(42*math.sin(a*.44+j)+55*math.cos(a*.11+j))
@@ -130,7 +135,7 @@ def playback(f,k,u):
             f.line(x+5*a,499-h,x+5*a,499+h,col,3)
         if active:
             f.text(x+119,674,'재생 중',41,Y)
-            if k>=2:f.line(x+u*225,363,x+u*225,625,Y,4)
+            f.line(x+u*225,363,x+u*225,625,Y,4)
         elif j==k:f.text(x+119,674,'다음 준비',38,G)
     f.text(1330,826,'스트리밍 재생' if k==3 else '한 구간씩 미리 읽는다',39,WHITE)
 
