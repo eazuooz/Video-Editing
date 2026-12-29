@@ -199,11 +199,11 @@ def controls(f,n,k,u):
     elif n==14:
         x=372+701*clamp(k+u-2)
         f.dot(x,510,G,55)
-        r=57*sin((k+u)*12) if k==1 else 0
+        r=55*sin((k+u-1)*11) if k==1 else -50 if k>=2 else 0
         f.line(1240,589,1240+r,406,R,36)
         f.dot(1240+r,361,R,53)
-        f.text(1240,251,['멀리 있음','휘청임','잡을 수 있는 거리','자세 확인'][k],41,Y)
-        if k>=2:box(f,1177,488,416,354,G)
+        f.text(1240,251,['멀리 있음','휘청임','다가가기','잡을 수 있는 거리'][k],41,Y)
+        if k>=2 and x>=1030:box(f,1177,488,416,393,G)
         f.note('상대의 상태와 거리, 두 조건이 맞는 순간')
     elif n==15:
         f.line(261,644,1647,644,GRID,8)
@@ -235,8 +235,8 @@ def wide(f,k,u):
         box(f,x,484,545,391,M if k<3 else G)
         f.text(x,237,['화면 하나','화면 둘','화면 셋'][i],36,M)
     for j in range(2):
-        x=367+154*(k+u)+157*j
-        y=412+146*j+57*sin((k+u)*pi*(1+j*.52))
+        x=367+295*(k+u)+157*j
+        y=401+170*j+34*sin((k+u)*pi*(1+j*.52))
         f.dot(x,y,(WHITE,G)[j],30)
         box(f,x-109,y,138,62,BG,BG)
         f.text(x-109,y,['왼손','오른손'][j],33,WHITE)
@@ -247,12 +247,14 @@ def trade(f,n,k,u):
     if n==23:
         for i,d in enumerate((1122,568)):
             y=357+i*297
-            t=clamp((k%2+u-0.15)*.53*1122/d)
+            distance=d-101
+            travel=clamp((k%2+u-0.15)/1.72)*1021
             x=1568-d
             f.dot(x,y,G,31)
             f.dot(1568,y,R,39)
             f.line(x+49,y,1516,y,GRID,7)
-            f.dot(1516-(d-107)*t,y,Y,17)
+            f.dot(1516-min(travel,distance),y,Y,17)
+            if travel>=distance:f.dot(x,y,Y,51,True)
             f.text((1568+x)//2,y-99,['멀면 피할 시간도 길어요','가까우면 금방 닿아요'][i],40,Y)
         f.note('탄속은 같고 거리가 달라요')
     else:
@@ -288,7 +290,17 @@ def match(f,n,k,u):
         f.text(1460,278,'주먹',49,Y)
         f.arrow(420,373,420,616,G)
         f.arrow(836,496,1076,496,G)
-        f.dot(1460,483,Y,94,k==1)
+        pressed=(k==1 and u>=.352) or k==3 or (k==0 and u>=.64)
+        f.dot(1460,483,R if k==1 and pressed else Y,94,not pressed)
+        # Track a quarter turn from down to forward. Show where the failed attempt stopped.
+        for j in range(25):
+            a=pi*j/48
+            f.dot(553+196*sin(a),455+196*cos(a),GRID,8)
+        p=clamp(u*1.65) if k<2 else clamp(k+u-2)
+        a=pi*.5*min(.58 if k==1 else 1,p)
+        f.dot(553+196*sin(a),455+196*cos(a),R if k==1 else G,21)
+        caption=['아래에서 앞으로','방향을 다 돌리기 전에 눌렀어요','앞까지 돌리고','이제 주먹을 눌러요'][k]
+        f.text(973,748,caption,43,R if k==1 else Y)
         f.note('방향을 돌린 다음 공격 버튼을 누르는 흐름')
     else:
         f.text(960,249,'보이는 동작과 줄어드는 체력',47,WHITE)
@@ -319,7 +331,7 @@ def extra(f,n,k,u):
     else:
         for i,label in enumerate(['서둘러 피함','늦춰서 피함']):
             y=340+312*i
-            a=(k%2+u)/2
+            a=min(.79,(k%2+u)/2)
             f.text(337,y,label,42,M)
             x=1596-965*clamp(a*1.3)
             f.line(627,y,1636,y,GRID,5)
@@ -329,6 +341,8 @@ def extra(f,n,k,u):
             if a>.76 and not i:
                 f.dot(613,y,Y,66,True)
                 f.text(1100,y-83,'다시 돌아온 자리에서 맞음',37,R)
+            if a>.76 and i:
+                f.text(1100,y-83,'공격이 닿을 때는 피한 상태',37,G)
         f.note('공격이 닿을 때 내 위치를 확인해요')
 
 
