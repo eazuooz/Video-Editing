@@ -129,14 +129,14 @@ def boxes(f,n,k,u,t,grab):
             f.d.rectangle((1108,326,1278,624),outline=Y,width=4)
             f.text(1193,484,'틈',54,Y)
     elif n==8:
-        off=t%148
+        off=(0,round(76*u),76+round(72*min(1,1.65*u)),148)[k]
         px=1090+int(185*min(1,off/111))
-        y=341+int(249*min(1,off/111))
+        y=341+int(254*min(1,off/132))
         f.d.pieslice((px-62,y-61,px+62,y+63),180,360,fill=Y)
         for a in [-53,53]:f.line(px+a,y,px,y+31,Y,4)
         f.dot(px,y+33,Y,10)
         f.line(894,676,1705,676,G,7)
-        x=1530-round(255*min(1,off/95)) if k>=2 else 1530
+        x=1530-round(255*min(1,(off-76)/43)) if k>=2 else 1530
         f.d.polygon([(x-83,638),(x+83,638),(x+55,666),(x-55,666)],fill=G)
     else:
         for i in range(7):
@@ -190,7 +190,11 @@ def render(scene,progress,grab):
         order=around if (n==1 and k<2) or n==16 else missing
         if n==15 and k>=1:order=[0,.66,1.34,*range(2,8)]
         phase=starts[2] if n==1 and k>=2 else starts[1] if n==15 and k else 0
-        mark=flight(f,890,507,order,(t-phase)//21,G,244,not (n==1 and k==0))
+        step=(t-phase)//21
+        if n==15 and k>=2:
+            # Two extra positions and two hand states. Keep the catch visible.
+            step=min(8,int(u*10)) if k==2 else (0 if u<.14 else 1 if u<.73 else 2)
+        mark=flight(f,890,507,order,step,G,244,not (n==1 and k==0))
         if n==1 and k:
             px,py=at(890,507,1,244)
             f.dot(px,py,Y if k==1 else R,73,True)
@@ -211,12 +215,18 @@ def render(scene,progress,grab):
         if n==16:f.text(1440,488,'+ 1',92,Y)
     else:
         step=(t-(starts[1] if k else 0))//22
+        if n==11 and k>=1:
+            step=(min(3,int(u*4)) if k==1 else 4 if k==2 else 5+int(u*4))
+        if n==12 and k>0:
+            step=(0 if k==1 else min(1,int(u*3)) if k==2 else min(6,1+int(u*6)))
         for i,x in enumerate((502,1418)):
             order=around if not i or k==0 else [0,*range(7,0,-1)] if n==11 else missing
             if n==11 and i and k==0:continue
             flight(f,x,499,order,step,Y if i else G)
             label=('시계 방향' if not i else '시계 반대 방향') if n==11 else ('여덟 자리' if not i or k==0 else '일곱 자리')
             f.text(x,834,label,40,Y if i else G)
+            if n==12 and k>=2 and step==1:
+                f.arrow(*at(x,499,.1,223),*at(x,499,1.8 if i else .84,223),Y if i else G,6)
             if i and k and n==12:
                 f.dot(*at(x,499,1,223),R,58,True)
             if n==11 and k>=2 and step%8==4:f.dot(x,722,WHITE,56,True)
