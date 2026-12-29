@@ -110,6 +110,14 @@ def jumps(f,n,k,u,grab):
         for i,x in enumerate((104,1004)):
             a=(166,424)[i]+(round(180*u) if k==0 else 0)
             f.pic(x,283,804,480,grab('retry',a/60),LANE)
+            if k>0:
+                # Follow the takeoff foot on frames 166 and 424 in the same 616px crop.
+                toe=x+round((176,272)[i]*804/616)
+                edge=x+round(320*804/616)
+                color=(Y,G)[i]
+                f.dot(toe,706,color,38,True)
+                f.line(toe,746,edge,746,color,5)
+                f.line(edge,636,edge,752,color,5)
             f.text(x+402,219,('첫 시도','다시 시도')[i],43,(Y,G)[i])
         f.text(960,837,('어느 쪽이 넘을까요?','도약할 때의 발 위치','다듬을 시간 확보','출시 전 체험 기회와 비교')[k],39,Y)
 
