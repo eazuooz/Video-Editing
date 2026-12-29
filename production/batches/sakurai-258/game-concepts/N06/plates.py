@@ -71,7 +71,7 @@ def turn(f,n,k,t,u,starts,grab):
             x=365+i*594
             j=round(low+(high-low)*min(1.,u*1.8))
             if k==0 or k==3:j=high
-            f.pic(x-272,226,544,612,grab('corner',j/60),(960,0,1920,1080))
+            f.pic(x-272,194,544,612,grab('corner',j/60),(960,0,1920,1080))
             f.text(x,855,label,35,Y if i==max(0,k-1) or k==3 else WHITE)
         return
     if t<240:
