@@ -26,12 +26,15 @@ def scene_game(f,n,k,u,grab):
         for j,(name,crop,area) in enumerate((
             ('트리 가드',(438,828,1488,898),(326,666,886,703)),
             ('플레이어',(132,18,553,59),(162,233,387,256)))):
-            y=269+j*274
+            y=543-j*274
             col=Y if j==0 else G
+            focus=(k==1 and j==0) or (k==2 and j==1)
             f.text(1472,y,name,44,col)
-            f.d.rounded_rectangle(area,7,outline=col,width=4)
+            if focus:
+                f.d.rounded_rectangle((1159,y+46,1785,y+(110 if not j else 128)),8,outline=col,width=5)
+            f.d.rounded_rectangle(area,7,outline=col if k not in (1,2) or focus else GRID,width=6 if focus else 3)
             f.pic(1172,y+58,600,40 if not j else 58,raw,crop)
-        f.text(1472,787,('서로의 체력','아래쪽을 보세요','위쪽을 보세요','다음에 피할 순간은?')[k],39,WHITE)
+        f.text(1472,787,('서로의 체력','아래쪽  ·  적의 남은 체력','위쪽  ·  내 남은 체력','다음에 피할 순간은?')[k],39,WHITE)
     elif n==14:
         f.pic(95,244,960,540,raw,FULL)
         f.text(575,190,'친구가 좋아하는 엘든 링',36,M)
