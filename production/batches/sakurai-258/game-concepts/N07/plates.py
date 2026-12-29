@@ -25,9 +25,13 @@ def source(f,g,n,k,u):
             {1:[0,1,3,3],8:[2,0,0,1],17:[1,1,3,3],30:[1,3,1,3]}[n][k]]
         def y(i):return 169+round(i*944/256)
         a,b=y(y1),y(y2)
+        f.d.rectangle((260,a-4,470,b+4),outline=BG,width=15)
         f.d.rectangle((264,a,466,b),outline=Y,width=7)
         f.pic(1183,204,540,540,tile,(32,20,164,152))
-        f.d.rectangle((1274,204+round((y1-20)*540/132),1495,203+round((y2-20)*540/132)),outline=Y,width=5)
+        top=204+round((y1-20)*540/132)
+        bot=203+round((y2-20)*540/132)
+        f.d.rectangle((1270,top-4,1499,bot+4),outline=BG,width=14)
+        f.d.rectangle((1274,top,1495,bot),outline=Y,width=6)
         if n==17 and k==1:
             f.arrow(1543,367,1543,267,G,10)
             f.arrow(1543,367,1543,467,G,10)
@@ -59,6 +63,14 @@ def source(f,g,n,k,u):
 
 def flight(f,g,n,k,t,u,starts):
     def pic(i):return g('lift',(240*(n==19)+i)/60)
+    if n==11 and k==2:
+        i=round(86+46*min(1,u*1.4))
+        f.pic(328,153,1264,711,pic(i),FULL)
+        f.text(284,398,'하강',49,Y)
+        f.arrow(284,462,284,625,Y,11)
+        f.text(1640,604,'상승' if i<107 else '선 통과',49,G)
+        f.arrow(1640,539,1640,376,G,11)
+        return
     if n==11:
         for col,(lo,hi,cap) in enumerate([(25,81,'처음 밀기'),(82,101,'추가 추진'),(102,133,'선 통과')]):
             i=round(lo+(hi-lo)*min(1,u*1.45)) if k==col else hi
@@ -92,6 +104,10 @@ def flight(f,g,n,k,t,u,starts):
     if n==28:
         f.text(1643,612,'노란 점에서',33,M)
         f.text(1643,666,'두 번째 입력',33,M)
+        if k in (1,2):
+            f.text(269,614,'발견 예시  52F',34,WHITE)
+            f.text(269,670,'다시 입력  82F',34,Y if idx>=82 else M)
+            if idx>=82:f.text(269,748,'30프레임 · 0.5초',35,Y)
 
 def height(f,n,k,u):
     if n in (4,5,6,7):
@@ -118,7 +134,10 @@ def height(f,n,k,u):
                 f.line(617+r*cos(ang),498+r*sin(ang),617+(r+48)*cos(ang),498+(r+48)*sin(ang),Y,13)
         if n==7 and k==3:
             y=739-321*ramp(u,0,.78)
-            f.line(443,y,795,y,G,67)
+            for row,color in enumerate((G,Y,WHITE)):
+                for i in range(3):
+                    x=517+i*100
+                    f.d.rounded_rectangle((x-42,y-26-row*63,x+42,y+26-row*63),9,fill=color if row<2 or i==1 else GRID)
             if y<675:f.arrow(617,746,617,y+48,Y,9)
         a,b={
             4:('어디에 놓을까?','색을 빼고 높이만 보기'),
@@ -136,13 +155,16 @@ def height(f,n,k,u):
         h1=518 if col==0 else 395 if col==1 else 275
         if n==12:
             h1=345 if col<2 else 300
-            y=664 if col==0 else 620-110*ramp(u,0,.78) if col==1 else 368
+            rise=ramp(u,0,.78) if k==1 else int(k>1)
+            y=664 if col==0 else 620-110*rise if col==1 else 361
             f.line(x-119,y,x+119,y,G,60)
             if col==1:f.arrow(x,y-44,x,h1+54,G)
             cap=['위에서 대기','아래쪽도 발사','도킹'][col]
         else:
             f.arrow(x,675,x,h1+64,G if col!=1 else M,9)
-            if col==2:f.line(x-120,473,x+120,473,Y,37)
+            if col==2:
+                f.line(x-120,473,x+120,473,Y,37)
+                if k>=2:f.dot(x,473,G,22)
             if n==9 and col==1:f.arrow(x+145,h1+51,x+145,635,R,9)
         f.line(x-120,h1,x+120,h1,Y,60)
         f.text(x,810,cap,40,WHITE if col!=min(k,2) else G)
@@ -204,12 +226,12 @@ def path(f,n,k,u):
         items={
           3:[('여러 팀','기획 검토'),('새 의뢰','퍼즐 기획'),('장르','낙하형 퍼즐')],
           25:[('익숙한 별','재료 한 개 더'),('새로운 별','다른 발사 감각'),('다음 판','새 점화 시도')],
-          26:[('행성별 조정','각자 다른 타이밍'),('막바지 변경','처리 속도 변화'),('출시','높아진 난이도')],
+          26:[('행성별 조정','각자 다른 타이밍'),('막바지 변경','처리 속도 변화'),('출시 후','남은 버그')],
           29:[('DS 초기작','상하 이동'),('다른 기기','Xbox · 휴대폰'),('디즈니 버전','상하좌우 이동')],
           31:[('더미','쌓이는 위험'),('발사','공중에 뜬 시간'),('다음 수','2차 점화')]}[n]
         for j,(a,b) in enumerate(items):
             x=382+j*578
-            c=Y if j==([0,2][k] if n==31 else [1,1,2,2][k] if n==29 else min(2,max(0,k-int(n==3)))) else G
+            c=Y if j==([0,2][k] if n==31 else [1,2,2,2][k] if n==29 else [0,0,1,2][k] if n==26 else min(2,max(0,k-int(n==3)))) else G
             f.dot(x,465,c,76,True)
             if n==29 and j!=1:
                 f.arrow(x,468,x,412,c,6)
