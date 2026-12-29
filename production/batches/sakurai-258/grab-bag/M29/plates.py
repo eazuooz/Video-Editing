@@ -9,7 +9,7 @@ def audio_windows(scene):return ()
 
 def race(f,n,k,u):
     if n==3:
-        length=min(1,(k+u)/2.7)
+        length=min(1,(k+u)/2.32)
         f.text(964,244,'첫 실수로 승부가 갈리는 판',44)
         for i in range(2):
             y=421+i*258
@@ -75,7 +75,10 @@ def mario(f,n,k,u,t):
         f.text(1371,330,'첫 스테이지' if n!=10 else '닌텐도 월드 챔피언십',39,G)
         f.text(1371,488,msg,46,Y)
         if n==1 and k==1:f.dot(497,567,Y,58,True)
-        if n==5 and k==3 and u>.45:f.dot(445,591,G,61,True)
+        if n==5 and k==3 and u>.45:
+            # The camera stops scrolling here, then the mushroom rolls right.
+            centre=445+round(39*max(0,(u-.84)/.16))
+            f.dot(centre,566,Y,52,True)
         if n==10:f.text(1371,656,'왼쪽은 게임 원작 화면',32,M)
 
 
