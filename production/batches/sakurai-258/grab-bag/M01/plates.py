@@ -41,7 +41,11 @@ def jumping(f,n,k,u,t,grab):
         f.dot(x-120,807,col if light else GRID,17)
         f.text(x+26,807,'출발 신호' if light else '준비',38,col if light else M)
         if both and slow and k<3 and 0<=phase<=9:
-            f.d.rounded_rectangle((x-95,552,x+94,755),12,outline=col,width=6)
+            # Keep the character unobstructed. Show ground contact and the delayed takeoff.
+            if phase==5 and n in (2,17) and k==2:
+                f.text(x,340,'발이 떨어짐' if not j else '아직 바닥에',39,col)
+                f.arrow(x+240,564,x+79,645 if not j else 723,col,7)
+            f.line(x-116,743,x+115,743,col,9)
     if n==17:
         note=('차이   6장','1,000 ÷ 60 ≈ 16.67 ms','6 ÷ 60 = 0.1초','다시 같은 속도로')[k]
         f.d.rounded_rectangle((747,397,1173,473),12,fill=BG)
