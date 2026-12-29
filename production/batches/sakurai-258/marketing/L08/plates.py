@@ -9,8 +9,8 @@ def audio_windows(scene):return ()
 
 def game(f,n,k,u,grab):
     if n==1:
-        sec=(23+u*3,29.3+u*.95,30.25,30.25)[k]
-        hints=('곧 만날 기둥','어디서 막힐까요?','나이를 묻는다면','누구를 도와줄까?')
+        sec=(30.25,30.25+.28*u,30.25,30.25)[k]
+        hints=('얼마나 높을까?','어디서 막힐까요?','나이를 묻는다면','누구를 도와줄까?')
     elif n==8:
         sec=(23+u*3.4,26.4+u*3.85,min(34.3,30.25+4.05*u),31.1+1.9*u)[k]
         hints=('액션 게임이 처음이라면','첫 점프가 어려운 건 같죠','기둥을 건너는 모습','꼭대기까지')
@@ -31,6 +31,15 @@ def game(f,n,k,u,grab):
     f.pic(166,193,700,630,grab('puff' if castle else 'pillar',sec),crop)
     f.text(1350,342,'별의 커비',46,M)
     f.text(1350,485,hints[k],49,Y)
+    if n==1 and k==0:
+        # Point out the wall at the right edge and the player's shorter silhouette.
+        for box in ((679,338,726,338),(679,613,726,613),(703,338,703,613)):
+            f.line(*box,BG,14)
+        f.line(679,338,726,338,R,6)
+        f.line(679,613,726,613,R,6)
+        f.line(703,338,703,613,R,6)
+        f.d.rounded_rectangle((440,518,546,631),24,outline=BG,width=11)
+        f.d.rounded_rectangle((446,524,540,625),18,outline=WHITE,width=6)
     if n in (9,16):
         heights=[0,.32,.52,.73]
         for j in range(min(k+1,3)):
