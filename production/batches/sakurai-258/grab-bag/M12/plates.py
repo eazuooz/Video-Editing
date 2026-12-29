@@ -20,9 +20,12 @@ def effect(f,n,k,u,grab):
                 f.arrow(x+609,393,x+492,463,Y,6)
         if n==7 and k>=2:f.text(960,827,'관찰용으로 같은 표식을 더한 화면',37,Y)
         return
-    at=(20.1,20.1+min(1.88,u*4),28+min(2.4,u*4),28)[k] if n==1 else (
-        (28+min(2.4,u*4),29.1+.54*u,29.68,30.36)[k] if n==3 else
-        (20.1+min(1.89,u*4),20.84,21.0+.94*u,22)[k])
+    at=(20.1,20.1+min(1.69,u*1.92),28+min(1.90,u*2.02),28)[k] if n==1 else (
+        (28+1.10*u,29.10+.54*u,29.64+.35*u,29.99+.37*u)[k] if n==3 else
+        (20.1+.74*u,20.84+.16*u,21.0+.55*u,21.55+.45*u)[k])
+    if n==9 and k==0:
+        # Only slow the approach. Keep the bright impact short.
+        at=20.1+.5*min(1,u/.88)+.24*max(0,(u-.88)/.12)
     f.pic(368,172,1184,666,grab('blast',at),FULL)
 
 def train(f,n,k,u):
