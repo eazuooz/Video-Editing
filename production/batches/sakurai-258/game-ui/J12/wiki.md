@@ -4,4 +4,6 @@
 
 산 위에서 방한복을 받는 장면을 보면 대화와 효과 설명이 차례로 뜬다. 둘 중 어디에서 더 오래 머물고 싶었을까? 목소리가 있는 장면을 한 줄 넘길 때는 다음 문장의 시작에 맞춰 보자. 움직이며 듣는 안내는 지나간 뒤에도 다시 읽을 수 있는지 시험한다.
 
-[야생의 숨결 녹화](https://www.youtube.com/watch?v=kjSH8R2fk2c&t=483s) · Archive 64 / NintendoBlackCrisis · Nintendo · 무음 발췌 및 두 구간 확대. 정원과 길 안내는 자체 예시. [주제 참고](https://www.youtube.com/watch?v=CkXSIUX5l_s)
+다람쥐가 고개를 돌리는 동안 “동문으로 오세요”를 읽어 보자. 다 읽은 순간과 몸짓이 끝난 순간 사이에 얼마나 기다리게 될까? 화면의 두 막대는 한 가지 읽기 속도를 가정한 예시다. 고개를 끝까지 볼 때와 바로 다음 말을 들을 때를 각각 시험해 보자.
+
+[야생의 숨결 녹화](https://www.youtube.com/watch?v=kjSH8R2fk2c&t=483s) · Archive 64 / NintendoBlackCrisis · Nintendo · 무음 발췌 및 두 구간 확대. 정원, 유니티 다람쥐와 길 안내는 자체 예시. [주제 참고](https://www.youtube.com/watch?v=CkXSIUX5l_s)

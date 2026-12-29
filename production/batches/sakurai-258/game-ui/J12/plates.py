@@ -26,6 +26,27 @@ def garden(f,n,t,k,u,grab):
         note(f,960,761,A)
         if k>=1 and n==11:note(f,1312,258,'동문',Y,301)
 
+
+def gesture(f,k,u,grab):
+    # Repeat the same Unity turn, once with the line, then with the replay choice.
+    elapsed=((k%2)+u)/2
+    read_at=.34
+    sec=12.04+3.86*min(1,elapsed/.91)
+    f.pic(124,201,662,640,grab('faces',sec),(402,0,1519,1080))
+    f.text(1312,284,'동문으로 오세요.',67,WHITE)
+    for i,(title,portion,color) in enumerate((
+            ('읽기',min(1,elapsed/read_at),G),
+            ('몸짓',min(1,elapsed/.91),Y))):
+        y=459+126*i
+        f.text(964,y,title,44,color)
+        f.line(1080,y,1710,y,GRID,14)
+        end=1080+round(630*portion)
+        if end>1080:f.line(1080,y,end,y,color,14)
+        f.dot(end,y,color,17)
+    message='읽는 중' if elapsed<read_at else '글은 다 읽었어요' if elapsed<.91 else '몸짓도 끝났어요'
+    if k==3:message='끝까지 보기   /   다음 대사로'
+    note(f,1312,764,message,G if k==3 else WHITE,897)
+
 def lines(f,n,k,u):
     if n==5:
         note(f,960,431,(A[:11] if k==0 else A if k<3 else B))
@@ -101,11 +122,13 @@ def render(scene,progress,grab):
     k=sum(t>=a for a in starts[1:])
     u=(t-starts[k])/max(1, (starts+[span])[k+1]-starts[k])
     tag='얌얌코딩  ·  대화 조작 예시'
-    if n in (1,4,6,11,13):tag='언리얼 정원  ·  자체 대사'
+    if n==6:tag='유니티 시연  ·  읽는 시간 예시'
+    if n in (1,4,11,13):tag='언리얼 정원  ·  자체 대사'
     if n in (2,3):tag='야생의 숨결  ·  Archive 64'
     if n in (8,9):tag='유니티 시연  ·  길 안내'
     f=Frame(TITLES[n-1],tag)
-    if n in (1,4,6,11,13):garden(f,n,t,k,u,grab)
+    if n==6:gesture(f,k,u,grab)
+    elif n in (1,4,11,13):garden(f,n,t,k,u,grab)
     elif n in (2,3):gift(f,n,k,u,grab)
     elif n in (5,12,14):lines(f,n,k,u)
     elif n in (7,10):playhead(f,n,k,u)
