@@ -114,7 +114,7 @@ def ranger(f,n,k,u,grab):
             x=106+i*891
             f.pic(x,298,816,459,grab('knight',sec),crop)
             f.text(x+408,232,titles[n][i],44,(WHITE,Y)[i])
-        if n==18 and k:f.text(960,824,'같은 회전 공격   ·   촬영 122번',37,G)
+        if n==18 and k:f.text(960,824,'회전 시작 후 122프레임   ·   같은 순간',37,G)
         if n==19 and k:f.line(912,310,912,747,R,7)
         return
     if n==16:
@@ -170,16 +170,24 @@ def play(f,n,k,u,grab):
     if n in (2,8,23):
         sec=(2.5+u*2.5,5,5,3.5)[k] if n==2 else (4.5+min(.5,u),5,5,5)[k] if n==8 else 3.5
         f.pic(407,169,1106,622,grab('smash',sec),FULL)
-        if n==8 and k>=1:
+        if n==8 and k<=1:
             f.d.rounded_rectangle((410,544,673,784),12,outline=Y,width=5)
         caption={2:('선수 선택 화면','새로 합류한 선수','대난투 X   ·   초기 시도','3DS · Wii U   ·   개별 참전 영상'),
-                 8:('왼쪽 아래 이름','호무라와 히카리','구성   ·   모노리스 소프트','원작의 연출 경험'),
+                 8:('호무라  Pyra     ·     히카리  Mythra','호무라와 히카리','구성   ·   모노리스 소프트','원작의 연출 경험'),
                  23:('다양한 작품의 인물들','표정과 반응','권리자 확인','공개 전 함께 검토')}[n][k]
         f.text(960,842,caption,42,Y)
     else:
         sec=(27.5+2.6*u,29.5,27.5+2.6*u,29.5)[k] if n==17 else (29.5,28.2+u*1.9,30.1,30.1+u*1.5)[k]
-        crop=(0,77,736,491) if n==20 and k==0 else FULL
+        crop=(0,195,736,609) if n==20 and k==0 else FULL
         f.pic(359,180,1202,676,grab('peach',sec),crop)
+        if n==20 and k==2:
+            # Compare the two fighters after the knockback, beyond the smoke trail.
+            f.line(475,305,1343,305,BG,13)
+            f.arrow(1343,305,475,305,Y,7)
+            for x,label in ((475,'밀려난 쪽'),(1343,'공격한 쪽')):
+                f.line(x,297,x,368,Y,5)
+                f.d.rounded_rectangle((x-105,209,x+105,274),10,fill=BG)
+                f.text(x,241,label,34,WHITE)
 
 def render(scene,progress,grab):
     n=int(scene)
