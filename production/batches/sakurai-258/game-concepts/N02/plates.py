@@ -25,6 +25,7 @@ def choice(f,n,k,u):
     if n==9:
         f.text(960,224,'망치로 여는 문을 둔다면?   ·   가상의 두 길',39,M)
         for i,y in enumerate([421,678]):
+            if i==1 and k<2:continue
             f.text(260,y,'꼭 지나가는 길' if i==0 else '옆길을 추가',36,WHITE)
             f.dot(571,y,G,24)
             f.arrow(612,y,1619,y,G,7)
@@ -38,7 +39,11 @@ def choice(f,n,k,u):
             if i==0:f.text(1110,gate-74,'망치',32,R)
             else:f.text(1193,gate+52,'망치',30,Y)
             if i==0 and k>0:f.arrow(1025,y+49,677,y+49,R)
-            if i==1 and k>1:f.dot(633+int(942*min(1,(k-2+u)*.6)),y,Y,18)
+            if i==1 and k>1:
+                f.dot(633+int(942*min(1,(k-2+u)*.6)),y,G,18)
+                if k==3:
+                    progress=round(246*min(1,1.5*u))
+                    f.dot(800+progress,y-round(116*min(1,progress/131)),Y,19)
         return
     f.text(968,219,'특별한 기술을 가진 상대',38,M)
     button(f,304,510,'빨아들이기',G,368)
@@ -109,22 +114,27 @@ def layout(f,n,k,u,grab):
         for i,(name,count) in enumerate([('게임보이',10),('패미컴',16)]):
             y=395+i*250
             f.text(293,y,name,43,G)
+            if i==1 and k<2:continue
             w=1200//count
+            seen=count if k>2*i+1 else max(1,round(count*min(1,1.42*u))) if k==2*i+1 else 1
             for j in range(count):
                 x=498+w*j
-                f.d.rectangle((x,y-32,x+w-4,y+32),fill=Y if j==0 else GRID)
+                f.d.rectangle((x,y-32,x+w-4,y+32),fill=Y if j==0 else '#18635d' if j<seen else GRID)
                 f.text(x+w/2,y,str(j+1),29,BG if j==0 else WHITE)
-            f.text(1098,y+97,f'16 × {count} = {16*count} 픽셀',37,Y)
+            if seen==count:f.text(1098,y+97,f'16 × {count} = {16*count} 픽셀',37,Y)
     if n==14:
         f.text(960,225,'같은 높이의 장애물  ·  남는 공간 비교 모형',37,M)
         for i,x in enumerate([475,1430]):
-            ceiling=[439,289][i]
+            ceiling=[471,289][i]
             f.d.rectangle((x-357,ceiling,x+357,730),outline=GRID,width=6)
             f.d.rectangle((x-65,544,x+65,730),fill=M)
-            f.dot(x-243,678,G,41)
+            stage=max(0,min(1,k-2+u))
+            crossed=max(0,min(1,1.65*(k-3+u))) if i else 0
+            travel=round(486*crossed)
+            f.dot(x-243+travel,678-round((144,213)[i]*stage),G,41)
             f.line(x,ceiling+10,x,534,Y,7)
-            f.text(x+143,(ceiling+544)/2,'남는 높이',33,Y)
-            if i==1 and k>=2:f.arrow(x-272,465,x+275,465,G,7)
+            f.text(x+143,506 if not i else 365,'남는 높이',33,Y)
+            if i==1 and k>=2:f.arrow(x-200,465,x+286,465,G,5)
             f.text(x,811,['공간이 적을 때','공간이 늘어났을 때'][i],37,WHITE)
 
 def game(f,n,k,u,t,grab):
@@ -133,8 +143,8 @@ def game(f,n,k,u,t,grab):
             pos=2.1+7.8*(k+u)/4
             title=['게임보이판  ·  컬러 표시','개발사의 자금난','개발진의 회고','사무실 컴퓨터'][k]
         elif n==6:
-            pts=[22.66,23.17,23.53,23.91,24.28]
-            pos=22.66+t%98/60 if t<294 else pts[k]+(pts[k+1]-pts[k])*u
+            end=round(REFERENCE_SECONDS["06"]*60)
+            pos=22.66+t%98/60 if t<294 else 22.66+1.62*(t-294)/max(1,end-294)
             title=f'기본 속도  {t//98+1} / 3' if t<294 else '머금고 뱉기  ·  느리게'
         else:
             pos=30.5+3.06*u if k==0 else 69.55+(k-1+u)*3.1/3
@@ -146,7 +156,9 @@ def game(f,n,k,u,t,grab):
             for i,label in enumerate(['상대','흡입','별 한 발']):
                 x=1094+i*255
                 if i:f.arrow(x-167,672,x-96,672,GRID)
-                f.text(x,672,label,38,G)
+                focus=0 if pos<23.21 else 1 if pos<23.75 else 2
+                f.text(x,672,label,38,Y if i==focus else M)
+                if i==focus:f.line(x-67,725,x+67,725,Y,6)
         elif n==17:
             if k==0:f.arrow(1113,665,1609,665,G)
             else:
@@ -165,7 +177,13 @@ def game(f,n,k,u,t,grab):
             f.pic(939,319,867,164,grab('guide20',0),(53,627,1019,810))
             f.text(1372,264,'설명서 18쪽  ·  상태창',34,M)
             f.text(1372,599,['아래쪽 한 칸','사용 중인 능력','체력과 남은 목숨','이동 공간의 경계'][k],45,Y)
-            for i,s in enumerate(['체력','기술','목숨']):f.text([1159,1502,1716][i],743,s,35,G)
+            for i,s in enumerate(['체력','기술','목숨']):
+                x=[1159,1502,1716][i]
+                col=Y if (k<2 and i==1) or (k==2 and i!=1) else M
+                f.text(x,743,s,35,col)
+                if col==Y:
+                    bounds=[(1174,349,1345,417),(1427,324,1582,480),(1590,407,1776,471)][i]
+                    f.d.rectangle(bounds,outline='#802327',width=7)
         else:
             for x,h,label in [(1165,400,'좁은 칸'),(1570,293,'넓은 칸')]:
                 f.d.rectangle((x-150,277,x+150,760),outline=M,width=4)
@@ -184,9 +202,14 @@ def manual(f,n,k,u,grab):
         f.pic(100,181,758,676,grab('guide18',0),(20,442,1080,1387))
         texts=['잠깐 머금은 상태','능력이 있는 상대','아래를 눌러 삼키기','공격 버튼으로 사용'] if n==7 else ['설명서의 예시 두 가지','위는 빔  ·  아래는 망치','상대가 있는 자리','공격 버튼은 그대로']
         f.text(1342,271,texts[k],42,Y)
-        button(f,1114,519,'아래',G,249)
+        if n==8 and k>0:
+            row=0 if k==1 and u<.5 else 1 if k==1 else int(u>=.5)
+            left,top,right,bottom=[(546,422,828,589),(610,624,843,849)][row]
+            f.d.rounded_rectangle((left,top,right,bottom),13,outline='#6D2433',width=12)
+            f.d.rounded_rectangle((left+3,top+3,right-3,bottom-3),11,outline=Y,width=5)
+        button(f,1114,519,'아래',Y if n==7 and k==2 else G,249)
         f.arrow(1258,519,1440,519,G)
-        button(f,1610,519,'공격',G,259)
+        button(f,1610,519,'공격',Y if k==3 else G,259)
         f.text(1114,658,'삼키기',36,M)
         f.text(1610,658,'새 기술',36,M)
         f.text(1348,801,'패미컴 설명서 16쪽  ·  일부',30,M)
