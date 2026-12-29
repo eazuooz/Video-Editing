@@ -22,18 +22,23 @@ def robot(f,n,k,u,grab):
             f.d.rectangle((1198,341,1530,673),outline=M,width=4)
             f.text(1364,754,'작은 화면에서 확인',43,Y)
     else:
+        # The distant take occupies 236 pixels across, the close one 556.
+        # Match the silhouette before comparing the two lighting passes.
+        size=452
         if n==12 and k==0:
-            pose(533,486,584,.1+3.47*u)
-        else:
-            a=32.1+min(3.53,(k+u)*1.12) if n==3 else 34.2
-            pose(533,486,584,a)
-        f.text(533,812,'기본' if n==12 and not k else ('효과 시험' if n==3 and k==0 else '눈 주변이 밝아짐'),43,WHITE)
+            pose(533,486,size,.1+3.47*u)
+            f.text(533,812,'기본',43,WHITE)
+            return
+        at=32.1+min(3.53,(k+u)*1.12) if n==3 else 34.2
+        f.pic(533-size//2,486-size//2,size,size,grab('beacon',at),(730,306,1190,766))
+        f.text(533,812,'효과 시험' if n==3 and k==0 else '눈 주변이 밝아짐',43,WHITE)
         if k>=(2 if n==3 else 1):
-            pose(1390,486,302,41.4+min(2.1,u*1.68))
+            start=2 if n==3 else 1
+            pose(1390,486,size,41.4+min(2.1,(k-start+u)*.82))
             f.text(1390,812,'윤곽을 밝힌 경우',43,G)
-            f.arrow(877,493,1104,493,Y)
-        if n==3 and k==3:f.text(1390,245,'금요일에 중단',42,R)
-        if n==8 and k==3:f.text(1390,245,'다른 장면도 확인',41,Y)
+            f.arrow(852,493,1068,493,Y)
+        if n==3 and k==3:f.text(1390,202,'금요일에 중단',42,R)
+        if n==8 and k==3:f.text(1390,202,'다른 장면도 확인',41,Y)
 
 def bar(f,y,label,count,c,total=7):
     f.text(288,y,label,40,WHITE)
