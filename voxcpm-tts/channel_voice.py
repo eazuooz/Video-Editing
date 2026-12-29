@@ -80,6 +80,9 @@ class Voice:
             from voxcpm.model.voxcpm2 import LoRAConfig
             k['lora_config'] = LoRAConfig(**json.loads((path(s.c['lora']) / 'lora_config.json').read_text(encoding='utf-8'))['lora_config'])
         s.m = VoxCPM.from_pretrained(str(model_folder(s.c['model'])), load_denoiser=False, optimize=bool(s.c.get('compile')), **k); s.sr = s.m.tts_model.sample_rate
+        if os.environ.get("YAM_VOX_REPLAY") == "1" and not s.c.get("compile"):
+            from replay_vox import enable
+            enable(s.m.tts_model)
         ref = str(path(s.c['reference'])); s.who = dict(prompt_wav_path=ref, prompt_text=path(s.c['referenceText']).read_text(encoding='utf-8').strip(), reference_wav_path=ref)
     def say(s, text, seed=1):
         s.torch.manual_seed(seed); s.np.random.seed(seed)

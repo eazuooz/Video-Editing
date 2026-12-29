@@ -86,6 +86,7 @@ def voice(code,manifest,identity,live,home,retake=False):
     # back to a different voice when the card is busy.
     record('synthesis','cuda:0')
     env = os.environ.copy()
+    env.setdefault('YAM_VOX_REPLAY', '1')
     receipt = Path('D:/YamyamProduction/sakurai-voice-cache/quality-20261220/cache/verified.json')
     if receipt.is_file():
         env['YAM_VOICE_CACHE_RECEIPT'] = str(receipt)
