@@ -90,8 +90,8 @@ def link(f,n,k,u):
             f.text(1120,528,'같은 순간에 닿은 공격과 방어',37,WHITE)
             f.text(1390,668,'결과 확인',40,G)
         return
-    f.text(932,217,'판정을 정하는 순간',39,M)
-    for j,(label,event,c) in enumerate([('내 화면','공격',R),('친구 화면','방어',G)]):
+    f.text(932,217,'두 사람이 누른 시점' if n==6 and k==0 else '같은 순간의 두 입력' if n==7 and k>=2 else '내 게임기에 도착한 입력',39,WHITE)
+    for j,(label,event,c) in enumerate([('내 버튼','공격',R),('친구 버튼','방어',G)]):
         y=376+237*j
         f.text(240,y,label,43)
         f.line(445,y,1310,y,GRID,6)
@@ -99,20 +99,25 @@ def link(f,n,k,u):
         if n==6:
             x=920 if not j or k==0 else 920+round(220*min(1,k-1+u*2))
         else:
-            x=round(1140-220*min(1,max(0,k-1+u-0.52)*2.1)) if j else 920
+            x=1140 if j and k<2 else 920
+        if j and x>920:
+            f.dot(920,y,c,22,True)
+            if x>=1100:
+                f.arrow(959,y,x-35,y,c,5)
+                f.text(1030,y-79,'도착 지연',36,Y)
         f.dot(x,y,c,21)
         f.text(x,y+69,event,39,c)
     f.line(920,277,920,342,M,3)
     f.line(920,483,920,573,M,3)
     if n==6:
-        if k>1:f.text(1540,376,'맞았다?',49,R)
-        if k>2:f.text(1540,613,'막았다?',49,G)
+        if k>1:f.text(1540,376,'내 화면  ·  적중',43,R)
+        if k>2:f.text(1540,613,'친구 화면  ·  방어',43,G)
         f.note('입력을 기다리지 않고 판단한 예')
     else:
         if k>=2:
             for y in [376,613]:f.text(1540,y,'방어 성공',47,G)
         else:f.text(1540,495,'입력 대기',45,Y)
-        f.note('같은 두 입력을 확인한 다음 판정')
+        f.note('두 입력을 같은 시점에 적용' if k>=2 else '친구의 입력이 도착할 때까지 판정 보류')
 
 def flight(f,grab,n,t,k,starts):
     offset=0 if n==15 else 4
@@ -132,6 +137,13 @@ def flight(f,grab,n,t,k,starts):
         if i>=156:
             ok=(j==1 if n==15 else j==0)
             f.text(1704,y,('착지' if n==15 else '회피') if ok else '추락',41,G if ok else R)
+    if i>=156 and t>=240:
+        if n==15:
+            f.line(1348,275,1348,490,Y,4)
+            f.arrow(1214,332,1342,332,Y,8)
+            f.text(1279,274,'한 칸',37,Y)
+        else:
+            f.text(1715,480,'같은 점프',39,M)
     if t>=240:
         f.text(221,844,'결과' if i>=185 else '0.5배속',31,M)
 
@@ -179,6 +191,10 @@ def custom(f,n,k,u):
         f.text(1334,333,'같은 능력 두 번',46,WHITE)
         f.text(1334,514,'+6' if k>=2 else '?',99,Y)
         if k>=2:f.text(1334,669,'더 강한 효과만 남습니다.',40,WHITE)
+        if k==3:
+            f.line(348,561,486,427,M,7)
+            f.arrow(413,608,436,648,G,7)
+            f.text(522,691,'다른 효과로 교체',36,G)
     elif n==14:
         f.text(345,480,'개발팀',56,G)
         for j,label in enumerate(['대전','모험']):
