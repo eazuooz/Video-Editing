@@ -20,10 +20,15 @@ def bank(f,n,k,u,grab):
     elif n==2:
         for i,(start,end,name) in enumerate(((12,15,'보관'),(17.6,21.5,'미끼 성공'),(23.1,26.8,'미끼 실패'))):
             x=100+586*i
-            sec=end if k==3 else min(end,start+4*u) if (k,i) in ((0,1),(2,2)) else end if i<=k else start
+            if i==1 and k<2:
+                sec=17.6+1.3*u if k==0 else 18.9+2.6*min(1,1.32*u)
+            elif i==2 and k==2:
+                sec=start+(end-start)*min(1,1.28*u)
+            else:
+                sec=end if i<=k else start
             f.pic(x,334,548,308,grab('river',sec),FULL)
             f.text(x+274,270,name,44,Y if i==(1,1,2,-1)[k] or k==3 else M)
-            if i==0 or k>=i:
+            if i==0 or k>i or (k==i and u>=.78):
                 f.text(x+274,733,('1점','3점','0점')[i],73,(WHITE,G,Y)[i])
     elif n==6:
         pic=grab('river',7)
@@ -43,11 +48,11 @@ def bank(f,n,k,u,grab):
             sec=23 if k<2 else 23+min(3.8,4*u) if k==2 else 26.8
             label=('월요일   출시했습니다','화요일   출시했습니다','빈 바구니가 남았어요','여러분이라면 그냥 챙기셨을까요?')[k]
         else:
-            sec=17.6 if k!=0 else 17.6+u*3.7
+            sec=17.6 if k!=0 else 16.9+u*.7
             label=('결과를 알기 전으로 돌아가기','바구니가 비기 직전','친구가 먼저 묻는 말','이 한 마리, 미끼로 쓰시겠어요?')[k]
         f.pic(424,173,1072,603,grab('river',sec),FULL)
         if (n==7 and k==2) or (n==12 and k==3):
-            f.dot(578,383,Y,102,True)
+            f.dot(615,382,Y,105,True)
         f.text(960,831,label,42,G if k==3 else Y)
 
 def punch(f,n,k,u,grab):
@@ -58,9 +63,12 @@ def punch(f,n,k,u,grab):
         sec=(.4,3,15.4+u*1.47,3)[k]
         title=('누가 나오지?','캡틴 팔콘','이 기술은 어떻게 쓰지?','기술을 찾아볼 곳   ·   스매시브라더스 도장')[k]
     else:
-        sec=(min(17,15.3+3*u),15.81,15.3+.51*u,15.3+u*1.57)[k]
+        sec=(min(17,15.3+3*u),15.81,15.3+.32*min(1,u*1.8),15.3+u*1.57)[k]
         title=('처음부터 보기','불꽃이 보이는 순간','타격 직전 천천히 관찰','주먹을 당긴 뒤 내미는 동작')[k]
     f.pic(403,173,1114,626,grab('falcon',sec),FULL)
+    if n==13 and k==2 and u>=.56:
+        for r in (63,57,51):
+            f.dot(1335,479,Y if r==57 else BG,r,True)
     f.text(960,844,title,38,G)
 
 def numbers(f,n,k):

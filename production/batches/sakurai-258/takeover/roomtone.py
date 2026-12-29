@@ -44,8 +44,13 @@ if __name__ == '__main__':
     codes=sys.argv[1:] or list(s['delivered'])
     checked=0
     for code in codes:
-        row=s['delivered'].get(code) or s['activeVoice']
-        if code not in s['delivered'] and row['code']!=code:
+        row=s['delivered'].get(code)
+        if row is None:
+            for take in (s.get('activeVoice'), s.get('aheadVoice')):
+                if take and take['code']==code:
+                    row=take
+                    break
+        if row is None:
             raise ValueError(code)
         found=scan(HERE/row['folder'])
         if found is None:
