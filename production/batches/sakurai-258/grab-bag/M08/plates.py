@@ -1,7 +1,7 @@
 from early import CaptureFrame as Frame,G,M,WHITE,Y,GRID,R,BG,ink
 from kit import ramp
 REFERENCE_SECONDS={f"{i:02}":17 if i!=10 else 10 for i in range(1,11)}
-TITLES=["딱 하나만 연다면","한 자리를 차지하는 기쁨","배송을 기다리지 않아도 된다면","상자를 샀는데 다운로드가 떠요","이사할 때 비로소 보이는 것","상자에서 뭘 꺼냈더라?","상자가 없어졌는데 왜 같은 가격일까?","다음 한 편을 고르는 비용","책장을 비웠더니 목록이 길어졌어요","어느 쪽에 자리가 있나요?"]
+TITLES=["딱 하나만 연다면","한 자리를 차지하는 기쁨","배송을 기다리지 않아도 된다면","상자를 샀는데 다운로드가 떠요","이사할 때 비로소 보이는 것","상자에서 뭘 꺼냈더라?","실제로 두 가격이 같았던 게임","다음 한 편을 고르는 비용","책장을 비웠더니 목록이 길어졌어요","어느 쪽에 자리가 있나요?"]
 CUE_FRAMES={}
 FULL=(0,0,1920,1080)
 def audio_windows(scene):return ()
@@ -125,9 +125,22 @@ def render(scene,progress,grab):
         f=Frame(TITLES[n-1],'젤다의 전설   ·   브레스 오브 더 와일드')
         if n==1:at=5+1.2*min(1,u*1.8) if k==0 else 6.2
         elif n==6:at=(3+1.31*u,4.31+1.1*u,5.41+.79*u,6.2)[k]
-        else:at=6.21+min(6.18,t/60)
-        f.pic(328,155,1264,711,grab('snow',at),FULL)
+        else:at=6.21+4.19*min(1,u*1.6) if k==0 else 10.4+1.99*u
+        source=grab('snow',at)
+        if n==1 and k>=2:
+            f.pic(82,231,1024,576,source,FULL)
+            case(f,1460,358)
+            f.text(1460,563,'상자를 받는다',46,G)
+            if k==3:
+                f.arrow(1460,636,1460,716,Y,9)
+                f.line(1405,747,1515,747,Y,9)
+                f.text(1460,809,'오늘 내려받는다',46,Y)
+        else:
+            f.pic(328,155,1264,711,source,FULL)
         if n==1 and k==1:f.dot(996,516,Y,99,True)
+        if n==10 and 9.7<=at<11.35:
+            f.d.rounded_rectangle((757,307,1163,381),9,fill=BG)
+            f.text(960,344,'폭탄 화살 5개',42,Y)
     else:
         f=Frame(TITLES[n-1],'그룹 사용 예시' if n==9 else '한국닌텐도 발표' if n==7 else '보관과 구매')
         if n==4:key_card(f,k,u)
