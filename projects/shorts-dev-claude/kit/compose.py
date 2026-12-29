@@ -5,7 +5,7 @@ import importlib.util, math, re, sys
 from common import *
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
-from voice import spoken, CLEAN, script_sha
+from voice import spoken, CLEAN, voice_matches
 
 W, H, FPS = 1080, 1920, 60
 PX, PY, PW, PH = 48, 396, 984, 984          # navy panel
@@ -26,7 +26,7 @@ def center(d, x, y, s, f, fill):
 
 # ---------- timeline ----------
 def timeline(ep):
-    pl = plan(ep); tm = read(AUD / f'{ep:03}' / 'timing.json'); assert tm['planSha'] == script_sha(pl), 'timing is older than the script lines'
+    pl = plan(ep); tm = read(AUD / f'{ep:03}' / 'timing.json'); assert voice_matches(tm, pl), 'timing is older than the script lines'
     lines = {l['id']: l for l in pl['lines']}; cues = []
     for c in tm['cues']:
         a = 0 if not cues else round((c['start'] + HEAD) * FPS); b = round((c['end'] + HEAD) * FPS)

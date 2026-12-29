@@ -24,6 +24,10 @@ def take_text(pl, take):
     for k, v in pl.get('aliases', {}).items(): t = t.replace(k, v)
     return t
 def script_sha(pl): return hashlib.sha256(json.dumps([[l['id'], l['shot'], l.get('say', l['ko'])] for l in pl['lines']], ensure_ascii=False).encode()).hexdigest()
+def voice_matches(tm, pl):
+    """True when the recording still fits the script: the same words in the same takes and the same shot for every line. Caption colours may change without a new recording."""
+    if tm['planSha'] == script_sha(pl): return True
+    return [t['expect'] for t in tm['takes']] == [take_text(pl, t) for t in takes_of(pl)] and [(c['id'], c['shot']) for c in tm['cues']] == [(l['id'], l['shot']) for l in pl['lines']]
 def db(x): return float(10 * np.log10(np.mean(x * x) + 1e-12))
 def speech_median(a, sr):
     n = round(sr * 0.05); fr = a[:len(a) // n * n].reshape(-1, n); lv = np.array([db(f) for f in fr]); act = lv[lv >= lv.max() - 25]
