@@ -39,24 +39,29 @@ def capture(f,x,y,w,h,crop,shot,step,grab,history=False,mark=True):
 
 def motion(f,n,k,u,t,starts,grab):
     if n==5:
-        step=min(222,t) if k<2 else round(70+min(94,(t-starts[2])*.45))
+        step=min(222,t) if k<2 else round(70+min(52,(t-starts[2])*.25))
         capture(f,305,175,1310,684,(57,80,1863,1023),10,step,grab,k>=2,k>=2)
         if k>=2:tag(f,547,249,388,'오른손 경로',Y)
         return
     if n in (6,7):
         for i,x in enumerate((106,1000)):
-            if n==6 and i and k==0:continue
-            crop=(380,175,1540,1014) if n==6 else (555,368,1395,973)
-            capture(f,x,239,811,582,crop,10+i,122,grab)
+            if n==6 and i and k<2:continue
+            zoom=0 if n==6 else (u*u*(3-2*u) if k==0 else 1)
+            crop=tuple(round(a+(b-a)*zoom) for a,b in zip((380,175,1540,1014),(555,368,1395,973)))
+            capture(f,x,239,811,582,crop,10+i,122,grab,mark=n==6 or k<2)
             f.text(x+405,193,('앞쪽   18°','옆쪽   87°')[i],38,(G,Y)[i])
         f.text(960,856,'같은 회전 공격  ·  촬영 122번',34,M)
         return
     if n==10:
-        step=(min(121,t),121,122,122)[k]
+        step=min(121,t) if t<starts[1]+84 else 122
         capture(f,162,190,921,655,(370,175,1550,1014),10,step,grab,False,k<3)
         if k<3:
-            tag(f,1452,360,520,'일시 정지' if k<=1 else '한 장 앞으로',Y)
-            tag(f,1452,577,520,'촬영 번호   '+str(step))
+            tag(f,1452,255,520,'재생 중' if step<121 else '일시 정지' if step==121 else '한 장 앞으로',Y)
+            if step>=121:
+                capture(f,1192,345,520,312,(790,554,990,674),10,step,grab)
+                f.d.rectangle((1192,345,1712,657),outline=M,width=3)
+                f.text(1452,708,'오른손 확대',36,M)
+            tag(f,1452,797,520,'촬영 번호   '+str(step))
         else:f.text(1452,487,'일반 플레이',45,M)
         return
     step=(min(239,t),min(239,t-starts[1]),122,122)[k]
