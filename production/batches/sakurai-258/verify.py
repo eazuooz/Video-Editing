@@ -37,6 +37,12 @@ def validate():
         evidence=load(draft/'delivery.json')
         assert all(evidence[k]==v for k,v in record.items())
         assert sha(output/'receipt.json')==record['receipt']
+        receipt=load(output/'receipt.json')
+        assert receipt['hashes']==evidence['files'], code
+        assert receipt['frames']==record['frames'] and receipt['captionPairs']==record['cuePairs'], code
+        if '--hash' in sys.argv:
+            assert sha(draft/'plates.py')==receipt['plates'], code
+            assert sha(HERE/record['folder']/'clock/clock.json')==receipt['clock'], code
         assert (draft/'wiki.md').is_file() and record['review'] in (draft/'review.md').read_text(encoding='utf8')
         for part in ('captioned.mp4','clean.mp4','ko.srt','en.srt'):
             path='work/'+code+'/'+part
@@ -58,9 +64,12 @@ def validate():
         if output!=folder(e):
             status=load(output/'checks.json')
             assert len(status['hashes'])==4 and status['source']==rec['hashes']
-            if '--hash' in sys.argv:
-                assert all(sha(output/p)==digest for p,digest in status['hashes'].items()),e
             new.append(status)
+            hashes=status['hashes']
+        else:
+            hashes=rec['hashes']
+        if '--hash' in sys.argv:
+            assert len(hashes)==4 and all(sha(output/p)==digest for p,digest in hashes.items()),e
         for name in ('captioned.mp4','clean.mp4','ko.srt','en.srt','shots.jpg'):
             path=work/'qa/shots.jpg' if name=='shots.jpg' else output/f'{e}.{name}'
             with path.open('rb') as stream:
