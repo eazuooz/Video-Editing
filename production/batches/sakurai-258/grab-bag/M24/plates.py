@@ -48,10 +48,10 @@ def names(f,n,k):
     f.text(1441,257,'신청 시각',39,M)
     for j,(name,clock) in enumerate(zip(['봄','여름','가을'],['10:11:17','10:12:03','10:13:42'])):
         y=385+j*151
-        show=(n==6 and k>=2) or n==7
+        show=(n==6 and k==3) or n==7
         c=Y if show and j==1 else WHITE
         f.line(902,y+68,1699,y+68,GRID,4)
-        if n==3 and j>=k: continue
+        if n==3 and (k==0 or k==1 and j>0): continue
         f.text(1049,y,name,49,c)
         f.text(1441,y,clock,55,c)
         if show and j==1:f.d.rectangle((904,y-64,1700,y+64),outline=Y,width=6)
@@ -75,12 +75,24 @@ def games(f,n,k,u,t,grab,starts):
         f.pic(384,165,1152,648,grab('smash',sec),FULL)
         f.text(960,856,'기울어진 무대의 공방' if k!=3 else '느리게  ·  노란 불꽃을 따라가 보세요',33,G)
     else:
-        if k<2:
-            cycle=t%122
-            f.text(961,264,'신호를 기다리는 게임' if k==0 else '기술을 먼저 쓰는 게임',40,G)
-            f.dot(961,499,Y if cycle>=68 else GRID,126)
-            f.text(961,499,'지금!' if cycle>=68 else '대기',57,BG if cycle>=68 else M)
-            f.text(961,774,'첫 번째 입력' if cycle>86 else '손가락을 준비하세요',41)
+        if k==0:
+            go=u>=0.45
+            f.text(961,264,'신호를 기다리는 게임',40,G)
+            f.dot(961,499,Y if go else GRID,126)
+            f.text(961,499,'지금!' if go else '대기',57,BG if go else M)
+            f.text(961,774,'첫 번째 입력' if u>=0.68 else '손가락을 준비하세요',41)
+        elif k==1:
+            f.text(960,237,'먼저 기술을 완성하면 승리',46,G)
+            for j,(name,delay) in enumerate(zip(('봄','여름','가을'),(0.19,0,0.28))):
+                y=378+153*j
+                f.text(474,y,name,46)
+                for i,key in enumerate(('↓','→','A')):
+                    x=757+211*i
+                    down=min(u,0.72)>=delay+0.16+0.23*i
+                    f.d.rounded_rectangle((x-76,y-52,x+76,y+52),12,fill=G if down else GRID)
+                    f.text(x,y,key,58,BG if down else M)
+                if j==1 and u>=0.63:f.text(1459,y,'성공',51,Y)
+            f.note('입력 순서 예시')
         else:
             heads(f,706,427,3,-1)
             f.text(962,757,'이미 정해진 승자' if k==2 else '이름을 적은 그때',52,Y)
