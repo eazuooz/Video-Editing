@@ -1,0 +1,575 @@
+{
+  "n": 118,
+  "code": "B71",
+  "revision": "118-lesson-v2",
+  "base": "drafts/118-revision-20261230.json",
+  "baseSha256": "6c5b4ca0db3eb94b8ff57dc3513a10a05c1dfa237b8943209a7472eb69744c81",
+  "status": "draft",
+  "localReviewOnly": true,
+  "scriptLocked": false,
+  "selected": false,
+  "gameFootageReviewed": false,
+  "voiceTimed": false,
+  "finalCapture": false,
+  "humanApproved": false,
+  "game": "스크리블",
+  "clipCandidate": "5p5nyeQ-l2I",
+  "title": "스크리블에서 선 하나 그을 때마다 그림 전체를 보낼까? #게임개발 #게임제작 #멀티플레이 #네트워크 #스크리블",
+  "titleEn": "In skribbl.io, does every stroke need a whole image? #gamedev #indiedev #multiplayer #netcode #skribblio",
+  "scope": "G1~G3는 한쪽에서 실제로 그리는 장면으로 질문을 던진다. D1~D15는 두 기기에서 같은 그림을 만드는 별도 실험이다. 게임의 실제 통신 규약은 확인하지 않았다. 기존 실험 설계와 Unity·Unreal 선택 근거, 출처 및 원작 대응표는 base를 따른다. 실험 15개의 새 대본 대조와 구도 검증이 필요하다.",
+  "timing": "spokenKo는 나중에 원음에서 찾을 온전한 어절이다. tick은 해당 어절과 맞출 모형 상태의 후보 번호다. 모형 한 동작의 진행도 0~60과 실제 초, 영상 프레임, 1초 동안의 표본 수를 구별한다. 게임 컷은 원본 시각을 대조하기 전까지 비워 둔다.",
+  "guideRules": [
+    "영상 첫머리의 게임명과 질문을 앞세우고 D1부터 ‘우리 모형’과 ‘순서대로 도착’ 표시를 유지한다. 기존 시연 화면의 영어 약어는 375px에서 읽을 수 있는 한영 요약으로 교체한다.",
+    "D1에서 여섯 장이 다 쌓인 뒤에만 393,216바이트를 밝힌다. D4 흰 바탕은 왼쪽의 흰 칸 수다. 양쪽의 차이와 구분한다.",
+    "D5~D7은 왼쪽 위가 (0,0)인 128칸 그림판을 쓴다. 파란 정사각 붓 한 번은 3×3칸, 점 한 건의 본문은 6바이트다. 통신 헤더와 따로 관리하는 순서, 펜 위치, 해시의 크기는 계산에서 뺀다.",
+    "D8은 왼쪽 점과 오른쪽 연결선을 비교한다. D9는 왼쪽 5점, 오른쪽 20점에서 왼쪽 20점, 오른쪽 60점으로 바꾼다. 5점의 가장 가까운 표본은 전체 그림판에서 찾고, 20·60점은 보정한 확대창에서 꼭짓점과 나란히 가리킨다. 꼭짓점 칸의 잉크는 흰색 그대로 보여 준다.",
+    "D10~D12는 다른 미니 실험이다. 붓 너비 한 칸, 시작점 (10,10), 끝점 (12,11), 중간은 (11,10.5)다. 보조 점선과 실제 칠한 칸을 구별한다. 양쪽이 빈 48번의 차이 0은 성공으로 쓰지 않는다.",
+    "D13 열두 번째 점까지 저장한 그림은 같다. 오른쪽만 펜 위치 (64,16)을 둔다. 열세 번째 점 (64,41)이 왔을 때 (64,28)의 빈틈을 확대한다. y 차이 25와 칠해지지 않은 64칸을 구별한다.",
+    "D14는 양쪽 다 12번째 순번과 펜 위치를 복원한다. 화면의 짧은 해시는 표기로만 쓰고 저장본은 전체 해시로 대조한다. 0바이트는 그림 본문만 뜻한다. D15에서 20점 전체 120바이트와 새 그림 65,536바이트 및 나머지 48바이트를 비교한다. 그림부터 잇는 장점은 다시 그릴 점이 줄어드는 것이다. 전송량과 실행 시간을 절약했다고 단정하지 않는다.",
+    "G3에는 ‘버튼을 그리기 전’과 ‘Before the button’을 붙인다. 게임패드의 이전 시점으로 돌아가는 컷이다. 게임에서 점만 보낸다는 단정은 피한다. 같은 바탕·같은 규칙 두 조건을 화면에 남긴다.",
+    "게임 후보 G2에서 꺾임이 확인되지 않으면 29번을 ‘선을 따라가 볼까요?’로 바꿔 진행 중인 획을 짚는다. 30번의 놓친 점과 꺾임은 연 모형에서 설명한다. 방향 전환을 꾸며 내지 않는다."
+  ],
+  "recheck": [
+    "60000/1001fps 게임패드 원본의 해시와 PTS, 첫 버튼·꺾임·그리기 전 윤곽·표지를 확인한다. 다른 출처의 25fps 실측을 이 후보에 붙이지 않는다.",
+    "양쪽 다른 색의 굵은 표식이 숫자나 잉크를 덮지 않는지 984 정사각형과 최종 375px 세로 화면에서 확인한다. D9는 기존 확대창으로 20점 경로의 4번째 점을 보여 줄 수 없다.",
+    "원음에서 실제 단어 경계, 숫자 발음, 양쪽 규칙, 자막 길이를 대조한다. 특히 55번 점이 끊기는 시점과 61번 여덟 번째 추가 점, 65번 합쳐진 그림을 보인 뒤 설명을 마칠 시간을 확보한다."
+  ],
+  "lines": [
+    {
+      "id": 1,
+      "shot": "G1",
+      "ko": "버튼 하나 그리는데",
+      "en": "For just one button,",
+      "spokenKo": "버튼",
+      "tick": null
+    },
+    {
+      "id": 2,
+      "shot": "G1",
+      "ko": "그림을 통째로 보낼까요?",
+      "en": "do we send the whole picture?",
+      "spokenKo": "통째로",
+      "tick": null
+    },
+    {
+      "id": 3,
+      "shot": "D1",
+      "ko": "그러면 사본이 쌓이겠죠.",
+      "en": "The copies would pile up.",
+      "spokenKo": "사본이",
+      "tick": 20
+    },
+    {
+      "id": 4,
+      "shot": "D1",
+      "ko": "새 점만 보내면 어떨까요?",
+      "en": "What if we sent just the new dots?",
+      "spokenKo": "새 점만",
+      "tick": 20
+    },
+    {
+      "id": 5,
+      "shot": "D2",
+      "ko": "같은 그림판 두 개로 실험해 보죠.",
+      "en": "Let’s try two matching canvases.",
+      "spokenKo": "두 개로",
+      "tick": 60
+    },
+    {
+      "id": 6,
+      "shot": "D2",
+      "ko": "양쪽에 연을 그려 볼게요.",
+      "en": "Draw a kite on each one.",
+      "spokenKo": "연을",
+      "tick": 0
+    },
+    {
+      "id": 7,
+      "shot": "D2",
+      "ko": "가로세로 백스물여덟 칸씩이에요.",
+      "en": "Each side is 128 cells long.",
+      "spokenKo": "백스물여덟",
+      "tick": 60
+    },
+    {
+      "id": 8,
+      "shot": "D3",
+      "ko": "한 칸에 빨강, 초록, 파랑,",
+      "en": "A cell stores red, green, blue",
+      "spokenKo": "빨강",
+      "tick": 60
+    },
+    {
+      "id": 9,
+      "shot": "D3",
+      "ko": "그리고 불투명도까지,",
+      "en": "and opacity.",
+      "spokenKo": "불투명도까지",
+      "tick": 60
+    },
+    {
+      "id": 10,
+      "shot": "D3",
+      "ko": "하나에 한 바이트씩, 총 네 바이트죠.",
+      "en": "One byte each. Four in all.",
+      "spokenKo": "네 바이트죠",
+      "tick": 60
+    },
+    {
+      "id": 11,
+      "shot": "D3",
+      "ko": "압축 없이 한 장을 보내려면",
+      "en": "One uncompressed picture",
+      "spokenKo": "한 장을",
+      "tick": 0
+    },
+    {
+      "id": 12,
+      "shot": "D3",
+      "ko": "육만 오천 바이트가 넘어요.",
+      "en": "takes over 65,000 bytes.",
+      "spokenKo": "육만 오천",
+      "tick": 60
+    },
+    {
+      "id": 13,
+      "shot": "D4",
+      "ko": "이 짧은 선을 하나 더 그렸는데,",
+      "en": "Add just this short line.",
+      "spokenKo": "하나 더",
+      "tick": 60
+    },
+    {
+      "id": 14,
+      "shot": "D4",
+      "ko": "흰 바탕까지 또 보냈어요.",
+      "en": "We sent the white space again.",
+      "spokenKo": "흰 바탕까지",
+      "tick": 0
+    },
+    {
+      "id": 15,
+      "shot": "D4",
+      "ko": "친구에게 같은 바탕이 있다면,",
+      "en": "If both start with the same image,",
+      "spokenKo": "같은 바탕이",
+      "tick": 60
+    },
+    {
+      "id": 16,
+      "shot": "D4",
+      "ko": "어디에 뭘 그릴지만 알려 주면 돼요.",
+      "en": "just say what to draw and where.",
+      "spokenKo": "뭘 그릴지만",
+      "tick": 60
+    },
+    {
+      "id": 17,
+      "shot": "D5",
+      "ko": "왼쪽 위에서 오른쪽으로 예순네 칸,",
+      "en": "From the top left, go 64 cells right",
+      "spokenKo": "예순네 칸",
+      "tick": 60
+    },
+    {
+      "id": 18,
+      "shot": "D5",
+      "ko": "아래로 열두 칸 가서,",
+      "en": "and 12 down.",
+      "spokenKo": "열두 칸",
+      "tick": 60
+    },
+    {
+      "id": 19,
+      "shot": "D5",
+      "ko": "파란 점 하나 찍어 줘.",
+      "en": "Put a blue dot there.",
+      "spokenKo": "찍어 줘",
+      "tick": 30
+    },
+    {
+      "id": 20,
+      "shot": "D5",
+      "ko": "붓은 세 칸 너비야.",
+      "en": "Use a brush three cells wide.",
+      "spokenKo": "세 칸",
+      "tick": 60
+    },
+    {
+      "id": 21,
+      "shot": "D6",
+      "ko": "가로와 세로 위치에 한 바이트씩,",
+      "en": "One byte each for x and y.",
+      "spokenKo": "가로와 세로",
+      "tick": 60
+    },
+    {
+      "id": 22,
+      "shot": "D6",
+      "ko": "색깔에 세 바이트,",
+      "en": "Three for color.",
+      "spokenKo": "세 바이트",
+      "tick": 60
+    },
+    {
+      "id": 23,
+      "shot": "D6",
+      "ko": "굵기에 한 바이트.",
+      "en": "One for width.",
+      "spokenKo": "한 바이트",
+      "tick": 60
+    },
+    {
+      "id": 24,
+      "shot": "D6",
+      "ko": "점 하나에 여섯 바이트예요.",
+      "en": "Six bytes per point.",
+      "spokenKo": "여섯 바이트예요",
+      "tick": 60
+    },
+    {
+      "id": 25,
+      "shot": "D7",
+      "ko": "다음 점이 도착하면,",
+      "en": "When the next point arrives,",
+      "spokenKo": "도착하면",
+      "tick": 60
+    },
+    {
+      "id": 26,
+      "shot": "D7",
+      "ko": "친구 쪽에서 두 점을 이어요.",
+      "en": "your friend’s device joins them.",
+      "spokenKo": "이어요",
+      "tick": 30
+    },
+    {
+      "id": 27,
+      "shot": "D7",
+      "ko": "같은 순서로 잇다 보면",
+      "en": "Connect them in order",
+      "spokenKo": "같은 순서로",
+      "tick": 0
+    },
+    {
+      "id": 28,
+      "shot": "D7",
+      "ko": "두 그림판에 같은 연이 생기죠.",
+      "en": "and both show the same kite.",
+      "spokenKo": "생기죠",
+      "tick": 60
+    },
+    {
+      "id": 29,
+      "shot": "G2",
+      "ko": "그런데 선이 꺾일 때,",
+      "en": "But at a sharp turn,",
+      "spokenKo": "꺾일 때",
+      "tick": null
+    },
+    {
+      "id": 30,
+      "shot": "G2",
+      "ko": "점을 놓치면요?",
+      "en": "what if we miss a point?",
+      "spokenKo": "놓치면요",
+      "tick": null
+    },
+    {
+      "id": 31,
+      "shot": "D8",
+      "ko": "일 초 동안 다섯 점만 보냈어요.",
+      "en": "We sent five points in one second.",
+      "spokenKo": "다섯 점만",
+      "tick": 60
+    },
+    {
+      "id": 32,
+      "shot": "D8",
+      "ko": "왼쪽 꼭짓점을 놓치니까,",
+      "en": "We missed the left corner.",
+      "spokenKo": "꼭짓점을",
+      "tick": 60
+    },
+    {
+      "id": 33,
+      "shot": "D8",
+      "ko": "선이 안쪽으로 질러 가죠.",
+      "en": "The line cuts straight across.",
+      "spokenKo": "안쪽으로",
+      "tick": 60
+    },
+    {
+      "id": 34,
+      "shot": "D9",
+      "ko": "같은 길을 스무 점으로 보내면,",
+      "en": "Try 20 points on the same path.",
+      "spokenKo": "스무 점으로",
+      "tick": 60
+    },
+    {
+      "id": 35,
+      "shot": "D9",
+      "ko": "모서리가 더 살아나요.",
+      "en": "The corner looks sharper.",
+      "spokenKo": "모서리가",
+      "tick": 60
+    },
+    {
+      "id": 36,
+      "shot": "D9",
+      "ko": "한 점에 여섯 바이트니까,",
+      "en": "At six bytes per point,",
+      "spokenKo": "여섯 바이트니까",
+      "tick": 60
+    },
+    {
+      "id": 37,
+      "shot": "D9",
+      "ko": "스무 점이면 백이십 바이트예요.",
+      "en": "20 points take 120 bytes.",
+      "spokenKo": "백이십 바이트예요",
+      "tick": 60
+    },
+    {
+      "id": 38,
+      "shot": "D9",
+      "ko": "예순 점이면 보낼 양은 세 배인데,",
+      "en": "At 60 we send three times as much.",
+      "spokenKo": "세 배인데",
+      "tick": 60
+    },
+    {
+      "id": 39,
+      "shot": "D9",
+      "ko": "꼭짓점 칸은 여전히 비어요.",
+      "en": "The corner cell is still blank.",
+      "spokenKo": "여전히 비어요",
+      "tick": 60
+    },
+    {
+      "id": 40,
+      "shot": "D10",
+      "ko": "양쪽에 같은 두 점을 찍을게요.",
+      "en": "Mark the same two points on both.",
+      "spokenKo": "찍을게요",
+      "tick": 60
+    },
+    {
+      "id": 41,
+      "shot": "D10",
+      "ko": "이번엔 한 칸짜리 붓을 쓸게요.",
+      "en": "Use a brush one cell wide.",
+      "spokenKo": "한 칸짜리",
+      "tick": 60
+    },
+    {
+      "id": 42,
+      "shot": "D10",
+      "ko": "선의 한가운데를 확대하면,",
+      "en": "Zoom in on the midpoint.",
+      "spokenKo": "한가운데를",
+      "tick": 60
+    },
+    {
+      "id": 43,
+      "shot": "D10",
+      "ko": "딱 두 칸 사이를 지나죠.",
+      "en": "It’s right between two cells.",
+      "spokenKo": "두 칸 사이를",
+      "tick": 60
+    },
+    {
+      "id": 44,
+      "shot": "D11",
+      "ko": "왼쪽은 위 칸을 칠했어요.",
+      "en": "The left board fills the upper cell.",
+      "spokenKo": "칠했어요",
+      "tick": 30
+    },
+    {
+      "id": 45,
+      "shot": "D11",
+      "ko": "오른쪽은 아래 칸을 칠했죠.",
+      "en": "The right fills the lower one.",
+      "spokenKo": "칠했죠",
+      "tick": 30
+    },
+    {
+      "id": 46,
+      "shot": "D11",
+      "ko": "한쪽은 소수점 아래를 버리고,",
+      "en": "One drops the fraction.",
+      "spokenKo": "버리고",
+      "tick": 60
+    },
+    {
+      "id": 47,
+      "shot": "D11",
+      "ko": "한쪽은 반올림해 두 칸이 달라졌죠.",
+      "en": "One rounds up. Two cells differ.",
+      "spokenKo": "두 칸이",
+      "tick": 60
+    },
+    {
+      "id": 48,
+      "shot": "D12",
+      "ko": "둘 다 반올림하도록 맞추고,",
+      "en": "Make both round up at a half.",
+      "spokenKo": "둘 다",
+      "tick": 60
+    },
+    {
+      "id": 49,
+      "shot": "D12",
+      "ko": "같은 순서로 다시 그리면,",
+      "en": "Replay the points in order.",
+      "spokenKo": "다시 그리면",
+      "tick": 30
+    },
+    {
+      "id": 50,
+      "shot": "D12",
+      "ko": "두 그림을 포개 봐도",
+      "en": "Lay one picture over the other.",
+      "spokenKo": "포개 봐도",
+      "tick": 30
+    },
+    {
+      "id": 51,
+      "shot": "D12",
+      "ko": "다른 칸이 하나도 없어요.",
+      "en": "Every cell matches.",
+      "spokenKo": "하나도 없어요",
+      "tick": 60
+    },
+    {
+      "id": 52,
+      "shot": "D13",
+      "ko": "늦게 들어온 친구는 어떨까요?",
+      "en": "What if a friend joins late?",
+      "spokenKo": "늦게 들어온",
+      "tick": 60
+    },
+    {
+      "id": 53,
+      "shot": "D13",
+      "ko": "열두 번째 점까지 그린 그림을 줬어요.",
+      "en": "Send the picture after point 12.",
+      "spokenKo": "줬어요",
+      "tick": 60
+    },
+    {
+      "id": 54,
+      "shot": "D13",
+      "ko": "오른쪽에만 펜 위치도 알려 줬죠.",
+      "en": "Only B knows where the pen stopped.",
+      "spokenKo": "펜 위치도",
+      "tick": 60
+    },
+    {
+      "id": 55,
+      "shot": "D13",
+      "ko": "열세 번째 점에서 왼쪽 선이 끊겨요.",
+      "en": "Point 13 leaves a gap on the left.",
+      "spokenKo": "끊겨요",
+      "tick": 60
+    },
+    {
+      "id": 56,
+      "shot": "D13",
+      "ko": "끝까지 그려도 예순네 칸이 달라요.",
+      "en": "Even at the end, 64 cells differ.",
+      "spokenKo": "예순네 칸이",
+      "tick": 60
+    },
+    {
+      "id": 57,
+      "shot": "D14",
+      "ko": "이미 그 그림을 갖고 있다면요?",
+      "en": "Already have that picture?",
+      "spokenKo": "이미",
+      "tick": 0
+    },
+    {
+      "id": 58,
+      "shot": "D14",
+      "ko": "그림의 내용으로 만든 이름표,",
+      "en": "Each image has a content label",
+      "spokenKo": "이름표",
+      "tick": 60
+    },
+    {
+      "id": 59,
+      "shot": "D14",
+      "ko": "해시를 대조해요.",
+      "en": "called a hash. Compare the hashes.",
+      "spokenKo": "해시를",
+      "tick": 60
+    },
+    {
+      "id": 60,
+      "shot": "D14",
+      "ko": "같으면 그림을 다시 안 받아도 돼요.",
+      "en": "A match saves the image transfer.",
+      "spokenKo": "다시 안",
+      "tick": 60
+    },
+    {
+      "id": 61,
+      "shot": "D14",
+      "ko": "새 점 여덟 개는 마흔여덟 바이트죠.",
+      "en": "Eight new points take 48 bytes.",
+      "spokenKo": "마흔여덟 바이트죠",
+      "tick": 60
+    },
+    {
+      "id": 62,
+      "shot": "D15",
+      "ko": "점이 적으면 처음부터 그려도 돼요.",
+      "en": "A short history is easy to replay.",
+      "spokenKo": "처음부터",
+      "tick": 60
+    },
+    {
+      "id": 63,
+      "shot": "D15",
+      "ko": "그런데 선이 수천 개라면요?",
+      "en": "What about thousands of lines?",
+      "spokenKo": "수천 개라면요",
+      "tick": 0
+    },
+    {
+      "id": 64,
+      "shot": "D15",
+      "ko": "중간 그림과 펜 위치를 받으면,",
+      "en": "Load a snapshot and pen position.",
+      "spokenKo": "받으면",
+      "tick": 60
+    },
+    {
+      "id": 65,
+      "shot": "D15",
+      "ko": "여덟 점만 더 그려도 똑같아져요.",
+      "en": "Just eight more points. Same image.",
+      "spokenKo": "똑같아져요",
+      "tick": 60
+    },
+    {
+      "id": 66,
+      "shot": "G3",
+      "ko": "버튼 하나라면요?",
+      "en": "And that button?",
+      "spokenKo": "버튼",
+      "tick": null
+    },
+    {
+      "id": 67,
+      "shot": "G3",
+      "ko": "조건이 같으면 새 점만 보내도 돼요.",
+      "en": "Same rules and canvas? Send the dot.",
+      "spokenKo": "새 점만",
+      "tick": null
+    }
+  ]
+}
