@@ -5,9 +5,30 @@ import unittest
 from unittest.mock import patch
 
 import capture_studies as capture
+import motion_scores as motion
 
 
 class TestPatches(unittest.TestCase):
+    def test_original_cameras(self):
+        for n in (117,119):
+            folder = capture.W/capture.PILOT[n]
+            rows = [json.loads(row) for row in folder.with_suffix('.jsonl').read_bytes().splitlines()]
+            lines = [json.loads(row) for row in (folder/'trace.jsonl').read_bytes().splitlines()]
+            hits = motion.bodies.prep.build()['trialStarts'] if n==119 else None
+            motion.check_rows(n,rows,lines,hits)
+            for broken in (lines[:-1],lines+[lines[0]],[lines[1],lines[0],*lines[2:]]):
+                with self.assertRaises(ValueError):
+                    motion.check_rows(n,rows,broken,hits)
+
+    def test_motion_inputs(self):
+        for n,count in [(117,960),(119,1169)]:
+            key,spec,settings,_ = capture.prepare(n)
+            self.assertEqual(spec['settings']['.jsonl'],motion.SCORES[n])
+            self.assertEqual(spec['missingOffset'],0)
+            self.assertEqual(len(settings['.jsonl'].splitlines()),count)
+            self.assertNotEqual(key,capture.PILOT[n][-16:])
+            self.assertEqual('.runs' in settings,n==119)
+
     def test_desk_input(self):
         plan = capture.prep118.plan()
         data = capture.score(118,plan,capture.prep118.desk,208)
@@ -59,10 +80,10 @@ class TestPatches(unittest.TestCase):
                     capture.score(118,bad,desk,1)
 
     def test_foreign_attempt_and_unknown_scope(self):
-        for n in (115,116,119,121,205):
+        for n in (115,116,121,205):
             with self.assertRaises(ValueError):
                 capture.scope(n)
-        for n in (118,120):
+        for n in (117,118,119,120):
             name = capture.PILOT[n][:-16]+'cafe123456789abc-attempt.json'
             with patch.object(capture.Path,'glob',return_value=[capture.Path(name)]):
                 with self.assertRaises(ValueError):
