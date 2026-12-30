@@ -191,6 +191,9 @@ def game_views(shot):
         fh = round(fw * 9 / 16); fh -= fh % 2; assert fh + gap + zh <= CHh, 'zoom crop is too tall for the stage'
         top = (CHh - fh - gap - zh) // 2
         return [dict(crop=(0, 0, 1920, 1080), x=(CW - fw) // 2, y=top, w=fw, h=fh), dict(crop=(x, y, w, h), x=0, y=top + fh + gap, w=CW, h=zh)], top + fh
+    if lay == 'stack':   # two parts of the same moment, one above the other (for example the action and a small meter far away from it)
+        hs = [round(CW * c[3] / c[2]) // 2 * 2 for c in shot['stack']]; gap = 46; top = (CHh - sum(hs) - gap) // 2; assert top >= 0, 'stacked crops are too tall for the stage'
+        return [dict(crop=tuple(c), x=0, y=top + i * (hs[0] + gap), w=CW, h=hs[i]) for i, c in enumerate(shot['stack'])], top + hs[0]
     x, y, w, h = shot.get('crop', (0, 0, 1920, 1080)); ch = round(CW * h / w); ch -= ch % 2; assert ch <= CHh, 'crop too tall'
     return [dict(crop=(x, y, w, h), x=0, y=(CHh - ch) // 2, w=CW, h=ch, gamma=shot.get('gamma'), look=shot.get('look'))], None   # gamma: optional brightness lift for very dark footage; look: optional ffmpeg eq settings for washed-out footage
 def game_reader(src, start, frames, views, rate=1):
@@ -221,8 +224,9 @@ def source_file(sid):
 def game_overlay(d, K, sh, views, split_y, t):
     if split_y is not None:
         center(d, CW / 2, split_y + 23, sh.get('zoomLabel', '같은 순간 · 부분 확대'), font(28), col('white'))
-        v = views[0]; zx, zy, zw, zh = sh['zoom']; s = v['w'] / 1920; x0, y0, x1, y1 = v['x'] + zx * s, v['y'] + zy * s, v['x'] + (zx + zw) * s, v['y'] + (zy + zh) * s; L = 22
-        for (px, py, sx, sy) in ((x0, y0, 1, 1), (x1, y0, -1, 1), (x0, y1, 1, -1), (x1, y1, -1, -1)): d.line([(px + sx * L, py), (px, py), (px, py + sy * L)], fill=col('yellow'), width=5)
+        if 'zoom' not in sh: sh = dict(sh, zoom=None)
+        v = views[0]; zx, zy, zw, zh = sh['zoom'] or (0, 0, 0, 0); s = v['w'] / 1920; x0, y0, x1, y1 = v['x'] + zx * s, v['y'] + zy * s, v['x'] + (zx + zw) * s, v['y'] + (zy + zh) * s; L = 22
+        for (px, py, sx, sy) in () if not sh['zoom'] else ((x0, y0, 1, 1), (x1, y0, -1, 1), (x0, y1, 1, -1), (x1, y1, -1, -1)): d.line([(px + sx * L, py), (px, py), (px, py + sy * L)], fill=col('yellow'), width=5)
     for it in sh.get('marks', []):
         ts = it.get('s', [0, 1e9])
         if not (ts[0] <= t <= ts[1]): continue
