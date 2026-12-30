@@ -1,0 +1,2069 @@
+{
+  "n": 121,
+  "code": "B75",
+  "revision": "121-revision-20261231",
+  "status": "draft",
+  "policy": "script-demo-engine-choice-v1",
+  "game": "발라트로",
+  "gameEn": "Balatro",
+  "clip": "QA1nTTxS46w",
+  "title": "발라트로 카드 세 장을 뽑기로 바꾸면 왜 한 장만 덜 나올까? #게임개발 #인디게임 #확률 #나머지연산 #발라트로",
+  "titleEn": "Would a random draw favor two Balatro cards? #GameDev #IndieDev #Probability #GameDesign #Balatro",
+  "header": [
+    "발라트로 카드 세 장",
+    "뽑기로 바꾸면 공평할까?"
+  ],
+  "headerEn": [
+    "Three Balatro cards",
+    "Would a random draw be fair?"
+  ],
+  "localReviewOnly": true,
+  "selected": false,
+  "scriptLocked": false,
+  "voiceTimed": false,
+  "pilotAccepted": false,
+  "finalCapture": false,
+  "publicUseConfirmed": false,
+  "uploaded": false,
+  "humanApproved": false,
+  "reviewComplete": false,
+  "videoComplete": false,
+  "lesson": {
+    "ko": "공 하나하나를 공평하게 뽑아도 세 칸에 번호를 돌려 놓다 보면 마지막 바퀴가 덜 찬다. 남는 번호가 나오면 다시 뽑아 파란 홈의 기회를 4분의 1에서 3분의 1로 맞춘다.",
+    "en": "Eight equally likely numbers leave the last of three slots short. Redraw the two extras and blue goes from one in four to one in three.",
+    "scope": "발라트로에서는 직접 고른다. 각 홈과 번호를 잇는 규칙, 뽑기와 수정은 자체 제작한 가상 실험이다."
+  },
+  "lines": [
+    {
+      "id": 1,
+      "shot": "G1",
+      "ko": "발라트로에 카드 세 장이 떴죠?",
+      "en": "See the three cards in Balatro?"
+    },
+    {
+      "id": 2,
+      "shot": "G1",
+      "ko": "하나를 직접 고르는 대신,",
+      "en": "Instead of choosing one yourself,"
+    },
+    {
+      "id": 3,
+      "shot": "G1",
+      "ko": "뽑기로 받으면 공평할까요?",
+      "en": "would a random draw be fair?"
+    },
+    {
+      "id": 4,
+      "shot": "D1",
+      "ko": "제가 만든 뽑기판이에요.",
+      "en": "Here’s my own draw board."
+    },
+    {
+      "id": 5,
+      "shot": "D1",
+      "ko": "세 카드가 똑같이 나와야 하는데,",
+      "en": "Each card should be just as likely."
+    },
+    {
+      "id": 6,
+      "shot": "D1",
+      "ko": "왜 파란 칸만 하나가 모자라죠?",
+      "en": "Why is the blue column one short?"
+    },
+    {
+      "id": 7,
+      "shot": "D2",
+      "ko": "한 번 뽑아 봐선 모르니까,",
+      "en": "One draw won’t tell us."
+    },
+    {
+      "id": 8,
+      "shot": "D2",
+      "ko": "가능한 번호를 다 볼게요.",
+      "en": "Let’s check every possible number."
+    },
+    {
+      "id": 9,
+      "shot": "D2",
+      "ko": "통에 공이 여덟 개 있어요.",
+      "en": "There are eight balls in the barrel."
+    },
+    {
+      "id": 10,
+      "shot": "D2",
+      "ko": "영 번부터 칠 번까지,",
+      "en": "They’re numbered 0 through 7."
+    },
+    {
+      "id": 11,
+      "shot": "D2",
+      "ko": "어느 공이든 뽑힐 기회는 같아요.",
+      "en": "Each ball is equally likely."
+    },
+    {
+      "id": 12,
+      "shot": "D3",
+      "ko": "공이 들어갈 칸이",
+      "en": "The slot a ball lands in"
+    },
+    {
+      "id": 13,
+      "shot": "D3",
+      "ko": "받을 카드를 정해요.",
+      "en": "decides which card you get."
+    },
+    {
+      "id": 14,
+      "shot": "D3",
+      "ko": "영, 일, 이 순서로 하나씩.",
+      "en": "Deal 0, 1 and 2 across the three slots."
+    },
+    {
+      "id": 15,
+      "shot": "D4",
+      "ko": "삼 번은 다시 첫 칸으로,",
+      "en": "Ball 3 goes back to the first slot."
+    },
+    {
+      "id": 16,
+      "shot": "D4",
+      "ko": "사 번과 오 번은 그 옆으로 가죠.",
+      "en": "Balls 4 and 5 follow in the next two."
+    },
+    {
+      "id": 17,
+      "shot": "D4",
+      "ko": "칸 번호는 삼으로 나눈 나머지죠.",
+      "en": "Divide by 3. The remainder tells us the slot."
+    },
+    {
+      "id": 18,
+      "shot": "D5",
+      "ko": "두 바퀴까지는 두 개씩.",
+      "en": "Two full rounds. Two balls each."
+    },
+    {
+      "id": 19,
+      "shot": "D5",
+      "ko": "육 번과 칠 번이 남았죠?",
+      "en": "But 6 and 7 are left over."
+    },
+    {
+      "id": 20,
+      "shot": "D5",
+      "ko": "앞 두 칸에 하나씩 더 놓으면,",
+      "en": "Give one extra to each of the first two."
+    },
+    {
+      "id": 21,
+      "shot": "D5",
+      "ko": "셋, 셋, 둘.",
+      "en": "Three, three, two."
+    },
+    {
+      "id": 22,
+      "shot": "D6",
+      "ko": "파란 칸으로 가는 건",
+      "en": "Only two numbers lead to blue,"
+    },
+    {
+      "id": 23,
+      "shot": "D6",
+      "ko": "이 번과 오 번뿐이에요.",
+      "en": "2 and 5."
+    },
+    {
+      "id": 24,
+      "shot": "D6",
+      "ko": "여덟 개 중 두 개, 사 분의 일이죠.",
+      "en": "Two out of eight. One quarter."
+    },
+    {
+      "id": 25,
+      "shot": "D6",
+      "ko": "소수점은 쓰기도 전인데요.",
+      "en": "That happened before we used any decimals."
+    },
+    {
+      "id": 26,
+      "shot": "G2",
+      "ko": "다른 장면에서 육과 사가 올라오죠?",
+      "en": "In another scene, see the 6 and the 4 rise?"
+    },
+    {
+      "id": 27,
+      "shot": "G2",
+      "ko": "강화할 두 장은 직접 골랐죠.",
+      "en": "The player chose both cards to enhance."
+    },
+    {
+      "id": 28,
+      "shot": "D7",
+      "ko": "컴퓨터가 뽑아 준다면요?",
+      "en": "What if a computer chose instead?"
+    },
+    {
+      "id": 29,
+      "shot": "D7",
+      "ko": "삼 번이 한 번 나온 걸론 몰라요.",
+      "en": "Seeing a 3 once tells us little."
+    },
+    {
+      "id": 30,
+      "shot": "D7",
+      "ko": "카드마다 번호를 다 세어 봐야죠.",
+      "en": "Count the numbers for each card."
+    },
+    {
+      "id": 31,
+      "shot": "D8",
+      "ko": "확률을 더 잘게 나누려면요?",
+      "en": "What if we need finer odds?"
+    },
+    {
+      "id": 32,
+      "shot": "D8",
+      "ko": "가로세로 백 칸씩,",
+      "en": "With 100 rows of 100 slots,"
+    },
+    {
+      "id": 33,
+      "shot": "D8",
+      "ko": "모두 만 칸을 만들어요.",
+      "en": "we have 10,000 slots."
+    },
+    {
+      "id": 34,
+      "shot": "D8",
+      "ko": "한 줄이 백 칸이니 일 퍼센트죠.",
+      "en": "One row takes up 1% of the board."
+    },
+    {
+      "id": 35,
+      "shot": "D9",
+      "ko": "다섯 보상에 이천 칸씩 나누면,",
+      "en": "Give each of five prizes 2,000 slots."
+    },
+    {
+      "id": 36,
+      "shot": "D9",
+      "ko": "목표는 각각 이십 퍼센트예요.",
+      "en": "The target is 20% each."
+    },
+    {
+      "id": 37,
+      "shot": "D10",
+      "ko": "마이크로소프트의 한 난수 함수는",
+      "en": "Microsoft’s rand() function in C gives"
+    },
+    {
+      "id": 38,
+      "shot": "D10",
+      "ko": "영부터 삼만 이천칠백육십칠까지,",
+      "en": "0 through 32,767."
+    },
+    {
+      "id": 39,
+      "shot": "D10",
+      "ko": "영까지 세면 삼만 이천칠백육십팔 가지죠.",
+      "en": "Counting zero gives 32,768 values."
+    },
+    {
+      "id": 40,
+      "shot": "D11",
+      "ko": "모든 번호의 기회가 같다고 가정해요.",
+      "en": "Assume each number is equally likely."
+    },
+    {
+      "id": 41,
+      "shot": "D11",
+      "ko": "번호를 만 칸에 차례로 놓아요.",
+      "en": "Deal the numbers into the 10,000 slots."
+    },
+    {
+      "id": 42,
+      "shot": "D11",
+      "ko": "세 바퀴를 돌면 삼만 개.",
+      "en": "Three full rounds use 30,000."
+    },
+    {
+      "id": 43,
+      "shot": "D11",
+      "ko": "이천칠백육십팔 개가 남아요.",
+      "en": "That leaves 2,768."
+    },
+    {
+      "id": 44,
+      "shot": "D12",
+      "ko": "맨 앞부터 한 층 더 쌓으면,",
+      "en": "Start another layer at the front."
+    },
+    {
+      "id": 45,
+      "shot": "D12",
+      "ko": "앞쪽 칸은 네 개씩,",
+      "en": "The first slots get four each."
+    },
+    {
+      "id": 46,
+      "shot": "D12",
+      "ko": "뒤쪽은 세 개씩이죠.",
+      "en": "The rest get three."
+    },
+    {
+      "id": 47,
+      "shot": "D13",
+      "ko": "첫 보상은 이천 칸 모두 네 층,",
+      "en": "All 2,000 slots for the first prize are four deep."
+    },
+    {
+      "id": 48,
+      "shot": "D13",
+      "ko": "당첨 번호가 팔천 개예요.",
+      "en": "That’s 8,000 winning numbers."
+    },
+    {
+      "id": 49,
+      "shot": "D13",
+      "ko": "확률은 약 이십사 점 사 퍼센트.",
+      "en": "Its chance is about 24.4%."
+    },
+    {
+      "id": 50,
+      "shot": "D13",
+      "ko": "목표보다 약 이십이 퍼센트 더 자주 나와요.",
+      "en": "About 22% more often than planned."
+    },
+    {
+      "id": 51,
+      "shot": "D14",
+      "ko": "끝 보상은 세 층이라 육천 개뿐이에요.",
+      "en": "The last prize has three layers, just 6,000 numbers."
+    },
+    {
+      "id": 52,
+      "shot": "D14",
+      "ko": "약 십팔 점 삼 퍼센트.",
+      "en": "That’s about 18.3%."
+    },
+    {
+      "id": 53,
+      "shot": "D14",
+      "ko": "목표보다 약 팔 퍼센트 덜 나오죠.",
+      "en": "About 8% less often than planned."
+    },
+    {
+      "id": 54,
+      "shot": "D15",
+      "ko": "어떻게 고칠까요?",
+      "en": "How do we fix it?"
+    },
+    {
+      "id": 55,
+      "shot": "D15",
+      "ko": "처음 여덟 공을 다시 보세요.",
+      "en": "Back to our eight balls."
+    },
+    {
+      "id": 56,
+      "shot": "D15",
+      "ko": "육 번이나 칠 번이 나올 때마다,",
+      "en": "Whenever we draw 6 or 7,"
+    },
+    {
+      "id": 57,
+      "shot": "D15",
+      "ko": "통에 돌려놓고 다시 뽑아요.",
+      "en": "put it back and draw again."
+    },
+    {
+      "id": 58,
+      "shot": "D15",
+      "ko": "어느 칸이든 두 번호씩이죠.",
+      "en": "Each slot now has two winning numbers."
+    },
+    {
+      "id": 59,
+      "shot": "D16",
+      "ko": "큰 판도 세 바퀴까지만 받아요.",
+      "en": "Keep three full rounds on the big board."
+    },
+    {
+      "id": 60,
+      "shot": "D16",
+      "ko": "영부터 세면 이만 구천구백구십구 번까지죠.",
+      "en": "Starting at zero, the last valid number is 29,999."
+    },
+    {
+      "id": 61,
+      "shot": "D16",
+      "ko": "삼만 번부터는 다시 뽑아요.",
+      "en": "Redraw 30,000 and every number above it."
+    },
+    {
+      "id": 62,
+      "shot": "D16",
+      "ko": "남은 번호는 삼만 개.",
+      "en": "That leaves 30,000 valid numbers."
+    },
+    {
+      "id": 63,
+      "shot": "D16",
+      "ko": "다섯 보상에 육천 개씩,",
+      "en": "Each of five prizes gets 6,000."
+    },
+    {
+      "id": 64,
+      "shot": "D16",
+      "ko": "이제 정확히 이십 퍼센트죠.",
+      "en": "Exactly 20% each."
+    },
+    {
+      "id": 65,
+      "shot": "D17",
+      "ko": "처음에 덜 나오던 파란 칸도",
+      "en": "And that blue slot?"
+    },
+    {
+      "id": 66,
+      "shot": "D17",
+      "ko": "이젠 똑같이 삼 분의 일이에요.",
+      "en": "It gets the same one-in-three chance."
+    },
+    {
+      "id": 67,
+      "shot": "D17",
+      "ko": "마지막 바퀴까지 꽉 채웠으니까요.",
+      "en": "Every round we kept is complete."
+    }
+  ],
+  "cueActions": {
+    "1": {
+      "action": "탑, 여제, 죽음 세 장과 한 장 선택 문구를 함께 보인다."
+    },
+    "2": {
+      "action": "직접 고르는 화면임을 짧게 표시한다. 카드 설명창의 효과를 확률로 읽지 않는다."
+    },
+    "3": {
+      "action": "여제 설명이 보일 때 질문에서 멈추고 같은 크기의 세 홈으로 전환한다."
+    },
+    "4": {
+      "action": "실제 게임에서 자체 실험으로 바뀌는 순간을 명시한다."
+    },
+    "5": {
+      "action": "왼쪽부터 세 홈이 각각 한 장에 대응한다. 1/3은 목표라고 쓴다."
+    },
+    "6": {
+      "action": "세 번째 홈의 빈 윗자리만 짚는다. 설명 전 숫자를 읽어 버리지 않는다."
+    },
+    "7": {
+      "action": "윗줄에 더 올 공이 없다는 사실만 보여 주고, 예고한 결과를 걷는다."
+    },
+    "8": {
+      "action": "같은 통과 빈 홈을 유지한다."
+    },
+    "9": {
+      "action": "여덟 공을 차례로 꺼내 윗줄에 놓는다."
+    },
+    "10": {
+      "action": "첫 번호와 끝 번호를 짚는다."
+    },
+    "11": {
+      "action": "공 하나당 1/8을 표시한다. 여덟 번의 무작위 추첨으로 보이지 않게 한다."
+    },
+    "12": {
+      "action": "홈 세 개와 공 한 줄을 같은 구도에 둔다. 홈마다 카드 한 장이 연결된다는 표시에 자체 실험임을 남긴다."
+    },
+    "13": {
+      "action": "유리공의 색 대신 아래 홈의 색과 번호를 따라간다."
+    },
+    "14": {
+      "action": "0과 1과 2가 하나씩 들어간 뒤에만 첫 바퀴를 센다."
+    },
+    "15": {
+      "action": "3번이 첫 홈의 0번과 나란히 세로로 쌓인다."
+    },
+    "16": {
+      "action": "4와 5가 1과 2 위에 쌓인다."
+    },
+    "17": {
+      "action": "5를 3으로 나누면 나머지 2이므로 0부터 세는 세 번째 홈이다."
+    },
+    "18": {
+      "action": "첫 여섯 공만 세어 2·2·2를 먼저 고정한다."
+    },
+    "19": {
+      "action": "아직 앉지 않은 두 공만 표시한다."
+    },
+    "20": {
+      "action": "6번이 안착하면 3·2·2, 7번이 안착하면 3·3·2다."
+    },
+    "21": {
+      "action": "빈 윗칸과 세 열의 개수를 한 번에 읽게 둔다."
+    },
+    "22": {
+      "action": "파란 홈이 세 번째임을 보여 준다."
+    },
+    "23": {
+      "action": "공의 원래 색과 무관하게 번호 2와 5를 함께 짚는다."
+    },
+    "24": {
+      "action": "목표 1/3에서 배정 2/8로 바뀐 부분을 짚는다."
+    },
+    "25": {
+      "action": "남는 번호를 앞에서부터 배정한 표를 유지한다. 3·3·2를 세는 데 소수점이 쓰이지 않았음을 짚는다."
+    },
+    "26": {
+      "action": "별개 장면임을 표시한다. 6과 4가 함께 선택되는 순간에 두 카드를 가리지 않는다."
+    },
+    "27": {
+      "action": "사용 직후 뒤집힘과 두 장의 무늬 변화를 보여 준다. 앞 팩의 결과로 편집하지 않는다."
+    },
+    "28": {
+      "action": "게임 밖 실험임을 밝히고 한 번 뽑은 예로 3번을 가리킨다."
+    },
+    "29": {
+      "action": "앞서 표시한 한 공에서 모든 공으로 범위를 넓힌다."
+    },
+    "30": {
+      "action": "각 열의 개수와 모든 번호의 합을 함께 본다."
+    },
+    "31": {
+      "action": "한 줄의 폭과 간격을 보인 뒤 큰 판으로 전환한다."
+    },
+    "32": {
+      "action": "첫 가로줄과 세로 한 줄을 구별한다."
+    },
+    "33": {
+      "action": "세로로도 백 줄이라는 표시를 둔다."
+    },
+    "34": {
+      "action": "첫 줄만 강조해 판 면적의 비율임을 보인다."
+    },
+    "35": {
+      "action": "각 구역에 연속한 스무 줄을 배정한다."
+    },
+    "36": {
+      "action": "색 넓이와 실제 당첨 확률을 구분해 목표를 표시한다."
+    },
+    "37": {
+      "action": "MS C 런타임 rand()와 양 끝 포함을 별도 안내에 추가한다. 기존 표본에는 함수명이 없다."
+    },
+    "38": {
+      "action": "0과 32,767 양쪽을 함께 짚는다."
+    },
+    "39": {
+      "action": "끝 번호와 전체 개수를 구분한다."
+    },
+    "40": {
+      "action": "함수의 보장이 아닌 실험의 가정이라고 표시한다."
+    },
+    "41": {
+      "action": "0부터 9,999까지 첫 층을 채운다."
+    },
+    "42": {
+      "action": "한 층마다 만 개씩 센다."
+    },
+    "43": {
+      "action": "아직 놓지 않은 개수를 3층 옆에 표시한다."
+    },
+    "44": {
+      "action": "네 번째 층이 27줄 다음 68칸까지 차는 순간에 강조한다."
+    },
+    "45": {
+      "action": "2,767번 칸이 네 층의 끝이다. 칸 번호와 개수를 분리한다."
+    },
+    "46": {
+      "action": "2,768번 칸부터 세 층이다. 인접한 두 칸의 높이를 비교한다."
+    },
+    "47": {
+      "action": "처음 스무 줄의 네 층을 들어 보인다."
+    },
+    "48": {
+      "action": "총 개수 32,768을 분모로 유지한다."
+    },
+    "49": {
+      "action": "계산값 24.41%를 화면에 둔다."
+    },
+    "50": {
+      "action": "목표 20%와 실제 24.41%를 먼저 비교한다. 목표 대비 상대 증가율은 +22.07%다."
+    },
+    "51": {
+      "action": "같은 크기의 마지막 스무 줄만 들어 세 층을 센다."
+    },
+    "52": {
+      "action": "분모는 계속 32,768이다. 화면에는 18.31%를 표시한다."
+    },
+    "53": {
+      "action": "목표 대비 상대 감소 8.45%와 확률 자체를 다른 줄에 둔다."
+    },
+    "54": {
+      "action": "더 남는 마지막 층과 첫 실험의 두 공을 연결한다."
+    },
+    "55": {
+      "action": "동일한 3·3·2 상태로 돌아온다."
+    },
+    "56": {
+      "action": "두 공의 반환 통로만 연다."
+    },
+    "57": {
+      "action": "6과 7이 순서대로 반환된다. 두 공을 영구 제거하는 것으로 보이지 않게 재추첨을 표시한다."
+    },
+    "58": {
+      "action": "유효한 여섯 번호 중 각각 두 번호가 대응한다."
+    },
+    "59": {
+      "action": "큰 판에서도 불완전한 넷째 층만 강조한다."
+    },
+    "60": {
+      "action": "29,999는 세 번째 층 끝, 30,000은 다음 층의 첫 번호다."
+    },
+    "61": {
+      "action": "29,999만 통과하고 30,000과 32,767이 반환 쪽으로 갈라진다."
+    },
+    "62": {
+      "action": "반환 대상 2,768개를 따로 둔다."
+    },
+    "63": {
+      "action": "모든 색의 층 높이와 개수를 확인한다."
+    },
+    "64": {
+      "action": "수정 후 분모 30,000을 강조한다."
+    },
+    "65": {
+      "action": "작은 판으로 시선을 옮겨 파란 홈을 다시 짚는다."
+    },
+    "66": {
+      "action": "작은 판의 두 공과 유효한 여섯 공을 함께 보인다."
+    },
+    "67": {
+      "action": "작은 판 두 바퀴와 큰 판 세 바퀴의 같은 높이를 함께 보여 준다."
+    }
+  },
+  "experiments": [
+    {
+      "shot": "D1",
+      "cues": [
+        4,
+        5,
+        6
+      ],
+      "question": "같은 세 칸 중 파란 칸에만 빈자리가 남는 이유는?",
+      "change": "같은 크기의 홈 세 개에 전체 번호를 배정한 결과를 먼저 보인다.",
+      "result": "빈 홈에 붙인 1/3은 설계 목표다. 세 열의 높이는 3·3·2다.",
+      "needs": "세 번째 열에 공이 두 개 있음을 보인다. 빈 홈으로 오해하지 않게 윗자리 하나만 짚는다.",
+      "why": "Unity의 고정된 세 홈과 같은 화각으로 답을 예고한다. Unreal에서 세 홈을 새로 배치하면 뒤의 대조 구도도 다시 검증해야 한다.",
+      "guide": {
+        "ko": "왜 한 칸만 모자랄까?",
+        "en": "Why is blue one short?"
+      },
+      "priorEvidence": {
+        "basis": "pilot121_v2",
+        "pilotFrames": [
+          0,
+          2
+        ],
+        "observation": "0번 표본은 빈 세 홈이고 2번 표본에는 3·3·2가 들어간다."
+      },
+      "newTrialRequired": true,
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "003/EA03_Prop_Container_Barrel_01a.fbx"
+    },
+    {
+      "shot": "D2",
+      "cues": [
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "question": "무엇을 세어야 할까?",
+      "change": "공마다 하나씩 0~7을 붙여 같은 통에서 꺼낸다.",
+      "result": "여덟 공이 모두 나올 수 있다. 하나가 뽑힐 확률을 1/8로 가정한다.",
+      "needs": "꺼내는 순서는 경우의 수를 나열하는 순서다. 실제 여덟 번의 추첨과 구분한다.",
+      "why": "Unity의 통 출구와 8개 대기점을 유지한다. Unreal 물리를 새로 적용하면 공이 서로 가려지는 변수가 늘어난다.",
+      "guide": {
+        "ko": "0부터 7까지",
+        "en": "All eight numbers"
+      },
+      "priorEvidence": {
+        "basis": "pilot121_v2",
+        "pilotFrames": [
+          4,
+          32,
+          34
+        ],
+        "observation": "표본 4에서 대기 중인 공은 0개, 32에서 8개다."
+      },
+      "newTrialRequired": true,
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "003/EA03_Prop_Container_Barrel_01a.fbx"
+    },
+    {
+      "shot": "D3",
+      "cues": [
+        12,
+        13,
+        14
+      ],
+      "question": "어떤 색이 나올까?",
+      "change": "번호 순으로 첫 세 공을 하나씩 다른 홈에 놓는다.",
+      "result": "보상은 홈으로 정한다. 첫 바퀴에는 공이 한 개씩 놓인다.",
+      "needs": "아래 홈의 색과 공의 색을 혼동하지 않도록 각 홈 아래에 0·1·2를 붙인다.",
+      "why": "Unity에서 안착한 공만 세는 규칙을 재사용한다. Unreal의 충돌 신호를 새로 쓰려면 첫 접촉과 안착을 다시 구분해야 한다.",
+      "guide": {
+        "ko": "공 번호 → 홈 번호",
+        "en": "Ball number → slot"
+      },
+      "priorEvidence": {
+        "basis": "pilot121_v2",
+        "pilotFrames": [
+          35,
+          36,
+          57
+        ],
+        "observation": "57에서 세 홈의 누계는 1·1·1이다."
+      },
+      "newTrialRequired": true,
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "003/EA03_Prop_Container_Barrel_01a.fbx"
+    },
+    {
+      "shot": "D4",
+      "cues": [
+        15,
+        16,
+        17
+      ],
+      "question": "3번은 왜 0번 위에 놓일까?",
+      "change": "같은 세 홈에 3, 4, 5를 차례로 보낸다.",
+      "result": "3을 3으로 나눈 나머지는 0이다. 5의 나머지는 2라서 세 번째 홈이다.",
+      "needs": "5 = 3 × 1 + 2를 마지막에만 보여 준다. 홈 번호는 0부터다.",
+      "why": "Unity의 첫째 열 위치에 0과 3을 정확히 겹쳐 쌓는다. Unreal로 옮길 경우 두 번째 줄과 수식의 정렬을 다시 맞춰야 한다.",
+      "guide": {
+        "ko": "5를 3으로 나누면 2가 남아요",
+        "en": "5 divided by 3 leaves 2"
+      },
+      "priorEvidence": {
+        "basis": "pilot121_v2",
+        "pilotFrames": [
+          74,
+          91,
+          92
+        ],
+        "observation": "74의 2·1·1이 91의 2·2·2로 바뀐다."
+      },
+      "newTrialRequired": true,
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "003/EA03_Prop_Container_Barrel_01a.fbx"
+    },
+    {
+      "shot": "D5",
+      "cues": [
+        18,
+        19,
+        20,
+        21
+      ],
+      "question": "세 번째 바퀴가 왜 짧을까?",
+      "change": "6을 첫 홈, 7을 둘째 홈으로 보낸다.",
+      "result": "세 번째 홈에 놓을 8번 공이 없다. 배정은 3·3·2다.",
+      "needs": "7이 들어간 뒤에만 세 숫자를 읽는다. 8번 공을 새로 그리지 않는다.",
+      "why": "Unity의 여덟 공 위치를 고정하고 마지막 두 궤적만 움직인다. Unreal에서 전체를 재현하기보다 현재 안착 전후 값을 같은 좌표로 대조할 수 있다.",
+      "guide": {
+        "ko": "세 번째 바퀴에 공이 둘뿐",
+        "en": "Only two left for round three"
+      },
+      "priorEvidence": {
+        "basis": "pilot121_v2",
+        "pilotFrames": [
+          93,
+          94,
+          103,
+          111,
+          112
+        ],
+        "observation": "93에서 2·2·2, 103에서 3·2·2, 111에서 3·3·2다."
+      },
+      "newTrialRequired": true,
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "003/EA03_Prop_Container_Barrel_01a.fbx"
+    },
+    {
+      "shot": "D6",
+      "cues": [
+        22,
+        23,
+        24,
+        25
+      ],
+      "question": "파란 홈의 기회는 얼마일까?",
+      "change": "파란 홈에 실제로 도착한 2와 5로 시선을 좁힌다.",
+      "result": "모든 번호를 세면 2/8 = 1/4이다. 정수만 쓴 배정에서 이미 차이가 났다.",
+      "needs": "오른쪽 두 공에만 윤곽을 더한다. 분모 8과 목표 1/3을 구분한다.",
+      "why": "Unity의 측정 좌표로 2·5를 짚는다. Unreal의 새 카메라를 쓰면 375px로 줄였을 때의 윤곽 위치를 다시 측정해야 한다.",
+      "guide": {
+        "ko": "파랑은 2번, 5번",
+        "en": "Blue gets 2 and 5"
+      },
+      "priorEvidence": {
+        "basis": "pilot121_v2",
+        "pilotFrames": [
+          114,
+          115,
+          116
+        ],
+        "observation": "114에서 2와 5의 중심은 (884,738), (884,566)이다. 115에는 2/8과 1/4이 표시된다."
+      },
+      "newTrialRequired": true,
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "003/EA03_Prop_Container_Barrel_01a.fbx"
+    },
+    {
+      "shot": "D7",
+      "cues": [
+        28,
+        29,
+        30
+      ],
+      "question": "한 번 나온 번호로 전체 확률을 알 수 있을까?",
+      "change": "한 예로 3을 짚은 뒤 같은 판의 여덟 번호를 모두 센다.",
+      "result": "한 번의 관찰과 모든 가능한 값의 개수는 다른 정보다.",
+      "needs": "3번을 임의의 예라고 표시한다. 장면 직전의 카드 강화 결과를 무작위로 해석하지 않는다.",
+      "why": "Unity의 안착한 3번 중심을 가리킬 수 있다. Unreal의 새 무작위 실행은 같은 번호를 짚는 대조에 필요하지 않다.",
+      "guide": {
+        "ko": "한 번의 예와 전체 번호",
+        "en": "One example vs. all outcomes"
+      },
+      "priorEvidence": {
+        "basis": "pilot121_v2",
+        "pilotFrames": [
+          117,
+          118,
+          119
+        ],
+        "observation": "117은 3번 예시이고 118부터 전체 3·3·2를 병기한다."
+      },
+      "newTrialRequired": true,
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "003/EA03_Prop_Container_Barrel_01a.fbx"
+    },
+    {
+      "shot": "D8",
+      "cues": [
+        31,
+        32,
+        33,
+        34
+      ],
+      "question": "1%를 칸으로 나타내려면?",
+      "change": "작은 판에서 가로세로 100칸인 표로 옮겨 한 줄만 강조한다.",
+      "result": "한 줄은 100칸이다. 전체 10,000칸의 1%에 해당한다.",
+      "needs": "지금 비율은 넓이의 비율이다. 추첨 확률이 같아졌다고 말하지 않는다.",
+      "why": "Unity에서 6픽셀 간격의 기존 판과 줄 확대를 유지한다. Unreal의 새로운 렌더 타깃을 쓰면 경계의 반 칸 어긋남부터 확인해야 한다.",
+      "guide": {
+        "ko": "한 줄이 전체의 1%",
+        "en": "One row is 1%"
+      },
+      "priorEvidence": {
+        "basis": "pilot121_v2",
+        "pilotFrames": [
+          120,
+          123
+        ],
+        "observation": "123은 첫 100칸과 100/10,000의 관계를 보여 준다."
+      },
+      "newTrialRequired": true,
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "003/EA03_Prop_Container_Barrel_01a.fbx"
+    },
+    {
+      "shot": "D9",
+      "cues": [
+        35,
+        36
+      ],
+      "question": "보상 다섯 개를 같은 몫으로 그리려면?",
+      "change": "연속된 20줄씩 다섯 색으로 나눈다.",
+      "result": "각 구역은 2,000칸이다. 20%가 목표다.",
+      "needs": "한 칸씩 번갈아 색을 배정하는 방식과 다르다. 같은 크기의 연속 구역이라는 조건을 유지한다.",
+      "why": "Unity의 20줄 경계와 구역별 집계가 연결돼 있다. Unreal의 절차적 격자도 가능하지만 다섯 구간을 같은 순서로 다시 검증해야 한다.",
+      "guide": {
+        "ko": "같은 크기, 목표 20%",
+        "en": "Equal areas, 20% target"
+      },
+      "priorEvidence": {
+        "basis": "pilot121_v2",
+        "pilotFrames": [
+          124,
+          125
+        ],
+        "observation": "124~125의 각 구역은 20줄 × 100칸이다."
+      },
+      "newTrialRequired": true,
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "003/EA03_Prop_Container_Barrel_01a.fbx"
+    },
+    {
+      "shot": "D10",
+      "cues": [
+        37,
+        38,
+        39
+      ],
+      "question": "가장 큰 번호와 개수는 왜 다를까?",
+      "change": "0과 32,767을 짚고 양 끝을 포함해 센다.",
+      "result": "가능한 값은 32,768개다. Microsoft C 런타임 rand()의 범위만 예로 쓴다.",
+      "needs": "37번에 MS C 런타임 rand()를 넣어야 한다. 대본 출처는 기존 Microsoft 문서다. 모든 언어나 발라트로에 적용되는 값은 아니다.",
+      "why": "Unity의 번호 선 위에 함수명만 보강한다. Unreal에서 다른 난수 노드를 호출하면 이 수업에서 고정한 번호 범위와 비교할 수 없다.",
+      "guide": {
+        "ko": "MS C 런타임 rand() · 0~32,767",
+        "en": "Microsoft C rand() · 0–32,767"
+      },
+      "priorEvidence": {
+        "basis": "pilot121_v2",
+        "pilotFrames": [
+          126,
+          127,
+          128
+        ],
+        "observation": "126은 함수명이 없는 범위 안내다. 128의 공식은 32,767 − 0 + 1 = 32,768이다."
+      },
+      "newTrialRequired": true,
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "003/EA03_Prop_Container_Barrel_01a.fbx"
+    },
+    {
+      "shot": "D11",
+      "cues": [
+        40,
+        41,
+        42,
+        43
+      ],
+      "question": "세 바퀴를 돌고 몇 개가 남을까?",
+      "change": "모든 번호가 똑같이 뽑힌다고 가정하고 만 칸에 차례로 배정한다.",
+      "result": "세 층이 차면 30,000개를 썼고 2,768개가 남는다.",
+      "needs": "난수 호출 횟수가 아니라 가능한 값을 전부 배정하는 과정이다. 세 번째 층을 마치고 남은 수를 읽는다.",
+      "why": "Unity에서 정수 개수로 세 층을 표시한다. Unreal 파티클 32,768개의 겹침 대신 같은 집계값과 높이를 직접 대조할 수 있다.",
+      "guide": {
+        "ko": "세 층 뒤에 2,768개",
+        "en": "2,768 left after three rounds"
+      },
+      "priorEvidence": {
+        "basis": "pilot121_v2",
+        "pilotFrames": [
+          129,
+          142,
+          155,
+          156
+        ],
+        "observation": "142에서 10,000개, 155에서 30,000개, 156에서 남은 2,768개를 확인한다."
+      },
+      "newTrialRequired": true,
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "003/EA03_Prop_Container_Barrel_01a.fbx"
+    },
+    {
+      "shot": "D12",
+      "cues": [
+        44,
+        45,
+        46
+      ],
+      "question": "네 번째 층은 어디서 끝날까?",
+      "change": "남은 번호를 맨 앞부터 넣고 이웃한 경계 두 칸을 확대한다.",
+      "result": "27줄과 68칸이 추가된다. 2,767번까지 네 층, 2,768번부터 세 층이다.",
+      "needs": "0번부터 세는 칸 번호에 단위를 붙인다. 넷째 층의 끝과 남은 수가 같은 숫자가 아니다.",
+      "why": "Unity의 기존 두 칸 단면은 높이와 인덱스를 나란히 읽는다. Unreal로 옮기면 단면과 전체 판의 대응을 다시 검증해야 한다.",
+      "guide": {
+        "ko": "2,767번과 2,768번 사이",
+        "en": "Between slots 2,767 and 2,768"
+      },
+      "priorEvidence": {
+        "basis": "pilot121_v2",
+        "pilotFrames": [
+          169,
+          170,
+          171
+        ],
+        "observation": "표본 171의 경계 높이는 4와 3이다. 다섯 구역의 배정은 8,000·6,768·6,000·6,000·6,000이다."
+      },
+      "newTrialRequired": true,
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "003/EA03_Prop_Container_Barrel_01a.fbx"
+    },
+    {
+      "shot": "D13",
+      "cues": [
+        47,
+        48,
+        49,
+        50
+      ],
+      "question": "첫 구역은 왜 더 자주 나올까?",
+      "change": "처음 20줄을 들어 2,000칸마다 네 층이 있는지 본다.",
+      "result": "8,000/32,768은 약 24.41%다. 목표 20%보다 4.41%p 높고 상대 증가는 약 22.07%다.",
+      "needs": "확률을 먼저 읽고 목표 대비 증가율을 따로 보여 준다. 상대 수치를 실제 확률로 보이게 하지 않는다.",
+      "why": "Unity는 같은 판의 첫 구역만 들어 올린다. Unreal로 옮기면 구역이 바뀌어도 분모가 같은지 새 계측을 붙여 확인해야 한다.",
+      "guide": {
+        "ko": "첫 구역은 8,000개",
+        "en": "8,000 for the first prize"
+      },
+      "priorEvidence": {
+        "basis": "pilot121_v2",
+        "pilotFrames": [
+          184,
+          185,
+          186,
+          187
+        ],
+        "observation": "186은 24.41%, 187은 목표 대비 +22.07%다."
+      },
+      "newTrialRequired": true,
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "003/EA03_Prop_Container_Barrel_01a.fbx"
+    },
+    {
+      "shot": "D14",
+      "cues": [
+        51,
+        52,
+        53
+      ],
+      "question": "마지막 구역은 왜 덜 나올까?",
+      "change": "같은 넓이의 끝 20줄을 들어 처음과 층수만 비교한다.",
+      "result": "6,000/32,768은 약 18.31%다. 목표보다 1.69%p 낮고 상대 감소는 약 8.45%다.",
+      "needs": "끝 구역을 보되 두 번째 구역도 일부만 높음을 가리지 않는다. 상대 감소와 실제 확률은 차례로 읽는다.",
+      "why": "Unity에서 같은 배율과 분모를 고정하고 선택 구역만 바꾼다. Unreal에서 새로 만들면 첫 구역의 높이와 조명도 맞춰야 한다.",
+      "guide": {
+        "ko": "끝 구역은 6,000개",
+        "en": "6,000 for the last prize"
+      },
+      "priorEvidence": {
+        "basis": "pilot121_v2",
+        "pilotFrames": [
+          200,
+          201,
+          202
+        ],
+        "observation": "201은 18.31%, 202는 목표 대비 −8.45%다."
+      },
+      "newTrialRequired": true,
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "003/EA03_Prop_Container_Barrel_01a.fbx"
+    },
+    {
+      "shot": "D15",
+      "cues": [
+        54,
+        55,
+        56,
+        57,
+        58
+      ],
+      "question": "6이나 7이 뽑히면?",
+      "change": "다른 배정은 그대로 두고 6과 7만 통으로 돌아가도록 한다.",
+      "result": "유효한 번호는 여섯 개다. 세 홈이 두 번호씩 갖는다.",
+      "needs": "두 공이 돌아갈 때마다 다시 뽑는다는 안내를 붙인다. 매번 여덟 번호에서 독립적으로 다시 뽑는 조건이다.",
+      "why": "Unity의 반환 위치와 홈 이탈 상태를 분리해 입구까지 읽는다. Unreal에서 물리를 새로 쓰면 통과 시점과 가림을 다시 맞춰야 한다.",
+      "guide": {
+        "ko": "6이나 7이면 다시",
+        "en": "Redraw 6 or 7"
+      },
+      "priorEvidence": {
+        "basis": "pilot121_v2",
+        "pilotFrames": [
+          205,
+          210,
+          214,
+          215,
+          218,
+          222,
+          223
+        ],
+        "observation": "210에서 6이 이동하고 214에서 통에 닿는다. 215에서 7이 출발해 222에서 복귀한다. 223은 2·2·2다."
+      },
+      "newTrialRequired": true,
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "003/EA03_Prop_Container_Barrel_01a.fbx"
+    },
+    {
+      "shot": "D16",
+      "cues": [
+        59,
+        60,
+        61,
+        62,
+        63,
+        64
+      ],
+      "question": "30,000번은 어디로 갈까?",
+      "change": "29,999, 30,000, 32,767을 나란히 두고 통과와 재추첨 경로를 나눈다.",
+      "result": "0~29,999만 통과한다. 30,000 이상 2,768개는 다시 뽑는다. 보상당 6,000/30,000 = 20%다.",
+      "needs": "29,999와 30,000이 갈라지는 순간에 말이 맞아야 한다. 이후 분모를 30,000으로 바꾼다.",
+      "why": "Unity에서 바로 이 세 번호의 분기를 정수 검사한다. Unreal로 옮기면 비교식과 화면 분기 시각을 같은 입력으로 다시 시험해야 한다.",
+      "guide": {
+        "ko": "29,999 통과 · 30,000 재추첨",
+        "en": "Keep 29,999 · Redraw 30,000"
+      },
+      "priorEvidence": {
+        "basis": "pilot121_v2",
+        "pilotFrames": [
+          225,
+          233,
+          234,
+          235,
+          242,
+          243,
+          245
+        ],
+        "observation": "61번의 29번째 눈금에서 32,768개였던 인정 수가 30번째부터 30,000개다. 245에서 각 보상은 20%다."
+      },
+      "newTrialRequired": true,
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "003/EA03_Prop_Container_Barrel_01a.fbx"
+    },
+    {
+      "shot": "D17",
+      "cues": [
+        65,
+        66,
+        67
+      ],
+      "question": "처음 파란 홈은 얼마나 달라졌을까?",
+      "change": "처음의 세 홈과 만 칸 판을 나란히 두고 통과한 마지막 층만 살핀다.",
+      "result": "작은 판은 두 바퀴, 큰 판은 세 바퀴가 완성된다. 파란 홈은 2/6이므로 1/3이다.",
+      "needs": "처음 파란 홈의 2/8과 고친 2/6을 한 번씩 표시한다. 각 분모를 말할 때 서로 다른 기준임을 구분한다.",
+      "why": "Unity의 기존 나란히 보기에서 같은 두 공을 추적한다. Unreal의 별도 화면을 합치면 앞선 실험과 같은 크기와 방향인지 다시 맞춰야 한다.",
+      "guide": {
+        "ko": "파랑도 여섯 개 중 두 개",
+        "en": "Blue gets two of six"
+      },
+      "priorEvidence": {
+        "basis": "pilot121_v2",
+        "pilotFrames": [
+          246,
+          247,
+          248
+        ],
+        "observation": "248에서 작은 판은 2·2·2이고 큰 판의 다섯 구역은 모두 6,000이다."
+      },
+      "newTrialRequired": true,
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "003/EA03_Prop_Container_Barrel_01a.fbx"
+    }
+  ],
+  "gameCandidates": {
+    "G1": {
+      "clip": "QA1nTTxS46w",
+      "cues": [
+        1,
+        2,
+        3
+      ],
+      "candidate": "G1b",
+      "sourceSec": [
+        460.95,
+        467.25
+      ],
+      "sourceFrames60": [
+        27657,
+        28035
+      ],
+      "sourcePts": [
+        7080192,
+        7176960
+      ],
+      "timeBase": [
+        1,
+        15360
+      ],
+      "viewport": [
+        370,
+        0,
+        1080,
+        1080
+      ],
+      "guide": {
+        "ko": "게임 규칙  ·  셋 중 하나 선택",
+        "en": "Pick one of three cards"
+      },
+      "observe": "아래쪽에 탑, 여제, 죽음 카드 세 장과 한 장을 고르는 문구가 보인다. 0~68에서 오른쪽 설명, 102~205에서 손패, 239~308에서 여제 효과를 살핀다. 선택지를 출발점으로 삼아, 직접 고르는 규칙을 무작위로 바꾸면 어떤지 묻는다.",
+      "offsetBasis": "0은 후보 첫 프레임이다. 표본 범위는 양끝을 포함한다.",
+      "cueAnchors": [
+        {
+          "cue": 1,
+          "offsets": [
+            0,
+            34,
+            68
+          ],
+          "action": "목록의 세 장과 한 장 선택 안내를 읽는다."
+        },
+        {
+          "cue": 2,
+          "offsets": [
+            102,
+            137,
+            171,
+            205
+          ],
+          "action": "손패 쪽을 살핀다."
+        },
+        {
+          "cue": 3,
+          "offsets": [
+            239,
+            274,
+            308
+          ],
+          "action": "여제 효과를 보는 동안 자체 추첨 실험으로 넘어갈 질문을 끝낸다."
+        }
+      ],
+      "reshoot": "아래 세 장과 선택 문구를 가리지 않는다. +34를 실제 게임 표지 후보로 삼아 375px에서 세 장과 제목을 확인한다.",
+      "confirmed": false,
+      "publicUseConfirmed": false
+    },
+    "G2": {
+      "clip": "QA1nTTxS46w",
+      "cues": [
+        26,
+        27
+      ],
+      "candidate": "G2a",
+      "sourceSec": [
+        723.4,
+        729.7
+      ],
+      "sourceFrames60": [
+        43404,
+        43782
+      ],
+      "sourcePts": [
+        11111424,
+        11208192
+      ],
+      "timeBase": [
+        1,
+        15360
+      ],
+      "viewport": [
+        816,
+        0,
+        1080,
+        1080
+      ],
+      "guide": {
+        "ko": "다른 장면  ·  강화할 두 장을 직접 선택",
+        "en": "Another scene · Pick two cards to enhance"
+      },
+      "observe": "34에는 여제가 두 장을 강화한다는 안내가 보인다. 171~205에서 6과 4가 떠오르고 239에서 사용, 274에서 카드가 뒤집혀 308~377에서 두 장에 무늬가 생긴다. 두 대상을 직접 선택하는 사례로 짚는다. 앞 장면과 같은 팩의 결과라고 하지 않는다.",
+      "offsetBasis": "0은 후보 첫 프레임이다. 표본 범위는 양끝을 포함한다.",
+      "cueAnchors": [
+        {
+          "cue": 26,
+          "offsets": [
+            171,
+            205
+          ],
+          "action": "6과 4가 함께 올라온다."
+        },
+        {
+          "cue": 27,
+          "offsets": [
+            239,
+            274,
+            308,
+            342,
+            377
+          ],
+          "action": "사용, 뒤집기, 두 장의 무늬를 순서대로 확인한다."
+        }
+      ],
+      "reshoot": "다른 장면이라고 밝힌다. 선택부터 두 무늬까지 포함해야 한다. 새 녹음 길이에 따라 시작점을 후보 안에서 옮긴다.",
+      "confirmed": false,
+      "publicUseConfirmed": false
+    }
+  },
+  "assetSelection": {
+    "active": [
+      "unity/VideoEditing/Assets/ThirdParty/YamyamAssetLibrary/003-medieval-village-town-interior-exterior-mega-pack/EmaceArt/Slavic World/Meshes/EA03_Prop_Container_Barrel_01a.fbx"
+    ],
+    "inputs": [
+      "unity/VideoEditing/Assets/ThirdParty/YamyamAssetLibrary/003-medieval-village-town-interior-exterior-mega-pack/EmaceArt/Slavic World/Meshes/EA03_Prop_Container_Barrel_01a.fbx",
+      "unity/VideoEditing/Assets/ThirdParty/YamyamAssetLibrary/003-medieval-village-town-interior-exterior-mega-pack/EmaceArt/Slavic World/Meshes/EA03_Prop_Container_Barrel_01a.fbx.meta"
+    ],
+    "choiceEvidence": "공용 나무통과 자체 설계한 번호 공, 세 홈과 100×100 집계판을 함께 쓴다."
+  },
+  "refmap": {
+    "B75": [
+      "G1과 D1에서 직접 고르는 세 카드를 가상의 뽑기로 바꾼다. 파란 홈에 공 하나가 모자란 이유를 묻는다.",
+      "D2~D6에서 8개 번호를 3개 홈에 놓아 3·3·2가 되는 과정을 보여 준다. D8에서 정수 100칸이 1%인 예를 든다. 고정 소수점 오차를 일반화하지 않는다.",
+      "G2와 D7에서 실제 두 카드 강화와 가상 추첨을 분리한다. D9와 D10에서 20%씩 다섯 보상을 둔 다음 MS C rand()의 양 끝을 포함해 센다.",
+      "D11과 D12에서 3층 위로 2,768개가 더 쌓인다. 2,767번과 2,768번의 경계를 가른다.",
+      "D13과 D14에서 8,000개와 6,000개를 비교한다. 각 확률과 20% 대비 상대 증감을 따로 보여 준다.",
+      "D15와 D16에서 6과 7을 재추첨하는 방법을 30,000번 이상에 적용한다. 30,000번까지 허용하면 첫 칸이 하나 더 갖는다.",
+      "D17에서 처음의 파란 홈을 다시 센다. 두 바퀴를 다 채워 2/6 = 1/3이다. 마지막 질문은 처음의 해답으로 끝낸다."
+    ]
+  },
+  "reference": {
+    "id": "B75",
+    "channel": "데브조생",
+    "url": "https://www.youtube.com/shorts/FsNB6CFRWWg",
+    "videoSeconds": 44.066667,
+    "audioSeconds": 44.117917,
+    "words": 95,
+    "priorAudioReviewed": true,
+    "continuousReferenceVideoReviewed": false,
+    "sheetFrames": 64,
+    "coverage": [
+      {
+        "refmapIndex": 0,
+        "refVoiceSec": [
+          0,
+          4.14
+        ],
+        "refWords0": [
+          0,
+          9
+        ],
+        "refSamplesSec": [
+          0.3667,
+          3.8
+        ],
+        "catalogShots": [
+          "G1",
+          "D1"
+        ],
+        "siblingShots": [
+          "G1",
+          "P1"
+        ],
+        "idea": "표시와 결과가 달라지는 원인을 묻는다."
+      },
+      {
+        "refmapIndex": 1,
+        "refVoiceSec": [
+          4.36,
+          11.78
+        ],
+        "refWords0": [
+          10,
+          27
+        ],
+        "refSamplesSec": [
+          4.5,
+          11.3667
+        ],
+        "catalogShots": [
+          "D2",
+          "D3",
+          "D4",
+          "D5",
+          "D6",
+          "D8"
+        ],
+        "siblingShots": [
+          "D1"
+        ],
+        "idea": "정수로 확률을 배정한 뒤 소수점 계산 전부터 차이가 나는지 살핀다."
+      },
+      {
+        "refmapIndex": 2,
+        "refVoiceSec": [
+          12.04,
+          19.42
+        ],
+        "refWords0": [
+          28,
+          39
+        ],
+        "refSamplesSec": [
+          12.0667,
+          18.9667
+        ],
+        "catalogShots": [
+          "G2",
+          "D7",
+          "D9",
+          "D10"
+        ],
+        "siblingShots": [],
+        "idea": "난수 함수가 반환할 수 있는 값의 범위를 센다."
+      },
+      {
+        "refmapIndex": 3,
+        "refVoiceSec": [
+          19.46,
+          26.7
+        ],
+        "refWords0": [
+          40,
+          55
+        ],
+        "refSamplesSec": [
+          19.6333,
+          26.5333
+        ],
+        "catalogShots": [
+          "D11",
+          "D12"
+        ],
+        "siblingShots": [],
+        "idea": "10,000개 칸을 돌고 남는 2,768개가 앞에 쌓인다."
+      },
+      {
+        "refmapIndex": 4,
+        "refVoiceSec": [
+          27.04,
+          33.78
+        ],
+        "refWords0": [
+          56,
+          72
+        ],
+        "refSamplesSec": [
+          27.2,
+          33.4
+        ],
+        "catalogShots": [
+          "D13",
+          "D14"
+        ],
+        "siblingShots": [],
+        "idea": "앞뒤 보상에 배정된 번호 수와 목표 대비 차이를 구분한다."
+      },
+      {
+        "refmapIndex": 5,
+        "refVoiceSec": [
+          33.92,
+          38.28
+        ],
+        "refWords0": [
+          73,
+          84
+        ],
+        "refSamplesSec": [
+          34.1,
+          38.2333
+        ],
+        "catalogShots": [
+          "D15",
+          "D16"
+        ],
+        "siblingShots": [],
+        "idea": "완전한 바퀴만 인정하고 남은 번호는 다시 뽑는다."
+      },
+      {
+        "refmapIndex": 6,
+        "refVoiceSec": [
+          38.56,
+          40.76
+        ],
+        "refWords0": [
+          85,
+          90
+        ],
+        "refSamplesSec": [
+          38.9333,
+          40.3
+        ],
+        "catalogShots": [
+          "D17"
+        ],
+        "siblingShots": [
+          "G2"
+        ],
+        "idea": "작은 예로 돌아가 추첨표를 확인하는 법을 마무리한다."
+      }
+    ],
+    "excluded": {
+      "voiceSec": [
+        41.22,
+        42.72
+      ],
+      "reason": "참고작의 다음 편 예고는 제외한다."
+    },
+    "notes": "전사 속 안수는 난수로, 각시는 값이로, 표매낙은 표 맨 앞으로 읽는다. 참고작의 세부 문장과 제품 구현에 대한 추측은 가져오지 않는다."
+  },
+  "gameSource": {
+    "id": "QA1nTTxS46w",
+    "url": "https://www.youtube.com/watch?v=QA1nTTxS46w",
+    "author": "OnlyGameplay",
+    "title": "🃏 Balatro Gameplay #3 - No Commentary | Full Run 🎮",
+    "width": 1920,
+    "height": 1080,
+    "fps": "60/1",
+    "licenseRecord": "Creative Commons Attribution license (reuse allowed)",
+    "videoRecordSha": "09a74a9fa239c48251baed7e1c06120e75486f745321738c7cb14601fd51c44e",
+    "evidenceSha": "bf10126e61397eafe5418a74a4522fd1b2d19f4f779ce79c3c22501c55ce3fe0",
+    "file": "D:/YamyamProduction/shorts-dev-catalog/v1/game/QA1nTTxS46w/game.mp4",
+    "field": "D:/YamyamProduction/shorts-dev-catalog/v1/review/121/field-5683b5b49587422c/frames.json",
+    "fieldSha": "353c27e7d0679fbde1f086924f18f228625f8aaf9009c744dae300f0520597f4",
+    "continuousReview": false,
+    "localReviewOnly": true,
+    "publicUseConfirmed": false,
+    "excludedPriorClips": [
+      {
+        "n": 26,
+        "shot": "G1",
+        "start": 16.4,
+        "end": 22.7
+      },
+      {
+        "n": 26,
+        "shot": "G2",
+        "start": 23.7,
+        "end": 33.1
+      },
+      {
+        "n": 26,
+        "shot": "G3",
+        "start": 49.3,
+        "end": 55.6
+      },
+      {
+        "n": 46,
+        "shot": "G1",
+        "start": 357.8,
+        "end": 362.8
+      },
+      {
+        "n": 46,
+        "shot": "G2",
+        "start": 37,
+        "end": 41
+      },
+      {
+        "n": 46,
+        "shot": "G3",
+        "start": 56.4,
+        "end": 61.6
+      },
+      {
+        "n": 46,
+        "shot": "G4",
+        "start": 95,
+        "end": 99.4
+      },
+      {
+        "n": 53,
+        "shot": "G1",
+        "start": 65,
+        "end": 72.75
+      },
+      {
+        "n": 53,
+        "shot": "G2",
+        "start": 104.5,
+        "end": 110.75
+      },
+      {
+        "n": 53,
+        "shot": "G3",
+        "start": 112,
+        "end": 119.75
+      },
+      {
+        "n": 53,
+        "shot": "G4",
+        "start": 155.5,
+        "end": 163
+      },
+      {
+        "n": 53,
+        "shot": "G5",
+        "start": 232.5,
+        "end": 239.75
+      },
+      {
+        "n": 53,
+        "shot": "G6",
+        "start": 535.5,
+        "end": 542.5
+      },
+      {
+        "n": 60,
+        "shot": "G1",
+        "start": 270.4,
+        "end": 276.8
+      },
+      {
+        "n": 60,
+        "shot": "G2",
+        "start": 3.6,
+        "end": 10.4
+      },
+      {
+        "n": 60,
+        "shot": "G3",
+        "start": 389.4,
+        "end": 396
+      },
+      {
+        "n": 60,
+        "shot": "G4",
+        "start": 399.8,
+        "end": 406.4
+      },
+      {
+        "n": 60,
+        "shot": "G5",
+        "start": 660.6,
+        "end": 667.2
+      },
+      {
+        "n": 60,
+        "shot": "G6",
+        "start": 1001.6,
+        "end": 1008.8
+      }
+    ],
+    "alternatives": [
+      "G1a는 투 페어 보너스와 두 쌍 선택이다.",
+      "G2b는 카드 한 장이 사라진다."
+    ],
+    "check": "기존 네 후보의 48개 세부 표본에 대한 구도 검토를 참조했다. 두 후보의 시간과 원본 프레임 및 PTS는 끝 제외다. 새 음성에 맞춘 전체 장면과 접합부, 화면 가림, 원본 파일과 이용 조건은 다시 확인한다."
+  },
+  "sibling": {
+    "game": "엑스컴 2",
+    "clip": "umQwfPYYPCU",
+    "sourceFile": "projects/shorts-dev-catalog/trials/sibling-121-124-story-review-v1.json",
+    "finding": "비교본은 표기와 계산이 달라진다는 출발점만 공유한다. 엑스컴 2에서 의도적으로 명중률을 보정하는 이야기로 바뀌며 나머지 연산의 편향과 고치는 법이 전부 사라졌다. 비교본을 제목만 바꿔 쓰지 않는다.",
+    "kept": "화면의 선택에서 질문으로 넘어가는 속도와 같은 입력을 두 규칙에 대조하는 실험 구조만 살린다.",
+    "excluded": "별도 비교본의 85% 체감, 네 번 연속 명중과 의도적인 95% 보정은 나머지로 생기는 편향을 설명하지 않는다. 기존 편집본과 소리는 그대로 보존한다."
+  },
+  "pilot121_v2": {
+    "report": "D:/YamyamProduction/shorts-dev-catalog/v1/review/121/marble121-v2-b4f491e31800acdc-check.json",
+    "sha256": "27b117bdea5fe86cc80adc5f556f64f4b563061241a9583a3d98db07b3b77e8a",
+    "scope": "기존 초안의 시연 대사 62개에 대응하는 시험 표본 249개다. trialFrames는 표본 번호로 끝 제외, cueIds는 대사 ID로 양끝 포함이다. 새 발화 시간으로 쓰지 않는다.",
+    "viewRanges": [
+      {
+        "shot": "D1",
+        "trialFrames": [
+          0,
+          3
+        ],
+        "cueIds": [
+          4,
+          6
+        ]
+      },
+      {
+        "shot": "D2",
+        "trialFrames": [
+          3,
+          35
+        ],
+        "cueIds": [
+          7,
+          11
+        ]
+      },
+      {
+        "shot": "D3",
+        "trialFrames": [
+          35,
+          58
+        ],
+        "cueIds": [
+          12,
+          14
+        ]
+      },
+      {
+        "shot": "D4",
+        "trialFrames": [
+          58,
+          93
+        ],
+        "cueIds": [
+          15,
+          17
+        ]
+      },
+      {
+        "shot": "D5",
+        "trialFrames": [
+          93,
+          113
+        ],
+        "cueIds": [
+          18,
+          21
+        ]
+      },
+      {
+        "shot": "D6",
+        "trialFrames": [
+          113,
+          117
+        ],
+        "cueIds": [
+          22,
+          25
+        ]
+      },
+      {
+        "shot": "D7",
+        "trialFrames": [
+          117,
+          120
+        ],
+        "cueIds": [
+          28,
+          30
+        ]
+      },
+      {
+        "shot": "D8",
+        "trialFrames": [
+          120,
+          124
+        ],
+        "cueIds": [
+          31,
+          34
+        ]
+      },
+      {
+        "shot": "D9",
+        "trialFrames": [
+          124,
+          126
+        ],
+        "cueIds": [
+          35,
+          36
+        ]
+      },
+      {
+        "shot": "D10",
+        "trialFrames": [
+          126,
+          129
+        ],
+        "cueIds": [
+          37,
+          39
+        ]
+      },
+      {
+        "shot": "D11",
+        "trialFrames": [
+          129,
+          157
+        ],
+        "cueIds": [
+          40,
+          43
+        ]
+      },
+      {
+        "shot": "D12",
+        "trialFrames": [
+          157,
+          172
+        ],
+        "cueIds": [
+          44,
+          46
+        ]
+      },
+      {
+        "shot": "D13",
+        "trialFrames": [
+          172,
+          188
+        ],
+        "cueIds": [
+          47,
+          50
+        ]
+      },
+      {
+        "shot": "D14",
+        "trialFrames": [
+          188,
+          203
+        ],
+        "cueIds": [
+          51,
+          53
+        ]
+      },
+      {
+        "shot": "D15",
+        "trialFrames": [
+          203,
+          224
+        ],
+        "cueIds": [
+          54,
+          58
+        ]
+      },
+      {
+        "shot": "D16",
+        "trialFrames": [
+          224,
+          246
+        ],
+        "cueIds": [
+          59,
+          64
+        ]
+      },
+      {
+        "shot": "D17",
+        "trialFrames": [
+          246,
+          249
+        ],
+        "cueIds": [
+          65,
+          67
+        ]
+      }
+    ],
+    "railsY": [
+      95,
+      879
+    ],
+    "sampleCount": 249,
+    "flags": [],
+    "visualReview": false,
+    "gameplayReviewed": false,
+    "finalCapture": false,
+    "assetRecords": {
+      "unity/VideoEditing/Assets/ThirdParty/YamyamAssetLibrary/003-medieval-village-town-interior-exterior-mega-pack/EmaceArt/Slavic World/Meshes/EA03_Prop_Container_Barrel_01a.fbx": "a5eb02f4f6f9e2c2e97dc540cd891402cb2326075614e0309bc19137d6d60e1e",
+      "unity/VideoEditing/Assets/ThirdParty/YamyamAssetLibrary/003-medieval-village-town-interior-exterior-mega-pack/EmaceArt/Slavic World/Meshes/EA03_Prop_Container_Barrel_01a.fbx.meta": "6c5259f7324303fad5293efd40c1a515856f225b593f393d96b188f4c96f8f18",
+      "unity/VideoEditing/Assets/ThirdParty/YamyamAssetLibrary/003-medieval-village-town-interior-exterior-mega-pack/EmaceArt/Slavic World/Textures/EA02_LPNP-Slavika_Colorsheet_v1.png": "3f7916fb7345fdc53bbd06536337f313196e42c32de155272bd672ade1b0d8dd",
+      "unity/VideoEditing/Assets/ThirdParty/YamyamAssetLibrary/003-medieval-village-town-interior-exterior-mega-pack/EmaceArt/Slavic World/Textures/EA02_LPNP-Slavika_Colorsheet_v1.png.meta": "0575a2b2acf7676fe336ffc1676f631cddcc0fd11e6cf89d11b50bbbda471917"
+    },
+    "control": "화면 방향을 수정한 두 번째 시험만 참고한다. 첫 판의 뒤집힌 그림은 사용하지 않는다. 각 모형은 가능한 번호를 전부 열거한다. 물리 운동이나 무작위 반복의 관측 빈도를 확률로 사용하지 않는다."
+  },
+  "measurements": {
+    "model": "tickets121.report",
+    "assumption": "매 추첨에서 각 번호는 같은 확률이고 재추첨은 독립적이다. 큰 판의 다섯 보상은 2,000칸씩 연속 배정한다. 확률의 분모는 유효한 번호 수다.",
+    "small": {
+      "total": 8,
+      "stop": 8,
+      "redraw": 0,
+      "cells": 3,
+      "groups": 3,
+      "fullRows": 2,
+      "extras": 2,
+      "grouped": [
+        3,
+        3,
+        2
+      ],
+      "percentages": [
+        37.5,
+        37.5,
+        25
+      ],
+      "offsets": [
+        12.5,
+        12.5,
+        -25
+      ]
+    },
+    "smallCorrected": {
+      "total": 8,
+      "stop": 6,
+      "redraw": 2,
+      "cells": 3,
+      "groups": 3,
+      "fullRows": 2,
+      "extras": 0,
+      "grouped": [
+        2,
+        2,
+        2
+      ],
+      "percentages": [
+        33.333333333333336,
+        33.333333333333336,
+        33.333333333333336
+      ],
+      "offsets": [
+        0,
+        0,
+        0
+      ]
+    },
+    "table": {
+      "total": 32768,
+      "stop": 32768,
+      "redraw": 0,
+      "cells": 10000,
+      "groups": 5,
+      "fullRows": 3,
+      "extras": 2768,
+      "grouped": [
+        8000,
+        6768,
+        6000,
+        6000,
+        6000
+      ],
+      "percentages": [
+        24.4140625,
+        20.654296875,
+        18.310546875,
+        18.310546875,
+        18.310546875
+      ],
+      "offsets": [
+        22.0703125,
+        3.271484375,
+        -8.447265625,
+        -8.447265625,
+        -8.447265625
+      ]
+    },
+    "fixed": {
+      "total": 32768,
+      "stop": 30000,
+      "redraw": 2768,
+      "cells": 10000,
+      "groups": 5,
+      "fullRows": 3,
+      "extras": 0,
+      "grouped": [
+        6000,
+        6000,
+        6000,
+        6000,
+        6000
+      ],
+      "percentages": [
+        20,
+        20,
+        20,
+        20,
+        20
+      ],
+      "offsets": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "sample": [
+      {
+        "number": 0,
+        "cell": 0
+      },
+      {
+        "number": 1,
+        "cell": 1
+      },
+      {
+        "number": 2,
+        "cell": 2
+      },
+      {
+        "number": 3,
+        "cell": 0
+      },
+      {
+        "number": 4,
+        "cell": 1
+      },
+      {
+        "number": 5,
+        "cell": 2
+      },
+      {
+        "number": 6,
+        "cell": 0
+      },
+      {
+        "number": 7,
+        "cell": 1
+      }
+    ],
+    "boundary": [
+      {
+        "number": 29999,
+        "keep": true,
+        "cell": 9999
+      },
+      {
+        "number": 30000,
+        "keep": false,
+        "cell": 0
+      },
+      {
+        "number": 32767,
+        "keep": false,
+        "cell": 2767
+      }
+    ],
+    "percentagePoints": [
+      4.4140625,
+      0.654296875,
+      -1.689453125,
+      -1.689453125,
+      -1.689453125
+    ]
+  },
+  "checks": [
+    "1차. B75 일곱 부분의 질문과 수정한 30,000번 경계를 대사와 대조한다. 동일한 자릿수로 20%와 24.41%, 목표 대비 +22.07%를 구분한다. 두 실제 장면의 맥락과 연속 원본을 확인한다.",
+    "2차. 37번에 rand() 이름과 문서 범위를 추가한 뒤 17개 시연을 새 시각표와 대조한다. 375px에서 황동선 상하 방향, 2·5와 6·7, 29,999와 30,000, 아래쪽 선택지와 강화된 무늬를 확인한다. 실제 한국어 발화의 양수 단어 경계로만 장면을 맞추고 숫자를 듣는다.",
+    "3차. 수정본 자막과 클린 영상의 전체 재생, 음성 연결, 한영 문장, 출처와 음악, 실제 게임 표지 및 검수표 연결을 확인한 뒤 반영한다."
+  ],
+  "docs": [
+    "https://learn.microsoft.com/en-us/cpp/c-runtime-library/reference/rand?view=msvc-170"
+  ],
+  "notes": [
+    "기존 Microsoft 문서 출처는 0부터 32,767까지의 범위 예시다. 균일·독립 조건은 실험의 가정이다.",
+    "구도와 측정은 저장된 기록에서만 대조했다. 이번 작업에서 미디어를 열거나 재생하지 않았다."
+  ],
+  "inputsSha256": {
+    "D:/YamyamProduction/shorts-dev-catalog/v1/review/reference/asr/B75.json": "c4a5d445fb1b11175f2e724a969c174fc6ee958f6b63b2e488ef7851a7ecddba",
+    "D:/YamyamProduction/shorts-dev-catalog/v1/review/121/reference-survey.json": "135e75c1bea6ae66ed4577700e29bee1a161e778d9634cd2fb4ef203a6eb676b",
+    "projects/shorts-dev-catalog/trials/121-lead.json": "ea25e18c1a2df77783074d7ace137dd5cfd2e3fac6bb4ebbc3548c0dbcc2cf5c",
+    "projects/shorts-dev-catalog/drafts/121-pilot.json": "948535f3f89f33950c3fdd1f1521031f306290de676626f65b9292b10f2031f2",
+    "D:/YamyamProduction/shorts-dev-catalog/v1/review/121/field-5683b5b49587422c/frames.json": "353c27e7d0679fbde1f086924f18f228625f8aaf9009c744dae300f0520597f4",
+    "D:/YamyamProduction/shorts-dev-catalog/v1/review/121/marble121-v2-b4f491e31800acdc-check.json": "27b117bdea5fe86cc80adc5f556f64f4b563061241a9583a3d98db07b3b77e8a",
+    "D:/YamyamProduction/shorts-dev-catalog/v1/game/QA1nTTxS46w/evidence.json": "bf10126e61397eafe5418a74a4522fd1b2d19f4f779ce79c3c22501c55ce3fe0",
+    "projects/shorts-dev-catalog/trials/121-framing-review-v1.json": "7fb594799346b50f336a6a24b119371c3c10c6af3c06ea2e3c2b74a9d8f880d2",
+    "projects/shorts-dev-catalog/queue.json": "f6396ff16ff58dbf4564c7ef9633d287e16212b883302c3c936519c8bb75ac8e",
+    "projects/shorts-dev-catalog/trials/sibling-121-124-story-review-v1.json": "f79ea8b094f050835b302e971204edc3cd23b968d152af033b6b6baa0a89939a",
+    "projects/shorts-dev-catalog/trials/121-123-candidates-v1.json": "800f5fd70811dd786d0065179589c4579493dc8978543ffa408eb4993b94bf93",
+    "projects/shorts-dev-catalog/guide121.py": "3f1cd7912168780f710b0d3cec1a1a134b8a0a459f69a5fcd5dc482f30c5622d",
+    "projects/shorts-dev-catalog/Counter121.cs.txt": "31badaeb91152e610fb782b62a67cb91ec29cc6987f6a808bd9fae398384a790",
+    "projects/shorts-dev-catalog/Rack121.cs.txt": "4f0580df556124db851368d5da0632aca3a46e3ae883eea19152c5464819ead8",
+    "projects/shorts-dev-catalog/tickets121.py": "ccb4938ddf30a4d276a84649307ec003e2d4a45eb6ed2bc105bf83836014e5b7",
+    "projects/shorts-dev-catalog/score121.py": "88bbf5e8478d80b48575b5db6778897a7171daffad348db5c150db88ff0172a5",
+    "projects/shorts-dev-catalog/pilot121.py": "e0136150be7ffa6fad10d05b0c80c668b4f2ed4b8241c65342e5fa1a10d40c40",
+    "projects/shorts-dev-catalog/revision121/Marble121_v2.cs.txt": "27638bcdb436e4b8b03d3e5410ac6906f12e9519a3bbd656e7669dd00da08745",
+    "projects/shorts-dev-catalog/revision121/Marble121_v2.shader.txt": "697ad165093d6e1a5ab09680eb3858957ddf16378a80d54c059207a41bec5aef",
+    "projects/shorts-dev-catalog/revision121/pilot121_v2.py": "ae1812c665b2e4f580cd5fbc942e142fff64ea7d71ba4b0ad1927a94188ef90d"
+  }
+}
