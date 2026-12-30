@@ -19,8 +19,8 @@ https://discord.gg/wZuqe7fqkR
 
 YouTube channel membership
 https://www.youtube.com/channel/UCOgtkPoyC0VXhCs7Xk3jvjQ/join"""
-def cover(ep, pl, out):
-    sh = pl['shots'][pl.get('coverShot') or next(l['shot'] for l in pl['lines'] if pl['shots'][l['shot']]['type'] == 'game')]; src, ev = source_file(sh['src']); t = pl.get('coverAt', sh['in'] + 1.5)
+def cover(ep, pl, out):   # coverOver: another picture of the same game, for example from a second trailer (src, crop, chip)
+    sh = pl['shots'][pl.get('coverShot') or next(l['shot'] for l in pl['lines'] if pl['shots'][l['shot']]['type'] == 'game')]; sh = {**sh, **pl.get('coverOver', {})}; src, ev = source_file(sh['src']); t = pl.get('coverAt', sh['in'] + 1.5)
     views, split_y = game_views(sh); im = Image.new('RGB', (W, H), '#101d32'); d = ImageDraw.Draw(im)
     h1, h2 = pl.get('coverHeadline', pl['headline']); center(d, W / 2, 590, h1, font(70 if tw(d, h1, font(70))[0] <= 1000 else 60), col('white')); center(d, W / 2, 694, h2, font(56 if tw(d, h2, font(56))[0] <= 1000 else 48), col('gold'))
     y0 = 770; d.rectangle((48, y0, 1031, y0 + 64 + views[-1]['y'] + views[-1]['h'] - views[0]['y'] + 16), fill='#14233c')
@@ -36,7 +36,7 @@ def package(ep):
     (out / 'title.ko.txt').write_text(pl['title']['ko'] + '\n', encoding='utf-8'); (out / 'title.en.txt').write_text(pl['title']['en'] + '\n', encoding='utf-8')
     tags = [x for x in pl['title']['ko'].split() if x.startswith('#')]; assert len(tags) == 5 and len(set(tags)) == 5 and len(pl['title']['ko']) <= 100, ('title needs exactly five unique hashtags within 100 chars', tags, len(pl['title']['ko']))
     srcs = []
-    for k in dict.fromkeys(s['src'] for s in pl['shots'].values() if s['type'] == 'game'): _, ev = source_file(k); srcs.append(ev)
+    for k in dict.fromkeys([s['src'] for s in pl['shots'].values() if s['type'] == 'game'] + [x for x in [pl.get('coverOver', {}).get('src')] if x]): _, ev = source_file(k); srcs.append(ev)
     VOICE = 'VoxCPM2' if pl.get('voice') == 'voxcpm2' else 'Qwen3-TTS'; ref = pl['reference']; trailer = lambda e: e['id'].startswith('steam-')   # store trailers carry no licence; the description says so in plain words
     ref_ko = ref.get('label', '주제 참고 영상') + '\n' + ' · '.join(x for x in (ref['channel'], ref['url']) if x) + ''.join('\n' + u for u in ref.get('more', [])); ref_en = ref.get('labelEn', 'Topic reference') + '\n' + ' · '.join(x for x in (ref.get('channelEn', ref['channel']), ref['url']) if x)
     game_ko = '\n'.join(f"{e['author']} · {e['title']}\n{e['url']}\n{'공식 스토어 예고편의 일부를 소리 없이 발췌했으며 권리는 제작사에 있습니다' if trailer(e) else e['license']}" for e in srcs)
