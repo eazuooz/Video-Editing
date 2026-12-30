@@ -1,0 +1,2768 @@
+{
+  "policy": "script-demo-engine-choice-v1",
+  "experiments": [
+    {
+      "shot": "D1",
+      "cues": [
+        3,
+        4
+      ],
+      "question": "점 하나에 사본이 왜 쌓일까?",
+      "change": "받을 때마다 종이 전체를 복사하는 안을 그린다. 아래 여섯 칸에 완성된 사본을 순서대로 놓는다.",
+      "result": "같은 흰 바탕까지 반복된다. 점 정보로 바꾸는 방법을 예고한다.",
+      "needs": "실제 전송과 구분해 ‘우리 모형’ 표시를 둔다. 첫 장부터 종이를 보이고 마지막에만 6장의 합을 표시한다.",
+      "why": "Unity의 책상과 사본 칸은 이미 같은 입력으로 함께 움직인다. Unreal의 화면 재질로 옮기면 두 칸 동기부터 다시 확인해야 한다.",
+      "guide": {
+        "ko": "점 하나에 그림 한 장?",
+        "en": "An image for each dot?"
+      },
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "001/Clipboard.fbx",
+      "priorEvidence": {
+        "basis": "pilot118_v2",
+        "pilotFrames": [
+          0,
+          9,
+          19
+        ],
+        "observation": "맨 처음에는 한 점이 칠한 9칸 차이다. 마지막에는 여섯 점이 양쪽에 도착해 차이가 없다. 점 기록 크기와 가정한 종이 전송량을 구분한다."
+      },
+      "newTrialRequired": false,
+      "engineVersion": "6000.6.0f1",
+      "recording": "Yamyam118.Desk118.RunV2",
+      "guideTrialRequired": true,
+      "settings": "진행도 0~60은 초나 영상 프레임이 아니다. 단어와 상태를 확인한 뒤 결과를 보인다."
+    },
+    {
+      "shot": "D2",
+      "cues": [
+        5,
+        6,
+        7
+      ],
+      "question": "친구와 어디를 기준으로 그릴까?",
+      "change": "같은 크기의 흰 종이를 올린 두 그림판에 연을 펼쳐 보이고 왼쪽 위 칸을 확대한다.",
+      "result": "가로세로 128칸이다. 첫 칸의 중심은 (0,0)이다.",
+      "needs": "전체 격자의 굵은 구획선은 16칸 간격이다. 왼쪽 위 8×8칸의 확대를 함께 표시한다.",
+      "why": "Unity의 클립보드 투영과 실제 격자 중심을 재사용한다. Unreal에서도 가능하나 기울어진 종이 좌표와 확대 칸을 다시 대응시켜야 한다.",
+      "guide": {
+        "ko": "어디서 시작할까?",
+        "en": "Where do we start?"
+      },
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "001/Clipboard.fbx",
+      "priorEvidence": {
+        "basis": "pilot118_v2",
+        "pilotFrames": [
+          20,
+          32
+        ],
+        "observation": "빈 그림판과 20개 점을 모두 이은 상태에서 각각 차이가 0칸이다."
+      },
+      "newTrialRequired": false,
+      "engineVersion": "6000.6.0f1",
+      "recording": "Yamyam118.Desk118.RunV2",
+      "guideTrialRequired": true,
+      "settings": "진행도 0~60은 초나 영상 프레임이 아니다. 단어와 상태를 확인한 뒤 결과를 보인다."
+    },
+    {
+      "shot": "D3",
+      "cues": [
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "question": "그림 한 장은 얼마나 클까?",
+      "change": "칸 하나의 빨강·초록·파랑·투명도 값을 하나씩 꺼내고 가로와 세로 칸 수를 곱한다.",
+      "result": "압축 전 128×128×4 = 65,536바이트다.",
+      "needs": "각 값이 한 바이트인 RGBA 모형이다. 찍힌 파란 칸은 17·82·164·255다. 불투명도는 255로 고정한다.",
+      "why": "Unity의 8비트 채널과 읽기 결과를 대조한다. Unreal 역시 가능하나 색 변환과 알파 채널 조건을 먼저 맞춰야 한다.",
+      "guide": {
+        "ko": "한 장은 몇 바이트?",
+        "en": "How many bytes per image?"
+      },
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "001/Clipboard.fbx",
+      "priorEvidence": {
+        "basis": "pilot118_v2",
+        "pilotFrames": [
+          33,
+          35,
+          39
+        ],
+        "observation": "한 점의 입력은 6바이트다. 화면의 65,536은 그림 전체를 복사하는 안의 계산값이다."
+      },
+      "newTrialRequired": false,
+      "engineVersion": "6000.6.0f1",
+      "recording": "Yamyam118.Desk118.RunV2",
+      "guideTrialRequired": true,
+      "settings": "진행도 0~60은 초나 영상 프레임이 아니다. 단어와 상태를 확인한 뒤 결과를 보인다."
+    },
+    {
+      "shot": "D4",
+      "cues": [
+        13,
+        14,
+        15,
+        16
+      ],
+      "question": "짧은 선만 추가했는데 낭비되는 건 뭘까?",
+      "change": "첫 점에서 둘째 점까지 잇는다. 바뀐 부분과 흰 바탕을 구별해 본다.",
+      "result": "바뀐 칸은 58개다. 그림 전체를 보내는 안에서는 흰 배경도 복사된다.",
+      "needs": "왼쪽의 흰 칸 수와 양쪽에서 서로 다른 칸 수를 섞지 않는다. 두 점 모두 도착한 뒤에는 차이가 없다.",
+      "why": "Unity의 양쪽 읽기 기록이 있어 전후 칸 수를 잴 수 있다. Unreal에 같은 계수를 붙이려면 기준 그림판을 따로 복원해야 한다.",
+      "guide": {
+        "ko": "어디가 달라졌을까?",
+        "en": "What changed?"
+      },
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "001/Clipboard.fbx",
+      "priorEvidence": {
+        "basis": "pilot118_v2",
+        "pilotFrames": [
+          40,
+          43,
+          46
+        ],
+        "observation": "43번 표본은 왼쪽 두 점, 오른쪽 한 점으로 58칸 차이다. 46번은 둘 다 두 점이고 0칸 차이다."
+      },
+      "newTrialRequired": false,
+      "engineVersion": "6000.6.0f1",
+      "recording": "Yamyam118.Desk118.RunV2",
+      "guideTrialRequired": true,
+      "settings": "진행도 0~60은 초나 영상 프레임이 아니다. 단어와 상태를 확인한 뒤 결과를 보인다."
+    },
+    {
+      "shot": "D5",
+      "cues": [
+        17,
+        18,
+        19,
+        20
+      ],
+      "question": "친구가 같은 칸에 점을 찍으려면?",
+      "change": "왼쪽 위 중심에서 x축으로 64칸, 아래로 12칸 움직이고 남색 정사각 붓을 누른다.",
+      "result": "중심이 (64,12)인 3×3칸이 양쪽에서 똑같이 채워진다.",
+      "needs": "좌표는 0~127이다. 붓 너비 셋과 칠해진 아홉 칸을 분리하고 좌표 안내가 점을 가리지 않도록 한다.",
+      "why": "Unity는 종이의 하향 y축과 확대 창의 좌표가 일치한다. Unreal 렌더 타깃에서는 축 방향을 다시 검사해야 한다.",
+      "guide": {
+        "ko": "어느 칸에 찍을까?",
+        "en": "Which cell gets the dot?"
+      },
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "001/Clipboard.fbx",
+      "priorEvidence": {
+        "basis": "pilot118_v2",
+        "pilotFrames": [
+          49,
+          52,
+          55
+        ],
+        "observation": "52번은 펜만 이동한 시점이다. 55번은 양쪽 마지막 점이 (64,12), 색은 17·82·164, 너비는 3이다."
+      },
+      "newTrialRequired": false,
+      "engineVersion": "6000.6.0f1",
+      "recording": "Yamyam118.Desk118.RunV2",
+      "guideTrialRequired": true,
+      "settings": "진행도 0~60은 초나 영상 프레임이 아니다. 단어와 상태를 확인한 뒤 결과를 보인다."
+    },
+    {
+      "shot": "D6",
+      "cues": [
+        21,
+        22,
+        23,
+        24
+      ],
+      "question": "점 정보가 왜 여섯 바이트일까?",
+      "change": "두 위치, 세 색, 굵기 한 칸을 순서대로 채운다.",
+      "result": "(64,12,17,82,164,3) 한 묶음이 6바이트다.",
+      "needs": "그림에는 불투명도를 저장하지만 붓은 늘 불투명해 따로 보내지 않는다. 점 크기 표시에 통신 헤더를 포함하지 않는다.",
+      "why": "Unity의 색·좌표·굵기 순서가 계측 모형의 여섯 칸과 일치한다. Unreal로 옮겨도 별도의 바이트 대응표가 필요하다.",
+      "guide": {
+        "ko": "점 하나에 뭐가 필요할까?",
+        "en": "What describes a dot?"
+      },
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "001/Clipboard.fbx",
+      "priorEvidence": {
+        "basis": "pilot118_v2",
+        "pilotFrames": [
+          56,
+          59
+        ],
+        "observation": "두 보드 모두 점 하나에 6바이트다."
+      },
+      "newTrialRequired": false,
+      "engineVersion": "6000.6.0f1",
+      "recording": "Yamyam118.Desk118.RunV2",
+      "guideTrialRequired": true,
+      "settings": "진행도 0~60은 초나 영상 프레임이 아니다. 단어와 상태를 확인한 뒤 결과를 보인다."
+    },
+    {
+      "shot": "D7",
+      "cues": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "question": "두 점 사이를 누가 그릴까?",
+      "change": "첫 점과 다음 점을 띄운 뒤 수신 모형에서 이어 준다. 같은 순서로 20개까지 그린다.",
+      "result": "점 사이의 칸은 양쪽에서 같은 규칙으로 칠해져 마지막 그림이 일치한다.",
+      "needs": "두 점이 보인 다음 선을 잇는다. 초당 점을 보내는 횟수와 화면에 재생하는 속도를 동일시하지 않는다.",
+      "why": "Unity의 원본 칸과 수신 칸을 각각 읽을 수 있다. Unreal로 다시 만들면 같은 굵기와 연결 규칙이 유지되는지 검사해야 한다.",
+      "guide": {
+        "ko": "누가 선을 이을까?",
+        "en": "Who draws the line?"
+      },
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "001/Clipboard.fbx",
+      "priorEvidence": {
+        "basis": "pilot118_v2",
+        "pilotFrames": [
+          63,
+          64,
+          69,
+          80,
+          89
+        ],
+        "observation": "두 점이 도착한 표본 64와 이은 표본 69는 서로 다른 상태다. 표본 89에서 양쪽 각 20개, 120바이트, 다른 칸 0개다."
+      },
+      "newTrialRequired": false,
+      "engineVersion": "6000.6.0f1",
+      "recording": "Yamyam118.Desk118.RunV2",
+      "guideTrialRequired": true,
+      "settings": "진행도 0~60은 초나 영상 프레임이 아니다. 단어와 상태를 확인한 뒤 결과를 보인다."
+    },
+    {
+      "shot": "D8",
+      "cues": [
+        31,
+        32,
+        33
+      ],
+      "question": "왜 왼쪽 모서리가 없어졌을까?",
+      "change": "같은 1초 경로에서 처음과 끝을 포함해 다섯 점을 추린다. 왼쪽은 점만, 오른쪽은 이은 선을 둔다.",
+      "result": "처음 두 점 (64,12)와 (56,71)을 이으면 꼭짓점 (32,42)을 한참 지나친다.",
+      "needs": "5개 표본의 본문은 30바이트다. 점선으로 보이는 원래 꺾임과 실제 선을 구분한다.",
+      "why": "Unity의 같은 기록을 점과 선으로 나란히 그린다. Unreal에서도 직선 연결을 재현할 수 있지만 원래 경로를 가리키는 확대 지점을 다시 맞춰야 한다.",
+      "guide": {
+        "ko": "점을 줄이면?",
+        "en": "What if we send fewer points?"
+      },
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "001/Clipboard.fbx",
+      "priorEvidence": {
+        "basis": "pilot118_v2",
+        "pilotFrames": [
+          94,
+          95,
+          96
+        ],
+        "observation": "양쪽 모두 같은 5개 점을 썼다. 628은 점만 찍은 그림과 선을 이은 그림의 차이로 전송 오류가 아니다."
+      },
+      "newTrialRequired": false,
+      "engineVersion": "6000.6.0f1",
+      "recording": "Yamyam118.Desk118.RunV2",
+      "guideTrialRequired": true,
+      "settings": "진행도 0~60은 초나 영상 프레임이 아니다. 단어와 상태를 확인한 뒤 결과를 보인다."
+    },
+    {
+      "shot": "D9",
+      "cues": [
+        34,
+        35,
+        36,
+        37,
+        38,
+        39
+      ],
+      "question": "세 배 보내면 정확해질까?",
+      "change": "다섯 점과 스무 점을 비교하고 다음에는 스무 점과 예순 점을 비교한다. 같은 왼쪽 끝 칸을 확대한다.",
+      "result": "1초의 본문은 30·120·360바이트다. 모서리에는 가까워져도 (32,42)은 세 번 모두 흰색이다.",
+      "needs": "꼭짓점과 가장 가까운 표본을 표시한다. 20점의 4번, 60점의 9번이다. 꼭짓점 값은 CPU로 재확인했다. 새 확대 구도에서 정답 칸이 가려지지 않는지 확인한다. 1초에 점 다섯 개는 30바이트, 스무 개는 120바이트, 예순 개는 360바이트로 차례로 표시한다.",
+      "why": "Unity의 동일한 연 궤적과 확대 기준을 보존한다. Unreal 스플라인 보간을 쓰면 직선으로 이은 기존 표본과 비교 조건이 달라진다.",
+      "guide": {
+        "ko": "점을 더 보내면?",
+        "en": "Do more points help?"
+      },
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "001/Clipboard.fbx",
+      "priorEvidence": {
+        "basis": "pilot118_v2",
+        "pilotFrames": [
+          108,
+          110,
+          124,
+          125
+        ],
+        "observation": "표본 108에서 30 대 120바이트다. 125에서 120 대 360바이트이고 두 그림은 271칸 다르다."
+      },
+      "newTrialRequired": false,
+      "engineVersion": "6000.6.0f1",
+      "recording": "Yamyam118.Desk118.RunV2",
+      "guideTrialRequired": true,
+      "settings": "진행도 0~60은 초나 영상 프레임이 아니다. 단어와 상태를 확인한 뒤 결과를 보인다."
+    },
+    {
+      "shot": "D10",
+      "cues": [
+        40,
+        41,
+        42,
+        43
+      ],
+      "question": "같은 두 점을 받으면 언제나 똑같을까?",
+      "change": "한 칸 붓으로 (10,10)과 (12,11)을 찍고 둘 사이의 기하학적 중간을 확대한다.",
+      "result": "x가 11일 때 y는 10.5다. 두 칸의 중심 사이에 놓인다.",
+      "needs": "아직 가운데 칸을 채우지 않는다. 보조 점선은 종이에 저장된 픽셀과 구분한다.",
+      "why": "Unity에서 375px 화면의 두 후보 칸을 직접 확인한 기록이 있다. Unreal에서도 같은 정수 격자와 점선 구분이 필요하다.",
+      "guide": {
+        "ko": "두 점의 한가운데는?",
+        "en": "Where is the midpoint?"
+      },
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "001/Clipboard.fbx",
+      "priorEvidence": {
+        "basis": "pilot118_v2",
+        "pilotFrames": [
+          130,
+          133
+        ],
+        "observation": "두 기기에 같은 끝점과 너비 1이 있다. 반올림을 적용하기 전 차이는 0칸이다."
+      },
+      "newTrialRequired": false,
+      "engineVersion": "6000.6.0f1",
+      "recording": "Yamyam118.Desk118.RunV2",
+      "guideTrialRequired": true,
+      "settings": "진행도 0~60은 초나 영상 프레임이 아니다. 단어와 상태를 확인한 뒤 결과를 보인다."
+    },
+    {
+      "shot": "D11",
+      "cues": [
+        44,
+        45,
+        46,
+        47
+      ],
+      "question": "점 하나를 다르게 고르면 왜 두 칸이 다를까?",
+      "change": "왼쪽은 10.5에서 소수부를 버려 10을, 오른쪽은 반올림해 11을 칠한다.",
+      "result": "한쪽만 칠한 (11,10)과 다른 쪽만 칠한 (11,11)을 합쳐 2칸 다르다.",
+      "needs": "왼쪽 위 칸과 오른쪽 아래 칸을 하나씩 강조한다. 맨 위가 0이라 y가 클수록 아래다.",
+      "why": "Unity의 서로 다른 두 정수 규칙에 375px 기록이 남아 있다. Unreal의 기본 선 그리기는 이 규칙을 따로 지정해야 한다.",
+      "guide": {
+        "ko": "어느 칸을 칠할까?",
+        "en": "Which cell gets filled?"
+      },
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "001/Clipboard.fbx",
+      "priorEvidence": {
+        "basis": "pilot118_v2",
+        "pilotFrames": [
+          135,
+          137,
+          139
+        ],
+        "observation": "왼쪽만 채워진 시점의 차이 1이 양쪽 규칙을 적용한 뒤 2가 된다."
+      },
+      "newTrialRequired": false,
+      "engineVersion": "6000.6.0f1",
+      "recording": "Yamyam118.Desk118.RunV2",
+      "guideTrialRequired": true,
+      "settings": "진행도 0~60은 초나 영상 프레임이 아니다. 단어와 상태를 확인한 뒤 결과를 보인다."
+    },
+    {
+      "shot": "D12",
+      "cues": [
+        48,
+        49,
+        50,
+        51
+      ],
+      "question": "두 그림을 어떻게 같게 만들까?",
+      "change": "흰 바탕에서 출발해 양쪽에 같은 붓과 순서, 절반이면 큰 쪽으로 올리는 규칙을 적용한다.",
+      "result": "가운데가 둘 다 (11,11)로 정해진다. 차이는 0칸이다.",
+      "needs": "빈 바탕도 차이 0이다. 두 점을 모두 이은 후의 그림을 포개서 확인한다.",
+      "why": "Unity에서 같은 두 좌표를 다시 읽고 실제 칸 일치를 센다. Unreal에서도 겉보기와 무관하게 동일한 별도 수치 확인이 필요하다.",
+      "guide": {
+        "ko": "어떻게 맞출까?",
+        "en": "How can we match them?"
+      },
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "001/Clipboard.fbx",
+      "priorEvidence": {
+        "basis": "pilot118_v2",
+        "pilotFrames": [
+          140,
+          143,
+          146,
+          147
+        ],
+        "observation": "마지막 표본에 두 점과 12바이트가 모두 있고, 다른 칸은 없다."
+      },
+      "newTrialRequired": false,
+      "engineVersion": "6000.6.0f1",
+      "recording": "Yamyam118.Desk118.RunV2",
+      "guideTrialRequired": true,
+      "settings": "진행도 0~60은 초나 영상 프레임이 아니다. 단어와 상태를 확인한 뒤 결과를 보인다."
+    },
+    {
+      "shot": "D13",
+      "cues": [
+        52,
+        53,
+        54,
+        55,
+        56
+      ],
+      "question": "같은 중간 그림인데 왜 첫 선이 끊길까?",
+      "change": "12번째까지 그린 그림을 양쪽에 주고 오른쪽에만 펜 위치 (64,16)을 넘긴다. 13번째 점 (64,41)을 양쪽에 넣는다.",
+      "result": "왼쪽은 이전 위치가 없어 연결 하나가 빠진다. 20번째까지 받아도 64칸 차이가 남는다.",
+      "needs": "순번 12를 같이 표시한다. 13번째 점에서 가운데 (64,28)을 확대한다. 선 길이 25칸과 최종 픽셀 차이 64칸을 구분한다.",
+      "why": "Unity에서 마지막 펜 위치만 지운 경우를 따로 재생했다. Unreal로 바꿔도 그림 이외의 커서 상태를 통제해야 한다.",
+      "guide": {
+        "ko": "뒤늦게 들어오면?",
+        "en": "What if you join late?"
+      },
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "001/Clipboard.fbx",
+      "priorEvidence": {
+        "basis": "pilot118_v2",
+        "pilotFrames": [
+          148,
+          153,
+          154,
+          156,
+          164
+        ],
+        "observation": "154번은 같은 그림이지만 왼쪽 커서는 없다. 156번에서 (64,28)이 왼쪽은 흰색, 오른쪽은 남색이다. 164번도 64칸이 다르다."
+      },
+      "newTrialRequired": false,
+      "engineVersion": "6000.6.0f1",
+      "recording": "Yamyam118.Desk118.RunV2",
+      "guideTrialRequired": true,
+      "settings": "진행도 0~60은 초나 영상 프레임이 아니다. 단어와 상태를 확인한 뒤 결과를 보인다."
+    },
+    {
+      "shot": "D14",
+      "cues": [
+        57,
+        58,
+        59,
+        60,
+        61
+      ],
+      "question": "이미 받은 그림을 또 보내야 할까?",
+      "change": "양쪽에 마지막 위치와 순번을 모두 둔다. 처음 온 쪽은 그림을 받고, 저장본이 일치한 쪽은 재사용한다.",
+      "result": "그림 본문만 65,536에서 0바이트로 바뀐다. 13~20번 여덟 점의 본문 48바이트는 같다.",
+      "needs": "표시된 짧은 이름표는 화면용이다. 실제 저장본은 전체 식별값으로 확인한다. 점과 확인 정보까지 모두 공짜라고 하지 않는다.",
+      "why": "Unity의 저장 성공 여부를 별도 수치로 확인할 수 있다. Unreal의 에셋 보관 기능은 펜 위치와 순번을 포함한 이번 모형에 바로 대응하지 않는다.",
+      "guide": {
+        "ko": "저장해 둔 그림이라면?",
+        "en": "Already saved this image?"
+      },
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "001/Clipboard.fbx",
+      "priorEvidence": {
+        "basis": "pilot118_v2",
+        "pilotFrames": [
+          165,
+          169,
+          172,
+          181
+        ],
+        "observation": "왼쪽은 그림을 받고 오른쪽은 저장본을 쓴다. 양쪽에 마지막 위치를 줬고 181번에서 남은 48바이트와 결과가 일치한다."
+      },
+      "newTrialRequired": false,
+      "engineVersion": "6000.6.0f1",
+      "recording": "Yamyam118.Desk118.RunV2",
+      "guideTrialRequired": true,
+      "settings": "진행도 0~60은 초나 영상 프레임이 아니다. 단어와 상태를 확인한 뒤 결과를 보인다."
+    },
+    {
+      "shot": "D15",
+      "cues": [
+        62,
+        63,
+        64,
+        65
+      ],
+      "question": "기록을 처음부터 그릴 때와 중간 그림을 받을 때의 차이는?",
+      "change": "왼쪽은 점 기록 20개 전부를 그린다. 오른쪽은 12개까지의 그림·펜 위치·순번을 받고 나머지 여덟 개만 잇는다.",
+      "result": "두 그림의 최종 칸이 모두 일치한다. 새로 그리는 횟수와 전송량을 구분한다.",
+      "needs": "짧은 예에서는 기록 전체 120바이트가 그림을 새로 받는 65,536+48바이트보다 작다. 중간 그림은 이전 선을 다시 그리는 일을 줄인다. 실제 시간 절감은 미측정이다.",
+      "why": "Unity의 두 보드에 같은 최종 상태가 남는 시험을 유지한다. Unreal의 재생 기능만으로 그림별 본문과 칸 차이를 함께 입증할 수 없다.",
+      "guide": {
+        "ko": "어디부터 그릴까?",
+        "en": "Where should we resume?"
+      },
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "001/Clipboard.fbx",
+      "priorEvidence": {
+        "basis": "pilot118_v2",
+        "pilotFrames": [
+          182,
+          193,
+          198,
+          207
+        ],
+        "observation": "193번의 626칸 차이가 중간 그림을 전달한 198번에 0이 된다. 207번에 20번째까지 그리고도 0칸이다."
+      },
+      "newTrialRequired": false,
+      "engineVersion": "6000.6.0f1",
+      "recording": "Yamyam118.Desk118.RunV2",
+      "guideTrialRequired": true,
+      "settings": "진행도 0~60은 초나 영상 프레임이 아니다. 단어와 상태를 확인한 뒤 결과를 보인다."
+    }
+  ],
+  "assetSelection": {
+    "active": [
+      "unity/VideoEditing/Assets/ThirdParty/YamyamAssetLibrary/001-cartoon-city-massive-pack/CityMassivePack/3d Models/Construction/Other/Clipboard.fbx"
+    ],
+    "inputs": [
+      "unity/VideoEditing/Assets/ThirdParty/YamyamAssetLibrary/001-cartoon-city-massive-pack/CityMassivePack/3d Models/Construction/Other/Clipboard.fbx",
+      "unity/VideoEditing/Assets/ThirdParty/YamyamAssetLibrary/001-cartoon-city-massive-pack/CityMassivePack/3d Models/Construction/Other/Clipboard.fbx.meta"
+    ],
+    "choiceEvidence": "공용 클립보드와 자체 종이·점·펜을 3D 책상에 배치한다."
+  },
+  "refmap": {
+    "B71": [
+      "0~7.52초 · G1, D1~D4. 게임패드 버튼 한 점에서 시작해 사본이 쌓이자 점만 보내는 가설을 바로 낸다. 참고작의 두 캐릭터는 같은 크기의 두 클립보드로 바꾼다.",
+      "7.66~15.56초 · D5~D7, G2, D8~D9. 위치·색·굵기를 여섯 칸에 채운다. 받은 쪽에서 잇고, 1초에 20점이 왜 120바이트인지 설명한다.",
+      "15.78~18.22초 · D8~D9. 왼쪽 모서리에서 5·20·60점을 비교한다. 양을 세 배로 늘려도 정확한 꼭짓점을 지나지 않는 경우를 추가한다.",
+      "18.32~24.92초 · D10~D12. 같은 점과 같은 붓인데도 반올림 방법만 달리하면 두 칸이 다르다. 같은 규칙으로 다시 그려 0칸으로 돌아간다.",
+      "25.06~28.30초 · D13, D15. 짧은 기록 전체 재생과 중간 그림부터 잇는 해법을 함께 다룬다. 마지막 펜 위치가 빠지면 첫 선이 끊기는 반례를 보인다.",
+      "28.38~32초 · D14. 저장한 그림이 같은지 이름표를 대조한다. 같으면 그림 본문만 생략하고 이후 여덟 점과 재개 정보는 받는다.",
+      "32.30~33.78초 · D15, G3. 버튼으로 돌아간다. 바탕·그리는 규칙이 같으면 새 점만 보내는 방법도 가능하다고 답한다. 끝의 무발화 부분은 새 음성 기준으로 쓰지 않는다."
+    ]
+  },
+  "reference": {
+    "url": "https://www.youtube.com/shorts/3VQQKQS2se8",
+    "videoRecordSha": "959a601f33037b0daeb943957231fd6c1c606ea7b107611189aa9d868a9e05a2",
+    "videoSec": 35.166667,
+    "audioSec": 35.201458,
+    "words": 85,
+    "samples": 64,
+    "sourceReviewRow": 118,
+    "coverage": [
+      {
+        "refVoiceSec": [
+          0,
+          7.52
+        ],
+        "refSamplesSec": [
+          0.3,
+          7.4333
+        ],
+        "siblingShots": [
+          "G1",
+          "P1",
+          "D2",
+          "D3"
+        ],
+        "assessment": "부분",
+        "refmapIndex": 0
+      },
+      {
+        "refVoiceSec": [
+          7.66,
+          15.56
+        ],
+        "refSamplesSec": [
+          8,
+          15.1333
+        ],
+        "siblingShots": [
+          "D1",
+          "D2",
+          "D3"
+        ],
+        "assessment": "부분",
+        "refmapIndex": 1
+      },
+      {
+        "refVoiceSec": [
+          15.78,
+          18.22
+        ],
+        "refSamplesSec": [
+          15.6667,
+          17.8667
+        ],
+        "siblingShots": [
+          "D4"
+        ],
+        "assessment": "부분",
+        "refmapIndex": 2
+      },
+      {
+        "refVoiceSec": [
+          18.32,
+          24.92
+        ],
+        "refSamplesSec": [
+          18.4333,
+          25.0333
+        ],
+        "siblingShots": [],
+        "assessment": "누락",
+        "refmapIndex": 3
+      },
+      {
+        "refVoiceSec": [
+          25.06,
+          28.3
+        ],
+        "refSamplesSec": [
+          25.5667,
+          28.3
+        ],
+        "siblingShots": [
+          "D5"
+        ],
+        "assessment": "다른 해법",
+        "refmapIndex": 4
+      },
+      {
+        "refVoiceSec": [
+          28.38,
+          32
+        ],
+        "refSamplesSec": [
+          28.8667,
+          31.6
+        ],
+        "siblingShots": [],
+        "assessment": "누락",
+        "refmapIndex": 5
+      },
+      {
+        "refVoiceSec": [
+          32.3,
+          33.78
+        ],
+        "refSamplesSec": [
+          32.1667,
+          34.9
+        ],
+        "siblingShots": [
+          "G2"
+        ],
+        "assessment": "마무리",
+        "refmapIndex": 6
+      }
+    ],
+    "scope": "기존 B71 화면·음성 대조와 원본에 대한 118-lead의 시점 기록을 사용했다. 이 시각은 새 대사의 재생 길이나 자막 기준으로 쓰지 않는다."
+  },
+  "lesson": {
+    "ko": "두 그림판의 바탕과 그리는 규칙이 같으면 새 점의 위치·색·굵기를 보내서 각자 같은 선을 이을 수 있다. 늦게 들어올 때는 어디까지 그렸고 펜이 어디에 있었는지도 중요하다.",
+    "en": "With matching canvases and drawing rules, both players can draw the same line from the position, color and width of each point. A late joiner also needs to know the last point number and where the pen stopped.",
+    "scope": "실제 스크리블 한쪽 화면은 질문에 쓴다. 양쪽 그림판과 바이트 수는 독립적인 Unity 모형이다. 실제 게임의 통신 방식과 속도, 대역폭을 추정하지 않는다."
+  },
+  "pilot118_v2": {
+    "pilotId": "desk118-v2-4a6c5f42f6da7450",
+    "entry": "Yamyam118.Desk118.RunV2",
+    "report": "D:/YamyamProduction/shorts-dev-catalog/v1/review/118/desk118-v2-4a6c5f42f6da7450-check.json",
+    "inputDraftSha": "fe264117967075bdee7686f33f58d64e1ed87856cf5d4d064cbeacf4b1d88b9f",
+    "root": "D:/YamyamProduction/shorts-dev-catalog/v1/work/desk118-v2-4a6c5f42f6da7450",
+    "frameRecords": 208,
+    "mesh": {
+      "vertices": "80",
+      "triangles": "54",
+      "parts": "2",
+      "aspect": "1.377612",
+      "depth": "0.123513572",
+      "x": "2",
+      "y": "1",
+      "z": "0",
+      "front": "1",
+      "top": "1"
+    },
+    "axisSign": -1,
+    "comparison": {
+      "18": 52,
+      "20": 55,
+      "32": 95,
+      "35": 108,
+      "39": 125,
+      "47": 139,
+      "51": 147,
+      "54": 154,
+      "55": 156,
+      "56": 164,
+      "61": 181,
+      "65": 207
+    },
+    "flags": [],
+    "viewRanges": [
+      {
+        "shot": "D1",
+        "trialFrames": [
+          0,
+          20
+        ],
+        "cueIds": [
+          3,
+          4
+        ]
+      },
+      {
+        "shot": "D2",
+        "trialFrames": [
+          20,
+          33
+        ],
+        "cueIds": [
+          5,
+          7
+        ]
+      },
+      {
+        "shot": "D3",
+        "trialFrames": [
+          33,
+          40
+        ],
+        "cueIds": [
+          8,
+          12
+        ]
+      },
+      {
+        "shot": "D4",
+        "trialFrames": [
+          40,
+          47
+        ],
+        "cueIds": [
+          13,
+          16
+        ]
+      },
+      {
+        "shot": "D5",
+        "trialFrames": [
+          47,
+          56
+        ],
+        "cueIds": [
+          17,
+          20
+        ]
+      },
+      {
+        "shot": "D6",
+        "trialFrames": [
+          56,
+          60
+        ],
+        "cueIds": [
+          21,
+          24
+        ]
+      },
+      {
+        "shot": "D7",
+        "trialFrames": [
+          60,
+          90
+        ],
+        "cueIds": [
+          25,
+          28
+        ]
+      },
+      {
+        "shot": "D8",
+        "trialFrames": [
+          90,
+          97
+        ],
+        "cueIds": [
+          31,
+          33
+        ]
+      },
+      {
+        "shot": "D9",
+        "trialFrames": [
+          97,
+          126
+        ],
+        "cueIds": [
+          34,
+          39
+        ]
+      },
+      {
+        "shot": "D10",
+        "trialFrames": [
+          126,
+          134
+        ],
+        "cueIds": [
+          40,
+          43
+        ]
+      },
+      {
+        "shot": "D11",
+        "trialFrames": [
+          134,
+          140
+        ],
+        "cueIds": [
+          44,
+          47
+        ]
+      },
+      {
+        "shot": "D12",
+        "trialFrames": [
+          140,
+          148
+        ],
+        "cueIds": [
+          48,
+          51
+        ]
+      },
+      {
+        "shot": "D13",
+        "trialFrames": [
+          148,
+          165
+        ],
+        "cueIds": [
+          52,
+          56
+        ]
+      },
+      {
+        "shot": "D14",
+        "trialFrames": [
+          165,
+          182
+        ],
+        "cueIds": [
+          57,
+          61
+        ]
+      },
+      {
+        "shot": "D15",
+        "trialFrames": [
+          182,
+          208
+        ],
+        "cueIds": [
+          62,
+          65
+        ]
+      }
+    ],
+    "visualReview": false,
+    "humanApproved": false,
+    "gameFootageReviewed": false,
+    "finalCapture": false,
+    "scope": "전 대본에 묶인 책상 시험이다. trialFrames는 끝 제외, cueIds는 양끝 포함이다. 208개 표본은 서로 다른 장면과 진행도를 점검한 기록이다. 실제 재생 시간이나 새 대본으로 촬영한 결과가 아니다.",
+    "units": "실험은 순서대로 점을 모두 받는다고 가정한다. 붓은 불투명한 정사각형이고 좌표는 0~127이다. 5·20·60개는 첫 점과 끝점을 포함해 같은 1초 경로에서 얻은 표본 수다. 통신 패킷 수, 화면 출력 60fps, 슬로 시연의 길이와 구별한다. 전송량 계산에서 압축·헤더·순번·커서·식별 및 확인 정보를 제외했다."
+  },
+  "measurements": {
+    "basis": "ink118.kite, ink118.paint, ink118.report 및 desk118-v2 저장 기록",
+    "rawImageBytes": 65536,
+    "pointBytes": 6,
+    "firstPoint": [
+      64,
+      12,
+      17,
+      82,
+      164,
+      3
+    ],
+    "secondPoint": [
+      52,
+      23,
+      17,
+      82,
+      164,
+      3
+    ],
+    "corner": [
+      32,
+      42
+    ],
+    "samples": [
+      {
+        "perSecond": 5,
+        "bytes": 30,
+        "nearestNumber": 2,
+        "nearestXY": [
+          56,
+          71
+        ],
+        "cornerWhite": true
+      },
+      {
+        "perSecond": 20,
+        "bytes": 120,
+        "nearestNumber": 4,
+        "nearestXY": [
+          35,
+          46
+        ],
+        "cornerWhite": true
+      },
+      {
+        "perSecond": 60,
+        "bytes": 360,
+        "nearestNumber": 9,
+        "nearestXY": [
+          34,
+          40
+        ],
+        "cornerWhite": true
+      }
+    ],
+    "roundingDifference": [
+      [
+        11,
+        10
+      ],
+      [
+        11,
+        11
+      ]
+    ],
+    "resume": {
+      "sequence": 12,
+      "xy": [
+        64,
+        16
+      ],
+      "nextXY": [
+        64,
+        41
+      ],
+      "missingInkCheckXY": [
+        64,
+        28
+      ],
+      "lostDifferences": 64,
+      "fullReplayBytes": 120,
+      "uncachedImageBytes": 65536,
+      "cachedImageBytes": 0,
+      "tailBytes": 48,
+      "correctedDifferences": 0
+    },
+    "timing": "12번째 저장 직후 그림 두 장은 같다. 13번째 점을 받을 때 펜 위치가 없는 쪽에서 64칸 차이가 처음 발생하고 끝까지 남는다. 14번째 시연에서 양쪽에 펜 위치를 복원하면 첫 방문과 재방문의 그림 바이트 수만 달라진다."
+  },
+  "n": 118,
+  "code": "B71",
+  "version": 2,
+  "revision": "118-lesson-v2",
+  "story": "f4240775f0d3813f9b38cf1f8298c9cfb7748c3bdfaf41741bbc7a69e5d1fb25",
+  "game": "스크리블",
+  "clip": "5p5nyeQ-l2I",
+  "title": "스크리블에서 선 하나 그을 때마다 그림 전체를 보낼까? #게임개발 #게임제작 #멀티플레이 #네트워크 #스크리블",
+  "lines": [
+    {
+      "id": 1,
+      "shot": "G1",
+      "ko": "버튼 하나 그리는데",
+      "en": "For just one button,",
+      "spokenKo": "버튼",
+      "tick": null
+    },
+    {
+      "id": 2,
+      "shot": "G1",
+      "ko": "그림을 통째로 보낼까요?",
+      "en": "do we send the whole picture?",
+      "spokenKo": "통째로",
+      "tick": null
+    },
+    {
+      "id": 3,
+      "shot": "D1",
+      "ko": "그러면 사본이 쌓이겠죠.",
+      "en": "The copies would pile up.",
+      "spokenKo": "사본이",
+      "tick": 20
+    },
+    {
+      "id": 4,
+      "shot": "D1",
+      "ko": "새 점만 보내면 어떨까요?",
+      "en": "What if we sent just the new dots?",
+      "spokenKo": "새 점만",
+      "tick": 20
+    },
+    {
+      "id": 5,
+      "shot": "D2",
+      "ko": "같은 그림판 두 개로 실험해 보죠.",
+      "en": "Let’s try two matching canvases.",
+      "spokenKo": "두 개로",
+      "tick": 60
+    },
+    {
+      "id": 6,
+      "shot": "D2",
+      "ko": "양쪽에 연을 그려 볼게요.",
+      "en": "Draw a kite on each one.",
+      "spokenKo": "연을",
+      "tick": 0
+    },
+    {
+      "id": 7,
+      "shot": "D2",
+      "ko": "가로세로 백스물여덟 칸씩이에요.",
+      "en": "Each side is 128 cells long.",
+      "spokenKo": "백스물여덟",
+      "tick": 60
+    },
+    {
+      "id": 8,
+      "shot": "D3",
+      "ko": "한 칸에 빨강, 초록, 파랑,",
+      "en": "A cell stores red, green, blue",
+      "spokenKo": "빨강",
+      "tick": 60
+    },
+    {
+      "id": 9,
+      "shot": "D3",
+      "ko": "그리고 불투명도까지,",
+      "en": "and opacity.",
+      "spokenKo": "불투명도까지",
+      "tick": 60
+    },
+    {
+      "id": 10,
+      "shot": "D3",
+      "ko": "하나에 한 바이트씩, 총 네 바이트죠.",
+      "en": "One byte each. Four in all.",
+      "spokenKo": "네 바이트죠",
+      "tick": 60
+    },
+    {
+      "id": 11,
+      "shot": "D3",
+      "ko": "압축 없이 한 장을 보내려면",
+      "en": "One uncompressed picture",
+      "spokenKo": "한 장을",
+      "tick": 0
+    },
+    {
+      "id": 12,
+      "shot": "D3",
+      "ko": "육만 오천 바이트가 넘어요.",
+      "en": "takes over 65,000 bytes.",
+      "spokenKo": "육만 오천",
+      "tick": 60
+    },
+    {
+      "id": 13,
+      "shot": "D4",
+      "ko": "이 짧은 선을 하나 더 그렸는데,",
+      "en": "Add just this short line.",
+      "spokenKo": "하나 더",
+      "tick": 60
+    },
+    {
+      "id": 14,
+      "shot": "D4",
+      "ko": "흰 바탕까지 또 보냈어요.",
+      "en": "We sent the white space again.",
+      "spokenKo": "흰 바탕까지",
+      "tick": 0
+    },
+    {
+      "id": 15,
+      "shot": "D4",
+      "ko": "친구에게 같은 바탕이 있다면,",
+      "en": "If both start with the same image,",
+      "spokenKo": "같은 바탕이",
+      "tick": 60
+    },
+    {
+      "id": 16,
+      "shot": "D4",
+      "ko": "어디에 뭘 그릴지만 알려 주면 돼요.",
+      "en": "just say what to draw and where.",
+      "spokenKo": "뭘 그릴지만",
+      "tick": 60
+    },
+    {
+      "id": 17,
+      "shot": "D5",
+      "ko": "왼쪽 위에서 오른쪽으로 예순네 칸,",
+      "en": "From the top left, go 64 cells right",
+      "spokenKo": "예순네 칸",
+      "tick": 60
+    },
+    {
+      "id": 18,
+      "shot": "D5",
+      "ko": "아래로 열두 칸 가서,",
+      "en": "and 12 down.",
+      "spokenKo": "열두 칸",
+      "tick": 60
+    },
+    {
+      "id": 19,
+      "shot": "D5",
+      "ko": "파란 점 하나 찍어 줘.",
+      "en": "Put a blue dot there.",
+      "spokenKo": "찍어 줘",
+      "tick": 30
+    },
+    {
+      "id": 20,
+      "shot": "D5",
+      "ko": "붓은 세 칸 너비야.",
+      "en": "Use a brush three cells wide.",
+      "spokenKo": "세 칸",
+      "tick": 60
+    },
+    {
+      "id": 21,
+      "shot": "D6",
+      "ko": "가로와 세로 위치에 한 바이트씩,",
+      "en": "One byte each for x and y.",
+      "spokenKo": "가로와 세로",
+      "tick": 60
+    },
+    {
+      "id": 22,
+      "shot": "D6",
+      "ko": "색깔에 세 바이트,",
+      "en": "Three for color.",
+      "spokenKo": "세 바이트",
+      "tick": 60
+    },
+    {
+      "id": 23,
+      "shot": "D6",
+      "ko": "굵기에 한 바이트.",
+      "en": "One for width.",
+      "spokenKo": "한 바이트",
+      "tick": 60
+    },
+    {
+      "id": 24,
+      "shot": "D6",
+      "ko": "점 하나에 여섯 바이트예요.",
+      "en": "Six bytes per point.",
+      "spokenKo": "여섯 바이트예요",
+      "tick": 60
+    },
+    {
+      "id": 25,
+      "shot": "D7",
+      "ko": "다음 점이 도착하면,",
+      "en": "When the next point arrives,",
+      "spokenKo": "도착하면",
+      "tick": 60
+    },
+    {
+      "id": 26,
+      "shot": "D7",
+      "ko": "친구 쪽에서 두 점을 이어요.",
+      "en": "your friend’s device joins them.",
+      "spokenKo": "이어요",
+      "tick": 30
+    },
+    {
+      "id": 27,
+      "shot": "D7",
+      "ko": "같은 순서로 잇다 보면",
+      "en": "Connect them in order",
+      "spokenKo": "같은 순서로",
+      "tick": 0
+    },
+    {
+      "id": 28,
+      "shot": "D7",
+      "ko": "두 그림판에 같은 연이 생기죠.",
+      "en": "and both show the same kite.",
+      "spokenKo": "생기죠",
+      "tick": 60
+    },
+    {
+      "id": 29,
+      "shot": "G2",
+      "ko": "선을 따라가 볼까요?",
+      "en": "Follow the tip of the line.",
+      "spokenKo": "따라가",
+      "tick": null
+    },
+    {
+      "id": 30,
+      "shot": "G2",
+      "ko": "연에서 점 하나를 놓치면요?",
+      "en": "What if we miss a point on our kite?",
+      "spokenKo": "놓치면요",
+      "tick": null
+    },
+    {
+      "id": 31,
+      "shot": "D8",
+      "ko": "일 초 동안 다섯 점만 보냈어요.",
+      "en": "We sent five points in one second.",
+      "spokenKo": "다섯 점만",
+      "tick": 60
+    },
+    {
+      "id": 32,
+      "shot": "D8",
+      "ko": "왼쪽 꼭짓점을 놓치니까,",
+      "en": "We missed the left corner.",
+      "spokenKo": "꼭짓점을",
+      "tick": 60
+    },
+    {
+      "id": 33,
+      "shot": "D8",
+      "ko": "선이 안쪽으로 질러 가죠.",
+      "en": "The line cuts straight across.",
+      "spokenKo": "안쪽으로",
+      "tick": 60
+    },
+    {
+      "id": 34,
+      "shot": "D9",
+      "ko": "같은 길을 스무 점으로 보내면,",
+      "en": "Try 20 points on the same path.",
+      "spokenKo": "스무 점으로",
+      "tick": 60
+    },
+    {
+      "id": 35,
+      "shot": "D9",
+      "ko": "모서리가 더 살아나요.",
+      "en": "The corner looks sharper.",
+      "spokenKo": "모서리가",
+      "tick": 60
+    },
+    {
+      "id": 36,
+      "shot": "D9",
+      "ko": "한 점에 여섯 바이트니까,",
+      "en": "At six bytes per point,",
+      "spokenKo": "여섯 바이트니까",
+      "tick": 60
+    },
+    {
+      "id": 37,
+      "shot": "D9",
+      "ko": "스무 점이면 백이십 바이트예요.",
+      "en": "20 points take 120 bytes.",
+      "spokenKo": "백이십 바이트예요",
+      "tick": 60
+    },
+    {
+      "id": 38,
+      "shot": "D9",
+      "ko": "예순 점이면 보낼 양은 세 배인데,",
+      "en": "At 60 we send three times as much.",
+      "spokenKo": "세 배인데",
+      "tick": 60
+    },
+    {
+      "id": 39,
+      "shot": "D9",
+      "ko": "꼭짓점 칸은 여전히 비어요.",
+      "en": "The corner cell is still blank.",
+      "spokenKo": "여전히 비어요",
+      "tick": 60
+    },
+    {
+      "id": 40,
+      "shot": "D10",
+      "ko": "양쪽에 같은 두 점을 찍을게요.",
+      "en": "Mark the same two points on both.",
+      "spokenKo": "찍을게요",
+      "tick": 60
+    },
+    {
+      "id": 41,
+      "shot": "D10",
+      "ko": "이번엔 한 칸짜리 붓을 쓸게요.",
+      "en": "Use a brush one cell wide.",
+      "spokenKo": "한 칸짜리",
+      "tick": 60
+    },
+    {
+      "id": 42,
+      "shot": "D10",
+      "ko": "선의 한가운데를 확대하면,",
+      "en": "Zoom in on the midpoint.",
+      "spokenKo": "한가운데를",
+      "tick": 60
+    },
+    {
+      "id": 43,
+      "shot": "D10",
+      "ko": "딱 두 칸 사이를 지나죠.",
+      "en": "It’s right between two cells.",
+      "spokenKo": "두 칸 사이를",
+      "tick": 60
+    },
+    {
+      "id": 44,
+      "shot": "D11",
+      "ko": "왼쪽은 위 칸을 칠했어요.",
+      "en": "The left board fills the upper cell.",
+      "spokenKo": "칠했어요",
+      "tick": 30
+    },
+    {
+      "id": 45,
+      "shot": "D11",
+      "ko": "오른쪽은 아래 칸을 칠했죠.",
+      "en": "The right fills the lower one.",
+      "spokenKo": "칠했죠",
+      "tick": 30
+    },
+    {
+      "id": 46,
+      "shot": "D11",
+      "ko": "한쪽은 소수점 아래를 버리고,",
+      "en": "One drops the fraction.",
+      "spokenKo": "버리고",
+      "tick": 60
+    },
+    {
+      "id": 47,
+      "shot": "D11",
+      "ko": "한쪽은 반올림해 두 칸이 달라졌죠.",
+      "en": "One rounds up. Two cells differ.",
+      "spokenKo": "두 칸이",
+      "tick": 60
+    },
+    {
+      "id": 48,
+      "shot": "D12",
+      "ko": "둘 다 반올림하도록 맞추고,",
+      "en": "Make both round up at a half.",
+      "spokenKo": "둘 다",
+      "tick": 60
+    },
+    {
+      "id": 49,
+      "shot": "D12",
+      "ko": "같은 순서로 다시 그리면,",
+      "en": "Replay the points in order.",
+      "spokenKo": "다시 그리면",
+      "tick": 30
+    },
+    {
+      "id": 50,
+      "shot": "D12",
+      "ko": "두 그림을 포개 봐도",
+      "en": "Lay one picture over the other.",
+      "spokenKo": "포개 봐도",
+      "tick": 30
+    },
+    {
+      "id": 51,
+      "shot": "D12",
+      "ko": "다른 칸이 하나도 없어요.",
+      "en": "Every cell matches.",
+      "spokenKo": "하나도 없어요",
+      "tick": 60
+    },
+    {
+      "id": 52,
+      "shot": "D13",
+      "ko": "늦게 들어온 친구는 어떨까요?",
+      "en": "What if a friend joins late?",
+      "spokenKo": "늦게 들어온",
+      "tick": 60
+    },
+    {
+      "id": 53,
+      "shot": "D13",
+      "ko": "열두 번째 점까지 그린 그림을 줬어요.",
+      "en": "Send the picture after point 12.",
+      "spokenKo": "줬어요",
+      "tick": 60
+    },
+    {
+      "id": 54,
+      "shot": "D13",
+      "ko": "오른쪽에만 펜 위치도 알려 줬죠.",
+      "en": "Only B knows where the pen stopped.",
+      "spokenKo": "펜 위치도",
+      "tick": 60
+    },
+    {
+      "id": 55,
+      "shot": "D13",
+      "ko": "열세 번째 점에서 왼쪽 선이 끊겨요.",
+      "en": "Point 13 leaves a gap on the left.",
+      "spokenKo": "끊겨요",
+      "tick": 60
+    },
+    {
+      "id": 56,
+      "shot": "D13",
+      "ko": "끝까지 그려도 예순네 칸이 달라요.",
+      "en": "Even at the end, 64 cells differ.",
+      "spokenKo": "예순네 칸이",
+      "tick": 60
+    },
+    {
+      "id": 57,
+      "shot": "D14",
+      "ko": "이미 그 그림을 갖고 있다면요?",
+      "en": "Already have that picture?",
+      "spokenKo": "이미",
+      "tick": 0
+    },
+    {
+      "id": 58,
+      "shot": "D14",
+      "ko": "그림의 내용으로 만든 이름표,",
+      "en": "Each image has a content label",
+      "spokenKo": "이름표",
+      "tick": 60
+    },
+    {
+      "id": 59,
+      "shot": "D14",
+      "ko": "해시를 대조해요.",
+      "en": "called a hash. Compare the hashes.",
+      "spokenKo": "해시를",
+      "tick": 60
+    },
+    {
+      "id": 60,
+      "shot": "D14",
+      "ko": "같으면 그림을 다시 안 받아도 돼요.",
+      "en": "A match saves the image transfer.",
+      "spokenKo": "다시 안",
+      "tick": 60
+    },
+    {
+      "id": 61,
+      "shot": "D14",
+      "ko": "새 점 여덟 개는 마흔여덟 바이트죠.",
+      "en": "Eight new points take 48 bytes.",
+      "spokenKo": "마흔여덟 바이트죠",
+      "tick": 60
+    },
+    {
+      "id": 62,
+      "shot": "D15",
+      "ko": "점이 적으면 처음부터 그려도 돼요.",
+      "en": "A short history is easy to replay.",
+      "spokenKo": "처음부터",
+      "tick": 60
+    },
+    {
+      "id": 63,
+      "shot": "D15",
+      "ko": "그런데 선이 수천 개라면요?",
+      "en": "What about thousands of lines?",
+      "spokenKo": "수천 개라면요",
+      "tick": 0
+    },
+    {
+      "id": 64,
+      "shot": "D15",
+      "ko": "중간 그림과 펜 위치를 받으면,",
+      "en": "Load a snapshot and pen position.",
+      "spokenKo": "받으면",
+      "tick": 60
+    },
+    {
+      "id": 65,
+      "shot": "D15",
+      "ko": "여덟 점만 더 그려도 똑같아져요.",
+      "en": "Just eight more points. Same image.",
+      "spokenKo": "똑같아져요",
+      "tick": 60
+    },
+    {
+      "id": 66,
+      "shot": "G3",
+      "ko": "버튼 하나라면요?",
+      "en": "And that button?",
+      "spokenKo": "버튼",
+      "tick": null
+    },
+    {
+      "id": 67,
+      "shot": "G3",
+      "ko": "조건이 같으면 새 점만 보내도 돼요.",
+      "en": "Same rules and canvas? Send the dot.",
+      "spokenKo": "새 점만",
+      "tick": null
+    }
+  ],
+  "titleEn": "Does skribbl.io send the whole drawing? #gamedev #indiedev #multiplayer #netcode #skribblio",
+  "status": "locked",
+  "approvedForNarration": true,
+  "scriptLocked": true,
+  "selected": true,
+  "pilotAccepted": true,
+  "trialComplete": true,
+  "trialScope": "sampled model for narration only",
+  "localReviewOnly": true,
+  "sourceAudio": false,
+  "voiceTimed": false,
+  "finalCapture": false,
+  "humanApproved": false,
+  "publicUseConfirmed": false,
+  "uploaded": false,
+  "gameStudy": "8701133f0af3b781e2e0b1cc0befa3370b255676c61a5003d8847f7e3dea6d0d",
+  "sourceProof": "f3cc98faf24e4aef17cf653d38bddb60bf10847bac661b6c9e538d51a01c2cd4",
+  "evidence": "3a051bf1641676b53ff4df1d7d109e0b4946c8c0503657b8d25c8153881953a0",
+  "sampledOnly": true,
+  "coverCandidate": {
+    "shot": "G1b",
+    "frame": 12984,
+    "pts": 12996984,
+    "sourceSeconds": 216.6164,
+    "rgbSha": "fff2390e0dd853958890dbec17b24ed2c24e249d0355551ccdf12bdf60a56828",
+    "viewport": [
+      500,
+      232,
+      778,
+      778
+    ],
+    "useWideCover": false,
+    "selected": false,
+    "note": "표지 창의 원본 시각에 해당하는 G1b 픽셀만 쓴다. 넓은 원본에 정답이 노출된다. 파란 버튼을 제목이나 고양이로 가리지 않는다."
+  },
+  "guide": {
+    "sha256": "ecc079014db8d13aafb7100ba8b57a3119eaa784c191c78010500bad180d1fe1",
+    "guideChanges": [
+      "D1·D2·D3. 사본을 먼저 쌓고 여섯 장 뒤에만 총량을 보인다. 인쇄된 옛 65536 B와 16384를 첫 장면부터 남기면 연 그림과 칸의 뜻을 알려 주기 전에 답이 나온다. D3 합계는 12번, 투명도는 9번 이후로 미룬다.",
+      "D4·D6. 16,317은 흰 칸, 58은 달라진 칸이다. +6 B는 점의 여섯 항목을 설명하기 이르다. 위치 2, 색 3, 굵기 1을 채운 다음 24번에만 합계 6바이트를 보여 준다.",
+      "D8·D9. 31번 양쪽은 5개 표본으로 점만 찍기와 선 잇기를 비교한다. 34번은 5 대 20, 38번은 20 대 60이다. 누적된 바이트와 1초의 최종량을 구분한다. 120은 37번 이후, 360은 38번의 마지막 표본과 세 배 발화 뒤, 빈칸 확인은 39번에 둔다. 271은 최종 두 그림이 서로 다른 칸 수이며 놓친 점의 개수가 아니다.",
+      "D10~D12. 붓 너비 1인 별도 실험으로 전환한다. 양쪽 모두 (10,10)과 (12,11)에서 시작하므로 칸마다 시작점과 끝점이 따로 있다고 읽히는 옛 좌우 제목을 통합한다. 점선은 보조선이다. 47번에 차이 2칸, 48번 빈 화면의 0은 가리고 다시 그린 뒤 51번에 0칸을 보여 준다.",
+      "D13. 12번 점과 13번 점의 세로 차이는 25칸이다. 열세 번째 점 도착 이후 빠진 색은 x=63~65, y=18~39의 일부 64칸이다. 직사각형 넓이나 펜 이동량을 차이 수로 쓰지 않는다. 55번에서 끊김, 56번에서 64를 밝힌다.",
+      "D14·D15. 61번에서 저장본이 있는 쪽의 0은 그림 전송량만 뜻하고 새 점 8개는 여전히 48바이트다. 65번 새 그림과 나머지 점은 65,584바이트, 처음부터 20점은 120바이트다. 이어 그릴 점 수만 비교하고 시간이나 전체 전송량 절감을 주장하지 않는다."
+    ],
+    "pending": [
+      "추가 시연 상태와 새 안내를 실제 Unity에서 확인하고 원본 및 최종 375px 화면을 대조한다.",
+      "수치 노출은 녹음 단어와 마지막 표본 모두 확인한 뒤 결정한다. 구간별 말 길이는 검증되지 않았다."
+    ],
+    "desk": {
+      "units": "XYXY half-open. Source uses edge coordinates in the 128-square RGBA paper. Desk uses top-left 1080-square Unity coordinates. UV units are source edges / 128.",
+      "use": "기존 화면의 확대창을 다시 확대하면 원래 표식까지 커진다. InkGuide118의 D8·D9 분기에서 기존 Loupe·점선·고리를 거치지 않고 ReadCanvas로 검증된 해당 보드의 색상 텍스처를 쓴다. 정수 셀 경계를 유지해 해당 칸의 원래 값을 이웃 칸과 섞지 않고 표시한다. 상단은 기울어진 전체 종이와 연의 목표 경로를 따로 둔다.",
+      "scale": "아래는 5점 전체 256×256, 20·60점은 셀 [25,49)×[35,49)를 432×252로 표시한다. 양쪽 화면 하단에 전체와 확대를 구분한다. 375px 화면의 실험 폭 341.67px 기준, 확대 한 칸은 이론상 5.69px다. 5점 전체의 한 칸은 0.63px라서 이 크기로 빈칸을 판정하지 않는다.",
+      "arrows": "각 pointer는 외곽선 없는 채움 다각형이다. 화살표와 1픽셀 여백이 잉크나 목표 칸에 닿지 않도록 계산했다. 왼쪽은 목표 꼭짓점, 오른쪽은 가장 가까운 표본의 행을 가리킨다. 5점 전체 판에서만 두 화살표가 왼쪽에서 시작한다. 표본과 실제로 칠한 칸의 개수는 다르다.",
+      "scope": "샘플 확인 시점은 시연 내부 조건이다. 발화 전 숫자나 결과 표시는 가린다. 한글과 영어 문구 및 실제 발화 시점은 별도 검토한다. 375px 계산은 스마트폰 가독성을 확인한 결과가 아니다.",
+      "compactLabels": [
+        [
+          "전체 · 다섯 점",
+          "Full · 5 samples"
+        ],
+        [
+          "확대 · 네 번째 점",
+          "Detail · sample 4"
+        ],
+        [
+          "확대 · 아홉 번째 점",
+          "Detail · sample 9"
+        ],
+        [
+          "목표 칸",
+          "Target cell"
+        ],
+        [
+          "보낸 점",
+          "Sent point"
+        ]
+      ]
+    },
+    "anchors": [
+      {
+        "cue": 34,
+        "ordinal": 4,
+        "firstModelTick": 10,
+        "previousSerial": 98,
+        "nextSerial": 99
+      },
+      {
+        "cue": 38,
+        "ordinal": 9,
+        "firstModelTick": 9,
+        "previousSerial": 113,
+        "nextSerial": 114
+      }
+    ],
+    "focusXYXY": [
+      25,
+      35,
+      49,
+      49
+    ],
+    "requireWholeWordAndState": true,
+    "verifiedRenderedGuide": false
+  },
+  "guideRules": [
+    "영상 첫머리의 게임명과 질문을 앞세우고 D1부터 ‘우리 모형’과 ‘순서대로 도착’ 표시를 유지한다. 기존 시연 화면의 영어 약어는 375px에서 읽을 수 있는 한영 요약으로 교체한다.",
+    "D1에서 여섯 장이 다 쌓인 뒤에만 393,216바이트를 밝힌다. D4 흰 바탕은 왼쪽의 흰 칸 수다. 양쪽의 차이와 구분한다.",
+    "D5~D7은 왼쪽 위가 (0,0)인 128칸 그림판을 쓴다. 파란 정사각 붓 한 번은 3×3칸, 점 한 건의 본문은 6바이트다. 통신 헤더와 따로 관리하는 순서, 펜 위치, 해시의 크기는 계산에서 뺀다.",
+    "D8은 왼쪽 점과 오른쪽 연결선을 비교한다. D9는 왼쪽 5점, 오른쪽 20점에서 왼쪽 20점, 오른쪽 60점으로 바꾼다. 5점의 가장 가까운 표본은 전체 그림판에서 찾고, 20·60점은 보정한 확대창에서 꼭짓점과 나란히 가리킨다. 꼭짓점 칸의 잉크는 흰색 그대로 보여 준다.",
+    "D10~D12는 다른 미니 실험이다. 붓 너비 한 칸, 시작점 (10,10), 끝점 (12,11), 중간은 (11,10.5)다. 보조 점선과 실제 칠한 칸을 구별한다. 양쪽이 빈 48번의 차이 0은 성공으로 쓰지 않는다.",
+    "D13 열두 번째 점까지 저장한 그림은 같다. 오른쪽만 펜 위치 (64,16)을 둔다. 열세 번째 점 (64,41)이 왔을 때 (64,28)의 빈틈을 확대한다. y 차이 25와 칠해지지 않은 64칸을 구별한다.",
+    "D14는 양쪽 다 12번째 순번과 펜 위치를 복원한다. 화면의 짧은 해시는 표기로만 쓰고 저장본은 전체 해시로 대조한다. 0바이트는 그림 본문만 뜻한다. D15에서 20점 전체 120바이트와 새 그림 65,536바이트 및 나머지 48바이트를 비교한다. 그림부터 잇는 장점은 다시 그릴 점이 줄어드는 것이다. 전송량과 실행 시간을 절약했다고 단정하지 않는다.",
+    "G3에는 ‘버튼을 그리기 전’과 ‘Before the button’을 붙인다. 게임패드의 이전 시점으로 돌아가는 컷이다. 게임에서 점만 보낸다는 단정은 피한다. 같은 바탕·같은 규칙 두 조건을 화면에 남긴다.",
+    "G2는 선의 움직임을 따라간다. 점을 놓친 결과는 D8의 연에서만 보인다."
+  ],
+  "recheck": [
+    "그림이 그대로인 구간도 원래 시간대로 보존한다. 선택한 구간의 전 프레임에서 외부 채팅, 이름, 정답 노출과 자막 가림을 다시 확인한다.",
+    "양쪽 다른 색의 굵은 표식이 숫자나 잉크를 덮지 않는지 984 정사각형과 최종 375px 세로 화면에서 확인한다. D9는 기존 확대창으로 20점 경로의 4번째 점을 보여 줄 수 없다.",
+    "원음에서 실제 단어 경계, 숫자 발음, 양쪽 규칙, 자막 길이를 대조한다. 특히 55번 점이 끊기는 시점과 61번 여덟 번째 추가 점, 65번 합쳐진 그림을 보인 뒤 설명을 마칠 시간을 확보한다.",
+    "추가 시연 상태와 새 안내를 실제 Unity에서 확인하고 원본 및 최종 375px 화면을 대조한다.",
+    "수치 노출은 녹음 단어와 마지막 표본 모두 확인한 뒤 결정한다. 구간별 말 길이는 검증되지 않았다."
+  ],
+  "gameShots": {
+    "G1": {
+      "clip": "5p5nyeQ-l2I",
+      "sha256": "ca1317c4f88022731fc71d9097b5d700e73446cbfa2f224ac150926be8b912cc",
+      "start": 212.6124,
+      "end": 217.90101666666666,
+      "frames": 317,
+      "cuts": [
+        {
+          "window": "G1b",
+          "first": 0,
+          "stop": 317,
+          "sourceFrames": [
+            12744,
+            13061
+          ],
+          "pts": [
+            12756744,
+            12757745,
+            12758746,
+            12759747,
+            12760748,
+            12761749,
+            12762750,
+            12763751,
+            12764752,
+            12765753,
+            12766754,
+            12767755,
+            12768756,
+            12769757,
+            12770758,
+            12771759,
+            12772760,
+            12773761,
+            12774762,
+            12775763,
+            12776764,
+            12777765,
+            12778766,
+            12779767,
+            12780768,
+            12781769,
+            12782770,
+            12783771,
+            12784772,
+            12785773,
+            12786774,
+            12787775,
+            12788776,
+            12789777,
+            12790778,
+            12791779,
+            12792780,
+            12793781,
+            12794782,
+            12795783,
+            12796784,
+            12797785,
+            12798786,
+            12799787,
+            12800788,
+            12801789,
+            12802790,
+            12803791,
+            12804792,
+            12805793,
+            12806794,
+            12807795,
+            12808796,
+            12809797,
+            12810798,
+            12811799,
+            12812800,
+            12813801,
+            12814802,
+            12815803,
+            12816804,
+            12817805,
+            12818806,
+            12819807,
+            12820808,
+            12821809,
+            12822810,
+            12823811,
+            12824812,
+            12825813,
+            12826814,
+            12827815,
+            12828816,
+            12829817,
+            12830818,
+            12831819,
+            12832820,
+            12833821,
+            12834822,
+            12835823,
+            12836824,
+            12837825,
+            12838826,
+            12839827,
+            12840828,
+            12841829,
+            12842830,
+            12843831,
+            12844832,
+            12845833,
+            12846834,
+            12847835,
+            12848836,
+            12849837,
+            12850838,
+            12851839,
+            12852840,
+            12853841,
+            12854842,
+            12855843,
+            12856844,
+            12857845,
+            12858846,
+            12859847,
+            12860848,
+            12861849,
+            12862850,
+            12863851,
+            12864852,
+            12865853,
+            12866854,
+            12867855,
+            12868856,
+            12869857,
+            12870858,
+            12871859,
+            12872860,
+            12873861,
+            12874862,
+            12875863,
+            12876864,
+            12877865,
+            12878866,
+            12879867,
+            12880868,
+            12881869,
+            12882870,
+            12883871,
+            12884872,
+            12885873,
+            12886874,
+            12887875,
+            12888876,
+            12889877,
+            12890878,
+            12891879,
+            12892880,
+            12893881,
+            12894882,
+            12895883,
+            12896884,
+            12897885,
+            12898886,
+            12899887,
+            12900888,
+            12901889,
+            12902890,
+            12903891,
+            12904892,
+            12905893,
+            12906894,
+            12907895,
+            12908896,
+            12909897,
+            12910898,
+            12911899,
+            12912900,
+            12913901,
+            12914902,
+            12915903,
+            12916904,
+            12917905,
+            12918906,
+            12919907,
+            12920908,
+            12921909,
+            12922910,
+            12923911,
+            12924912,
+            12925913,
+            12926914,
+            12927915,
+            12928916,
+            12929917,
+            12930918,
+            12931919,
+            12932920,
+            12933921,
+            12934922,
+            12935923,
+            12936924,
+            12937925,
+            12938926,
+            12939927,
+            12940928,
+            12941929,
+            12942930,
+            12943931,
+            12944932,
+            12945933,
+            12946934,
+            12947935,
+            12948936,
+            12949937,
+            12950938,
+            12951939,
+            12952940,
+            12953941,
+            12954942,
+            12955943,
+            12956944,
+            12957945,
+            12958946,
+            12959947,
+            12960948,
+            12961949,
+            12962950,
+            12963951,
+            12964952,
+            12965953,
+            12966954,
+            12967955,
+            12968956,
+            12969957,
+            12970958,
+            12971959,
+            12972960,
+            12973961,
+            12974962,
+            12975963,
+            12976964,
+            12977965,
+            12978966,
+            12979967,
+            12980968,
+            12981969,
+            12982970,
+            12983971,
+            12984972,
+            12985973,
+            12986974,
+            12987975,
+            12988976,
+            12989977,
+            12990978,
+            12991979,
+            12992980,
+            12993981,
+            12994982,
+            12995983,
+            12996984,
+            12997985,
+            12998986,
+            12999987,
+            13000988,
+            13001989,
+            13002990,
+            13003991,
+            13004992,
+            13005993,
+            13006994,
+            13007995,
+            13008996,
+            13009997,
+            13010998,
+            13011999,
+            13013000,
+            13014001,
+            13015002,
+            13016003,
+            13017004,
+            13018005,
+            13019006,
+            13020007,
+            13021008,
+            13022009,
+            13023010,
+            13024011,
+            13025012,
+            13026013,
+            13027014,
+            13028015,
+            13029016,
+            13030017,
+            13031018,
+            13032019,
+            13033020,
+            13034021,
+            13035022,
+            13036023,
+            13037024,
+            13038025,
+            13039026,
+            13040027,
+            13041028,
+            13042029,
+            13043030,
+            13044031,
+            13045032,
+            13046033,
+            13047034,
+            13048035,
+            13049036,
+            13050037,
+            13051038,
+            13052039,
+            13053040,
+            13054041,
+            13055042,
+            13056043,
+            13057044,
+            13058045,
+            13059046,
+            13060047,
+            13061048,
+            13062049,
+            13063050,
+            13064051,
+            13065052,
+            13066053,
+            13067054,
+            13068055,
+            13069056,
+            13070057,
+            13071058,
+            13072059,
+            13073060
+          ],
+          "timeBase": [
+            1,
+            60000
+          ],
+          "start": 212.6124,
+          "end": 217.90101666666666,
+          "frames": 317,
+          "viewport": [
+            500,
+            232,
+            778,
+            778
+          ]
+        }
+      ],
+      "anchors": [
+        {
+          "id": 1,
+          "spokenKo": "버튼",
+          "sourceFrame": 12772,
+          "sourcePts": 12784772,
+          "sampleOnly": true,
+          "voiceTimed": false
+        }
+      ],
+      "cues": [
+        1,
+        2
+      ],
+      "credit": {
+        "title": "Skribbl.io + Uno - Better Artist Than Da Vinki, Funny Moments",
+        "url": "https://www.youtube.com/watch?v=5p5nyeQ-l2I",
+        "author": "Sergipenguin",
+        "license": "Creative Commons Attribution license (reuse allowed)"
+      },
+      "observation": "넓은 구도에서는 상단에 정답과 추천 아이콘이 보인다. 좁은 구도에서 왼쪽 파란 영역은 유지된다. 213.08초에는 첫 버튼의 짧은 선이, 213.563초에는 닫힌 고리가 보인다. 오른쪽 빨간 부분은 잘리므로 그쪽을 가리키지 않는다.",
+      "confirmed": true,
+      "trimAfterVoice": true,
+      "localScopeChecked": true,
+      "sourceAudio": false,
+      "publicApproval": false,
+      "finalIntervalsSelected": false,
+      "holdNativeRepeats": true,
+      "closedRingSample": 12801
+    },
+    "G2": {
+      "clip": "5p5nyeQ-l2I",
+      "sha256": "ca1317c4f88022731fc71d9097b5d700e73446cbfa2f224ac150926be8b912cc",
+      "start": 61.3613,
+      "end": 65.99926666666667,
+      "frames": 278,
+      "cuts": [
+        {
+          "window": "G2b",
+          "first": 0,
+          "stop": 278,
+          "sourceFrames": [
+            3678,
+            3956
+          ],
+          "pts": [
+            3681678,
+            3682679,
+            3683680,
+            3684681,
+            3685682,
+            3686683,
+            3687684,
+            3688685,
+            3689686,
+            3690687,
+            3691688,
+            3692689,
+            3693690,
+            3694691,
+            3695692,
+            3696693,
+            3697694,
+            3698695,
+            3699696,
+            3700697,
+            3701698,
+            3702699,
+            3703700,
+            3704701,
+            3705702,
+            3706703,
+            3707704,
+            3708705,
+            3709706,
+            3710707,
+            3711708,
+            3712709,
+            3713710,
+            3714711,
+            3715712,
+            3716713,
+            3717714,
+            3718715,
+            3719716,
+            3720717,
+            3721718,
+            3722719,
+            3723720,
+            3724721,
+            3725722,
+            3726723,
+            3727724,
+            3728725,
+            3729726,
+            3730727,
+            3731728,
+            3732729,
+            3733730,
+            3734731,
+            3735732,
+            3736733,
+            3737734,
+            3738735,
+            3739736,
+            3740737,
+            3741738,
+            3742739,
+            3743740,
+            3744741,
+            3745742,
+            3746743,
+            3747744,
+            3748745,
+            3749746,
+            3750747,
+            3751748,
+            3752749,
+            3753750,
+            3754751,
+            3755752,
+            3756753,
+            3757754,
+            3758755,
+            3759756,
+            3760757,
+            3761758,
+            3762759,
+            3763760,
+            3764761,
+            3765762,
+            3766763,
+            3767764,
+            3768765,
+            3769766,
+            3770767,
+            3771768,
+            3772769,
+            3773770,
+            3774771,
+            3775772,
+            3776773,
+            3777774,
+            3778775,
+            3779776,
+            3780777,
+            3781778,
+            3782779,
+            3783780,
+            3784781,
+            3785782,
+            3786783,
+            3787784,
+            3788785,
+            3789786,
+            3790787,
+            3791788,
+            3792789,
+            3793790,
+            3794791,
+            3795792,
+            3796793,
+            3797794,
+            3798795,
+            3799796,
+            3800797,
+            3801798,
+            3802799,
+            3803800,
+            3804801,
+            3805802,
+            3806803,
+            3807804,
+            3808805,
+            3809806,
+            3810807,
+            3811808,
+            3812809,
+            3813810,
+            3814811,
+            3815812,
+            3816813,
+            3817814,
+            3818815,
+            3819816,
+            3820817,
+            3821818,
+            3822819,
+            3823820,
+            3824821,
+            3825822,
+            3826823,
+            3827824,
+            3828825,
+            3829826,
+            3830827,
+            3831828,
+            3832829,
+            3833830,
+            3834831,
+            3835832,
+            3836833,
+            3837834,
+            3838835,
+            3839836,
+            3840837,
+            3841838,
+            3842839,
+            3843840,
+            3844841,
+            3845842,
+            3846843,
+            3847844,
+            3848845,
+            3849846,
+            3850847,
+            3851848,
+            3852849,
+            3853850,
+            3854851,
+            3855852,
+            3856853,
+            3857854,
+            3858855,
+            3859856,
+            3860857,
+            3861858,
+            3862859,
+            3863860,
+            3864861,
+            3865862,
+            3866863,
+            3867864,
+            3868865,
+            3869866,
+            3870867,
+            3871868,
+            3872869,
+            3873870,
+            3874871,
+            3875872,
+            3876873,
+            3877874,
+            3878875,
+            3879876,
+            3880877,
+            3881878,
+            3882879,
+            3883880,
+            3884881,
+            3885882,
+            3886883,
+            3887884,
+            3888885,
+            3889886,
+            3890887,
+            3891888,
+            3892889,
+            3893890,
+            3894891,
+            3895892,
+            3896893,
+            3897894,
+            3898895,
+            3899896,
+            3900897,
+            3901898,
+            3902899,
+            3903900,
+            3904901,
+            3905902,
+            3906903,
+            3907904,
+            3908905,
+            3909906,
+            3910907,
+            3911908,
+            3912909,
+            3913910,
+            3914911,
+            3915912,
+            3916913,
+            3917914,
+            3918915,
+            3919916,
+            3920917,
+            3921918,
+            3922919,
+            3923920,
+            3924921,
+            3925922,
+            3926923,
+            3927924,
+            3928925,
+            3929926,
+            3930927,
+            3931928,
+            3932929,
+            3933930,
+            3934931,
+            3935932,
+            3936933,
+            3937934,
+            3938935,
+            3939936,
+            3940937,
+            3941938,
+            3942939,
+            3943940,
+            3944941,
+            3945942,
+            3946943,
+            3947944,
+            3948945,
+            3949946,
+            3950947,
+            3951948,
+            3952949,
+            3953950,
+            3954951,
+            3955952,
+            3956953,
+            3957954,
+            3958955
+          ],
+          "timeBase": [
+            1,
+            60000
+          ],
+          "start": 61.3613,
+          "end": 65.99926666666667,
+          "frames": 278,
+          "viewport": [
+            480,
+            232,
+            778,
+            778
+          ]
+        }
+      ],
+      "anchors": [
+        {
+          "id": 29,
+          "spokenKo": "따라가",
+          "sourceFrame": 3753,
+          "sourcePts": 3756753,
+          "sampleOnly": true,
+          "voiceTimed": false
+        }
+      ],
+      "cues": [
+        29,
+        30
+      ],
+      "credit": {
+        "title": "Skribbl.io + Uno - Better Artist Than Da Vinki, Funny Moments",
+        "url": "https://www.youtube.com/watch?v=5p5nyeQ-l2I",
+        "author": "Sergipenguin",
+        "license": "Creative Commons Attribution license (reuse allowed)"
+      },
+      "observation": "작은 곡선이 자라고 닫힌 뒤 오른쪽에 두 번째 선이 생긴다. 꺾이는 꼭짓점이 분명한 장면은 아니다. 실제 화면은 선 끝의 이동까지만 짚고 점을 놓친 결과는 D8의 모형에서 보여 준다.",
+      "confirmed": true,
+      "trimAfterVoice": true,
+      "localScopeChecked": true,
+      "sourceAudio": false,
+      "publicApproval": false,
+      "finalIntervalsSelected": false,
+      "holdNativeRepeats": true,
+      "cornerDemo": "D8"
+    },
+    "G3": {
+      "clip": "5p5nyeQ-l2I",
+      "sha256": "ca1317c4f88022731fc71d9097b5d700e73446cbfa2f224ac150926be8b912cc",
+      "start": 206.4062,
+      "end": 211.96175,
+      "frames": 333,
+      "cuts": [
+        {
+          "window": "G3b",
+          "first": 0,
+          "stop": 333,
+          "sourceFrames": [
+            12372,
+            12705
+          ],
+          "pts": [
+            12384372,
+            12385373,
+            12386374,
+            12387375,
+            12388376,
+            12389377,
+            12390378,
+            12391379,
+            12392380,
+            12393381,
+            12394382,
+            12395383,
+            12396384,
+            12397385,
+            12398386,
+            12399387,
+            12400388,
+            12401389,
+            12402390,
+            12403391,
+            12404392,
+            12405393,
+            12406394,
+            12407395,
+            12408396,
+            12409397,
+            12410398,
+            12411399,
+            12412400,
+            12413401,
+            12414402,
+            12415403,
+            12416404,
+            12417405,
+            12418406,
+            12419407,
+            12420408,
+            12421409,
+            12422410,
+            12423411,
+            12424412,
+            12425413,
+            12426414,
+            12427415,
+            12428416,
+            12429417,
+            12430418,
+            12431419,
+            12432420,
+            12433421,
+            12434422,
+            12435423,
+            12436424,
+            12437425,
+            12438426,
+            12439427,
+            12440428,
+            12441429,
+            12442430,
+            12443431,
+            12444432,
+            12445433,
+            12446434,
+            12447435,
+            12448436,
+            12449437,
+            12450438,
+            12451439,
+            12452440,
+            12453441,
+            12454442,
+            12455443,
+            12456444,
+            12457445,
+            12458446,
+            12459447,
+            12460448,
+            12461449,
+            12462450,
+            12463451,
+            12464452,
+            12465453,
+            12466454,
+            12467455,
+            12468456,
+            12469457,
+            12470458,
+            12471459,
+            12472460,
+            12473461,
+            12474462,
+            12475463,
+            12476464,
+            12477465,
+            12478466,
+            12479467,
+            12480468,
+            12481469,
+            12482470,
+            12483471,
+            12484472,
+            12485473,
+            12486474,
+            12487475,
+            12488476,
+            12489477,
+            12490478,
+            12491479,
+            12492480,
+            12493481,
+            12494482,
+            12495483,
+            12496484,
+            12497485,
+            12498486,
+            12499487,
+            12500488,
+            12501489,
+            12502490,
+            12503491,
+            12504492,
+            12505493,
+            12506494,
+            12507495,
+            12508496,
+            12509497,
+            12510498,
+            12511499,
+            12512500,
+            12513501,
+            12514502,
+            12515503,
+            12516504,
+            12517505,
+            12518506,
+            12519507,
+            12520508,
+            12521509,
+            12522510,
+            12523511,
+            12524512,
+            12525513,
+            12526514,
+            12527515,
+            12528516,
+            12529517,
+            12530518,
+            12531519,
+            12532520,
+            12533521,
+            12534522,
+            12535523,
+            12536524,
+            12537525,
+            12538526,
+            12539527,
+            12540528,
+            12541529,
+            12542530,
+            12543531,
+            12544532,
+            12545533,
+            12546534,
+            12547535,
+            12548536,
+            12549537,
+            12550538,
+            12551539,
+            12552540,
+            12553541,
+            12554542,
+            12555543,
+            12556544,
+            12557545,
+            12558546,
+            12559547,
+            12560548,
+            12561549,
+            12562550,
+            12563551,
+            12564552,
+            12565553,
+            12566554,
+            12567555,
+            12568556,
+            12569557,
+            12570558,
+            12571559,
+            12572560,
+            12573561,
+            12574562,
+            12575563,
+            12576564,
+            12577565,
+            12578566,
+            12579567,
+            12580568,
+            12581569,
+            12582570,
+            12583571,
+            12584572,
+            12585573,
+            12586574,
+            12587575,
+            12588576,
+            12589577,
+            12590578,
+            12591579,
+            12592580,
+            12593581,
+            12594582,
+            12595583,
+            12596584,
+            12597585,
+            12598586,
+            12599587,
+            12600588,
+            12601589,
+            12602590,
+            12603591,
+            12604592,
+            12605593,
+            12606594,
+            12607595,
+            12608596,
+            12609597,
+            12610598,
+            12611599,
+            12612600,
+            12613601,
+            12614602,
+            12615603,
+            12616604,
+            12617605,
+            12618606,
+            12619607,
+            12620608,
+            12621609,
+            12622610,
+            12623611,
+            12624612,
+            12625613,
+            12626614,
+            12627615,
+            12628616,
+            12629617,
+            12630618,
+            12631619,
+            12632620,
+            12633621,
+            12634622,
+            12635623,
+            12636624,
+            12637625,
+            12638626,
+            12639627,
+            12640628,
+            12641629,
+            12642630,
+            12643631,
+            12644632,
+            12645633,
+            12646634,
+            12647635,
+            12648636,
+            12649637,
+            12650638,
+            12651639,
+            12652640,
+            12653641,
+            12654642,
+            12655643,
+            12656644,
+            12657645,
+            12658646,
+            12659647,
+            12660648,
+            12661649,
+            12662650,
+            12663651,
+            12664652,
+            12665653,
+            12666654,
+            12667655,
+            12668656,
+            12669657,
+            12670658,
+            12671659,
+            12672660,
+            12673661,
+            12674662,
+            12675663,
+            12676664,
+            12677665,
+            12678666,
+            12679667,
+            12680668,
+            12681669,
+            12682670,
+            12683671,
+            12684672,
+            12685673,
+            12686674,
+            12687675,
+            12688676,
+            12689677,
+            12690678,
+            12691679,
+            12692680,
+            12693681,
+            12694682,
+            12695683,
+            12696684,
+            12697685,
+            12698686,
+            12699687,
+            12700688,
+            12701689,
+            12702690,
+            12703691,
+            12704692,
+            12705693,
+            12706694,
+            12707695,
+            12708696,
+            12709697,
+            12710698,
+            12711699,
+            12712700,
+            12713701,
+            12714702,
+            12715703,
+            12716704
+          ],
+          "timeBase": [
+            1,
+            60000
+          ],
+          "start": 206.4062,
+          "end": 211.96175,
+          "frames": 333,
+          "viewport": [
+            500,
+            232,
+            778,
+            778
+          ]
+        }
+      ],
+      "anchors": [
+        {
+          "id": 66,
+          "spokenKo": "버튼",
+          "sourceFrame": 12402,
+          "sourcePts": 12414402,
+          "sampleOnly": true,
+          "voiceTimed": false
+        }
+      ],
+      "cues": [
+        66,
+        67
+      ],
+      "credit": {
+        "title": "Skribbl.io + Uno - Better Artist Than Da Vinki, Funny Moments",
+        "url": "https://www.youtube.com/watch?v=5p5nyeQ-l2I",
+        "author": "Sergipenguin",
+        "license": "Creative Commons Attribution license (reuse allowed)"
+      },
+      "observation": "앞 장면보다 이른 시간의 검은 윤곽이다. 처음부터 “버튼을 그리기 전”을 표시한다. 왼쪽 외곽에 이어 위·오른쪽·아래 선이 추가된다. 실제 전송 데이터나 버튼이 생기는 장면으로 설명하지 않는다.",
+      "confirmed": true,
+      "trimAfterVoice": true,
+      "localScopeChecked": true,
+      "sourceAudio": false,
+      "publicApproval": false,
+      "finalIntervalsSelected": false,
+      "holdNativeRepeats": true,
+      "overlay": {
+        "fromFirstFrame": true,
+        "untilCut": true,
+        "ko": "버튼을 그리기 전",
+        "en": "Before the button",
+        "conditionsKo": "같은 바탕 · 같은 규칙",
+        "conditionsEn": "Same canvas · same rules"
+      }
+    }
+  }
+}
