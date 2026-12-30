@@ -71,19 +71,27 @@ def tts(ep, redo=()):
 def norm(s):
     s = spoken(s).lower(); return re.sub(r'[^가-힣a-z0-9]', '', s)
 def asr(ep):
-    import torch
-    from transformers import AutoModelForSpeechSeq2Seq, AutoProcessor, pipeline
     pl = plan(ep); dest = AUD / f'{ep:03}'; rec = read(dest / 'takes.json'); takes = takes_of(pl)
-    mid = 'openai/whisper-large-v3-turbo'
-    model = AutoModelForSpeechSeq2Seq.from_pretrained(mid, dtype=torch.float16, low_cpu_mem_usage=True).to('cuda:0'); proc = AutoProcessor.from_pretrained(mid)
-    pipe = pipeline('automatic-speech-recognition', model=model, tokenizer=proc.tokenizer, feature_extractor=proc.feature_extractor, device='cuda:0')
+    mid = 'openai/whisper-large-v3-turbo'; pipe = None
+    kept_file = dest / 'readback.json'; kept = read(kept_file) if kept_file.exists() else {}   # what was heard in a take, by the hash of the exact sound that was read: an unchanged take is not read twice
     cues = []; report = []; pos = 0.0; prev_shot = None; voice = []; sr0 = 48000 if pl.get('voice') == 'voxcpm2' else 24000
     for r, tk in zip(rec, takes):
         a, sr = sf.read(dest / r['file'], dtype='float32'); assert sr == sr0
         if a.ndim == 2: a = a.mean(axis=1)
         raw_med = speech_median(a, sr); gain = max(-12, min(12, TARGET_DB - raw_med)); a = trim(a, sr) * np.float32(10 ** (gain / 20))
         tmp = dest / ('_asr-' + Path(r['file']).name); sf.write(tmp, a, sr)
-        out = pipe(str(tmp), return_timestamps='word', generate_kwargs={'language': 'korean', 'task': 'transcribe'}); tmp.unlink()
+        key = mid + ':' + sha(tmp)
+        if key not in kept:
+            if pipe is None:
+                import torch
+                from transformers import AutoModelForSpeechSeq2Seq, AutoProcessor, pipeline
+                busy = LEASE.exists() and read(LEASE).get('project') != 'shorts-dev-claude'; dev, kind = ('cpu', torch.float32) if busy else ('cuda:0', torch.float16)   # another job has the graphics card: read on the processor instead of pushing in
+                if busy: torch.set_num_threads(10); print('the card is lent out: reading back on the processor', flush=True)
+                model = AutoModelForSpeechSeq2Seq.from_pretrained(mid, dtype=kind, low_cpu_mem_usage=True).to(dev); proc = AutoProcessor.from_pretrained(mid)
+                pipe = pipeline('automatic-speech-recognition', model=model, tokenizer=proc.tokenizer, feature_extractor=proc.feature_extractor, device=dev)
+            got = pipe(str(tmp), return_timestamps='word', generate_kwargs={'language': 'korean', 'task': 'transcribe'})
+            kept[key] = dict(text=got['text'], chunks=[dict(text=w['text'], timestamp=[None if x is None else float(x) for x in w['timestamp']]) for w in got['chunks']]); store(kept_file, kept)
+        out = kept[key]; tmp.unlink()
         words = [w for w in out['chunks'] if w['timestamp'][0] is not None]
         dur = len(a) / sr; chars = []; times = []
         for w in words:
