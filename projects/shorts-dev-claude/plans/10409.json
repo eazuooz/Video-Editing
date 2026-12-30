@@ -1,0 +1,177 @@
+{
+ "n": 10409,
+ "code": "LD04.09",
+ "slug": "leveldesign-04-09-hidden-body-floating-camera",
+ "topicId": "04.09",
+ "voice": "voxcpm2",
+ "tail": 0.35,
+ "game": "PUBG MOBILE",
+ "gameKo": "배틀그라운드 모바일",
+ "headline": [
+  "벽 뒤에 숨었는데",
+  "밖이 다 보인다?!"
+ ],
+ "title": {
+  "ko": "벽 뒤에 숨었는데 왜 밖이 다 보일까? 1인칭 서버가 생긴 이유 #게임개발 #게임제작 #레벨디자인 #게임카메라 #배틀그라운드",
+  "en": "Hidden behind a wall, yet you see outside? #gamedev #indiedev #leveldesign #gamecamera #pubg"
+ },
+ "question": "벽 뒤에 완전히 숨었는데 왜 벽 너머가 보일까?",
+ "payoff": "화면을 만드는 카메라가 몸과 다른 자리에 떠 있기 때문이다. 시야각과 방향을 그대로 두고 카메라만 눈 자리로 옮기면 벽만 보인다.",
+ "reference": {
+  "codes": [
+   "LD04.09"
+  ],
+  "label": "주제 참고 도서",
+  "labelEn": "Topic reference (book)",
+  "channel": "Christopher W. Totten, An Architectural Approach to Level Design (4장)",
+  "url": "",
+  "urls": [],
+  "structure": "기존 초안(projects/shorts-leveldesign-04-09)의 순서를 지킨다: 3인칭 모퉁이에서 먼저 보이는 장면 → 몸의 위치와 카메라 위치 구별 → 같은 벽, 같은 상대에서 카메라 자리만 눈으로 옮기기 → 시점을 바꾸면 배치도 다시 보기. 참고 게임(메탈기어 솔리드 5)은 공식 영상이 대부분 연출 장면이라, 벽과 나무 뒤에 숨어도 바깥이 보이는 배틀그라운드 모바일 녹화로 바꿨다. 모든 3인칭 게임이 모퉁이 너머를 본다고 말하지 않는다."
+ },
+ "engineChoice": "Unity에서는 벽과 술래를 고정하고 카메라 자리만 옮기면서, 실제로 그려지는 화면과 벽에 막히는 시야를 동시에 보여 줄 수 있다.",
+ "assetRecords": [
+  {
+   "library": "own",
+   "asset": "Ep10409.cs",
+   "use": "벽, 떠다니는 카메라, 시야 부채꼴 계산, 두 사람의 화면"
+  },
+  {
+   "library": "own",
+   "asset": "YamCat.cs",
+   "use": "숨은 고양이와 술래 강아지"
+  }
+ ],
+ "sfx": true,
+ "shots": {
+  "G1": {
+   "type": "game",
+   "src": "dx0XnEPD5Ec",
+   "layout": "crop",
+   "marks": [],
+   "gameKo": "배틀그라운드 모바일",
+   "in": 83.2,
+   "crop": [
+    560,
+    140,
+    1018,
+    940
+   ],
+   "chip": "벽 뒤에서도 보이는 바깥",
+   "sub": "투시 능력일까?"
+  },
+  "D1": {
+   "type": "demo",
+   "chip": "떠 있는 카메라",
+   "sub": "01  떠 있는 카메라",
+   "overlay": [],
+   "after": 0.4,
+   "p": {
+    "cam": 0.17
+   }
+  },
+  "D2": {
+   "type": "demo",
+   "chip": "카메라를 눈 자리로",
+   "sub": "02  카메라를 눈 자리로",
+   "overlay": [],
+   "after": 0.4,
+   "p": {
+    "move": 0.112
+   }
+  },
+  "D3": {
+   "type": "demo",
+   "chip": "나만 보는 화면",
+   "sub": "03  나만 보는 화면",
+   "overlay": [],
+   "after": 0.35,
+   "p": {
+    "me": 0.16,
+    "you": 0.353
+   }
+  },
+  "G2": {
+   "type": "game",
+   "src": "dx0XnEPD5Ec",
+   "layout": "crop",
+   "marks": [],
+   "gameKo": "배틀그라운드 모바일",
+   "in": 606.2,
+   "crop": [
+    470,
+    140,
+    1018,
+    940
+   ],
+   "chip": "나무 뒤에서도 보이는 옆",
+   "sub": "1인칭 전용 서버"
+  },
+  "G3": {
+   "type": "game",
+   "src": "dx0XnEPD5Ec",
+   "layout": "crop",
+   "marks": [],
+   "gameKo": "배틀그라운드 모바일",
+   "in": 270.3,
+   "crop": [
+    470,
+    140,
+    1018,
+    940
+   ],
+   "chip": "벽보다 높은 카메라",
+   "sub": "벽 자리도 다시"
+  }
+ },
+ "lines": [
+  {
+   "id": "10409-01",
+   "shot": "G1",
+   "ko": "벽 뒤에 숨었는데, {p|바깥이 다 보여요}! 투시 능력일까요?",
+   "en": "I am hiding behind a wall, yet I can see outside! X-ray vision?"
+  },
+  {
+   "id": "10409-02",
+   "shot": "D1",
+   "ko": "아니요! {t|카메라}가 몸 뒤에, 둥둥 떠 있거든요.",
+   "en": "Nope! The camera is floating behind the body."
+  },
+  {
+   "id": "10409-03",
+   "shot": "D2",
+   "ko": "카메라를 눈 자리로 옮기면... 어? {p|벽만 보여요}!",
+   "en": "Move the camera to the eyes and... huh? Nothing but wall!"
+  },
+  {
+   "id": "10409-04",
+   "shot": "D3",
+   "ko": "뒤에서 보면, 나는 술래가 보이는데 술래는 나를 못 봐요. {p|불공평하죠}?",
+   "en": "From behind, I can see the seeker, but the seeker cannot see me. Unfair, right?"
+  },
+  {
+   "id": "10409-05",
+   "shot": "G2",
+   "ko": "그래서 배틀그라운드엔, {t|1인칭 전용 서버}도 생겼어요!",
+   "en": "That is why Battlegrounds added first-person-only servers!"
+  },
+  {
+   "id": "10409-06",
+   "shot": "G3",
+   "ko": "카메라를 바꿨다면, {r|벽 자리}도 다시 시험해 보세요!",
+   "en": "If you change the camera, test where the walls stand again!"
+  }
+ ],
+ "description": {
+  "ko": "3인칭 시점(Third-person View)은 몸 바깥에 떠 있는 카메라로, 1인칭 시점(First-person View)은 눈 근처에서 봅니다. 그래서 몸은 벽 뒤에 완전히 숨어 있어도, 카메라에서 상대까지 이어지는 시선 경로(Sight Line)가 벽에 막히지 않으면 상대가 화면에 보입니다.\n시연은 같은 벽, 같은 위치의 고양이와 강아지를 두고, 시야각과 보는 방향도 그대로 둔 채 카메라 자리만 눈으로 옮겼습니다. 시야가 벽에 막히는 모양은 실제로 계산해서 그렸습니다. 게임의 내부 카메라 코드를 옮긴 것은 아닙니다.\n배틀그라운드(PC)는 2017년 8월에 1인칭 전용 서버를 추가했습니다. 모퉁이 너머를 숨은 채로 살피는 것이 불공평하다고 느낀 플레이어들의 요청이 배경이었고, 3인칭을 더 좋아하는 플레이어도 많았습니다. 게임마다 카메라가 벽에 부딪히는 처리, 어깨 전환, 시야각이 달라서 모든 3인칭 게임이 모퉁이 너머를 보여 주는 것은 아닙니다. 화면은 배틀그라운드 모바일의 공개 라이선스(CC BY) 녹화입니다.",
+  "en": "A third-person view uses a camera floating outside the body; a first-person view looks from near the eyes. So the body can be completely hidden behind a wall and the opponent still shows on screen, as long as the sight line from the camera to the opponent is not blocked.\nThe demo keeps the same wall, the same cat and the same dog, and even the same field of view and direction. Only the camera position moves to the eyes. The shape of the visible area cut off by the wall is really computed. It is not the internal camera code of any game.\nPUBG: BATTLEGROUNDS (PC) added first-person-only servers in August 2017 after requests from players who felt that looking around corners while staying hidden was unfair; many players still preferred third person. Camera collision, shoulder swap and field of view differ from game to game, so not every third-person game lets you see around a corner. The footage is a PUBG MOBILE recording under a CC BY license.",
+  "useKo": "CC BY 라이선스로 공개된 플레이 영상에서 짧은 구간을 소리 없이 발췌하고, 일부를 확대한 뒤 해설과 자막을 추가했습니다. Unity 시연은 얌얌코딩이 직접 구현한 것입니다.",
+  "useEn": "Short excerpts from a gameplay video published under CC BY, without sound, partly enlarged, with narration and captions added. The Unity demonstration is our own implementation.",
+  "tech": [
+   "https://www.pcgamer.com/pubg-first-person-servers/",
+   "https://www.pcgamesn.com/playerunknowns-battlegrounds/playerunknowns-battlegrounds-third-person-vs-first-person-mode",
+   "https://shacknews.com/article/100592/pubg-adding-first-person-servers-in-its-next-update"
+  ]
+ },
+ "coverShot": "G1",
+ "coverAt": 83.6
+}
