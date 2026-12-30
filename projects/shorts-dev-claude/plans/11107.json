@@ -1,0 +1,176 @@
+{
+ "n": 11107,
+ "code": "LD11.07",
+ "slug": "leveldesign-11-07-scary-enemy-is-a-moving-wall",
+ "topicId": "11.07",
+ "voice": "voxcpm2",
+ "tail": 0.75,
+ "game": "Elden Ring",
+ "gameKo": "엘든 링",
+ "headline": [
+  "뻥 뚫린 길인데,",
+  "왜 돌아가고 싶지?"
+ ],
+ "title": {
+  "ko": "뻥 뚫린 길인데, 왜 돌아가고 싶어질까? #게임개발 #게임제작 #레벨디자인 #적배치 #엘든링",
+  "en": "The road is wide open. Why go around? #gamedev #indiedev #leveldesign #enemyplacement #eldenring"
+ },
+ "question": "벽도 문도 없는 길인데, 왜 저절로 돌아가게 될까?",
+ "payoff": "무서운 적은 길을 막지 않아도 그 둘레를 지나기 싫은 곳으로 만든다. 지도는 그대로 두고 적만 옮겨도 사람이 고르는 길이 바뀐다. 적은 움직이는 벽이다.",
+ "reference": {
+  "codes": [
+   "LD11.07"
+  ],
+  "label": "주제 참고 도서",
+  "labelEn": "Topic reference (book)",
+  "channel": "Christopher W. Totten, An Architectural Approach to Level Design (11장)",
+  "url": "",
+  "urls": [
+   "https://eldenring.wiki.gg/wiki/Tree_Sentinel",
+   "https://blog.playstation.com/2022/01/28/an-interview-with-fromsoftwares-hidetaka-miyazki/",
+   "https://en.wikipedia.org/wiki/Elden_Ring",
+   "https://gamedeveloper.com/design/architectural-enemies-and-making-the-player-blame-themselves-the-level-design-of-dead-man-s-trail"
+  ],
+  "structure": "기존 초안(projects/shorts-leveldesign-11-07)의 논리와 순서를 지킨다: 벽이 없는데도 돌아가고 싶다 → 지도와 목표와 속도는 그대로 두고 적 하나만 옮긴다 → 적이 몸으로 막지 않아도 위험하다는 규칙이 둘레를 피하고 싶은 곳으로 만든다 → 만나는 적이 달라지면 같은 지도에서 쓰는 길이 달라진다 → 적을 넣은 상태로 다시 걸어 봐야 한다. 초안의 예시 게임 레프트 4 데드 2는 쓸 수 있는 1080p 영상이 없어, 길 위의 강한 적을 피해 갈 수 있다고 정리된 엘든 링의 황금 기사로 바꾸었다. 이 기사를 그 자리에 놓은 제작진의 의도는 확인하지 못해 설명란에 적는다. 모든 난이도나 모든 사람이 피한다고 말하지 않는다."
+ },
+ "engineChoice": "Unity에서는 지도와 목표와 걷는 속도를 고정하고 적의 위치 하나만 바꿀 수 있다. 길마다 거리와 위험을 더해 가장 싼 길을 고르는 계산도 그대로 돌려 결과를 보여 준다.",
+ "assetRecords": [
+  {
+   "library": "own",
+   "asset": "Ep11107.cs",
+   "use": "골목과 공원 산책길, 커다란 손, 위험 구역, 장난감 지도와 길 고르기 계산, 황금 뼈다귀"
+  },
+  {
+   "library": "own",
+   "asset": "YamCat.cs",
+   "use": "강아지, 선글라스를 낀 덩치 고양이"
+  }
+ ],
+ "sfx": true,
+ "shots": {
+  "G1": {
+   "type": "game",
+   "layout": "crop",
+   "marks": [],
+   "src": "y7G02jp1h0I",
+   "crop": [
+    375,
+    0,
+    1170,
+    1080
+   ],
+   "chip": "길 위의 황금 기사",
+   "sub": "적 배치(Enemy Placement)",
+   "gamma": 1.22,
+   "look": "contrast=1.06:saturation=1.18",
+   "in": 7.92
+  },
+  "D1": {
+   "type": "demo",
+   "chip": "텅 빈 지름길",
+   "sub": "01  아무도 없을 때",
+   "overlay": [],
+   "after": 0.35
+  },
+  "D2": {
+   "type": "demo",
+   "chip": "적 하나만 놓았다",
+   "sub": "02  지도는 그대로, 적만 추가",
+   "overlay": [],
+   "after": 0.95,
+   "p": {
+    "stop": 0.25,
+    "go": 0.44
+   }
+  },
+  "D3": {
+   "type": "demo",
+   "chip": "길은 열려 있다",
+   "sub": "03  이동 비용(Navigation Cost)",
+   "overlay": [],
+   "after": 0.85,
+   "p": {
+    "c2": 0.4
+   }
+  },
+  "D4": {
+   "type": "demo",
+   "chip": "적만 옮긴다",
+   "sub": "04  지도 하나, 길은 셋",
+   "overlay": [],
+   "after": 1.3
+  },
+  "G2": {
+   "type": "game",
+   "layout": "crop",
+   "marks": [],
+   "src": "y7G02jp1h0I",
+   "crop": [
+    375,
+    0,
+    1170,
+    1080
+   ],
+   "chip": "벽이 달려온다",
+   "sub": "대안적 건축(Alternative Architecture)",
+   "gamma": 1.22,
+   "look": "contrast=1.06:saturation=1.18",
+   "in": 22.72
+  }
+ },
+ "lines": [
+  {
+   "id": "11107-01",
+   "shot": "G1",
+   "ko": "뻥 뚫린 길인데, 왜 {t|돌아가고} 싶을까요?",
+   "en": "The road is wide open, so why do you want to {t|go around}?"
+  },
+  {
+   "id": "11107-02",
+   "shot": "D1",
+   "ko": "지름길이 텅 비었으면, {r|신나게} 달리죠.",
+   "say": "지름길이 텅 비었으면 신나게 달리죠.",
+   "en": "If the shortcut is empty, you {r|happily run} through."
+  },
+  {
+   "id": "11107-03",
+   "shot": "D2",
+   "ko": "여기에 {p|무서운 녀석} 하나 앉히면요? 빙 돌아가요!",
+   "en": "Put {p|one scary guy} here? You go all the way around!"
+  },
+  {
+   "id": "11107-04",
+   "shot": "D3",
+   "ko": "아무도 안 막았어요. {p|무서울} 뿐이죠!",
+   "en": "Nobody is stopping you. It's just {p|scary}!"
+  },
+  {
+   "id": "11107-05",
+   "shot": "D4",
+   "ko": "그래서 적만 옮겨도, {r|가는 길}이 바뀌어요.",
+   "say": "그래서 적만 옮겨도 가는 길이 바뀌어요.",
+   "en": "So just moving the enemy {r|changes the route}."
+  },
+  {
+   "id": "11107-06",
+   "shot": "G2",
+   "ko": "무서운 적은, {r|달려오는 벽}이거든요!",
+   "say": "무서운 적은 달려오는 벽이거든요!",
+   "en": "A scary enemy is {r|a wall that runs at you}!"
+  }
+ ],
+ "description": {
+  "ko": "벽도 문도 없는 길인데 저절로 돌아가게 되는 까닭을 다룹니다. 엘든 링에는 초반에 만나기 쉬운 황금 기사 보스(Tree Sentinel)가 있습니다. 팬들이 정리한 위키에 따르면 이 기사는 교회로 가는 짧은 길에 있고, 그 길에서 떨어져 다니면 피할 수 있습니다. 제작을 이끈 미야자키 히데타카는 플레이스테이션 블로그 인터뷰에서, 막혔을 때는 나중에 다시 올 수 있다고 말했습니다. 다만 이 기사를 왜 그 자리에 놓았는지는 이 인터뷰에 나오지 않습니다. 시연은 지도와 목표와 걷는 속도를 그대로 두고 적의 위치만 바꿉니다. 지름길이 비어 있으면 강아지는 지름길로 달립니다. 덩치 고양이가 앉으면, 옆에 지나갈 틈이 있어도 먼 길로 돕니다. 적이 몸으로 막지 않아도 그 둘레가 지나기 싫은 곳이 되기 때문입니다. 마지막 시연은 실제로 계산한 결과입니다. 길마다 길이를 재고, 적 둘레를 지나는 길에는 큰 점수를 더한 뒤 합이 가장 작은 길을 고르게 했습니다. 적을 옮길 때마다 고른 길이 바뀌었습니다. 레벨 디자인 책에서는 이렇게 공간처럼 작용하는 적을 대안적 건축이라는 말로 설명합니다. 책을 쓴 크리스토퍼 토튼은 좀비 게임 개발기에서도 좀비의 역할 가운데 하나로 공간을 정하는 것을 꼽았습니다. 그래서 지형만 놓고 끝내지 않고, 적을 넣은 상태로 다시 걸어 보아야 합니다.",
+  "en": "Why you go around on a road that has no wall and no gate. Elden Ring has a golden knight boss, the Tree Sentinel, that players are likely to meet early on. According to a fan-made wiki the knight is on the short path leading to a church and can be avoided by staying away from that path. In an interview on the PlayStation Blog, director Hidetaka Miyazaki says that players who are stuck can come back to something later. The interview does not say why this knight was placed there. The demonstration keeps the map, the goal and the walking speed the same and changes only where the enemy is. When the shortcut is empty the dog runs through it. When a big cat sits there, the dog takes the long way although there is room to pass, because the area around the enemy becomes a place you would rather not enter. The last demonstration is a real calculation: every route gets its length, routes that pass near the enemy get a large extra cost, and the cheapest one is chosen. Each time the enemy moved, a different route was chosen. The level design book describes enemies that work like space in this way as alternative architecture. In a development article about a zombie game, its author Christopher Totten also lists defining space as one of the roles of zombies. So a map is not finished with its terrain alone; walk it again with the enemies in place.",
+  "useKo": "크리에이티브 커먼즈(CC BY)로 공개된 플레이 영상에서 짧은 구간을 소리 없이 발췌하고, 일부를 확대하고 밝기를 조절한 뒤 해설과 자막을 추가했습니다. Unity 시연은 얌얌코딩이 직접 구현한 것입니다.",
+  "useEn": "Short excerpts from a gameplay recording shared under Creative Commons (CC BY), without sound, partly enlarged and brightened, with narration and captions added. The Unity demonstration is our own implementation.",
+  "tech": [
+   "https://eldenring.wiki.gg/wiki/Tree_Sentinel",
+   "https://blog.playstation.com/2022/01/28/an-interview-with-fromsoftwares-hidetaka-miyazki/",
+   "https://en.wikipedia.org/wiki/Elden_Ring",
+   "https://gamedeveloper.com/design/architectural-enemies-and-making-the-player-blame-themselves-the-level-design-of-dead-man-s-trail"
+  ]
+ },
+ "coverShot": "G1",
+ "coverAt": 11.42
+}
