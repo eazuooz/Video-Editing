@@ -1,0 +1,184 @@
+{
+ "n": 10507,
+ "code": "LD05.07",
+ "slug": "leveldesign-05-07-jump-or-turn-back",
+ "topicId": "05.07",
+ "voice": "voxcpm2",
+ "tail": 0.3,
+ "game": "Donkey Kong Bananza",
+ "gameKo": "동키콩 바난자",
+ "headline": [
+  "바닥이 안 보이는데",
+  "왜 뛰어내릴까?!"
+ ],
+ "title": {
+  "ko": "낭떠러지 밑이 안 보이면 점프할까, 돌아갈까? #게임개발 #게임제작 #레벨디자인 #플랫포머 #동키콩바난자",
+  "en": "Can't see the bottom. Would you jump? #gamedev #leveldesign #indiedev #platformer #donkeykong"
+ },
+ "question": "바닥이 보이지 않는 낭떠러지에서 어떤 때는 뛰고 어떤 때는 돌아서는 이유는 무엇일까?",
+ "payoff": "낭떠러지가 같아도 보이는 단서에 따라 선택이 달라진다. 전부 가리면 고를 근거가 없으니 단서 하나는 남겨 두어야 한다.",
+ "reference": {
+  "codes": [
+   "LD05.07"
+  ],
+  "label": "주제 참고 도서",
+  "labelEn": "Topic reference (book)",
+  "channel": "Christopher W. Totten, An Architectural Approach to Level Design (5장)",
+  "url": "",
+  "urls": [
+   "https://gamedeveloper.com/design/how-rogue-legacy-deals-with-down-scrolling-and-leaps-of-faith"
+  ],
+  "structure": "기존 초안(projects/shorts-leveldesign-05-07)의 순서를 지킨다: 같은 낭떠러지에서도 뛰거나 멈춘다 → 착지 지점이 보인다(확실성) → 아래를 완전히 가린다(불확실성) → 위험의 일부만 보여 준다(위험) → 보여 줄 정보와 남겨 둘 의문을 함께 설계하라는 결론. 과거 경험이 지도가 된다는 단락은 바로 앞 05.06에서 지붕 모양으로 다뤘으므로 덜어냈다. 게임 사례는 바닥이 보이지 않는 구덩이로 뛰어드는 장면이 실제로 있는 동키콩 바난자로 정했다. 위험은 정보의 조건으로만 설명하며 확률을 재었다고 말하지 않는다."
+ },
+ "engineChoice": "Unity에서는 낭떠러지의 폭과 높이, 착지할 자리를 고정하고 구름과 단서만 바꾸는 비교를 한 카메라로 보여 줄 수 있다.",
+ "assetRecords": [
+  {
+   "library": "own",
+   "asset": "Ep10507.cs",
+   "use": "낭떠러지, 구름, 가시, 물고기와 연못, 얼음"
+  },
+  {
+   "library": "own",
+   "asset": "YamCat.cs",
+   "use": "뛸지 말지 고르는 고양이"
+  }
+ ],
+ "sfx": true,
+ "shots": {
+  "G1": {
+   "type": "game",
+   "src": "4Jm96x6jMmQ",
+   "layout": "crop",
+   "marks": [],
+   "gameKo": "동키콩 바난자",
+   "in": 372.68,
+   "crop": [
+    440,
+    0,
+    1170,
+    1080
+   ],
+   "chip": "바나나를 쫓는 장면",
+   "sub": "발밑이 안 보이는 구덩이"
+  },
+  "D1": {
+   "type": "demo",
+   "chip": "착지할 곳이 보인다",
+   "sub": "01  다 보이면 뛴다",
+   "overlay": [],
+   "after": 0.55,
+   "p": {
+    "jump": 0.5137
+   }
+  },
+  "D2": {
+   "type": "demo",
+   "chip": "구름이 전부 가렸다",
+   "sub": "02  다 가리면 멈춘다",
+   "overlay": [],
+   "after": 0.65,
+   "p": {
+    "ice": 0.4706
+   }
+  },
+  "D3": {
+   "type": "demo",
+   "chip": "단서 하나만 보인다",
+   "sub": "03  단서를 보고 고른다",
+   "overlay": [],
+   "after": 0.8,
+   "p": {
+    "cut": 0.376,
+    "back": 0.2416,
+    "leap": 0.6786
+   }
+  },
+  "G2": {
+   "type": "game",
+   "src": "4Jm96x6jMmQ",
+   "layout": "crop",
+   "marks": [],
+   "gameKo": "동키콩 바난자",
+   "in": 370.15,
+   "crop": [
+    440,
+    0,
+    1170,
+    1080
+   ],
+   "chip": "먼저 떨어진 바나나",
+   "sub": "뛰어들기 바로 전 장면"
+  },
+  "G3": {
+   "type": "game",
+   "src": "4Jm96x6jMmQ",
+   "layout": "crop",
+   "marks": [],
+   "gameKo": "동키콩 바난자",
+   "in": 380.72,
+   "crop": [
+    450,
+    0,
+    1470,
+    1080
+   ],
+   "chip": "구덩이 아래의 새 지역",
+   "sub": "단서 하나는 남긴다"
+  }
+ },
+ "lines": [
+  {
+   "id": "10507-01",
+   "shot": "G1",
+   "ko": "바닥이 안 보이는데 {r|뛰었어요}! 왜?",
+   "en": "You cannot see the bottom, but they jumped! Why?"
+  },
+  {
+   "id": "10507-02",
+   "shot": "D1",
+   "ko": "착지할 곳이 보이면? {r|그냥 뛰죠}!",
+   "en": "If you can see where to land? You just jump!"
+  },
+  {
+   "id": "10507-03",
+   "shot": "D2",
+   "ko": "구름이 다 가리면? {p|얼음}!",
+   "en": "If clouds cover everything? Frozen!"
+  },
+  {
+   "id": "10507-04",
+   "shot": "D3",
+   "ko": "가시가 살짝 보이면? {p|돌아가요}!",
+   "en": "If spikes peek out a little? You turn back!"
+  },
+  {
+   "id": "10507-05",
+   "shot": "D3",
+   "ko": "물고기가 튀면? {r|이번엔 뛰어요}!",
+   "en": "If fish leap out? This time you jump!"
+  },
+  {
+   "id": "10507-06",
+   "shot": "G2",
+   "ko": "떨어진 바나나가 {t|단서}였죠!",
+   "en": "The fallen bananas were the clue!"
+  },
+  {
+   "id": "10507-07",
+   "shot": "G3",
+   "ko": "다 가리지 말고, 하나는 {r|보여 주세요}!",
+   "en": "Do not hide everything. Show one thing!"
+  }
+ ],
+ "description": {
+  "ko": "동키콩 바난자에서 황금 바나나가 깊은 구덩이로 떨어지면, 화면에는 바나나를 쫓아 뛰어들라는 목표와 표시가 뜹니다. 발밑은 안개뿐이라 바닥이 보이지 않지만, 뛰어들 만한 근거는 먼저 보여 준 셈입니다.\n시연에서는 낭떠러지의 폭과 높이, 착지할 자리를 그대로 두고 보이는 것만 바꿨습니다. 착지할 곳이 보이면 결과를 예상하고 뜁니다. 확실성(Certainty)이 있는 상태입니다. 구름이 전부 가리면 고를 근거가 없습니다. 불확실성(Uncertainty)입니다. 가시 끝이 보이면 무엇을 감수하는지 짐작하고 돌아설 수 있습니다. 위험(Risk)을 읽은 것입니다. 물고기가 튀어 오르면 아래에 물이 있다고 짐작하고 뛸 수 있습니다.\n아무 정보 없이 빈 곳으로 뛰어야 하는 상황은 믿음의 도약(Leap of Faith)이라고 부릅니다. 게임 로그 레거시를 다룬 Denis Asensio의 글은 이를 아래로 내려가는 플랫폼 게임에서 되풀이되는 문제로 보고, 중간 발판이나 미니맵, 주변 소품으로 아래를 짐작하게 하는 방법을 소개합니다.\n시연 속 고양이의 선택은 설명을 위해 정한 것이며 플레이어를 조사한 결과가 아닙니다.",
+  "en": "In Donkey Kong Bananza golden bananas fall into a deep pit, and then the screen shows a goal and a marker that tell you to dive after them. There is only mist below and no floor in sight, but the game has already shown a reason to jump.\nIn our demo the width and height of the cliff and the landing place never change. Only what you can see changes. When the landing place is visible you can predict the result and jump: that is certainty. When clouds cover everything there is nothing to base a choice on: that is uncertainty. When the tips of spikes show, you can guess what you would be risking and turn back: you have read the risk. When fish leap out, you can guess there is water below and jump.\nHaving to jump into a void without any information is called a leap of faith. An article by Denis Asensio about Rogue Legacy treats it as a recurring problem in platform games that scroll downward, and describes ways to hint at what is below, such as a platform halfway down, a mini-map or nearby props.\nThe choices of the cat in the demo were set for this explanation and are not the result of a player study.",
+  "useKo": "크리에이티브 커먼즈(CC BY)로 공개된 플레이 영상에서 짧은 구간을 소리 없이 발췌하고, 일부를 확대한 뒤 해설과 자막을 추가했습니다. Unity 시연은 얌얌코딩이 직접 구현한 것입니다.",
+  "useEn": "Short excerpts from a gameplay recording shared under Creative Commons (CC BY), without sound, partly enlarged, with narration and captions added. The Unity demonstration is our own implementation.",
+  "tech": [
+   "https://gamedeveloper.com/design/how-rogue-legacy-deals-with-down-scrolling-and-leaps-of-faith"
+  ]
+ },
+ "coverShot": "G1",
+ "coverAt": 374.32
+}
