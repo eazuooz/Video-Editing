@@ -1,0 +1,161 @@
+{
+ "n": 10412,
+ "code": "LD04.12",
+ "slug": "leveldesign-04-12-zombie-as-a-wall",
+ "topicId": "04.12",
+ "voice": "voxcpm2",
+ "tail": 0.35,
+ "game": "Resident Evil (HD Remaster)",
+ "gameKo": "바이오하자드 HD",
+ "headline": [
+  "벽도 없는데",
+  "못 지나간다?!"
+ ],
+ "title": {
+  "ko": "벽을 세우지 않고 좀비 한 마리로 길을 막는 법 #게임개발 #게임제작 #레벨디자인 #적배치 #바이오하자드",
+  "en": "How one zombie blocks a hallway without a wall #gamedev #leveldesign #indiedev #horror #residentevil"
+ },
+ "question": "벽도 문도 없는데, 왜 좀비 한 마리가 서 있으면 그 길로 못 갈까?",
+ "payoff": "길을 막은 것은 벽이 아니라 위험이다. 같은 좀비도 좁은 길에 서면 피할 자리가 없어 길을 돌아가게 만들고, 쓰러지면 같은 길이 다시 열린다.",
+ "reference": {
+  "codes": [
+   "LD04.12"
+  ],
+  "label": "주제 참고 도서",
+  "labelEn": "Topic reference (book)",
+  "channel": "Christopher W. Totten, An Architectural Approach to Level Design (4장)",
+  "url": "",
+  "urls": [],
+  "structure": "기존 초안(projects/shorts-leveldesign-04-12)의 순서와 참고 게임을 지킨다: 좁은 복도의 좀비 → 충돌과 위험은 다르다 → 지도와 좀비 능력을 고정하고 서 있는 자리만 넓은 방과 좁은 길로 바꾸기 → 사라지면 다시 열리는 길. 물리적으로 막힌 길과 위험해서 피하는 길을 나눠 보여 준다."
+ },
+ "engineChoice": "Unity에서는 같은 지도, 같은 고양이 속도, 같은 좀비의 팔 닿는 거리를 고정하고 좀비가 서 있는 자리만 바꿔, 지나갈 틈이 남는지와 실제로 달린 길을 계산해 보여 줄 수 있다.",
+ "assetRecords": [
+  {
+   "library": "own",
+   "asset": "Ep10412.cs",
+   "use": "저택 지도, 넓은 방과 좁은 길, 돌아가는 복도, 벽돌 벽, 물 수 있는 거리 원"
+  },
+  {
+   "library": "own",
+   "asset": "YamCat.cs",
+   "use": "달리는 고양이와 초록색 좀비 강아지"
+  }
+ ],
+ "sfx": true,
+ "shots": {
+  "G1": {
+   "type": "game",
+   "src": "steam-2036008",
+   "layout": "crop",
+   "marks": [],
+   "gameKo": "바이오하자드 HD",
+   "gamma": 2.4,
+   "look": "contrast=2.3:brightness=-0.02:saturation=1.6",
+   "in": 115.05,
+   "crop": [
+    480,
+    120,
+    780,
+    720
+   ],
+   "chip": "좁은 복도의 좀비",
+   "sub": "좀비에게 밀려 뒷걸음질"
+  },
+  "D1": {
+   "type": "demo",
+   "chip": "넓은 방의 좀비",
+   "sub": "01  넓은 방의 좀비",
+   "overlay": [],
+   "after": 0.5,
+   "p": {
+    "go": 0.505
+   }
+  },
+  "D2": {
+   "type": "demo",
+   "chip": "좁은 길의 좀비",
+   "sub": "02  좁은 길의 좀비",
+   "overlay": [],
+   "after": 1.15,
+   "p": {
+    "move": 0.128,
+    "go": 0.268
+   }
+  },
+  "D3": {
+   "type": "demo",
+   "chip": "벽과 좀비의 차이",
+   "sub": "03  벽과 좀비의 차이",
+   "overlay": [],
+   "after": 0.5,
+   "p": {
+    "bang": 0.3125,
+    "swap": 0.418,
+    "go": 0.536
+   }
+  },
+  "G2": {
+   "type": "game",
+   "src": "steam-2036008",
+   "layout": "crop",
+   "marks": [],
+   "gameKo": "바이오하자드 HD",
+   "gamma": 2.4,
+   "look": "contrast=2.3:brightness=-0.02:saturation=1.6",
+   "in": 126.75,
+   "crop": [
+    510,
+    10,
+    900,
+    830
+   ],
+   "chip": "쓰러뜨린 뒤 같은 복도",
+   "sub": "같은 복도가 열렸다"
+  }
+ },
+ "lines": [
+  {
+   "id": "10412-01",
+   "shot": "G1",
+   "ko": "벽도 없는데, 왜 못 지나가죠? {p|좀비 한 마리} 때문이에요!",
+   "en": "No wall here, so why can we not pass? Because of one zombie!"
+  },
+  {
+   "id": "10412-02",
+   "shot": "D1",
+   "ko": "넓은 방에서는 괜찮아요. {r|옆으로 쏙}!",
+   "en": "In a wide room it is fine. Just slip past!"
+  },
+  {
+   "id": "10412-03",
+   "shot": "D2",
+   "ko": "같은 좀비를 {t|좁은 길}에 세우면? 으악! {p|빙 돌아가야} 해요!",
+   "en": "The same zombie in a narrow path? Eek! We have to go all the way around!"
+  },
+  {
+   "id": "10412-04",
+   "shot": "D3",
+   "ko": "벽은 절대 못 뚫어요. 쿵! 좀비는요? {t|한 대 맞으면} 지나가죠!",
+   "en": "A wall never lets you through. Bonk! A zombie? Take one hit and you pass!"
+  },
+  {
+   "id": "10412-05",
+   "shot": "G2",
+   "ko": "길을 막은 건 벽이 아니라 {t|위험}! 쓰러뜨리면 {r|다시 열려요}!",
+   "en": "What blocked the way was danger, not a wall! Knock it down and it opens again!"
+  }
+ ],
+ "description": {
+  "ko": "적을 어디에 세우느냐는 벽을 어디에 세우느냐와 비슷한 일을 합니다. 레벨 디자인에서는 이렇게 쓰는 적을 대안적 건축 요소로서의 적(Enemies as Alternative Architecture)이라고 부릅니다.\n시연은 지도, 고양이의 속도, 좀비가 물 수 있는 거리를 똑같이 두고 좀비가 서 있는 자리만 바꿨습니다. 넓은 방에서는 물리지 않고 지나갈 틈이 남지만, 폭이 좁아지는 병목 지점(Chokepoint)에서는 물 수 있는 거리가 길 전체를 덮어 돌아가야 합니다.\n벽과 적은 다릅니다. 벽은 지나갈 수 없지만, 적이 지키는 길은 다칠 각오를 하면 지나갈 수 있습니다. 적이 움직이거나 쓰러지면 같은 길이 다시 열리기도 합니다. 적의 몸에 충돌 판정을 넣어 실제로 막는 게임도 있으므로, 시연은 충돌을 뺀 경우입니다.\n바이오하자드 HD 화면에서는 좁은 복도에서 좀비가 다가오자 주인공이 뒷걸음질하고, 쓰러뜨린 뒤 같은 복도를 걸어 나옵니다. 공식 예고편에서 관찰한 장면입니다. 이 게임에서는 쓰러진 좀비가 나중에 더 위험한 모습으로 되살아나기도 해서, 한 번 열린 길이 계속 안전하다는 뜻은 아닙니다.",
+  "en": "Where you place an enemy can do a job similar to where you place a wall. In level design this is called using enemies as alternative architecture.\nThe demo keeps the map, the cat's speed and the zombie's bite distance the same and only moves the spot where the zombie stands. In the wide room there is still a gap to pass without being bitten. At the narrow chokepoint the bite distance covers the whole path, so the cat has to take the long way around.\nA wall and an enemy are not the same. A wall cannot be passed, but a path guarded by an enemy can be passed if you accept getting hurt. When the enemy moves away or falls, the same path opens again. Some games also give enemies solid bodies that really block the way; our demo leaves that out.\nIn the Resident Evil HD Remaster clip, the player character backs away when a zombie approaches in a narrow hallway, and walks out through the same hallway after it is down. This is what we observed in the official trailer. In this game a fallen zombie can later come back in a more dangerous form, so an opened path does not stay safe forever.",
+  "useKo": "스팀 상점에 공개된 공식 예고편에서 짧은 구간을 소리 없이 발췌하고, 어두운 화면을 밝게 조정하고 일부를 확대한 뒤 해설과 자막을 추가했습니다. Unity 시연은 얌얌코딩이 직접 구현한 것입니다.",
+  "useEn": "Short excerpts from the official trailer on Steam, without sound, brightened and partly enlarged, with narration and captions added. The Unity demonstration is our own implementation.",
+  "tech": [
+   "https://store.steampowered.com/app/304240/",
+   "https://en.wikipedia.org/wiki/Resident_Evil_(2002_video_game)",
+   "https://en.wikipedia.org/wiki/Choke_point"
+  ]
+ },
+ "coverShot": "G1",
+ "coverAt": 117.4
+}
