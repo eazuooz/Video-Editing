@@ -762,8 +762,9 @@ ORDER = [
 ('작업 기록 남기기', [
     dict(board=tree_before, steps=[S(0, '옮길 파일 하나', ''), S(1, '.gitignore', 'UEClass 폴더에 있음'), S(2, 'MyProject', '한 칸 더 안쪽', late=1.0), S(4, '그대로 두면', '임시 파일까지 기록됨')]),
     dict(board=tree_after, steps=[S(0, '.gitignore 잘라 내기', '탐색기에서 Ctrl + X'), S(1, 'MyProject에 붙여 넣기', 'Ctrl + V'), S(2, 'MyProject.uproject', '옆에 보이면 맞는 자리')]),
-    [S(0, 'Changes', '바뀐 파일 목록', focus=(2, 130, 280, 164), view=(0, 0, 575, 274)), S(1, 'Config, Content', '실제 목록에는 앞에 MyProject가 붙음', focus=(2, 200, 557, 344), view=(0, 150, 575, 424)),
-     S(2, 'Saved, Intermediate', '보이면 .gitignore 위치 다시 확인', view=(0, 560, 575, 834))],
+    [S(0, 'Changes', '바뀐 파일 목록', focus=(2, 130, 280, 164), view=(0, 0, 575, 274)), S(1, 'Config, MyProject.uproject', '화면은 스타터 콘텐츠가 든 다른 프로젝트의 예', focus=(2, 200, 557, 344), view=(0, 150, 575, 424)),
+     S(3, 'Saved, Intermediate', '보이면 .gitignore 위치 다시 확인', view=(0, 560, 575, 834)),
+     S(5, 'Content', '비어 있는 동안은 목록에 없음  ·  화면은 다른 프로젝트', focus=(2, 345, 557, 418), view=(0, 150, 575, 424))],
     [S(0, '커밋 메시지  →  Commit', '예: 기본 게임 프로젝트 생성', focus=(38, 984, 557, 1019), view=(0, 937, 575, 1211)), S(1, 'Commit', '내 컴퓨터에 기록', focus=(2, 1174, 557, 1209), view=(0, 937, 575, 1211)),
      S(3, 'Publish repository', '위쪽 줄의 버튼', pic='1.1-23', focus=(872, 40, 1078, 90), view=(560, 0, 1320, 362), over=[field((874, 42, 1076, 88), 'Publish repository', size=42, bg='#24292E', fg='#FFFFFF')], kind=REMADE),
      S(4, 'Keep this code private', '체크하면 비공개', pic='1.1-23', view=(560, 0, 1320, 362), over=[dialog(**PUBLISH, mark=1)], kind=REMADE)],

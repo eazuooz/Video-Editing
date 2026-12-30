@@ -921,9 +921,9 @@ def up_down(im, t, starts, j, dt):
 def pressed(im, t, starts, j, dt):
     top, low = (1130, 60, 1880, 455), (1130, 475, 1880, 870)
     plain = j == 0
-    n = running(t, starts[0], length=400) if plain else 400 if j in (1, 2) else running(t, starts[3], 400, 400)
+    n = running(t, starts[0], length=400) if plain else 400 if j in (1, 2, 3, 4, 5) else running(t, starts[6], 400, 400)
     f = c.frame(n)
-    held = {1: 0., 2: 15. * ramp(dt, .2, .9)}.get(j)
+    held = {1: 0., 2: 15. * ramp(dt, .2, .9), 3: 15. + 70. * ramp(dt, .2, .9), 4: 85. + 15. * ramp(dt, .2, .9), 5: 100. - 50. * ramp(dt, .2, .9)}.get(j)
     if held is not None:
         n, f = 400 + round(2 * held), held
     at = window(im, FILM, '5.1-ball', n, .5)
@@ -937,9 +937,18 @@ def pressed(im, t, starts, j, dt):
         if j == 2:
             x, y = b(15, 70)
             plate(im, x + 130, y - 10, '0.7', GREEN, 38)
-    if j == 4 and 2 < f < 22:
+    if j == 3:
+        x, y = a(85, 35)
+        plate(im, x - 90, y - 60, 'Z  35', BLUE, 38)
+        x, y = b(85, 70)
+        plate(im, x - 130, y - 10, '0.7', GREEN, 38)
+    if j in (4, 5):
+        for k, v, dx in ((0, '1', 60), (100, '1', -60)) + (((50, '1.1', 0),) if j == 5 else ()):
+            x, y = b(k, 100 if v == '1' else 110)
+            plate(im, x + dx, y - 44, v, GREEN, 38)
+    if j == 7 and 2 < f < 22:
         plate(im, *at((250., 0., 170.)), '꾹', GOLD, 52)
-    if j == 6:
+    if j == 9:
         plate(im, 560, 180, '위치 키 다섯 개  +  스케일 키 다섯 개', GOLD, 40)
 
 
@@ -1017,7 +1026,7 @@ ORDER = [
 ('회전 더하기', [dict(**B(roll_keys), steps=[S(0, '큐브 돌리기'), S(1, '회전의 롤에 키 두 개', 'Rotation  →  Roll'), S(2, '0도에서 180도로'), S(3, '둘 다 선형')]), dict(**B(spinning), steps=[S(0, '돌아오기 시작하면'), S(1, '회전도 거꾸로?'), S(2, '돌던 쪽으로 계속')]), dict(**B(two_lines), steps=[S(0, '채널마다 다른 선'), S(1, 'X는 50프레임부터 내려온다'), S(2, '롤은 90도를 지나 계속')]), dict(**B(both), steps=[S(0, '피치에도 같은 키', 'Pitch'), S(1, '방향이 헷갈리면'), S(2, 'Y 스케일  1.5'), S(3, '긴 쪽을 눈으로 따라가기')])]),
 ('다른 채널도', [
     dict(**B(up_down), steps=[S(0, '구를 하나 놓고', ''), S(1, '위치의 Z', ''), S(2, '0프레임 50, 50프레임 300', ''), S(3, '100프레임은 다시 50', ''), S(4, '올라갔다가 내려온다', ''), S(5, '세로가 정말로 높이', '')]),
-    dict(**B(pressed), steps=[S(0, '조금 밋밋하다', ''), S(1, '15프레임, 위치 Z는 35', ''), S(2, '스케일 Z는 0.7', ''), S(3, '눌렸다가 튀어 오른다', ''), S(4, '힘을 모으는 것처럼', ''), S(5, '정말로 힘이 생긴 것은 아니다', ''), S(6, '키 몇 개로', '')]),
+    dict(**B(pressed), steps=[S(0, '조금 밋밋하다', ''), S(1, '15프레임, 위치 Z는 35', ''), S(2, '스케일 Z는 0.7', ''), S(3, '85프레임에도 같은 값', '위치 Z 35  ·  스케일 Z 0.7'), S(4, '스케일 Z  ·  처음과 끝은 1', ''), S(5, '50프레임은 1.1', ''), S(6, '눌렸다가 튀어 오른다', ''), S(7, '힘을 모으는 것처럼', ''), S(8, '정말로 힘이 생긴 것은 아니다', ''), S(9, '키 몇 개로', '')]),
     dict(**B(together), steps=[S(0, '시퀀스 하나에 여러 물건', ''), S(1, '구 역시 끌어다 놓기', ''), S(2, '줄이 하나 더', ''), S(3, '재생 헤드는 하나', ''), S(4, '박자가 늘 맞는다', '')]),
     dict(**B(usage), steps=[S(0, '어디에 쓸까', ''), S(1, '발판, 엘리베이터', ''), S(2, '동전', ''), S(3, '모두 키 몇 개', '')])]),
 ('확인하기', [[S(0, '모두 저장', 'Save All', pic=('5.1-one', 0, 60), over=[dialog(1060, 90, 800, '콘텐츠 저장', [('MyMap2     레벨', 'check'), ('MyLevelSequence1     시퀀스', 'check')], button='선택 저장', mark='button')]),

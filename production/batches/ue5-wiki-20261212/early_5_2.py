@@ -288,15 +288,15 @@ def double(im, t, starts, j, dt):
 def joined(im, t, starts, j, dt):
     a = node(im, 60, 70, 400, 'Param1', [], ['값'], TEAL, edge=GOLD if j == 0 else LINE)
     b = node(im, 60, 300, 400, 'Param2', [], ['값'], TEAL, edge=GOLD if j == 0 else LINE)
-    make = network(im, lit=() if j in (0, 3) else ('X', 'Y') if j == 1 else ('Z', 'A'), colour=rgb((1, 0, 1)))
+    make = network(im, lit=() if j in (0, 4) else ('X', 'Y') if j in (1, 2) else ('Z', 'A'), colour=rgb((1, 0, 1)))
     wire(im, a['값'], make['X'], ramp(dt, .2, .9) if j == 0 else 1, RED)
     wire(im, b['값'], make['Y'], ramp(dt, 1.3, 2.) if j == 0 else 1, GREEN)
-    if j == 1:
+    if j == 2:
         plate(im, make['X'][0] - 130, make['X'][1] - 78, '빨강', RED, 40)
         plate(im, make['Y'][0] - 130, make['Y'][1] + 66, '초록', GREEN, 40)
-    if j == 2:
-        plate(im, 860, 640, '1', BLUE, 46)
     if j == 3:
+        plate(im, 860, 640, '1', BLUE, 46)
+    if j == 4:
         box(im, (1490, 60, 1790, 150), '#2C343A', 10, GOLD, 5)
         tx(im, (1640, 105), '적용', 46, ivory, 'mm')
         base.pointer(im, (1720, 120))
@@ -1050,9 +1050,11 @@ ORDER = [
         S(3, 'MyMaterialCollection1', '파일 이름', pic='5.2-02', over=[dialog(1060, 560, 800, '새 파일의 이름', [(COLLECTION, 'item')], mark=0)])], [S(0, '스칼라와 벡터', 'Scalar, Vector', (4, 87, 592, 140), pic='5.2-03'), S(1, '스칼라: 숫자 하나', 'Scalar', (4, 87, 592, 112), pic='5.2-03'), S(2, '벡터: 여러 숫자 묶음', 'Vector', (4, 115, 592, 140), pic='5.2-03'),
         S(3, '스칼라의 더하기를 두 번', '', (420, 89, 445, 111), pic='5.2-03', view=(0, 60, 560, 180)), S(3, '칸이 두 개 생긴다', '', (4, 87, 556, 112), late=1.5, pic='5.2-10', view=(0, 60, 560, 180))], dict(**B(two_params), steps=[S(0, '첫 칸:  Param1  =  1'), S(1, '둘째 칸:  Param2'), S(2, '디폴트 값  0', 'Default Value'), S(3, '저장', 'Save')]),
     dict(**B(good_names), steps=[S(0, '연습용 이름'), S(1, '숫자가 일곱 개라면'), S(2, '다섯 번째는 무엇?'), S(3, 'CubeRed, LampGlow'), S(4, '뜻이 보이는 이름')]),
-    [S(0, '큐브의 머티리얼 열기', 'mymaterial4', (889, 40, 1078, 622), pic='5.2-05'), S(1, 'MakeFloat4', '3장에서 쓴 노드', (578, 154, 712, 306), pic='5.2-05', view=(180, 100, 1080, 560)),
-         S(2, '숫자 네 개  →  색 하나', '', (578, 154, 712, 306), pic='5.2-05', view=(180, 100, 1080, 560), over=[arrow((560, 230), (584, 230)), arrow((706, 199), (742, 199), at=.5)])], dict(**B(search), steps=[S(0, '빈 곳을 오른쪽 클릭'), S(1, 'CollectionParameter'), S(2, '컬렉션의 숫자를 읽는 노드')]), [S(0, '디테일', 'Details', pic='5.2-11'), S(1, '컬렉션', 'Collection', (4, 88, 590, 140), pic='5.2-11', view=(0, 60, 640, 240)), S(2, '파라미터 이름   Param1', 'Parameter Name', (4, 145, 590, 167), pic='5.2-11', view=(0, 60, 640, 240)),
-         S(3, '어느 파일의, 어느 숫자', '', (4, 88, 590, 167), pic='5.2-11', view=(0, 60, 640, 240))], dict(**B(double), steps=[S(0, '노드 복제하기', 'Ctrl + D'), S(1, '이름만 Param2로'), S(2, '바꾸지 않으면 같은 숫자'), S(3, '빨강과 초록이 늘 같다')]), dict(**B(joined), steps=[S(0, 'Param1  →  X,   Param2  →  Y'), S(1, 'X는 빨강, Y는 초록'), S(2, '파랑 Z와 A는 1'), S(3, '적용', 'Apply')]), dict(**B(still_pink), steps=[S(0, '아직 그대로 분홍'), S(1, '잘못된 게 아니다'), S(2, '컬렉션에서 읽은 색'), S(3, '원래 색과 같은 숫자')]), dict(**B(probe_red), steps=[S(0, '잘 이어졌는지 시험하기'), S(1, 'Param1을 0으로'), S(2, '파란 큐브'), S(3, '1로 돌려놓기')]), [S(0, '시퀀서의 추가', 'Add', (8, 415, 64, 439), pic='5.2-18'), S(1, '머티리얼 파라미터 컬렉션 트랙', 'Material Parameter Collection Track', (0, 301, 289, 325), pic='5.2-18'),
+    [S(0, '큐브에 입힐 머티리얼 열기', '3장에서 원 무늬를 그린 머티리얼', (889, 40, 1078, 622), pic='5.2-05'), S(1, 'MakeFloat4', '3장에서 쓴 노드', (578, 154, 712, 306), pic='5.2-05', view=(180, 100, 1080, 560)),
+         S(3, '숫자 네 개  →  색 하나', '', (578, 154, 712, 306), pic='5.2-05', view=(180, 100, 1080, 560), over=[arrow((560, 230), (584, 230)), arrow((706, 199), (742, 199), at=.5)]),
+         S(4, 'Z의 무늬 선 대신 Constant 1', 'X와 Y의 선은 그대로 둬도 됩니다', (222, 364, 620, 424), pic='5.2-05', view=(180, 100, 1080, 560)), S(6, '한 가지 분홍', '빨강 1 · 초록 0 · 파랑 1', pic='5.2-05', view=(180, 100, 1080, 560)),
+         S(7, '적용  →  큐브에 끌어다 놓기', 'Apply', pic='5.2-05', view=(180, 100, 1080, 560))], dict(**B(search), steps=[S(0, '빈 곳을 오른쪽 클릭'), S(1, 'CollectionParameter'), S(2, '컬렉션의 숫자를 읽는 노드')]), [S(0, '디테일', 'Details', pic='5.2-11'), S(1, '컬렉션', 'Collection', (4, 88, 590, 140), pic='5.2-11', view=(0, 60, 640, 240)), S(2, '파라미터 이름   Param1', 'Parameter Name', (4, 145, 590, 167), pic='5.2-11', view=(0, 60, 640, 240)),
+         S(3, '어느 파일의, 어느 숫자', '', (4, 88, 590, 167), pic='5.2-11', view=(0, 60, 640, 240))], dict(**B(double), steps=[S(0, '노드 복제하기', 'Ctrl + D'), S(1, '이름만 Param2로'), S(2, '바꾸지 않으면 같은 숫자'), S(3, '빨강과 초록이 늘 같다')]), dict(**B(joined), steps=[S(0, 'Param1  →  X,   Param2  →  Y'), S(1, '꽂혀 있던 선은 저절로 빠진다'), S(2, 'X는 빨강, Y는 초록'), S(3, '파랑 Z와 A는 1'), S(4, '적용', 'Apply')]), dict(**B(still_pink), steps=[S(0, '아직 그대로 분홍'), S(1, '잘못된 게 아니다'), S(2, '컬렉션에서 읽은 색'), S(3, '원래 색과 같은 숫자')]), dict(**B(probe_red), steps=[S(0, '잘 이어졌는지 시험하기'), S(1, 'Param1을 0으로'), S(2, '파란 큐브'), S(3, '1로 돌려놓기')]), [S(0, '시퀀서의 추가', 'Add', (8, 415, 64, 439), pic='5.2-18'), S(1, '머티리얼 파라미터 컬렉션 트랙', 'Material Parameter Collection Track', (0, 301, 289, 325), pic='5.2-18'),
          S(2, '방금 만든 컬렉션', '', (332, 427, 700, 468), pic='5.2-18', over=[NAMED], kind=REMADE), S(3, '큐브와는 따로, 한 줄', '', (128, 2, 372, 31), **ROW19, over=[NAME19], kind=REMADE)], [S(0, '그 줄의 더하기', '', (410, 3, 432, 28), **ROW19, over=[NAME19], kind=REMADE), S(1, 'Param1, Param2', 'Parameter', (150, 32, 380, 88), pic='5.2-20', over=[NAME20], kind=REMADE),
          S(2, '숫자에도 키', '', (464, 32, 526, 88), pic='5.2-20', over=[NAME20], kind=REMADE)], dict(**B(same_times), steps=[S(0, '위치와 같은 시각에'), S(1, 'Param1    1,  0,  1'), S(2, 'Param2    0,  1,  0'), S(3, '하나가 내려갈 때 하나가 올라간다')]), dict(**B(fading), steps=[S(0, '재생'), S(1, '빨강이 빠지고 초록이 찬다'), S(2, '청록에서 다시 분홍으로')]), dict(**B(half), steps=[S(0, '25프레임에서 만난다'), S(1, '절반과 절반'), S(2, '연한 보라색')]), dict(**B(sooner), steps=[S(0, '색의 가운데 키만 40으로'), S(1, '반환점 전에 벌써 청록'), S(2, '위치와 색은 다른 줄')]),
     dict(**B(third), steps=[S(0, '파랑까지 바꾸려면'), S(1, 'Param3'), S(2, 'MakeFloat4의 Z에 잇기'), S(3, 'Param3    1,  0,  1'), S(4, '빨강도 파랑도 빠지면'), S(5, '초록'), S(6, '하는 일은 같다')]),
