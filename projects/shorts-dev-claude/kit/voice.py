@@ -96,11 +96,11 @@ def asr(ep):
             for j in range(blk.size): mapping[blk.a + j] = blk.b + j
         # cue boundaries inside the take
         bounds = [0.0]; acc = 0
-        for part in expect_parts[:-1]:
+        for li, part in enumerate(expect_parts[:-1]):
             acc += len(part); left = max([mapping[i] for i in range(acc) if i in mapping] or [-1]); right = min([mapping[i] for i in range(acc, len(expect)) if i in mapping] or [len(heard)])
             if left >= 0 and right < len(heard) and len(times): t = (times[left][1] + times[right][0]) / 2
             else: t = dur * acc / max(1, len(expect))
-            bounds.append(min(max(t, bounds[-1] + 0.25), dur - 0.2))
+            bounds.append(min(max(t + tk[li + 1].get('shift', 0), bounds[-1] + 0.25), dur - 0.2))   # 'shift': move a picture change into the pause that was heard there
         bounds.append(dur)
         # level the clauses inside one sentence (later clauses drift quieter): per-cue gain within +-4 dB, ramped over 120 ms
         if len(bounds) > 2:
