@@ -1,0 +1,148 @@
+"""Resume the interrupted 120 channel take. Never replace a saved first attempt."""
+from pathlib import Path
+import gc
+import hashlib
+import json
+import sys
+import wave
+
+import voice120 as voice
+from voice120 import VOX, b, require, save, digest
+from series import D, P, Q, approved, guard, read, sha
+
+KEY = '3d68d0dd21ff9fca35578d59961d65c42fc53da61a31763a69698222f806b16d'
+REQUEST = 'e9a2d659cc72194c79f91f8d46a8347632280e7107713f4e01af66b5e548c61a'
+FIRST = '9a2dfad9a91ba7d400f99060e03522251e5318d2434bc9190fb5bdca0ad1aa27'
+ADAPTER = '7b329a307b3726e1654f22ea5d3f7cfecc85d7325ea7030e013edbe9abd010bb'
+DEST = b.HOME/('vox-'+KEY[:16])
+NATIVE = DEST/'native'
+
+
+def inventory(folder, ids, base):
+    files = {}
+    for item in folder.iterdir():
+        b.local(item,base)
+        require(item.is_file() and not item.is_symlink() and item.name.endswith('.try0.wav'),
+                'Only unscored first attempts can be recovered here')
+        name = item.name[:-9]
+        require(name in ids, 'Unexpected shot')
+        with wave.open(str(item)) as w:
+            require((w.getnchannels(),w.getsampwidth(),w.getframerate())==(1,2,48000),'Format changed')
+            count = w.getnframes()
+            require(count and not count%2 and len(w.readframes(count))==2*count,'Incomplete recording')
+        files[name] = sha(item)
+    require(files and list(sorted(files))==ids[:len(files)], 'Expected a continuous prefix')
+    return files
+
+
+def preview():
+    doc = voice.inspect()
+    require(__debug__ and doc['adapter']==ADAPTER and sha(P/'voice120.py')==ADAPTER and digest(doc)==KEY,
+            'Recording identity changed')
+    b.local(NATIVE,D)
+    require(set(b.HOME.iterdir())=={DEST} and set(DEST.iterdir())=={NATIVE,DEST/'request.json'}
+            and sha(b.local(DEST/'request.json',D))==REQUEST and read(DEST/'request.json')==doc,
+            'Check earlier recording or transcription')
+    ids = [s['id'] for s in doc['scenes']]
+    files = inventory(NATIVE,ids,D)
+    require(files['s01']==FIRST, 'First take changed')
+    return doc,dict(source=KEY,request=REQUEST,driver=sha(Path(__file__)),saved=files,missing=ids[len(files):])
+
+
+def read_attempts(vox,doc,info,check):
+    # The interrupted driver had finished synthesis only. Apply its Korean Ear first.
+    import torch
+    require(approved.headroom()[0]>=9216,'Not enough room for read-back')
+    check()
+    ear = vox.Ear()
+    key = hashlib.sha256(json.dumps({k:vox.CONFIG[k] for k in
+         ('id','model','lora','reference','cfg','steps')},sort_keys=True).encode()).hexdigest()[:12]
+    book = {}
+    for i,txt,_ in voice.jobs(doc,NATIVE)[:len(info['saved'])]:
+        check()
+        wav = NATIVE/(i+'.try0.wav')
+        require(sha(wav)==info['saved'][i],'Recording changed')
+        heard = ear.hear(wav,'ko')
+        off = min(vox.off(txt,heard),vox.off(vox.aloud(txt),heard))
+        book[i] = dict(text=txt,voice=key,seed=1,heard=heard,off=off,score=vox.score(txt,heard),tries=1,last=1)
+    del ear
+    gc.collect()
+    torch.cuda.empty_cache()
+    check()
+    return book
+
+
+def resume(pin):
+    doc,info = preview()
+    require(pin==digest(info),'Review the current saved files')
+    voice.verify(120,doc)
+    g = guard()
+    voice.base.field.idle(g)
+    require(approved.headroom()[0]>=9216 and preview()==(doc,info),'Capacity or saved audio changed')
+    worker = g.SingleWorker(path=voice.WORKER)
+    worker.acquire()
+    try:
+        sys.path.insert(0,str(VOX))
+        import channel_voice as vox
+        require(Path(vox.__file__).resolve()==VOX/'channel_voice.py' and vox.CONFIG==read(VOX/'voice.json')
+                and not g.busy_reason() and preview()==(doc,info),'Check driver and scope')
+        vox.reserve(P.name,wait=0)
+        token = read(g.LEASE)['token']
+        def check():
+            voice.check_active(g,worker,token)
+            voice.scope(120)
+            b.local(NATIVE,D)
+            require(sha(b.PLAN)==doc['planSha'] and sha(b.PILOT)==doc['pilotSha'] and sha(b.TRIAL)==doc['trial']
+                    and sha(Path(__file__))==info['driver'] and sha(DEST/'request.json')==REQUEST
+                    and not (DEST/'result.json').exists() and not (DEST/'asr').exists(),'Check unfinished audio')
+        check()
+        qc = Q/'120'/('first-read-'+pin+'.json')
+        if qc.exists():
+            old = read(qc)
+            require(old['inputs']==info and set(old['book'])==set(info['saved']),'Review earlier read-back')
+            book = old['book']
+        else:
+            book = read_attempts(vox,doc,info,check)
+            save(qc,dict(inputs=info,book=book))
+        require(preview()==(doc,info) and read(qc)==dict(inputs=info,book=book),'Attempt list changed')
+        check()
+        remaining = voice.jobs(doc,NATIVE)[len(book):]
+        require([j[0] for j in remaining]==info['missing'],'Recording scope changed')
+        if remaining:
+            vox.record(remaining,NATIVE,before=check)
+        check()
+        log = NATIVE/'takes.json'
+        added = read(log) if remaining else {}
+        require(set(added)==set(info['missing']) and not (added.keys() & book.keys()),'Unexpected channel log')
+        if remaining:
+            with (DEST/'new-takes.json').open('xb') as f:
+                f.write(log.read_bytes())
+        for i,pin0 in info['saved'].items():
+            wav = NATIVE/(i+'.try0.wav')
+            final = NATIVE/(i+'.wav')
+            require(sha(wav)==pin0,'Attempt changed')
+            with final.open('xb') as f:
+                f.write(wav.read_bytes())
+            require(sha(final)==pin0,'Attempt copy changed')
+        check()
+        book.update(added)
+        with log.open('w' if remaining else 'x',encoding='utf8') as f:
+            json.dump(book,f,ensure_ascii=False,indent=1)
+        held = [s['id'] for s in doc['scenes'] if book[s['id']]['off']>1]
+        require(voice.inspect()==doc and read(log)==book,'Check completed recording')
+        check()
+        voice.shared.stage(doc,DEST,vox,held)
+        print('Staged',len(book),'retained',len(info['saved']),'review',held,sha(DEST/'result.json'),flush=True)
+        return 3 if held else 0
+    finally:
+        worker.close()
+
+
+if __name__=='__main__':
+    if len(sys.argv)==1:
+        _,snapshot = preview()
+        print('Read first',list(snapshot['saved']),'missing',len(snapshot['missing']),'key',digest(snapshot))
+    elif len(sys.argv)==3 and sys.argv[1]=='--resume':
+        sys.exit(resume(sys.argv[2]))
+    else:
+        raise SystemExit('Preview, then --resume KEY')
