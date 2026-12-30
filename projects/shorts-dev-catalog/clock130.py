@@ -27,7 +27,7 @@ LINES = list(range(1,61))
 # Tick 30 changes a lamp, a visible tap or the inspection result at these
 # utterances. A named event must start at a measured, whole ASR word.
 LAND = {18:'누르면요',23:'도착하죠',30:'찍으면',37:'완전히',42:'못',44:'눌렀다면',
-        45:'찾아야',50:'도착하면',56:'흰',57:'안쪽에',58:'바깥이죠'}
+        45:'찾아야',50:'도착하면',56:'흰점을',57:'안쪽에',58:'바깥이죠'}
 
 
 def require(condition, reason):
