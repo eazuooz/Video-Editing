@@ -18,6 +18,7 @@ Order: files as `download/<id>.mp4`, `unmix.py cuda` (about two minutes of graph
 Downloading from Studio: in the user's Chrome "오프라인 저장" saves without a window into the folder set in Chrome; the built-in browser opens a Windows save window that only the user can answer. The file name is the title, so match files by click order, title and length, and move them out of that folder at once.
 Uploading many tracks: a script in each Studio page opens the dialog and checks language and file name, and one helper per page only hands over the files. Five pages took 22 minutes for 350 tracks.
 Reading the states later: a Studio page that stays open keeps showing old states ("처리 중") for hours. Load the language page of each video afresh before counting.
+Of the first 375 tracks 12 stayed at 95%: the same 12 after 8.5 and after 19 hours. Deleted and uploaded again with the approval of the user, all 12 were published within 80 minutes. If a track is still at 95% after about nine hours, ask at once instead of waiting longer.
 While `shared/output/DUB_TRACKS_HOLD` exists, `dub_voice.py` and `dub_check.py` leave the graphics card to other projects. Create it when another project asks for a turn and delete it afterwards.
 `dub_voice.py --redo` silently ignores languages that are missing from the job file, so name the job that holds them.
 Media, scripts of private videos and reports stay on the media drive, not in this repository.
