@@ -1,0 +1,1783 @@
+{
+  "n": 118,
+  "code": "B71",
+  "title": "스크리블에서 친구가 선을 그을 때마다 그림 한 장을 다 보낼까? #게임개발 #게임제작 #멀티플레이 #네트워크 #스크리블",
+  "titleEn": "Does skribbl.io send a whole picture for every line? #gamedev #games #drawing #netcode #skribblio",
+  "game": "스크리블",
+  "clip": "5p5nyeQ-l2I",
+  "status": "draft",
+  "policy": "script-demo-engine-choice-v1",
+  "revision": "118-revision-20261230",
+  "localReviewOnly": true,
+  "selected": false,
+  "scriptLocked": false,
+  "voiceTimed": false,
+  "finalCapture": false,
+  "publicUseConfirmed": false,
+  "uploaded": false,
+  "humanApproved": false,
+  "reviewComplete": false,
+  "lesson": {
+    "ko": "두 그림판의 바탕과 그리는 규칙이 같으면 새 점의 위치·색·굵기를 보내서 각자 같은 선을 이을 수 있다. 늦게 들어올 때는 어디까지 그렸고 펜이 어디에 있었는지도 중요하다.",
+    "en": "With matching canvases and drawing rules, both players can draw the same line from the position, color and width of each point. A late joiner also needs to know the last point number and where the pen stopped.",
+    "scope": "실제 스크리블 한쪽 화면은 질문에 쓴다. 양쪽 그림판과 바이트 수는 독립적인 Unity 모형이다. 실제 게임의 통신 방식과 속도, 대역폭을 추정하지 않는다."
+  },
+  "lines": [
+    {
+      "id": 1,
+      "shot": "G1",
+      "ko": "버튼 하나에도",
+      "en": "For just one new button,"
+    },
+    {
+      "id": 2,
+      "shot": "G1",
+      "ko": "그림을 통째로 보낼까요?",
+      "en": "send the whole picture again?"
+    },
+    {
+      "id": 3,
+      "shot": "D1",
+      "ko": "이렇게 사본이 쌓이겠죠?",
+      "en": "The copies would pile up."
+    },
+    {
+      "id": 4,
+      "shot": "D1",
+      "ko": "점만 보내면 어떨까요?",
+      "en": "What if we sent only pen marks?"
+    },
+    {
+      "id": 5,
+      "shot": "D2",
+      "ko": "똑같은 그림판 두 개로 실험해 볼게요.",
+      "en": "Let’s test this on two identical canvases."
+    },
+    {
+      "id": 6,
+      "shot": "D2",
+      "ko": "양쪽에 연을 하나씩 그릴게요.",
+      "en": "We’ll draw a kite on each one."
+    },
+    {
+      "id": 7,
+      "shot": "D2",
+      "ko": "가로세로 백스물여덟 칸씩이에요.",
+      "en": "It measures 128 cells on each side."
+    },
+    {
+      "id": 8,
+      "shot": "D3",
+      "ko": "한 칸에 빨강, 초록, 파랑,",
+      "en": "Each cell holds red, green, blue"
+    },
+    {
+      "id": 9,
+      "shot": "D3",
+      "ko": "그리고 불투명도까지,",
+      "en": "and opacity."
+    },
+    {
+      "id": 10,
+      "shot": "D3",
+      "ko": "한 바이트씩 담으면 네 바이트예요.",
+      "en": "At one byte each, that’s four bytes."
+    },
+    {
+      "id": 11,
+      "shot": "D3",
+      "ko": "압축 없이 한 장을 보내려면",
+      "en": "One uncompressed picture"
+    },
+    {
+      "id": 12,
+      "shot": "D3",
+      "ko": "육만 오천 바이트가 넘죠.",
+      "en": "takes over 65,000 bytes."
+    },
+    {
+      "id": 13,
+      "shot": "D4",
+      "ko": "이 짧은 선을 하나 더 그렸는데,",
+      "en": "Add just this short line."
+    },
+    {
+      "id": 14,
+      "shot": "D4",
+      "ko": "흰 부분까지 또 보냈어요.",
+      "en": "Even the white space got sent again."
+    },
+    {
+      "id": 15,
+      "shot": "D4",
+      "ko": "친구도 같은 그림을 보고 있다면,",
+      "en": "If your friend has the same picture,"
+    },
+    {
+      "id": 16,
+      "shot": "D4",
+      "ko": "어디에 뭘 그릴지만 알려 주면 돼요.",
+      "en": "just tell them what to draw and where."
+    },
+    {
+      "id": 17,
+      "shot": "D5",
+      "ko": "왼쪽 위에서 오른쪽으로 예순네 칸,",
+      "en": "From the top left, go 64 cells right"
+    },
+    {
+      "id": 18,
+      "shot": "D5",
+      "ko": "아래로 열두 칸 가서,",
+      "en": "and 12 down."
+    },
+    {
+      "id": 19,
+      "shot": "D5",
+      "ko": "파란 점 하나 찍어 줘.",
+      "en": "Put a blue dot there."
+    },
+    {
+      "id": 20,
+      "shot": "D5",
+      "ko": "붓은 세 칸 너비야.",
+      "en": "Use a brush three cells wide."
+    },
+    {
+      "id": 21,
+      "shot": "D6",
+      "ko": "가로와 세로 위치에 한 바이트씩,",
+      "en": "One byte each for x and y."
+    },
+    {
+      "id": 22,
+      "shot": "D6",
+      "ko": "색깔에 세 바이트,",
+      "en": "Three for the color."
+    },
+    {
+      "id": 23,
+      "shot": "D6",
+      "ko": "굵기에 한 바이트.",
+      "en": "One for the width."
+    },
+    {
+      "id": 24,
+      "shot": "D6",
+      "ko": "점 하나에 여섯 바이트면 돼요.",
+      "en": "That’s six bytes per point."
+    },
+    {
+      "id": 25,
+      "shot": "D7",
+      "ko": "다음 점을 받으면,",
+      "en": "When the next point arrives,"
+    },
+    {
+      "id": 26,
+      "shot": "D7",
+      "ko": "친구의 기기가 두 점을 이어요.",
+      "en": "your friend’s device joins the dots."
+    },
+    {
+      "id": 27,
+      "shot": "D7",
+      "ko": "차례대로 잇다 보면",
+      "en": "Connect them in order"
+    },
+    {
+      "id": 28,
+      "shot": "D7",
+      "ko": "두 그림판에 같은 연이 생기죠.",
+      "en": "and both canvases show the same kite."
+    },
+    {
+      "id": 29,
+      "shot": "G2",
+      "ko": "선이 꺾일 때,",
+      "en": "At a turn,"
+    },
+    {
+      "id": 30,
+      "shot": "G2",
+      "ko": "점을 놓치면요?",
+      "en": "what if we miss a point?"
+    },
+    {
+      "id": 31,
+      "shot": "D8",
+      "ko": "일 초 동안 다섯 점만 보냈어요.",
+      "en": "Send just five points in a second."
+    },
+    {
+      "id": 32,
+      "shot": "D8",
+      "ko": "왼쪽 꼭짓점을 놓치니까,",
+      "en": "We missed the left corner."
+    },
+    {
+      "id": 33,
+      "shot": "D8",
+      "ko": "선이 안쪽으로 질러 가죠.",
+      "en": "The line cuts straight across."
+    },
+    {
+      "id": 34,
+      "shot": "D9",
+      "ko": "같은 길을 스무 점으로 보내면,",
+      "en": "Try 20 points along the same path."
+    },
+    {
+      "id": 35,
+      "shot": "D9",
+      "ko": "모서리가 더 살아나요.",
+      "en": "That corner comes back into shape."
+    },
+    {
+      "id": 36,
+      "shot": "D9",
+      "ko": "한 점에 여섯 바이트니까,",
+      "en": "At six bytes per point,"
+    },
+    {
+      "id": 37,
+      "shot": "D9",
+      "ko": "스무 점이면 백이십 바이트예요.",
+      "en": "20 points take 120 bytes."
+    },
+    {
+      "id": 38,
+      "shot": "D9",
+      "ko": "예순 점이면 보낼 양은 세 배인데,",
+      "en": "At 60 points we send triple the data."
+    },
+    {
+      "id": 39,
+      "shot": "D9",
+      "ko": "꼭짓점 칸은 여전히 비어요.",
+      "en": "The exact corner still stays white."
+    },
+    {
+      "id": 40,
+      "shot": "D10",
+      "ko": "이번엔 양쪽에 같은 두 점을 찍고,",
+      "en": "Now mark the same two points on both."
+    },
+    {
+      "id": 41,
+      "shot": "D10",
+      "ko": "같은 굵기로 이을게요.",
+      "en": "Use the same pen width."
+    },
+    {
+      "id": 42,
+      "shot": "D10",
+      "ko": "한가운데를 확대해 보면,",
+      "en": "Zoom in halfway along the line."
+    },
+    {
+      "id": 43,
+      "shot": "D10",
+      "ko": "딱 두 칸 사이를 지나죠.",
+      "en": "It passes right between two cells."
+    },
+    {
+      "id": 44,
+      "shot": "D11",
+      "ko": "왼쪽은 위 칸을 칠했어요.",
+      "en": "The left board fills the upper cell."
+    },
+    {
+      "id": 45,
+      "shot": "D11",
+      "ko": "오른쪽은 아래 칸을 칠했죠.",
+      "en": "The right board fills the lower one."
+    },
+    {
+      "id": 46,
+      "shot": "D11",
+      "ko": "한쪽은 소수점 아래를 버리고,",
+      "en": "One drops the fraction."
+    },
+    {
+      "id": 47,
+      "shot": "D11",
+      "ko": "한쪽은 반올림해 두 칸이 달라졌죠.",
+      "en": "One rounds up. Two cells differ."
+    },
+    {
+      "id": 48,
+      "shot": "D12",
+      "ko": "둘 다 반올림하도록 맞추고,",
+      "en": "Give both the same rounding rule."
+    },
+    {
+      "id": 49,
+      "shot": "D12",
+      "ko": "같은 순서로 다시 그리면,",
+      "en": "Replay the points in order."
+    },
+    {
+      "id": 50,
+      "shot": "D12",
+      "ko": "두 그림을 포개 봐도",
+      "en": "Lay one picture over the other."
+    },
+    {
+      "id": 51,
+      "shot": "D12",
+      "ko": "다른 칸이 하나도 없어요.",
+      "en": "Every cell matches."
+    },
+    {
+      "id": 52,
+      "shot": "D13",
+      "ko": "늦게 들어온 친구는 어떨까요?",
+      "en": "What if a friend joins late?"
+    },
+    {
+      "id": 53,
+      "shot": "D13",
+      "ko": "열두 번째 점까지 그려서 보냈어요.",
+      "en": "Send a snapshot after point 12."
+    },
+    {
+      "id": 54,
+      "shot": "D13",
+      "ko": "오른쪽에만 마지막 펜 위치도 줬죠.",
+      "en": "Only the right side gets the pen position."
+    },
+    {
+      "id": 55,
+      "shot": "D13",
+      "ko": "열세 번째 점에서 왼쪽 선이 끊겨요.",
+      "en": "Point 13 leaves a gap on the left."
+    },
+    {
+      "id": 56,
+      "shot": "D13",
+      "ko": "끝까지 그려도 예순네 칸이 달라요.",
+      "en": "Even at the end, 64 cells differ."
+    },
+    {
+      "id": 57,
+      "shot": "D14",
+      "ko": "그런데 그 그림을 갖고 있다면요?",
+      "en": "What if they already have that picture?"
+    },
+    {
+      "id": 58,
+      "shot": "D14",
+      "ko": "그림의 내용으로 만든 이름표,",
+      "en": "First, compare labels made from the image."
+    },
+    {
+      "id": 59,
+      "shot": "D14",
+      "ko": "해시를 대조해요.",
+      "en": "These labels are called hashes."
+    },
+    {
+      "id": 60,
+      "shot": "D14",
+      "ko": "같은 그림은 다시 안 받아도 돼요.",
+      "en": "A match saves the picture transfer."
+    },
+    {
+      "id": 61,
+      "shot": "D14",
+      "ko": "새 점 여덟 개는 마흔여덟 바이트예요.",
+      "en": "The eight new points still take 48 bytes."
+    },
+    {
+      "id": 62,
+      "shot": "D15",
+      "ko": "점이 적으면 전부 다시 그려도 돼요.",
+      "en": "A short history is easy to replay."
+    },
+    {
+      "id": 63,
+      "shot": "D15",
+      "ko": "그런데 선이 수천 개 쌓였다면요?",
+      "en": "What if we had thousands of lines?"
+    },
+    {
+      "id": 64,
+      "shot": "D15",
+      "ko": "중간 그림과 펜 위치를 받아서,",
+      "en": "Load a snapshot and the pen position."
+    },
+    {
+      "id": 65,
+      "shot": "D15",
+      "ko": "나머지만 이어도 똑같아져요.",
+      "en": "Draw just the rest. The pictures match."
+    },
+    {
+      "id": 66,
+      "shot": "G3",
+      "ko": "버튼 하나라면요?",
+      "en": "And that button?"
+    },
+    {
+      "id": 67,
+      "shot": "G3",
+      "ko": "같은 바탕엔 새 점만 보내도 되죠.",
+      "en": "On matching canvases, one new dot works."
+    }
+  ],
+  "experiments": [
+    {
+      "shot": "D1",
+      "cues": [
+        3,
+        4
+      ],
+      "question": "점 하나에 사본이 왜 쌓일까?",
+      "change": "받을 때마다 종이 전체를 복사하는 안을 그린다. 아래 여섯 칸에 완성된 사본을 순서대로 놓는다.",
+      "result": "같은 흰 바탕까지 반복된다. 점 정보로 바꾸는 방법을 예고한다.",
+      "needs": "실제 전송과 구분해 ‘우리 모형’ 표시를 둔다. 첫 장부터 종이를 보이고 마지막에만 6장의 합을 표시한다.",
+      "why": "Unity의 책상과 사본 칸은 이미 같은 입력으로 함께 움직인다. Unreal의 화면 재질로 옮기면 두 칸 동기부터 다시 확인해야 한다.",
+      "guide": {
+        "ko": "그림째 보내면?",
+        "en": "A copy for every dot?"
+      },
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "001/Clipboard.fbx",
+      "priorEvidence": {
+        "basis": "pilot118_v2",
+        "pilotFrames": [
+          0,
+          9,
+          19
+        ],
+        "observation": "맨 처음에는 한 점이 칠한 9칸 차이다. 마지막에는 여섯 점이 양쪽에 도착해 차이가 없다. 점 기록 크기와 가정한 종이 전송량을 구분한다."
+      },
+      "newTrialRequired": true
+    },
+    {
+      "shot": "D2",
+      "cues": [
+        5,
+        6,
+        7
+      ],
+      "question": "친구와 어디를 기준으로 그릴까?",
+      "change": "같은 크기의 흰 종이를 올린 두 그림판에 연을 펼쳐 보이고 왼쪽 위 칸을 확대한다.",
+      "result": "가로세로 128칸이다. 첫 칸의 중심은 (0,0)이다.",
+      "needs": "전체 격자의 굵은 구획선은 16칸 간격이다. 왼쪽 위 8×8칸의 확대를 함께 표시한다.",
+      "why": "Unity의 클립보드 투영과 실제 격자 중심을 재사용한다. Unreal에서도 가능하나 기울어진 종이 좌표와 확대 칸을 다시 대응시켜야 한다.",
+      "guide": {
+        "ko": "첫 칸은 왼쪽 위",
+        "en": "Start at the top left"
+      },
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "001/Clipboard.fbx",
+      "priorEvidence": {
+        "basis": "pilot118_v2",
+        "pilotFrames": [
+          20,
+          32
+        ],
+        "observation": "빈 그림판과 20개 점을 모두 이은 상태에서 각각 차이가 0칸이다."
+      },
+      "newTrialRequired": true
+    },
+    {
+      "shot": "D3",
+      "cues": [
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "question": "그림 한 장은 얼마나 클까?",
+      "change": "칸 하나의 빨강·초록·파랑·투명도 값을 하나씩 꺼내고 가로와 세로 칸 수를 곱한다.",
+      "result": "압축 전 128×128×4 = 65,536바이트다.",
+      "needs": "각 값이 한 바이트인 RGBA 모형이다. 찍힌 파란 칸은 17·82·164·255다. 불투명도는 255로 고정한다.",
+      "why": "Unity의 8비트 채널과 읽기 결과를 대조한다. Unreal 역시 가능하나 색 변환과 알파 채널 조건을 먼저 맞춰야 한다.",
+      "guide": {
+        "ko": "그림 한 장 65,536바이트",
+        "en": "65,536 bytes per image"
+      },
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "001/Clipboard.fbx",
+      "priorEvidence": {
+        "basis": "pilot118_v2",
+        "pilotFrames": [
+          33,
+          35,
+          39
+        ],
+        "observation": "한 점의 입력은 6바이트다. 화면의 65,536은 그림 전체를 복사하는 안의 계산값이다."
+      },
+      "newTrialRequired": true
+    },
+    {
+      "shot": "D4",
+      "cues": [
+        13,
+        14,
+        15,
+        16
+      ],
+      "question": "짧은 선만 추가했는데 낭비되는 건 뭘까?",
+      "change": "첫 점에서 둘째 점까지 잇는다. 바뀐 부분과 흰 바탕을 구별해 본다.",
+      "result": "바뀐 칸은 58개다. 그림 전체를 보내는 안에서는 흰 배경도 복사된다.",
+      "needs": "왼쪽의 흰 칸 수와 양쪽에서 서로 다른 칸 수를 섞지 않는다. 두 점 모두 도착한 뒤에는 차이가 없다.",
+      "why": "Unity의 양쪽 읽기 기록이 있어 전후 칸 수를 잴 수 있다. Unreal에 같은 계수를 붙이려면 기준 그림판을 따로 복원해야 한다.",
+      "guide": {
+        "ko": "바뀐 건 짧은 선 하나",
+        "en": "Only one short line changed"
+      },
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "001/Clipboard.fbx",
+      "priorEvidence": {
+        "basis": "pilot118_v2",
+        "pilotFrames": [
+          40,
+          43,
+          46
+        ],
+        "observation": "43번 표본은 왼쪽 두 점, 오른쪽 한 점으로 58칸 차이다. 46번은 둘 다 두 점이고 0칸 차이다."
+      },
+      "newTrialRequired": true
+    },
+    {
+      "shot": "D5",
+      "cues": [
+        17,
+        18,
+        19,
+        20
+      ],
+      "question": "친구가 같은 칸에 점을 찍으려면?",
+      "change": "왼쪽 위 중심에서 x축으로 64칸, 아래로 12칸 움직이고 남색 정사각 붓을 누른다.",
+      "result": "중심이 (64,12)인 3×3칸이 양쪽에서 똑같이 채워진다.",
+      "needs": "좌표는 0~127이다. 붓 너비 셋과 칠해진 아홉 칸을 분리하고 좌표 안내가 점을 가리지 않도록 한다.",
+      "why": "Unity는 종이의 하향 y축과 확대 창의 좌표가 일치한다. Unreal 렌더 타깃에서는 축 방향을 다시 검사해야 한다.",
+      "guide": {
+        "ko": "위치는 64와 12, 굵기는 3",
+        "en": "Position (64,12), width 3"
+      },
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "001/Clipboard.fbx",
+      "priorEvidence": {
+        "basis": "pilot118_v2",
+        "pilotFrames": [
+          49,
+          52,
+          55
+        ],
+        "observation": "52번은 펜만 이동한 시점이다. 55번은 양쪽 마지막 점이 (64,12), 색은 17·82·164, 너비는 3이다."
+      },
+      "newTrialRequired": true
+    },
+    {
+      "shot": "D6",
+      "cues": [
+        21,
+        22,
+        23,
+        24
+      ],
+      "question": "점 정보가 왜 여섯 바이트일까?",
+      "change": "두 위치, 세 색, 굵기 한 칸을 순서대로 채운다.",
+      "result": "(64,12,17,82,164,3) 한 묶음이 6바이트다.",
+      "needs": "그림에는 불투명도를 저장하지만 붓은 늘 불투명해 따로 보내지 않는다. 점 크기 표시에 통신 헤더를 포함하지 않는다.",
+      "why": "Unity의 색·좌표·굵기 순서가 계측 모형의 여섯 칸과 일치한다. Unreal로 옮겨도 별도의 바이트 대응표가 필요하다.",
+      "guide": {
+        "ko": "위치 2 + 색 3 + 굵기 1",
+        "en": "Position 2 + color 3 + width 1"
+      },
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "001/Clipboard.fbx",
+      "priorEvidence": {
+        "basis": "pilot118_v2",
+        "pilotFrames": [
+          56,
+          59
+        ],
+        "observation": "두 보드 모두 점 하나에 6바이트다."
+      },
+      "newTrialRequired": true
+    },
+    {
+      "shot": "D7",
+      "cues": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "question": "두 점 사이를 누가 그릴까?",
+      "change": "첫 점과 다음 점을 띄운 뒤 수신 모형에서 이어 준다. 같은 순서로 20개까지 그린다.",
+      "result": "점 사이의 칸은 양쪽에서 같은 규칙으로 칠해져 마지막 그림이 일치한다.",
+      "needs": "두 점이 보인 다음 선을 잇는다. 초당 점을 보내는 횟수와 화면에 재생하는 속도를 동일시하지 않는다.",
+      "why": "Unity의 원본 칸과 수신 칸을 각각 읽을 수 있다. Unreal로 다시 만들면 같은 굵기와 연결 규칙이 유지되는지 검사해야 한다.",
+      "guide": {
+        "ko": "받은 쪽에서 잇기",
+        "en": "Connect the dots locally"
+      },
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "001/Clipboard.fbx",
+      "priorEvidence": {
+        "basis": "pilot118_v2",
+        "pilotFrames": [
+          63,
+          64,
+          69,
+          80,
+          89
+        ],
+        "observation": "두 점이 도착한 표본 64와 이은 표본 69는 서로 다른 상태다. 표본 89에서 양쪽 각 20개, 120바이트, 다른 칸 0개다."
+      },
+      "newTrialRequired": true
+    },
+    {
+      "shot": "D8",
+      "cues": [
+        31,
+        32,
+        33
+      ],
+      "question": "왜 왼쪽 모서리가 없어졌을까?",
+      "change": "같은 1초 경로에서 처음과 끝을 포함해 다섯 점을 추린다. 왼쪽은 점만, 오른쪽은 이은 선을 둔다.",
+      "result": "처음 두 점 (64,12)와 (56,71)을 이으면 꼭짓점 (32,42)을 한참 지나친다.",
+      "needs": "5개 표본의 본문은 30바이트다. 점선으로 보이는 원래 꺾임과 실제 선을 구분한다.",
+      "why": "Unity의 같은 기록을 점과 선으로 나란히 그린다. Unreal에서도 직선 연결을 재현할 수 있지만 원래 경로를 가리키는 확대 지점을 다시 맞춰야 한다.",
+      "guide": {
+        "ko": "다섯 점이 놓친 모서리",
+        "en": "The corner five samples missed"
+      },
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "001/Clipboard.fbx",
+      "priorEvidence": {
+        "basis": "pilot118_v2",
+        "pilotFrames": [
+          94,
+          95,
+          96
+        ],
+        "observation": "양쪽 모두 같은 5개 점을 썼다. 628은 점만 찍은 그림과 선을 이은 그림의 차이로 전송 오류가 아니다."
+      },
+      "newTrialRequired": true
+    },
+    {
+      "shot": "D9",
+      "cues": [
+        34,
+        35,
+        36,
+        37,
+        38,
+        39
+      ],
+      "question": "세 배 보내면 정확해질까?",
+      "change": "다섯 점과 스무 점을 비교하고 다음에는 스무 점과 예순 점을 비교한다. 같은 왼쪽 끝 칸을 확대한다.",
+      "result": "1초의 본문은 30·120·360바이트다. 모서리에는 가까워져도 (32,42)은 세 번 모두 흰색이다.",
+      "needs": "꼭짓점과 가장 가까운 표본을 표시한다. 20점의 4번, 60점의 9번이다. 꼭짓점 값은 CPU로 재확인했다. 새 확대 구도에서 정답 칸이 가려지지 않는지 확인한다. 1초에 점 다섯 개는 30바이트, 스무 개는 120바이트, 예순 개는 360바이트로 차례로 표시한다.",
+      "why": "Unity의 동일한 연 궤적과 확대 기준을 보존한다. Unreal 스플라인 보간을 쓰면 직선으로 이은 기존 표본과 비교 조건이 달라진다.",
+      "guide": {
+        "ko": "더 자주 보내도 놓치는 한 칸",
+        "en": "More points can still miss the tip"
+      },
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "001/Clipboard.fbx",
+      "priorEvidence": {
+        "basis": "pilot118_v2",
+        "pilotFrames": [
+          108,
+          110,
+          124,
+          125
+        ],
+        "observation": "표본 108에서 30 대 120바이트다. 125에서 120 대 360바이트이고 두 그림은 271칸 다르다."
+      },
+      "newTrialRequired": true
+    },
+    {
+      "shot": "D10",
+      "cues": [
+        40,
+        41,
+        42,
+        43
+      ],
+      "question": "같은 두 점을 받으면 언제나 똑같을까?",
+      "change": "한 칸 붓으로 (10,10)과 (12,11)을 찍고 둘 사이의 기하학적 중간을 확대한다.",
+      "result": "x가 11일 때 y는 10.5다. 두 칸의 중심 사이에 놓인다.",
+      "needs": "아직 가운데 칸을 채우지 않는다. 보조 점선은 종이에 저장된 픽셀과 구분한다.",
+      "why": "Unity에서 375px 화면의 두 후보 칸을 직접 확인한 기록이 있다. Unreal에서도 같은 정수 격자와 점선 구분이 필요하다.",
+      "guide": {
+        "ko": "가운데는 10.5",
+        "en": "Halfway is 10.5"
+      },
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "001/Clipboard.fbx",
+      "priorEvidence": {
+        "basis": "pilot118_v2",
+        "pilotFrames": [
+          130,
+          133
+        ],
+        "observation": "두 기기에 같은 끝점과 너비 1이 있다. 반올림을 적용하기 전 차이는 0칸이다."
+      },
+      "newTrialRequired": true
+    },
+    {
+      "shot": "D11",
+      "cues": [
+        44,
+        45,
+        46,
+        47
+      ],
+      "question": "점 하나를 다르게 고르면 왜 두 칸이 다를까?",
+      "change": "왼쪽은 10.5에서 소수부를 버려 10을, 오른쪽은 반올림해 11을 칠한다.",
+      "result": "한쪽만 칠한 (11,10)과 다른 쪽만 칠한 (11,11)을 합쳐 2칸 다르다.",
+      "needs": "왼쪽 위 칸과 오른쪽 아래 칸을 하나씩 강조한다. 맨 위가 0이라 y가 클수록 아래다.",
+      "why": "Unity의 서로 다른 두 정수 규칙에 375px 기록이 남아 있다. Unreal의 기본 선 그리기는 이 규칙을 따로 지정해야 한다.",
+      "guide": {
+        "ko": "위 한 칸, 아래 한 칸",
+        "en": "One cell above, one below"
+      },
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "001/Clipboard.fbx",
+      "priorEvidence": {
+        "basis": "pilot118_v2",
+        "pilotFrames": [
+          135,
+          137,
+          139
+        ],
+        "observation": "왼쪽만 채워진 시점의 차이 1이 양쪽 규칙을 적용한 뒤 2가 된다."
+      },
+      "newTrialRequired": true
+    },
+    {
+      "shot": "D12",
+      "cues": [
+        48,
+        49,
+        50,
+        51
+      ],
+      "question": "두 그림을 어떻게 같게 만들까?",
+      "change": "흰 바탕에서 출발해 양쪽에 같은 붓과 순서, 절반이면 큰 쪽으로 올리는 규칙을 적용한다.",
+      "result": "가운데가 둘 다 (11,11)로 정해진다. 차이는 0칸이다.",
+      "needs": "빈 바탕도 차이 0이다. 두 점을 모두 이은 후의 그림을 포개서 확인한다.",
+      "why": "Unity에서 같은 두 좌표를 다시 읽고 실제 칸 일치를 센다. Unreal에서도 겉보기와 무관하게 동일한 별도 수치 확인이 필요하다.",
+      "guide": {
+        "ko": "같은 시작, 순서, 규칙",
+        "en": "Same start, order and rules"
+      },
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "001/Clipboard.fbx",
+      "priorEvidence": {
+        "basis": "pilot118_v2",
+        "pilotFrames": [
+          140,
+          143,
+          146,
+          147
+        ],
+        "observation": "마지막 표본에 두 점과 12바이트가 모두 있고, 다른 칸은 없다."
+      },
+      "newTrialRequired": true
+    },
+    {
+      "shot": "D13",
+      "cues": [
+        52,
+        53,
+        54,
+        55,
+        56
+      ],
+      "question": "같은 중간 그림인데 왜 첫 선이 끊길까?",
+      "change": "12번째까지 그린 그림을 양쪽에 주고 오른쪽에만 펜 위치 (64,16)을 넘긴다. 13번째 점 (64,41)을 양쪽에 넣는다.",
+      "result": "왼쪽은 이전 위치가 없어 연결 하나가 빠진다. 20번째까지 받아도 64칸 차이가 남는다.",
+      "needs": "순번 12를 같이 표시한다. 13번째 점에서 가운데 (64,28)을 확대한다. 선 길이 25칸과 최종 픽셀 차이 64칸을 구분한다.",
+      "why": "Unity에서 마지막 펜 위치만 지운 경우를 따로 재생했다. Unreal로 바꿔도 그림 이외의 커서 상태를 통제해야 한다.",
+      "guide": {
+        "ko": "같은 그림, 빠진 펜 위치",
+        "en": "Same image, missing pen position"
+      },
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "001/Clipboard.fbx",
+      "priorEvidence": {
+        "basis": "pilot118_v2",
+        "pilotFrames": [
+          148,
+          153,
+          154,
+          156,
+          164
+        ],
+        "observation": "154번은 같은 그림이지만 왼쪽 커서는 없다. 156번에서 (64,28)이 왼쪽은 흰색, 오른쪽은 남색이다. 164번도 64칸이 다르다."
+      },
+      "newTrialRequired": true
+    },
+    {
+      "shot": "D14",
+      "cues": [
+        57,
+        58,
+        59,
+        60,
+        61
+      ],
+      "question": "이미 받은 그림을 또 보내야 할까?",
+      "change": "양쪽에 마지막 위치와 순번을 모두 둔다. 처음 온 쪽은 그림을 받고, 저장본이 일치한 쪽은 재사용한다.",
+      "result": "그림 본문만 65,536에서 0바이트로 바뀐다. 13~20번 여덟 점의 본문 48바이트는 같다.",
+      "needs": "표시된 짧은 이름표는 화면용이다. 실제 저장본은 전체 식별값으로 확인한다. 점과 확인 정보까지 모두 공짜라고 하지 않는다.",
+      "why": "Unity의 저장 성공 여부를 별도 수치로 확인할 수 있다. Unreal의 에셋 보관 기능은 펜 위치와 순번을 포함한 이번 모형에 바로 대응하지 않는다.",
+      "guide": {
+        "ko": "그림만 생략, 새 점은 48바이트",
+        "en": "Skip the image, keep 48 new bytes"
+      },
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "001/Clipboard.fbx",
+      "priorEvidence": {
+        "basis": "pilot118_v2",
+        "pilotFrames": [
+          165,
+          169,
+          172,
+          181
+        ],
+        "observation": "왼쪽은 그림을 받고 오른쪽은 저장본을 쓴다. 양쪽에 마지막 위치를 줬고 181번에서 남은 48바이트와 결과가 일치한다."
+      },
+      "newTrialRequired": true
+    },
+    {
+      "shot": "D15",
+      "cues": [
+        62,
+        63,
+        64,
+        65
+      ],
+      "question": "기록을 처음부터 그릴 때와 중간 그림을 받을 때의 차이는?",
+      "change": "왼쪽은 점 기록 20개 전부를 그린다. 오른쪽은 12개까지의 그림·펜 위치·순번을 받고 나머지 여덟 개만 잇는다.",
+      "result": "두 그림의 최종 칸이 모두 일치한다. 새로 그리는 횟수와 전송량을 구분한다.",
+      "needs": "짧은 예에서는 기록 전체 120바이트가 그림을 새로 받는 65,536+48바이트보다 작다. 중간 그림은 이전 선을 다시 그리는 일을 줄인다. 실제 시간 절감은 미측정이다.",
+      "why": "Unity의 두 보드에 같은 최종 상태가 남는 시험을 유지한다. Unreal의 재생 기능만으로 그림별 본문과 칸 차이를 함께 입증할 수 없다.",
+      "guide": {
+        "ko": "처음부터 20개, 중간부터 8개",
+        "en": "Replay 20 or resume with 8"
+      },
+      "engine": "Unity",
+      "project": "unity/VideoEditing",
+      "assets": "001/Clipboard.fbx",
+      "priorEvidence": {
+        "basis": "pilot118_v2",
+        "pilotFrames": [
+          182,
+          193,
+          198,
+          207
+        ],
+        "observation": "193번의 626칸 차이가 중간 그림을 전달한 198번에 0이 된다. 207번에 20번째까지 그리고도 0칸이다."
+      },
+      "newTrialRequired": true
+    }
+  ],
+  "gameCandidates": {
+    "G1": {
+      "clip": "5p5nyeQ-l2I",
+      "cues": [
+        1,
+        2
+      ],
+      "siblingShot": "G2",
+      "sourceSec": [
+        213.6,
+        216.9
+      ],
+      "siblingEditF60": [
+        1484,
+        1682
+      ],
+      "oldCrop": [
+        500,
+        262,
+        778,
+        718
+      ],
+      "guide": {
+        "ko": "버튼 하나에 한 장?",
+        "en": "A whole image for one dot?"
+      },
+      "observe": "색칠한 게임패드에 버튼이 추가되는 장면이다.",
+      "reshoot": "버튼이 생기는 순간과 대사를 맞추고 고양이와 자막이 손이나 선을 가리지 않도록 한다. 216.6초는 표지 후보이며 원본의 실제 시각과 최종 잘림을 확인한다.",
+      "confirmed": false
+    },
+    "G2": {
+      "clip": "5p5nyeQ-l2I",
+      "cues": [
+        29,
+        30
+      ],
+      "siblingShot": "P1",
+      "sourceSec": [
+        62.35,
+        64.983333
+      ],
+      "siblingEditF60": [
+        213,
+        371
+      ],
+      "oldCrop": [
+        480,
+        262,
+        778,
+        718
+      ],
+      "guide": {
+        "ko": "선을 따라가 보세요",
+        "en": "Follow the line"
+      },
+      "observe": "별도 시점의 선을 그리는 장면이다.",
+      "reshoot": "선 끝을 따라가다 방향을 바꿀 때 연 모서리 모형으로 전환한다. 원본에서 꺾임이 확인되지 않으면 선의 진행만 보여 주고 질문 뒷부분을 D8로 넘긴다.",
+      "confirmed": false
+    },
+    "G3": {
+      "clip": "5p5nyeQ-l2I",
+      "cues": [
+        66,
+        67
+      ],
+      "siblingShot": "G1",
+      "sourceSec": [
+        207.4,
+        210.95
+      ],
+      "siblingEditF60": [
+        0,
+        213
+      ],
+      "oldCrop": [
+        500,
+        262,
+        778,
+        718
+      ],
+      "guide": {
+        "ko": "버튼을 그리기 전",
+        "en": "Before the button"
+      },
+      "observe": "게임패드의 검은 윤곽이 먼저 그려진 시점이다.",
+      "reshoot": "앞서 본 장면의 이전 시점임을 표시한다. 버튼이 이미 찍힌 화면인 것처럼 붙이지 않는다. 바탕이 같다는 조건은 모형의 설명이다.",
+      "confirmed": false
+    }
+  },
+  "assetSelection": {
+    "active": [
+      "unity/VideoEditing/Assets/ThirdParty/YamyamAssetLibrary/001-cartoon-city-massive-pack/CityMassivePack/3d Models/Construction/Other/Clipboard.fbx"
+    ],
+    "inputs": [
+      "unity/VideoEditing/Assets/ThirdParty/YamyamAssetLibrary/001-cartoon-city-massive-pack/CityMassivePack/3d Models/Construction/Other/Clipboard.fbx",
+      "unity/VideoEditing/Assets/ThirdParty/YamyamAssetLibrary/001-cartoon-city-massive-pack/CityMassivePack/3d Models/Construction/Other/Clipboard.fbx.meta"
+    ],
+    "choiceEvidence": "공용 클립보드와 자체 종이·점·펜을 3D 책상에 배치한다."
+  },
+  "refmap": {
+    "B71": [
+      "0~7.52초 · G1, D1~D4. 게임패드 버튼 한 점에서 시작해 사본이 쌓이자 점만 보내는 가설을 바로 낸다. 참고작의 두 캐릭터는 같은 크기의 두 클립보드로 바꾼다.",
+      "7.66~15.56초 · D5~D7, G2, D8~D9. 위치·색·굵기를 여섯 칸에 채운다. 받은 쪽에서 잇고, 1초에 20점이 왜 120바이트인지 설명한다.",
+      "15.78~18.22초 · D8~D9. 왼쪽 모서리에서 5·20·60점을 비교한다. 양을 세 배로 늘려도 정확한 꼭짓점을 지나지 않는 경우를 추가한다.",
+      "18.32~24.92초 · D10~D12. 같은 점과 같은 붓인데도 반올림 방법만 달리하면 두 칸이 다르다. 같은 규칙으로 다시 그려 0칸으로 돌아간다.",
+      "25.06~28.30초 · D13, D15. 짧은 기록 전체 재생과 중간 그림부터 잇는 해법을 함께 다룬다. 마지막 펜 위치가 빠지면 첫 선이 끊기는 반례를 보인다.",
+      "28.38~32초 · D14. 저장한 그림이 같은지 이름표를 대조한다. 같으면 그림 본문만 생략하고 이후 여덟 점과 재개 정보는 받는다.",
+      "32.30~33.78초 · D15, G3. 버튼으로 돌아간다. 바탕·그리는 규칙이 같으면 새 점만 보내는 방법도 가능하다고 답한다. 끝의 무발화 부분은 새 음성 기준으로 쓰지 않는다."
+    ]
+  },
+  "reference": {
+    "url": "https://www.youtube.com/shorts/3VQQKQS2se8",
+    "videoRecordSha": "959a601f33037b0daeb943957231fd6c1c606ea7b107611189aa9d868a9e05a2",
+    "videoSec": 35.166667,
+    "audioSec": 35.201458,
+    "words": 85,
+    "samples": 64,
+    "sourceReviewRow": 118,
+    "coverage": [
+      {
+        "refVoiceSec": [
+          0,
+          7.52
+        ],
+        "refSamplesSec": [
+          0.3,
+          7.4333
+        ],
+        "siblingShots": [
+          "G1",
+          "P1",
+          "D2",
+          "D3"
+        ],
+        "assessment": "부분",
+        "refmapIndex": 0
+      },
+      {
+        "refVoiceSec": [
+          7.66,
+          15.56
+        ],
+        "refSamplesSec": [
+          8,
+          15.1333
+        ],
+        "siblingShots": [
+          "D1",
+          "D2",
+          "D3"
+        ],
+        "assessment": "부분",
+        "refmapIndex": 1
+      },
+      {
+        "refVoiceSec": [
+          15.78,
+          18.22
+        ],
+        "refSamplesSec": [
+          15.6667,
+          17.8667
+        ],
+        "siblingShots": [
+          "D4"
+        ],
+        "assessment": "부분",
+        "refmapIndex": 2
+      },
+      {
+        "refVoiceSec": [
+          18.32,
+          24.92
+        ],
+        "refSamplesSec": [
+          18.4333,
+          25.0333
+        ],
+        "siblingShots": [],
+        "assessment": "누락",
+        "refmapIndex": 3
+      },
+      {
+        "refVoiceSec": [
+          25.06,
+          28.3
+        ],
+        "refSamplesSec": [
+          25.5667,
+          28.3
+        ],
+        "siblingShots": [
+          "D5"
+        ],
+        "assessment": "다른 해법",
+        "refmapIndex": 4
+      },
+      {
+        "refVoiceSec": [
+          28.38,
+          32
+        ],
+        "refSamplesSec": [
+          28.8667,
+          31.6
+        ],
+        "siblingShots": [],
+        "assessment": "누락",
+        "refmapIndex": 5
+      },
+      {
+        "refVoiceSec": [
+          32.3,
+          33.78
+        ],
+        "refSamplesSec": [
+          32.1667,
+          34.9
+        ],
+        "siblingShots": [
+          "G2"
+        ],
+        "assessment": "마무리",
+        "refmapIndex": 6
+      }
+    ],
+    "scope": "기존 B71 화면·음성 대조와 원본에 대한 118-lead의 시점 기록을 사용했다. 이 시각은 새 대사의 재생 길이나 자막 기준으로 쓰지 않는다."
+  },
+  "gameSource": {
+    "id": "5p5nyeQ-l2I",
+    "author": "Sergipenguin",
+    "licenseRecord": "Creative Commons Attribution license (reuse allowed)",
+    "videoRecordSha": "ca1317c4f88022731fc71d9097b5d700e73446cbfa2f224ac150926be8b912cc",
+    "evidenceSha": "3a051bf1641676b53ff4df1d7d109e0b4946c8c0503657b8d25c8153881953a0",
+    "title": "Skribbl.io + Uno - Better Artist Than Da Vinki, Funny Moments",
+    "width": 1920,
+    "height": 1080,
+    "fps": "60000/1001",
+    "url": "https://www.youtube.com/watch?v=5p5nyeQ-l2I",
+    "file": "D:/YamyamProduction/shorts-dev-claude/v1/game/5p5nyeQ-l2I/game.mp4",
+    "silentVideoOnly": true,
+    "publicUseConfirmed": false,
+    "localReviewOnly": true,
+    "check": "원본 초 단위는 기존 계획의 시작과 60fps 편집 길이로 얻은 후보 범위다. 원본은 60000/1001fps라 편집 프레임 번호를 원본 번호로 사용하지 않는다. 원본 해시와 실제 PTS, 사용 범위, 손과 선의 위치, 대화·닉네임·정답·브라우저 제거, 375px와 1080px 잘림 및 새 발화 길이를 대조한 뒤에만 채택한다. 778×718에서 확대하면 선이 흐려지거나 계단이 생길 수 있다. 필요하면 자르기 범위를 다시 정한다.",
+    "cover": {
+      "candidateSec": 216.6,
+      "sourceWindow": "G1",
+      "confirmed": false,
+      "excludedSec": 218.5,
+      "why": "기존 표지는 원본 G2의 끝 216.9초 이후였다. 216.6초는 과거 영상 1664번 부근에 대응한다. 버튼이 들어온 실제 프레임과 표지 여백부터 확인한다."
+    }
+  },
+  "alternativeGame": {
+    "game": "스크리블",
+    "clip": "XYCm3En92_E",
+    "credit": {
+      "url": "https://www.youtube.com/watch?v=XYCm3En92_E",
+      "author": "MrPcGamer",
+      "title": "MPG Tries Skribbl.io w/ Friends",
+      "license": "Creative Commons Attribution license (reuse allowed)"
+    },
+    "videoRecordSha": "7932d7fcfde8bb712497abeae9e4f538f02f94b0540d7635a471332b2504a359",
+    "selected": false,
+    "fieldReport": "D:/YamyamProduction/shorts-dev-catalog/v1/review/118/field-4b6e41c0d2fd764c/frames.json",
+    "timeBase": [
+      1,
+      12800
+    ],
+    "candidates": [
+      {
+        "key": "G1a",
+        "seconds": [
+          162,
+          169.4
+        ],
+        "sourceFrames": [
+          4050,
+          4235
+        ],
+        "pts": [
+          2073600,
+          2168320
+        ],
+        "viewport": [
+          604,
+          216,
+          712,
+          712
+        ],
+        "adjacentEqualCrops": 125,
+        "adjacentEqualFrames": [],
+        "note": "162.80초에 비어 있던 그림판 중앙 왼쪽에 168.36초에는 검은 고리가 있다. 첫 점과 선이 늘어나는 동안 같은 화면인지 연속 프레임으로 확인한다. 정지한 고리만 남으면 제외한다.",
+        "confirmed": false
+      },
+      {
+        "key": "G1b",
+        "seconds": [
+          24.4,
+          32.4
+        ],
+        "sourceFrames": [
+          610,
+          810
+        ],
+        "pts": [
+          312320,
+          414720
+        ],
+        "viewport": [
+          852,
+          234,
+          720,
+          720
+        ],
+        "adjacentEqualCrops": 73,
+        "adjacentEqualFrames": [],
+        "note": "줄무늬 동물 아래쪽에 다리 선이 추가된다. 첫 획을 충분히 담지 못할 경우의 예비 구간이다. 하단 보라색 글자가 남거나 그림판이 가려지면 제외한다.",
+        "confirmed": false
+      },
+      {
+        "key": "G2a",
+        "seconds": [
+          179.2,
+          186.2
+        ],
+        "sourceFrames": [
+          4480,
+          4655
+        ],
+        "pts": [
+          2293760,
+          2383360
+        ],
+        "viewport": [
+          826,
+          208,
+          756,
+          756
+        ],
+        "adjacentEqualCrops": 63,
+        "adjacentEqualFrames": [
+          58,
+          59
+        ],
+        "note": "같은 동물의 빈 몸통에 빨강과 파랑 지그재그가 생기고 양쪽에 팔이 보인다. 선이 방향을 바꾸는 순간을 살려 연 모서리 실험으로 연결한다. 그림이 순간 이동하면 제외한다.",
+        "confirmed": false
+      },
+      {
+        "key": "G2b",
+        "seconds": [
+          201.56,
+          209
+        ],
+        "sourceFrames": [
+          5039,
+          5225
+        ],
+        "pts": [
+          2579968,
+          2675200
+        ],
+        "viewport": [
+          912,
+          208,
+          672,
+          672
+        ],
+        "adjacentEqualCrops": 69,
+        "adjacentEqualFrames": [],
+        "note": "긴 동물의 등 오른쪽에 갈색 곡선과 작은 보라색 하트가 더해진다. 구부러지는 선 끝과 새 색을 모두 볼 수 있을 때만 쓴다. 아래 도구 및 오른쪽 채팅을 제외한다.",
+        "confirmed": false
+      }
+    ],
+    "exclusions": [
+      "브라우저와 작업 표시줄, 참가자 이름, 채팅, 정답, 평가 단추, 외부 자막과 도입·구독 화면을 빼고 그림에 집중한다.",
+      "64장 사이에 편집이 있을 수 있다. 실제 획과 방향 전환, 동일 장면의 순서, 프레임 유지 시간을 검사한 뒤 대사 길이에 맞춘다.",
+      "별도 시각의 예시를 두 기기 동시 촬영으로 취급하지 않는다. 실제 서비스의 통신 규약, 대역폭, 지연을 추론하지 않는다."
+    ],
+    "restriction": "기존 구간 조사 기록과 전체 시각표를 대조했다. G1a의 고리와 G2a의 지그재그는 예비 후보다. G1a는 같은 잘림 화면이 연속 125쌍이고 G2a의 원본 인접 화면 58·59번이 동일하다. 손을 멈춘 것인지 확인하기 전에는 시연과 맞추지 않는다. G1·G3를 이 자료로 바꾸려면 버튼 질문과 표지도 함께 바꾼다."
+  },
+  "sibling": {
+    "videoRecordSha": {
+      "captioned.mp4": "ad48ba9ff07c10f5270ed78be208156d04c82480d55778d3a7437db6e4b96dd6",
+      "clean.mp4": "ef7c9500d991978f26789bf33975ce3850e760d574dcf6153c71f61b3c4afc2c"
+    },
+    "frames": 1682,
+    "fps": 60,
+    "gameFrames": 569,
+    "demoFrames": 1113,
+    "clock": [
+      {
+        "cue": 1,
+        "shot": "G1",
+        "f60": [
+          0,
+          213
+        ],
+        "voiceSec": [
+          0,
+          3.25
+        ]
+      },
+      {
+        "cue": 2,
+        "shot": "P1",
+        "f60": [
+          213,
+          371
+        ],
+        "voiceSec": [
+          3.25,
+          5.88
+        ]
+      },
+      {
+        "cue": 3,
+        "shot": "D1",
+        "f60": [
+          371,
+          623
+        ],
+        "voiceSec": [
+          5.88,
+          10.09
+        ]
+      },
+      {
+        "cue": 4,
+        "shot": "D2",
+        "f60": [
+          623,
+          802
+        ],
+        "voiceSec": [
+          10.09,
+          13.07
+        ]
+      },
+      {
+        "cue": 5,
+        "shot": "D3",
+        "f60": [
+          802,
+          1007
+        ],
+        "voiceSec": [
+          13.07,
+          16.49
+        ]
+      },
+      {
+        "cue": 6,
+        "shot": "D4",
+        "f60": [
+          1007,
+          1227
+        ],
+        "voiceSec": [
+          16.49,
+          20.15
+        ]
+      },
+      {
+        "cue": 7,
+        "shot": "D5",
+        "f60": [
+          1227,
+          1484
+        ],
+        "voiceSec": [
+          20.15,
+          24.44
+        ]
+      },
+      {
+        "cue": 8,
+        "shot": "G2",
+        "f60": [
+          1484,
+          1682
+        ],
+        "voiceSec": [
+          24.44,
+          27.74
+        ]
+      }
+    ],
+    "voiceLeadSec": 0.3,
+    "clockScope": "기존 음원의 초 단위와 편집표 60fps 경계다. 구간은 시작 포함, 끝 제외다. 새 목소리에는 따로 맞춘다.",
+    "recheckFrames": [
+      {
+        "frame": 497,
+        "sec": 8.283333,
+        "event": "D1 168KiB와 완료 2장"
+      },
+      {
+        "frame": 712,
+        "sec": 11.866667,
+        "event": "D2 누적 25점"
+      },
+      {
+        "frame": 904,
+        "sec": 15.066667,
+        "event": "D3 16번째 점 x432 y844"
+      },
+      {
+        "frame": 1117,
+        "sec": 18.616667,
+        "event": "D4 누적 11점과 38점"
+      },
+      {
+        "frame": 1355,
+        "sec": 22.583333,
+        "event": "D5 기록 52점"
+      },
+      {
+        "frame": 1664,
+        "sec": 27.733333,
+        "event": "G2 원본 216.6초에 대응하는 표지 후보 위치"
+      }
+    ],
+    "issues": [
+      "기존 G1의 검은 윤곽과 G2의 색칠한 모습 사이에는 2.65초가 빠져 있다. P1도 다른 시점이다. 두 사용자의 동시 화면으로 연결하지 않는다.",
+      "기존 D1은 256×256×1, D2는 좌표 둘에 각 2바이트를 썼다. 497번의 누적 168KiB와 904번의 좌표 432·844는 이 수정안에 넣지 않는다. 전체 크기가 같아도 새 규격은 128×128×4, 좌표 한 축에 1바이트다.",
+      "기존 D4의 11개와 38개는 중간 누적 개수다. D5에서 52점 전체를 다시 그린 예는 312바이트였다. 새 시연은 20개 중 12개까지의 저장본과 이후 여덟 점으로 통일한다."
+    ]
+  },
+  "pilot118_v2": {
+    "pilotId": "desk118-v2-4a6c5f42f6da7450",
+    "entry": "Yamyam118.Desk118.RunV2",
+    "report": "D:/YamyamProduction/shorts-dev-catalog/v1/review/118/desk118-v2-4a6c5f42f6da7450-check.json",
+    "inputDraftSha": "fe264117967075bdee7686f33f58d64e1ed87856cf5d4d064cbeacf4b1d88b9f",
+    "root": "D:/YamyamProduction/shorts-dev-catalog/v1/work/desk118-v2-4a6c5f42f6da7450",
+    "frameRecords": 208,
+    "mesh": {
+      "vertices": "80",
+      "triangles": "54",
+      "parts": "2",
+      "aspect": "1.377612",
+      "depth": "0.123513572",
+      "x": "2",
+      "y": "1",
+      "z": "0",
+      "front": "1",
+      "top": "1"
+    },
+    "axisSign": -1,
+    "comparison": {
+      "18": 52,
+      "20": 55,
+      "32": 95,
+      "35": 108,
+      "39": 125,
+      "47": 139,
+      "51": 147,
+      "54": 154,
+      "55": 156,
+      "56": 164,
+      "61": 181,
+      "65": 207
+    },
+    "flags": [],
+    "viewRanges": [
+      {
+        "shot": "D1",
+        "trialFrames": [
+          0,
+          20
+        ],
+        "cueIds": [
+          3,
+          4
+        ]
+      },
+      {
+        "shot": "D2",
+        "trialFrames": [
+          20,
+          33
+        ],
+        "cueIds": [
+          5,
+          7
+        ]
+      },
+      {
+        "shot": "D3",
+        "trialFrames": [
+          33,
+          40
+        ],
+        "cueIds": [
+          8,
+          12
+        ]
+      },
+      {
+        "shot": "D4",
+        "trialFrames": [
+          40,
+          47
+        ],
+        "cueIds": [
+          13,
+          16
+        ]
+      },
+      {
+        "shot": "D5",
+        "trialFrames": [
+          47,
+          56
+        ],
+        "cueIds": [
+          17,
+          20
+        ]
+      },
+      {
+        "shot": "D6",
+        "trialFrames": [
+          56,
+          60
+        ],
+        "cueIds": [
+          21,
+          24
+        ]
+      },
+      {
+        "shot": "D7",
+        "trialFrames": [
+          60,
+          90
+        ],
+        "cueIds": [
+          25,
+          28
+        ]
+      },
+      {
+        "shot": "D8",
+        "trialFrames": [
+          90,
+          97
+        ],
+        "cueIds": [
+          31,
+          33
+        ]
+      },
+      {
+        "shot": "D9",
+        "trialFrames": [
+          97,
+          126
+        ],
+        "cueIds": [
+          34,
+          39
+        ]
+      },
+      {
+        "shot": "D10",
+        "trialFrames": [
+          126,
+          134
+        ],
+        "cueIds": [
+          40,
+          43
+        ]
+      },
+      {
+        "shot": "D11",
+        "trialFrames": [
+          134,
+          140
+        ],
+        "cueIds": [
+          44,
+          47
+        ]
+      },
+      {
+        "shot": "D12",
+        "trialFrames": [
+          140,
+          148
+        ],
+        "cueIds": [
+          48,
+          51
+        ]
+      },
+      {
+        "shot": "D13",
+        "trialFrames": [
+          148,
+          165
+        ],
+        "cueIds": [
+          52,
+          56
+        ]
+      },
+      {
+        "shot": "D14",
+        "trialFrames": [
+          165,
+          182
+        ],
+        "cueIds": [
+          57,
+          61
+        ]
+      },
+      {
+        "shot": "D15",
+        "trialFrames": [
+          182,
+          208
+        ],
+        "cueIds": [
+          62,
+          65
+        ]
+      }
+    ],
+    "visualReview": false,
+    "humanApproved": false,
+    "gameFootageReviewed": false,
+    "finalCapture": false,
+    "scope": "전 대본에 묶인 책상 시험이다. trialFrames는 끝 제외, cueIds는 양끝 포함이다. 208개 표본은 서로 다른 장면과 진행도를 점검한 기록이다. 실제 재생 시간이나 새 대본으로 촬영한 결과가 아니다.",
+    "units": "실험은 순서대로 점을 모두 받는다고 가정한다. 붓은 불투명한 정사각형이고 좌표는 0~127이다. 5·20·60개는 첫 점과 끝점을 포함해 같은 1초 경로에서 얻은 표본 수다. 통신 패킷 수, 화면 출력 60fps, 슬로 시연의 길이와 구별한다. 전송량 계산에서 압축·헤더·순번·커서·식별 및 확인 정보를 제외했다."
+  },
+  "measurements": {
+    "basis": "ink118.kite, ink118.paint, ink118.report 및 desk118-v2 저장 기록",
+    "rawImageBytes": 65536,
+    "pointBytes": 6,
+    "firstPoint": [
+      64,
+      12,
+      17,
+      82,
+      164,
+      3
+    ],
+    "secondPoint": [
+      52,
+      23,
+      17,
+      82,
+      164,
+      3
+    ],
+    "corner": [
+      32,
+      42
+    ],
+    "samples": [
+      {
+        "perSecond": 5,
+        "bytes": 30,
+        "nearestNumber": 2,
+        "nearestXY": [
+          56,
+          71
+        ],
+        "cornerWhite": true
+      },
+      {
+        "perSecond": 20,
+        "bytes": 120,
+        "nearestNumber": 4,
+        "nearestXY": [
+          35,
+          46
+        ],
+        "cornerWhite": true
+      },
+      {
+        "perSecond": 60,
+        "bytes": 360,
+        "nearestNumber": 9,
+        "nearestXY": [
+          34,
+          40
+        ],
+        "cornerWhite": true
+      }
+    ],
+    "roundingDifference": [
+      [
+        11,
+        10
+      ],
+      [
+        11,
+        11
+      ]
+    ],
+    "resume": {
+      "sequence": 12,
+      "xy": [
+        64,
+        16
+      ],
+      "nextXY": [
+        64,
+        41
+      ],
+      "missingInkCheckXY": [
+        64,
+        28
+      ],
+      "lostDifferences": 64,
+      "fullReplayBytes": 120,
+      "uncachedImageBytes": 65536,
+      "cachedImageBytes": 0,
+      "tailBytes": 48,
+      "correctedDifferences": 0
+    },
+    "timing": "12번째 저장 직후 그림 두 장은 같다. 13번째 점을 받을 때 펜 위치가 없는 쪽에서 64칸 차이가 처음 발생하고 끝까지 남는다. 14번째 시연에서 양쪽에 펜 위치를 복원하면 첫 방문과 재방문의 그림 바이트 수만 달라진다."
+  },
+  "checks": [
+    "1차. 참고작 일곱 구간, 새 게임 후보의 시각·노출 범위, 15개 실험을 대조한다. 375px에서 점과 꺾임, 두 칸, 끊긴 64칸을 차례로 확대한다. 영어 약어만 있는 시험 표시는 한영 명칭과 값으로 바꾼다. 원본 시연 표본과 새 대본에 맞는 파일럿을 별도로 연결한다.",
+    "2차. 새 승인 목소리와 실제 단어 경계로 두 화면과 표식을 동기화한다. 점 수·칸 수·바이트 수, 보내요와 보네요, 열두 번째와 열세 번째, 0바이트와 48바이트를 듣고 한영 자막과 대조한다.",
+    "3차. 수정 뒤 1080×1920 60fps 자막본과 클린본을 연속 재생하고 표지·중앙 정렬·개인정보 가림·음량·음악 크레딧·자막과 파일 연결을 검사한다. 세 차례 통과 전에는 검수표에 올리지 않는다."
+  ],
+  "docs": [
+    "https://skribbl.io/?language=en",
+    "https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D/lineTo",
+    "https://docs.unity3d.com/kr/6000.0/Manual/assetbundles-caching.html",
+    "https://docs.normcore.io/guides/creating-a-multiplayer-drawing-app",
+    "https://doc.photonengine.com/arvr/current/xr-addons/content-sync/fusion-industries-addons-linedrawing"
+  ],
+  "notes": [
+    "외부 문헌은 기존 대본의 링크다. 이 초안에서는 새 외부 조사나 미디어 재생을 하지 않았다.",
+    "영상·표본의 해시는 기존 기록을 인용했다. 입력 문서·로그·모형·공용 클립보드와 재질 파일은 로컬 해시로 확인했다.",
+    "Unity와 Unreal은 시연 목적에 따라 비교했다. 엔진 실행 없이 기존 계측을 읽고 점의 위치와 칸 결과를 가벼운 계산으로 다시 확인했다."
+  ],
+  "inputsSha256": {
+    "projects/shorts-dev-catalog/trials/sibling-117-119-story-review-v1.json": "18dfcb65d7368142d9441dcf1df7fc1fb79392821f946a2af4911b158c08b6d2",
+    "D:/YamyamProduction/shorts-dev-catalog/v1/review/118/desk118-v2-4a6c5f42f6da7450-check.json": "f08e88725020c17d5dcd9f4d0eff4d0583faaa1c5d71edc185af104dc3a9d06d",
+    "projects/shorts-dev-catalog/drafts/118-pilot.json": "fe264117967075bdee7686f33f58d64e1ed87856cf5d4d064cbeacf4b1d88b9f",
+    "projects/shorts-dev-catalog/trials/118-windows-v1.json": "87d984a75ddea79df66b94f814d74c506d1b97b8fb088b4a9f444cb320ddbcb0",
+    "projects/shorts-dev-catalog/trials/118-lead.json": "3f5ce1577902dad32ac3b7a5d8a816da68f014a6ba248885c62ceb48f3e0d52b",
+    "projects/shorts-dev-claude/plans/118.json": "0b1146776ae67cfe9bcdb0c8c8ca16c95769044b48b30a3517ee8d7aace7915f",
+    "projects/shorts-dev-claude/records/118.json": "04f1458823e12537bf7b25834f40072d57501f053cc2718a92a2ef9f37e76920",
+    "D:/YamyamProduction/shorts-dev-claude/v1/work/118/edit.json": "d664eb12e19c264c9f2804436778c6a638e522abb5bbb8911f654b42d6c381ee",
+    "D:/YamyamProduction/shorts-dev-claude/v1/game/5p5nyeQ-l2I/evidence.json": "3a051bf1641676b53ff4df1d7d109e0b4946c8c0503657b8d25c8153881953a0",
+    "D:/YamyamProduction/shorts-dev-claude/v1/audio/118/timing.json": "ca396dd5c9cfb59535d5ad2b80499e37d78874d9902bd32b5964e0a9485ef28c",
+    "D:/YamyamProduction/shorts-dev-claude/v1/captures/118/full/trace.jsonl": "542a31b305844504d464405f28c819db0580d9a370c62807b6a2eb0e9cd315ce",
+    "D:/YamyamProduction/shorts-dev-claude/v1/captures/118/pilot/trace.jsonl": "bc5496a3aa68853a94eab695efc9c79ee8ad8f3945e657defe1cdb3bff7d90c1",
+    "unity/VideoEditing/Assets/Editor/ClaudeShorts/Ep118.cs": "45d5b220c6792534ff7b4566a65de04cb59309d66b8c366b80fd5d4a3077a8c3",
+    "D:/YamyamProduction/shorts-dev-catalog/v1/review/118/reference-survey.json": "9a2d7217e73c1938efa6513a718afba42002a8c74347f88627f42a93dd52df2e",
+    "D:/YamyamProduction/shorts-dev-catalog/v1/review/reference/asr/B71.json": "35a07f0de88a6569f506df81059dcaeec9369d731859ece61554d0eea6df2eab",
+    "D:/YamyamProduction/shorts-dev-catalog/v1/review/118/field-4b6e41c0d2fd764c/frames.json": "1600ec3409e6c7bff28cb8bcde7f14ec4135c6d57d71b421896642b0ceda97d7",
+    "D:/YamyamProduction/shorts-dev-catalog/v1/game/XYCm3En92_E/evidence.json": "78ec17c70f1662de99a321f7c9853456db17f298937f32c704e179261c24e2e1",
+    "projects/shorts-dev-catalog/pilot118.py": "7631bd2a8c1d2ba36363769bc9600bfe5425aa91493e58ef771e739f5207ed53",
+    "projects/shorts-dev-catalog/table118.py": "d47059d3bcdf3175b2b2a1d39f33751b09ab426a9f6d03c947e9206f65a049a2",
+    "projects/shorts-dev-catalog/pilot118_v2.py": "0cb75d2b1fa27e93b3a1dc79cdc02e94394e23ec177693b0ba018b8967620188",
+    "projects/shorts-dev-catalog/ink118.py": "67e2413eab7b7e06ab9db0b8e3ca9a1d07a4cc320ee4f5babb1a612091724a38",
+    "D:/YamyamProduction/shorts-dev-catalog/v1/review/118/desk118-v2-4a6c5f42f6da7450-attempt.json": "70ca43374984e86d7d703c436b34a0cb0dad9b0f766f8fb8c197c22fd37117e7",
+    "D:/YamyamProduction/shorts-dev-catalog/v1/work/desk118-v2-4a6c5f42f6da7450/axis.json": "b82313fe5cbba69cb36f855fbfa549b5ddbb90be8ebdced0496ce609ada09204",
+    "D:/YamyamProduction/shorts-dev-catalog/v1/work/desk118-v2-4a6c5f42f6da7450/trace.jsonl": "d93c93990f39987a913a2024476ca585426f31ec54b7dc90cd191413008969ee",
+    "D:/YamyamProduction/shorts-dev-catalog/v1/work/desk118-v2-4a6c5f42f6da7450/geometry.csv": "0feda5b01fc89a38dbed1f551e5cef7a17d3495d0dab3a89fee3c6788cfb8098",
+    "D:/YamyamProduction/shorts-dev-catalog/v1/work/desk118-v2-4a6c5f42f6da7450.jsonl": "6c442914e3360c2b4d48167ca84c84d77f6ece85477daeff6adef75e48e77a02",
+    "projects/shorts-dev-catalog/Desk118.shader.txt": "7d597e1b42be24448a0dd59004daad7e52cbed99708f044c774a70902022211a",
+    "projects/shorts-dev-catalog/Desk118.cs.txt": "fefe132fc1103bd4d8ecd15735860d974b61743c4e3028963ef87218c43e2644",
+    "projects/shorts-dev-catalog/Stroke118.cs.txt": "05e65630081cceb80e11bb650c2e2030bb08950c125560e91a0c36e4b84260ec",
+    "projects/shorts-dev-catalog/Clipboard118.cs.txt": "367079f2e839dbb36f19dc5ab1de573b6a15cafcf04aef04d7cafe3420a5fec3",
+    "projects/shorts-dev-catalog/InkGuide118.cs.txt": "b4ca83f41854c07e5b42ec5c36c34760e5e50d8ac2760c1f267df3b299f5c7e7",
+    "projects/shorts-dev-catalog/Desk118_v2.cs.txt": "25e1990e734321d272305573cb3f55d660e270136683d07ceb55fb3adfe21b18",
+    "projects/shorts-dev-catalog/Desk118_v2.shader.txt": "e9baccb9bf05e6d9654821d816a385559ca1ee27bb08569fc11463fafbc56156",
+    "unity/VideoEditing/Assets/ThirdParty/YamyamAssetLibrary/001-cartoon-city-massive-pack/CityMassivePack/3d Models/Construction/Other/Clipboard.fbx": "7b4d6b1377026e9acb9b9b31306fa4108fe332c093b916c3b2719b9373d4b6e1",
+    "unity/VideoEditing/Assets/ThirdParty/YamyamAssetLibrary/001-cartoon-city-massive-pack/CityMassivePack/3d Models/Construction/Other/Clipboard.fbx.meta": "d49b8b30bbfaf76a3ef9391a812251a037b3d778dad666d707e3ef425827fe43",
+    "unity/VideoEditing/Assets/ThirdParty/YamyamAssetLibrary/001-cartoon-city-massive-pack/CityMassivePack/Textures/City Atlas Map.png": "141fe1c73737333126847649ce76a3e56cb6e1ba83d105495df2577b104d8e8b",
+    "unity/VideoEditing/Assets/ThirdParty/YamyamAssetLibrary/001-cartoon-city-massive-pack/CityMassivePack/Textures/City Atlas Map.png.meta": "f20408ac5642c9bd9708cbb585f2399f7a8ee5f520c44698fefac1a58c20d7df"
+  }
+}
