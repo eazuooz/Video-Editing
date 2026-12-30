@@ -1,0 +1,132 @@
+// D12 template. Use drop115.unity_source() before staging with Hourglass115.cs.
+using System;
+using System.IO;
+using System.Linq;
+using Unity.Collections;
+using UnityEditor;
+using UnityEngine;
+using V=UnityEngine.Vector3;
+using Q=UnityEngine.Quaternion;
+
+namespace Yamyam115 {
+public static class Drop115 {
+// DRAW_HELPERS
+    [Serializable] sealed class Clock {
+        public int id,view,tick,turn;
+        public float phase,door;
+    }
+    [Serializable] sealed class Panel {
+        public bool detail,water,open;
+        public int[] cells;
+        public int floorCount;
+        public float scale;
+        public float[] x=new float[4],y=new float[4],columns=new float[4],rows=new float[4];
+        public float[] gate,drawer;
+    }
+    [Serializable] sealed class Sample {
+        public int frame;
+        public Clock pose;
+        public Panel[] boards;
+    }
+    static Clock ReadClock(string line){
+        var s=JsonUtility.FromJson<Clock>(line);
+        if(s==null || s.view!=12 || s.id<12 || s.id>15 || s.tick<0 || s.tick>60)
+            throw new InvalidDataException("D12 cue required");
+        int ticks=s.id==13?Mathf.Clamp(s.tick-12,0,45):Math.Min(s.tick,48);
+        int turn=s.id==12?0:s.id==13?ticks/9:s.id==14?5+ticks/16:8;
+        float phase=s.id==13?ticks%9/9f:s.id==14?ticks%16/16f:0;
+        float door=s.id==12?0:s.id==13?Smooth(s.tick/12f):1;
+        if(s.turn!=turn || !(Math.Abs(s.phase-phase)<.000001f && Math.Abs(s.door-door)<.000001f))
+            throw new InvalidDataException("D12 timing differs");
+        return s;
+    }
+
+    // Independent grid replay for arbitrary seeks. A displaced particle may
+    // appear later on this same row, so a stamp is still required.
+    static readonly int[] Down={9,8,10},Flow={9,8,10,-1,1};
+    static void Step(int[] cells,bool water){
+        int moved=0;
+        for(int row=90;row>=0;row-=9)for(int x=0;x<9;x++){
+            int cell=row+x;
+            int uid=Array.IndexOf(cells,cell);
+            if(uid<0 || (moved&(1<<uid))!=0)continue;
+            moved|=1<<uid;
+            foreach(int offset in water?Flow:Down){
+                int dest=cell+offset;
+                if(Hourglass115.Solid(dest,true,false) || Array.IndexOf(cells,dest)>=0)continue;
+                cells[uid]=dest;
+                break;
+            }
+        }
+    }
+    static Panel Replay(Clock s,bool water){
+        int[] cells={40,31,22,13};
+        for(int i=0;i<s.turn;i++)Step(cells,water);
+        int[] next=(int[])cells.Clone();
+        if(s.turn<8 && s.phase>0)Step(next,water);
+        var b=new Panel{water=water,open=s.door==1,cells=cells,floorCount=cells.Count(c=>c/9==9)};
+        float slide=Smooth(2*s.phase),fall=Smooth(s.turn<5?s.phase:2*s.phase-1);
+        for(int i=0;i<4;i++){
+            b.x[i]=Mathf.Lerp(cells[i]%9,next[i]%9,slide);
+            b.y[i]=Mathf.Lerp(cells[i]/9,next[i]/9,fall);
+        }
+        return b;
+    }
+
+    static void Board(Pose115 s,Panel b,int panel){
+        for(int y=0;y<11;y++)for(int x=b.detail?1:0;x<=(b.detail?7:8);x++){
+            V p=Cell(x,y);
+            int cell=x+9*y;
+            Quad(p+Z*.52f,X*.488f,Y*.488f,(x+y)%2==0?0x1c3447:0x1a2c3e);
+            if(cell==49){
+                if(b.detail || !b.open)Plate(Drawer(s,panel),true);
+                if(b.open)Outline(p+Z*.41f,.416f,.048f,0x6fe5d8);
+            } else if(Hourglass115.Solid(cell,b.open,false))Plate(p,false);
+        }
+        for(int i=0;i<4;i++){
+            var grain=new Board115{water=b.water,x=b.x[i],y=b.y[i]};
+            Grain(grain);
+            V p=Cell(grain.x,grain.y);
+            float[] px=Pixel(p);
+            b.columns[i]=px[0];b.rows[i]=px[1];
+            if(s.id==12 && i==Math.Min(s.tick/12,3) && s.tick<48)
+                Outline(p-Z*.53f,.466f,.055f,0xffdc7a);
+            if(s.id==14 && s.tick>=48 && !b.water && b.cells[i]/9==8)
+                Outline(p-Z*.53f,.466f,.055f,0xffdc7a);
+            if(s.id==15 && b.cells[i]/9==9 && s.tick>=12*i)
+                Quad(p-Y*.57f-Z*.54f,X*.35f,Y*.056f,0x98ffca);
+        }
+        b.scale=scale;
+        b.gate=Pixel(Cell(4,5));
+        b.drawer=b.detail?Pixel(Drawer(s,panel)):Array.Empty<float>();
+    }
+
+    static void View(Pose115 s,Panel b,float focus){
+        int panel=b.detail?0:1;
+        Q rotation=b.detail?Q.Euler(8,9,0):Q.identity;
+        right=rotation*X;up=rotation*Y;front=rotation*Z;
+        scale=b.detail?88:45;
+        float x=b.detail?695:b.water?803:277;
+        centre=Cell(4,b.detail?focus:5)-right*((x-540)/scale);
+        GL.Viewport(new Rect(0,(1-panel)*540,1080,540));
+        GL.LoadProjectionMatrix(Matrix4x4.Ortho(-540/scale,540/scale,-270/scale,270/scale,1,120));
+        GL.modelview=Matrix4x4.Scale(new V(1,1,-1))*Matrix4x4.TRS(centre-50*front,rotation,V.one).inverse;
+        if(!pass.SetPass(0))throw new InvalidOperationException("Missing D12 pass");
+        GL.Begin(GL.TRIANGLES);
+        try {
+            if(b.detail)Hourglass(s);
+            Board(s,b,panel);
+        } finally {GL.End();}
+    }
+    static Sample Draw(Clock clock,int frame){
+        var s=new Pose115{id=clock.id,view=12,tick=clock.tick,door=clock.door,zoom=1};
+        var left=Replay(clock,false);
+        var rightBoard=Replay(clock,true);
+        var close=Replay(clock,clock.id==13 || clock.id==15);
+        close.detail=true;
+        float mid=(Mathf.Min(left.y.Min(),rightBoard.y.Min())+Mathf.Max(left.y.Max(),rightBoard.y.Max()))*.5f;
+        float focus=Mathf.Clamp(mid,3f,7.4f);
+        View(s,close,focus);View(s,left,5);View(s,rightBoard,5);
+        return new Sample{frame=frame,pose=clock,boards=new[]{close,left,rightBoard}};
+    }
+// CAPTURE_LOOP
