@@ -1,0 +1,210 @@
+{
+ "n": 11101,
+ "code": "LD11.01",
+ "slug": "leveldesign-11-01-what-stays-in-a-changing-dungeon",
+ "topicId": "11.01",
+ "voice": "voxcpm2",
+ "tail": 0.45,
+ "game": "Rogue Legacy 2",
+ "gameKo": "로그 레거시 2",
+ "headline": [
+  "죽을 때마다 바뀌는 성,",
+  "전부 랜덤일까?"
+ ],
+ "title": {
+  "ko": "죽을 때마다 바뀌는 성은 전부 랜덤일까? #게임개발 #게임제작 #레벨디자인 #로그라이크 #로그레거시2",
+  "en": "Is an ever-changing castle all random? #gamedev #leveldesign #roguelike #procgen #roguelegacy2"
+ },
+ "question": "매번 달라지는 던전에서 개발자는 무엇까지 정할까",
+ "payoff": "전부 랜덤이 아니다. 방 안은 사람이 만들고, 컴퓨터는 문이 맞는 방을 골라 붙이며, 때로는 방을 그대로 두고 적과 보물만 바꾼다. 마지막에는 출발에서 도착까지 이어지는지 확인한다. 로그 레거시 2도 방은 매번 바뀌지만 서재는 늘 성 위쪽에 있다.",
+ "reference": {
+  "codes": [
+   "LD11.01"
+  ],
+  "label": "주제 참고 도서",
+  "labelEn": "Topic reference (book)",
+  "channel": "Christopher W. Totten, An Architectural Approach to Level Design (11장)",
+  "url": "",
+  "urls": [
+   "https://store.steampowered.com/app/1253920/",
+   "https://ggrecon.com/guides/rogue-legacy-2-biomes",
+   "https://en.wikipedia.org/wiki/Rogue_Legacy_2"
+  ],
+  "structure": "기존 초안(projects/shorts-leveldesign-11-01)의 논리와 순서를 지킨다: 매번 달라지는 지도도 무엇을 바꾸고 무엇을 남길지 먼저 정한다 → 출입구가 맞는 방 조각을 골라 붙인다(방 안은 사람이 만든 그대로) → 방은 고정하고 적과 보물만 바꾼다 → 바꾸는 단위의 크기(입도)에 따라 지켜야 할 관계가 달라진다 → 만든 뒤에 길이 이어지는지 확인한다. 초안의 Spelunky Classic과 Dwarf Fortress는 1080p 독립 촬영본을 구하지 못했고 Spelunky는 11.04편에서 다루므로, 공식 예고편이 있는 로그 레거시 2로 바꿨다. 지도는 매번 랜덤이지만 지역의 자리는 늘 거의 같고 스티지안 서재가 아가르타 성 바로 위라는 것은 GGRecon 안내에서 확인했다. 이 게임이 방을 사람이 만들어 붙이는지는 확인하지 못했으므로 게임에 대해서는 말하지 않는다."
+ },
+ "engineChoice": "Unity에서는 방 조각을 실제로 매달아 성 단면에 끼우고, 문 높이가 다른 방과 맞는 방을 같은 자리에서 비교할 수 있다. 같은 방에 적과 보물만 바꿔 넣고, 막힌 곳을 치운 뒤 끝까지 걸어가는 장면까지 하나의 성에서 보여 준다.",
+ "assetRecords": [
+  {
+   "library": "own",
+   "asset": "Ep11101.cs",
+   "use": "성 단면, 방 조각(부엌, 서재, 버섯 온실), 로봇 크레인, 슬라임, 박쥐, 보물 상자, 옷장"
+  },
+  {
+   "library": "own",
+   "asset": "YamCat.cs",
+   "use": "강아지, 얌얌 고양이, 커다란 잠꾸러기 고양이"
+  }
+ ],
+ "sfx": true,
+ "shots": {
+  "G1": {
+   "type": "game",
+   "layout": "crop",
+   "marks": [],
+   "src": "steam-256884105",
+   "crop": [
+    330,
+    0,
+    1400,
+    1080
+   ],
+   "chip": "방마다 다른 세상",
+   "sub": "절차적 생성(Procedural Generation)",
+   "in": 9.13
+  },
+  "D1": {
+   "type": "demo",
+   "chip": "문도 보물도 마음대로",
+   "sub": "01  전부 섞으면",
+   "overlay": [],
+   "after": 0.35
+  },
+  "D2": {
+   "type": "demo",
+   "chip": "뚝딱뚝딱 손으로 만들기",
+   "sub": "02  방은 사람이",
+   "overlay": []
+  },
+  "D3": {
+   "type": "demo",
+   "chip": "문이 맞는 방만 합격",
+   "sub": "03  붙이는 건 컴퓨터",
+   "overlay": [],
+   "after": 0.4
+  },
+  "D4": {
+   "type": "demo",
+   "chip": "같은 방, 다른 손님",
+   "sub": "04  적과 보물만 교체",
+   "overlay": [],
+   "after": 0.35
+  },
+  "D5": {
+   "type": "demo",
+   "chip": "출발부터 도착까지",
+   "sub": "05  걸어서 확인",
+   "overlay": [],
+   "after": 0.5
+  },
+  "G2": {
+   "type": "game",
+   "layout": "crop",
+   "marks": [],
+   "src": "steam-256884105",
+   "crop": [
+    330,
+    0,
+    1400,
+    1080
+   ],
+   "chip": "매번 바뀌는 방",
+   "sub": "바꿀 것과 남길 것",
+   "in": 12.38
+  },
+  "G3": {
+   "type": "game",
+   "layout": "crop",
+   "marks": [],
+   "src": "steam-256884105",
+   "crop": [
+    0,
+    0,
+    1920,
+    1080
+   ],
+   "chip": "늘 같은 자리",
+   "sub": "바꿀 것과 남길 것",
+   "in": 37.36
+  }
+ },
+ "lines": [
+  {
+   "id": "11101-01",
+   "shot": "G1",
+   "ko": "죽을 때마다 바뀌는 성은, {t|전부 랜덤}일까요?",
+   "say": "죽을 때마다 바뀌는 성은 전부 랜덤일까요?",
+   "en": "If a castle changes every time you die, is it {t|all random}?"
+  },
+  {
+   "id": "11101-02",
+   "shot": "D1",
+   "ko": "전부 마음대로 섞으면, {p|문이 천장에} 붙어 버려요.",
+   "say": "전부 마음대로 섞으면 문이 천장에 붙어 버려요.",
+   "en": "Shuffle everything and {p|the door lands on the ceiling}."
+  },
+  {
+   "id": "11101-03",
+   "shot": "D2",
+   "ko": "그래서 방은 하나하나, {t|사람이 먼저} 만들고,",
+   "say": "그래서 방은 하나하나 사람이 먼저 만들고",
+   "en": "So {t|people build} every room first,"
+  },
+  {
+   "id": "11101-04",
+   "shot": "D3",
+   "ko": "컴퓨터는 {r|문이 맞는 방}을, 골라서 붙여요.",
+   "say": "컴퓨터는 문이 맞는 방을 골라서 붙여요.",
+   "en": "and the computer joins the ones whose {r|doors match}."
+  },
+  {
+   "id": "11101-05",
+   "shot": "D4",
+   "ko": "방은 그대로 두고, {t|적이랑 보물만} 바꾸기도 하죠.",
+   "say": "방은 그대로 두고 적이랑 보물만 바꾸기도 하죠.",
+   "en": "Or the room stays, and only {t|enemies and loot} change."
+  },
+  {
+   "id": "11101-06",
+   "shot": "D5",
+   "ko": "마지막엔 끝까지 갈 수 있는지, {r|꼭 걸어 봐요}.",
+   "say": "마지막엔 끝까지 갈 수 있는지 꼭 걸어 봐요.",
+   "en": "Last of all, somebody {r|walks it to the end}."
+  },
+  {
+   "id": "11101-07",
+   "shot": "G2",
+   "ko": "이 게임도 방은 매번 바뀌는데,",
+   "say": "이 게임도 방은 매번 바뀌는데",
+   "en": "In this game the rooms change every time,"
+  },
+  {
+   "id": "11101-08",
+   "shot": "G3",
+   "ko": "{r|서재는 늘} 성 위쪽에 있어요!",
+   "say": "서재는 늘 성 위쪽에 있어요!",
+   "en": "yet the study is {r|always above} the castle!"
+  }
+ ],
+ "description": {
+  "ko": "로그 레거시 2는 다시 들어갈 때마다 지도가 달라집니다. 그런데 지역의 자리는 늘 거의 같습니다. 스티지안 서재는 아가르타 성 위쪽, 악시스 문디는 오른쪽, 피숀 마른 호수는 아래쪽입니다.\n규칙에 따라 내용을 만드는 방법을 절차적 생성(Procedural Generation)이라고 합니다. 전부 마음대로 흩뿌리는 것과는 다릅니다. 시연에서는 여러 방법 가운데 방 조각을 붙이는 방식을 보여 줍니다. 방 안은 사람이 먼저 만들고, 컴퓨터는 문 높이가 맞는 방만 골라 붙입니다. 방은 그대로 두고 적과 보물만 바꾸는 방법도 있습니다.\n무엇을 단위로 바꾸는지는 입도(Granularity)라고 합니다. 방을 통째로 바꾸면 방 안의 재미를 직접 다듬기 쉽지만 같은 방이 눈에 띌 수 있습니다. 물건 하나하나를 바꾸면 조합이 늘지만, 문 앞을 막지 않는지처럼 지켜야 할 것도 많아집니다. 그래서 만든 뒤에는 출발에서 도착까지 이어지는지 꼭 확인합니다.\n시연은 직접 만든 예시이며, 로그 레거시 2가 방을 만드는 방법을 재현한 것은 아닙니다.",
+  "en": "In Rogue Legacy 2 the map is different every time you go in, yet the regions keep roughly the same places: the Stygian Study is above Citadel Agartha, Axis Mundi is to the right and the Pishon Dry Lake is below.\nMaking content by rules is called procedural generation, and it is not the same as scattering everything at random. Our demo shows one of several methods: joining room pieces. People build the inside of every room, and the computer only joins rooms whose doors are at the same height. Another way is to keep the room and change only the enemies and the treasure.\nHow big the exchanged unit is, is called granularity. Whole rooms are easy to polish by hand but may be recognized again. Single objects give more combinations, but there are also more relations to keep, such as never blocking a door. That is why the result has to be checked from start to finish.\nThe demo is our own example and does not reproduce how Rogue Legacy 2 builds its rooms.",
+  "useKo": "스팀 상점에 공개된 공식 예고편에서 짧은 구간을 소리 없이 발췌하고, 일부를 확대한 뒤 해설과 자막을 추가했습니다. Unity 시연은 얌얌코딩이 직접 구현한 것입니다.",
+  "useEn": "Short excerpts from the official trailer on Steam, without sound, partly enlarged, with narration and captions added. The Unity demonstration is our own implementation.",
+  "tech": [
+   "https://ggrecon.com/guides/rogue-legacy-2-biomes",
+   "https://en.wikipedia.org/wiki/Rogue_Legacy_2"
+  ]
+ },
+ "coverShot": "G3",
+ "coverAt": 39.36,
+ "coverOver": {
+  "src": "steam-256884105",
+  "crop": [
+   230,
+   0,
+   1170,
+   1080
+  ],
+  "chip": "늘 같은 자리"
+ }
+}
