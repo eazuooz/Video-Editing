@@ -1,0 +1,167 @@
+{
+ "n": 11104,
+ "code": "LD11.04",
+ "slug": "leveldesign-11-04-jump-fits-in-random-rooms",
+ "topicId": "11.04",
+ "voice": "voxcpm2",
+ "tail": 0.8,
+ "game": "Spelunky 2",
+ "gameKo": "스펠렁키 2",
+ "headline": [
+  "방은 매번 랜덤인데,",
+  "왜 점프는 늘 닿지?"
+ ],
+ "title": {
+  "ko": "방은 매번 랜덤인데, 왜 점프는 늘 딱 닿을까? #게임개발 #게임제작 #레벨디자인 #절차적생성 #스펠렁키",
+  "en": "Random rooms, yet every jump fits? #gamedev #indiedev #leveldesign #procedural #spelunky"
+ },
+ "question": "들어갈 때마다 방이 바뀌는 게임인데, 왜 점프할 자리는 늘 남아 있을까?",
+ "payoff": "블록을 하나씩 아무렇게나 놓는 것이 아니라, 사람이 점프로 재며 만든 방 조각을 섞기 때문이다. 가시와 괴물만 바꿔도 같은 조각이 다른 방처럼 느껴진다.",
+ "reference": {
+  "codes": [
+   "LD11.04"
+  ],
+  "label": "주제 참고 도서",
+  "labelEn": "Topic reference (book)",
+  "channel": "Christopher W. Totten, An Architectural Approach to Level Design (11장)",
+  "url": "",
+  "urls": [
+   "http://tinysubversions.com/spelunkyGen2/",
+   "http://tinysubversions.com/spelunkyGen/",
+   "https://book.leveldesignbook.com/process/blockout/metrics"
+  ],
+  "structure": "기존 초안(projects/shorts-leveldesign-11-04)의 논리와 순서를 지킨다: 방이 바뀌어도 뛰며 나아갈 수 있다 → 블록을 무작위로 놓는 것과 미리 만든 방 조각을 섞는 것은 다르다 → 캐릭터의 점프를 먼저 정하고 그 점프로 지나갈 수 있는 방을 만든다 → 조각을 바꿔 끼워도 양쪽 끝이 이어져야 한다 → 같은 조각도 적과 가시가 바뀌면 다른 상황이 된다. 사람이 만든 방 틀을 섞고 일부 칸만 확률로 바꾼다는 것은 다리우스 카제미가 공개한 원작 스펠렁키 해설 두 편에서 확인했다. 해설에는 점프가 닿는지 어떻게 시험했는지는 나오지 않으므로, 점프로 재며 만든다는 부분은 우리 시연의 방법으로만 보여 준다. 후속작이 같은 방식으로 만들어지는지는 확인하지 않아 설명란에 적는다."
+ },
+ "engineChoice": "Unity에서는 점프 높이와 거리를 숫자로 정해 두고, 무작위로 쌓은 벽과 사람이 만든 방 조각을 같은 강아지의 같은 점프로 시험할 수 있다. 조각의 순서와 안에 든 것만 바꾸고 점프 곡선은 그대로 둔다.",
+ "assetRecords": [
+  {
+   "library": "own",
+   "asset": "Ep11104.cs",
+   "use": "무작위 블록 동굴, 점프 곡선, 방 조각 카드, 슬롯머신 방, 가시와 개구리와 북"
+  },
+  {
+   "library": "own",
+   "asset": "YamCat.cs",
+   "use": "강아지, 눈 가린 고양이, 목수 고양이, 마술사 고양이"
+  }
+ ],
+ "sfx": true,
+ "shots": {
+  "G1": {
+   "type": "game",
+   "layout": "crop",
+   "marks": [],
+   "src": "steam-256796140",
+   "crop": [
+    480,
+    60,
+    1040,
+    960
+   ],
+   "chip": "매번 바뀌는 유적",
+   "sub": "방 조각 조립(Room Templates)",
+   "in": 0.22
+  },
+  "D1": {
+   "type": "demo",
+   "chip": "아무렇게나 쌓은 방",
+   "sub": "01  눈 감고 쌓으면",
+   "overlay": [],
+   "after": 0.5,
+   "p": {
+    "tb": 0.528,
+    "ts": 0.704
+   }
+  },
+  "D2": {
+   "type": "demo",
+   "chip": "점프로 재는 방 조각",
+   "sub": "02  점프가 자가 된다",
+   "overlay": [],
+   "after": 0.45
+  },
+  "D3": {
+   "type": "demo",
+   "chip": "방 조각을 섞는다",
+   "sub": "03  순서만 랜덤",
+   "overlay": [],
+   "after": 0.9
+  },
+  "D4": {
+   "type": "demo",
+   "chip": "같은 방, 다른 손님",
+   "sub": "04  안에 든 것만 바꾼다",
+   "overlay": [],
+   "after": 0.7
+  },
+  "G2": {
+   "type": "game",
+   "layout": "crop",
+   "marks": [],
+   "src": "steam-256796140",
+   "crop": [
+    480,
+    60,
+    1040,
+    960
+   ],
+   "chip": "점프는 닿았는데…",
+   "sub": "섞는 건 랜덤, 점프는 사람 솜씨",
+   "in": 185.86
+  }
+ },
+ "lines": [
+  {
+   "id": "11104-01",
+   "shot": "G1",
+   "ko": "방은 매번 랜덤인데, {t|점프}는 왜 늘 닿을까요?",
+   "en": "The rooms are random every time, so why does {t|every jump} fit?"
+  },
+  {
+   "id": "11104-02",
+   "shot": "D1",
+   "ko": "블록을 아무렇게나 쌓으면요? {p|쿵! 풍덩!}",
+   "en": "What if you stack the blocks at random? {p|Bonk! Splash!}"
+  },
+  {
+   "id": "11104-03",
+   "shot": "D2",
+   "ko": "그래서 {t|방 조각}은 사람이, 점프로 재면서 만들어요.",
+   "say": "그래서 방 조각은 사람이 점프로 재면서 만들어요.",
+   "en": "So a person builds the {t|room pieces}, measuring with the jump."
+  },
+  {
+   "id": "11104-04",
+   "shot": "D3",
+   "ko": "랜덤은 그 조각을, {t|카드처럼 섞는} 거고요.",
+   "say": "랜덤은 그 조각을 카드처럼 섞는 거고요.",
+   "en": "Random just {t|shuffles those pieces} like cards."
+  },
+  {
+   "id": "11104-05",
+   "shot": "D4",
+   "ko": "가시랑 괴물만 바꿔도, {r|딴 방} 같죠.",
+   "say": "가시랑 괴물만 바꿔도 딴 방 같죠.",
+   "en": "Swap only the spikes and monsters and it feels like {r|another room}."
+  },
+  {
+   "id": "11104-06",
+   "shot": "G2",
+   "ko": "섞는 건 랜덤, 점프 자리는 {r|사람 솜씨}!",
+   "en": "The shuffle is random, the jumps are {r|made by hand}!"
+  }
+ ],
+ "description": {
+  "ko": "방이 매번 바뀌는 게임에서도 점프할 자리가 늘 남아 있는 까닭을 다룹니다. 다리우스 카제미가 공개한 원작 스펠렁키 해설에 따르면, 방은 블록을 하나씩 아무렇게나 놓아 만들지 않습니다. 사람이 미리 만든 가로 열 칸, 세로 여덟 칸짜리 방 틀을 골라 끼우고, 그중 일부 칸과 정해진 자리의 작은 묶음만 확률로 바꿉니다. 방 틀을 좌우로 뒤집기도 합니다. 이렇게 하면 방의 뼈대는 사람이 정한 그대로 남습니다. 해설에는 만든 사람이 점프가 닿는지 어떻게 시험했는지는 나오지 않습니다. 점프 높이와 거리를 먼저 재고 그 숫자에 맞춰 발판을 놓는 방법은 레벨 디자인에서 널리 쓰는 방식이며, 시연은 그 방법을 직접 만든 모형으로 보여 줍니다. 시연에서 강아지의 점프는 높이 두 칸, 거리 세 칸으로 고정했습니다. 무작위로 쌓은 방에서는 벽이 너무 높거나 틈이 너무 넓은 곳이 생겼고, 같은 점프로 재서 만든 방 조각은 순서를 바꾸거나 뒤집어도 모두 지나갈 수 있었습니다. 조각의 양쪽 끝 높이를 똑같이 맞춰 두었기 때문입니다. 영상 속 게임 화면은 후속작 스펠렁키 2의 공식 예고편이며, 2편도 똑같은 방식으로 만들어지는지는 확인하지 않았습니다.",
+  "en": "Why there is always room to jump in a game whose rooms change every time. According to Darius Kazemi's public explanation of the original Spelunky, rooms are not built by dropping blocks one by one. A room template, made by a person and ten by eight tiles large, is picked and fitted in, and only some tiles and small groups at marked places are changed by chance. Templates are also mirrored at times. So the skeleton of a room stays as the person made it. The explanation does not say how the maker tested the jumps. Measuring the jump first and placing platforms to those numbers is common practice in level design, and the demonstration shows it with our own model. The dog's jump is fixed at two tiles high and three tiles far. In the room stacked at random some walls were too high and some gaps too wide, while pieces built with the same jump could all be crossed in any order and mirrored, because both ends of every piece have the same height. The game footage is the official trailer of the sequel, Spelunky 2, and we did not check whether the sequel builds its rooms in exactly the same way.",
+  "useKo": "스팀 상점에 공개된 공식 예고편에서 짧은 구간을 소리 없이 발췌하고, 일부를 확대한 뒤 해설과 자막을 추가했습니다. Unity 시연은 얌얌코딩이 직접 구현한 것입니다.",
+  "useEn": "Short excerpts from the official trailer on Steam, without sound, partly enlarged, with narration and captions added. The Unity demonstration is our own implementation.",
+  "tech": [
+   "http://tinysubversions.com/spelunkyGen2/",
+   "http://tinysubversions.com/spelunkyGen/",
+   "https://book.leveldesignbook.com/process/blockout/metrics"
+  ]
+ },
+ "coverShot": "G1",
+ "coverAt": 2.06
+}
