@@ -41,6 +41,8 @@ namespace ClaudeShorts {
     // k: 0 on all fours, 1 upright with the front paws stretched up to grab something
     public void Reach(float k, float t) { Eyes(true); body.localPosition = V(0, 0.42f + 0.16f * k, 0); body.localRotation = Quaternion.Euler(0, 0, 64 * k); head.localRotation = Quaternion.Euler(0, 0, -34 * k); for (int i = 0; i < 4; i++) leg[i].localRotation = Quaternion.Euler(0, 0, i < 2 ? 112 * k : -52 * k + 8 * Mathf.Sin(t * 9 + i)); Tail(t, 48 + 40 * k); }
     public void Tumble(float angle, float t) { Eyes(false); body.localPosition = V(0, 0.45f, 0); body.localRotation = Quaternion.Euler(0, 0, angle); head.localRotation = Quaternion.Euler(0, 0, 10 * Mathf.Sin(t * 20)); for (int i = 0; i < 4; i++) leg[i].localRotation = Quaternion.Euler(0, 0, i < 2 ? 70 : -70); Tail(t, 60); }
+    // call after a pose: turns only the tail (for example flat along the floor when the cat lies on its back)
+    public void TailAt(float t, float a) { Tail(t, a); }
     public void Sit(float t) { Eyes(t % 2.7f > 0.12f); body.localPosition = V(0, 0.40f, 0); body.localRotation = Quaternion.Euler(0, 0, 38); head.localRotation = Quaternion.Euler(4 * Mathf.Sin(t * 1.4f), 0, -38 + 3 * Mathf.Sin(t * 2)); for (int i = 0; i < 4; i++) leg[i].localRotation = Quaternion.Euler(0, 0, i < 2 ? -34 : 44); Tail(t, 40); }
   }
 }
