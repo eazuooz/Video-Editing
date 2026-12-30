@@ -1,0 +1,106 @@
+{
+  "viewerQuestion": "문을 치웠는데 왜 모래 한 알이 공중에서 멈췄을까? 노이타는 가만있는 더미까지 매번 확인할까?",
+  "answer": "모형은 문을 뺄 때 바뀐 칸을 기록하지 않아 그 위의 알을 놓쳤다. 검사 목록에 한 칸만 되돌리면 알이 떨어진다. 이동이 계속되면 떠난 곳과 도착한 곳 근처를 다시 보고, 다 멎으면 목록을 비운다. 노이타의 개발 사례는 구역에 변화를 표시한다는 점까지 연결한다.",
+  "checks": {
+    "clarity": "붉은 더미를 본 뒤 모형에서 문을 뺐는데도 뜬 알을 먼저 보여 준다. 아래 세 칸을 막고 재료를 바꿔 규칙을 알아본 뒤 뜬 알로 돌아온다.",
+    "criticalCaseCoverage": "바로 아래, 오른쪽 아래, 양옆, 바닥과 구멍을 구분했다. 한 알이 여러 번 떨어지는 오류와 아예 검사 대상에 들지 못한 오류는 다른 시연이다.",
+    "requestedDelivery": "노이타의 세 장면과 열두 가지 Unity 실험을 연결했다. 게임에 쌓인 가루가 모형과 똑같은 오류를 보였다고 단정하지 않는다.",
+    "minimumEffectiveChange": "첫 원음 15구간 중 6·8·9·13번만 다시 녹음했다. 99와 9를 가리키는 표식은 해당 소리에 맞춰 나뉜다.",
+    "viewerExperience": "전체 판에서 위치를 보고 확대 칸에서 움직임을 본다. 모래는 주황색 동그라미, 물은 파란 물방울이라 색을 빼도 모양으로 구분할 수 있다.",
+    "wholeStoryAndAlternatives": "위에서 훑을 때 다섯 번 이동하는 모습으로 시작한다. 아래에서 훑는 방법과 한 차례만 이동 표시를 남기는 방법을 따로 비교한 뒤 검사 범위를 좁힌다.",
+    "defectTriageAndRegression": "중단 전에 확보한 108쌍은 재개 뒤의 108쌍과 같다. 마지막 30쌍까지 두 크기의 해시와 휴대폰 크기 화면을 확인했다. 마지막 시야에서 인물이 가장자리에 걸리지만 관찰할 비탈은 중앙에 있고 숫자나 고양이가 자막을 가리지 않는다."
+  },
+  "continuousReferencePlayback": false,
+  "limitations": "참고작은 기존 전사·음성 검토와 64개 정지 표본으로 대조했다. 끝 게임 화면의 왼쪽 인물 일부가 화면 밖에 걸친다. 관찰 대상은 비탈의 변화다. 모형 칸수는 노이타의 내부 수치가 아니다.",
+  "tests": [
+    {
+      "expect": "자리가 막혔을 때 물이 옆으로 가는 차이를 입자 수를 바꾸지 않고 볼 수 있나?",
+      "seen": "여덟 차례 뒤 모래 네 알 중 셋은 바닥에, 하나는 그 위에 놓인다. 물 네 방울은 바닥 한 줄에 놓인다."
+    },
+    {
+      "expect": "같은 알이 한 번만 움직이는 이유가 시각적으로 드러나는가?",
+      "seen": "검사 순서와 이동 횟수를 따로 표시했다. 다섯 칸을 내려간 뒤 한 칸만 내려가는 경우를 비교하고 점이 사라지는 다음 차례까지 확인했다."
+    },
+    {
+      "expect": "문을 지우는 것만으로 해결되는가?",
+      "seen": "바뀐 칸을 검사 목록에 넣지 않으면 모래는 뜬다. 같은 알을 두고 한 칸만 등록하면 비로소 떨어진다."
+    },
+    {
+      "expect": "첫 차례 검사량이 다르면 낙하 결과도 달라지는가?",
+      "seen": "99칸과 문 주변 9칸이 모두 한 칸을 움직인다. 떠난 자리와 도착한 자리의 이웃을 합치면 겹친 6칸을 빼고 12칸이다. 바닥에 멎은 뒤 다음 목록은 0이다."
+    }
+  ],
+  "observedFrames": [
+    0,
+    14,
+    1394,
+    1541,
+    1840,
+    2303,
+    2645,
+    4015,
+    4016,
+    4189,
+    4190,
+    4316,
+    4642,
+    4643,
+    4917,
+    4943,
+    5141,
+    5142,
+    5182
+  ],
+  "n": 115,
+  "edition": "7b96f46c927cd7001647",
+  "plan": "55445a2900a1406bba4dff5a9134e69bfe8acddc53649c2459a4ddf36f6e3076",
+  "passes": [
+    {
+      "observations": "원작은 떠 있는 모래로 시작해 한 알을 확인하는 규칙, 검사 순서, 검사 범위를 다룬다. 게임에서 움직임이 없는 장면만으로 내부 처리량을 알 수 없다.",
+      "actions": "발판 위 붉은 더미로 질문하고, 문을 제거했는데도 모래가 뜨는 상황을 별도 실험으로 만들었다. 불똥 이후 처음의 고장을 다시 보여 주고 검사 대상에서 빠진 한 칸만 복구했다.",
+      "recheck": "원작 28.033333초의 전사와 화면 표본을 47개 발화와 시간 순으로 대조했다. 첫 장면과 마지막 비탈에서 보이는 사실, 실험 수치, 노이타의 구역 처리 설명을 구분했다."
+    },
+    {
+      "observations": "모래와 물을 한 알만 보여 주면 바닥에 남는 차이가 약하다. 위부터 검사할 때 같은 알을 반복해서 만나는 현상과 멈춘 알을 놓치는 현상은 원인이 다르다.",
+      "actions": "재료별로 네 개를 같은 구멍에 넣어 3+1과 4를 나란히 보였다. 시연에서 이동 흔적과 검사 순서를 가르고 전체 검사와 문 주변 검사를 같은 첫 차례로 맞췄다.",
+      "recheck": "5칸과 1칸, 흰 점의 초기화, 검사 칸을 되돌린 뒤 낙하를 확인했다. 4016·4190에서 판의 표식이 99·9칸 순서로 나오며 문장 자막에는 숫자가 먼저 보인다. 4643에서 총 12칸, 4917에서 다음 목록 0칸을 확인했다."
+    },
+    {
+      "observations": "네 개 구간을 다시 녹음했다. 합성 후 자동 전사는 알을 R로, 알에를 아래로 적었고, 일부 수를 숫자로 표기했다. 끝의 비탈에서 인물이 왼쪽에 걸친다.",
+      "actions": "최종 소리 86.37초를 듣고 쉼과 연음, 목록에 빠진 알, 아흔아홉과 아홉을 다시 들었다. 한영 자막과 실제 표시 시점을 대조하고 긴 영문은 24곳 줄였다. 표지는 밝은 더미가 중앙에 오는 첫 장면을 썼다.",
+      "recheck": "자막본·클린본 5183프레임씩 검사하고 두 크기 표본 138쌍과 마지막 자막 종료를 대조했다. 14곳의 소리 연결에 3dB 이상 차이가 없다. 단독 재생기의 탐색 기록과 검수 파일 아홉 개를 확인했다."
+    }
+  ],
+  "evidence": {
+    "inputs.json": "7b96f46c927cd70016470683fdc1f06d5fb8b50b984cba640ee5302003cff350",
+    "timeline.json": "6c41f3a82f96400309447207ba5e393ba9d56a3039f2cee71579d8d792f7845a",
+    "selected.json": "e2e4b381b3b03c9d7d56476511b9ec591817e6945aeb6023d794b62e5531a79e",
+    "audit.json": "b4a44f2af61a42f2e293ba738cd1e21e16fc90cf5d88e6729c373732506595e2",
+    "listening.json": "ca38fd6bc5249e6e476646572cf16e1fd835e8c7b72a17e5389f7b02c9859c4f",
+    "levels.json": "31b01098a7a7ef62d13d3ce79a574dcd0492b3bbd7e8018288c22e76d89be91d",
+    "subtitles.json": "48c8e201d5c20988957ba1082a1b5a9b8239ac8a8fa9653c708b2a3f33886822",
+    "english.json": "d6c28b46b99a63f56cdcdf087c4cdac1c8893bca93008b24c06a9d8afd45ca76",
+    "preview/proof.json": "a531c5e84da29b781534ab5046e54b272ef36200a7352b760b38386e8fb7bbf5",
+    "encoded.json": "0a8eb9fda603695830215207e56214cf2f9c9c5bc2055a43e01b5c662f5f77a9",
+    "decoded.json": "e147febc72006655a179cfe413a87471809ef6ab2134a582c454db7ef0bab1ce",
+    "mix-readback/audit.json": "98d4c7e1936cbc5bfe8b90d751d188e24867b452011766e079d7cf3fe319de64",
+    "mix-readback/job.json": "bb30204e6fde888b9e09a14d0127311ad67261fe6727d6efecc86b4aa03da6f4",
+    "listening-source.json": "7a4940fe54c0355ea5afe6f47fdbcb5523e318e807d31fddc2e7d19956c75f38",
+    "trials/115-copy-v1.json": "4eda7fdc03d01522b2a684f4a5ab76b0a29658fc2c29f2ec57f58854a48fe49c",
+    "trials/115-selected-listen-v1.json": "26391f2c9909ca059816aaee4dc68e652b6a1e1a636b202da85f273926d0cb30",
+    "trials/115-final-listen-v1.json": "09b373fe789f24337632473b202da7931bf46f3ecc022e20f3fd2d75abe6b27f",
+    "trials/115-preview-review-v1.json": "0e74c4111145f06cb233a1c20f3e8963b929ebde5744232d4e56677019a7fcee",
+    "trials/115-revision-source-study-v1.json": "970002053d4c60c3efdb82be317ee5cc67db67ef01f809992a81a7127eadcc5a",
+    "trials/115-native-sheet-review-v1.json": "622f9d228a064e1d427ca3beeb167e2008a777b1ad51c598783eab4e8e50d52c",
+    "plans/115.json": "55445a2900a1406bba4dff5a9134e69bfe8acddc53649c2459a4ddf36f6e3076",
+    "package.json": "5a78916035ccb5b6117abd9214d2783fe90890e4f19830840720d1cd9616759f",
+    "player-playback.json": "e91e825772019461f5f455358bdc700fdab3beb059d415daeb3fd079401e0d2f"
+  },
+  "holds": [],
+  "humanApproved": false,
+  "humanListening": false,
+  "assistantListening": true,
+  "uploaded": false,
+  "localReviewOnly": true,
+  "publicUseConfirmed": false
+}
