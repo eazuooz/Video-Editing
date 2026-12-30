@@ -46,6 +46,12 @@ if __name__ == "__main__":
     ensure(9355, "", b'yamyam.sakurai.position.v1',
            ["-m", "http.server", "9355", "--bind", "127.0.0.1",
             "--directory", "production/planning/sakurai-progress"])
+    if (Path(__file__).parent / 'audit-20261230/archive_view.py').is_file():
+        try:
+            ensure(9358, 'health', b'sakurai-review-20261230',
+                   ['production/batches/sakurai-258/audit-20261230/archive_view.py'])
+        except RuntimeError as error:
+            print(error)
     print(BOARD)
     if not args.no_browser:
         os.startfile(BOARD)
