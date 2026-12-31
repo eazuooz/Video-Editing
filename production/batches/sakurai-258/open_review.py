@@ -52,6 +52,12 @@ if __name__ == "__main__":
                    ['production/batches/sakurai-258/audit-20261230/archive_view.py'])
         except RuntimeError as error:
             print(error)
+    if (Path(__file__).parent / 'revision49/review.json').is_file():
+        try:
+            ensure(9374, 'health', b'yamyam-revision49',
+                   ['production/batches/sakurai-258/revision49/review.py'])
+        except RuntimeError as error:
+            print(error)
     print(BOARD)
     if not args.no_browser:
         os.startfile(BOARD)
