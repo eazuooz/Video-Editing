@@ -23,11 +23,23 @@ def psst():
     e = .7 * np.exp(-((t - .05) / .022) ** 2) + np.where(t > .10, np.minimum(1, (t - .10) / .02) * np.exp(-np.maximum(0, t - .20) * 22), 0)
     y = _band(n, 1800, 11000, 7) * e; return .24 * y / np.abs(y).max()
 def soft(): return .40 * knock()
+def creak():
+    """An old hinge: a train of small slips that gets faster, ringing in a wooden door."""
+    n = int(.85 * SR); t = np.arange(n) / SR; rate = 34 + 95 * (t / t[-1]) ** 1.6 + 9 * np.sin(2 * np.pi * 5.2 * t); ph = np.cumsum(rate) / SR; x = np.zeros(n); at = np.flatnonzero(np.diff(np.floor(ph)) > 0); x[at] = np.random.default_rng(9).uniform(.5, 1, len(at)); r = np.arange(int(.05 * SR)) / SR
+    ir = sum(a * np.sin(2 * np.pi * f * r) * np.exp(-r * q) for f, a, q in ((430, .5, 70), (760, 1, 90), (1290, .8, 110), (2150, .4, 160))); y = np.convolve(x, ir)[:n] * np.sin(np.pi * np.minimum(1, t / t[-1])) ** .5; return .30 * y / np.abs(y).max()
+def brass(f, sec):
+    n = int(sec * SR); t = np.arange(n) / SR; b = np.minimum(1, t / .035) * np.exp(-t * 1.1); y = sum(np.sin(2 * np.pi * k * f * t + .3 * k) / k * b ** (.6 + .28 * k) for k in range(1, 11)); return y * np.minimum(1, (sec - t) / .09)
+def tada():
+    """Two short party-horn chords of our own: a pick-up and a long one."""
+    y = np.zeros(int(1.05 * SR))
+    for at, sec, notes in ((0, .13, (392.0, 493.88, 587.33)), (.15, .88, (523.25, 659.26, 783.99, 1046.5))):
+        for f in notes: z = brass(f, sec); a = int(at * SR); y[a:a + len(z)] += z
+    return .36 * y / np.abs(y).max()
 def pluck(f):
     """One short marimba-like note, for demos where a press plays a tone."""
     n = int(.55 * SR); t = np.arange(n) / SR; y = np.sin(2 * np.pi * f * t) * np.exp(-t * 9) + .30 * np.sin(2 * np.pi * 3.93 * f * t) * np.exp(-t * 32) + .10 * _band(n, 1500, 5000, 8) * np.exp(-t * 220); y[:72] *= np.linspace(0, 1, 72); y[-2400:] *= np.linspace(1, 0, 2400); return .30 * y / np.abs(y).max()
 NOTES = [392.0, 440.0, 523.25, 587.33, 659.25, 783.99, 880.0, 1046.5]   # five-tone scale from G4 to C6
-SOUNDS = dict(whoosh=whoosh, hit=hit, knock=knock, drum=drum, psst=psst, soft=soft, **{f'n{i}': (lambda f=f: pluck(f)) for i, f in enumerate(NOTES)})
+SOUNDS = dict(creak=creak, tada=tada, whoosh=whoosh, hit=hit, knock=knock, drum=drum, psst=psst, soft=soft, **{f'n{i}': (lambda f=f: pluck(f)) for i, f in enumerate(NOTES)})
 REAR = ([1000, 1500, 2200, 3300, 4800, 7000, 9500, 12000], [-2.9, -2.7, -4.8, -3.6, -3.2, -4.6, -6.1, -11.9])   # back minus front, dB, from the ear-flap wave model of episode 136
 def place(y, az):
     """Headphone placement of a mono sound: 0 front, 90 right, 180 back, -90 left. Spherical-head delay and shadow (Woodworth; Brown and Duda), duller from behind."""

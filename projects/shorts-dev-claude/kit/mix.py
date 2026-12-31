@@ -4,7 +4,7 @@ import sys
 from common import *
 import numpy as np, soundfile as sf
 from compose import timeline, HEAD, FPS
-import sfx
+import sfx, score
 MUSIC = R / 'shared/assets/music/youtube-audio-library/Nimbus-Eveningland.mp3'
 TAME = 'acompressor=threshold=0.2:ratio=4:attack=2:release=80:knee=2:detection=peak:makeup=1'
 def ff(*a): subprocess.run(['ffmpeg', '-v', 'error', '-y', *map(str, a)], check=True)
@@ -22,6 +22,18 @@ def sound_events(ep, pl, runs):
             if rows[g].get('snd') and not (i and rows[g - 1].get('snd') == rows[g]['snd']): out.append(((r['a'] + i) * 800, rows[g]['snd']))
             g += 1
     assert g == len(rows) and out; return out
+def own_music(ep, pl, runs, n):
+    """Our own pieces for demos about hearing. The plan sets the loudness ("score": {"lufs": -21}); the scene names the piece on every frame (trace value "music")."""
+    if not pl.get('score'): return None
+    rows = [json.loads(l) for l in (CAP / f'{ep:03}' / 'full' / 'trace.jsonl').read_text(encoding='utf-8').splitlines()]; frames = [{} for _ in range(n // 800)]; g = 0
+    for r in runs:
+        if pl['shots'][r['shot']]['type'] != 'demo': continue
+        for i in range(r['a'], r['b']): assert rows[g]['shot'] == r['shot'], ('capture does not match the narration timing', r['shot'], rows[g]['shot']); frames[i] = rows[g]; g += 1
+    assert g == len(rows); made = {}
+    def gain(name):
+        if name not in made: f = AUD / f'{ep:03}' / 'piece.wav'; sf.write(f, score.piece(name), 48000, subtype='FLOAT'); made[name] = 10 ** ((pl['score']['lufs'] - loud(f)[0]) / 20); f.unlink()
+        return made[name]
+    return (*score.music_track(frames, n, gain), sorted(made))
 def mix(ep):
     check_storage(); d = AUD / f'{ep:03}'; pl, cues, runs, total = timeline(ep); n = total * 800; tm = read(d / 'timing.json')
     v, sr = sf.read(d / 'voice.wav', dtype='float32'); r2 = 48000 // sr; assert sr in (24000, 48000) and sha(d / 'voice.wav') == tm['voiceSha']   # r2: samples of the mix per voice sample
@@ -30,8 +42,10 @@ def mix(ep):
     I, _ = loud(d / 'voice-tamed.wav'); vg = -16 - I
     ff('-ss', '13', '-stream_loop', '-1', '-i', MUSIC, '-t', f'{n / 48000:.4f}', '-af', 'aresample=48000,aformat=channel_layouts=stereo', '-c:a', 'pcm_f32le', d / 'music-raw.wav')
     Im, _ = loud(d / 'music-raw.wav'); target = pl.get('musicLufs', -32); mg = target - Im; dur = n / 48000
+    own = own_music(ep, pl, runs, n); bg = mg
+    if own: m, _ = sf.read(d / 'music-raw.wav', dtype='float32', always_2d=True); m = np.pad(m, ((0, max(0, n - len(m))), (0, 0)))[:n] * 10 ** (mg / 20) * own[1][:, None] + own[0]; sf.write(d / 'music-raw.wav', m, 48000, subtype='FLOAT'); bg = 0.0
     graph = (f'[0:a]volume={vg:.3f}dB,alimiter=limit=0.75:attack=5:release=50:level=false:latency=true,asplit=2[vo][key];'
-             f'[1:a]volume={mg:.3f}dB,afade=t=in:d=0.25,afade=t=out:st={dur - 0.8:.3f}:d=0.8[bg];'
+             f'[1:a]volume={bg:.3f}dB,afade=t=in:d=0.25,afade=t=out:st={dur - 0.8:.3f}:d=0.8[bg];'
              '[bg][key]sidechaincompress=threshold=0.045:ratio=3.2:attack=15:release=350:makeup=1[duck];'
              f'[vo][duck]amix=inputs=2:normalize=0,atrim=end_sample={n},alimiter=limit=0.8:level=false:latency=true[mix]')
     ff('-i', d / 'voice-tamed.wav', '-i', d / 'music-raw.wav', '-filter_complex', graph, '-map', '[mix]', '-c:a', 'pcm_f32le', d / 'mix.wav')
@@ -51,7 +65,7 @@ def mix(ep):
         a = c['a'] * 800; b = c['b'] * 800; seg = mono[a:b]; k = 2400; fr = seg[:len(seg) // k * k].reshape(-1, k); e = 10 * np.log10((fr * fr).mean(axis=1) + 1e-12); vs = v[a // r2:b // r2]; vf = vs[:len(fr) * (k // r2)].reshape(-1, k // r2); ve = 10 * np.log10((vf * vf).mean(axis=1) + 1e-12); act = e[:len(ve)][ve >= ve.max() - 22]   # only frames where the narrator is speaking
         lv.append(round(float(np.median(act)) + corr, 2))
     store(d / 'mix.json', dict(ep=ep, soundEffects=len(events), frames=total, samples=n, voiceGainDb=round(vg, 3), musicGainDb=round(mg, 3), musicTargetLufs=target, duck=dict(threshold=0.045, ratio=3.2, attackMs=15, releaseMs=350), onsetTaming=TAME,
-          correctionDb=round(corr, 3), finalLufs=If, finalPeakDbfs=pk, cueSpeechMedianDb=lv, cueLevelRangeDb=round(max(lv) - min(lv), 2), adjacentMaxStepDb=round(max(abs(a - b) for a, b in zip(lv, lv[1:])), 2), music='Nimbus — Eveningland (YouTube Audio Library)', musicSha=sha(MUSIC), masterSha=sha(d / 'master.m4a'), humanListening='pending'))
+          correctionDb=round(corr, 3), finalLufs=If, finalPeakDbfs=pk, cueSpeechMedianDb=lv, cueLevelRangeDb=round(max(lv) - min(lv), 2), adjacentMaxStepDb=round(max(abs(a - b) for a, b in zip(lv, lv[1:])), 2), music='Nimbus — Eveningland (YouTube Audio Library)', musicSha=sha(MUSIC), ownMusic=dict(pieces=own[2], targetLufs=pl['score']['lufs'], source='kit/score.py, synthesised by us without samples') if own else None, masterSha=sha(d / 'master.m4a'), humanListening='pending'))
     for f in ('voice-timeline.wav', 'voice-tamed.wav', 'music-raw.wav'): (d / f).unlink()
     print('mix', round(If, 2), 'LUFS peak', pk, 'cue level range', round(max(lv) - min(lv), 2), 'dB')
 if __name__ == '__main__': mix(int(sys.argv[1]))
