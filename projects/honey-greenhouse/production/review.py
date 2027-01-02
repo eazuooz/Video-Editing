@@ -4,9 +4,11 @@ from urllib.parse import urlsplit
 import chapters as guide
 p=pathlib.Path(__file__).resolve().parent
 proj=p.parent
-lesson='lesson' in sys.argv
-out=(p/'local/lesson-v2/delivery/output' if lesson else p.parents[2]/'output')/proj.name
-timing=p/('local/lesson-v2' if lesson else 'local/tutorial')/'edit/timing.json'
+model='model' in sys.argv
+lesson='lesson' in sys.argv or model
+episode=p/'local'/('model-v3' if model else 'lesson-v2' if lesson else 'tutorial')
+out=(episode/'delivery/output' if lesson else p.parents[2]/'output')/proj.name
+timing=episode/'edit/timing.json'
 
 def compare(ts):
  if not lesson:return ''
@@ -29,8 +31,12 @@ def page():
  buttons=''
  for i,name in chapters:
   start=ts[i-1]['first']/60; t=int(start)
-  buttons+=f'<button data-at="{start:.6f}"><time>{t//60:02}:{t%60:02}</time>{name}</button>'
+  key=html.escape(str(ts[i-1]['key']),quote=True)
+  buttons+=f'<button data-at="{start:.6f}" data-part="{key}"><time>{t//60:02}:{t%60:02}</time>{name}</button>'
  text=(p/'practical.md').read_text(encoding='utf8')
+ if model:
+  intro,rest=text.split('## 먼저 3번 기술을 직접 써 보기',1)
+  text=intro+(p/'model_practical.md').read_text(encoding='utf8').strip()+'\n\n## 먼저 3번 기술을 직접 써 보기'+rest
  def mark(t):
   s=html.escape(t)
   s=re.sub(r'\[([^]]+)\]\((https://[^)]+)\)',r'<a href="\2" target="_blank" rel="noopener">\1 ↗</a>',s)
@@ -45,7 +51,7 @@ def page():
   elif a.startswith('|'):
    blocks+='<table>'+''.join('<tr>'+''.join('<td>'+mark(s.strip())+'</td>' for s in row[1:-1].split('|'))+'</tr>' for row in a.splitlines() if '---' not in row)+'</table>'
   elif a.strip():blocks+='<p>'+mark(a)+'</p>'
- lab=(p/'helmet.html').read_text(encoding='utf8')
+ lab=(p/('model_lab.html' if model else 'helmet.html')).read_text(encoding='utf8')
  title=html.escape(json.loads((proj/'project.json').read_text(encoding='utf8'))['title'])
  return ('''<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>얌얌코딩 · Honey Greenhouse</title><style>
@@ -69,7 +75,7 @@ nav button{padding-block:6px;font-size:15px}nav time{margin-right:10px}
 @media(max-width:520px){.seektitle,.controls{gap:5px}.controls button{padding-inline:6px}.seektitle{font-size:15px}}
 </style>
 <video controls playsinline preload="metadata" src="captioned.mp4"></video>'''+compare(ts)+'''
-<aside><a href="captioned.mp4">자막 영상</a><a href="clean.mp4">무자막 영상</a><a download href="ko.srt">한국어 SRT</a><a download href="en.srt">English SRT</a><a href="#helmet">헬멧 실습 ↓</a><a href="#tips">프롬프트 ↓</a></aside></div>
+<aside><a href="captioned.mp4">자막 영상</a><a href="clean.mp4">무자막 영상</a><a download href="ko.srt">한국어 SRT</a><a download href="en.srt">English SRT</a><a href="#helmet">헬멧 실습 ↓</a>'''+('<a href="#portrait">입 비율 실습 ↓</a>' if model else '')+'''<a href="#tips">프롬프트 ↓</a></aside></div>
 <nav aria-label="강의 목차">'''+buttons+'''</nav></main><article>'''+lab+'''<h2 id="tips">설치 명령과 한국어 프롬프트</h2>'''+blocks+'''</article>
 <script>
 let v=document.querySelector('video'),list=Array.from(document.querySelectorAll('[data-at]'));
@@ -99,6 +105,13 @@ if(panel){
  v.addEventListener('play',()=>{moment.textContent=initial;for(const btn of jumps)btn.classList.remove('on')});
 }
 for(let b of list)b.onclick=()=>{v.currentTime=Number(b.dataset.at);v.play();v.scrollIntoView({block:'nearest'})};
+const requested=new URLSearchParams(location.search).get('part');
+const selected=list.find(el=>el.dataset.part===requested);
+if(selected){
+ const jump=()=>{v.currentTime=Number(selected.dataset.at)+.04};
+ if(v.readyState>=1)jump();else v.addEventListener('loadedmetadata',jump,{once:true});
+}
+if(location.hash==='#portrait' && document.querySelector('#portrait'))document.querySelector('#portrait').open=true;
 v.ontimeupdate=()=>{let cur=list.filter(b=>+b.dataset.at<=v.currentTime+.01).pop();for(let b of list)b.classList.toggle('on',cur===b)};
 for(let b of document.querySelectorAll('button.copy'))b.onclick=async()=>{
  let name=b.textContent,txt=b.previousElementSibling;
@@ -143,4 +156,4 @@ if __name__=='__main__':
    assert (out/(proj.name+'.'+key)).is_file()
    data=data.replace('"'+key+'"','"'+proj.name+'.'+key+'"')
   (out/'practice.html').write_text(data,encoding='utf8')
- else:http.server.ThreadingHTTPServer(('127.0.0.1',9387 if lesson else 9386),Serve).serve_forever()
+ else:http.server.ThreadingHTTPServer(('127.0.0.1',9390 if model else 9387 if lesson else 9386),Serve).serve_forever()

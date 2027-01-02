@@ -1,0 +1,130 @@
+<details id="helmet" open>
+<summary>직접 만들기　·　정면이 같은 두 헬멧, 옆모습은?</summary>
+<p>처음에는 그림에서 잰 한 줄로 시작합니다. <strong>원형</strong>과 <strong>허니 단면</strong>을 번갈아 누르고 옆면을 보세요. 정면 너비는 그대로인데 이마와 뒤통수의 길이가 달라집니다.</p>
+<div class="lesson">
+<div>
+<canvas id="dome" width="990" height="650" aria-label="앞뒤 깊이와 반너비에 맞춰 연결한 헬멧 단면의 입체 모형"></canvas>
+<div id="meshdata" aria-live="polite"></div>
+</div>
+<form id="shape">
+<div class="toggle"><button type="button" id="circle">원형</button><button type="button" id="sample">허니 단면</button><button type="button" id="profile">옆면</button><button type="button" id="front">정면</button></div>
+<label>반너비 <output></output><input name="w" type="range" min="80" max="170" value="131"></label>
+<label>앞쪽 깊이 <output></output><input name="f" type="range" min="70" max="195" value="148"></label>
+<label>뒤쪽 깊이 <output></output><input name="r" type="range" min="60" max="170" value="113"></label>
+<label>단면 개수 <output></output><input name="n" type="range" min="2" max="12" value="7"></label>
+<label>회전 각도 <output></output><input name="a" type="range" min="0" max="90" value="40"></label>
+<label class="wire"><input id="triangles" type="checkbox" checked> 삼각형 표시</label>
+<div class="toggle"><button type="reset">초기화</button><button type="button" id="saveobj">연습용 메시 저장 (.obj)</button></div>
+</form>
+</div>
+<p class="small">노란 고리는 도면 수치를 입력하는 자리입니다. 위쪽 곡선은 수업용으로 계산했습니다. 저장하면 현재 치수의 연습용 반구가 생깁니다. 모델의 한 단위는 도면의 한 픽셀이고, 위쪽 축은 Y입니다.</p>
+<section><pre id="shapePrompt"></pre><button class="copy">지금 치수로 요청문 복사</button></section>
+</details>
+<details id="portrait">
+<summary>얼굴 비율 연습　·　내 그림에서는 입을 얼마나 크게 그릴까?</summary>
+<p>제작자가 기록한 허니의 얼굴에서 눈높이와 턱 사이가 155픽셀일 때, 입 너비는 59픽셀, 입꼬리 높이는 5픽셀입니다. 이 표정의 비율을 다른 크기로 옮겨 보세요.</p>
+<label for="chin">내 그림의 눈높이부터 턱까지　<output for="chin" id="distance"></output></label>
+<input type="range" id="chin" min="50" max="400" value="100">
+<canvas id="smile" width="940" height="262" aria-label="기준 길이와 같은 비율로 그린 입 크기"></canvas>
+<p id="solution"></p>
+<section><pre id="facePrompt"></pre><button class="copy">얼굴 수정 요청문 복사</button></section>
+</details>
+<style>
+#helmet,#portrait{margin:18px 0;padding:18px 0;border-top:1px solid #36534f}
+#helmet summary,#portrait summary{cursor:pointer;color:#ffd166;font-weight:700;font-size:20px}
+.lesson{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px;align-items:center;margin:20px 0}
+.lesson canvas,#smile{display:block;width:100%;height:auto}
+#shape label{display:block;font-weight:650;font-size:15px}
+#shape output{float:right;color:#89e2cb;font-variant-numeric:tabular-nums}
+#shape input[type=range],#chin{display:block;width:100%;accent-color:#78ddc8;margin:8px 0 14px}
+#shape button{padding:6px 3px;color:#89e2cb}
+#shape .toggle{display:flex;flex-wrap:wrap;gap:4px 14px;margin-bottom:14px}
+#shape .wire{margin-bottom:7px}
+#shape #saveobj{color:#ffd166}
+#meshdata,.small{font-size:15px;line-height:1.7;color:#afcac3}
+#meshdata{text-align:center}
+#solution,#distance{color:#ffd166;font-weight:700}
+@media(max-width:650px){.lesson{display:block}.lesson canvas{margin-bottom:12px}#meshdata{margin-bottom:12px}}
+</style>
+<script>
+(()=>{
+ const find=s=>document.querySelector(s);
+ const form=find('#shape'),ctx=find('#dome').getContext('2d');
+ const mint='#78ddc8',gold='#ffd166',light='#e1f0ec';
+ const count=16;
+ function mesh({w,f,r,n}){
+   const vertices=[],faces=[];
+   const v=(i,j)=>i*count+j%count;
+   for(let i=0;i<n;i++){
+     const lat=Math.PI*.5*i/n;
+     for(let j=0;j<count;j++){
+       const phi=2*Math.PI*j/count;
+       vertices.push([w*Math.cos(phi)*Math.cos(lat),132*Math.sin(lat),(j<=count/2?f:r)*Math.sin(phi)*Math.cos(lat)]);
+     }
+   }
+   const peak=vertices.push([0,132,0])-1,center=vertices.push([0,0,0])-1;
+   for(let j=0;j<count;j++){
+     for(let i=0;i<n-1;i++){
+       const a=v(i,j),b=v(i,j+1),c=v(i+1,j),d=v(i+1,j+1);
+       faces.push([a,c,b],[c,d,b]);
+     }
+     faces.push([v(n-1,j),peak,v(n-1,j+1)],[center,v(0,j),v(0,j+1)]);
+   }
+   return {vertices,faces};
+ }
+ let data;
+ function draw(){
+   const dims={};
+   for(const s of form.querySelectorAll('[type=range]')){
+     dims[s.name]=+s.value;
+     s.previousElementSibling.value=s.value+(s.name==='a'?'°':'');
+   }
+   const {w,f,r,a,n}=dims,angle=a*Math.PI/180;
+   data=mesh(dims);
+   const points=data.vertices.map(([x,y,z])=>[495+2.17*(x*Math.cos(angle)+z*Math.sin(angle)),404-2.22*y+.70*(z*Math.cos(angle)-x*Math.sin(angle))]);
+   function line(ids,col,width){
+     ctx.strokeStyle=col;ctx.lineWidth=width;ctx.beginPath();ctx.moveTo(...points[ids[0]]);
+     for(const j of ids.slice(1))ctx.lineTo(...points[j]);
+     ctx.stroke();
+   }
+   ctx.clearRect(0,0,990,650);
+   if(find('#triangles').checked)for(const [p,q,z] of data.faces)line([p,q,z,p],'#475957',2);
+   for(let j=0;j<count;j++)line([...Array.from({length:n},(_,i)=>i*count+j),n*count],'#65a59a',2);
+   for(let i=n-1;i>=0;i--)line(Array.from({length:count+1},(_,j)=>i*count+j%count),i?mint:gold,i?4:8);
+   ctx.textAlign='center';ctx.fillStyle=light;ctx.font='bold 36px sans-serif';
+   ctx.fillText('너비 '+(2*w)+'   /   깊이 '+(f+r)+'   /   높이 132',495,612);
+   find('#meshdata').textContent='점 '+data.vertices.length+'개　·　삼각형 '+data.faces.length+'개　·　밑면 포함';
+   find('#shapePrompt').textContent='Three.js로 헬멧 윗부분을 만들어 줘. 밑면의 반너비는 '+w+', 중심에서 앞쪽은 '+f+', 뒤쪽은 '+r+'로 잡아 줘. 높이 132까지 작아지는 단면 '+n+'개를 쌓아 줘. 각 단면에 같은 방향으로 16개씩 점을 배치하고 이웃한 두 단면을 삼각형으로 연결해 줘. 꼭대기와 밑면을 닫아 줘. 카메라를 '+a+'도 돌려서 메시와 단면을 겹쳐 보여 줘.';
+ }
+ find('#saveobj').onclick=()=>{
+   const lines=['# Yamyam Coding - editable section study','o SectionStudy'];
+   for(const p of data.vertices)lines.push('v '+p.map(v=>v.toFixed(6)).join(' '));
+   for(const f of data.faces)lines.push('f '+f.map(i=>i+1).join(' '));
+   const url=URL.createObjectURL(new Blob([lines.join('\n')+'\n'],{type:'text/plain'})),a=document.createElement('a');
+   a.href=url;a.download='helmet-study.obj';a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);
+ };
+ function set(params){for(const [k,v] of Object.entries(params))form.elements.namedItem(k).value=v;draw()}
+ find('#circle').onclick=()=>set({w:131,f:131,r:131});
+ find('#sample').onclick=()=>set({w:131,f:148,r:113});
+ find('#front').onclick=()=>set({a:0});find('#profile').onclick=()=>set({a:90});
+ form.addEventListener('input',draw);form.addEventListener('reset',()=>requestAnimationFrame(draw));draw();
+ const s=find('#smile').getContext('2d');
+ function fit(){
+   const d=+find('#chin').value,w=d*59/155,h=d*5/155;
+   find('#distance').value=d+' px';
+   find('#solution').textContent='입 너비 약 '+w.toFixed(1)+' px　·　입꼬리 높이 약 '+h.toFixed(1)+' px';
+   s.clearRect(0,0,940,262);
+   const width=4*w,base=158;
+   s.lineWidth=3;s.strokeStyle='#5a716c';s.setLineDash([10,10]);
+   for(const y of [base,base-4*h]){s.beginPath();s.moveTo(90,y);s.lineTo(850,y);s.stroke()}
+   s.setLineDash([]);s.lineWidth=7;s.strokeStyle=gold;s.beginPath();s.moveTo(470-width/2,base-4*h);
+   s.quadraticCurveTo(470,base+4*h,470+width/2,base-4*h);s.stroke();
+   s.fillStyle=mint;
+   for(const x of [470-width/2,470+width/2]){s.beginPath();s.arc(x,base-4*h,9,0,2*Math.PI);s.fill()}
+   s.fillStyle=light;s.textAlign='center';s.font='30px sans-serif';s.fillText('입꼬리 사이 거리  '+w.toFixed(1)+' px',470,55);
+   s.fillText('가운데에서 위로  '+h.toFixed(1)+' px',470,225);
+   find('#facePrompt').textContent='눈높이에서 턱까지 '+d+'인 얼굴에서 입 너비를 약 '+w.toFixed(1)+', 양쪽 입꼬리가 입 가운데보다 약 '+h.toFixed(1)+' 높도록 맞춰 줘. 헤어와 눈, 턱은 유지하고 같은 조명에서 정면, 35도, 측면으로 보여 줘.';
+ }
+ find('#chin').oninput=fit;fit();
+})();
+</script>

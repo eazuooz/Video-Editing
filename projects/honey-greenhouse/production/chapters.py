@@ -1,6 +1,6 @@
 """Chapter entries shared by the local player and both description drafts."""
 import json
-import re
+import re,sys
 from pathlib import Path
 
 P = Path(__file__).resolve().parent
@@ -22,12 +22,26 @@ sections = [
     ('37','마지막 세 가지 확인', 'Three checks for your character'),
 ]
 
+model_sections = [
+    ('rings','고리를 이어 삼각형 메시 만들기','From a ring of points to a mesh'),
+    ('four','네 방향에서 원화와 겹쳐 보기','Check the model against the drawings'),
+    ('jaw','얼굴 윤곽과 미소의 비율','Build a face and measure the smile'),
+    ('locks','헬멧 속 앞머리 여섯 가닥','Fit the bangs under the helmet'),
+    ('shell','팔에 맞춰 옷 입히기','Fit the sleeve to the arm'),
+    ('fit','소매를 뚫는 정점 761개 고치기','Fix 761 intersecting sleeve vertices'),
+    ('front','뒷모습에서 찾은 꼬리 문제','Attach the tail without a support'),
+]
+
 def chapters(rows):
     indices = {row['key']:row['i'] for row in rows}
-    return [(indices[key],ko,en) for key,ko,en in sections]
+    items=sections
+    if 'rings' in indices:
+        items=[('palm','장갑 조립과 엄지 옆 빈틈','Build the glove and check the thumb gap') if k=='13' else (k,a,b) for k,a,b in sections]+model_sections
+    return sorted((indices[key],ko,en) for key,ko,en in items)
 
 if __name__=='__main__':
-    data=json.loads((P/'local/lesson-v2/edit/timing.json').read_text(encoding='utf8'))
+    edition='model-v3' if 'model' in sys.argv else 'lesson-v2'
+    data=json.loads((P/'local'/edition/'edit/timing.json').read_text(encoding='utf8'))
     rows=data['rows']
     for lang,idx in [('ko',1),('en',2)]:
         lines=[]; last=-10
