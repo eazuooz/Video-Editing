@@ -1,0 +1,36 @@
+"""Use the shared channel voice with a CPU-only path for live streams."""
+import os, sys,json,subprocess,time
+from pathlib import Path
+src=Path(__file__).resolve().parent
+root=src.parents[2]
+work=src/'local/tutorial'
+os.chdir(root)
+sys.path.insert(0,str(root/'voxcpm-tts'))
+import channel_voice as ch
+d=work/'voice'
+d.mkdir(exist_ok=True)
+lines=[]
+for i,s in enumerate((src/'story.txt').read_text(encoding='utf8').splitlines(),1):
+ name,ko,en=s.split('|')
+ spoken=ko.replace('AI','에이아이').replace('HTML','에이치 티 엠 엘').replace('영 점 삼이 초','영점 삼이 초')
+ lines.append(dict(id=f'{i:02}',text=spoken))
+(work/'lines.json').write_text(json.dumps(lines,ensure_ascii=False,indent=1),encoding='utf8')
+if 'cpu' in sys.argv:
+ os.environ.update(CUDA_VISIBLE_DEVICES='-1',OMP_NUM_THREADS='6',MKL_NUM_THREADS='6')
+ import torch,soundfile as sf
+ torch.set_num_threads(6)
+ assert not torch.cuda.is_available()
+ from voxcpm import VoxCPM
+ load_model=VoxCPM.from_pretrained
+ VoxCPM.from_pretrained=staticmethod(lambda *a,**kw:load_model(*a,device='cpu',**kw))
+ voice=ch.Voice()
+ for item in lines:
+  if (work/'cpu.stop').exists():break
+  path=d/(item['id']+'.wav')
+  if path.exists():continue
+  t=time.time()
+  sound=voice.say(item['text'])
+  sf.write(path,sound,voice.sr)
+  print(path.name,len(sound)/voice.sr,time.time()-t,flush=True)
+elif 'gpu' in sys.argv:
+ subprocess.run([sys.executable,'voxcpm-tts/channel_voice.py',str(work/'lines.json'),str(d),'--project','honey-greenhouse',*sys.argv[2:]],check=True)
