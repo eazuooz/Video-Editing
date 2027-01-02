@@ -64,7 +64,7 @@ def card(k):
    y=348+146*j
    tx(1410,y,a,39,L);tx(1560,y,b,47,Y)
   if k=='prompt':tx(92,849,'“세 방향을 같은 크기로 그리고, 발바닥 높이를 맞춰 줘.”',48,M)
-  else:tx(92,849,'정면과 똑같은 높이에서 옆면을 확인하세요.',43,M)
+  else:tx(92,849,'캐릭터 시트 제작    /    이미지 생성 도구에 정면 그림 첨부',43,M)
  elif k in ['width','rings']:
   top('01   /   모델링','헬멧을 가로로 자르면','docs  /  02')
   for j,(x1,x2,word) in enumerate([(372,745,'정면   /   너비'),(1106,1478,'옆면   /   깊이')]):
@@ -90,7 +90,8 @@ def card(k):
    for h in [0,14,28,42,56,70,84]:
     t=math.radians(h);y=665-310*math.sin(t);r=302*math.cos(t)
     draw.ellipse((cx-r,y-r*.295,cx+r,y+r*.295),outline=Y,width=5)
-   tx(cx,827,'단면을 연결한 원리도',35,M,700,'mm')
+   tx(cx,819,'Claude Code 요청 예시',33,M,700,'mm')
+   tx(cx,867,'“단면 표를 Three.js 메시로 연결해 줘.”',36,W,700,'mm')
  elif k in ('closed','gap','both'):
   top('01   /   모델링','장갑을 고칠 땐 빈 공간을 설명한다','docs  /  04')
   rect((94,279,428,867),'#c7d4d1')
@@ -122,6 +123,21 @@ def card(k):
    rule([(x-89,767),(x+89,767)],'#b53924',10)
   for j,(a,b) in enumerate([('착지','발바닥의 위치와 방향 기록'),('버티기','발을 고정하고 무릎을 조정'),('이탈','발이 떨어질 때 고정 해제')]):
    tx(1080,341+j*172,a,37,M);tx(1080,405+j*172,b,43,W,700,maxw=740)
+ elif k=='coords':
+  top('04   /   이펙트','점 하나가 움직인 길을 저장한다','VAT   /   simplified example')
+  for j,(xx,yy,hh) in enumerate([(0,0,0),(19,28,0),(40,35,0),(57,25,0),(76,0,0)]):
+   x=136+j*189;y=664-yy*9
+   if j:rule([(x-189,prev),(x,y)],Y,5)
+   prev=y
+   draw.ellipse((x-15,y-15,x+15,y+15),fill=Y)
+   rule([(x,y+21),(x,715)],'#49645b',2)
+   tx(x,761,str(j+1),34,L,700,'mm')
+  tx(508,836,'시간 순서',36,M,700,'mm')
+  tx(1030,513,'→',67,Y)
+  for j,xyz in enumerate(['0,   0,  0','19, 28,  0','40, 35,  0','57, 25,  0','76,  0,  0']):
+   tx(1230,343+j*93,str(j+1),38,L)
+   code(1350,343+j*93,xyz,Y,49)
+  tx(1228,838,'좌표 예시   (X, Y, Z)',37,M)
  elif k=='vat':
   top('04   /   이펙트','그림 파일에 움직임을 저장한다','public/vfx/honey/vat.glsl')
   a=Image.open(G/'public/vfx/honey/honey-crown.png')
@@ -172,5 +188,5 @@ def card(k):
  return im
 if __name__=='__main__':
  assets()
- for k in 'repo guide turn prompt width rings closed gap both palette feet vat shell0 shell1 url code1 code2 last'.split():
+ for k in 'repo guide turn prompt width rings closed gap both palette feet coords vat shell0 shell1 url code1 code2 last'.split():
   card(k).save(V/(k+'.png'))

@@ -1,0 +1,57 @@
+<details id="helmet" open>
+<summary>직접 해 보기　·　단면을 연결하면 어떤 모양이 될까?</summary>
+<p>문서 2번에 나온 단면 하나를 밑면으로 삼아 반구를 만들었어요. <strong>앞쪽 깊이</strong>를 크게 늘리고, 회전 각도를 0도와 90도 사이에서 바꿔 보세요. 정면에서 폭이 같은 두 모델도 옆에서 보면 얼마나 다른지 알 수 있어요.</p>
+<div class="lesson">
+<canvas id="dome" width="1040" height="604" aria-label="선택한 너비, 깊이와 높이별 고리를 이어 만든 입체 모형"></canvas>
+<form id="shape">
+<label>반너비 <output></output><input name="w" type="range" min="80" max="170" value="131"></label>
+<label>앞쪽 깊이 <output></output><input name="f" type="range" min="70" max="195" value="148"></label>
+<label>뒤쪽 깊이 <output></output><input name="r" type="range" min="60" max="170" value="113"></label>
+<label>단면 개수 <output></output><input name="n" type="range" min="2" max="12" value="7"></label>
+<label>회전 각도 <output></output><input name="a" type="range" min="0" max="90" value="30"></label>
+<button type="reset">처음 값으로</button>
+</form>
+</div>
+<section><pre id="shapePrompt"></pre><button class="copy">현재 값으로 요청문 복사</button></section>
+</details>
+<style>
+#helmet{margin:32px 0;padding:18px 0;border-block:1px solid #36534f}
+#helmet summary{cursor:pointer;color:#ffd166;font-weight:700;font-size:20px}
+.lesson{display:grid;grid-template-columns:1.5fr 1fr;gap:14px;align-items:center;margin:20px 0}
+.lesson canvas{display:block;width:100%;height:auto}
+#shape label{display:block;font-weight:600;font-size:15px}
+#shape output{float:right;color:#89e2cb;font-variant-numeric:tabular-nums}
+#shape input{display:block;width:100%;accent-color:#78ddc8;margin:5px 0 11px}
+#shape button{padding:0 0 4px;color:#89e2cb}
+@media(max-width:650px){.lesson{display:block}.lesson canvas{margin-bottom:12px}}
+</style>
+<script>
+(()=>{
+ const el=document.querySelector('#shape'), ctx=document.getElementById('dome').getContext('2d');
+ function draw(){
+   const values={};
+   for(const s of el.querySelectorAll('input')){
+     values[s.name]=Number(s.value);
+     s.previousElementSibling.value=s.value+(s.name==='a'?'°':'');
+   }
+   const {w,f,r,n,a}=values,angle=a*Math.PI/180;
+   function point(i,t) {
+     const h=Math.PI/2*i/n;
+     const x=w*Math.cos(t)*Math.cos(h), z=(Math.sin(t)>0?f:r)*Math.sin(t)*Math.cos(h);
+     return [520+2.25*(x*Math.cos(angle)+z*Math.sin(angle)),417-316*Math.sin(h)+.72*(z*Math.cos(angle)-x*Math.sin(angle))];
+   }
+   function line(pts,ink,width){
+     ctx.strokeStyle=ink;ctx.lineWidth=width;ctx.beginPath();ctx.moveTo(...pts[0]);
+     for(const pt of pts.slice(1))ctx.lineTo(...pt);
+     ctx.stroke();
+   }
+   ctx.clearRect(0,0,1040,604);
+   for(let j=0;j<16;j++)line(Array.from({length:n+1},(_,i)=>point(i,Math.PI*j/8)),'#ba8448',3.25);
+   for(let i=0;i<n;i++)line(Array.from({length:97},(_,k)=>point(i,k*Math.PI/48)),i?'#ffd166':'#78ddc8',i?4:8);
+   ctx.fillStyle='#89e2cb';ctx.textAlign='center';ctx.font='31px sans-serif';
+   ctx.fillText('밑면 너비 '+(2*w)+'   /   앞뒤 깊이 '+(f+r),520,594);
+   document.getElementById('shapePrompt').textContent='Three.js로 단면을 이어서 헬멧 윗부분을 만들어 줘. 밑면의 반너비는 '+w+', 중심에서 앞쪽은 '+f+', 뒤쪽은 '+r+'로 잡아 줘. 밑면부터 위로 갈수록 작아지는 타원형 단면 '+n+'개를 이어서 꼭짓점에서 닫아 줘. 카메라를 '+a+'도 돌려서 메시와 단면을 겹쳐 보여 줘.';
+ }
+ el.addEventListener('input',draw);el.addEventListener('reset',()=>requestAnimationFrame(draw));draw();
+})();
+</script>
