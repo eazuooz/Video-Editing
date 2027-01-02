@@ -41,7 +41,7 @@ def takes():
         yield f'flat{a}',dict(lock=True,angle=angle,flat=True)
         yield f'full{a}',dict(lock=True,angle=angle)
     for a in range(25):
-        yield f'look{a}',dict(pieces=.1,gaze=(a-12)/12)
+        yield f'look{a}',dict(pieces=0,gaze=(a-12)/12)
         yield f'oph{a}',dict(angle=a,bare=True)
         yield f'persp{a}',dict(angle=a,near=True,bare=True)
         yield f'wide{a}',dict(offset=a/24)

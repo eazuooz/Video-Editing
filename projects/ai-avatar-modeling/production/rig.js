@@ -124,7 +124,7 @@ export function drawPortrait(renderer,opt={}){
     }
     const scleraY=(x,t)=>lerp(lower(x),upper(x),t);
     const white=(x,t)=>on(x,scleraY(x,t),bump(x));
-    const move=(q,k)=>q.add(V(pieces*k*.64,0,.048));
+    const move=(q,k)=>q.add(V(pieces*k*.64,0,.048+pieces*k*.43));
     const part=opt.pieces!==undefined;
     if(f<.9999||part){
       sheet(60,18,(u,v)=>{
