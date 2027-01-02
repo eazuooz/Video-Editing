@@ -229,7 +229,7 @@ M14는 완성본을 유지하고 다른17편은 기존 개요 음성과 실제 �
 | 번호 | 영상 | 제작 | 검수 상태 | 현재 YouTube 상태 |
 |---|---|---|---|---|
 | S-AVATAR | [AI로 3D 캐릭터를 만들 때 유용했던 9가지 방법 · 라비 제작 과정](http://127.0.0.1:9389/) | 1080p60 · 13분 03초 · 12구간 · 한영 자막 · [검수 기록](../projects/ai-avatar-modeling/production/article/review.md) | 기술 검수 완료 · 시청 확인 대기 | 개인 검수용 · 미업로드 |
-| S-HONEY | [AI로 3D 게임 캐릭터 만들기 · 강의형 2판](http://127.0.0.1:9387/) | 1080p60 · 6분 27초 · [실습 가이드](../projects/honey-greenhouse/production/practical.md) | 기술 검수 완료 · 시청 확인 대기 | 미업로드 |
+| S-HONEY | [AI로 3D 게임 캐릭터 만들기 · 모델링 확대판](http://127.0.0.1:9390/) | 1080p60 · 10분 51초 · [모델링 실습](../projects/honey-greenhouse/production/model_practical.md) · [게임 실습](../projects/honey-greenhouse/production/practical.md) | 기술 검수 완료 · 시청 확인 대기 | 미업로드 |
 | S01 | [이게 AI로 만든 게임이라고? AI 게임 개발 근황｜실제 게임 6개](https://www.youtube.com/watch?v=-mAIFr3z394) | ☑ ElevenLabs 샘플B 음성 교체 완성 ·1080p60 ·5분13초 | ☑ 사용자 승인 완료 | YouTube 업로드 완료 · 사용자 예약 10월20일 08:00 유지 |
 | S02 | [AI로 만든 디아블로 팬게임 D2서바이버, 저작권은 괜찮을까?  /  AI개발과 저작권 문제](https://youtu.be/OJR47A05110) | ☑ 1080p60 전체 검수본·한영 자막 완성 | ☑ 사용자 승인 완료 | YouTube 비공개 초안 업로드·HD 완료 / 광고 자기평가 사용자 대기 |
 | S03 | [AI로 데모는 8배 늘었는데, 왜 유저는 더 좋은 게임을 더 싸게 받지 못할까?](https://youtu.be/vavaFS9-8A4) | ☑ 1080p60 ·9분49초 기존 완성본 보존 | ☐ 사용자 썸네일·예약 요청 / 전체 청취 별도 | YouTube 예약 ·2026-10-25 일요일19:00 KST |

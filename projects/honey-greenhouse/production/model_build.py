@@ -137,6 +137,23 @@ def prepare(watch=False):
             else:render(k)
         if not watch or not wait:break
         time.sleep(8)
+def consistent_levels(source,n):
+    """Normalize the range before concat. A full-range clip otherwise changes subtitle white."""
+    probe=e.probe(source)[0]
+    if probe.get('color_range')=='tv' and probe['pix_fmt']=='yuv420p':return source
+    assert probe.get('color_range')=='pc' and probe['pix_fmt']=='yuvj420p',source
+    name=E/'limited'/(source.stem+'-'+e.sha(source)[:12]+'.mp4')
+    if not name.is_file():
+        name.parent.mkdir(exist_ok=True)
+        temp=name.with_suffix('.tmp.mp4')
+        e.ff(['-threads',2,'-i',source,'-vf','scale=in_range=full:out_range=limited:flags=accurate_rnd,format=yuv420p,setparams=range=limited',
+              *lesson.encoder(),'-color_range','tv',temp])
+        info=e.probe(temp)[0]
+        assert (info['pix_fmt'],info.get('color_range'),int(info['nb_frames']))==('yuv420p','tv',n)
+        temp.replace(name)
+        print('levels',source.name,n,flush=True)
+    return name
+
 def assemble(timeline):
     result=[];pos=0
     for row in timeline+[dict(key='credits',i=endcard,count=600)]:
@@ -150,6 +167,7 @@ def assemble(timeline):
         assert sum(n for f,n,name in parts)==row['count']
         for f,n,name in parts:
             assert f.exists() and f.stat().st_size>512
+            if k not in new:f=consistent_levels(f,n)
             result.append(dict(file=Path(os.path.relpath(f,E)).as_posix(),frame=pos,n=n,source=name,line=row['i']))
             pos+=n
     assert pos==timeline[-1]['first']+timeline[-1]['count']+600

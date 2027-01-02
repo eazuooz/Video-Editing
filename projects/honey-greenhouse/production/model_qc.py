@@ -56,7 +56,10 @@ def text_check():
         x,right=border(frame[g['y']-876+7],960)
         y,bottom=border(frame[:,x+8],970-876)
         delta=max(abs(x-g['x']),abs(y+876-g['y']),abs(right-x+1-g['width']),abs(bottom-y+1-g['height']))
-        region=frame[y+6:bottom-6,x+6:right-6]
+        # Measure the box independently, then compare pixels in fixed screen coordinates.
+        # Chroma ringing can move a threshold crossing by one pixel on a static edge.
+        left,top=g['x'],g['y']-876
+        region=frame[top+6:top+g['height']-6,left+6:left+g['width']-6]
         if j%3==0:first=region.astype(np.int16)
         drift=float(np.abs(first-region).mean()) if first.shape==region.shape else 255.
         errors.append(delta);differences.append(drift)
@@ -75,13 +78,14 @@ def pictures():
         for f in [0,c['n']//2,c['n']-1]:indices[last+f]=c
         last+=c['n']
     assert last==e.read(E/'timing.json')['frames']
-    assert [p['source'] for p in cuts if p['file'].startswith('model-')]==new
+    assert [p['source'] for p in cuts if Path(p['file']).name.startswith('model-')]==new
     def movie(tag):
         return decode(E/(tag+'.mp4'),indices,'scale=480:270:flags=area,format=rgb24',(270,480,3))
     diff=[];flags=[];stills=[];changes={};windows={}
     for (i,a),(j,b) in zip(movie('clean'),movie('captioned'),strict=True):
         assert i==j
         c=indices[i];key=c['source']
+        if isinstance(key,list):key=str(key[0])+' / '+str(key[1])
         delta=float(np.abs(a[:220].astype(np.int16)-b[:220]).mean())
         diff.append(delta)
         if delta>6 or a[:220].std()<4:flags.append([key,i,round(delta,2),a[:220].std()])

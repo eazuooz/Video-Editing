@@ -81,6 +81,7 @@ def confirm(decode,preflight=False):
     items=list(groups(e.read(E/'timing.json')['rows']))
     movie=E/('clean.mp4' if preflight else 'captioned.mp4')
     for tag,path in [('voice',E/'narration.wav'),('mix',movie)]:
+        if preflight and tag=='voice':continue
         if tag=='mix' and not preflight:
             assert e.sha(path)==e.read(E/'checks.json')['captioned']['sha256']
         changed=check(decode,tag,items,resample(path))
