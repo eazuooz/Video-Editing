@@ -17,10 +17,10 @@ for e in sorted(mix['es']):
         if not r: continue
         assert hashlib.sha256((O / f'output/{l}/{r["file"]}').read_bytes()).hexdigest() == r['sha256'], (e, l)
         files[l] = {'state': st[l], 'sha256': r['sha256'], 'seconds': r['seconds'], 'lufs': r['lufs']}; count[st[l]] = count.get(st[l], 0) + 1
-    rows.append({'episode': e, 'id': i, 'automatic': {l: st[l] for l in ('en', 'ja') if l not in files}, 'tracks': files})
-out = {'rule': 'upload-dub-tracks-v1', 'checkedOn': '2026-12-30', 'method': 'language page of every video opened again after the upload', 'heardByAPerson': False,
+    rows.append({'episode': e, 'id': i, 'automatic': {l: f'automatic {st[l]}'.replace('automatic automatic', 'automatic') for l in ('en', 'ja') if l not in files}, 'tracks': files})
+out = {'rule': 'upload-dub-tracks-v1', 'checkedOn': '2027-01-02', 'method': 'language page of every video opened again after the upload', 'heardByAPerson': False,
        'source': 'the videos were downloaded from Studio with the approval of the user, the Korean voice was taken out (Demucs 4.1.0, model 955717e8)',
-       'keptAutomaticDubs': 'drafts were neither published nor deleted',
+       'automaticDubs': 'the 46 English and 9 Japanese drafts were published on 2027-01-02 with the approval of the user; the Indonesian drafts stay drafts; none was deleted; nobody has checked how they sound',
        'replacedWithApproval': '12 of our tracks that stayed at 95% for 26 hours (same files uploaded again) and the 2 failed automatic Japanese dubs of s08 and s12 (own voice instead), 2026-12-30', 'trackStates': count, 'videos': rows}
 Path(__file__).with_name('upload-receipt-20261229.json').write_text(json.dumps(out, ensure_ascii=False, indent=1) + '\n', encoding='utf8', newline='\n')
 print(count, len(rows)); print('not published:', [(r['episode'], l, t['state']) for r in rows for l, t in r['tracks'].items() if t['state'] != 'published'])
