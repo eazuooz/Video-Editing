@@ -1,0 +1,66 @@
+goal|오늘은 이 그림 한 장으로, 게임에서 직접 움직일 수 있는 캐릭터를 어떻게 만드는지 알아볼게요.|We'll start with this drawing and see how to turn it into a playable 3D character.
+target|마지막엔 게임 코드를 한 줄 고쳐서, 이 공격에 무게를 실어 보겠습니다.|At the end, we'll change one line of game code to give this attack more weight.
+04
+05
+tools|그림을 그릴 땐 이미지 생성 도구를 쓰고, 입체로 만드는 일은 클로드 코드에 맡깁니다.|Use an image generator for the drawings and Claude Code for the 3D model.
+method|여기서 우리가 할 일은, 결과를 보고 다음에 뭘 고칠지 정확히 짚어 주는 거예요.|Our job is to look at each result and spell out exactly what to fix next.
+route|그럼 장갑을 고치는 과정부터 보고, 그 손이 움직일 때까지 차례로 따라가 봅시다.|Let's follow the process from fixing a glove to getting that hand moving.
+07
+08
+doc|여기서 모델을 누르면, 그림을 준비하는 단계부터 장갑을 수정하는 단계까지 한 번에 볼 수 있어요.|In Model, you can follow the steps from preparing drawings to refining the glove.
+whyfront|그런데 정면 그림만 보고 헬멧을 만들면, 뒤통수가 얼마나 튀어나와야 하는지 알 수가 없죠.|A front view alone can't tell us how far the back of the helmet should extend.
+09
+10
+align|왜 발을 맞추냐고요? 가로로 선을 그었을 때, 양쪽 그림에서 헬멧의 같은 부분을 재야 하거든요.|Why align the feet? A horizontal line must cross the same part of the helmet in both views.
+11
+table|이제 이 두 그림을 코딩 도구에 넣고, 높이마다 잰 값을 표로 만들어 달라고 하세요.|Give the two drawings to your coding assistant and ask for a table of measurements at each height.
+numbers|예를 들어 이 줄에선, 가운데부터 옆으로 백삼십일, 앞으로 백사십팔, 뒤로 백십삼입니다.|Here the helmet extends 131 units to each side, 148 forward and 113 back.
+build|그다음엔 이렇게 요청합니다. 이 표를 읽어서, 브라우저에서 돌려 볼 수 있는 헬멧을 만들어 줘.|Now ask the assistant to read the table and build a helmet you can rotate in the browser.
+12
+mesh|점 세 개를 이어서 삼각형을 만들고, 그 삼각형으로 표면을 덮은 걸 메시라고 불러요.|Three points form a triangle. The triangles together make up the surface of a mesh.
+result|옆에서 봤을 때 이마가 너무 튀어나왔다면, 표에서 앞쪽 깊이만 줄여 보면 되겠죠.|If the forehead sticks out too far, reduce just the front depth in the table.
+13
+ask|그냥 장갑을 예쁘게 고쳐 달라고 하면, 어디까지 고쳐야 끝인지 알기 어렵죠.|A request like “make the glove prettier” leaves no clear way to judge the result.
+14
+15
+lock|이렇게 비교하려면 카메라와 조명을 그대로 둬야 해요. 각도만 바뀌어도 틈이 보일 수 있거든요.|Keep the camera and light fixed. A different angle alone could reveal a gap.
+16
+17
+normal|표면이 빛을 향할수록 밝아져요. 여기서 기준을 하나 정하고, 그 선을 넘을 때 색을 바꿔 봅시다.|The more a surface faces the light, the brighter it gets. Switch colors at a chosen threshold.
+18
+19
+20
+skin|예를 들어 팔꿈치를 굽히면 장갑은 손을 따라가고, 팔꿈치 주변은 부드럽게 접혀야 해요.|Bend the elbow. The glove should follow the hand while the area around the joint folds smoothly.
+transfer|이제 사람이 움직이는 영상에서 관절의 움직임을 뽑아, 캐릭터의 같은 관절에 옮겨 줍니다.|Track the joints in a video of a person, then transfer their motion to the corresponding joints on the character.
+21
+slide|사람과 캐릭터의 다리 길이가 다르니까, 관절을 같은 각도로 굽혀도 발이 닿는 곳은 달라지거든요.|With different leg lengths, the same joint angles can put the feet in different places.
+22
+ik|이렇게 발끝에서 출발해서 관절의 각도를 거꾸로 구하는 방법을 역운동학이라고 해요.|Solving joint angles from a target foot position is called inverse kinematics.
+23
+24
+25
+readvat|표의 가로는 점 번호, 세로는 시간이라고 해 볼게요. 한 칸만 아래로 가면 그 점의 다음 위치를 알 수 있죠.|Think of each column as a point and each row as a time step. Move down one cell to read the next position of that point.
+26
+27
+28
+bridge|우리는 이 중에서 폭발을 골라서, 무릎을 굽히는 동작과 꿀이 솟는 순간을 맞춰 볼 거예요.|We'll use Burst to line up the crouch with the rising honey.
+29
+30
+31
+server|터미널에 로컬이라고 적힌 줄이 보이면 준비가 된 거예요. 이 창은 켜 두세요.|When the terminal shows a Local address, you're ready. Keep the window open.
+32
+base|먼저 아무것도 고치지 말고, 제자리에 서서 삼 번을 눌러 보세요. 몸이 먼저 낮아지죠?|Before editing, stand still and press three. Notice how the body drops first.
+locate|이제 코드 편집기에서 스킬 파일을 열고, 찾기 창에 버스트라고 입력하세요.|In your code editor, open the skills file and search for Burst.
+cool|바로 옆에 있는 쿨다운은 같은 기술을 다시 쓰기까지 기다리는 시간이라서, 이번엔 그대로 둡니다.|Leave cooldown alone. It controls how long you wait before using the move again.
+34
+retry|저장한 뒤에 연습 모드로 돌아가서, 같은 자리에서 다시 삼 번을 눌러 보세요.|Return to practice mode after saving. Stand in the same spot and press three again.
+02
+03
+35
+36
+count|초당 예순 장으로 찍은 화면에서 세어 보니까, 꿀이 처음 보이는 순간이 열아홉 장 차이 납니다.|We recorded at 60 frames per second and counted 19 frames between the first visible splashes.
+logic|어떻게 맞춘 걸까요? 기술을 쓴 뒤 흐른 시간에서 딜레이를 빼고, 그 값이 영이 되는 순간부터 효과를 보여 줍니다.|How does this work? Subtract the delay from elapsed time. The effect starts once the result reaches zero.
+restore|이제 원래 값으로 돌려놓고, 한번 더 볼게요. 몸이 바닥을 누르는 순간에 딱 맞죠?|Restore the original value and watch again. The splash lines up with the downward push.
+apply|검을 휘두르는 동작이라면, 칼끝이 상대에게 닿는 장면을 찾아서 그때 불꽃을 터뜨려 보세요.|For a sword swing, find the contact frame and trigger sparks as the blade hits.
+37
+38
