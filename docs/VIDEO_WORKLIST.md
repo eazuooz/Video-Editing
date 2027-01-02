@@ -228,6 +228,7 @@ M14는 완성본을 유지하고 다른17편은 기존 개요 음성과 실제 �
 
 | 번호 | 영상 | 제작 | 검수 상태 | 현재 YouTube 상태 |
 |---|---|---|---|---|
+| S-AVATAR | [AI로 3D 캐릭터 만들기 · 눈과 머리카락](http://127.0.0.1:9388/) | 1080p60 · 4분 48초 · [비교 실습](http://127.0.0.1:9388/#lab) · [가이드](../projects/ai-avatar-modeling/production/practical.md) | 기술 검수 완료 · 시청 확인 대기 | 미업로드 |
 | S-HONEY | [AI로 3D 게임 캐릭터 만들기 · 강의형 2판](http://127.0.0.1:9387/) | 1080p60 · 6분 27초 · [실습 가이드](../projects/honey-greenhouse/production/practical.md) | 기술 검수 완료 · 시청 확인 대기 | 미업로드 |
 | S01 | [이게 AI로 만든 게임이라고? AI 게임 개발 근황｜실제 게임 6개](https://www.youtube.com/watch?v=-mAIFr3z394) | ☑ ElevenLabs 샘플B 음성 교체 완성 ·1080p60 ·5분13초 | ☑ 사용자 승인 완료 | YouTube 업로드 완료 · 사용자 예약 10월20일 08:00 유지 |
 | S02 | [AI로 만든 디아블로 팬게임 D2서바이버, 저작권은 괜찮을까?  /  AI개발과 저작권 문제](https://youtu.be/OJR47A05110) | ☑ 1080p60 전체 검수본·한영 자막 완성 | ☑ 사용자 승인 완료 | YouTube 비공개 초안 업로드·HD 완료 / 광고 자기평가 사용자 대기 |

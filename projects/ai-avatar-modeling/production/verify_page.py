@@ -26,12 +26,18 @@ check=r"""
   $('reset').click();if(slider.value!=0)throw Error('reset');
   const width=document.documentElement.scrollWidth;
   if(width>innerWidth||document.querySelectorAll('.copyrow').length!=7)throw Error('width '+width);
+  let tested=0;
   if(location.pathname!='/lab'&&!IS_SAMPLE){
-   const e=$('chapters').children[10],from=chapters[10].at;
-   await new Promise((ok,fail)=>{movie.onseeked=ok;movie.onerror=fail;e.click()});movie.pause();
-   if(Math.abs(movie.currentTime-from)>.35)throw Error('chapter');
+   if(chapters.length!==13||$('chapters').children.length!==chapters.length)throw Error('chapter count');
+   for(const [i,chapter] of chapters.entries()){
+    const e=$('chapters').children[i];
+    await new Promise((ok,fail)=>{movie.onseeked=ok;movie.onerror=fail;e.click()});
+    movie.pause();
+    if(Math.abs(movie.currentTime-chapter.at)>.35||e.getAttribute('aria-current')!=='true')throw Error('chapter '+i);
+    tested++;
+   }
   }
-  await fetch('/results',{method:'POST',body:JSON.stringify({width,video:movie.duration,at:movie.currentTime,exercises:6,entries:$('chapters').children.length,success:true})});
+  await fetch('/results',{method:'POST',body:JSON.stringify({width,video:movie.duration,at:movie.currentTime,exercises:6,entries:$('chapters').children.length,tested,success:true})});
  } catch(e){await fetch('/results',{method:'POST',body:String(e.stack||e)})}
 })();
 """

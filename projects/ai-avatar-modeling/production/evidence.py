@@ -38,7 +38,7 @@ def plates(cues):
             raw=v.stdout.read(1920*194)
             im=np.frombuffer(raw,dtype=np.uint8).reshape((194,1920))
             cue=cues[i]
-            g=e.cp.geometry('\n'.join(cue['lines_ko']),regular,heavy)
+            g=e.cp.geometry('\n'.join(cue['lines_ko']),regular,heavy,(cue.get('emphasis') or {}).get('ko'))
             # Stay within the connected white caption rectangle. The intro logo
             # plate is itself white, separated from this box by its dark outline.
             def interval(a,i):

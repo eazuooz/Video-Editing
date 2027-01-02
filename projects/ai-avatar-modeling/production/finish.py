@@ -1,10 +1,10 @@
 """Reproducible assembly, using the channel encoder, brand inserts and soundtrack."""
 from record import *
+import subtitles
 from plates import film, measurements
 import math,subprocess
 import edit as e
 import proof
-import subtitles
 
 E=work/'edit'
 E.mkdir(parents=True,exist_ok=True)
