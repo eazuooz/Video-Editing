@@ -435,14 +435,14 @@ def snowy(t):          # 47, 48: white on the hilltops (0-239), a pond is dug at
         if i % 2 == 0:
             snow(smooth(min(1., max(0., (i - 40) / 140))))
         t.frame()
-    shape(t, 'Water', TUBE, (1100., -340., -190.), scale=(9., 9., 1.), Color=(.02, .12, .2), Metallic=0., Roughness=.06)
-    at = (1100., -340.)
+    at, size, top = (1110., -350.), 550., -30.          # the water stands just below the lowest rim (the ground is at 0 there)
+    shape(t, 'Water', TUBE, (*at, top - 50.), scale=(12., 12., 1.), Color=(.02, .12, .2), Metallic=0., Roughness=.06)
     for i in range(240):
         q = smooth(min(1., i / 180))
-        now = h - g.dab(at, 500., .7) * 240. * q
+        now = h - g.dab(at, size, .7) * 310. * q
         if i % 2 == 0:
             g.heights(t, now)
-        ring(t, now, at, 500., .7, on=i < 200)
+        ring(t, now, at, size, .7, on=i < 200)
         t.frame()
     t.hold(1.)
 
