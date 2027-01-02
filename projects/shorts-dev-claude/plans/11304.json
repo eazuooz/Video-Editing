@@ -1,0 +1,213 @@
+{
+ "n": 11304,
+ "code": "LD13.04",
+ "slug": "leveldesign-13-04-hear-the-waterfall",
+ "topicId": "13.04",
+ "voice": "voxcpm2",
+ "tail": 1.0,
+ "score": {
+  "lufs": -19,
+  "amb": "falls"
+ },
+ "game": "Mark of the Ninja: Remastered",
+ "gameKo": "마크 오브 더 닌자",
+ "headline": [
+  "눈 감고 소리만으로",
+  "폭포를 찾는다고?"
+ ],
+ "title": {
+  "ko": "눈을 감고 소리만으로 문 뒤의 폭포를 찾을 수 있을까? #게임개발 #게임제작 #레벨디자인 #게임사운드 #마크오브더닌자",
+  "en": "Can you find a waterfall with your eyes shut? #gamedev #indiedev #leveldesign #gameaudio #ninja"
+ },
+ "question": "눈을 감고 소리만 들어도 문 뒤의 폭포를 찾을 수 있을까?",
+ "payoff": "소리를 폭포가 있는 자리에 붙이면 가까울수록 크게 들리고 고개를 돌릴 때마다 크게 들리는 귀가 바뀌어서, 보지 않아도 거리와 방향을 알 수 있다.",
+ "reference": {
+  "codes": [
+   "LD13.04"
+  ],
+  "label": "주제 참고 도서",
+  "labelEn": "Topic reference (book)",
+  "channel": "Christopher W. Totten, An Architectural Approach to Level Design (13장)",
+  "url": "",
+  "urls": [
+   "https://store.steampowered.com/app/860950/",
+   "https://gameinformer.com/b/features/archive/2012/10/15/afterwords-mark-of-the-ninja",
+   "https://blogs.tuni.fi/playlab/game-reviews/stay-unseen-and-unheard-in-mark-of-the-ninja-remastered/",
+   "https://docs.unity3d.com/Manual/AudioSource-reference.html",
+   "https://docs.unity3d.com/ScriptReference/AudioSource-spatialBlend.html"
+  ],
+  "structure": "기존 초안(projects/shorts-leveldesign-13-04)의 논리와 순서를 지킨다: 벽 뒤의 폭포를 소리로 짐작할 수 있는가 → 배경처럼 어디서나 같은 크기로 틀기 → 폭포의 위치와 걷는 길은 그대로 두고 소리만 폭포 자리에 붙이기 → 입구마다 다가가 크기를 비교하기 → 방향을 바꾸면 좌우가 달라지기 → 실제 게임. 초안의 예시 게임 시간의 오카리나는 쓸 수 있는 영상이 없어서, 소리가 닿는 범위를 화면에 동그라미로 그려 주는 마크 오브 더 닌자로 바꾸었다. 거리와 좌우만 계산했고 벽의 반사와 차음은 계산하지 않았다는 점은 설명란에 적는다."
+ },
+ "engineChoice": "Unity에서는 문 세 개와 걷는 길을 똑같이 둔 채 소리의 크기와 방향만 바꾸고, 고양이가 선 자리에서 계산한 값을 그대로 실제 소리와 화면의 숫자에 함께 쓸 수 있다. 물소리도 직접 합성했다.",
+ "assetRecords": [
+  {
+   "library": "own",
+   "asset": "Ep11304.cs",
+   "use": "번호가 붙은 문 세 개의 무대, 스피커, 욕조의 주황 고양이, 물이 쏟아지는 문, 폭포 연못"
+  },
+  {
+   "library": "own",
+   "asset": "YamCat.cs",
+   "use": "눈가리개를 쓴 고양이, 목욕하던 주황 고양이"
+  },
+  {
+   "library": "own",
+   "asset": "kit/score.py",
+   "use": "직접 합성한 폭포 소리와 거리·방향 계산"
+  }
+ ],
+ "sfx": true,
+ "shots": {
+  "G1": {
+   "type": "game",
+   "layout": "crop",
+   "marks": [],
+   "src": "steam-256730179",
+   "crop": [
+    300,
+    0,
+    1170,
+    1080
+   ],
+   "chip": "소리가 동그라미로 보여요",
+   "sub": "거리 감쇠(Distance Attenuation)",
+   "gamma": 1.2,
+   "after": -0.2,
+   "in": 7.76
+  },
+  "D1": {
+   "type": "demo",
+   "chip": "어디서나 똑같은 소리",
+   "sub": "01  비공간형 사운드(2D Sound)",
+   "overlay": [],
+   "after": 2.1
+  },
+  "D2": {
+   "type": "demo",
+   "chip": "어디서나 똑같은 소리",
+   "sub": "01  비공간형 사운드(2D Sound)",
+   "overlay": [],
+   "after": 1.2
+  },
+  "D3": {
+   "type": "demo",
+   "chip": "폭포에서 나는 소리",
+   "sub": "02  공간형 사운드(3D Sound)",
+   "overlay": [],
+   "after": 2.8
+  },
+  "D4": {
+   "type": "demo",
+   "chip": "가까울수록 크게",
+   "sub": "02  거리 감쇠(Distance Attenuation)",
+   "overlay": [],
+   "after": 0.9
+  },
+  "G2": {
+   "type": "game",
+   "layout": "crop",
+   "marks": [],
+   "src": "steam-256730179",
+   "crop": [
+    300,
+    0,
+    1170,
+    1080
+   ],
+   "chip": "소리가 퍼지는 만큼 동그라미",
+   "sub": "거리 감쇠(Distance Attenuation)",
+   "gamma": 1.35,
+   "in": 68.75
+  },
+  "D5": {
+   "type": "demo",
+   "chip": "고개를 돌리면",
+   "sub": "03  공간화(Spatialization)",
+   "overlay": []
+  }
+ },
+ "lines": [
+  {
+   "id": "11304-01",
+   "shot": "G1",
+   "ko": "이 게임은, {t|소리가} 눈에 보여요.",
+   "say": "이 게임은 소리가 눈에 보여요.",
+   "en": "In this game you can {t|see sound}."
+  },
+  {
+   "id": "11304-02",
+   "shot": "D1",
+   "ko": "그럼 눈 감고, 귀로만 {t|폭포를} 찾을 수 있을까요?",
+   "say": "그럼 눈 감고 귀로만 폭포를 찾을 수 있을까요?",
+   "en": "So with your eyes shut, could you {t|hear} a waterfall?"
+  },
+  {
+   "id": "11304-03",
+   "shot": "D1",
+   "ko": "물소리 들리죠? {t|몇 번} 문일까요?",
+   "en": "Hear the water? {t|Which door} is it?"
+  },
+  {
+   "id": "11304-04",
+   "shot": "D2",
+   "ko": "모르겠죠? 어디서나 {p|똑같이} 들리니까요.",
+   "en": "No idea? It sounds {p|the same} everywhere."
+  },
+  {
+   "id": "11304-05",
+   "shot": "D3",
+   "ko": "이번엔 소리를, 폭포에만 {t|붙여} 볼게요.",
+   "say": "이번엔 소리를 폭포에만 붙여 볼게요.",
+   "en": "Now the sound comes {t|only from} the waterfall."
+  },
+  {
+   "id": "11304-06",
+   "shot": "D4",
+   "ko": "맞아요, {r|3번}!",
+   "say": "맞아요, 삼 번!",
+   "en": "Yes, {r|door 3}!"
+  },
+  {
+   "id": "11304-07",
+   "shot": "D4",
+   "ko": "가까울수록 {r|크게} 들리니까요.",
+   "en": "The closer you are, {r|the louder} it gets."
+  },
+  {
+   "id": "11304-08",
+   "shot": "G2",
+   "ko": "이 게임의 동그라미도, 소리가 {t|닿는} 거리예요.",
+   "say": "이 게임의 동그라미도 소리가 닿는 거리예요.",
+   "en": "These rings also show how far a sound {t|reaches}."
+  },
+  {
+   "id": "11304-09",
+   "shot": "D5",
+   "ko": "고개를 돌리면, 크게 들리는 {t|귀도} 바뀌고요.",
+   "say": "고개를 돌리면 크게 들리는 귀도 바뀌고요.",
+   "en": "Turn your head, and {t|the louder ear} changes."
+  },
+  {
+   "id": "11304-10",
+   "shot": "D5",
+   "ko": "눈을 감아도, {r|귀로} 길을 찾는 거예요!",
+   "say": "눈을 감아도 귀로 길을 찾는 거예요!",
+   "en": "Eyes shut, you find the way {r|by ear}!"
+  }
+ ],
+ "description": {
+  "ko": "문 세 개 가운데 어느 문 뒤에 폭포가 있는지, 눈을 감고 소리만으로 찾아봅니다. 첫 번째 시연은 물소리를 배경처럼 틀어서 어느 문 앞에서나 크기가 똑같습니다. 게임 엔진에서 2D 사운드라고 부르는 재생 방식이며, 대사나 음악이 언제나 2D라는 뜻은 아닙니다. 두 번째 시연은 문과 걷는 길과 물소리를 그대로 두고, 소리를 폭포가 있는 자리에 붙이기만 했습니다. 크기는 가장 가까운 거리를 지금 거리로 나누어 계산해서, 세 문 앞의 크기가 28, 51, 100으로 달라집니다. 화면의 숫자와 실제로 들리는 소리는 같은 계산을 씁니다. 세 번째 시연은 고개를 돌릴 때 두 귀에 닿는 소리가 어떻게 달라지는지 보여 줍니다. 이어폰으로 들으면 물소리가 오른쪽에서 뒤를 지나 왼쪽으로 옮겨 가고, 휴대폰 스피커 하나로는 이 차이가 거의 들리지 않습니다. 거리와 두 귀의 차이만 계산했고, 벽이 소리를 막거나 울리게 하는 효과는 계산하지 않았습니다. 물소리는 직접 합성했습니다. 마크 오브 더 닌자는 소리가 닿는 범위를 화면에 동그라미로 그려 주는 잠입 게임입니다. 개발자는 이 동그라미를 게임 안의 소리 범위와 정확히 맞추자 플레이어가 소리를 이해하게 되었다고 회고했습니다. 게임 화면은 공식 예고편이며 게임 소리는 넣지 않았습니다. 숨은 길을 알려 주고 싶다면, 소리를 그 자리에 붙이고 걸어갈 때마다 달라지게 해 보세요.",
+  "en": "Three doors, one waterfall, and no peeking. In the first demonstration the water plays like background sound, so it is equally loud in front of every door. Game engines call this way of playing a sound 2D, which does not mean that speech or music is always 2D. The second demonstration keeps the doors, the walk and the water sound, and only attaches the sound to the place where the waterfall is. Loudness is the nearest distance divided by the current distance, which gives 28, 51 and 100 in front of the three doors. The numbers on screen and the sound you hear come from the same calculation. The third demonstration shows how the sound at each ear changes when the head turns. On headphones the water moves from the right, behind you, to the left. On a single phone speaker you will hardly hear this difference. We only calculated distance and the difference between the ears, not how walls block or reflect sound. We synthesised the water ourselves. Mark of the Ninja is a stealth game that draws the reach of each sound as a ring. One of its developers recalled that players understood sound once the rings matched the noise ranges inside the game exactly. The game footage is from the official trailer and is used without its sound. To point players to a hidden path, attach a sound to that place and let it change with every step.",
+  "useKo": "스팀 상점에 공개된 공식 예고편에서 짧은 구간을 소리 없이 발췌하고, 일부를 확대한 뒤 해설과 자막을 추가했습니다. Unity 시연과 시연에 나오는 물소리는 얌얌코딩이 직접 만든 것입니다.",
+  "useEn": "Short excerpts from the official trailer on Steam, without sound, partly enlarged, with narration and captions added. The Unity demonstration and the water sound in it are our own work.",
+  "tech": [
+   "https://store.steampowered.com/app/860950/",
+   "https://gameinformer.com/b/features/archive/2012/10/15/afterwords-mark-of-the-ninja",
+   "https://blogs.tuni.fi/playlab/game-reviews/stay-unseen-and-unheard-in-mark-of-the-ninja-remastered/",
+   "https://docs.unity3d.com/Manual/AudioSource-reference.html",
+   "https://docs.unity3d.com/ScriptReference/AudioSource-spatialBlend.html"
+  ]
+ },
+ "coverShot": "G2",
+ "coverAt": 70.85
+}
