@@ -87,8 +87,8 @@ def compose(k):
   if k=='slow':label(im,959,856,'입력 직후     /     같은 시간의 자세 비교',35,L,'mm')
   if k=='rewatch':label(im,959,856,'0.32초     /     60fps 기준 약 19프레임',36,Y,'mm')
   return im
- elif k in ('run','layers','start','anim','shade','model','rig','hero','swing','crown','final','step','game'):
-  words={'run':('꿀이 터지는 순간','3   /   Burst'),'layers':('꿀이 터지는 세 층','입자   +   덩어리   +   웅덩이'),'start':('Honey Greenhouse','Three.js   /   NixieFX'),'hero':('그림에서 게임까지','모델링    →    셰이딩    →    애니메이션    →    이펙트'),'anim':('동작 옮기기','손목 보정과 발 고정'),'model':('단면을 연결한 표면','메시  ·  Mesh'),'shade':('셀 셰이딩','빛과 그림자의 경계'),'rig':('관절에 연결하기','Humanoit   /   관절 47개'),'swing':('스킬마다 다른 기준점','Sweep   /   Burst'),'crown':('솟아오르는 꿀','NixieFX   /   Burst'),'final':('무릎을 낮추고, 꿀이 터진다','Burst   /   기본 속도'),'step':('3번 기술의 코드','src/skills.js'),'game':('기술을 나누는 기준','NixieFX')}
+ elif k in ('run','layers','start','anim','shade','model','rig','hero','follow','remain','crown','final','step','game'):
+  words={'run':('꿀이 터지는 순간','3   /   Burst'),'layers':('꿀이 터지는 세 층','입자   +   덩어리   +   웅덩이'),'start':('Honey Greenhouse','Three.js   /   NixieFX'),'hero':('그림에서 게임까지','모델링    →    셰이딩    →    애니메이션    →    이펙트'),'anim':('동작 옮기기','손목 보정과 발 고정'),'model':('단면을 연결한 표면','메시  ·  Mesh'),'shade':('셀 셰이딩','빛과 그림자의 경계'),'rig':('관절에 연결하기','Humanoit   /   관절 47개'),'follow':('회전 공격은 캐릭터를 따라간다','1   /   Sweep'),'remain':('폭발은 발동한 자리에 남는다','3   /   Burst'),'crown':('솟아오르는 꿀','NixieFX   /   Burst'),'final':('무릎을 낮추고, 꿀이 터진다','Burst   /   기본 속도'),'step':('3번 기술의 코드','src/skills.js'),'game':('기술을 나누는 기준','NixieFX')}
   a,b=words[k];label(im,87,63,a,45,Y)
   label(im,1833,63,b,34,M,'rm')
   return im
@@ -199,13 +199,13 @@ def shotlist(rows):
  for r in rows:
   i=r['i'];n=r['count']
   stills={7:'repo',8:'guide',9:'turn',10:'prompt',11:'width',13:'closed',14:'gap',15:'both',17:'palette',22:'feet',26:'vat',29:'shell0',30:'shell0',31:'shell1',32:'url',34:'code2',37:'last'}
-  films={1:('run','original',0,140),5:('start','X',3155,3434),6:('hero','X',287,547),16:('shade','X',733,893),18:('shade','X',889,1145),19:('rig','X',1149,1246),20:('rig','X',1192,1305),21:('anim','X',1325,1591),23:('layers','X',2627,2793),24:('crown','X',1868,2016),27:('game','X',1586,1859)}
+  films={1:('run','original',0,140),5:('start','X',3155,3434),6:('hero','X',287,547),16:('shade','X',740,893),18:('shade','X',889,1145),19:('rig','X',1149,1246),20:('rig','X',1192,1305),21:('anim','X',1325,1618),23:('layers','X',2627,2793),24:('crown','X',1922,1976),27:('game','X',1625,1848)}
   if i in stills:yield i,n,stills[i]
   elif i in films:yield i,n,films[i]
   elif i==4:yield i,n,'branding'
   elif i==12:
    yield i,int(.63*n),'rings'
-   yield i,n-int(.63*n),('model','X',314,371)
+   yield i,n-int(.63*n),('model','X',697,740)
   elif i in [2,3]:yield i,n,{2:'blind',3:'reveal'}[i]
   elif i==35:
    # After the slow replay, keep the contrasting knee poses on screen while the line ends.
@@ -216,8 +216,8 @@ def shotlist(rows):
   elif i==25:
    yield i,n,'coords'
   elif i==28:
-   yield i,n//2,('swing','sweep',2,76)
-   yield i,n-n//2,('swing','original',5,100)
+   yield i,n//2,('follow','sweep',10,72)
+   yield i,n-n//2,('remain','original',15,108)
   elif i==33:
    yield i,n//2,('run','original',0,100)
    yield i,n-n//2,'code1'
