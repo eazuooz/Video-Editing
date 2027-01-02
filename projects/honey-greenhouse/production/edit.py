@@ -36,13 +36,14 @@ def showtime(preview=False):
   rows.append(dict(i=i,key=name,ko=ko,en=en,first=t,start=start/60,end=end/60,count=stop-t))
   t=stop
  return rows
-def timing(rows):
+def timing(rows,voice_path=None):
  font=cp.measured_font(Path('C:/Windows/Fonts/malgun.ttf'),500)
  b=cp.measured_font(Path('C:/Windows/Fonts/malgunbd.ttf'),700)
  t=rows[-1]['first']+rows[-1]['count']+600
  audio=np.zeros(t*800,dtype=np.float32)
  for r in rows:
-  f=V/('voice/%02d.wav'%r['i']);a,sr=sf.read(str(f),dtype='float32')
+  f=voice_path(r['key']) if voice_path else V/('voice/%02d.wav'%r['i'])
+  a,sr=sf.read(str(f),dtype='float32')
   i=round(r['start']*sr);audio[i:i+len(a)]=a
  for lang in ('ko','en'):
   srt='';ass=cp.ass_header('Malgun Gothic')
@@ -58,14 +59,20 @@ def timing(rows):
  sf.write(E/'narration.wav',audio,48000,subtype='PCM_24')
  save(E/'timing.json',dict(rows=rows,frames=t))
  return t
-def mix(t):
+def mix(t,bed_lufs=-32):
  music=R/'shared/assets/music/youtube-audio-library/Nimbus-Eveningland.mp3'
  assert sha(music).lower()=='06ddb8d0f2aa82e499ab2cb398b8a241c626d9d3da82bbaf274d1178435f8c08'
  voice=E/'narration.wav'
  v=db(voice);m=db(music)
- gain=-16-float(v['input_i']);mg=-32-float(m['input_i'])
+ gain=-16-float(v['input_i']);mg=bed_lufs-float(m['input_i'])
  # Two full-amplitude channels from mono add 3 dB in the stereo loudness measurement.
- ff(['-i',music,'-af',f'aresample=48000,atrim=end_sample={t*800},volume={mg}dB,afade=in:d=0.40,afade=out:st={t/60-1.6}:d=1.6','-c:a','pcm_s24le',E/'music.wav'])
+ filters=f'aresample=48000,atrim=end_sample={t*800},volume={mg}dB,afade=in:d=0.40,afade=out:st={t/60-1.6}:d=1.6'
+ if t/60>float(probe(music)[0]['duration']):
+  # Crossfade the existing channel bed before its fadeout, keeping the speech stem independent.
+  inputs=['-i',music,'-i',music,'-filter_complex',f'[0:a]atrim=end=265[a];[a][1:a]acrossfade=d=5:c1=qsin:c2=qsin,{filters}']
+ else:inputs=['-i',music,'-af',filters]
+ ff([*inputs,'-c:a','pcm_s24le',E/'music.wav'])
+ assert sf.info(E/'music.wav').frames==t*800
  ff(['-i',voice,'-i',E/'music.wav','-filter_complex',f'[0:a]pan=stereo|c0=c0|c1=c0,volume={gain-3.01}dB[x];[x][1:a]amix=inputs=2:normalize=0:duration=first,alimiter=limit=.813:level=0:attack=5:release=70:latency=1','-ar','48000','-c:a','pcm_s24le',E/'final-mix.wav'])
  result=db(E/'final-mix.wav')
  save(E/'mix.json',dict(voice=v,music=m,gain=gain,bgmGain=mg,master=result))

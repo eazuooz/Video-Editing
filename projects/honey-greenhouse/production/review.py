@@ -1,17 +1,35 @@
 """Loopback-only video player and companion notes. Only the final four files are served."""
 import http.server,json,pathlib,re,html,sys
 from urllib.parse import urlsplit
+import chapters as guide
 p=pathlib.Path(__file__).resolve().parent
 proj=p.parent
-out=p.parents[2]/'output'/proj.name
-timing=p/'local/tutorial/edit/timing.json'
+lesson='lesson' in sys.argv
+out=(p/'local/lesson-v2/delivery/output' if lesson else p.parents[2]/'output')/proj.name
+timing=p/('local/lesson-v2' if lesson else 'local/tutorial')/'edit/timing.json'
+
+def compare(ts):
+ if not lesson:return ''
+ row=next(r for r in ts if r['key']=='35')
+ # The source captures start on 7 in this quarter-speed segment. The first visible
+ # bursts are 18 and 37. Seek to an interior frame of each four-frame hold.
+ first=row['first']+(18-7)*4+1
+ assert first+24*4<row['first']+151
+ return f'''<div id="comparison" data-frame="{first}">
+ <div class="seektitle"><strong>무릎과 꿀을 한 프레임씩 비교하기</strong><output id="readout" for="scrub">0 / 24</output></div>
+ <div class="controls"><button id="prev" aria-label="이전 프레임">−1</button>
+ <input type="range" min="0" max="24" value="0" step="1" id="scrub" aria-label="왼쪽 꿀이 나타난 뒤 경과한 캡처 프레임">
+ <button id="next" aria-label="다음 프레임">+1</button></div>
+ <div class="controls"><button data-step="0">왼쪽 시작</button><button data-step="18">오른쪽 직전</button><button data-step="19">오른쪽 시작</button></div>
+ <p id="moment" aria-live="polite">버튼을 누르면 비교 장면에서 멈춰요. 60fps로 촬영한 한 프레임은 약 0.017초예요.</p></div>'''
 def page():
  ts=json.loads(timing.read_text(encoding='utf8'))['rows']
  chapters=[(1,'같은 공격의 두 가지 타이밍'),(7,'GitHub와 가이드 열기'),(9,'시트에서 3D 모델로'),(13,'장갑의 빈 공간 고치기'),(16,'셀 셰이딩과 색상'),(19,'리깅과 발바닥 고정'),(23,'꿀이 터지는 이펙트'),(29,'설치와 연습 모드'),(33,'Burst 코드 수정'),(35,'0초와 0.32초 비교'),(37,'오늘의 세 가지 기준')]
+ if lesson:chapters=[(i,ko) for i,ko,_ in guide.chapters(ts)]
  buttons=''
  for i,name in chapters:
-  start=ts[i-1]['start']; t=int(start)
-  buttons+=f'<button data-at="{start:.2f}"><time>{t//60:02}:{t%60:02}</time>{name}</button>'
+  start=ts[i-1]['first']/60; t=int(start)
+  buttons+=f'<button data-at="{start:.6f}"><time>{t//60:02}:{t%60:02}</time>{name}</button>'
  text=(p/'practical.md').read_text(encoding='utf8')
  def mark(t):
   s=html.escape(t)
@@ -36,11 +54,48 @@ b,h3{color:#ffd166}main{display:grid;grid-template-columns:minmax(0,1fr) 312px;g
 button{background:transparent;border:0;border-bottom:1px solid #304440;color:inherit;font:inherit;cursor:pointer;text-align:left;padding:8px 10px}button:hover,button.on{background:#203632}button.on{color:#ffd166}time{margin-right:15px;font:15px monospace}
 aside{margin:12px 0;display:flex;flex-wrap:wrap;gap:20px}article{max-width:915px;margin-top:50px}article p{color:#d3e0dd}h3{margin:34px 0 12px;font-size:22px}code{color:#ffd166}section{padding:20px;background:#172928;border-left:4px solid #78ddc8}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;margin:0 0 6px}button.copy{color:#89e2cb;padding:3px 0}td{padding:10px 14px;border-bottom:1px solid #36534f}tr:first-child{color:#ffd166}table{border-collapse:collapse}@media(max-width:950px){main{display:block}nav{margin-top:12px}td{padding:7px 4px}body{font-size:15px}}
 </style><b>얌얌코딩　/　Honey Greenhouse 실습</b><h1>AI로 3D 캐릭터 만들기 · 모델링부터 타격감까지</h1><main><div>
-<video controls playsinline preload="metadata" src="captioned.mp4"></video>
+<style>
+#comparison{margin:16px 0 22px;border-block:1px solid #405856;padding:12px 0}
+.seektitle,.controls{display:flex;gap:12px;align-items:center}
+.seektitle{justify-content:space-between;font-size:17px;color:#ffd166}
+#readout{font:16px monospace;white-space:nowrap}
+.controls input{flex:1;min-width:0;accent-color:#ffd166;cursor:pointer}
+.controls button{color:#89e2cb;padding:5px 10px;min-height:42px;text-align:center;font-weight:700}
+.controls button:disabled{color:#78938b;cursor:default}
+#moment{margin:9px 0 0;color:#ecf4ef;font-size:15px;min-height:1.75em}
+nav button{padding-block:6px;font-size:15px}nav time{margin-right:10px}
+@media(max-width:520px){.seektitle,.controls{gap:5px}.controls button{padding-inline:6px}.seektitle{font-size:15px}}
+</style>
+<video controls playsinline preload="metadata" src="captioned.mp4"></video>'''+compare(ts)+'''
 <aside><a href="captioned.mp4">자막 영상</a><a href="clean.mp4">무자막 영상</a><a download href="ko.srt">한국어 SRT</a><a download href="en.srt">English SRT</a><a href="#helmet">헬멧 실습 ↓</a><a href="#tips">프롬프트 ↓</a></aside></div>
 <nav>'''+buttons+'''</nav></main><article>'''+lab+'''<h2 id="tips">설치 명령과 한국어 프롬프트</h2>'''+blocks+'''</article>
 <script>
 let v=document.querySelector('video'),list=Array.from(document.querySelectorAll('[data-at]'));
+const panel=document.getElementById('comparison');
+if(panel){
+ const first=Number(panel.dataset.frame),scrub=panel.querySelector('#scrub');
+ const prev=panel.querySelector('#prev'),next=panel.querySelector('#next');
+ const moment=panel.querySelector('#moment'),initial=moment.textContent;
+ const jumps=Array.from(panel.querySelectorAll('[data-step]'));
+ const readout=document.getElementById('readout');
+ function step(value){
+  const j=Math.min(24,Math.max(0,value));
+  v.pause();
+  v.currentTime=(first+4*j+.5)/60;
+  scrub.value=j;
+  prev.disabled=j===0;next.disabled=j===24;
+  readout.textContent=j+' / 24';
+  for(const btn of jumps)btn.classList.toggle('on',Number(btn.dataset.step)===j);
+  moment.textContent=j===0?'맨 왼쪽에서 꿀이 올라오기 시작해요. 양쪽 무릎은 같은 자세예요.':
+    j<19?'왼쪽 효과가 나온 지 '+j+'프레임. 오른쪽은 자세가 먼저 낮아져요.':
+    j===19?'19프레임 뒤에 오른쪽 꿀이 처음 보여요. 두 무릎이 얼마나 낮아졌는지 비교해 보세요.':
+    '이제 양쪽에 꿀이 보여요. 양쪽 효과의 높이가 얼마나 다른가요?';
+ }
+ scrub.oninput=()=>step(Number(scrub.value));
+ prev.onclick=()=>step(Number(scrub.value)-1);next.onclick=()=>step(Number(scrub.value)+1);
+ for(const btn of jumps)btn.onclick=()=>step(Number(btn.dataset.step));
+ v.addEventListener('play',()=>{moment.textContent=initial;for(const btn of jumps)btn.classList.remove('on')});
+}
 for(let b of list)b.onclick=()=>{v.currentTime=Number(b.dataset.at);v.play();v.scrollIntoView({block:'nearest'})};
 v.ontimeupdate=()=>{let cur=list.filter(b=>+b.dataset.at<=v.currentTime+.01).pop();for(let b of list)b.classList.toggle('on',cur===b)};
 for(let b of document.querySelectorAll('button.copy'))b.onclick=async()=>{
@@ -86,4 +141,4 @@ if __name__=='__main__':
    assert (out/(proj.name+'.'+key)).is_file()
    data=data.replace('"'+key+'"','"'+proj.name+'.'+key+'"')
   (out/'practice.html').write_text(data,encoding='utf8')
- else:http.server.ThreadingHTTPServer(('127.0.0.1',9386),Serve).serve_forever()
+ else:http.server.ThreadingHTTPServer(('127.0.0.1',9387 if lesson else 9386),Serve).serve_forever()
