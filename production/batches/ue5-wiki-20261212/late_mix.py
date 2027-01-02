@@ -128,6 +128,9 @@ def reels(key, job, rows, scenes):
             if (key, old) == ('2.3', 16):
                 import walk_chair
                 module, extra = walk_chair, [sha(HERE / 'walk_chair.py')]
+            if (key, old) == ('6.4', 5):
+                import walk_steady
+                module, extra = walk_steady, [sha(HERE / 'walk_steady.py')]
             if (key, old) == ('7.2', 19):
                 extra = [_capture(key, dict(asset=18))[2]]
             frames.begin(key, row, last)
