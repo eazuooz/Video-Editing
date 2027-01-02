@@ -1,0 +1,48 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>라비의 3D 제작 과정 · 얌얌코딩</title>
+<style>
+*{box-sizing:border-box}html{color-scheme:dark}body{margin:0;background:#0b121b;color:#f5f6fa;font:16px/1.6 "Pretendard","Malgun Gothic",sans-serif;word-break:keep-all}main{max-width:1760px;padding:28px clamp(16px,3.2vw,64px);margin:auto}
+header,footer,.under,.index{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{font-size:15px;padding-bottom:18px;border-bottom:1px solid #283749}header b{font-size:19px;color:#ffdc8f;letter-spacing:-.6px}a{color:#c2deeb;text-decoration:none}a:hover{text-decoration:underline}
+h1{font-size:clamp(22px,2.15vw,38px);letter-spacing:-1px;line-height:1.35;margin:25px 0 20px}section{display:grid;grid-template-columns:minmax(0,1fr) clamp(285px,25vw,384px);gap:24px}
+video{display:block;aspect-ratio:16/9;width:100%;background:black;outline:1px solid #243449}button{color:inherit;background:none;border:none;cursor:pointer;font:inherit;letter-spacing:-.3px}button:focus-visible,a:focus-visible{outline:2px solid #fbce77}nav{display:flex;gap:17px;flex-wrap:wrap;font-size:14px}
+.under{padding:17px 0;color:#ccd8e7}#at{color:#ffe0a4;font-weight:bold}aside{min-width:0;display:flex;flex-direction:column}
+.index{height:44px;padding:0 10px 9px;color:#adc2d4;font-size:14px}.index strong{color:#eef3fa;font-size:17px}
+#parts{max-height:clamp(365px,calc(38vw - 42px),730px);overflow-y:auto;scrollbar-color:#466378 #111c28;scrollbar-width:thin}
+#parts button{display:flex;align-items:center;gap:14px;width:100%;padding:10px;border-left:3px solid transparent;border-bottom:1px solid #1e2d3f;text-align:left}
+#parts span{min-width:0;line-height:1.38;font-size:15px;font-weight:600}time{font-weight:400;display:block;color:#9fb5cb;font-size:13px;font-variant-numeric:tabular-nums;margin-top:4px}
+#parts img{display:block;width:29%;aspect-ratio:16/9;object-fit:cover;background:#243649}
+#parts button:hover{background:#152331}#parts button[aria-current=true]{background:#1b2b3b;color:#ffdf99;border-left-color:#ffda85}
+footer{margin:22px 0 7px;border-top:1px solid #283749;padding-top:16px;font-size:14px;color:#9fb5cb}small{font-size:13px;color:#9fb5cb}
+@media(max-width:900px){section{display:block}main{padding:17px 15px}h1{margin:19px 0 14px}header{font-size:13px;padding-bottom:12px}.under{font-size:15px;gap:10px}#parts{max-height:none}#parts img{max-width:110px}.index{padding-left:0}.under nav{gap:13px}footer{gap:6px;justify-content:start}}
+</style></head><body><main>
+<header><b>얌얌코딩</b><span id="meta">@@META@@</span></header>
+<h1>@@TITLE@@</h1>
+<section><div>
+<video id="film" src="@@VIDEO@@" controls playsinline preload="metadata" poster="@@POSTER@@" aria-label="라비의 3D 모델링 과정, 한글 자막"></video>
+<div class="under"><span id="at"></span><nav>@@FILES@@</nav></div>
+</div><aside><div class="index"><strong>장면 바로 보기</strong><span>@@COUNT@@</span></div>
+<div id="parts">@@BUTTONS@@</div></aside></section>
+<footer><a href="https://x.com/cla_kuro37459/status/2138552003668107323" rel="noreferrer" target="_blank">그림과 영상 · くらくろ @cla_kuro37459 ↗</a>
+<small>한국어 해설 · 얌얌코딩</small></footer>
+</main>
+<script>
+const video=document.getElementById("film"),parts=[...document.querySelectorAll("#parts button")],at=document.getElementById("at");
+let active=-1;
+function mark(){
+ const now=Math.max(0,parts.findLastIndex(b=>+b.dataset.at<=video.currentTime+.015));
+ if(active===now)return;
+ active=now;
+ for(let i=0;i<parts.length;i++)parts[i].setAttribute("aria-current",i===now?"true":"false");
+ at.textContent=parts[now].dataset.name;
+ const container=document.getElementById('parts'),c=container.getBoundingClientRect(),r=parts[now].getBoundingClientRect();
+ if(r.bottom>c.bottom||r.top<c.top)container.scrollTop+=r.top-c.top-12;
+}
+parts.forEach(btn=>btn.addEventListener('click',()=>{
+ video.currentTime=+btn.dataset.at;
+ mark();
+ video.play().catch(()=>{});
+}));
+video.addEventListener('timeupdate',mark);video.addEventListener('seeked',mark);mark();
+</script>
+</body></html>

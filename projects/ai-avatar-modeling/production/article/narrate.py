@@ -33,7 +33,9 @@ def record():
         from voxcpm import VoxCPM
         load=VoxCPM.from_pretrained
         VoxCPM.from_pretrained=staticmethod(lambda *a,**kw:load(*a,device='cpu',**kw))
-    else:assert torch.cuda.is_available()
+    else:
+        assert torch.cuda.is_available()
+        ch.reserve('ai-avatar-modeling')
     voice=ch.Voice()
     while not (w/'yield.voice').exists():
         jobs=[(k,t) for k,t,_ in lines() if not file(k,t).exists()]
