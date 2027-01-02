@@ -27,7 +27,9 @@ def own_music(ep, pl, runs, n):
     if not pl.get('score'): return None
     rows = [json.loads(l) for l in (CAP / f'{ep:03}' / 'full' / 'trace.jsonl').read_text(encoding='utf-8').splitlines()]; frames = [{} for _ in range(n // 800)]; g = 0
     for r in runs:
-        if pl['shots'][r['shot']]['type'] != 'demo': continue
+        if pl['shots'][r['shot']]['type'] != 'demo':
+            if pl['shots'][r['shot']].get('quiet'): frames[r['a']:r['b']] = [dict(music='')] * (r['b'] - r['a'])          # no background piece while our own tune plays over footage
+            continue
         for i in range(r['a'], r['b']): assert rows[g]['shot'] == r['shot'], ('capture does not match the narration timing', r['shot'], rows[g]['shot']); frames[i] = rows[g]; g += 1
     assert g == len(rows); made = {}
     def gain(name):

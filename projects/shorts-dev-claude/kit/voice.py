@@ -120,10 +120,10 @@ def asr(ep):
             k = int(0.12 * sr)
             for e0 in edges[1:-1]: lo, hi = max(0, e0 - k // 2), min(len(a), e0 + k // 2); env[lo:hi] = np.linspace(env[lo], env[hi - 1], hi - lo)
             a = a * np.power(10.0, env / 20.0).astype(np.float32)
-        gap = 0.0 if prev_shot is None else (SHOT_GAP + pl['shots'][prev_shot].get('after', 0) if tk[0]['shot'] != prev_shot else SENT_GAP)   # 'after': seconds left without speech so a demo's own sound can be heard
+        gap = 0.0 if prev_shot is None else (SHOT_GAP + pl['shots'][prev_shot].get('after', 0) if tk[0]['shot'] != prev_shot else SENT_GAP + prev_after)   # 'after' on a shot or on a line: seconds left without speech so a demo's own sound can be heard
         pos += gap; start = pos
         for l, b0, b1 in zip(tk, bounds, bounds[1:]): cues.append(dict(id=l['id'], shot=l['shot'], start=start + b0, end=start + b1))
-        voice.append((start, a)); pos = start + dur; prev_shot = tk[-1]['shot']
+        voice.append((start, a)); pos = start + dur; prev_shot = tk[-1]['shot']; prev_after = tk[-1].get('after', 0)
         report.append(dict(take=r['i'], file=r['file'], similarity=round(sim, 3), heard=out['text'].strip(), expect=take_text(pl, tk), rawMedianDb=round(raw_med, 2), gainDb=round(gain, 2), seconds=round(dur, 3)))
         print(r['i'], round(sim, 3), round(dur, 2), out['text'].strip()[:60], flush=True)
     # cues are contiguous: each cue lasts until the next one starts (gaps belong to the earlier cue)
