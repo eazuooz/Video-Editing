@@ -4,6 +4,7 @@ from plates import film, measurements
 import math,subprocess
 import edit as e
 import proof
+import subtitles
 
 E=work/'edit'
 E.mkdir(parents=True,exist_ok=True)
@@ -54,6 +55,7 @@ def validate():
             assert lines and ' '.join(lines)==r[lang],(r['i'],r[lang])
             geometry=e.cp.geometry('\n'.join(lines),regular,bold)
     e.save(work/'measurements.json',measurements())
+    subtitles.emit(timing(),None,e.cp,wrap)
     print('Caption fit checked and measurements verified.')
 
 room=root/'projects/ai-3d-lofi-gaming-room/production/local/living-room-v11/walk-source/unity-native-clean.mp4'
@@ -118,7 +120,10 @@ def assemble(finish,selected=(),redo=False):
     (E/'sequence.txt').write_text(''.join("file '"+c['file']+"'\nduration %.9f\n"%(c['n']/60) for c in cuts),encoding='utf8')
     e.save(work/'lines.json',[dict(id=i,text=spoken(ko)) for i,(key,ko,en) in enumerate(script(),1)])
     assert t==e.timing(rows,voicefile,wrap)
-    e.save(src/'script.json',dict(source='lesson.txt',fps=60,scenes=rows))
+    cues=subtitles.emit(rows,E,e.cp,wrap)
+    e.save(E/'captions.json',cues)
+    e.save(E/'timing.json',dict(rows=rows,frames=t))
+    e.save(src/'script.json',dict(source='lesson.txt',fps=60,scenes=rows,cues=cues))
     print(t,'frames',t/60,'seconds',flush=True)
     return t
 if __name__=='__main__':
