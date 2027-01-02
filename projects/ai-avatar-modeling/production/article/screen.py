@@ -10,7 +10,7 @@ w=here.parent/'local/studio/edition2'
 slug=host.part
 movie=slug+'.captioned.mp4'
 output=w/'delivery/output'/slug
-title='AI로 그림 한 장을 3D 캐릭터로 만드는 법 | 라비가 달라진 아홉 가지 작업'
+title='AI로 3D 캐릭터를 만들 때 유용했던 9가지 방법 | 라비 제작 과정'
 def read(f):return json.loads(f.read_text(encoding='utf8'))
 def clock(seconds):
     seconds=round(seconds)

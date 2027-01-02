@@ -47,7 +47,8 @@ def record():
             break
         k,t=jobs[0];f=file(k,t)
         start=time.monotonic()
-        arr=voice.say(synthesis_text(t),seed=int(os.environ.get('LESSON_SEED',3 if k=='124a' else 1)))
+        default_seed=3 if k in ('124a','219e') else 1
+        arr=voice.say(synthesis_text(t),seed=int(os.environ.get('LESSON_SEED',default_seed)))
         temp=f.with_suffix('.partial.wav')
         sf.write(temp,arr,voice.sr)
         if not f.exists():temp.replace(f)

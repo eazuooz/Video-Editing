@@ -1,4 +1,20 @@
-# 영상과 실습 페이지를 다시 만들 때
+# 라비의 3D 제작 과정
+
+현재 편은 [원문 순서 편집본](article/plan.md)이다. [영상](http://127.0.0.1:9389/) · [검수 기록](article/review.md) · [설명란](article/description.md)
+
+작업 위치는 이 폴더이며 산출물은 `local/studio/edition2` 안에서 관리한다. 캐시와 임시 파일은 저장소의 작업별 저장소 설정을 사용한다.
+
+1. `article/assets.py`로 원문의 단락별 자료를 정리한다. 기존 자료의 지문과 배치를 먼저 확인한다. 다운로드되는 동영상에는 음원이 없다.
+2. `article/part-01.txt`부터 `part-05.txt`까지 한국어 대사와 영어 번역을 확인한다. 같은 줄의 빗금으로 자막을 나눈다. 장면마다 `article/frames.txt`에서 실제 원문 사진의 범위와 비교 방향을 정한다.
+3. 채널 음성 환경에서 `article/narrate.py`를 실행한다. 기본은 CPU다. 재녹음할 때는 같은 대사에 쓰는 발음과 선택한 녹음도 확인한다.
+4. `article/build.py`로 한국어 대사 길이에 맞춰 화면과 자막을 만들고, 두 영상에 동일한 믹스를 넣는다. `article/inspect_output.py`로 실제 화면과 자막, 소리를 확인한다. 음성과 최종본은 공용 검수 도구의 `proof.check_words(w/'lines.json')`로 전사한 뒤 차이가 나는 구간을 들어 본다.
+5. 저장소 루트에서 `node scripts/collect-video-output.cjs ai-avatar-modeling`을 실행하고 이 폴더로 돌아온다. `article/screen.py`와 `article/screen_check.py`로 다시 재생하고 `article/screen.py serve`로 로컬 검수 화면을 연다. 공개용으로 전환하기 전 제작자의 자료 이용 허락을 확인한다.
+
+---
+
+# 이전 실습판 보관 기록
+
+아래는 별도 모델로 실습했던 첫 판의 작업 기록이다. 현재 납품 파일과 검수 화면은 위의 라비 편을 기준으로 한다.
 
 이 프로젝트의 기준은 프로젝트 루트의 project.json이다. 내레이션은 lesson.txt의 한국어 문장, 자막은 cues.txt의 절 단위 분할과 영어 문장을 사용한다. script.json은 최종 녹음 이후의 시간표다. 문장이 달라지면 캡처나 음성만 바꾸지 말고 자막과 최종 믹스를 다시 확인한다.
 
