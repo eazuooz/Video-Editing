@@ -957,7 +957,7 @@ def who_moved(im, t, starts, j, dt):
 # -----------------------------------------------------------------------------------------------------------------------------------
 
 LIST = [('MyMap2', 'text'), ('Cube', 'item'), ('Floor', 'item'), ('MyLevelSequence1', 'item'), ('PlayerStart', 'item')]
-X_IS = values(1330, 70, 'Cube', [('위치 X', lambda s: f"{s['values']['Cube']['loc'][0]:.0f}"), ('위치 Y', '0'), ('위치 Z', lambda s: f"{s['values']['Cube']['loc'][2]:.0f}")], 520)
+X_IS = values(700, 70, 'Cube', [('위치 X', lambda s: f"{s['values']['Cube']['loc'][0]:.0f}"), ('위치 Y', '0'), ('위치 Z', lambda s: f"{s['values']['Cube']['loc'][2]:.0f}")], 520)
 PLAYBACK = dict(pic='5.1-31')
 MOBILITY = dialog(1100, 90, 740, 'Cube     모빌리티', [], tabs=(('스태틱', '스테이셔너리', '무버블'), '무버블'), mark='tab')
 GRAPH_3, FROM_3 = (330, 30, 1550, 670), '3.3 화면'

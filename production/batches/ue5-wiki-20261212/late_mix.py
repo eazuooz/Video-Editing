@@ -25,6 +25,7 @@ from pathlib import Path
 from course_scope import *
 import course_render as r
 import early
+import early_code
 
 BEFORE = HERE / 'episodes' / 'before'
 _capture = r.source
@@ -111,7 +112,7 @@ def reels(key, job, rows, scenes):
     import walk_cut as cut
     import walk_frames as frames
     drawn = cut.code_of(key)
-    fresh = [sha(HERE / name) for name in ('early.py', 'early_' + key.replace('.', '_') + '.py', 'course_render.py', 'opening.py')]
+    fresh = [sha(HERE / name) for name in ('early_' + key.replace('.', '_') + '.py', 'course_render.py', 'opening.py')]
     keep, r.source = r.source, source
     pieces = []
     try:
@@ -121,7 +122,7 @@ def reels(key, job, rows, scenes):
             link = [sha(last / 'carry.png')] if last else []
             if 'from' not in scene:
                 early.begin(key, row, last)
-                pieces.append(r.piece(key, row, scene, early, fresh + link, job))
+                pieces.append(r.piece(key, row, scene, early, [early_code.code(key, row['scene'])] + fresh + link, job))
                 continue
             old, module, extra = scene['from'], frames, []
             if (key, old) == ('2.3', 16):
@@ -130,7 +131,7 @@ def reels(key, job, rows, scenes):
             if (key, old) == ('7.2', 19):
                 extra = [_capture(key, dict(asset=18))[2]]
             frames.begin(key, row, last)
-            pieces.append(r.piece(key, row, scene, Renumbered(module, old), drawn + link + extra + [sha(HERE / 'late_mix.py')], job))
+            pieces.append(r.piece(key, row, scene, Renumbered(module, old), drawn + link + extra + [early_code.RENUMBERED], job))
     finally:
         r.source = keep
     return pieces

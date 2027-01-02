@@ -288,6 +288,33 @@ def onto(rect, cam):
 
 # --- drawing on top ---------------------------------------------------------------------------
 
+def settled(steps, j, same):
+    """What step j shows from its first moment, without fading in.
+
+    (fields that belong to its new picture, overlays the step before already showed)
+    A field hides letters of the capture, so those letters must not shine through while the picture changes.
+    """
+    before = steps[j - 1].over if j else ()
+    part = [] if same else [o for o in steps[j].over if o['type'] == 'field' and o['at'] <= 0]
+    return part, [o for o in steps[j].over if o in before and o not in part]
+
+
+def touched(lesson_key, n):
+    """Does settled() change any frame of this scene? If not, a picture part drawn before it existed is still right (early_code.py)."""
+    entry = scene_of(lesson_key, n)
+    if 'board' in entry:
+        return False
+    steps, film = entry['steps'], 'take' in entry
+    for j, s in enumerate(steps):
+        same = film or (j and s.pic == steps[j - 1].pic)
+        part, stay = settled(steps, j, same)
+        if any(o['at'] > -.28 for o in part + stay):
+            return True
+        if j and not same and any(o['type'] == 'field' for o in steps[j - 1].over + s.over):
+            return True
+    return False
+
+
 def draw_over(im, items, dt, cam, state=None):
     for o in items:
         q = ramp(dt, o['at'], o['at'] + .28)
@@ -667,7 +694,7 @@ def render(lesson_key, n, scene, u, src, unused=None):
     starts = starts_of(lesson_key, n, scene['_cues'], scene['_duration'])
     j = max(0, bisect.bisect_right(starts, t + 1e-5) - 1)
     s, dt = entry['steps'][j], t - starts[j]
-    cam, rect, before, state = None, None, None, None
+    cam, rect, before, state, part, stay = None, None, None, None, [], []
     if 'board' in entry:
         im = ground()
         rect = entry['board'](im, t, starts, j, dt)
@@ -679,6 +706,7 @@ def render(lesson_key, n, scene, u, src, unused=None):
         im.paste(full.crop((0, entry.get('top', 83), W, entry.get('top', 83) + EDGE)))
         rect = s.focus
         kind = 'UE 5.8  실습 재현'
+        stay = settled(entry['steps'], j, True)[1]
     else:
         stem, pic, cam = shot(lesson_key, n, scene, j)
         kind = table(lesson_key).KIND.get(stem, '에디터 안내') if hasattr(table(lesson_key), 'KIND') else '에디터 안내'
@@ -698,13 +726,16 @@ def render(lesson_key, n, scene, u, src, unused=None):
             if still not in _cache:
                 _cache[still] = paint(pic, cam)
             im = _cache[still].copy()
+        part, stay = settled(entry['steps'], j, same)
+        im = draw_over(im, part, 99, cam, state)
         if j and not same and dt < .22:
             old = shot(lesson_key, n, scene, j - 1)
             if isinstance(old[0], tuple) and len(old[0]) == 3:
                 if ('last', j) not in _cache:
                     _cache['last', j] = moment(old[0], starts[j] - starts[j - 1])[1]
                 old = old[0], _cache['last', j], old[2]
-            im = Image.blend(paint(old[1], old[2]), im, ramp(dt, 0, .22))
+            last = draw_over(paint(old[1], old[2]), [o for o in entry['steps'][j - 1].over if o['type'] == 'field'], 99, old[2])
+            im = Image.blend(last, im, ramp(dt, 0, .22))
         rect = onto(s.focus, cam) if s.focus else None
         if j and entry['steps'][j - 1].focus:
             before = onto(entry['steps'][j - 1].focus, shot(lesson_key, n, scene, j - 1)[2])
@@ -725,7 +756,7 @@ def render(lesson_key, n, scene, u, src, unused=None):
     if 'take' in entry and any(o['type'] in ('values', 'trace') for o in s.over):
         known = states_of(entry['take'])
         state = known[frame_index(lesson_key, n, scene, u, len(known))]
-    im = draw_over(im, s.over, dt, cam, state)
+    im = draw_over(im, [dict(o, at=-9) if o in stay else o for o in s.over if o not in part], dt, cam, state)
     if not scene['_total'] and 'board' not in entry:
         base.pointer(im, xy, (dt - .54) / .4)
     footer(im, lesson_key, n, s.title, s.note, s.kind or kind)

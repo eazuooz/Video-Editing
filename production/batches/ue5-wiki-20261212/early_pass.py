@@ -22,6 +22,7 @@ from pathlib import Path
 from course_scope import *
 import course_render as r
 import early
+import early_code
 import second_pass as sp
 
 _wiki_source = r.source
@@ -206,14 +207,14 @@ def make(key):
         print(now(), key, 'narration levelled', sp.spread(job), flush=True)
         for stale in job.glob('assembling-*'):
             shutil.rmtree(stale)
-        code = [sha(HERE / name) for name in ('early.py', 'early_' + key.replace('.', '_') + '.py', 'course_render.py', 'opening.py')]
+        code = [sha(HERE / name) for name in ('early_' + key.replace('.', '_') + '.py', 'course_render.py', 'opening.py')]
         pieces = []
         for row, scene in zip(rows, script['scenes'], strict=True):
             print(now(), key, f"{row['scene']} / {len(rows)}", scene['label'], flush=True)
             previous = pieces[-1] if pieces else None
             early.begin(key, row, previous)
             link = [sha(previous / 'carry.png')] if previous else []
-            pieces.append(r.piece(key, row, scene, early, code + link, job))
+            pieces.append(r.piece(key, row, scene, early, [early_code.code(key, row['scene'])] + code + link, job))
         work = job / ('assembling-' + str(time.time_ns()))
         r.mux(key, rows, pieces, job, work)
         proof = read(work / 'verification.json')
