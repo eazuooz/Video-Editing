@@ -74,8 +74,23 @@ def win():
     for k, f in enumerate((1567.98, 2093.0, 2637.02, 3135.96)):
         q = np.maximum(0, t - .46 - .075 * k); y += (t >= .46 + .075 * k) * .11 * np.sin(2 * np.pi * f * q) * np.exp(-q * 7)
     y *= np.minimum(1, (t[-1] - t) / .12); return .40 * y / np.abs(y).max()
+def _hall(y, sec, mix, seed, lo=260, hi=2600):
+    """Adds the tail of a bare corridor: noise that dies away, filtered by the dry sound."""
+    m = int(sec * SR); r = np.arange(m) / SR; ir = _band(m, lo, hi, seed) * np.exp(-r * 6.9 / sec) * np.minimum(1, r / .012); n = len(y) + m; k = 1 << int(np.ceil(np.log2(n + m)))
+    w = np.fft.irfft(np.fft.rfft(y, k) * np.fft.rfft(ir, k), k)[:n]; out = np.zeros(n); out[:len(y)] = y; return out / np.abs(y).max() + mix * w / np.abs(w).max()
+def step():
+    """One leather shoe on tiles in an empty underpass: heel, sole, and the echo of the corridor."""
+    n = int(.16 * SR); t = np.arange(n) / SR; y = np.zeros(n)
+    for at, f, d, g, c in ((0, 430, 90, 1.0, 1.0), (.052, 640, 130, .45, .45)):
+        r = np.maximum(0, t - at); on = t >= at; y += on * np.minimum(1, r / .0006) * (g * np.sin(2 * np.pi * f * r) * np.exp(-r * d) + .5 * g * np.sin(2 * np.pi * .4 * f * r) * np.exp(-r * 60) + c * _band(n, 1100, 4200, 31 + int(f)) * np.exp(-r * 230))
+    y = _hall(y, .42, .30, 33); return .36 * y / np.abs(y).max()
+def boom():
+    """A big drum in a closed room: a deep hit with audible overtones and a dark echo."""
+    n = int(.60 * SR); t = np.arange(n) / SR; ph = 2 * np.pi * np.cumsum(88 + 64 * np.exp(-t * 26)) / SR
+    y = np.sin(ph) * np.exp(-t * 7) + .55 * np.sin(2 * ph + .4) * np.exp(-t * 11) + .30 * np.sin(3.1 * ph) * np.exp(-t * 17) + .32 * _band(n, 350, 1500, 34) * np.exp(-t * 60); y[:48] *= np.linspace(0, 1, 48)
+    y = _hall(y, .55, .22, 35, 130, 900); return .50 * y / np.abs(y).max()
 NOTES = [392.0, 440.0, 523.25, 587.33, 659.25, 783.99, 880.0, 1046.5]   # five-tone scale from G4 to C6
-SOUNDS = dict(clack=clack, grind=grind, win=win, squeak=squeak, fuse=fuse, boing=boing, creak=creak, tada=tada, whoosh=whoosh, hit=hit, knock=knock, drum=drum, psst=psst, soft=soft, **{f'n{i}': (lambda f=f: pluck(f)) for i, f in enumerate(NOTES)})
+SOUNDS = dict(step=step, boom=boom, clack=clack, grind=grind, win=win, squeak=squeak, fuse=fuse, boing=boing, creak=creak, tada=tada, whoosh=whoosh, hit=hit, knock=knock, drum=drum, psst=psst, soft=soft, **{f'n{i}': (lambda f=f: pluck(f)) for i, f in enumerate(NOTES)})
 REAR = ([1000, 1500, 2200, 3300, 4800, 7000, 9500, 12000], [-2.9, -2.7, -4.8, -3.6, -3.2, -4.6, -6.1, -11.9])   # back minus front, dB, from the ear-flap wave model of episode 136
 def ears(y, az):
     """What reaches the left and right ear when a mono sound comes from one side: 0 front, 90 right, 180 back, -90 left. Spherical-head delay and shadow (Woodworth; Brown and Duda), duller from behind. Levels are kept as they come out."""
