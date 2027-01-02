@@ -20,9 +20,32 @@ def text(ko):
                 ('열아홉 개','19개'),('마흔일곱 개','47개'),('영 점 삼이 초','0.32초'),('이십사 버전','24 버전'),
                 ('삼 번','3번'),('숫자 3번','숫자 3'),('열아홉 장','19장'),('초당 예순 장','초당 60장'),
                 ('닉시 에프엑스','NixieFX'),('백삼십일','131'),('백사십팔','148'),('백십삼','113'),
-                ('버스트라고','Burst라고'),('허니 그린하우스','Honey Greenhouse')]:
+                ('버스트라고','Burst라고'),('허니 그린하우스','Honey Greenhouse'),
+                ('한번 더','한 번 더'),('로컬이라고','Local이라고'),('이 값을 영으로','이 값을 0으로')]:
         ko=ko.replace(a,b)
     return ko
+
+def wrap_clause(value,font):
+    """Prefer a complete clause when both lines still fit at the delivery size."""
+    default=e.cp.wrap(value,font)
+    if not default or len(default)==1:return default
+    boundary=len(default[0])
+    choices=[]
+    for end in range(1,len(value)-1):
+        if value[end]!=' ':continue
+        left,right=value[:end],value[end+1:]
+        if left.endswith(('.',',','?','!')):priority=0
+        elif left.endswith(('게임에서','다시 쓰기까지','각도에서 비교하고','또렷하게 움직입니다.',
+                            'game code','foot position','60 frames per second','each elbow',
+                            'a helmet','this drawing','open it','the four steps','both views')):priority=80
+        else:continue
+        if abs(boundary-end)>17:continue
+        a,b=font.getlength(left),font.getlength(right)
+        if max(a,b)<=e.cp.MAX_WIDTH and min(a,b)>.38*max(a,b):
+            choices.append((priority+abs(a-b)*.15,[left,right]))
+    lines=min(choices)[1] if choices else default
+    assert ' '.join(lines)==value
+    return lines
 
 def timing(preview=False):
     out=[]; t=0
@@ -147,7 +170,7 @@ def ready(rows,finish=False,keys=()):
 def timelines(rows):
     e.save(work/'lines.json',[dict(id=i,text=spoken(ko)) for i,(key,ko,en) in enumerate(voices,1)])
     e.save(art.V.parents[1]/'script.json',dict(source='lesson.txt',fps=60,scenes=rows))
-    return e.timing(rows,voicefile)
+    return e.timing(rows,voicefile,wrap_clause)
 
 def boards():
     prep()

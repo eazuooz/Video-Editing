@@ -36,7 +36,7 @@ def showtime(preview=False):
   rows.append(dict(i=i,key=name,ko=ko,en=en,first=t,start=start/60,end=end/60,count=stop-t))
   t=stop
  return rows
-def timing(rows,voice_path=None):
+def timing(rows,voice_path=None,wrap=cp.wrap):
  font=cp.measured_font(Path('C:/Windows/Fonts/malgun.ttf'),500)
  b=cp.measured_font(Path('C:/Windows/Fonts/malgunbd.ttf'),700)
  t=rows[-1]['first']+rows[-1]['count']+600
@@ -48,7 +48,7 @@ def timing(rows,voice_path=None):
  for lang in ('ko','en'):
   srt='';ass=cp.ass_header('Malgun Gothic')
   for r in rows:
-   lines=cp.wrap(r[lang],font)
+   lines=wrap(r[lang],font)
    assert lines,(lang,r)
    s='\n'.join(lines);g=cp.geometry(s,font,b)
    r['lines_'+lang]=lines

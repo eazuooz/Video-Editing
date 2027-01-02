@@ -46,6 +46,7 @@ def page():
    blocks+='<table>'+''.join('<tr>'+''.join('<td>'+mark(s.strip())+'</td>' for s in row[1:-1].split('|'))+'</tr>' for row in a.splitlines() if '---' not in row)+'</table>'
   elif a.strip():blocks+='<p>'+mark(a)+'</p>'
  lab=(p/'helmet.html').read_text(encoding='utf8')
+ title=html.escape(json.loads((proj/'project.json').read_text(encoding='utf8'))['title'])
  return ('''<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>얌얌코딩 · Honey Greenhouse</title><style>
 *{box-sizing:border-box}body{background:#0b1414;color:#eef7f2;font:16px/1.75 "Malgun Gothic",sans-serif;margin:0 auto;padding:3vw 4vw 10vw;max-width:1560px;word-break:keep-all;overflow-wrap:anywhere}
@@ -53,8 +54,9 @@ a,time{color:#89e2cb}h1,h2,h3{line-height:1.35}h1{font-size:clamp(24px,3.5vw,43p
 b,h3{color:#ffd166}main{display:grid;grid-template-columns:minmax(0,1fr) 312px;gap:24px}video{display:block;width:100%;aspect-ratio:16/9;background:#172321}nav{display:flex;flex-direction:column;justify-content:flex-start}
 button{background:transparent;border:0;border-bottom:1px solid #304440;color:inherit;font:inherit;cursor:pointer;text-align:left;padding:8px 10px}button:hover,button.on{background:#203632}button.on{color:#ffd166}time{margin-right:15px;font:15px monospace}
 aside{margin:12px 0;display:flex;flex-wrap:wrap;gap:20px}article{max-width:915px;margin-top:50px}article p{color:#d3e0dd}h3{margin:34px 0 12px;font-size:22px}code{color:#ffd166}section{padding:20px;background:#172928;border-left:4px solid #78ddc8}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;margin:0 0 6px}button.copy{color:#89e2cb;padding:3px 0}td{padding:10px 14px;border-bottom:1px solid #36534f}tr:first-child{color:#ffd166}table{border-collapse:collapse}@media(max-width:950px){main{display:block}nav{margin-top:12px}td{padding:7px 4px}body{font-size:15px}}
-</style><b>얌얌코딩　/　Honey Greenhouse 실습</b><h1>AI로 3D 캐릭터 만들기 · 모델링부터 타격감까지</h1><main><div>
+</style><b>얌얌코딩　/　Honey Greenhouse 실습</b><h1>'''+title+'''</h1><main><div>
 <style>
+h1{font-size:clamp(21px,2.82vw,38px);text-wrap:balance}
 #comparison{margin:16px 0 22px;border-block:1px solid #405856;padding:12px 0}
 .seektitle,.controls{display:flex;gap:12px;align-items:center}
 .seektitle{justify-content:space-between;font-size:17px;color:#ffd166}
@@ -68,7 +70,7 @@ nav button{padding-block:6px;font-size:15px}nav time{margin-right:10px}
 </style>
 <video controls playsinline preload="metadata" src="captioned.mp4"></video>'''+compare(ts)+'''
 <aside><a href="captioned.mp4">자막 영상</a><a href="clean.mp4">무자막 영상</a><a download href="ko.srt">한국어 SRT</a><a download href="en.srt">English SRT</a><a href="#helmet">헬멧 실습 ↓</a><a href="#tips">프롬프트 ↓</a></aside></div>
-<nav>'''+buttons+'''</nav></main><article>'''+lab+'''<h2 id="tips">설치 명령과 한국어 프롬프트</h2>'''+blocks+'''</article>
+<nav aria-label="강의 목차">'''+buttons+'''</nav></main><article>'''+lab+'''<h2 id="tips">설치 명령과 한국어 프롬프트</h2>'''+blocks+'''</article>
 <script>
 let v=document.querySelector('video'),list=Array.from(document.querySelectorAll('[data-at]'));
 const panel=document.getElementById('comparison');
@@ -88,7 +90,7 @@ if(panel){
   for(const btn of jumps)btn.classList.toggle('on',Number(btn.dataset.step)===j);
   moment.textContent=j===0?'맨 왼쪽에서 꿀이 올라오기 시작해요. 양쪽 무릎은 같은 자세예요.':
     j<19?'왼쪽 효과가 나온 지 '+j+'프레임. 오른쪽은 자세가 먼저 낮아져요.':
-    j===19?'19프레임 뒤에 오른쪽 꿀이 처음 보여요. 두 무릎이 얼마나 낮아졌는지 비교해 보세요.':
+    j===19?'19프레임 뒤에 오른쪽 꿀이 처음 보여요. 왼쪽 시작 버튼을 눌러 무릎의 높이를 비교해 보세요.':
     '이제 양쪽에 꿀이 보여요. 양쪽 효과의 높이가 얼마나 다른가요?';
  }
  scrub.oninput=()=>step(Number(scrub.value));
