@@ -21,7 +21,7 @@ YouTube channel membership
 https://www.youtube.com/channel/UCOgtkPoyC0VXhCs7Xk3jvjQ/join"""
 def cover(ep, pl, out):   # coverOver: another picture of the same game, for example from a second trailer (src, crop, chip)
     sh = pl['shots'][pl.get('coverShot') or next(l['shot'] for l in pl['lines'] if pl['shots'][l['shot']]['type'] == 'game')]; sh = {**sh, **pl.get('coverOver', {})}; src, ev = source_file(sh['src']); t = pl.get('coverAt', sh['in'] + 1.5)
-    views, split_y = game_views(sh); im = Image.new('RGB', (W, H), '#101d32'); d = ImageDraw.Draw(im)
+    views, split_y = game_views({k: v for k, v in sh.items() if k != 'inset'}); im = Image.new('RGB', (W, H), '#101d32'); d = ImageDraw.Draw(im)
     h1, h2 = pl.get('coverHeadline', pl['headline']); center(d, W / 2, 590, h1, font(70 if tw(d, h1, font(70))[0] <= 1000 else 60), col('white')); center(d, W / 2, 694, h2, font(56 if tw(d, h2, font(56))[0] <= 1000 else 48), col('gold'))
     y0 = 770; d.rectangle((48, y0, 1031, y0 + 64 + views[-1]['y'] + views[-1]['h'] - views[0]['y'] + 16), fill='#14233c')
     center(d, W / 2, y0 + 32, f"{sh.get('gameKo') or pl['gameKo']}  ·  {sh['chip']}", font(34), col('cyan'))

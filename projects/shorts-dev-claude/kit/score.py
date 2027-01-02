@@ -1,5 +1,5 @@
 """Own music and long sounds for demos that are about hearing. Everything is synthesised here, no samples and no outside music.
-A scene names the piece that sounds on each frame (trace value "music"); mix.py plays it there instead of the background piece.
+A scene names the piece that sounds on each frame (trace value "music"); mix.py plays it there instead of the background piece. A trace value "mg" (0-1) turns that piece down or up on every frame.
 A scene can also report loudness 0-1 and direction in degrees of one continuous sound on every frame ("amb", "ambAz"); without a direction both ears get the same. The plan names that sound ("score": {"amb": "falls"}).
 usage: score.py <piece> <seconds> <out.wav>   writes one piece for a check"""
 import sys
@@ -97,6 +97,22 @@ def step(sec, P=.438):
         w = _n(2.8)          # a soft held chord, so the ending rings out instead of stopping dead
         for j, s in enumerate(('C4', 'E4', 'G4', 'C5')): T.put(np.sin(2 * np.pi * note(s) * w) * np.minimum(1, w / .06) * np.exp(-w * .62) * (.86 + .14 * np.sin(2 * np.pi * 4.6 * w + j)) * np.minimum(1, (2.8 - w) / .2), at, .23, (-.5, .3, -.2, .5)[j])
     return T.room(.5, .15, 43).y
+def saw(f, sec, d, c):
+    """A buzzing synth tone; its upper partials die away faster."""
+    t = _n(sec); y = sum(np.sin(2 * np.pi * k * f * t) / k * np.exp(-t * (d + c * k)) for k in range(1, max(2, min(28, int(9000 / f))))); y[:72] *= np.linspace(0, 1, 72); return y * np.minimum(1, (sec - t) / .02)
+def party(sec, P=.24):
+    """Loud dance tune of our own, one half beat = P seconds: drum on every beat, clap on two and four, and a busy lead between 900 and 2400 Hz, where the squeaky shoes sound too."""
+    T = Track(sec); bars = [('A2', ['A4', 'C5', 'E5']), ('F2', ['A4', 'C5', 'F5']), ('C3', ['G4', 'C5', 'E5']), ('G2', ['G4', 'B4', 'D5'])]; riff = [['E6', 'C6', 'A5', 'C6', 'E6', 'D6', 'C6', 'A5'], ['F6', 'C6', 'A5', 'C6', 'F6', 'E6', 'C6', 'A5'], ['G6', 'E6', 'C6', 'E6', 'G6', 'E6', 'D6', 'C6'], ['D6', 'B5', 'G5', 'B5', 'D6', 'E6', 'D6', 'B5']]
+    for i in range(int(sec / P) + 1):
+        at = i * P; b = (i // 8) % 4; k = i % 8; low, ch = bars[b]
+        if k % 2 == 0: T.put(thump(165, 48, .30, 12), at, .95)
+        else:
+            T.put(saw(note(low), .20, 6, 1.2), at, .34); T.put(burst(6500, 13000, .14, 22, 51), at, .16, .25)
+            for j, s in enumerate(ch): T.put(saw(note(s), .20, 7, 1.0), at, .13, (-.5, 0, .5)[j])
+        if k in (2, 6): T.put(burst(1100, 5200, .16, 24, 52), at, .46)
+        for h in (0, 1): s = riff[b][(k + 3 * h) % 8]; T.put(saw(note(s), .125, 5, .5), at + h * P / 2, .20, (-.25, .25)[h]); T.put(saw(note(s) * 1.5, .125, 4, .8), at + h * P / 2, .17, (.3, -.3)[h])
+        for h in (0, 1): T.put(burst(1250, 2500, .12, 6, 53 + h), at + h * P / 2, .60, (-.3, .3)[h])          # a tambourine without bells: wide noise where a toy squeak sounds
+    return T.room(.35, .14, 61).y
 def falls(sec, seed=5):
     """A waterfall: a low roar, a hiss whose strength wanders, and thousands of small bubbles, each a short rising tone that dies away."""
     n = int(sec * SR); t = np.arange(n) / SR; rng = np.random.default_rng(seed); y = np.zeros(n)
@@ -118,7 +134,7 @@ def ear_levels(name, steps=72):
     """[direction step] -> (left, right) in dB against the same sound without a direction; the labels draw the two ear meters from this."""
     import sfx
     y = PIECES[name](1.0)[:, 0]; e = lambda x: 10 * np.log10((x * x).mean()); return [tuple(float(e(z[:, c]) - e(y)) for c in (0, 1)) for z in (sfx.ears(y, 360 * i / steps) for i in range(steps))]
-PIECES = dict(calm=calm, eerie=eerie, lull=lull, step=step, falls=falls)
+PIECES = dict(calm=calm, eerie=eerie, lull=lull, step=step, party=party, falls=falls)
 _made = {}
 def piece(name, sec=8.0):
     """The first `sec` seconds of a piece, peak at most 0.9; mix.py sets the loudness. Digits at the end of a name set the beat in milliseconds (step285)."""
@@ -140,6 +156,7 @@ def music_track(rows, samples, gain_of):
         i, j = a * SPF, min(samples, b * SPF); keep[i:j] = 0
         if not name: continue
         y = piece(name, max(8.0, (j - i) / SR + .1))[:j - i] * gain_of(name); m = min(480, len(y)); y = y.copy(); y[:m] *= np.linspace(0, 1, m)[:, None]; m = min(2880, len(y)); y[-m:] *= np.linspace(1, 0, m)[:, None]; out[i:j] += y
+    if any('mg' in r for r in rows): out *= np.interp(np.arange(samples), np.arange(len(rows)) * SPF + SPF / 2, [float(r.get('mg', 1)) for r in rows])[:, None].astype(np.float32)          # the scene's own volume knob
     k = 2880; keep = np.convolve(np.pad(keep, k // 2, mode='edge'), np.ones(k) / k, 'same')[k // 2:-(k // 2)] if (keep < 1).any() else keep
     return out, keep.astype(np.float32)
 def levels(name, sec=8.0, bands=14):

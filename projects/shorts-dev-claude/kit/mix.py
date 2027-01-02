@@ -16,7 +16,7 @@ def sound_events(ep, pl, runs):
     if not pl.get('sfx'): return []
     rows = [json.loads(l) for l in (CAP / f'{ep:03}' / 'full' / 'trace.jsonl').read_text(encoding='utf-8').splitlines()]; out = []; g = 0
     for r in runs:
-        if pl['shots'][r['shot']]['type'] != 'demo': continue
+        if pl['shots'][r['shot']]['type'] != 'demo': out += [((r['a'] + round(at * 60)) * 800, name) for at, name in pl['shots'][r['shot']].get('snd', [])]; continue          # our own effect over footage: [second of the shot, name]
         for i in range(r['b'] - r['a']):
             assert rows[g]['shot'] == r['shot'], ('capture does not match the narration timing', r['shot'], rows[g]['shot'])
             if rows[g].get('snd') and not (i and rows[g - 1].get('snd') == rows[g]['snd']): out.append(((r['a'] + i) * 800, rows[g]['snd']))

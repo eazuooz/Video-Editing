@@ -196,16 +196,25 @@ def game_views(shot):
         hs = [round(CW * c[3] / c[2]) // 2 * 2 for c in shot['stack']]; gap = 46; top = (CHh - sum(hs) - gap) // 2; assert top >= 0, 'stacked crops are too tall for the stage'
         return [dict(crop=tuple(c), x=0, y=top + i * (hs[0] + gap), w=CW, h=hs[i]) for i, c in enumerate(shot['stack'])], top + hs[0]
     x, y, w, h = shot.get('crop', (0, 0, 1920, 1080)); ch = round(CW * h / w); ch -= ch % 2; assert ch <= CHh, 'crop too tall'
-    return [dict(crop=(x, y, w, h), x=0, y=(CHh - ch) // 2, w=CW, h=ch, gamma=shot.get('gamma'), look=shot.get('look'))], None   # gamma: optional brightness lift for very dark footage; look: optional ffmpeg eq settings for washed-out footage
+    views = [dict(crop=(x, y, w, h), x=0, y=(CHh - ch) // 2, w=CW, h=ch, gamma=shot.get('gamma'), look=shot.get('look'))]   # gamma: optional brightness lift for very dark footage; look: optional ffmpeg eq settings for washed-out footage
+    i = shot.get('inset')   # a window over the picture with another part of the same frame enlarged, such as a small caption box: {"crop": [x, y, w, h], "at": [left, top, width], "s": [from, to]}
+    if i: iw = i['at'][2]; views.append(dict(crop=tuple(i['crop']), x=i['at'][0], y=i['at'][1], w=iw, h=round(iw * i['crop'][3] / i['crop'][2]) // 2 * 2, gamma=i.get('gamma'), s=i.get('s', [0, 1e9])))
+    return views, None
 def game_reader(src, start, frames, views, rate=1):
     chain = ';'.join(f"[v{i}]crop={v['crop'][2]}:{v['crop'][3]}:{v['crop'][0]}:{v['crop'][1]},scale={v['w']}:{v['h']}:flags=lanczos{',eq=gamma=' + str(v['gamma']) if v.get('gamma') else ''}{',eq=' + v['look'] if v.get('look') else ''},pad={CW}:{v['h']}:{v['x']}:0:color=0x101d32[o{i}]" for i, v in enumerate(views))
     fc = f'[0:v]' + (f'setpts=(PTS-STARTPTS)/{rate},' if rate != 1 else '') + f'fps={FPS},split={len(views)}' + ''.join(f'[v{i}]' for i in range(len(views))) + ';' + chain + ';' + ''.join(f'[o{i}]' for i in range(len(views))) + (f'vstack={len(views)}[o]' if len(views) > 1 else 'null[o]')
     tot = sum(v['h'] for v in views)
     p = subprocess.Popen(['ffmpeg', '-v', 'error', '-ss', f'{start:.4f}', '-i', str(src), '-filter_complex', fc, '-map', '[o]', '-frames:v', str(frames), '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], stdout=subprocess.PIPE, bufsize=1 << 24)
     return p, tot
-def paste_views(stage, buf, views):
+def paste_views(stage, buf, views, t=0.0):
     yy = 0
-    for v in views: stage[v['y']:v['y'] + v['h']] = buf[yy:yy + v['h']]; yy += v['h']
+    for v in views:
+        if 's' not in v: stage[v['y']:v['y'] + v['h']] = buf[yy:yy + v['h']]
+        elif v['s'][0] <= t <= v['s'][1]:
+            x, y, w, h = (v[k] for k in 'xywh')
+            for g, c in ((13, (16, 29, 50)), (7, (255, 255, 255))): stage[max(0, y - g):y + h + g, max(0, x - g):x + w + g] = c
+            stage[y:y + h, x:x + w] = buf[yy:yy + h, x:x + w]
+        yy += v['h']
 def map_mark(it, v):
     """Map a mark given in source pixels into one view; None when its anchor falls outside the view."""
     sc = v['w'] / v['crop'][2]; q = dict(it); fx = lambda p: [v['x'] + (p[0] - v['crop'][0]) * sc, v['y'] + (p[1] - v['crop'][1]) * sc]
@@ -297,7 +306,7 @@ def render(ep, only=None, part=None):
                     stage[...] = np.asarray(im)
             else:
                 raw = reader.stdout.read(CW * tot * 3); assert len(raw) == CW * tot * 3, ('game stream ended early', r['shot'], i)
-                buf = np.frombuffer(raw, np.uint8).reshape(tot, CW, 3); paste_views(stage, buf, views)
+                buf = np.frombuffer(raw, np.uint8).reshape(tot, CW, 3); paste_views(stage, buf, views, t)
                 im = Image.fromarray(stage); d = ImageDraw.Draw(im); K = Kit(d); game_overlay(d, K, sh, views, split_y, t)
                 if on_game: on_game(K, r['shot'], t)
                 stage[...] = np.asarray(im)
@@ -322,7 +331,7 @@ def gameprev(ep, times=(0.0, 1.5, 3.0, 4.5, 6.0)):
         for t in times:
             reader, _ = game_reader(src, sh['in'] + t * sh.get('rate', 1), 1, views); raw = reader.stdout.read(CW * tot * 3); reader.wait()
             if len(raw) != CW * tot * 3: continue
-            buf = np.frombuffer(raw, np.uint8).reshape(tot, CW, 3); stage = np.zeros((CHh, CW, 3), np.uint8); stage[...] = (16, 29, 50); paste_views(stage, buf, views)
+            buf = np.frombuffer(raw, np.uint8).reshape(tot, CW, 3); stage = np.zeros((CHh, CW, 3), np.uint8); stage[...] = (16, 29, 50); paste_views(stage, buf, views, t)
             im = Image.fromarray(stage); d = ImageDraw.Draw(im); K = Kit(d); game_overlay(d, K, sh, views, split_y, t); on_game = hook(ep, 'game')
             if on_game: on_game(K, name, t)
             d.text((10, 8), f'{name} +{t:.1f}s (src {sh["in"] + t * sh.get("rate", 1):.2f})', font=font(26), fill='#ffff00', stroke_width=3, stroke_fill='#000000'); cells.append(im.resize((492, 454)))
