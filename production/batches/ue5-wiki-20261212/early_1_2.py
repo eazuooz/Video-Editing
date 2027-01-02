@@ -400,7 +400,7 @@ ORDER = [
          S(2, '표시, 성능, 설정', '', pic='1.2-51', view=TOOLBAR, over=[frame(EYE, 'gold', .1), chip(1196, 165, '표시', 'gold', .1, 40), frame(GAUGE, 'blue', .5), chip(1268, 210, '성능', 'blue', .5, 40), frame(GEAR, 'green', .9), chip(1340, 165, '설정', 'green', .9, 40)]),
          S(3, '창이 좁으면 접힌다', '같은 5.8인데 버튼이 적다', (306, 104, 928, 124), pic='1.2-05', view=(303, 60, 930, 358)), S(4, '넓히면 다시 나온다', '', (455, 105, 1393, 137), pic='1.2-51', view=TOOLBAR),
          S(5, '예전 버전의 버튼', '모양과 자리가 다르다', (34, 130, 1462, 168), pic='1.2-07', view=(0, 60, 1500, 774)), S(6, '모양보다 이름으로 찾기', '마우스를 올리면 이름이 나온다', pic='1.2-51', view=TOOLBAR)],
-    [S(0, '눈 모양 버튼', '표시 (Show)', EYE, pic='1.2-60', view=(1060, 90, 1620, 357)), S(0, 'Viewport Stats', '', (1215, 210, 1430, 232), pic='1.2-60', view=(1060, 90, 1620, 357), late=1.1), S(1, 'FPS 켜기', 'Frames Per Second', STATFPS, pic='1.2-64', view=STATVIEW),
+    [S(0, '눈 모양 버튼', '표시 (Show)', EYE, pic='1.2-60', view=(1060, 90, 1620, 357)), S(1, 'Viewport Stats', '', (1215, 210, 1430, 232), pic='1.2-60', view=(1060, 90, 1620, 357)), S(1, 'FPS 켜기', 'Frames Per Second', STATFPS, pic='1.2-64', view=STATVIEW, late=1.3),
      S(2, '1초에 그리는 장수', '', pic=('1.2-modes', 40), over=[chip(1700, 70, '예)  60 FPS', 'green', .2, 44, True)]), S(3, '위쪽 버튼이 모두 사라졌다면', '창 (Window)', (153, 6, 210, 24), pic='1.2-73', view=WINTOP),
      S(4, 'Show Viewport Toolbar', '뷰포트 툴바 표시', WINBAR, pic='1.2-63', view=WINVIEW),
      S(5, '툴바 다시 켜기', 'Ctrl + Shift + T', pic='1.2-51', view=TOOLBAR, over=[key(700, 780, 'Ctrl', .1), chip(820, 780, '+', 'sub', .1, 36, True), key(950, 780, 'Shift', .1), chip(1080, 780, '+', 'sub', .1, 36, True), key(1180, 780, 'T', .1)])],
