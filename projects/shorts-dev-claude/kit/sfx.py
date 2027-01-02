@@ -41,14 +41,17 @@ def pluck(f):
 NOTES = [392.0, 440.0, 523.25, 587.33, 659.25, 783.99, 880.0, 1046.5]   # five-tone scale from G4 to C6
 SOUNDS = dict(creak=creak, tada=tada, whoosh=whoosh, hit=hit, knock=knock, drum=drum, psst=psst, soft=soft, **{f'n{i}': (lambda f=f: pluck(f)) for i, f in enumerate(NOTES)})
 REAR = ([1000, 1500, 2200, 3300, 4800, 7000, 9500, 12000], [-2.9, -2.7, -4.8, -3.6, -3.2, -4.6, -6.1, -11.9])   # back minus front, dB, from the ear-flap wave model of episode 136
-def place(y, az):
-    """Headphone placement of a mono sound: 0 front, 90 right, 180 back, -90 left. Spherical-head delay and shadow (Woodworth; Brown and Duda), duller from behind."""
+def ears(y, az):
+    """What reaches the left and right ear when a mono sound comes from one side: 0 front, 90 right, 180 back, -90 left. Spherical-head delay and shadow (Woodworth; Brown and Duda), duller from behind. Levels are kept as they come out."""
     th = np.deg2rad(az); lat = np.arcsin(np.clip(np.sin(th), -1, 1)); w0 = 343.0 / .0875; itd = (abs(lat) + abs(np.sin(lat))) / w0; n = len(y) + 256; F = np.fft.rfft(y, n); f = np.fft.rfftfreq(n, 1 / SR); w = 2 * np.pi * f; out = np.zeros((n, 2), np.float32)
     back = max(0.0, -np.cos(th)); tone = 10 ** (np.interp(np.log(np.maximum(f, 1)), np.log(REAR[0]), REAR[1]) * back / 20)
     for ear, side in ((0, -1), (1, 1)):
         inc = np.degrees(np.arccos(np.clip(side * np.sin(th), -1, 1))); al = 1.05 + .95 * np.cos(np.radians(inc / 150 * 180)); H = (1 + 1j * al * w / (2 * w0)) / (1 + 1j * w / (2 * w0)); late = itd if side * np.sin(th) < -1e-9 else 0.0
         out[:, ear] = np.fft.irfft(F * H * tone * np.exp(-1j * w * late), n)
-    return out * float(np.abs(y).max() / np.abs(out).max())
+    return out
+def place(y, az):
+    """Headphone placement of one short effect; the louder ear keeps the peak of the original."""
+    out = ears(y, az); return out * float(np.abs(y).max() / np.abs(out).max())
 def track(events, samples):
     """events: (start sample, name). Returns one mono track, or a left/right pair when a name carries a direction such as psst@-90."""
     if any('@' in name for _, name in events):

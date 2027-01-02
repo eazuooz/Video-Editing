@@ -1,6 +1,6 @@
 """Own music and long sounds for demos that are about hearing. Everything is synthesised here, no samples and no outside music.
 A scene names the piece that sounds on each frame (trace value "music"); mix.py plays it there instead of the background piece.
-A scene can also report loudness 0-1 and direction in degrees of one continuous sound ("amb", "ambAz"); the plan names that sound.
+A scene can also report loudness 0-1 and direction in degrees of one continuous sound on every frame ("amb", "ambAz"); without a direction both ears get the same. The plan names that sound ("score": {"amb": "falls"}).
 usage: score.py <piece> <seconds> <out.wav>   writes one piece for a check"""
 import sys
 import numpy as np
@@ -65,12 +65,65 @@ def eerie(sec):
     for i in range(int(sec / 1.35) + 1):
         for dt, g in ((.0, .55), (.27, .36)): T.put(thump(150, 58, .32, 11), i * 1.35 + dt, g); T.put(burst(160, 420, .12, 30, 13), i * 1.35 + dt, g * .25)
     return T.room(1.5, .30, 33).y
-PIECES = dict(calm=calm, eerie=eerie)
+def lull(sec, P=.438):
+    """Slow music-box lullaby of our own in three, one beat = P seconds: the same little turn again and again."""
+    T = Track(sec); bars = [('C4', 'E4', 'G4', 'E5', 'G5'), ('A3', 'F4', 'A4', 'F5', 'A5'), ('B3', 'D4', 'G4', 'D5', 'G5'), ('C4', 'E4', 'G4', 'E5', 'C5')]; t = _n(sec)
+    for i in range(int(sec / P) + 1):
+        b = bars[(i // 3) % 4]; k = i % 3
+        if k == 0: T.put(bell(note(b[4]), 1.7), i * P, .50, .15); T.put(pluck(note(b[0]) / 2, 1.1, .75, 3), i * P, .50, -.1)
+        else: T.put(pluck(note(b[k]), .7, .7, 4 + k), i * P, .30, -.3)
+        if k == 2: T.put(bell(note(b[3]), 1.5), i * P, .34, .25)
+    for j, f in enumerate((note('C3'), note('G3'))): T.put(np.sin(2 * np.pi * f * t) * (.8 + .2 * np.sin(2 * np.pi * .4 * t + j)) * np.minimum(1, t / .4), 0, .05, (-.4, .4)[j])
+    return T.room(1.1, .24, 41).y
+def step(sec, P=.438):
+    """Four beats to the bar, one beat = P seconds: a drum on the three jump beats, an open chord on the rest beat, and a closing chord after three bars."""
+    T = Track(sec); chords = [('C3', 'G3', ['G4', 'C4', 'E4']), ('F3', 'C3', ['A4', 'C4', 'F4']), ('G3', 'D3', ['G4', 'B3', 'D4'])]
+    for i in range(12):
+        at = i * P; bar, k = i // 4, i % 4; b1, b2, ch = chords[bar]
+        if k < 3:
+            T.put(thump(130, 54, .28, 14), at, .52 if k == 0 else .36); T.put(pluck(note((b1, b1, b2)[k]), min(.5, P * 1.1), .6, 3), at, (.66, .40, .50)[k], -.1)
+            for j, s in enumerate(ch): T.put(pluck(note(s), .24, .35, 5 + j), at + P / 2 + .008 * j, .24, -.3)
+            T.put(burst(1300, 3800, .10, 55, 9), at + P / 2, .08, .2)
+        else:
+            for j, s in enumerate(ch): T.put(pluck(note(s), .9, .3, 5 + j), at + .02 * j, .50, -.25); T.put(bell(2 * note(s), min(.9, P * 1.3)), at + P * .5 + P * .14 * j, .17, .3)
+            for j in range(4): T.put(burst(4200, 9500, .07, 60, 21 + j), at + P * (.25 * j), .05 + .015 * j, .4)
+        if k == 0: T.put(burst(3000, 9500, .5, 9, 31), at, .10, -.2)
+        T.put(burst(5500, 11000, .05, 90, 11 + i % 3), at, .035, .35)
+    at = 12 * P
+    if at < sec:
+        T.put(thump(130, 50, .4, 9), at, .6); T.put(burst(2600, 9500, .9, 4.5, 33), at, .15)
+        for j, s in enumerate(('C3', 'G3', 'C4', 'E4', 'G4', 'C5')): T.put(pluck(note(s), 1.3, .3, 5 + j), at + .012 * j, .42, -.5 + .2 * j)
+        for s, g in (('C5', .34), ('E5', .22), ('C6', .16)): T.put(bell(note(s), 1.5), at, g, .2)
+        w = _n(2.8)          # a soft held chord, so the ending rings out instead of stopping dead
+        for j, s in enumerate(('C4', 'E4', 'G4', 'C5')): T.put(np.sin(2 * np.pi * note(s) * w) * np.minimum(1, w / .06) * np.exp(-w * .62) * (.86 + .14 * np.sin(2 * np.pi * 4.6 * w + j)) * np.minimum(1, (2.8 - w) / .2), at, .23, (-.5, .3, -.2, .5)[j])
+    return T.room(.5, .15, 43).y
+def falls(sec, seed=5):
+    """A waterfall: a low roar, a hiss whose strength wanders, and thousands of small bubbles, each a short rising tone that dies away."""
+    n = int(sec * SR); t = np.arange(n) / SR; rng = np.random.default_rng(seed); y = np.zeros(n)
+    for i, (lo, hi, a, r) in enumerate(((90, 260, .30, 2.2), (260, 700, .52, 3.1), (700, 1600, .55, 4.3), (1600, 3600, .56, 5.7), (3600, 9000, .44, 7.9))):
+        k = int(sec * r * 2) + 4; y += a * _noise(n, lo, hi, seed + i) * np.interp(t, np.arange(k) / (r * 2), rng.uniform(.75, 1.2, k))
+    for at in rng.uniform(0, max(.1, sec - .12), int(sec * 170)):
+        f = 420 * 2 ** rng.uniform(0, 2.7); m = int(rng.uniform(.018, .075) * SR); q = np.arange(m) / SR; b = np.sin(2 * np.pi * f * q * (1 + rng.uniform(.5, 4) * q)) * np.exp(-q * 5.5 / q[-1]) * min(1, 900 / f) * rng.gamma(1.4, .55); b[:24] *= np.linspace(0, 1, 24); a = int(at * SR); y[a:a + m] += b[:max(0, n - a)]
+    return np.repeat(y[:, None], 2, 1)
+def amb_track(rows, samples, name, gain):
+    """One continuous sound that follows the scene: every frame has its own loudness and direction, neighbouring frames are cross-faded."""
+    import sfx
+    on = [i for i, r in enumerate(rows) if r.get('amb')]; out = np.zeros((samples + 4096, 2), np.float32)
+    if not on: return out[:samples]
+    a = on[0]; src = PIECES[name]((on[-1] - a + 4) / FPS)[:, 0]; src = src * (.9 / np.abs(src).max()) * gain; w = np.hanning(2 * SPF + 1)[:-1]
+    for i in on:
+        y = src[(i - a) * SPF:(i - a + 2) * SPF] * w * rows[i]['amb']; az = rows[i].get('ambAz'); y = np.repeat(y[:, None], 2, 1) if az is None else sfx.ears(y, az); at = i * SPF - SPF // 2; k = max(0, -at); y = y[k:]; at += k; out[at:at + len(y)] += y[:max(0, len(out) - at)]
+    return out[:samples]
+def ear_levels(name, steps=72):
+    """[direction step] -> (left, right) in dB against the same sound without a direction; the labels draw the two ear meters from this."""
+    import sfx
+    y = PIECES[name](1.0)[:, 0]; e = lambda x: 10 * np.log10((x * x).mean()); return [tuple(float(e(z[:, c]) - e(y)) for c in (0, 1)) for z in (sfx.ears(y, 360 * i / steps) for i in range(steps))]
+PIECES = dict(calm=calm, eerie=eerie, lull=lull, step=step, falls=falls)
 _made = {}
 def piece(name, sec=8.0):
-    """The first `sec` seconds of a piece, peak at most 0.9; mix.py sets the loudness."""
+    """The first `sec` seconds of a piece, peak at most 0.9; mix.py sets the loudness. Digits at the end of a name set the beat in milliseconds (step285)."""
     key = (name, round(sec, 3))
-    if key not in _made: y = PIECES[name](sec); _made[key] = (y * (.9 / np.abs(y).max())).astype(np.float32)
+    if key not in _made: k = name.rstrip('0123456789'); y = PIECES[k](sec, int(name[len(k):]) / 1000) if len(k) < len(name) else PIECES[name](sec); _made[key] = (y * (.9 / np.abs(y).max())).astype(np.float32)
     return _made[key]
 def runs_of(rows, key):
     """[(first row, end row, value)] of equal neighbouring values; a row without the key ends a run."""

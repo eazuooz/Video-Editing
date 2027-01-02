@@ -33,7 +33,9 @@ def own_music(ep, pl, runs, n):
     def gain(name):
         if name not in made: f = AUD / f'{ep:03}' / 'piece.wav'; sf.write(f, score.piece(name), 48000, subtype='FLOAT'); made[name] = 10 ** ((pl['score']['lufs'] - loud(f)[0]) / 20); f.unlink()
         return made[name]
-    return (*score.music_track(frames, n, gain), sorted(made))
+    y, keep = score.music_track(frames, n, gain); amb = pl['score'].get('amb')
+    if amb: y = y + score.amb_track(frames, n, amb, gain(amb))          # a sound with its own loudness and direction on every frame
+    return y, keep, sorted(made)
 def mix(ep):
     check_storage(); d = AUD / f'{ep:03}'; pl, cues, runs, total = timeline(ep); n = total * 800; tm = read(d / 'timing.json')
     v, sr = sf.read(d / 'voice.wav', dtype='float32'); r2 = 48000 // sr; assert sr in (24000, 48000) and sha(d / 'voice.wav') == tm['voiceSha']   # r2: samples of the mix per voice sample

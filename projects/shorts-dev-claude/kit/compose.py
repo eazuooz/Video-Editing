@@ -39,7 +39,7 @@ def timeline(ep):
     names = [r['shot'] for r in runs]; assert len(set(names)) == len(names), 'a shot id must be one contiguous run'
     return pl, cues, runs, cues[-1]['b']
 
-def planned_seconds(pl, shot): return [max(1.2, len(spoken(l['ko'])) * 0.17) for l in pl['lines'] if l['shot'] == shot]
+def planned_seconds(pl, shot): s = [max(0.9, len(spoken(l['ko'])) * 0.115) for l in pl['lines'] if l['shot'] == shot]; s[-1] += 0.3 + pl['shots'][shot].get('after', 0); return s
 def cue_starts(lengths):
     """Start of each cue inside its shot as a 0..1 fraction (k1 = 0), so the scene can act on the spoken line."""
     tot = sum(lengths); acc = 0; out = {}
@@ -52,7 +52,8 @@ def job(ep, mode='full', samples=3):
     if mode == 'full': _, _, runs, _ = timeline(ep); shots = [dict(name=r['shot'], frames=r['b'] - r['a'], p=dict(pl['shots'][r['shot']].get('p', {}), **cue_starts([c['b'] - c['a'] for c in r['cues']]))) for r in runs if pl['shots'][r['shot']]['type'] == 'demo']
     else:
         order = []; [order.append(l['shot']) for l in pl['lines'] if l['shot'] not in order]
-        secs = {k: planned_seconds(pl, k) for k in order}
+        try: secs = {r['shot']: [(c['b'] - c['a']) / FPS for c in r['cues']] for r in timeline(ep)[2]}          # real lengths once the voice exists
+        except (FileNotFoundError, AssertionError): secs = {k: planned_seconds(pl, k) for k in order}
         shots = [dict(name=k, frames=round(60 * sum(secs[k])), p=dict(pl['shots'][k].get('p', {}), **cue_starts(secs[k]))) for k in order if pl['shots'][k]['type'] == 'demo']
     out = CAP / f'{ep:03}' / mode; out.mkdir(parents=True, exist_ok=True); write_job(out / 'job.txt', mode, out, shots, samples); return out
 
