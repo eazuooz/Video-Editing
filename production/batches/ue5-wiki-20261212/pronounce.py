@@ -52,7 +52,7 @@ _READ = {
     "39": "삼십구", "40": "사십", "48": "사십팔", "50": "오십",
     "59": "오십구", "60": "육십", "100": "백", "600": "육백",
     "0.3": "영 점 삼", "0.05": "영 점 영 오", "0.01": "영 점 영 일", "1000": "천", "5.8": "오 점 팔",
-    "5": "오", "8": "팔", "6": "육", "CubeRed": "큐브 레드", "Param3": "패럼 삼", "385": "삼백팔십오", "Custom": "커스텀", "75": "칠십오", "35": "삼십오", "0.7": "영 점 칠", "300": "삼백", "32": "삼십이", "5.6": "오 점 육",
+    "5": "오", "8": "팔", "6": "육", "CubeRed": "큐브 레드", "Param3": "패럼 삼", "385": "삼백팔십오", "Custom": "커스텀", "75": "칠십오", "85": "팔십오", "1.1": "일 점 일", "35": "삼십오", "0.7": "영 점 칠", "300": "삼백", "32": "삼십이", "5.6": "오 점 육",
     # Installing the engine and keeping the project in Git (1.1).
     "File": "파일", "repository": "레포지토리", "UEClass": "유이 클래스", "Git": "깃", "ignore": "이그노어",
     "gitignore": "깃이그노어", "Unreal": "언리얼", "Engine": "엔진", "Blank": "블랭크", "Desktop": "데스크톱",
@@ -143,6 +143,9 @@ _READ = {
     "Inactive": "인액티브", "Response": "리스폰스", "Complete": "컴플리트", "Kill": "킬", "From": "프롬", "Point": "포인트", "Drag": "드래그",
     "Sprite": "스프라이트", "Renderer": "렌더러", "Size": "사이즈", "MySpriteMaterial": "마이 스프라이트 머티리얼", "ParticleColor": "파티클 컬러",
     "1.4": "일 점 사", "1.75": "일 점 칠오",
+    # The viewport toolbar of 5.8 (1.2).
+    "Anchors": "앵커스", "Realtime": "리얼타임", "Stats": "스탯", "Toolbar": "툴바", "Panes": "페인즈", "Pane": "페인", "Three": "쓰리", "One": "원", "Realtime Viewport": "리얼타임 뷰포트", "Viewport Stats": "뷰포트 스탯", "Show Viewport Toolbar": "쇼 뷰포트 툴바",
+    "Three Panes": "쓰리 페인즈", "One Pane": "원 페인", "Perspective": "퍼스펙티브", "Top": "탑", "Front": "프론트", "Lit": "릿", "Grid": "그리드",
     # Two emitters, a curve and a module of our own (4.2).
     "Hanging": "행잉", "Particulates": "파티큘리츠", "Position": "포지션", "Curve": "커브", "Module.addValue": "모듈 닷 애드 밸류",
     "110": "백십", "1.5": "일 점 오", "2.75": "이 점 칠오", "4": "사", "0.2": "영 점 이", "21": "이십일",
@@ -159,8 +162,10 @@ _READ = {
     "CameraActor2": "카메라 액터 투", "DefaultPawn": "디폴트 폰", "MyGameMode1": "마이 게임 모드 원", "W": "더블유", "40": "사십", "39": "삼십구", "59": "오십구", "60": "육십",
     # A character with a skeleton (5.3).
     "MyMap3": "마이 맵 쓰리", "World": "월드", "Animation": "애니메이션", "Asset": "에셋", "400": "사백", "770": "칠백칠십",
+    # A level without a character (7.1).
+    "BP_MyMapGameMode": "비피 마이 맵 게임 모드",
     # Words of the scenes added on 2026-12-26 (2.3, 6.2, 6.3, 7.3, 7.4).
-    "Visual": "비주얼", "Studio": "스튜디오", "2022": "이천이십이", "Shipping": "시핑", "Alt": "알트", "F4": "에프 포", "if": "이프", "Key": "키",
+    "Visual": "비주얼", "Studio": "스튜디오", "2022": "이천이십이", "2019": "이천십구", "Disabled": "디세이블드", "Shipping": "시핑", "Alt": "알트", "F4": "에프 포", "if": "이프", "Key": "키",
     "ERROR": "에러", "GetText": "겟 텍스트", "Node": "노드", "Normal": "노멀", "Impulse": "임펄스",
     "TextBlock": "텍스트 블록", "TimeText": "타임 텍스트", "ItemText": "아이템 텍스트", "MsgText": "엠에스지 텍스트",
 }

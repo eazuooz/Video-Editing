@@ -7,7 +7,7 @@ import numpy as np
 
 from nodes import *
 
-ZONE = [(6, '4.1 나이아가라 시스템 이해하기'), (13, '시스템 만들기'), (20, '무엇을 어디에서 정할까'), (23, '몇 개가 보일까'), (26, '분수 잠그기'), (32, '움직임과 사라짐'), (40, '물방울 그리기'), (43, '모양 바꾸기'), (47, '저장하고 놓기'), (50, '확인과 정리')]
+ZONE = [(6, '4.1 나이아가라 시스템 이해하기'), (13, '시스템 만들기'), (20, '무엇을 어디에서 정할까'), (23, '몇 개가 보일까'), (26, '분수 잠그기'), (32, '움직임과 사라짐'), (40, '물방울 그리기'), (43, '모양 바꾸기'), (48, '저장하고 놓기'), (51, '확인과 정리')]
 SPOUT = (0., 0., 64.)
 PALE = '#CFE6FF'
 # rows of the emitter box in 4.1-06, the captures' own pixels
@@ -673,38 +673,118 @@ def keep_fading(im, t, starts, j, dt):
 
 # --- saving, placing, checking ---------------------------------------------------------------------------------------------
 
-def second_emitter(im, t, starts, j, dt):
-    """45: the saved emitter comes in next to the old one."""
+def overview(im, added=False, old=1.):
+    """The System Overview of 4.1-09 with the lesson's names. added: the saved emitter stands at the right;
+    old: how much of the first Fountain box is still there. Returns the function from capture pixels to the screen."""
     s = 1.5
     at = paste_at(im, '4.1-09', 60, 40, s, (277, 180, 1092, 740))
+    if old < 1:
+        # the grid of the graph repeats every 160 pixels: an empty cell laid over the box and its shadow
+        # (the cell starts at 442 because the line at 440 is the darker middle line of the graph)
+        a, b, c, d = 745, 252, 992, 740
+        cell, patch = pic_of('4.1-09').crop((442, 580, 602, 740)), Image.new('RGB', (c - a, d - b))
+        for x in range(442 + (a - 442) // 160 * 160, c, 160):
+            for y in range(260 + (b - 260) // 160 * 160, d, 160):
+                patch.paste(cell, (x - a, y - b))
+        patch = patch.resize((round((c - a) * s), round((d - b) * s)), LANCZOS)
+        x, y = (round(v) for v in at(a, b))
+        im.paste(Image.blend(patch, im.crop((x, y, x + patch.width, y + patch.height)), old), (x, y))
     (a, b), (c, d) = at(452, 270), at(640, 290)
     box(im, (round(a), round(b), round(c), round(d)), '#1F6377', 3)
     tx(im, (a + 4, (b + d) / 2), 'MyNiagara', 27, ivory)
+    if added:
+        copy = pic_of('4.1-09').crop((757, 264, 976, 742)).resize((round(219 * s), round(478 * s)), LANCZOS)
+        x, y = 1400, round(at(757, 264)[1])
+        im.paste(copy, (x, y))
+        box(im, (x + round(68 * s), y + round(8 * s), x + round(200 * s), y + round(28 * s)), '#8C4A22', 4)
+        tx(im, (x + 70 * s, y + 18 * s), 'MyFountain', 27, ivory)
+    return at
+
+
+def rebase(part, was, now, ink, ink_now=None):
+    """Give a row of a capture another ground colour and keep its letters: part is a view into the picture's array."""
+    p, was, now, ink = part.astype(float), np.array(was, float), np.array(now, float), np.array(ink, float)
+    v = ink - was
+    share = (p - was) @ v / (v @ v)
+    ok = (np.abs(p - was - share[..., None] * v).max(axis=2) < 16) & (share > -.1) & (share < 1.1)
+    out = now + np.clip(share, 0, 1)[..., None] * ((ink if ink_now is None else np.array(ink_now, float)) - now)
+    part[ok] = out[ok].round().astype(np.uint8)
+
+
+ADD = (0, 30, 870, 790)          # the part of 4.2-02 that scene 45 shows
+ADD_S = 1.12
+
+
+@functools.lru_cache(2)
+def add_window(found=False):
+    """The window that adds an emitter (4.2-02: UE 5.8, the wiki's own project) with the lesson's name on the saved emitter.
+    found: All is chosen on the left and the name is typed, so only that emitter is left."""
+    a, b, c, d = ADD
+    src = pic_of('4.2-02').convert('RGB')
+    arr = np.asarray(src.crop(ADD)).copy()
+    x, y = 425, 550          # the tile of the saved emitter
+    if found:
+        rebase(arr[121 - b:146 - b, 0:259], (64, 87, 111), (26, 26, 26), (255, 255, 255), (192, 192, 192))
+        rebase(arr[96 - b:121 - b, 0:259], (26, 26, 26), (64, 87, 111), (192, 192, 192), (255, 255, 255))
+        arr[70 - b:, 264:] = 36
+        arr[76 - b:310 - b, 266:422] = np.asarray(src.crop((416, 546, 572, 780)))
+        arr[40 - b:61 - b, 354:480] = 15
+        x, y = 275, 80
+    s = ADD_S
+    pic = Image.fromarray(arr).resize((round((c - a) * s), round((d - b) * s)), LANCZOS)
+    box(pic, tuple(round(v * s) for v in (x + 2, y + 142 - b, x + 138, y + 172 - b)), '#383838', 0)
+    tx(pic, ((x + 5) * s, (y + 157 - b) * s), 'MyFountain', round(15 * s), '#C0C0C0')
+    if found:
+        tx(pic, (359 * s, (50 - b) * s), 'MyFountain', round(15 * s), '#E0E0E0')
+    return pic
+
+
+def second_emitter(im, t, starts, j, dt):
+    """45: Add Emitter on an empty place, then the saved emitter in the window that opens."""
     if j < 2:
+        at = overview(im)
         x, y = at(480, 560)
         draw_dialog(im, dialog(round(x), round(y) - 120, 420, '빈 곳 메뉴', [('이미터 추가', 'text'), ('코멘트 추가', 'text')], mark=0 if j == 1 else None))
         if j == 0:
             draw_mouse(im, mouse(round(x) - 110, round(y), 'R'))
         return
-    if j == 2:
-        x, y = at(460, 480)
-        draw_dialog(im, dialog(round(x), round(y) - 60, 520, '이미터 추가', [('Fountain', 'text'), ('MyFountain', 'text')], mark=1))
-        return
-    q = ramp(dt, 0, .4)
-    layer = im.copy()
-    copy = pic_of('4.1-09').crop((757, 264, 976, 742)).resize((round(219 * s), round(478 * s)), LANCZOS)
-    x, y = 1400, round(at(757, 264)[1])
-    layer.paste(copy, (x, y))
-    box(layer, (x + round(68 * s), y + round(8 * s), x + round(200 * s), y + round(28 * s)), '#8C4A22', 4)
-    tx(layer, (x + 70 * s, y + 18 * s), 'MyFountain', 27, ivory)
-    (a, b), (c, d) = at(796, 272), at(815, 291)
-    box(layer, (round(a), round(b), round(c), round(d)), '#141414', 5, '#8A8A8A', 2)
-    im.paste(Image.blend(im, layer, q))
-    return round(a) - 6, round(b) - 6, round(c) + 6, round(d) + 6
+    pic = add_window(False) if j < 4 else Image.blend(add_window(False), add_window(True), ramp(dt, .7, 1.))
+    x, y = (W - pic.width) // 2, 30
+    im.paste(pic, (x, y))
+    ImageDraw.Draw(im).rectangle((x - 3, y - 3, x + pic.width + 2, y + pic.height + 2), outline=LINE, width=3)
+    a, b, c, d = ((425, 550, 564, 773), (0, 96, 259, 121), (330, 37, 866, 63))[j - 2]
+    return tuple(round(v) for v in (x + a * ADD_S, y + (b - ADD[1]) * ADD_S, x + c * ADD_S, y + (d - ADD[1]) * ADD_S))
+
+
+@functools.lru_cache(2)
+def emitter_menu(delete=False):
+    """The menu of the emitter's title (4.1-50) without the highlight of scene 44; delete: Delete is the row under the mouse."""
+    arr = np.asarray(pic_of('4.1-50').convert('RGB')).copy()
+    rebase(arr[336:370, 131:468], (0, 112, 224), (56, 56, 56), (255, 255, 255))
+    if delete:
+        rebase(arr[457:487, 133:468], (56, 56, 56), (0, 112, 224), (255, 255, 255))
+    return Image.fromarray(arr).resize((round(468 * 1.45), round(585 * 1.45)), LANCZOS)
+
+
+def leave_one(im, t, starts, j, dt):
+    """46: the first Fountain box is deleted and the saved emitter stays."""
+    if j in (2, 3):
+        pic = emitter_menu(j == 3 and dt > .45)
+        x, y = (W - pic.width) // 2, 33
+        im.paste(pic, (x, y))
+        ImageDraw.Draw(im).rectangle((x - 3, y - 3, x + pic.width + 2, y + pic.height + 2), outline=LINE, width=3)
+        if j == 2:
+            draw_mouse(im, mouse(x + pic.width + 190, 300, 'R'))
+        a, b, c, d = (4, 2, 180, 30) if j == 2 else (131, 457, 466, 486)
+        return tuple(round(v) for v in (x + a * 1.45, y + b * 1.45, x + c * 1.45, y + d * 1.45))
+    at = overview(im, True, 1. if j < 2 else 1 - ramp(dt, .15, .7))
+    if j < 2:
+        (a, b), (c, d) = at(757, 264), at(976, 740)
+        return round(a) - 6, round(b) - 6, round(c) + 6, round(d) + 6
 
 
 def which(im, t, starts, j, dt):
-    """47: what looks wrong tells which module to open."""
+    """48: what looks wrong tells which module to open."""
     cards(im, t, starts, [(0, 'Initialize Particle', '너무 작을 때', ('4.1-yellow', 200), (640, 200, 1280, 700)), (1, 'Gravity Force', '자꾸 떨어질 때', ('4.1-hook', 420), (560, 300, 1360, 930)), ((2, 3), 'Add Velocity', '엉뚱한 쪽으로 갈 때', ('4.1-wide', 200), (300, 120, 1620, 990))], size=(560, 420), top=110)
     if j == 3:
         layer = im.copy()
@@ -713,7 +793,7 @@ def which(im, t, starts, j, dt):
 
 
 def halves(im, t, starts, j, dt, answer=False):
-    """48, 49: half the lifetime or half the number."""
+    """49, 50: half the lifetime or half the number."""
     n = round(t * 60) % 330
     names = ('수명을 반으로', '개수를 반으로')
     if not answer and j < 1:
@@ -745,6 +825,13 @@ def part(name, title, note='', cue=0, over=(), **more):
 
 
 PLACES = [chip(x, y, name, 'gold', .1, 40) for x, y, name in ((136, 560, '미리 보기'), (560, 700, '시스템 개요'), (1230, 430, '디테일'), (690, 1130, '타임라인'))]
+# 4.1-09, 4.1-51 and 4.1-52 are captures of the wiki's own project (YamYami_Niagara, YamYam_Fountain): wherever such a name shows,
+# the name the lesson says is laid over it and the step is labelled as a remade screen
+SYSTEM_TITLE = field((452, 270, 640, 290), 'MyNiagara', '#1F6377', at=-1)
+NAMED = [field((118, 33, 288, 59), 'MyNiagara', '#242424', '#F0F0F0', at=-1, pad=3), field((586, 154, 782, 184), 'MyNiagara', '#131313', '#8A8A8A', at=-1, pad=47), SYSTEM_TITLE]
+TILE = field((527, 267, 660, 290), 'MyNiagara', '#383838', '#C0C0C0', at=-1, pad=3)
+SAVED = [field((94, 30, 252, 51), 'MyFountain', '#242424', '#F0F0F0', at=-1, pad=3), field((850, 124, 1030, 151), 'MyFountain', '#101010', '#8A8A8A', at=-1, pad=44), field((880, 236, 998, 258), 'MyFountain', '#4A2611', '#E8E8E8', at=-1, pad=2)]
+CONE = [field((122, 218, 222, 237), 'Cone', at=-1), field((8, 243, 372, 458), '', '#242424', at=-1)]          # the rows below are those of Sphere: covered
 SCENES = {
     1: dict(take='4.1-hook', track=[(0, 170), (170, 370), (370, 520), (520, 640)], steps=[
         S(0, '분수에서', '물방울 하나만 따라가기', over=[follow('4.1-hook', 18, 40, side=1), drop_panel('4.1-hook', 18, 40, side=1)]), S(1, '위로 솟았다가 사라진다', over=[follow('4.1-hook', 176, 200, side=-1), drop_panel('4.1-hook', 176, 200, side=-1)]),
@@ -759,12 +846,12 @@ SCENES = {
     7: [S(0, '나이아가라 시스템 만들기', pic='4.1-04'), S(1, '콘텐츠 드로어의 빈 곳', '오른쪽 클릭', pic='4.1-04', over=[mouse(300, 460, 'R', .2)]), S(2, '나이아가라 시스템', 'Niagara System', (265, 57, 563, 92), pic='4.1-04', view=(140, 0, 603, 220))],
     8: [S(0, 'Fountain 검색', focus=(328, 44, 1243, 70), pic='4.1-05', view=(270, 30, 1290, 560), over=[field((352, 47, 700, 67), 'Fountain', '#0F0F0F', at=.5)], kind=REMADE), S(1, '같은 이름이 둘 있으면', pic='4.1-05', view=(270, 30, 1290, 560)),
         S(2, '나이아가라 이미터', '아래에 적힌 종류 보기', (281, 88, 416, 315), pic='4.1-05', view=(270, 30, 1290, 560)), S(3, '만들기', 'Create', (1303, 927, 1505, 959), pic='4.1-05')],
-    9: [S(0, '이름은 MyNiagara', pic='4.1-05', view=(270, 30, 1290, 560), over=[dialog(1000, 120, 760, '새 나이아가라 시스템', [('MyNiagara', 'item')], mark=0, at=.1)]), S(1, '더블 클릭해서 열기', pic='4.1-09'), S(2, '왼쪽 위 미리 보기', focus=(0, 193, 272, 667), pic='4.1-09', view=(0, 130, 1092, 720)),
+    9: [S(0, '이름은 MyNiagara', pic='4.1-05', view=(270, 30, 1290, 560), over=[dialog(1000, 120, 760, '새 나이아가라 시스템', [('MyNiagara', 'item')], mark=0, at=.1)]), S(1, '더블 클릭해서 열기', pic='4.1-09', over=NAMED, kind=REMADE), S(2, '왼쪽 위 미리 보기', focus=(0, 193, 272, 667), pic='4.1-09', view=(0, 130, 1092, 720), over=NAMED, kind=REMADE),
         S(3, '솟았다가 떨어지는 알갱이', pic=('4.1-plain', 0, 220))],
-    10: [S(0, '미리 보기', focus=(0, 193, 272, 667), pic='4.1-09', over=[PLACES[0]]), S(1, '시스템 개요', focus=(279, 150, 1090, 934), pic='4.1-09', over=[PLACES[0], PLACES[1]]), S(2, '고른 것의 설정', '디테일', (1096, 150, 1364, 934), pic='4.1-09', over=PLACES[:3]),
-         S(3, '타임라인', focus=(279, 945, 1090, 1219), pic='4.1-09', over=PLACES)],
-    11: [S(0, '상자 두 개', pic='4.1-09', view=(300, 220, 1080, 720)), S(1, 'MyNiagara', '파란 상자는 시스템', (441, 264, 652, 449), pic='4.1-09', view=(300, 220, 1080, 720), over=[field((452, 270, 640, 290), 'MyNiagara', '#1F6377')], kind=REMADE),
-         S(2, 'Fountain', '주황색 상자는 이미터', (757, 264, 974, 716), pic='4.1-09', view=(300, 220, 1080, 720), over=[field((452, 270, 640, 290), 'MyNiagara', '#1F6377', at=-1)], kind=REMADE), S(3, '둘을 선으로 잇지 않는다', pic='4.1-09', view=(300, 220, 1080, 720), over=[field((452, 270, 640, 290), 'MyNiagara', '#1F6377', at=-1)], kind=REMADE)],
+    10: [S(0, '미리 보기', focus=(0, 193, 272, 667), pic='4.1-09', over=[*NAMED, PLACES[0]], kind=REMADE), S(1, '시스템 개요', focus=(279, 150, 1090, 934), pic='4.1-09', over=[*NAMED, PLACES[0], PLACES[1]], kind=REMADE),
+         S(2, '고른 것의 설정', '디테일', (1096, 150, 1364, 934), pic='4.1-09', over=[*NAMED, *PLACES[:3]], kind=REMADE), S(3, '타임라인', focus=(279, 945, 1090, 1219), pic='4.1-09', over=[*NAMED, *PLACES], kind=REMADE)],
+    11: [S(0, '상자 두 개', pic='4.1-09', view=(300, 220, 1080, 720), over=[SYSTEM_TITLE], kind=REMADE), S(1, 'MyNiagara', '파란 상자는 시스템', (441, 264, 652, 449), pic='4.1-09', view=(300, 220, 1080, 720), over=[SYSTEM_TITLE], kind=REMADE),
+         S(2, 'Fountain', '주황색 상자는 이미터', (757, 264, 974, 716), pic='4.1-09', view=(300, 220, 1080, 720), over=[SYSTEM_TITLE], kind=REMADE), S(3, '둘을 선으로 잇지 않는다', pic='4.1-09', view=(300, 220, 1080, 720), over=[SYSTEM_TITLE], kind=REMADE)],
     12: [S(0, 'Fountain 안에 늘어선 이름', **NODE), S(1, '모듈 (Module)', over=[frame(ROWS[k], 'gold', .1 + .12 * i) for i, k in enumerate(('state', 'rate', 'init', 'shape', 'speed', 'living', 'gravity', 'drag', 'color', 'solve'))], **NODE), S(2, '모듈 하나가 일 하나', over=[frame(ROWS['gravity'], 'gold', .1)], **NODE),
          part('init', 'Initialize Particle', cue=3), S(4, '오른쪽에 나오는 설정', pic='4.1-26')],
     13: [S(0, '설정을 바꿨다면', pic='4.1-13'), S(1, '처음으로 옮기고 다시 재생', focus=(76, 320, 102, 346), pic='4.1-13'), S(2, '재생 헤드', '빨간 표시', (468, 78, 488, 112), pic='4.1-13'), S(3, '같은 시각끼리 견주기', pic=('4.1-plain', 0, 200))],
@@ -780,7 +867,7 @@ SCENES = {
         S(2, '1초 뒤 10개, 2초 뒤 20개', '세기 쉽게 중력을 껐습니다', over=[values(60, 90, '설정', [('Spawn Rate', '10'), ('Lifetime', '2초')], 420, -1), COUNT, trace(batches, -1)]),
         S(3, '3초 뒤에는 몇 개일까?', '세기 쉽게 중력을 껐습니다', over=[values(60, 90, '설정', [('Spawn Rate', '10'), ('Lifetime', '2초')], 420, -1), COUNT, trace(batches, -1), chip(960, 780, '3초 뒤에는?', 'gold', .2, 52, True)])]),
     22: dict(take='4.1-count', track=[(121, 181), (121, 181), (121, 181)], steps=[S(0, '그대로 20개', over=[COUNT, trace(batches, -1)]), S(1, '새로 태어난 10개', over=[COUNT, trace(only(2), -1), chip(960, 780, '새로 태어난 10개', 'gold', .2, 48, True)]),
-        S(2, '먼저 태어난 10개는 사라진다', over=[COUNT, trace(only(0), -1), chip(960, 780, '먼저 태어난 10개', 'blue', .2, 48, True)])]),
+        S(2, '먼저 태어난 10개는 사라진다', over=[COUNT, trace(only(0), -1), chip(600, 240, '먼저 태어난 10개', 'blue', .2, 48, True)])]),
     23: dict(board=product, steps=[S(0, '보이는 개수'), S(1, '1초에 태어나는 개수  ×  수명'), S(2, '성겨 보이면 둘 다 살펴보기')]),
     24: dict(board=functools.partial(tap, runs=(('4.1-finish', 0, 150), ('4.1-finish', 150, 230), ('4.1-finish', 299, 'state'), ('4.1-finish', 299, 'update'))), every=1, steps=[S(0, '물방울의 수명과 분수의 수명', '막대 하나가 물방울 하나'), S(1, '분수를 언제까지 켜 둘까'), S(2, 'Emitter State'), S(3, '이미터 업데이트에 있다')]),
     25: [S(0, 'Life Cycle Mode', 'Self', (28, 74, 246, 101), pic='4.1-25', view=(0, 20, 372, 200)), S(1, '이 이미터가 스스로', focus=(180, 74, 244, 101), pic='4.1-25', view=(0, 20, 372, 200)), S(2, 'Infinite', '계속', (118, 131, 176, 157), pic='4.1-25', view=(0, 20, 372, 200)), S(3, 'Once', '한 번만', (177, 131, 226, 157), pic='4.1-25', view=(0, 20, 372, 200))],
@@ -801,18 +888,20 @@ SCENES = {
     38: dict(board=to_opacity, steps=[S(0, '원  →  오파시티', 'Opacity'), S(1, '가운데는 진하고 귀퉁이는 투명'), S(2, '적용과 저장')]),
     39: dict(board=assign, every=1, steps=[S(0, 'MyNiagara로 돌아가기'), S(1, 'Sprite Renderer의 머티리얼'), S(2, '끌어다 놓기'), S(3, '노란빛이 된다')]),
     40: dict(board=keep_fading, every=1, steps=[S(0, '이제 서서히 흐려지지 않는다'), S(1, '파티클의 색을 읽지 않는다'), S(2, '흐려지게 하려면'), S(3, 'ParticleColor의 A를 곱하기'), S(3, '다시 서서히 흐려진다', late=1.5)]),
-    41: [S(0, '모양 바꾸기', pic=('4.1-yellow', 0, 160)), part('init', 'Initialize Particle', cue=1), S(2, '10에서 100 사이', focus=(44, 55, 258, 107), pic='4.1-27', view=(0, 10, 372, 160), over=[field((144, 58, 246, 76), '10.0', at=.3), field((144, 86, 246, 104), '100.0', at=1.)], kind=REMADE), S(3, '큰 빛과 작은 빛', pic=('4.1-sizes', 0, 200)),
-         S(4, 'Sprite Size Mode', '그대로 Random Uniform', (30, 26, 246, 51), pic='4.1-27', view=(0, 10, 372, 160), over=[field((144, 58, 246, 76), '10.0', at=-1), field((144, 86, 246, 104), '100.0', at=-1)], kind=REMADE)],
-    42: [part('gravity', '중력 끄기', 'Gravity Force', over=[field((297, 401, 311, 415), '', '#101010', at=.3)], kind=REMADE), S(1, 'From Point', 'Velocity Mode', (30, 24, 246, 50), pic='4.1-30', view=(0, 10, 372, 160), over=[field((122, 27, 222, 46), 'From Point', at=.3)], kind=REMADE), S(2, '한 점에서 바깥으로', pic=('4.1-point', 0, 160)),
-         S(3, '속도  100 ~ 1000', focus=(44, 81, 258, 133), pic='4.1-30', view=(0, 10, 372, 160), over=[field((122, 27, 222, 46), 'From Point', at=-1), field((144, 84, 246, 102), '100.0', at=.3), field((144, 112, 246, 130), '1000.0', at=.9)], kind=REMADE), S(4, '빠른 빛과 느린 빛', pic=('4.1-point', 160, 419))],
-    43: [S(0, 'Shape Location', '태어나는 자리', (30, 215, 246, 241), pic='4.1-29', view=(0, 190, 372, 330)), S(1, 'Sphere  →  Cone', focus=(30, 215, 246, 241), pic='4.1-29', view=(0, 190, 372, 330), over=[field((122, 218, 222, 237), 'Cone', at=.4)], kind=REMADE),
-         S(2, '길이 1, 각도 90, 안쪽 각도 0', pic='4.1-29', view=(0, 190, 372, 330), over=[field((122, 218, 222, 237), 'Cone', at=-1), dialog(1130, 120, 700, 'Shape Location', [('Cone Length   1', 'text'), ('Cone Angle   90', 'text'), ('Cone Inner Angle   0', 'text')], at=.1)], kind=REMADE), S(3, '출발한 자리가 바뀌면', pic=('4.1-cone', 0, 130)), S(4, '퍼지는 방향도 달라진다', pic=('4.1-cone', 130, 359))],
+    41: [S(0, '모양 바꾸기', pic=('4.1-yellow', 0, 160)), part('init', 'Initialize Particle', cue=1), S(2, '10에서 100 사이', focus=(44, 55, 258, 107), pic='4.1-27', view=(0, 10, 372, 160), over=[field((139, 58, 246, 76), '10.0', at=.3, pad=5), field((139, 86, 246, 104), '100.0', at=1., pad=5)], kind=REMADE), S(3, '큰 빛과 작은 빛', pic=('4.1-sizes', 0, 200)),
+         S(4, 'Sprite Size Mode', '그대로 Random Uniform', (30, 26, 246, 51), pic='4.1-27', view=(0, 10, 372, 160), over=[field((139, 58, 246, 76), '10.0', at=-1, pad=5), field((139, 86, 246, 104), '100.0', at=-1, pad=5)], kind=REMADE)],
+    42: [part('gravity', '중력 끄기', 'Gravity Force', over=[field((297, 401, 311, 415), '', '#101010', at=.3)], kind=REMADE), S(1, 'From Point', 'Velocity Mode', (30, 24, 246, 50), pic='4.1-30', view=(0, 10, 372, 160), over=[field((122, 27, 222, 46), 'From Point', at=.3), field((8, 193, 372, 330), '', '#242424', at=.3)], kind=REMADE), S(2, '한 점에서 바깥으로', pic=('4.1-point', 0, 160)),
+         S(3, '속도  100 ~ 1000', focus=(44, 81, 258, 133), pic='4.1-30', view=(0, 10, 372, 160), over=[field((122, 27, 222, 46), 'From Point', at=-1), field((8, 193, 372, 330), '', '#242424', at=-1), field((139, 84, 246, 102), '100.0', at=.3, pad=5), field((139, 112, 246, 130), '1000.0', at=.9, pad=5)], kind=REMADE), S(4, '빠른 빛과 느린 빛', pic=('4.1-point', 160, 419))],
+    43: [S(0, 'Shape Location', '태어나는 자리', (30, 215, 246, 241), pic='4.1-29', view=(0, 190, 372, 330)), S(1, 'Sphere  →  Cone', focus=(30, 215, 246, 241), pic='4.1-29', view=(0, 190, 372, 330), over=[field((122, 218, 222, 237), 'Cone', at=.4), field((8, 243, 372, 458), '', '#242424', at=.4)], kind=REMADE),
+         S(2, '길이 1, 각도 90, 안쪽 각도 0', pic='4.1-29', view=(0, 190, 372, 330), over=[*CONE, dialog(470, 440, 980, 'Cone을 고르면 아래에 생기는 칸', [('Cone Length   1', 'text'), ('Cone Angle   90', 'text'), ('Cone Inner Angle   0', 'text')], at=.1)], kind=REMADE), S(3, '출발한 자리가 바뀌면', pic=('4.1-cone', 0, 130)), S(4, '퍼지는 방향도 달라진다', pic=('4.1-cone', 130, 359))],
     44: [S(0, '만든 이미터', pic='4.1-50'), S(1, '따로 저장해 두고 다시 쓰기', pic='4.1-50'), S(2, '제목을 오른쪽 클릭', focus=(4, 2, 180, 30), pic='4.1-50'), S(3, '여기에서 에셋 생성', 'Create Asset From This', (131, 339, 466, 368), pic='4.1-50'),
-         S(4, '이름은 MyFountain', focus=(78, 798, 1234, 830), pic='4.1-51', over=[field((82, 802, 700, 826), 'MyFountain', '#0F0F0F', at=.3)], kind=REMADE)],
-    45: dict(board=second_emitter, steps=[S(0, '시스템 개요의 빈 곳', '오른쪽 클릭'), S(1, '이미터 추가'), S(2, 'MyFountain'), S(3, '원래의 Fountain은 끄기')]),
-    46: dict(take='4.1-placed', track=[(0, 40), (40, 89), (90, 400)], steps=[S(0, '저장한 MyNiagara'), S(1, '레벨에 끌어다 놓기'), S(2, '그 안의 이미터가 함께 켜진다')]),
-    47: dict(board=which, steps=[S(0, '너무 작으면'), S(1, '자꾸 떨어지면'), S(2, '엉뚱한 쪽으로 가면'), S(3, '달라진 점으로 모듈 고르기')]),
-    48: dict(board=halves, every=1, steps=[S(0, '확인'), S(1, '수명만 반으로'), S(2, '되돌리기'), S(3, 'Spawn Rate만 반으로'), S(4, '어디가 다를까?')]),
-    49: dict(board=functools.partial(halves, answer=True), every=1, steps=[S(0, '떨어지는 물방울'), S(1, '떨어지기 전에 사라진다'), S(2, '개수를 줄이면'), S(3, '끝까지 떨어지고 사이가 벌어진다')]),
-    50: dict(take='4.1-hook', track=[(0, 110), (110, 260), (260, 390), (390, 520), (520, 719)], steps=[S(0, '하나하나는 곧 사라진다', over=[trace(goodbye('4.1-hook')), tally(0)]), S(1, '새 물방울을 계속 내보낸다', over=[trace(newborn), tally(0)]), S(2, '사라지는 만큼 새로 태어난다', over=[tally(0)]), S(3, '그래서 끊기지 않는다', over=[tally(0)]), S(4, '다음 시간  4.2', '나이아가라 시스템 사용하기')]),
+         S(4, '이름은 MyFountain', focus=(78, 798, 1234, 830), pic='4.1-51', over=[TILE, field((82, 802, 700, 826), 'MyFountain', '#0F0F0F', at=.3)], kind=REMADE),
+         S(5, '이 이미터만 고치는 화면', '저장하면 따로 열린다', (65, 25, 275, 56), pic='4.1-52', view=(0, 0, 1100, 420), over=SAVED, kind=REMADE), S(6, 'MyNiagara로 돌아가기', focus=(81, 27, 344, 66), pic='4.1-09', view=(0, 0, 1092, 520), over=NAMED, kind=REMADE)],
+    45: dict(board=second_emitter, steps=[S(0, '시스템 개요의 빈 곳', '오른쪽 클릭'), S(1, '이미터 추가'), S(2, 'MyFountain 찾아 고르기', '자리는 다를 수 있다', kind=REMADE), S(3, '안 보이면 전체', 'All', kind=REMADE), S(4, '검색 칸에 MyFountain', kind=REMADE)]),
+    46: dict(board=leave_one, steps=[S(0, '원래의 Fountain'), S(1, '이제 쓰지 않으니 지우기'), S(2, '제목을 오른쪽 클릭', kind=REMADE), S(2, '삭제', 'Delete', late=1.4, kind=REMADE), S(3, 'MyFountain만 남는다', '다음 시간에 Fountain을 새로 넣는다')]),
+    47: dict(take='4.1-placed', track=[(0, 40), (40, 89), (90, 400)], steps=[S(0, '저장한 MyNiagara'), S(1, '레벨에 끌어다 놓기'), S(2, '그 안의 이미터가 함께 켜진다')]),
+    48: dict(board=which, steps=[S(0, '너무 작으면'), S(1, '자꾸 떨어지면'), S(2, '엉뚱한 쪽으로 가면'), S(3, '달라진 점으로 모듈 고르기')]),
+    49: dict(board=halves, every=1, steps=[S(0, '확인'), S(1, '수명만 반으로'), S(2, '되돌리기'), S(3, 'Spawn Rate만 반으로'), S(4, '어디가 다를까?')]),
+    50: dict(board=functools.partial(halves, answer=True), every=1, steps=[S(0, '떨어지는 물방울'), S(1, '떨어지기 전에 사라진다'), S(2, '개수를 줄이면'), S(3, '끝까지 떨어지고 사이가 벌어진다')]),
+    51: dict(take='4.1-hook', track=[(0, 110), (110, 260), (260, 390), (390, 520), (520, 719)], steps=[S(0, '하나하나는 곧 사라진다', over=[trace(goodbye('4.1-hook')), tally(0)]), S(1, '새 물방울을 계속 내보낸다', over=[trace(newborn), tally(0)]), S(2, '사라지는 만큼 새로 태어난다', over=[tally(0)]), S(3, '그래서 끊기지 않는다', over=[tally(0)]), S(4, '다음 시간  4.2', '나이아가라 시스템 사용하기')]),
 }

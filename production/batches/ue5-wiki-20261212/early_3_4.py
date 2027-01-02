@@ -10,6 +10,8 @@ FULL = (0, 83 / 1080, 1, 997 / 1080)
 REDS, GREENS, BLUES = '#FF4A3D', '#42D65B', '#4C7BFF'
 # pins in the captures' own pixels
 A_RGB, A_BASE = (194, 70, 262, 96), (442, 97, 540, 122)                # 3.4-07
+STEEL = lambda at=-1: chip(1495, 662, '금속 그림을 고른 모습', 'sub', at, 28, True)     # 3.4-06: the box holds T_Metal_Steel_D, the first picture take 3.4-swap changes to
+MINE = lambda at=-1: chip(540, 45, '내 화면에서는 MyTextureMaterial1', 'sub', at)      # 3.4-07: the result node is named M_Clay_23 there
 B_UVS = (332, 112, 392, 142)                                            # 3.4-09
 C_RGB, C_BLUE, C_BASE, C_MASK = (220, 78, 272, 100), (238, 484, 272, 506), (468, 178, 556, 200), (468, 408, 580, 430)      # 3.4-19
 D_RGB, D_BASE, M_R, D_ROUGH, N_RGB, D_NORMAL = (664, 90, 722, 114), (940, 74, 1036, 98), (692, 404, 722, 428), (940, 186, 1036, 210), (664, 652, 722, 676), (940, 360, 1014, 384)      # 3.4-22
@@ -30,6 +32,10 @@ def panel(*rows, x=1390, w=470, title='노드의 값', at=-1, who='Wall'):
 
 
 TILING = panel(('U 타일링', 'U', 1), ('V 타일링', 'V', 1), title='TexCoord')
+# scene 12 (take 3.4-grey): the pin that goes into the base color, and what the two walls are
+PIN_ALL = lambda at=-1: chip(960, 62, '베이스 컬러에 이은 핀   RGB', 'gold', at, 40, True)
+PIN_RED = lambda at=-1: chip(960, 62, '베이스 컬러에 이은 핀   R', 'red', at, 40, True)
+WALLS = lambda at=-1, brick='벽돌 그림', wood='나무 그림으로 같은 실험': (chip(590, 850, brick, 'gold', at, 34, True), chip(1300, 850, wood, 'blue', at, 34, True))
 RATIO = panel(('높이 비율', 'Ratio', 2), title='BumpOffset')
 
 
@@ -160,6 +166,39 @@ def lookup(im, t, starts, j, dt):
             box(im, (round(b[0] - c / 2), round(b[1] - c / 2), round(b[0] + c / 2), round(b[1] + c / 2)), rgb, 0, GOLD, 3)
     else:
         cross(im, *b, 18, GOLD)
+
+
+def drag_in(im, t, starts, j, dt):
+    """The brick picture goes from the drawer into the graph and a Texture Sample node appears where it lands.
+
+    Drawn, because capture 3.4-03 of this step drags T_Metal_Steel_D into another material. The four pictures
+    in the drawer are the real first row of the Textures folder (3.4-02).
+    """
+    box(im, (60, 60, 900, 850), '#1B2126', 16, LINE, 3)
+    tx(im, (100, 116), '콘텐츠 드로어   ›   Textures', 42, ivory)
+    at = paste_at(im, '3.4-02', 100, 180, 1.4, (548, 36, 1090, 232))
+    corners(im, at, (552, 40, 673, 229))
+    tx(im, (100, 520), 'T_Brick_Clay_Beveled_D', 50, GOLD)
+    tx(im, (100, 590), '맨 앞의 회색 벽돌 그림', 38, SUB)
+    box(im, (960, 60, 1860, 850), '#15181B', 16, GOLD if j else LINE, 4 if j else 3)
+    tx(im, (1000, 116), '머티리얼 그래프', 42, ivory)
+    node(im, 1500, 250, 330, 'MyTextureMaterial1', ('Base Color', 'Metallic', 'Specular', 'Roughness'), (), head='#6B5A43', size=30)
+    if j == 0:
+        return
+    a, b = at(612, 100), (1205, 310)                                  # straight, above the names of the other pictures
+    q = ramp(dt, .3, 1.7) if j == 1 else 1.
+    x, y = a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q
+    ln(im, [a, (x, y)], GOLD if j == 1 else '#6E6238', 7 if j == 1 else 5)
+    put(im, tex(BEV, 110), x - 55, y - 55, True)
+    if j == 1:
+        return
+
+    def landed(layer):
+        node(layer, 1010, 250, 400, 'Texture Sample', ('UVs',), [('RGB', ivory), ('R', REDS), ('G', GREENS), ('B', BLUES), ('A', '#C9D0D4'), ('RGBA', ivory)], head='#1D4B63', edge=GOLD, size=40)
+        put(layer, tex(BEV, 190), 1040, 440)
+
+    fade(im, ramp(dt, 0, .35), landed)
+    tx(im, (1210, 760), '끌어다 놓은 자리', 38, GOLD, 'mm')
 
 
 def pins(im, t, starts, j, dt):
@@ -592,7 +631,7 @@ def heights(im, t, starts, j, dt, good=False):
 def copy_node(im, t, starts, j, dt):
     """The M node, its copy, and the copy's G into the height."""
     a = node(im, 120, 90, 420, 'Texture Sample  M', ('UVs',), ('RGB', ('R', REDS), ('G', GREENS)), head='#1D4B63', edge=GOLD if j == 3 and dt < 1.2 else LINE, size=38)
-    put(im, tex(CLAY + 'M', 110), 230, 190)
+    put(im, tex(CLAY + 'M', 110), 262, 190)
     q = ramp(dt, 1.2, 1.7) if j == 3 else 1
     if j == 3:
         box(im, (600, 130, 1000, 330), '#22292E', 10, LINE, 3)
@@ -603,7 +642,7 @@ def copy_node(im, t, starts, j, dt):
         return
     layer = im.copy()
     b = node(layer, 420, 480, 420, 'Texture Sample  M', ('UVs',), ('RGB', ('R', REDS), ('G', GREENS)), head='#1D4B63', lit=('G',) if j == 4 else (), edge=GOLD, size=38)
-    put(layer, tex(CLAY + 'M', 110), 530, 580)
+    put(layer, tex(CLAY + 'M', 110), 562, 580)
     im.paste(Image.blend(im, layer, q))
     if j == 4:
         c = node(im, 1270, 420, 440, 'BumpOffset', ('Coordinate', 'Height'), (' ',), head='#3F5A3A', lit=('Height',), edge=GOLD, size=42)
@@ -1053,9 +1092,14 @@ ORDER = [
         S(3, '폴더가 없다면', pic='3.4-02', view=(540, 20, 1782, 612)), S(4, '1.1에서 한 것처럼 가져오기', pic='1.1-26')],
     dict(board=bring, steps=[S(0, '직접 찍은 사진', ''), S(1, '콘텐츠 드로어로 끌어다 놓기', ''), S(2, '텍스처가 된다', ''), S(3, '1024, 2048', '가로와 세로의 칸 수'), S(4, '2를 거듭 곱한 수', ''), S(5, '밉맵을 만들려면', '')]),
     [S(0, '추가  →  머티리얼', '+ Add  →  Material', (26, 326, 170, 369), pic='3.1-10', view=(0, 250, 700, 583)), S(1, 'MyTextureMaterial1', pic='3.1-10', view=(0, 1000, 966, 1460), over=[dialog(1050, 90, 760, '새 머티리얼', [('MyTextureMaterial1', 'item')], mark=0, at=.1)]),
-        S(2, '더블 클릭해서 열기', pic='3.1-11', view=(0, 60, 1280, 670)), S(3, '콘텐츠 드로어도 함께', pic='3.4-03', view=(0, 0, 2808, 1337), over=[frame((0, 745, 1185, 1337), 'gold', .1)])], [S(0, 'T_Brick_Clay_Beveled_D', pic='3.4-02', view=(540, 30, 1090, 292), over=[frame((550, 40, 668, 226), 'gold', .1)]), S(1, '그래프로 끌어다 놓기', pic='3.4-03', view=(400, 180, 2560, 1209)),
-        S(2, 'Texture Sample', '끌어다 놓은 자리에', (46, 42, 262, 304), pic='3.4-07', view=(0, 20, 640, 325), over=[])], [S(0, 'Texture Sample', '색을 꺼내는 노드', (46, 42, 262, 304), pic='3.4-07', view=(0, 20, 640, 325)), S(1, '텍스처에서 색 꺼내기', focus=(46, 42, 262, 304), pic='3.4-07', view=(0, 20, 640, 325)), S(2, 'RGB  →  베이스 컬러', pic='3.4-07', view=(0, 20, 640, 325), over=[frame(A_RGB, 'gold', .1), frame(A_BASE, 'gold', .6)]),
-        S(3, '벽돌 무늬가 그대로', pic=('3.4-dress', 100, 260))], dict(board=pins, steps=[S(0, '오른쪽 핀 여섯 개'), S(1, 'RGB', '색 전체'), S(2, 'R, G', '빨강, 초록'), S(3, 'B, A', '파랑, 알파'), S(4, 'RGBA', '네 값을 모두 묶은 것')]), dict(take='3.4-grey', track=[(0, 59), (60, 140), (140, 239), (240, 329)], steps=[S(0, 'R만 이으면 어떻게 될까?'), S(1, '흑백이 된다'), S(2, '빨강의 양', '숫자 하나만 보냈다'), S(3, 'RGB로 돌려놓기')]), [S(0, '디테일의 텍스처 칸', 'Texture', (18, 322, 432, 388), pic='3.4-06', view=(0, 200, 457, 418)), S(1, '다른 그림을 고르면', focus=(272, 326, 430, 350), pic='3.4-06', view=(0, 200, 457, 418)), S(2, '선은 그대로, 무늬만 바뀐다', pic=('3.4-swap', 60, 359))], dict(board=sampler, steps=[S(0, '샘플러 타입 (Sampler Type)'), S(1, '색, 방향, 숫자'), S(2, '끌어다 놓으면 정해진다')]), dict(board=mips, steps=[S(0, '멀리 있는 벽', '큰 그림이 필요 없다'), S(1, '반씩 줄인 그림'), S(2, '여러 장 만들어 두기'), S(3, '멀어질수록 작은 그림'), S(4, '밉맵 (Mipmap)')])]),
+        S(2, '더블 클릭해서 열기', pic='3.1-11', view=(0, 60, 1280, 670)), S(3, '콘텐츠 드로어도 함께', 'Content Drawer  ·  창의 왼쪽 아래', (14, 1302, 176, 1338), pic='3.1-11', view=(0, 1073, 564, 1342))],
+    dict(board=drag_in, steps=[S(0, 'T_Brick_Clay_Beveled_D', '콘텐츠 드로어의 Textures 폴더', kind=REMADE), S(1, '그래프로 끌어다 놓기', over=[mouse(770, 730, 'L', .2)], kind=REMADE), S(2, 'Texture Sample', '끌어다 놓은 자리에', kind=REMADE)]),
+    [S(0, 'Texture Sample', '색을 꺼내는 노드', (46, 42, 262, 304), pic='3.4-07', view=(0, 20, 640, 325), over=[MINE(.5)]), S(1, '텍스처에서 색 꺼내기', focus=(46, 42, 262, 304), pic='3.4-07', view=(0, 20, 640, 325), over=[MINE()]),
+        S(2, 'RGB  →  베이스 컬러', pic='3.4-07', view=(0, 20, 640, 325), over=[MINE(), frame(A_RGB, 'gold', .1), frame(A_BASE, 'gold', .6)]),
+        S(3, '벽돌 무늬가 그대로', 'T_Brick_Clay_Beveled_D를 입힌 벽', pic=('3.4-swap', 0, 89))], dict(board=pins, steps=[S(0, '오른쪽 핀 여섯 개'), S(1, 'RGB', '색 전체'), S(2, 'R, G', '빨강, 초록'), S(3, 'B, A', '파랑, 알파'), S(4, 'RGBA', '네 값을 모두 묶은 것')]), dict(take='3.4-grey', track=[(0, 59), (60, 140), (140, 190), (190, 215), (215, 239), (240, 329)], steps=[
+        S(0, 'R만 이으면 어떻게 될까?', over=[PIN_ALL(.1), *WALLS(.5)]), S(1, '흑백이 된다', over=[PIN_RED(.1), *WALLS()]), S(2, '빨강의 양', '숫자 하나만 보냈다', over=[PIN_RED(), *WALLS()]),
+        S(3, '벽돌은 차이가 작다', '원래 회색에 가깝다', over=[PIN_RED(), *WALLS(-1, '벽돌  ·  원래 회색에 가깝다')]), S(4, '나무 그림에서는 뚜렷하다', '색이 있던 그림이라 차이가 크다', over=[PIN_RED(), *WALLS(-1, '벽돌  ·  원래 회색에 가깝다', '나무  ·  색이 사라졌다')]),
+        S(6, 'RGB로 돌려놓기', over=[PIN_ALL(.1), *WALLS()])]), [S(0, '디테일의 텍스처 칸', 'Texture', (18, 322, 432, 388), pic='3.4-06', view=(0, 200, 457, 418), over=[STEEL(.6)]), S(1, '다른 그림을 고르면', focus=(272, 326, 430, 350), pic='3.4-06', view=(0, 200, 457, 418), over=[STEEL()]), S(2, '선은 그대로, 무늬만 바뀐다', pic=('3.4-swap', 60, 359))], dict(board=sampler, steps=[S(0, '샘플러 타입 (Sampler Type)'), S(1, '색, 방향, 숫자'), S(2, '끌어다 놓으면 정해진다')]), dict(board=mips, steps=[S(0, '멀리 있는 벽', '큰 그림이 필요 없다'), S(1, '반씩 줄인 그림'), S(2, '여러 장 만들어 두기'), S(3, '멀어질수록 작은 그림'), S(4, '밉맵 (Mipmap)')])]),
 ('벽돌을 촘촘하게', [[S(0, '벽돌을 더 촘촘하게', pic=('3.4-tile', 0, 60)), S(1, 'TextureCoordinate', '이름은 TexCoord', (4, 74, 248, 184), pic='3.4-09', view=(0, 40, 630, 340)), S(2, 'UVs에 잇기', pic='3.4-09', view=(0, 40, 630, 340), over=[frame(B_UVS, 'gold', .1)]), S(3, '아직은 그대로', pic=('3.4-tile', 0, 89)),
          S(4, '읽는 자리가 같다', pic=('3.4-tile', 0, 89))], [S(0, '한 줄에 벽돌 여섯 장', pic=('3.4-tile', 0, 89), over=[TILING]), S(1, 'U 타일링 (UTiling)', '1에서 2로', (22, 72, 436, 96), pic='3.4-10', view=(0, 8, 662, 287)), S(2, '한 줄에 열두 장', pic=('3.4-tile', 80, 239), over=[TILING]), S(3, '가로 길이는 절반', pic=('3.4-tile', 180, 239), over=[TILING])], [S(0, 'V 타일링만 2로', 'VTiling', (22, 106, 436, 130), pic='3.4-10', view=(0, 8, 662, 287), over=[field((286, 74, 430, 94), '1.0'), field((286, 108, 430, 128), '2.0', at=.9)], kind=REMADE), S(1, '가로 길이는 그대로', pic=('3.4-tile', 280, 380), over=[TILING]), S(2, '높이는 절반', pic=('3.4-tile', 350, 449), over=[TILING])], dict(board=strip, steps=[S(0, '2를 넣었는데 왜 작아질까?'), S(1, 'U에 2를 곱하면'), S(2, '벽의 한가운데', '그림은 벌써 끝'), S(3, '나머지 절반'), S(4, '같은 그림이 다시 나온다')]),
     dict(board=half, steps=[S(0, '1보다 작게 하면', ''), S(1, '칸마다 글자가 적힌 그림', ''), S(2, 'V 타일링  0.5', '위쪽 절반만 읽는다'), S(3, 'A부터 D까지', ''), S(4, '위아래로 두 배', '')]),

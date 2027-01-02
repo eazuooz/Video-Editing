@@ -1,6 +1,12 @@
 """Pictures of the scenes added to lesson 2.3: why ready-made things, plants and decals, terms of use, one thing against a whole project,
 three things to look at in a sample, menu and main level, the two builds, the tools for Windows, waiting, a full screen.
 
+After the review of 2026-12-31 four finished scenes are drawn here as well, because their words or pictures changed
+(the old Bridge window, Add to Project, the new level for the table, Game Default Map), and two scenes are new:
+the two shops of the book that are Fab today, and the Visual Studio of the book against the one UE 5.8 takes.
+Checked in the installed engine: Fab is the first entry under "Get Content" of the Window menu
+(Plugins/Fab/.../FabBrowser.cpp); Config/Windows/Windows_SDK.json names Visual Studio 2022 from 17.8 (and 2026), no 2019.
+
 Films: viewport/takes_2_3.py and the chair, the table and the little game of earlier lessons.
 """
 import random
@@ -270,11 +276,75 @@ def convert(im, t, starts, j):
         tx(im, (960, 660), '한 번 바꿔 둔 것을 다시 쓴다  =  빠르다', 54, GOLD, 'mm')
 
 
+def merged(im, t, starts, j):
+    """The two shops of the book, both in the Add menu of the old editor, and the one place of today."""
+    tx(im, (80, 118), '책  ·  예전 에디터의 추가 메뉴', 40, SUB)
+    at = g.paste_at(im, '2.3-01', 80, 170, 3.6, (176, 66, 370, 178))
+    if t > starts[0] + .3:
+        g.corners(im, at, (180, 111, 366, 153))
+    tx(im, (429, 640), '퀵셀 브리지  +  언리얼 마켓플레이스', 42, ivory if j else GOLD, 'mm')
+    if j < 1:
+        return
+    base.shaft(im, (800, 371), (990, 371), COLORS['gold'], ramp(t, starts[1], starts[1] + .4), 13)
+    on = j in (1, 2)
+    box(im, (1010, 170, 1850, 470), PANEL, 16, GOLD if on else LINE, 5 if on else 3)
+    tx(im, (1430, 245), 'Fab', 96, GOLD, 'mm')
+    tx(im, (1430, 335), '지금은 한 곳으로 합쳐졌다', 40, SUB, 'mm')
+    if j >= 2:
+        for k, words in enumerate(('가구 · 재질', '샘플 게임')):
+            x = 1230 + 400 * k
+            box(im, (x - 170, 378, x + 170, 446), '#2A3136', 10, GOLD if j == 2 else LINE, 3 if j == 2 else 2)
+            tx(im, (x, 412), words, 38, ivory, 'mm')
+
+
+def received(im, t, starts, j):
+    """Check, sign in, add to the library, Add to Project: only then are the files in the Content Browser."""
+    for k, (name, sub) in enumerate((('받기 전 확인', '가격 · 이용 조건 · 지원 버전'), ('로그인', '에픽게임즈 계정'), ('라이브러리에 추가', '먼저 내 것으로 담기'), ('Add to Project', '프로젝트에 추가'))):
+        x0, on, done = 60 + 462 * k, j == k, j > k
+        box(im, (x0, 60, x0 + 414, 230), PANEL, 14, GOLD if on else LINE, 5 if on else 2)
+        circle(im, x0 + 48, 108, 25, GOLD if on or done else '#2A3136', '#9FB0B8', 2)
+        tx(im, (x0 + 48, 107), str(k + 1), 30, '#101820' if on or done else SUB, 'mm')
+        base.fit_text(im, x0 + 90, 108, name, 42, 296, GOLD if on else ivory if done else SUB)
+        base.fit_text(im, x0 + 30, 180, sub, 32, 360, SUB)
+        if k:
+            base.shaft(im, (x0 - 46, 145), (x0 - 4, 145), COLORS['gold'] if j >= k else LINE, 1., 7)
+    if j < 4:
+        box(im, (140, 300, 1780, 793), '#15191C', 12, LINE, 3)
+        tx(im, (960, 500), 'Content Browser', 54, SUB, 'mm')
+        tx(im, (960, 590), '프로젝트에 추가하기 전에는  파일이 아직 없다', 42, SUB, 'mm')
+
+
+def versions(im, t, starts, j):
+    """The book's Visual Studio 2019 and what UE 5.8 takes (Engine/Config/Windows/Windows_SDK.json of the installed 5.8)."""
+    for k, (x0, head, name, first) in enumerate(((110, '책', 'Visual Studio 2019', 1), (1010, '언리얼 엔진 5.8', 'Visual Studio 2022', 3))):
+        on = j in (1, 2) if not k else j >= 3
+        box(im, (x0, 130, x0 + 800, 590), PANEL if j >= first else '#15191C', 16, GOLD if on else LINE, 5 if on else 3)
+        tx(im, (x0 + 400, 210), head, 46, SUB, 'mm')
+        if j < first:
+            continue
+        tx(im, (x0 + 400, 340), name, 68, GOLD if on else SUB, 'mm')
+        if not k and j >= 2:
+            tx(im, (x0 + 400, 470), '책이 쓰인 때의 엔진 기준', 42, ivory if j == 2 else SUB, 'mm')
+        if k:
+            tx(im, (x0 + 400, 470), '2022부터 쓸 수 있다  (17.8 이상)', 42, ivory, 'mm')
+    if j >= 3:
+        base.shaft(im, (922, 360), (998, 360), COLORS['gold'], ramp(t, starts[3], starts[3] + .4), 11)
+        tx(im, (960, 690), '엔진 설정에 적힌 가장 낮은 버전   Visual Studio 2022  17.8', 40, SUB, 'mm')
+        tx(im, (960, 752), 'UE 5.8 설치 폴더  ·  Engine/Config/Windows/Windows_SDK.json', 30, '#7E8D94', 'mm')
+    if j >= 4:
+        tick(im, 1090, 210, True, 28, GREEN)
+        tx(im, (960, 840), '지금은  Visual Studio 2022를 설치한다', 50, GOLD, 'mm')
+
+
+FILE_MENU = [('새 레벨  ·  New Level...', 'item'), ('레벨 열기', 'item'), ('현재 레벨 저장', 'item'), ('모두 저장', 'item')]          # as drawn in 2.1; the English name is the one in LevelEditorActions.cpp
+NEW_LEVEL = [('기본 레벨  ·  베이직 (Basic)', 'item'), ('빈 레벨 (Empty Level)', 'item')]
+TOP, ROOM, MAPS = (0, 0, 560, 262), (300, 105, 1280, 572), (286, 318, 962, 500)
+
 SCENES, ZONE = table('2.3', {
 '왜 만들어진 것부터 쓸까': B(stage('3.2-chair', {0: (0, 200)}, until=1), blank(1, until=3), tile(1, 0, 2, '모양 만들기', '메시', until=3), tilefilm(1, 0, 2, '3.2-chair', {1: (240, 479)}, .5, 1.05, .5, until=3), tile(2, 1, 2, '표면 입히기', '머티리얼', until=3), tilefilm(2, 1, 2, '3.2-chair', {2: (0, 200)}, .5, 1.05, .5, until=3), text(2, 960, 850, '며칠이 걸린다', 54, RED, until=3),
     stage('1.2-walk', {3: (60, 300)}, step=3, until=4), stage('2.1-game', {4: (170, 700), 5: (300, 760)}, step=4), tag(3, 960, 90, '만들어진 것을 가져다 놓고', size=46, until=4), tag(4, 960, 90, '재미있는지부터 본다', size=46, until=5), tag(5, 960, 90, '꼭 필요한 것만  우리 것으로', size=46))(
     S(0, '의자를 직접 만들면?'), S(1, '물론 된다', '모양부터'), S(2, '표면까지', '며칠이 걸린다'), S(3, '만들어진 것을', '가져다 놓기'), S(4, '재미있는지부터'), S(5, '꼭 필요한 것만', '나중에 바꾸기')),
-'식물과 데칼': B(shot(0, (420, 60), 1.45, '2.3-02', None, KINDS, until=1), mark(0, (478, 610, 790, 660), 1), mark(0, (478, 724, 790, 774), 1), stage('2.3-strewn', {1: (0, 299)}, step=1, until=3), tag(1, 960, 90, '식물: 여러 개를 뿌려 놓는 모델', size=46, until=3),
+'식물과 데칼': B(shot(0, (420, 60), 1.45, '2.3-02', None, KINDS, until=1), mark(0, (478, 610, 790, 660), 1), mark(0, (478, 724, 790, 774), 1), text(0, 1440, 430, '예전 Bridge 창의 목록', 44, SUB, until=1), stage('2.3-strewn', {1: (0, 299)}, step=1, until=3), tag(1, 960, 90, '식물: 여러 개를 뿌려 놓는 모델', size=46, until=3),
     stage(WALL, {2: (0, 0), 3: (0, 90), 4: (90, 299), 5: (200, 299)}, {(5, 6): [stain, crack, arrow_on_floor]}, step=3), decals, tag(3, 960, 90, '데칼: 벽과 바닥에 덧붙이는 그림', size=46, until=5), tag(5, 960, 90, '벽은 그대로,  느낌만 오래되게', size=46))(
     S(0, '목록의 식물과 데칼', '3D Plants, Decals'), S(1, '식물', '여러 개를 뿌려 놓는다'), S(2, '식물은 모델', '데칼은 그림'), S(3, '벽이나 바닥 위에', '덧붙이는 얇은 그림'), S(4, '물 자국 · 금 · 표시'), S(5, '벽을 새로 만들지 않고도'), S(6, '오래된 느낌')),
 '이용 조건 읽기': B(product)(
@@ -291,7 +361,31 @@ SCENES, ZONE = table('2.3', {
     S(0, 'SDK가 없다고 나오면'), S(1, 'Windows용으로 만들 때'), S(2, 'Visual Studio 2022', '필요할 수 있다'), S(3, '켤 항목은 두 개'), S(4, 'C++를 사용한 데스크톱 개발'), S(5, 'C++를 사용한 게임 개발'), S(6, '코드를 쓰지 않더라도'), S(7, '언리얼이 뒤에서 쓴다'), S(8, '설치한 뒤에는', '에디터 다시 켜기')),
 '기다리는 동안 일어나는 일': B(convert)(
     S(0, '생각보다 오래 걸린다'), S(1, '처음에는 수십 분'), S(2, '레벨이 쓰는 자료를 찾아서'), S(3, 'Windows가 읽을 모양으로'), S(4, '멈춘 것처럼 보여도'), S(5, '로그가 올라오면', '일하고 있다'), S(6, '두 번째부터는'), S(7, '바꿔 둔 것을 다시 쓴다')),
-'화면을 꽉 채우면': B(stage(PATH, {0: (0, 389), 1: (60, 389), 2: (100, 389), 3: (200, 389)}, until=4), tag(1, 1640, 90, '닫기 버튼이 없다', size=46, until=2), press(3, 850, 760, 'Alt', 4, down=lambda s: s > .3), press(3, 1060, 760, 'F4', 4, down=lambda s: s > .6), text(3, 960, 758, '+', 60, until=4), blank(4),
+'화면을 꽉 채우면': B(stage('1.2-walk', {0: (0, 503)}, until=4), tag(0, 420, 90, '탁자와 의자를 놓은 우리 방', size=46, until=1), tag(1, 1640, 90, '닫기 버튼이 없다', size=46, until=2), press(3, 850, 760, 'Alt', 4, down=lambda s: s > .3), press(3, 1060, 760, 'F4', 4, down=lambda s: s > .6), text(3, 960, 758, '+', 60, until=4), blank(4),
     panel(4, (560, 230, 1360, 560), GOLD, until=6), text(4, 960, 320, '친구에게', 50, SUB, until=6), text(5, 960, 440, '끄는 방법:   Alt + F4', 60, ivory, until=6), film(6, (300, 60, 1620, 802), '6.3-21', {6: (0, 300)}, (0., 0., 1., 1.)))(
     S(0, '화면 전체를 채운다'), S(1, '닫기 버튼도 없다'), S(2, '아직 메뉴가 없으니까'), S(3, 'Alt + F4', '게임 끄기'), S(4, '친구에게 보낼 때도'), S(5, '끄는 방법 알려 주기'), S(6, '화면에 글자 띄우기', '6장에서')),
-})
+'두 창구가 Fab 하나로': B(merged, window(3, (1010, 510, 1850, 860), 'Window  (창 메뉴)  ·  언리얼 엔진 5.8', [('…', SUB), ('GET CONTENT', SUB), 'Fab', ('…', SUB)], {3: 2}))(
+    S(0, '책의 두 창구', '퀵셀 브리지  ·  언리얼 마켓플레이스'), S(1, 'Fab', '지금은 한 곳으로 합쳐졌다'), S(2, '가구도 샘플 게임도', 'Fab에서 찾는다'), S(3, 'Window  →  Fab', '창 메뉴에서 Fab 창 열기')),
+'Megascans (스캔 에셋 모음)': [
+    S(0, '예전 Bridge 창', '위쪽 안내: Megascans는 Fab으로 옮겨졌다', (962, 146, 1512, 192)), S(1, 'Megascans', '실제 물체와 표면을 스캔한 자료', (462, 326, 1986, 760)),
+    S(3, '3D Assets', '모양이 있는 입체 모델', (44, 214, 150, 250)), S(3, 'Surfaces', '기존 물체에 입힐 표면', (44, 614, 142, 650), late=1.2),
+    S(4, 'Fab에서도 같다', '이름으로 검색  →  종류를 보고 고르기', over=[chip(1190, 762, 'Fab에서도:   이름으로 검색   →   종류를 보고 고르기', at=.2, size=40, screen=True)]),
+    S(6, '돌을 검색해도', '어디에 쓸지에 따라 선택이 달라진다')],
+'Add to Project (프로젝트에 추가)': B(received, shot(4, (140, 300), 1.39, '2.3-06', {4: (30, 234, 228, 252), (4,): (242, 36, 1176, 380)}, (0, 30, 1180, 385)),
+    tag(4, 960, 846, '화면은 StarterContent 예시   ·   받은 모델도 이렇게 폴더와 파일로 보인다', size=34))(
+    S(0, '받기 전 확인', '가격 · 이용 조건 · 지원 버전'), S(1, '로그인', '에픽게임즈 계정'), S(2, '라이브러리에 추가', '먼저 내 것으로 담기'), S(3, 'Add to Project', '프로젝트에 추가'),
+    S(4, 'Content Browser', '이제 파일이 보인다')),
+'미리 보기와 레벨 배치': [
+    S(0, 'Static Mesh Editor', '탁자만 보이고 방은 없다', (66, 28, 272, 54)), S(1, '더블 클릭', '모델만 미리 봅니다'),
+    S(2, '앞에서 쓰던 방', '의자와 탁자가 이미 놓여 있다', pic=('1.2-walk', 0, 168)),
+    S(3, 'File (파일)  →  새 레벨', '레벨 탭으로 돌아가서', (56, 2, 100, 22), pic='2.3-18', view=TOP, over=[dialog(180, 110, 640, '파일', FILE_MENU, mark=0, at=.7)], kind=REMADE),
+    S(4, '베이직 (Basic)', '바닥과 조명, 하늘이 있는 빈 방', pic='2.3-18', view=TOP, over=[dialog(460, 200, 1000, '새 레벨', NEW_LEVEL, '생성', mark=0, at=-1)], kind=REMADE),
+    S(5, '이름을 붙여 저장', '예: DiningRoom', (12, 62, 42, 90), pic='2.3-18', view=TOP, over=[chip(1450, 600, '레벨 이름 예:   DiningRoom', at=.5, size=40, screen=True)]),
+    S(6, 'Content Drawer  →  바닥', '화면은 의자까지 놓은 뒤의 모습', (560, 286, 676, 380), pic='2.3-18', view=ROOM, over=[chip(455, 548, 'Content Drawer의 SM_TableRound', at=.2, size=34), arrow((500, 524), (590, 386), at=.6)])],
+'Game Default Map (게임 기본 맵)': [
+    S(0, 'Game Default Map', '아래쪽이 게임의 시작 레벨', (300, 430, 940, 478), view=MAPS), S(2, '현재 설정  ·  Entry', '두 칸의 값이 같습니다', (742, 346, 942, 454), view=MAPS),
+    S(3, 'Game Default Map', '저장한 레벨로 바꾸기   ·   DiningRoom은 예시 이름', (742, 429, 942, 454), view=MAPS, kind=REMADE,
+      over=[field((748, 432, 910, 450), 'DiningRoom', at=.9, pad=6, size=30), chip(640, 512, '예: DiningRoom   ·   여러분이 저장한 레벨 이름을 고르세요', at=1.2, size=36)])],
+'책의 2019, 지금의 2022': B(versions)(
+    S(0, '책을 함께 본다면'), S(1, '책', 'Visual Studio 2019'), S(2, '책이 쓰인 때의 엔진 기준'), S(3, '언리얼 엔진 5.8', 'Visual Studio 2022부터'), S(4, '2022를 설치')),
+}, {'Megascans (스캔 에셋 모음)': 'Quixel Bridge', '식물과 데칼': '연습할 가구 준비하기', '미리 보기와 레벨 배치': 'Static Mesh Editor  →  Level Editor', 'Game Default Map (게임 기본 맵)': 'Project Settings'})

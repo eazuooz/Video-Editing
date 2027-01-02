@@ -535,6 +535,13 @@ def signup(im, t, starts, j, dt):
          title='에픽게임즈 계정 만들기', top=230, height=140)
 
 
+def account(im, t, starts, j, dt):
+    """Uploading needs a GitHub account and a sign-in. Names as GitHub Desktop 4.0 writes them."""
+    rows(im, t, starts, [(0, 'GitHub 계정', '인터넷 저장소에 올릴 때 필요'), (1, '계정이 없다면', 'github.com에서 가입'),
+                         (2, '처음 여는 화면', 'Sign in to GitHub.com'), (3, '건너뛰었다면', 'File  →  Options  →  Accounts')],
+         title='GitHub 계정과 로그인')
+
+
 def vcs(im, t, starts, j, dt):
     """What changed, in order. The tool keeps the notes we would forget."""
     tx(im, (960, 84), '버전 관리 도구가 남긴 기록' if j else '무엇을 바꿨더라?', 48, GOLD if j else ivory, 'mm')
@@ -633,14 +640,63 @@ def homework(im, t, starts, j, dt):
 LIB, NEW, SET, LOW = (0, 0, 1514, 720), (560, 330, 1320, 692), (760, 460, 1260, 690), (0, 430, 798, 810)
 MINE = field((316, 786, 512, 818), 'MyProject', bg='#121212', fg='#C8C8C8', pad=26)
 GIT = dict(bg='#1D2125', fg='#C9D1D9')
-NAMED, PLACED = field((718, 441, 1161, 470), 'UEClass', **GIT), field((718, 581, 1063, 610), 'D:\\', **GIT)
+NAMED, PLACED = field((718, 444, 1161, 467), 'UEClass', **GIT), field((718, 584, 1061, 607), 'D:\\', **GIT)          # lower than the boxes (441 to 469, 581 to 610): the text tile is a quarter taller
+
+
+def kept(o):
+    """The same repaint without its fade, for the steps after the one that brought it in (a fade would show the capture's own text again)."""
+    return dict(o, at=-1.)
+
+
+# License of the same window: None, the first choice and the one a new window starts with (GitHub Desktop 4.0), in place of MIT License
+UNLICENSED = field((718, 760, 1100, 783), 'None', pad=5, size=30, at=-1., **GIT)
+# On 1.1-29: the message of the first commit as the lesson's boards write it. On 1.1-23: the branch a new repository gets, as on the Commit button
+SAID = field((43, 992, 551, 1015), '기본 게임 프로젝트 생성', bg='#1D2125', fg='#E1E4E8', pad=5, size=42, at=-1.)
+MAIN = field((617, 61, 690, 81), 'main', bg='#111416', fg='#FFFFFF', pad=2, at=-1.)
+PUSHED = field((874, 42, 1076, 88), 'Publish repository', size=42, bg='#24292E', fg='#FFFFFF')
+MOVED = '예전 Bridge 창  ·  지금은 Fab에서 받습니다'
 PUBLISH = dict(x=560, y=190, w=800, title='Publish repository', lines=[('Name     UEClass', 'text'), ('Keep this code private', 'check')], button='Publish repository')
 CONTENT = dict(x=520, y=170, w=880, title='Add Content to the Project', tabs=(('Blueprint', 'C++', 'Content'), 'Content'), lines=[('Starter Content', 'item')], button='+  Add to Project')
 LOCATE = dict(x=520, y=200, w=880, title='설치 위치 선택', lines=[('설치할 폴더와 필요한 용량', 'text'), ('옵션', 'item')], button='설치')
 OPTIONS = dict(x=520, y=150, w=880, title='설치 옵션', lines=[('핵심 컴포넌트', 'check'), ('디버깅을 위한 편집기 기호', 'text'), ('타깃 플랫폼  :  Android  ·  iOS  ·  Linux', 'text')], button='적용')
+SLOT = dict(x=840, y=250, w=480, title='새로 생긴 칸', lines=[('5.8.4   ▼', 'item')], button='설치')
+
+
+def chosen(at=-1.):
+    """On 1.1-22: Blank chosen instead of Intro To Unreal. The two name plates swap the colours the capture gives a chosen and a plain card.
+
+    The first three take away the blue line around Intro To Unreal's picture: above and at the left with the colour of the panel,
+    at the right with the colour of the card's shadow. Each is a little wider than the line, because the line spreads when the picture
+    is enlarged, and none reaches left of 336 or above 8, where the corner of a mark around the templates is drawn (a field is painted
+    over a mark). A field also paints a small tile 28 high: pad puts that of the line above at the right end, where the third covers it.
+    """
+    plain, lit, ground, shade = '#2F2F2F', '#0070E0', '#242424', '#131313'
+    return [field((336, 8, 440, 11), '', bg=ground, pad=102.3, at=at, size=14), field((336, 9, 338, 112), '', bg=ground, pad=0, at=at, size=14),
+            field((438, 11, 440, 112), '', bg=shade, pad=0, at=at, size=14),
+            field((337, 110, 439, 163), '', bg=plain, at=at, size=14), field((340, 112, 438, 130), 'Intro To Unreal', bg=plain, fg='#BBBBBB', pad=0, at=at),
+            field((448, 110, 550, 163), '', bg=lit, at=at, size=14), field((451, 112, 548, 130), 'Blank', bg=lit, fg='#FFFFFF', pad=0, at=at)]
+
+
+def both(at=-1.):
+    """On 1.1-22: Project Defaults as Blank shows it, BLUEPRINT and C++ side by side with BLUEPRINT chosen (the capture has Intro To Unreal, which has no C++)."""
+    return [field((948, 534, 1141, 559), '', bg='#0F0F0F', at=at, size=14), field((949, 535, 1068, 558), '', bg='#383838', at=at, size=14),
+            field((980, 538, 1040, 555), 'BLUEPRINT', bg='#383838', fg='#FFFFFF', pad=0, at=at), field((1093, 538, 1130, 555), 'C++', bg='#0F0F0F', fg='#C0C0C0', pad=0, at=at)]
+
+
+def blank_side(at=-1.):
+    """On 1.1-22: name and description of Blank at the right (TP_BlankBP/Config/TemplateDefs.ini) in place of Intro To Unreal's."""
+    return [field((840, 212, 1256, 426), '', bg='#242424', at=at, size=14), field((844, 220, 1100, 248), 'Blank', bg='#242424', fg='#FFFFFF', pad=0, at=at),
+            field((844, 256, 1244, 277), 'A clean empty project with no code.', bg='#242424', fg='#C0C0C0', pad=0, at=at)]
+
+
+def located(at=-1.):
+    return field((146, 696, 732, 712), 'D:\\UEClass', at=at)          # the text tile is a quarter taller than this and must stay inside the box (694 to 714)
+
+
+BROWSE = (0, 0, 836, 398)
 SEEN, SHOT, PAGE, HEADING = (302, 160, 931, 459), (302, 133, 931, 432), (220, 60, 1280, 565), (296, 100, 524, 142)
 KIND['2.3-05'] = '예전 Bridge 화면'
-TEMPLATES = (200, 0, 900, 333)
+TEMPLATES = (136, 0, 836, 333)
 LOWER = (302, 170, 931, 469)
 WEB = (300, 40, 2047, 872)
 ORDER = [
@@ -691,8 +747,9 @@ ORDER = [
      S(5, '모양은 나중에', '준비되면 바꾸기', pic='1.1-30', focus=(440, 245, 770, 415), view=SHOT)],
     [S(0, '재료의 이름', '', pic='1.1-26'), S(1, '텍스처  ·  Texture', '나무, 벽돌 같은 평평한 그림'), S(2, '머티리얼  ·  Material', '빛을 받는 방식까지 정한 표면', pic='1.1-12'),
      S(4, '소리', '', pic='1.1-15'), S(4, '불꽃 효과', '', pic='1.1-17', view=(150, 0, 1010, 410), late=1.1), S(5, '에셋  ·  Asset', '게임에 쓰는 재료 하나하나', pic='1.1-26')],
-    [S(0, '직접 만들기 어렵다면', '', pic='1.1-12'), S(1, 'Fab', '에픽게임즈의 에셋 상점  ·  fab.com', pic='2.3-05', focus=(1030, 144, 1206, 196), view=WEB),
-     S(2, '무료 자료', '익숙해질 때까지 활용', pic='2.3-05', view=WEB), S(4, '받는 방법', '2장에서 가구를 가져올 때', pic='2.3-05', focus=(1650, 1040, 1880, 1104), view=(300, 290, 2047, 1122))],
+    [S(0, '직접 만들기 어렵다면', '', pic='1.1-12'), S(1, 'Fab', '에픽게임즈의 에셋 상점  ·  fab.com', pic='2.3-05', focus=(1030, 144, 1206, 196), view=WEB, over=[chip(700, 250, MOVED, screen=True)]),
+     S(2, '무료 자료', '익숙해질 때까지 활용', pic='2.3-05', view=WEB, over=[chip(700, 250, MOVED, at=-1., screen=True)]),
+     S(4, '받는 방법', '2장에서 가구를 가져올 때', pic='2.3-05', focus=(1650, 1040, 1880, 1104), view=(300, 290, 2047, 1122), over=[chip(1610, 783, '예전 Bridge 창  ·  지금은 Fab', screen=True)])],
 ]),
 ('필요한 기능부터', [
     dict(board=cockpits, steps=[S(0, '조종석 두 개', ''), S(1, '경비행기', '왼쪽'), S(1, '여객기', '오른쪽', late=1.4), S(2, '둘 다 하늘을 납니다', '여객기에는 스위치가 훨씬 많습니다'),
@@ -718,8 +775,10 @@ ORDER = [
     dict(board=login, steps=[S(0, '로그인', '가입할 때 쓴 방법 고르기'), S(1, 'Google로 가입했다면', '다음에도 Google 선택'), S(3, '같은 계정', '받은 예제가 이 계정의 라이브러리에 모임')]),
     [S(0, '게임 상점', '언리얼 엔진 화면이 아닙니다', focus=(32, 135, 200, 185), view=(0, 0, 1525, 726)), S(1, '언리얼 엔진', '왼쪽 메뉴', focus=(32, 285, 200, 337), view=(0, 0, 1525, 726)),
      S(2, '라이브러리', '위쪽 탭', focus=(694, 34, 824, 88), view=(0, 0, 1525, 726)), S(3, '게임 라이브러리', '이름은 같지만 다른 곳', focus=(32, 215, 200, 262), view=(0, 0, 1525, 726))],
-    [S(0, '엔진 버전  +', '설치할 버전 추가', focus=(306, 125, 465, 185), view=LIB), S(1, '5.8  →  설치', '화면은 5.4를 설치한 모습', focus=(306, 210, 612, 356), view=LIB),
-     S(2, '남은 공간', '설치 창의 필요 용량과 비교', view=LIB), S(3, '실행', '설치가 끝나면 바뀌는 버튼', focus=(446, 286, 592, 332), view=LIB)],
+    [S(0, '엔진 버전  +', '누르면 칸이 하나 생깁니다', focus=(306, 125, 465, 185), view=LIB), S(1, '새로 생긴 칸', '버전 숫자와 설치 버튼', view=LIB, over=[dialog(**SLOT)], kind=REMADE),
+     S(2, '버전 숫자 옆 화살표', '5.8이 아니면 눌러서 바꾸기', view=LIB, over=[dialog(**SLOT, mark=0, at=-1)], kind=REMADE),
+     S(3, '설치', '칸 안의 버튼', view=LIB, over=[dialog(**SLOT, mark='button', at=-1)], late=1.9, kind=REMADE),
+     S(4, '남은 공간', '설치 창의 필요 용량과 비교', view=LIB), S(5, '실행', '설치가 끝나면 바뀌는 버튼  ·  화면은 5.4를 설치한 모습', focus=(446, 286, 592, 332), view=LIB)],
     [S(0, '설치 위치를 묻는 창', '', view=LIB, over=[dialog(**LOCATE)], kind=REMADE), S(1, '옵션', '설치할 항목 고르기', view=LIB, over=[dialog(**LOCATE, mark=1)], kind=REMADE),
      S(2, '타깃 플랫폼', 'Android, iOS 같은 다른 기기용 파일', view=LIB, over=[dialog(**OPTIONS, mark=2)], kind=REMADE),
      S(4, '디버깅을 위한 편집기 기호', '오류를 추적할 때 쓰는 파일', view=LIB, over=[dialog(**OPTIONS, mark=1)], kind=REMADE),
@@ -735,24 +794,31 @@ ORDER = [
      S(4, 'GitHub Desktop', 'desktop.github.com에서 설치')]),
     dict(board=vcs, steps=[S(0, '무엇을 바꿨더라?', '적어 두지 않으면 기억하기 어렵습니다'), S(2, '버전 관리 도구  ·  Version Control', '바뀐 기록을 대신 남겨 줍니다'), S(4, 'Git', '가장 널리 쓰이는 버전 관리 도구'),
         S(5, 'GitHub', '기록을 인터넷에 올려 두는 곳'), S(6, 'GitHub Desktop', '버튼으로 쓰는 프로그램')]),
-    [S(0, 'File  →  New repository', '', focus=(46, 1, 84, 26), view=(0, 0, 936, 445)), S(1, 'Name', 'UEClass', focus=(715, 437, 1164, 474), view=NEW, over=[NAMED], kind=REMADE),
-     S(2, 'Local path', 'D:\\', focus=(715, 577, 1066, 614), view=NEW, over=[NAMED, PLACED], kind=REMADE), S(3, '저장소  ·  Repository', '바뀐 기록을 모아 두는 폴더', view=NEW, over=[NAMED, PLACED], kind=REMADE)],
-    [S(0, 'Git ignore', '기록에서 뺄 파일 목록', focus=(711, 676, 1174, 731), view=(560, 540, 1320, 902), over=[PLACED], kind=REMADE), S(1, 'Unreal Engine  →  Create repository', '', focus=(857, 835, 1008, 873), view=(560, 540, 1320, 902), over=[PLACED], kind=REMADE),
-     S(2, '임시 파일', '지워도 언리얼이 다시 만드는 파일', view=(560, 540, 1320, 902), over=[PLACED], kind=REMADE), S(3, '.gitignore', '이 설정이 적히는 파일', focus=(711, 676, 1174, 731), view=(560, 540, 1320, 902), over=[PLACED], kind=REMADE)],
+    dict(board=account, steps=[S(0, 'GitHub 계정', '인터넷 저장소에 올릴 때 필요'), S(2, '계정이 없다면', 'github.com에서 가입'),
+        S(3, 'GitHub Desktop을 처음 열면', 'Sign in to GitHub.com  →  브라우저에서 로그인'), S(5, '건너뛰었다면', 'File  →  Options  →  Accounts')]),
+    [S(0, 'File  →  New repository', '화면은 다른 저장소를 쓰던 모습', focus=(46, 1, 84, 26), view=(0, 0, 936, 445)), S(1, 'Name', 'UEClass', focus=(715, 437, 1164, 474), view=NEW, over=[NAMED], kind=REMADE),
+     S(2, 'Local path', 'D:\\', focus=(715, 577, 1066, 614), view=NEW, over=[kept(NAMED), PLACED], kind=REMADE),
+     S(3, '저장소  ·  Repository', '바뀐 기록을 모아 두는 폴더', view=NEW, over=[kept(NAMED), kept(PLACED)], kind=REMADE)],
+    [S(0, 'Git ignore', '기록에서 뺄 파일 목록', focus=(711, 676, 1174, 731), view=(560, 540, 1320, 902), over=[kept(PLACED), UNLICENSED], kind=REMADE), S(1, 'Unreal Engine  →  Create repository', '', focus=(857, 835, 1008, 873), view=(560, 540, 1320, 902), over=[kept(PLACED), UNLICENSED], kind=REMADE),
+     S(2, '임시 파일', '지워도 언리얼이 다시 만드는 파일', view=(560, 540, 1320, 902), over=[kept(PLACED), UNLICENSED], kind=REMADE), S(3, '.gitignore', '이 설정이 적히는 파일', focus=(711, 676, 1174, 731), view=(560, 540, 1320, 902), over=[kept(PLACED), UNLICENSED], kind=REMADE)],
     dict(board=repo_files, steps=[S(0, 'UEClass 폴더 안', '저장소를 만들면 생기는 것'), S(1, '.gitignore', '기록에서 뺄 목록'), S(3, '.git', '숨김 폴더  ·  기록이 쌓이는 곳'), S(4, '지우지 않기', '')]),
 ]),
 ('첫 프로젝트 MyProject', [
-    [S(0, '런처의 실행', '', pic='1.1-20', focus=(446, 286, 592, 332), view=LIB), S(1, 'Games', '게임용 템플릿', focus=(18, 7, 322, 109)), S(1, 'Blank', '아무것도 꾸미지 않은 시작 상태', focus=(445, 7, 551, 164), late=1.5),
-     S(2, '템플릿  ·  Template', '미리 꾸며 둔 시작 화면', focus=(336, 7, 776, 326)), S(4, 'Blank', '빈 템플릿으로 시작', focus=(445, 7, 551, 164))],
-    [S(0, '다른 템플릿', '', focus=(336, 7, 776, 326), view=TEMPLATES), S(1, 'First Person', '인물의 눈으로 보는 시점', focus=(556, 7, 664, 166), view=TEMPLATES),
-     S(2, 'Third Person', '캐릭터를 뒤에서 따라가는 시점', focus=(667, 7, 775, 166), view=TEMPLATES), S(4, '만들 게임이 정해져 있다면', '템플릿으로 시작하면 빠릅니다', focus=(336, 7, 776, 326), view=TEMPLATES),
-     S(6, 'Blank', '넣을 때마다 달라지는 화면을 보려고', focus=(445, 7, 551, 164), view=TEMPLATES)],
-    [S(0, '블루프린트', 'C++ 대신 선택', focus=(983, 531, 1109, 563), view=SET), S(1, '블루프린트  ·  Blueprint', '기능 상자를 선으로 이어 게임을 움직이는 방식', pic='6.1-19'),
-     S(3, 'Target Platform', 'Desktop', focus=(938, 574, 1250, 602), view=SET), S(4, 'Quality Preset', 'Maximum', focus=(938, 605, 1250, 633), view=SET)],
-    [S(0, 'C++로도 만들 수 있지만', '', focus=(983, 531, 1109, 563), view=SET), S(1, '블루프린트로 시작', '', focus=(983, 531, 1109, 563), view=SET),
+    [S(0, '런처의 실행', '', pic='1.1-20', focus=(446, 286, 592, 332), view=LIB), S(1, 'Games', '게임용 템플릿', focus=(18, 7, 322, 109), view=BROWSE),
+     S(1, 'Blank', '아무것도 꾸미지 않은 시작 상태', focus=(445, 7, 551, 164), view=BROWSE, over=chosen(.7), late=1.5, kind=REMADE),
+     S(2, '템플릿  ·  Template', '미리 꾸며 둔 시작 화면', focus=(336, 7, 776, 326), view=BROWSE, over=chosen(), kind=REMADE),
+     S(4, 'Blank', '빈 템플릿으로 시작', focus=(445, 7, 551, 164), view=BROWSE, over=chosen(), kind=REMADE)],
+    [S(0, '다른 템플릿', '', focus=(336, 7, 776, 326), view=TEMPLATES, over=chosen(), kind=REMADE), S(1, 'First Person', '인물의 눈으로 보는 시점', focus=(556, 7, 664, 166), view=TEMPLATES, over=chosen(), kind=REMADE),
+     S(2, 'Third Person', '캐릭터를 뒤에서 따라가는 시점', focus=(667, 7, 775, 166), view=TEMPLATES, over=chosen(), kind=REMADE),
+     S(4, '만들 게임이 정해져 있다면', '템플릿으로 시작하면 빠릅니다', focus=(336, 7, 776, 326), view=TEMPLATES, over=chosen(), kind=REMADE),
+     S(6, 'Blank', '넣을 때마다 달라지는 화면을 보려고', focus=(445, 7, 551, 164), view=TEMPLATES, over=chosen(), kind=REMADE)],
+    [S(0, '블루프린트', 'C++ 대신 선택', focus=(946, 531, 1071, 562), view=SET, over=both(), kind=REMADE), S(1, '블루프린트  ·  Blueprint', '기능 상자를 선으로 이어 게임을 움직이는 방식', pic='6.1-19'),
+     S(3, 'Target Platform', 'Desktop', focus=(938, 574, 1250, 602), view=SET, over=both(), kind=REMADE), S(4, 'Quality Preset', 'Maximum', focus=(938, 605, 1250, 633), view=SET, over=both(), kind=REMADE)],
+    [S(0, 'C++로도 만들 수 있지만', '', focus=(1066, 531, 1143, 562), view=SET, over=both(), kind=REMADE), S(1, '블루프린트로 시작', '', focus=(946, 531, 1071, 562), view=SET, over=both(), kind=REMADE),
      S(2, '화면과 버튼이 많은 에디터', '처음에는 익숙해지는 것이 먼저', pic='1.1-30'), S(5, '코드는 나중에', '', pic='1.1-30'), S(6, '블루프린트', '에디터부터 손에 익히기', pic='6.1-19')],
-    [S(0, 'Project Location', 'D:\\UEClass', focus=(36, 688, 772, 721), view=LOW, over=[field((146, 692, 732, 718), 'D:\\UEClass')], kind=REMADE),
-     S(1, 'Project Name', 'MyProject  →  Create', focus=(880, 688, 1246, 721), view=(462, 430, 1260, 810)), S(2, '이름은 영문으로', '폴더 이름도 함께', view=(0, 420, 1260, 810), over=[field((146, 692, 732, 718), 'D:\\UEClass')], kind=REMADE)],
+    [S(0, 'Project Location', 'D:\\UEClass', focus=(36, 688, 772, 721), view=LOW, over=[located(0.)], kind=REMADE),
+     S(1, 'Project Name', 'MyProject  →  Create', focus=(880, 688, 1246, 721), view=(462, 430, 1260, 810), over=[located(), *both()], kind=REMADE),
+     S(2, '이름은 영문으로', '폴더 이름도 함께', view=(0, 420, 1260, 810), over=[located(), *both(), *blank_side()], kind=REMADE)],
     [S(0, '첫 실행', '준비할 것이 많아 오래 걸립니다'), S(1, '셰이더  ·  Shader', '색과 빛을 화면에 그리는 작은 프로그램', focus=(6, 318, 200, 346)), S(4, '기다리기', '퍼센트가 올라가면 정상')],
     [S(0, '뷰포트', '넓은 땅이 보이면 성공', focus=(35, 125, 1281, 852)), S(1, '화면은 5.4', '프로젝트 이름은 NeonCity', focus=(1300, 1, 1392, 27)),
      S(3, '제목 표시줄', 'MyProject인지 확인', focus=(1300, 1, 1392, 27), view=(796, 0, 1592, 379))],
@@ -765,14 +831,15 @@ ORDER = [
     [S(0, 'Changes', '바뀐 파일 목록', focus=(2, 130, 280, 164), view=(0, 0, 575, 274)), S(1, 'Config, MyProject.uproject', '화면은 스타터 콘텐츠가 든 다른 프로젝트의 예', focus=(2, 200, 557, 344), view=(0, 150, 575, 424)),
      S(3, 'Saved, Intermediate', '보이면 .gitignore 위치 다시 확인', view=(0, 560, 575, 834)),
      S(5, 'Content', '비어 있는 동안은 목록에 없음  ·  화면은 다른 프로젝트', focus=(2, 345, 557, 418), view=(0, 150, 575, 424))],
-    [S(0, '커밋 메시지  →  Commit', '예: 기본 게임 프로젝트 생성', focus=(38, 984, 557, 1019), view=(0, 937, 575, 1211)), S(1, 'Commit', '내 컴퓨터에 기록', focus=(2, 1174, 557, 1209), view=(0, 937, 575, 1211)),
-     S(3, 'Publish repository', '위쪽 줄의 버튼', pic='1.1-23', focus=(872, 40, 1078, 90), view=(560, 0, 1320, 362), over=[field((874, 42, 1076, 88), 'Publish repository', size=42, bg='#24292E', fg='#FFFFFF')], kind=REMADE),
-     S(4, 'Keep this code private', '체크하면 비공개', pic='1.1-23', view=(560, 0, 1320, 362), over=[dialog(**PUBLISH, mark=1)], kind=REMADE)],
+    [S(0, '커밋 메시지  →  Commit', '예: 기본 게임 프로젝트 생성', focus=(38, 984, 557, 1019), view=(0, 937, 575, 1211), over=[SAID], kind=REMADE),
+     S(1, 'Commit', '내 컴퓨터에 기록', focus=(2, 1174, 557, 1209), view=(0, 937, 575, 1211), over=[SAID], kind=REMADE),
+     S(3, 'Publish repository', '위쪽 줄의 버튼  ·  로그인한 계정으로 올라갑니다', pic='1.1-23', focus=(872, 40, 1078, 90), view=(560, 0, 1320, 362), over=[PUSHED, MAIN], kind=REMADE),
+     S(4, 'Keep this code private', '체크하면 비공개', pic='1.1-23', view=(560, 0, 1320, 362), over=[kept(PUSHED), MAIN, dialog(**PUBLISH, mark=1)], kind=REMADE)],
     dict(board=push, steps=[S(0, 'Commit', '내 컴퓨터에만 남는 기록'), S(1, '작업을 계속하면', '새 커밋이 내 컴퓨터에만 쌓입니다'), S(2, 'Push origin', '인터넷 저장소에 반영'), S(4, '작업을 마칠 때마다', 'Commit  →  Push')]),
     dict(board=big, steps=[S(0, '하나 알아 둘 것', ''), S(1, '100MB가 넘는 파일', 'GitHub가 받지 않습니다'), S(3, '큰 모델, 큰 텍스처', ''), S(4, 'Git LFS', '큰 파일을 따로 보관하는 기능  ·  Large File Storage'),
         S(5, '지금은 필요 없음', '큰 파일을 넣게 될 때 설정'), S(7, '설정 방법', '위키 글 아래의 링크')]),
-    [S(0, '산 에셋, 받아 온 자료', '', pic='1.1-26'), S(2, '공개 저장소', '누구나 그대로 가져갈 수 있습니다', view=(560, 0, 1320, 362), over=[dialog(**PUBLISH)], kind=REMADE),
-     S(4, 'Keep this code private', '체크해서 비공개로', view=(560, 0, 1320, 362), over=[dialog(**PUBLISH, mark=1)], kind=REMADE)],
+    [S(0, '산 에셋, 받아 온 자료', '', pic='1.1-26'), S(2, '공개 저장소', '누구나 그대로 가져갈 수 있습니다', view=(560, 0, 1320, 362), over=[kept(PUSHED), MAIN, dialog(**PUBLISH)], kind=REMADE),
+     S(4, 'Keep this code private', '체크해서 비공개로', view=(560, 0, 1320, 362), over=[kept(PUSHED), MAIN, dialog(**PUBLISH, mark=1, at=-1.)], kind=REMADE)],
 ]),
 ('스타터 콘텐츠 가져오기', [
     [S(0, '의자와 테이블', '', pic='1.1-30', focus=(440, 245, 770, 415), view=(302, 133, 931, 432)), S(1, '벽돌 무늬', '', pic='1.1-11', focus=(250, 44, 1130, 160)),
@@ -780,13 +847,14 @@ ORDER = [
      S(3, '5.8에는 없음', '5.7부터 빠졌습니다', over=[chip(690, 660, '언리얼 5.6   있음', 'green', size=48, screen=True), chip(1260, 660, '언리얼 5.8   없음', 'red', at=.9, size=48, screen=True)]),
      S(4, '5.6에서 가져오기', '', over=[chip(690, 660, '언리얼 5.6', 'green', size=48, screen=True), chip(1260, 660, '언리얼 5.8', 'gold', size=48, screen=True), arrow((850, 660), (1100, 660), 'gold', at=.2, screen=True)])],
     [S(0, '엔진 버전  +  →  5.6', '5.8은 그대로 두고 하나 더', focus=(306, 125, 465, 185), view=LIB),
-     S(2, 'StarterBox', 'Blank로 만든 빈 프로젝트', pic='1.1-22', focus=(880, 688, 1246, 721), view=(462, 430, 1260, 810), over=[field((974, 692, 1238, 718), 'StarterBox')], kind=REMADE),
-     S(3, '저장소 밖의 폴더', '다 옮기면 지워도 됨', pic='1.1-22', focus=(36, 688, 772, 721), view=LOW, over=[field((146, 692, 732, 718), 'D:\\')], kind=REMADE)],
+     S(2, 'StarterBox', 'Blank로 만든 빈 프로젝트', pic='1.1-22', focus=(880, 688, 1246, 721), view=(462, 430, 1260, 810), over=[field((974, 696, 1238, 712), 'StarterBox'), *both()], kind=REMADE),
+     S(3, '저장소 밖의 폴더', '다 옮기면 지워도 됨', pic='1.1-22', focus=(36, 688, 772, 721), view=LOW, over=[field((146, 696, 732, 712), 'D:\\')], kind=REMADE)],
     [S(0, '콘텐츠 드로어  →  추가', '드로어 단축키 Ctrl + Space', pic='5.4-02', focus=(18, 412, 78, 444)), S(2, '피처 또는 콘텐츠 팩 추가', 'Add Feature or Content Pack', pic='5.4-02', focus=(84, 58, 306, 86)),
      S(3, 'Content 탭', 'Starter Content', pic='5.4-02', over=[dialog(**CONTENT, mark='tab')], kind=REMADE), S(4, 'Add to Project', '프로젝트에 추가', pic='5.4-02', over=[dialog(**CONTENT, mark='button')], kind=REMADE),
      S(4, 'StarterContent', '새로 생긴 폴더', focus=(244, 44, 340, 168), late=1.4)],
     dict(board=migrate, steps=[S(0, 'StarterContent 우클릭  →  이주', 'Migrate'), S(1, '함께 복사할 파일', '모양과 재질, 재질이 쓰는 그림까지'), S(2, '한꺼번에 복사', '빠지는 파일이 없습니다', late=.9), S(3, 'MyProject  →  Content', '받을 폴더로 지정')]),
-    [S(0, 'MyProject를 5.8로 열기', ''), S(1, 'StarterContent', '이 폴더가 보이면 성공', focus=(28, 100, 146, 130)), S(2, '5.6을 설치하기 어렵다면', '의자 대신 큐브로 연습', pic='2.1-06', view=(302, 133, 931, 432))],
+    [S(0, 'MyProject를 5.8로 열기', ''), S(1, 'StarterContent', '이 폴더가 보이면 성공', focus=(28, 100, 146, 130)), S(2, '5.6을 설치하기 어렵다면', '의자 대신 큐브로 연습', pic='2.1-06', view=(302, 133, 931, 432)),
+     S(4, '파일  →  새 레벨  →  Basic', '스타터 콘텐츠 없이 시작할 때', focus=(282, 50, 408, 242), pic='4.3-02')],
 ]),
 ('열어 보고 정리하기', [
     [S(0, '에디터 닫기', '', pic='1.1-28', focus=(1560, 1, 1590, 24)), S(1, '내 프로젝트', '', focus=(296, 445, 760, 830), view=LIB[:3] + (840,), over=[MINE], kind=REMADE), S(2, 'MyProject 더블 클릭', '', focus=(316, 606, 512, 824), view=LIB[:3] + (840,), over=[MINE], kind=REMADE),

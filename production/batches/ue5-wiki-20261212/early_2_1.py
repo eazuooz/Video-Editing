@@ -7,6 +7,7 @@ KIND = {f'2.1-{n:02d}': '5.4 화면' for n in (3, 4, 11, 12, 13, 14, 20, 21, 23,
 ADD, SHAPE, CUBE_ROW, PLANE_ROW = (18, 8, 72, 44), (15, 306, 270, 335), (270, 317, 430, 347), (270, 439, 430, 467)
 MENU = (0, 0, 438, 480)
 PARTS = [('Cube (인스턴스)', 'item'), ('Cube1', 'item')]
+NEW_PART = [('Cube (인스턴스)', 'item'), ('Cube', 'item')]          # what the list says before the lesson gives the part its own name
 
 
 def deg(name, axis=1):
@@ -57,7 +58,7 @@ def boxed(name_at, picture_at, entries):
 
 
 MESHES = boxed((319, 45, 480, 64), (240, 42, 297, 98), [None, ('Cone', thumb('cone')), ('Sphere', thumb('ball')), None])
-SKINS = boxed((322, 40, 480, 59), (243, 38, 299, 94), [None, ('M_Brick_Clay_New', thumb('ball', 'Brick_Clay_New_D')), ('M_Metal_Gold', thumb('ball', (.95, .68, .25), .7)), ('M_Wood_Pine', thumb('ball', (.86, .68, .44)))])
+SKINS = boxed((322, 40, 480, 59), (243, 38, 299, 94), [None, None, None, ('M_Brick_Clay_New', thumb('ball', 'Brick_Clay_New_D')), ('M_Metal_Gold', thumb('ball', (.95, .68, .25), .7)), ('M_Wood_Pine', thumb('ball', (.86, .68, .44)))])
 
 
 def answers(im, t, starts, j, dt):
@@ -199,6 +200,69 @@ def hands(im, t, starts, j, dt):
         tx(im, (r[0] + 14 + w / 2, r[3] - 44), name, 38, ivory, 'mm')
 
 
+FOLDERS = [('All', 0), ('콘텐츠', 1), ('Meshes', 2), ('StarterContent', 2)]
+MATERIALS = (8, 160, 212, 366)          # 2.1-31: the folder tree of the Content Drawer, All ... Particles
+EDITOR = (1540, 114, 2082, 416)         # 2.1-32: Details of the mesh editor, two slots with the plain material
+SLOTS = (1520, 84, 2081, 382)           # 2.1-33: the same panel with two different materials
+RIGHT_PAIR = (1100, 262, 1900, 790)     # 2.1-slots: the pair on the right only
+LOCK = (144, 102, 174, 132)             # 2.1-14: the padlock beside Scale
+AS_FILMED = [field((x, 44, x + 83, 60), text, at=-1, pad=3) for x, text in ((247, '0.0'), (341, '0.0'), (435, '50.0'))]          # lower than the boxes (42 to 62): the text tile is a quarter taller
+HEIGHT = lambda at=-1: values(1290, 60, 'Cube  디테일', [(Z, one('Cube', 'loc', 2)), (('스케일  Z', 'blue'), one('Cube', 'scale', 2, 1))], 570, at)
+
+
+@functools.lru_cache(None)
+def joined():
+    """The two joined cubes as the filmed take shows them, for the small picture of the saved model."""
+    return pic_of(('2.1-slots', 0)).crop((235, 245, 815, 825)).resize((380, 380), LANCZOS)
+
+
+def drawer(im, folder, tile):
+    """A drawn Content Drawer: Content > Meshes with SampleCubeMesh in it. folder, tile: 0 ... 1, how far each has appeared."""
+    x0, y0, x1, y1 = 150, 60, 1770, 860
+    box(im, (x0 + 10, y0 + 12, x1 + 10, y1 + 12), '#07090B', 14)
+    box(im, (x0, y0, x1, y1), '#22272C', 14, '#56656E', 3)
+    tx(im, (x0 + 36, y0 + 44), '콘텐츠 드로어', 38, ivory)
+    ln(im, [(x0 + 2, y0 + 86), (x1 - 2, y0 + 86)], '#3E4F59', 2)
+    ln(im, [(x0 + 580, y0 + 88), (x0 + 580, y1 - 2)], '#3E4F59', 2)
+    row = None
+    for k, (name, depth) in enumerate(FOLDERS):
+        cy, left = y0 + 160 + 92 * k, x0 + 44 + 60 * depth
+        if name == 'Meshes':
+            row = (x0 + 16, cy - 40, x0 + 564, cy + 40)
+            fade(im, folder, lambda layer: box(layer, row, '#3A5370', 8))
+        box(im, (left, cy - 26, left + 52, cy + 26), '#C9A24B', 8)
+        tx(im, (left + 72, cy), name, 38, ivory)
+    tx(im, (x0 + 620, y0 + 136), '콘텐츠', 32, SUB)
+    fade(im, folder, lambda layer: tx(layer, (x0 + 620 + round(font(32).getlength('콘텐츠')), y0 + 136), '  >  Meshes', 32, SUB))
+    card = (x0 + 640, y0 + 190, x0 + 640 + 404, y0 + 190 + 540)
+
+    def asset(layer):
+        box(layer, card, '#2C3238', 10, '#56656E', 2)
+        layer.paste(joined(), (card[0] + 12, card[1] + 12))
+        ln(layer, [(card[0] + 12, card[1] + 396), (card[2] - 12, card[1] + 396)], '#3CC8D8', 5)
+        base.fit_text(layer, card[0] + 20, card[1] + 444, 'SampleCubeMesh', 38, 364, ivory)
+        tx(layer, (card[0] + 20, card[1] + 500), '스태틱 메시', 30, SUB)
+    fade(im, tile, asset)
+    return row, card
+
+
+def saved(im, t, starts, j, dt):
+    """Scene: open the drawer, click Content > Meshes, the saved model is there."""
+    row, card = drawer(im, ramp(t, starts[1], starts[1] + .3) if j >= 1 else 0., ramp(t, starts[2], starts[2] + .35) if j >= 2 else 0.)
+    return (None, row, card)[j]
+
+
+def opened(im, t, starts, j, dt):
+    """Scene: a double click in the drawer, then the Details of the mesh editor with its two slots (2.1-32)."""
+    if j == 0:
+        return drawer(im, 1., 1.)[1]
+    pic = pic_of('2.1-32')
+    cam = camera(pic, EDITOR, None)
+    im.paste(paint(pic, cam).crop((0, 0, W, EDGE)), (0, 0))
+    mark = (None, None, (1545, 203, 2062, 414), (1762, 270, 2040, 340), (1762, 240, 1920, 263), (1545, 266, 2062, 414))[j]
+    return mark and onto(mark, cam)
+
+
 GAME = '2.1-game'
 BUTTONS = lambda at, hot=None: [chip(500, 400 + 120 * i, name, 'gold' if hot == i else 'sub', at + .2 * i if at >= 0 else -1, 52, True) for i, name in enumerate(('게임 시작', '옵션', '종료'))]
 TITLE = lambda at=-1: chip(500, 210, '몬스터 사냥', 'gold', at, 84, True)
@@ -299,18 +363,23 @@ ORDER = [
     dict(take='2.1-floor', track=[(200, 233), (200, 233), (234, 400)], steps=[
         S(0, '한 변은 1미터'), S(1, '가운데에서 밑면까지 절반', over=[values(1290, 60, 'Cube  디테일', [(Z, one('Cube', 'loc', 2))], 570, .05)]),
         S(2, 'Z를 50으로', '바닥에 딱 맞는다', over=[values(1290, 60, 'Cube  디테일', [(Z, one('Cube', 'loc', 2))], 570, -1)])]),
-    dict(take='2.1-floor', track=[(400, 425), (426, 522), (522, 617), (618, 761)], steps=[
-        S(0, '높이만 두 배'), S(1, '자물쇠를 풀고 Z만 2', over=[values(1290, 60, 'Cube  디테일', [(Z, one('Cube', 'loc', 2)), (('스케일  Z', 'blue'), one('Cube', 'scale', 2, 1))], 570, .05)]),
-        S(2, '위아래로 똑같이 늘어난다', over=[values(1290, 60, 'Cube  디테일', [(Z, one('Cube', 'loc', 2)), (('스케일  Z', 'blue'), one('Cube', 'scale', 2, 1))], 570, -1)]),
-        S(3, '늘어난 만큼 올리기', over=[values(1290, 60, 'Cube  디테일', [(Z, one('Cube', 'loc', 2)), (('스케일  Z', 'blue'), one('Cube', 'scale', 2, 1))], 570, -1)])]),
+    [S(0, '높이만 두 배', pic=('2.1-floor', 400, 425)),
+     S(1, '스케일 옆 자물쇠', '잠겨 있으면 눌러서 풀기', LOCK, pic='2.1-14', kind=REMADE, over=AS_FILMED + [chip(960, 842, '잠긴 모양이면 한 번 눌러서 풉니다', 'gold', .3, 38, True)]),
+     S(2, '열린 모양이면 그대로', '누르면 오히려 잠긴다', LOCK, pic='2.1-14', kind=REMADE, over=AS_FILMED + [chip(960, 842, '이 화면처럼 열린 모양이면 누르지 않습니다', 'gold', .1, 38, True)]),
+     S(3, 'Z만 2로', '위아래로 똑같이 늘어난다', pic=('2.1-floor', 426, 617), over=[HEIGHT(.05)]),
+     S(5, '늘어난 만큼 올리기', pic=('2.1-floor', 618, 761), over=[HEIGHT()])],
     dict(take='2.1-feet', track=[(0, 20), (20, 47), (48, 179), (180, 359)], steps=[
         S(0, '의자의 기준점'), S(1, '발밑에 있다'), S(2, '키워도 발은 바닥에'), S(3, '화살표가 나오는 곳 확인', '큐브는 가운데')]),
 ]),
 ('모양과 겉모습', [
     beside('2.1-20', (0, 0, 549, 109), [(234, 37, 524, 103)] * 4, '2.1-swap', [(0, 59), (60, 119), (120, 179), (180, 239)], split=1000, change=MESHES, steps=[
         S(0, '스태틱 메시 칸', '어떤 모양을 보여 줄지'), S(1, '원뿔이나 공으로'), S(2, '모양만 바뀐다', '자리와 크기는 그대로'), S(3, '다시 큐브로')]),
-    beside('2.1-21', (0, 0, 553, 100), [(236, 32, 524, 99)] * 4, '2.1-dress', [(0, 47), (48, 113), (114, 179), (180, 245)], split=1000, change=SKINS, steps=[
-        S(0, '머티리얼 (Material)', '겉모습을 정한다'), S(1, '벽돌 상자'), S(2, '금속 상자'), S(3, '모양은 그대로', '표면만 달라진다')]),
+    beside(['2.1-21', '2.1-31', '2.1-31', '2.1-21', '2.1-21', '2.1-21'], [(0, 0, 553, 100), MATERIALS, MATERIALS] + [(0, 0, 553, 100)] * 3,
+           [(236, 32, 524, 99), (58, 325, 168, 347), (58, 325, 168, 347)] + [(236, 32, 524, 99)] * 3, '2.1-dress', [(0, 47), (47, 47), (47, 47), (48, 113), (114, 179), (180, 245)],
+           split=1000, change=SKINS, steps=[
+        S(0, '머티리얼 (Material)', '겉모습을 정한다'), S(1, '콘텐츠 드로어', 'StarterContent  →  Materials'),
+        S(3, '큐브 위로 끌어다 놓기', 'StarterContent  →  Materials', over=[arrow((770, 708), (1390, 540), 'gold', .2, True)]),
+        S(4, '벽돌 상자'), S(5, '금속 상자'), S(6, '모양은 그대로', '표면만 달라진다')]),
     dict(take='2.1-pair', track=[(0, 60), (60, 110), (110, 160), (160, 203)], steps=[
         S(0, '나무 상자와 금속 상자'), S(1, '모양은 하나', over=[chip(960, 90, '스태틱 메시  Cube', 'gold', .1, 42, True)]), S(2, '같은 스태틱 메시', over=[chip(960, 90, '스태틱 메시  Cube', 'gold', -1, 42, True)]),
         S(3, '다른 머티리얼', over=[chip(960, 90, '스태틱 메시  Cube', 'gold', -1, 42, True), chip(560, 800, '나무 머티리얼', 'green', .1, 38, True), chip(1360, 800, '금속 머티리얼', 'blue', .3, 38, True)])]),
@@ -323,9 +392,11 @@ ORDER = [
          S(3, '고른 액터 안에 부품', focus=(156, 40, 248, 72), pic='2.1-12')],
     beside('2.1-23', (0, 40, 668, 430), [(345, 393, 640, 417), (0, 91, 345, 119), (40, 150, 345, 180), (40, 150, 345, 180)], '2.1-ball', [(0, 137), (138, 269), (240, 269), (270, 413)], steps=[
         S(0, '추가  →  스피어'), S(1, 'Cube를 고르고 옮기면', '공도 따라온다'), S(2, '목록에서 Sphere만 고르면'), S(3, '공만 움직인다')]),
-    dict(take='2.1-two', track=[(0, 40), (40, 60), (60, 75), (75, 89)], steps=[
-        S(0, '큐브에 큐브 붙이기'), S(1, '하나밖에 안 보인다?'), S(2, '같은 자리에 겹쳐 있다', over=[dialog(70, 90, 470, '디테일 위쪽 목록', PARTS)]),
-        S(3, '목록에는 Cube1', over=[dialog(70, 90, 470, '디테일 위쪽 목록', PARTS, mark=1, at=-1)])]),
+    dict(take='2.1-two', track=[(0, 20), (20, 40), (40, 60), (60, 75), (75, 89), (89, 89)], steps=[
+        S(0, '새 큐브 하나 놓기', '아웃라이너 이름은 Cube2처럼 번호가 붙을 수 있다'), S(1, '큐브에 큐브 붙이기', '디테일의 추가  →  큐브'), S(2, '하나밖에 안 보인다?'),
+        S(3, '같은 자리에 겹쳐 있다', over=[dialog(70, 90, 470, '디테일 위쪽 목록', NEW_PART)]),
+        S(4, '목록에 Cube가 하나 더', over=[dialog(70, 90, 470, '디테일 위쪽 목록', NEW_PART, mark=1, at=-1)]),
+        S(6, '새로 붙인 쪽  =  Cube1', '이 강의에서 부르는 이름', over=[dialog(70, 90, 470, '디테일 위쪽 목록', PARTS, mark=1, at=-1), chip(305, 410, '아래쪽 Cube를 Cube1이라고 부릅니다', 'gold', .2, 32, True)])]),
     dict(take='2.1-two', track=[(75, 89), (90, 312), (312, 350), (350, 392)], steps=[
         S(0, 'Cube1 고르기', over=[dialog(70, 90, 470, '디테일 위쪽 목록', PARTS, mark=1, at=-1)]), S(1, '위치를 하나씩 50으로', over=[values(1290, 60, 'Cube1  위치', [(('X', 'red'), one('Cube1', 'loc', 0)), (('Y', 'green'), one('Cube1', 'loc', 1)), (('Z', 'blue'), one('Cube1', 'loc', 2))], 570, .05)]),
         S(2, '절반씩 밀려난다', over=[values(1290, 60, 'Cube1  위치', [(('X', 'red'), one('Cube1', 'loc', 0)), (('Y', 'green'), one('Cube1', 'loc', 1)), (('Z', 'blue'), one('Cube1', 'loc', 2))], 570, -1)]),
@@ -343,19 +414,27 @@ ORDER = [
 ('모델로 저장하기', [
     [S(0, '여러 군데에 쓰고 싶다면', pic=('2.1-two', 380)), S(1, '하나로 저장하기', pic=('2.1-two', 380)), S(2, 'Cube 고르기  →  액터 메뉴', focus=(406, 18, 478, 56), view=(0, 0, 1307, 622)),
          S(3, '스태틱 메시로 변환', focus=(406, 202, 734, 237), view=(380, 100, 980, 386))],
-    [S(0, 'Meshes 폴더 만들기', '콘텐츠 아래', (18, 162, 552, 186), view=(0, 60, 561, 327), over=[chip(330, 215, '콘텐츠  →  Meshes', 'gold', .2, 38)]),
-         S(1, '이름  SampleCubeMesh', '저장', (356, 555, 454, 588), view=(0, 330, 561, 596), kind=REMADE, over=[field((54, 500, 552, 525), 'SampleCubeMesh', at=.1)]),
-         S(2, '새로 생긴 모델', '이름은 정한 대로 나온다', (980, 288, 1110, 489), pic='2.1-31')],
+    [S(0, '저장 창', '폴더부터 정한다', view=(0, 0, 561, 327)),
+     S(1, '콘텐츠 오른쪽 클릭', '새 폴더', (18, 162, 552, 186), view=(0, 0, 561, 327), over=[mouse(590, 706, 'R', .3), dialog(700, 618, 520, '오른쪽 클릭 메뉴', [('새 폴더', 'item')], mark=0, at=.6)]),
+     S(2, '폴더 이름  Meshes', 'Meshes 폴더가 이미 있으면 고르기만', view=(0, 0, 561, 327), over=[dialog(700, 600, 600, '콘텐츠 폴더 안', [('Meshes', 'item'), ('StarterContent', 'item')], mark=0, at=.1)]),
+     S(3, 'Meshes 폴더 고르기', '', view=(0, 0, 561, 327), over=[dialog(700, 600, 600, '콘텐츠 폴더 안', [('Meshes', 'item'), ('StarterContent', 'item')], mark=0, at=-1)]),
+     S(4, '이름  SampleCubeMesh', '저장', (356, 555, 454, 588), view=(0, 330, 561, 596), kind=REMADE,
+       over=[field((54, 503, 552, 523), 'SampleCubeMesh', at=.1), chip(960, 250, '저장 위치   콘텐츠  →  Meshes', 'gold', .2, 40, True)])],
+    dict(board=saved, steps=[S(0, '콘텐츠 드로어 열기'), S(1, '콘텐츠  →  Meshes', '폴더 누르기'), S(2, 'SampleCubeMesh', '방금 저장한 모델')]),
     [S(0, '한 덩어리가 된 모델', pic=('2.1-copies', 0, 40)), S(1, '위쪽 큐브만 움직일 수 없다', pic=('2.1-copies', 0, 40)), S(2, '뚜껑을 열어야 한다면', pic=('2.1-lid', 40, 221)), S(3, '뚜껑은 따로 둔다', pic=('2.1-lid', 222, 329))],
     [S(0, '조립할 때 쓴 원래 액터', '지우지 말고 남겨 두기', pic=('2.1-two', 380), over=[dialog(70, 90, 470, '디테일 위쪽 목록', PARTS)]), S(1, '위쪽 큐브를 옮기고 싶으면', '', pic=('2.1-two', 230, 380), over=[dialog(70, 90, 470, '디테일 위쪽 목록', PARTS, mark=1, at=-1)]),
      S(2, '원래 액터에서 고치고', '다시 변환하기', pic=('2.1-two', 380), over=[dialog(70, 90, 470, '디테일 위쪽 목록', PARTS, mark=0, at=-1)]), S(3, '합친 모델만 남으면', '', pic=('2.1-copies', 20)), S(4, '처음부터 다시 조립', '', pic=('2.1-copies', 20))],
     dict(take='2.1-copies', track=[(0, 20), (20, 47), (48, 210), (210, 281)], steps=[
         S(0, 'SampleCubeMesh'), S(1, '두 번 끌어다 놓기'), S(2, '하나만 돌리고 줄이면', over=[values(1290, 60, '스케일', [('왼쪽', size('Left')), ('오른쪽', size('Right'))], 570, .05)]),
         S(3, '자리와 크기는 액터마다', over=[values(1290, 60, '스케일', [('왼쪽', size('Left')), ('오른쪽', size('Right'))], 570, -1)])]),
-    [S(0, '머티리얼 슬롯', '모델을 더블 클릭', (1545, 195, 2078, 420)), S(1, '재료를 넣는 자리', focus=(1545, 195, 2078, 420), view=(1159, 60, 2081, 499)), S(2, '슬롯이 하나뿐이면', pic=('2.1-slots', 0, 59)),
-         S(3, '두 부분이 함께 바뀐다', pic=('2.1-slots', 60, 143), over=[chip(560, 90, '슬롯 1개', 'gold', -1, 42, True)])],
-    [S(0, '저장하기 전에', pic=('2.1-slots', 100)), S(1, '두 큐브의 머티리얼을 다르게', pic=('2.1-slots', 100)), S(2, '슬롯이 두 개로', focus=(1536, 198, 2078, 400), pic='2.1-33', view=(1160, 60, 2081, 498)),
-         S(3, '한쪽만 바꿀 수 있다', pic=('2.1-slots', 130, 251), over=[chip(1360, 90, '슬롯 2개', 'gold', -1, 42, True)])],
+    dict(board=opened, steps=[S(0, 'SampleCubeMesh 더블 클릭', '콘텐츠 드로어에서', over=[mouse(1450, 560, 'L', .3), chip(1450, 700, '더블 클릭', 'gold', .5, 36, True)]),
+                              S(1, '새 창이 열린다', '스태틱 메시 에디터', kind='5.4 화면'), S(2, '오른쪽 디테일', '머티리얼 슬롯', kind='5.4 화면'), S(3, '재료를 넣는 자리', kind='5.4 화면'),
+                              S(4, '큐브 두 개  →  슬롯 두 개', kind='5.4 화면'), S(5, '큐브마다 하나씩', '엘리먼트 0,  엘리먼트 1', kind='5.4 화면')]),
+    [S(0, '머티리얼을 슬롯에 끌어다 놓기', 'StarterContent  →  Materials', (1748, 236, 2024, 306), view=SLOTS, over=[chip(1560, 50, '다른 모델에 머티리얼 두 가지를 넣은 화면입니다', 'gold', .2, 28, True)]),
+     S(1, '슬롯마다 하나씩', '', (1748, 309, 2024, 381), view=SLOTS, over=[chip(1560, 50, '다른 모델에 머티리얼 두 가지를 넣은 화면입니다', 'gold', -1, 28, True)]),
+     S(2, '한쪽은 금속, 한쪽은 나무', '', pic=('2.1-slots', 130, 251), view=RIGHT_PAIR, over=[chip(400, 90, '슬롯 2개  ·  큐브마다 하나씩', 'gold', .1, 42, True)]),
+     S(3, '슬롯이 하나만 보인다면', '', pic=('2.1-two', 380), over=[dialog(70, 90, 470, '디테일 위쪽 목록', PARTS)]),
+     S(4, '큐브 두 개가 붙은 액터', '맨 위의 Cube를 고르고 변환했는지 확인', pic=('2.1-two', 380), over=[dialog(70, 90, 470, '디테일 위쪽 목록', PARTS, mark=0, at=-1)])],
     dict(take='2.1-copies', track=[(250, 281), (282, 389), (390, 419), (420, 527)], steps=[
         S(0, '모델의 머티리얼을 바꾸면'), S(1, '놓은 것이 모두 바뀐다', over=[chip(960, 90, '같은 원본을 쓰니까', 'gold', .3, 40, True)]), S(2, '하나만 다르게'), S(3, '레벨에서 그 액터만')]),
 ]),
@@ -364,7 +443,7 @@ ORDER = [
          S(2, 'X와 Y를 10으로', pic=('2.1-plane', 40, 200), over=[values(1290, 60, 'Plane  디테일', [('스케일', size('Plane'))], 570, .05)]),
          S(3, '가로세로 10미터', pic=('2.1-plane', 200, 251), over=[values(1290, 60, 'Plane  디테일', [('스케일', size('Plane'))], 570, -1)])],
     dict(take='2.1-plane', track=[(230, 251), (252, 359), (340, 359), (360, 575)], steps=[
-        S(0, '잔디 머티리얼'), S(1, '평면 위에 끌어다 놓기'), S(2, '두께가 없는 판'), S(3, '아래에서 올려다보면', '안 보일 수 있다')]),
+        S(0, '잔디 머티리얼', 'StarterContent  →  Materials  ·  M_Ground_Grass'), S(1, '평면 위에 끌어다 놓기'), S(2, '두께가 없는 판'), S(3, '아래에서 올려다보면', '안 보일 수 있다')]),
     dict(take='2.1-shapes', track=[(0, 47), (48, 143), (144, 239), (240, 383)], steps=[
         S(0, '공, 원기둥, 원뿔', over=[chip(*spot('2.1-shapes', 10, (0, -190, 150)), '스피어', 'gold', .1, 36, True), chip(*spot('2.1-shapes', 10, (0, 0, 150)), '실린더', 'gold', .3, 36, True), chip(*spot('2.1-shapes', 10, (0, 190, 150)), '원뿔', 'gold', .5, 36, True)]),
         S(1, '공의 Z를 줄이면'), S(2, '원기둥의 Z를 늘리면'), S(3, '원뿔을 높이면')]),

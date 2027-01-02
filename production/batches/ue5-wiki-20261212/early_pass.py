@@ -13,6 +13,7 @@ pictures is the same code the finished lessons used: levelling, joining, decode 
 checks, branding, delivery.
 """
 import bisect
+import os
 import sys
 import time
 import traceback
@@ -130,8 +131,9 @@ def estimate(key):
 
 def preview(key, wanted, out):
     made = sp.HOME / key / 'timeline.json'
-    script, rows = current(key), read(made) if made.exists() else estimate(key)
-    if not made.exists():
+    guess = not made.exists() or bool(os.environ.get('UE5_ESTIMATE'))          # UE5_ESTIMATE=1: lines were rewritten and not recorded yet
+    script, rows = current(key), estimate(key) if guess else read(made)
+    if guess:
         print(key, 'no narration yet: estimated times', round(sum(x['frames'] for x in rows) / 60, 1), 's', flush=True)
     out.mkdir(parents=True, exist_ok=True)
     for n in wanted:

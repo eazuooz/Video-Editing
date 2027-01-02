@@ -9,7 +9,7 @@ BALLS = {'Wood': -130, 'Metal': 0, 'Brick': 130}
 GREY, RED_, WHITE = 20, 100, 180                                  # frames of 3.1-ball
 SQUARE = (.5 - .28125, 0., .5 + .28125, 1.)
 APPLY, SAVE = (108, 61, 182, 94), (13, 63, 36, 92)               # 3.1-13
-PREVIEW, DETAILS, GRAPH, TOOLS = (0, 96, 250, 389), (0, 392, 250, 686), (256, 96, 1244, 556), (0, 60, 900, 94)
+PREVIEW, DETAILS, GRAPH, TOOLS = (0, 96, 250, 389), (0, 392, 250, 686), (256, 96, 1244, 556), (0, 60, 1278, 94)
 RGBA, R_PIN, BASE = (231, 83), (231, 113), (486, 76)             # 3.1-22, 3.1-23
 PIN = {name: (120, y - 15, 240, y + 15) for name, y in (('base', 88), ('metal', 124), ('rough', 194), ('emit', 258))}
 NORMAL = (120, 340, 290, 376)
@@ -17,6 +17,11 @@ NORMAL = (120, 340, 290, 376)
 
 def word(text, x=300, color='gold', at=-1, y=90):
     return chip(x, y, text, color, at, 42, True)
+
+
+def done(x, y, at=-1, size=36):
+    """3.1-13 is the editor of a finished material (M_Red_04, red sphere); the screen says so while it is shown."""
+    return chip(x, y, '다 만들어 둔 머티리얼의 화면', 'gold', at, size, True)
 
 
 def fall(name, y, text, color, at):
@@ -45,7 +50,7 @@ def two(im, t, starts, j, dt):
 
 
 def surface(im, t, starts, j, dt):
-    cards(im, t, starts, [(1, '색', '노란색, 회색, 빨간색', ('3.1-shared', 40), (420, 180, 1500, 960)), (1, '굴곡', '올록볼록한 정도', ('3.1-rock', 330), (660, 330, 1260, 830)),
+    cards(im, t, starts, [(1, '색', '무슨 색으로 보일지', ('3.1-shared', 40), (420, 180, 1500, 960)), (1, '굴곡', '올록볼록한 정도', ('3.1-rock', 330), (660, 330, 1260, 830)),
                           (2, '빛이 비치는 모습', '반짝임과 비치는 풍경', ('3.1-gold', 150), (460, 120, 1460, 960))], top=180)
     tx(im, (960, 96), '머티리얼 (Material)  =  표면을 다루는 에셋', 50, GOLD, 'mm')
 
@@ -160,9 +165,20 @@ def flow(im, t, starts, j, dt):
 
 
 def four(im, t, starts, j, dt):
+    """The pins are those of the engine (UE 5.8, MaterialExpressions.cpp): RGBA, R, G, B, A, RGB with names on a
+    Constant4Vector, four pins without names (all, red, green, blue) on a Constant3Vector."""
     names = (('R', '빨강', '#E8261A'), ('G', '초록', '#2FBF4A'), ('B', '파랑', '#2F6BFF'), ('A', '알파', '#8D949B'))
     three_ = j >= 2
-    a = node(im, 150, 170, 560, 'Constant3Vector' if three_ else 'Constant4Vector', (), tuple((n, c) for n, _, c in names[:3 if three_ else 4]), head='#6A5A22', size=40)
+    if three_:
+        a = node(im, 150, 170, 560, 'Constant3Vector', (), ((' ', ivory), ('  ', '#E8261A'), ('   ', '#2FBF4A'), ('    ', '#2F6BFF')), head='#6A5A22', size=40)
+        for name, note in ((' ', '색 전체'), ('  ', '빨강'), ('   ', '초록'), ('    ', '파랑')):
+            tx(im, (a[name][0] - 30, a[name][1]), note, 28, SUB, 'rm')
+        tx(im, (430, a['box'][3] + 46), '핀에 이름이 없고, 맨 위가 색 전체', 32, SUB, 'mm')
+    else:
+        a = node(im, 150, 170, 560, 'Constant4Vector', (), (('RGBA', ivory), ('R', '#E8261A'), ('G', '#2FBF4A'), ('B', '#2F6BFF'), ('A', '#8D949B'), ('RGB', ivory)), head='#6A5A22', size=40)
+        for name, note in (('RGBA', '색 전체'), ('RGB', '알파를 뺀 색')):
+            tx(im, (a[name][0] - 30 - font(31).getlength(name) - 24, a[name][1]), note, 28, SUB, 'rm')
+        tx(im, (430, a['box'][3] + 46), '맨 위 핀이 색 전체 (RGBA)', 32, SUB, 'mm')
     for i, (n, ko, c) in enumerate(names):
         y = a['box'][1] + 100 + ROW * i
         shown = i < 2 if j == 0 else i < 4 if j == 1 else i < 3
@@ -298,9 +314,118 @@ def recap(im, t, starts, j, dt):
         cards(im, t, starts, [(3, '금속', '메탈릭', ('3.1-gold', 60), (460, 120, 1460, 960)), (3, '유리', '투명한 정도', ('3.1-glass', 60), (460, 120, 1460, 960))], size=(820, 540), top=90)
 
 
+CUBE_BUTTON = (137, 104, 160, 128)                               # 3.1-13: Sphere, Cylinder, Plane, Cube above the preview
+
+
+def trial(im, t, starts, j, dt):
+    """The editor's own preview on the left, the level on the right. No capture shows a cube in the preview:
+    the cube under the real row of buttons is a take of the stage, and the step says so."""
+    s, x0, y0 = 2.4, 150, 96
+    at = paste_at(im, '3.1-13', x0, y0, s, crop=(0, 96, 254, 390), edge=GOLD if j == 0 else LINE)
+    w, low = round(254 * s), y0 + round(294 * s)
+    swap = 0. if j == 0 else ramp(dt, .8, 1.2) if j == 1 else 1.
+    if swap > 0:
+        top = round(at(0, 131)[1])
+        cube = pic_of(('3.1-boxes', 280)).resize((w, low - top), LANCZOS, box=(960 - 392, 140, 960 + 392, 940))
+        layer = im.copy()
+        layer.paste(cube, (x0, top))
+        box(layer, (x0, low - 58, x0 + w, low), '#0E1318', 0)
+        tx(layer, (x0 + w / 2, low - 29), '큐브로 바꾼 모습  ·  재현', 30, SUB, 'mm')
+        im.paste(Image.blend(im, layer, swap))
+    base.fit_text(im, x0 + w / 2, low + 50, '미리 보기  ·  머티리얼 에디터', 38, 700, GOLD if j < 2 else SUB, 'mm')
+    if j == 0:
+        tx(im, (1360, 400), '미리 보기의 구', 54, ivory, 'mm')
+        tx(im, (1360, 486), '시험용', 54, GOLD, 'mm')
+        return
+    play(im, (880, 200, 1840, 740), '3.1-shared', 30, color=GOLD if j == 2 else LINE)
+    base.fit_text(im, 1360, 794, '레벨  ·  물체의 모양은 그대로' if j == 2 else '레벨', 38, 900, GOLD if j == 2 else SUB, 'mm')
+    if j == 1:
+        draw_over(im, [chip(x0 + w + 150, round(at(0, 116)[1]), '큐브 단추', 'gold', .3, 36, True)], dt, None)
+        return tuple(round(v) for v in (*at(*CUBE_BUTTON[:2]), *at(*CUBE_BUTTON[2:])))
+
+
+def detail(im, t, starts, j, dt):
+    """The colour node and a drawn Details panel: closed, opened with the arrow, then the four numbers.
+    The numbers on the card are those of the node's title in the capture beside it (3.1-15: 0,0,0,1; 3.1-22: 1,0,0,1)."""
+    red = j > 3 or j == 3 and dt > .35
+    at = paste_at(im, '3.1-22' if red else '3.1-15', 70, 130, 2.9, crop=(56, 26, 270, 262))
+    base.fit_text(im, 380, 862, '그래프  ·  고른 노드', 36, 600, SUB, 'mm')
+    open_ = 0. if j == 0 else ramp(dt, 1.1, 1.45) if j == 1 else 1.
+    x, y, w, row = 900, 130, 930, 92
+    h = 190 + round(row * 4 * open_) + 26
+    box(im, (x + 10, y + 12, x + w + 10, y + h + 12), '#07090B', 14)
+    box(im, (x, y, x + w, y + h), '#22272C', 14, GOLD if j == 0 and dt > .9 else '#56656E', 3)
+    tx(im, (x + 34, y + 44), '디테일 (Details)', 38, ivory)
+    ln(im, [(x + 2, y + 84), (x + w - 2, y + 84)], '#3E4F59', 2)
+    cy = y + 84 + 53
+    ax = x + 58
+    if open_ < .5:
+        ImageDraw.Draw(im).polygon([(ax - 11, cy - 15), (ax + 13, cy), (ax - 11, cy + 15)], fill=ivory)
+    else:
+        ImageDraw.Draw(im).polygon([(ax - 15, cy - 10), (ax + 15, cy - 10), (ax, cy + 14)], fill=ivory)
+    tx(im, (x + 100, cy), 'Constant', 38, ivory)
+    box(im, (x + 420, cy - 26, x + 820, cy + 26), '#F01208' if red else '#050505', 8, '#56656E', 2)
+    marked = None
+    values = ('1.0' if red else '0.0', '0.0', '0.0', '1.0')
+    if open_ > 0:
+        layer = im.copy()
+        for i, (name, value) in enumerate(zip('RGBA', values)):
+            ry = y + 190 + row * i + row // 2 - 8
+            tx(layer, (x + 140, ry), name, 40, ivory)
+            box(layer, (x + 420, ry - 32, x + 820, ry + 32), '#0F0F0F', 8, '#56656E', 2)
+            tx(layer, (x + 444, ry), value, 38, ivory)
+        if j == 5:
+            tx(layer, (x + w / 2, y + h + 66), 'A (알파)는 1 그대로  ·  낮춰도 이것만으로는 투명해지지 않는다', 32, GOLD, 'mm')
+        im.paste(Image.blend(im, layer, open_))
+        rows_ = lambda a, b: (x + 110, y + 190 + row * a - 2, x + 850, y + 190 + row * (b + 1) - 14)
+        if j == 2:
+            marked = rows_(0, 3)
+        elif j == 3:
+            marked = rows_(0, 0) if dt < 1.15 else rows_(1, 3)
+        elif j > 3:
+            marked = rows_(3, 3)
+    if j == 0:
+        (a, b), (c, d) = at(72, 41), at(253, 252)
+        return tuple(round(v) for v in (a, b, c, d))
+    if j == 1 and open_ < 1:
+        return ax - 34, cy - 34, ax + 34, cy + 34
+    return marked
+
+
+TILE = (1118, 637, 1312, 722)                                    # 3.1-25: M_YamYami while it is dragged
+FACE = (1017, 509)                                               # 3.1-slot: middle of the cube's large side
+
+
+def drop(im, t, starts, j, dt):
+    """From the Content Drawer onto the cube of the next shot. Nobody filmed the drag: the tile is the one of the
+    old capture, moved over the take, and the step says that the picture is put together."""
+    if j == 0:
+        at = paste_at(im, '3.1-25', 5, 2, 1.8, crop=(390, 1083, 1451, 1588))
+        (a, b), (c, d) = at(798, 1420), at(938, 1586)
+        draw_over(im, [chip(round((a + c) / 2), round(b) - 52, 'M_YamYami', 'gold', .5, 36, True)], dt, None)
+        return tuple(round(v) for v in (a, b, c, d))
+    index = 40 if j == 1 else min(149, 60 + round(dt * 60)) if j == 2 else 149
+    play(im, (0, 0, W, EDGE), '3.1-slot', index, (0, 83 / 1080, 1, 997 / 1080), None)
+    if j == 1:
+        q = ramp(dt, .35, 1.75)
+        q = q * q * (3 - 2 * q)
+        x, y = 300 + (FACE[0] - 300) * q, 800 + (FACE[1] - 800) * q
+        tile = pic_of('3.1-25').resize((368, 162), LANCZOS, box=TILE)
+        im.paste(tile, (round(x) - 184, round(y) - 81))
+        ImageDraw.Draw(im).rectangle((round(x) - 186, round(y) - 83, round(x) + 185, round(y) + 82), outline='#0A0C0E', width=3)
+        base.pointer(im, (x + 96, y + 34))
+        draw_mouse(im, dict(x=150, y=170, press='L' if q < 1 else ''))
+        if q >= 1:
+            draw_over(im, [chip(FACE[0], FACE[1] - 150, '큐브의 면 위에서 놓는다', 'gold', 0., 38, True)], dt - 1.75, None)
+            return round(x) - 196, round(y) - 93, round(x) + 196, round(y) + 93
+
+
 # --- scenes -------------------------------------------------------------------------------------
 
 BOTTOM = (0, 1000, 966, 1460)
+EDITOR = (0, 40, 1280, 650)                                      # 3.1-13
+NAME = (60, 30, 360, 180)                                        # 3.1-12: the title of the result node
+TAKE = 'UE 5.8  실습 재현'
 MENU = (0, 250, 700, 583)
 FIND = (560, 90, 1139, 366)
 CUBE_ = (-55, -55, 0), (55, 55, 104)
@@ -323,14 +448,21 @@ SCENES = {
     10: [S(0, '머티리얼 만들기', pic='3.1-10', view=(0, 730, 1399, 1396)), S(1, '콘텐츠 드로어', focus=(2, 1032, 1390, 1360), pic='3.1-10', view=(0, 730, 1399, 1396)),
          S(2, '추가  →  머티리얼', '+ Add  →  Material', (26, 326, 170, 369), pic='3.1-10', view=MENU), S(3, '이름  M_YamYami', pic='3.1-10', view=BOTTOM, over=[dialog(1050, 90, 700, '새 머티리얼', [('M_YamYami', 'item')], mark=0, at=.1)])],
     11: dict(board=icon, steps=[S(0, '새 머티리얼', '어두운 회색'), S(1, '아직 정한 것이 없다'), S(2, '더블 클릭', '머티리얼 에디터가 열린다')]),
-    12: [S(0, '머티리얼 에디터', '네 곳만 보기', pic='3.1-13', view=(0, 40, 1280, 650)), S(1, '툴바와 미리 보기', view=(0, 40, 1280, 650), pic='3.1-13', over=[frame(TOOLS, 'gold', .1), frame(PREVIEW, 'blue', 1.)]),
-         S(2, '디테일', focus=(0, 392, 250, 646), pic='3.1-13', view=(0, 40, 1280, 650)), S(3, '그래프', focus=GRAPH, pic='3.1-13', view=(0, 40, 1280, 650))],
-    13: [S(0, '적용과 저장', focus=(0, 60, 616, 94), pic='3.1-13', view=(0, 20, 620, 315)), S(1, '적용 (Apply)', '바꾼 내용을 레벨에 반영', APPLY, pic='3.1-13', view=(0, 20, 560, 287)), S(2, '저장 (Save)', '파일로 남기기  ·  Ctrl + S', SAVE, pic='3.1-13', view=(0, 20, 560, 287))],
-    14: [S(0, '미리 보기는 시험용', focus=(2, 4, 386, 570), pic='3.1-19', view=(0, 0, 946, 580)), S(1, '돌려 보거나 큐브로 바꿔도', pic=('3.1-test', 0, 161), over=[word('미리 보기', 260)]), S(2, '레벨의 물체는 그대로', pic=('3.1-shared', 30), over=[word('레벨', 220, 'blue')])],
+    12: [S(0, '머티리얼 에디터', '다 만들어 둔 머티리얼의 화면', pic='3.1-13', view=EDITOR, over=[done(1540, 250, .5)]),
+         S(2, '이름이 다르고, 구도 벌써 빨갛다', pic='3.1-13', view=EDITOR, over=[done(1540, 250), frame((384, 104, 484, 132), 'gold', .1), frame((16, 150, 240, 372), 'gold', 1.1)]),
+         S(3, '네 곳만 보기', pic='3.1-13', view=EDITOR, over=[done(1540, 250)]),
+         S(4, '툴바와 미리 보기', view=EDITOR, pic='3.1-13', over=[done(1540, 250), frame(TOOLS, 'gold', .1), frame(PREVIEW, 'blue', 1.)]),
+         S(5, '디테일', focus=(0, 392, 250, 646), pic='3.1-13', view=EDITOR, over=[done(1540, 250)]),
+         S(5, '그래프', focus=GRAPH, pic='3.1-13', view=EDITOR, late=1.5, over=[done(1540, 250), chip(700, 579, '노란 글은 오류가 아닙니다', 'sub', .8, 30)])],
+    13: [S(0, '적용과 저장', focus=(0, 60, 616, 94), pic='3.1-13', view=(0, 20, 620, 315), over=[done(1180, 830, size=34)]), S(1, '적용 (Apply)', '바꾼 내용을 레벨에 반영', APPLY, pic='3.1-13', view=(0, 20, 560, 287), over=[done(1180, 830, size=34)]),
+         S(2, '저장 (Save)', '파일로 남기기  ·  Ctrl + S', SAVE, pic='3.1-13', view=(0, 20, 560, 287), over=[done(1180, 830, size=34)])],
+    14: dict(board=trial, steps=[S(0, '미리 보기는 시험용', kind='에디터 안내'), S(1, '돌려 보거나 큐브로 바꿔도', '위쪽 도형 단추', kind=REMADE), S(2, '레벨의 물체는 그대로', kind=REMADE)]),
     15: dict(board=parts, steps=[S(0, '노드 (Node)'), S(1, '왼쪽 핀', '값을 받는다'), S(2, '오른쪽 핀', '결과를 내보낸다')]),
     16: dict(board=times, steps=[S(0, '받을 핀 두 개'), S(1, '내보낼 핀 하나'), S(2, '무엇을 넣고 무엇을 꺼낼까')]),
     17: [S(0, '처음부터 있던 노드', pic='3.1-12', view=(0, 20, 485, 420)), S(1, '오른쪽 핀이 없다', focus=(236, 50, 300, 415), pic='3.1-12', view=(0, 20, 485, 420)), S(2, '모든 값을 받아서', focus=(112, 72, 236, 415), pic='3.1-12', view=(0, 20, 485, 420)),
-         S(3, '표면을 그리는 마지막 노드', pic='3.1-12', view=(0, 20, 485, 420)), S(4, '결과 노드', 'M_YamYami', (110, 46, 297, 76), pic='3.1-12', view=(0, 20, 485, 420))],
+         S(3, '표면을 그리는 마지막 노드', pic='3.1-12', view=(0, 20, 485, 420)), S(4, '결과 노드', focus=(108, 44, 299, 412), pic='3.1-12', view=(0, 20, 485, 420)),
+         S(5, '맨 위에 적힌 것은 머티리얼 이름', focus=(110, 46, 297, 76), pic='3.1-12', view=NAME, over=[chip(1500, 224, '머티리얼 이름', 'gold', .5, 38, True)]),
+         S(6, '이름은 강의 화면과 달라도 된다', '강의 화면: M_YamYami_01, M_Red_30 …', (110, 46, 297, 76), pic='3.1-12', view=NAME, over=[chip(1500, 224, '내 화면에는 내가 지은 이름', 'gold', .1, 38, True)])],
     18: [S(0, '베이스 컬러 (Base Color)', '기본 색', PIN['base'], pic='3.1-12', view=TOP3), S(1, '메탈릭, 러프니스', '금속성, 거칠기', pic='3.1-12', view=TOP3, over=[frame(PIN['metal'], 'gold', .1), frame(PIN['rough'], 'gold', .7)]),
          S(2, '노멀 (Normal)', '표면의 방향', NORMAL, pic='3.1-12', view=(0, 200, 485, 431)), S(3, '이미시브 컬러 (Emissive Color)', '스스로 내는 빛', PIN['emit'], pic='3.1-12', view=(0, 130, 485, 361)), S(4, '오늘은 베이스 컬러만', focus=PIN['base'], pic='3.1-12', view=TOP3)],
     19: dict(board=flow, steps=[S(0, '선은 값이 지나가는 길'), S(1, '왼쪽에서 만든 값'), S(2, '결과 노드로'), S(3, '놓은 차례와는 상관없다')]),
@@ -339,37 +471,35 @@ SCENES = {
     21: [S(0, '노드 여러 개 고르기', pic='3.1-22', view=(0, 0, 790, 376)), S(1, '빈 곳에서 끌어 네모로 묶기', pic='3.1-22', view=(0, 0, 790, 376), over=[frame((56, 26, 670, 372), 'gold', .1), mouse(1700, 640, 'L')]),
          S(2, 'Ctrl  +  클릭', '하나씩 더하기', pic='3.1-22', view=(0, 0, 790, 376), over=[key(960, 800, 'Ctrl', .1), frame((72, 41, 253, 252), 'gold', .1), frame((466, 26, 654, 372), 'gold', .7)])],
     22: [S(0, '빨간색 준비하기', pic='3.1-12', view=(0, 20, 485, 251)), S(1, '빈 곳을 오른쪽 클릭', '노드 목록이 열린다', pic='3.1-16', view=(430, 80, 1139, 418)),
-         S(2, 'Constant4Vector', '검색해서 넣기', (662, 549, 1130, 576), pic='3.1-16', view=(430, 322, 1139, 660), over=[]), S(3, '값 네 개를 하나로 묶는 노드', focus=(74, 43, 251, 250), pic='3.1-15', view=(0, 0, 740, 352))],
+         S(2, 'Constant4Vector', 'Vectors 아래에 있다  ·  이름을 검색해도 된다', (662, 549, 1130, 576), pic='3.1-16', view=(430, 322, 1139, 660), over=[]), S(3, '값 네 개를 하나로 묶는 노드', focus=(74, 43, 251, 250), pic='3.1-15', view=(0, 0, 740, 352))],
     23: dict(board=four, steps=[S(0, '빨강, 초록'), S(1, '파랑, 알파'), S(2, '색만 정할 때는'), S(3, 'Constant3Vector', '값이 세 개')]),
-    24: [S(0, '노드를 고르고 디테일에서', 'R  1', pic='3.1-22', view=(40, 0, 640, 286), over=[dialog(1180, 90, 640, 'Constant4Vector  디테일', [('R     1.0', 'text'), ('G     0.0', 'text'), ('B     0.0', 'text'), ('A     1.0', 'text')], mark=0, at=.1)], kind=REMADE),
-         S(1, 'G와 B는 0, A는 1', pic='3.1-22', view=(40, 0, 640, 286), over=[dialog(1180, 90, 640, 'Constant4Vector  디테일', [('R     1.0', 'text'), ('G     0.0', 'text'), ('B     0.0', 'text'), ('A     1.0', 'text')], at=-1)], kind=REMADE),
-         S(2, 'A  =  알파', pic='3.1-22', view=(40, 0, 640, 286), over=[dialog(1180, 90, 640, 'Constant4Vector  디테일', [('R     1.0', 'text'), ('G     0.0', 'text'), ('B     0.0', 'text'), ('A     1.0', 'text')], mark=3, at=-1)], kind=REMADE),
-         S(3, '알파만 낮춰서는 투명해지지 않는다', pic='3.1-22', view=(40, 0, 640, 286), over=[dialog(1180, 90, 640, 'Constant4Vector  디테일', [('R     1.0', 'text'), ('G     0.0', 'text'), ('B     0.0', 'text'), ('A     0.0', 'text')], mark=3, at=-1)], kind=REMADE)],
+    24: dict(board=detail, steps=[S(0, '노드를 고르고 디테일에서', kind=REMADE), S(1, 'Constant 옆의 화살표', '눌러서 펼치기', kind=REMADE), S(2, 'R, G, B, A 칸', kind=REMADE),
+                                  S(3, 'R  1,   G와 B  0,   A  1', kind=REMADE), S(4, 'A  =  알파', kind=REMADE), S(5, '알파만 낮춰서는 투명해지지 않는다', kind=REMADE)]),
     25: [S(0, '숫자 대신 눈으로', pic='3.1-22', view=(40, 0, 640, 286)), S(1, '색 칸 더블 클릭', focus=(156, 72, 179, 95), pic='3.1-22', view=(40, 0, 440, 190), over=[mouse(1700, 640, 'L')]),
          S(2, '색 선택 창', '원에서 고르기', (112, 242, 352, 486), pic='3.1-18', view=(74, 140, 644, 570))],
     26: dict(board=waiting, steps=[S(0, '노드의 작은 칸은 빨강'), S(1, '미리 보기는 그대로'), S(2, '색은 준비됐다'), S(3, '어디에 쓸지 안 정했다')]),
     27: dict(board=join, steps=[S(0, '출력 핀을 끌어서 잇기'), S(1, '구가 빨개진다'), S(2, '적용과 저장')]),
     28: dict(board=wrong_pin, steps=[S(0, '맨 위 핀', '색 전체'), S(1, 'R 핀', '빨강의 양만'), S(2, 'R을 베이스 컬러에 이으면'), S(3, '세 값이 모두 1', '하얀색')]),
     29: [S(0, '색이 안 나온다면', '선부터 보기', pic='3.1-24', view=(150, 0, 650, 238)), S(1, '왼쪽 끝', '맨 위 핀 (RGBA)', (222, 64, 266, 88), pic='3.1-24', view=(140, 20, 480, 182)), S(2, '오른쪽 끝', '베이스 컬러 (Base Color)', (418, 58, 510, 82), pic='3.1-24', view=(230, 20, 570, 182))],
-    30: [S(0, '레벨로 돌아가기', '콘텐츠 드로어', (798, 1420, 938, 1586), pic='3.1-25', view=(390, 1083, 1451, 1588)), S(1, '큐브 위로 끌어다 놓기', focus=(1150, 610, 1290, 745), pic='3.1-25', view=(470, 330, 1451, 797), over=[mouse(150, 170, 'L')]),
-         S(2, '큐브가 빨개진다', pic=('3.1-slot', 40, 149)), S(3, '모양과 크기는 그대로', pic=('3.1-slot', 100, 149))],
-    31: [S(0, '디테일의 머티리얼', pic=('3.1-slot', 100), over=[dialog(1200, 90, 640, 'Box  디테일', [('머티리얼', 'text'), ('엘리먼트 0     M_YamYami', 'item')], at=.1)], kind=REMADE),
-         S(1, '엘리먼트 0', 'M_YamYami', pic=('3.1-slot', 100), over=[dialog(1200, 90, 640, 'Box  디테일', [('머티리얼', 'text'), ('엘리먼트 0     M_YamYami', 'item')], mark=1, at=-1)], kind=REMADE),
-         S(2, '여기서 다른 머티리얼로', pic=('3.1-slot', 100), over=[dialog(1200, 90, 640, 'Box  디테일', [('머티리얼', 'text'), ('엘리먼트 0     M_YamYami', 'item'), ('M_Rock_Basalt', 'item'), ('M_Wood_Oak', 'item')], mark=1, at=-1)], kind=REMADE)],
-    32: [S(0, '같은 빨강, 다른 밝기', pic=('3.1-slot', 100)), S(1, '햇빛을 받는 면과 그늘진 면', pic=('3.1-slot', 100), over=[chip(*spot('3.1-slot', 100, (-50, 0, 60)), '햇빛', 'gold', .1, 38, True), chip(*spot('3.1-slot', 100, (0, -50, 40)), '그늘', 'blue', .8, 38, True)]),
-         S(2, '정말 같은 색일까', pic='3.1-23', view=(40, 0, 640, 286)), S(3, '그래프의 값으로 확인', '1, 0, 0, 1', (78, 45, 170, 66), pic='3.1-23', view=(40, 0, 440, 190))],
-    33: [S(0, '나무 고르기', 'M_Wood_Oak', pic=('3.1-slot', 120, 200), over=[dialog(1200, 90, 640, 'Box  디테일', [('머티리얼', 'text'), ('엘리먼트 0     M_Wood_Oak', 'item')], mark=1, at=.3)], kind=REMADE),
-         S(1, '겉만 나무로', '크기와 위치는 그대로', pic=('3.1-slot', 200), over=[dialog(1200, 90, 640, 'Box  디테일', [('머티리얼', 'text'), ('엘리먼트 0     M_Wood_Oak', 'item')], at=-1)], kind=REMADE),
-         S(2, '되돌리기 화살표', pic=('3.1-slot', 200), over=[dialog(1200, 90, 640, 'Box  디테일', [('머티리얼', 'text'), ('엘리먼트 0     M_Wood_Oak   ←', 'item')], mark=1, at=-1)], kind=REMADE),
-         S(3, '메시에 원래 있던 머티리얼로', pic=('3.1-slot', 230, 320), over=[dialog(1200, 90, 640, 'Box  디테일', [('머티리얼', 'text'), ('엘리먼트 0     기본 머티리얼', 'item')], at=.2)], kind=REMADE)],
+    30: dict(board=drop, steps=[S(0, '레벨로 돌아가기', '콘텐츠 드로어', kind='5.4 화면'), S(1, '큐브 위로 끌어다 놓기', kind=REMADE), S(2, '큐브가 빨개진다', kind=TAKE), S(3, '모양과 크기는 그대로', kind=TAKE)]),
+    31: [S(0, '디테일의 머티리얼', pic=('3.1-slot', 100), over=[dialog(1200, 90, 640, '큐브  디테일', [('머티리얼', 'text'), ('엘리먼트 0     M_YamYami', 'item')], at=.1)], kind=REMADE),
+         S(1, '엘리먼트 0', 'M_YamYami', pic=('3.1-slot', 100), over=[dialog(1200, 90, 640, '큐브  디테일', [('머티리얼', 'text'), ('엘리먼트 0     M_YamYami', 'item')], mark=1, at=-1)], kind=REMADE),
+         S(2, '여기서 다른 머티리얼로', pic=('3.1-slot', 100), over=[dialog(1200, 90, 640, '큐브  디테일', [('머티리얼', 'text'), ('엘리먼트 0     M_YamYami', 'item'), ('M_Rock_Basalt', 'item'), ('M_Wood_Oak', 'item')], mark=1, at=-1)], kind=REMADE)],
+    32: [S(0, '같은 빨강, 다른 밝기', pic=('3.1-boxes', 280), kind=TAKE),
+         S(1, '햇빛을 비스듬히 받는 면', '더 어둡게 보인다', pic=('3.1-boxes', 280), kind=TAKE, over=[chip(*spot('3.1-boxes', 280, (0, 0, 100)), '밝은 면', 'gold', .1, 38, True), chip(*spot('3.1-boxes', 280, (-50, 0, 58)), '어두운 면', 'blue', .8, 38, True), chip(*spot('3.1-boxes', 280, (-50, 0, 40)), '햇빛을 비스듬히 받는다', 'sub', 1.3, 30, True)]),
+         S(3, '정말 같은 색일까', pic='3.1-23', view=(40, 0, 640, 286)), S(3, '그래프의 값으로 확인', '1, 0, 0, 1', (78, 45, 170, 66), pic='3.1-23', view=(40, 0, 440, 190), late=1.3)],
+    33: [S(0, '나무 고르기', 'M_Wood_Oak', pic=('3.1-slot', 120, 200), over=[dialog(1200, 90, 640, '큐브  디테일', [('머티리얼', 'text'), ('엘리먼트 0     M_Wood_Oak', 'item')], mark=1, at=.3)], kind=REMADE),
+         S(1, '겉만 나무로', '크기와 위치는 그대로', pic=('3.1-slot', 200), over=[dialog(1200, 90, 640, '큐브  디테일', [('머티리얼', 'text'), ('엘리먼트 0     M_Wood_Oak', 'item')], at=-1)], kind=REMADE),
+         S(2, '되돌리기 화살표', pic=('3.1-slot', 200), over=[dialog(1200, 90, 640, '큐브  디테일', [('머티리얼', 'text'), ('엘리먼트 0     M_Wood_Oak   ←', 'item')], mark=1, at=-1)], kind=REMADE),
+         S(3, '메시에 원래 있던 머티리얼로', pic=('3.1-slot', 230, 320), over=[dialog(1200, 90, 640, '큐브  디테일', [('머티리얼', 'text'), ('엘리먼트 0     기본 머티리얼', 'item')], at=.2)], kind=REMADE)],
     34: [S(0, '구와 큐브에 같은 머티리얼', 'M_YamYami', pic=ONE), S(1, 'R을 0으로', pic='3.1-29', view=(0, 0, 640, 305), focus=(14, 40, 194, 66)), S(2, 'G를 1로', '적용', (104, 72, 124, 92), pic='3.1-29', view=(0, 0, 420, 200)),
          S(3, '어느 쪽이 초록이 될까?', pic=('3.1-shared', 60), over=[chip(*spot('3.1-shared', 60, (0, -85, 118)), '구 ?', 'gold', .1, 44, True), chip(*spot('3.1-shared', 60, (0, 85, 120)), '큐브 ?', 'gold', .3, 44, True)])],
-    35: [S(0, '둘 다 초록으로', pic=('3.1-shared', 70, 179)), S(1, '머티리얼 하나를 함께 쓴다', pic=('3.1-shared', 150), over=[chip(*spot('3.1-shared', 150, (0, 0, 175)), 'M_YamYami', 'gold', .1, 44, True)]), S(2, '레벨에서는 고르지 않았다', pic=('3.1-shared', 150))],
+    35: [S(0, '둘 다 초록으로', pic=('3.1-shared', 70, 179)), S(1, '머티리얼 하나를 함께 쓴다', pic=('3.1-shared', 150), over=[chip(930, 96, 'M_YamYami  하나', 'gold', .1, 44, True)]), S(2, '레벨에서는 고르지 않았다', pic=('3.1-shared', 150))],
     36: dict(board=apart, steps=[S(0, '한쪽만 바꾸고 싶다면'), S(1, '엘리먼트 0에 다른 머티리얼'), S(2, '색이 같아 보여도'), S(3, '머티리얼이 다르면 따로')]),
     37: [S(0, '파랑만 1', '0, 0, 1, 1', (14, 40, 194, 66), pic='3.1-31', view=(0, 0, 640, 305)), S(1, '밝은 면과 어두운 면은 그 자리', pic=('3.1-shared', 160, 269)), S(2, '바꾼 것은 색, 빛이 아니다', pic=('3.1-shared', 250))],
     38: dict(board=light, steps=[S(0, '빨강과 초록을 함께 1로'), S(1, '노란색'), S(2, '빛을 더한 색')]),
     39: [S(0, '돌 머티리얼 열어 보기', 'M_Rock_Basalt', pic='3.1-35', view=(0, 90, 1280, 700)), S(1, '노드가 훨씬 많다', focus=(258, 130, 500, 326), pic='3.1-35', view=(200, 96, 1010, 482)), S(2, '베이스 컬러에서 시작', focus=(706, 174, 786, 192), pic='3.1-35', view=(380, 110, 910, 362)),
-         S(3, '선 하나만 거꾸로', pic='3.1-35', view=(380, 110, 910, 362), over=[arrow((704, 180), (580, 128), 'gold', .1)])],
+         S(3, '선 하나만 거꾸로', '선은 화면 밖 왼쪽 위로 이어진다', pic='3.1-35', view=(380, 110, 910, 362), over=[arrow((702, 182), (622, 153), 'gold', .1)])],
     40: [S(0, '구와 큐브에 M_YamYami', pic=ONE), S(1, '초록으로', pic=('3.1-shared', 70, 170)), S(2, '구에만 나무', '그다음 파랑으로', pic=('3.1-shared', 380, 500)),
          S(3, '어느 쪽이 파래질까?', pic=('3.1-shared', 490), over=[chip(*spot('3.1-shared', 490, (0, -85, 118)), '구 ?', 'gold', .1, 44, True), chip(*spot('3.1-shared', 490, (0, 85, 120)), '큐브 ?', 'gold', .3, 44, True)])],
     41: dict(board=recap, steps=[S(0, '모양은 메시, 겉모습은 머티리얼'), S(1, '색은 노드에서 준비'), S(2, '결과 노드에 잇기'), S(3, '다음 시간  3.2', '금속과 유리'), S(4, '표면의 성질 바꾸기')]),

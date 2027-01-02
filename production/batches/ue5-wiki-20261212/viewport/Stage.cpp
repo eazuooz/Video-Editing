@@ -38,6 +38,11 @@
 #include "Misc/FileHelper.h"
 #include "Misc/PackageName.h"
 #include "Slate/SceneViewport.h"
+#include "Framework/Docking/TabManager.h"
+#include "Widgets/Input/SMenuAnchor.h"
+#include "Widgets/SToolTip.h"
+#include "Widgets/SWindow.h"
+#include "Widgets/Text/STextBlock.h"
 #include "UObject/StrongObjectPtr.h"
 #include "UObject/UObjectIterator.h"
 #include "UnrealEdGlobals.h"
@@ -626,6 +631,150 @@ static void Person(const TArray<FString>& A)
     else Fail(TEXT("unknown body command ") + Do);
 }
 
+// --- the editor's own windows: pictures of toolbars and menus ------------------------------------
+// ui free                 the level viewport takes the size of its panel again (films force 1920 x 1080)
+// ui size w h [x y]       size of the editor window, and where its corner sits on the screen (menus must fit on the screen)
+// ui alone                hides every other top-level window (floating windows of the saved layout); nothing is saved
+// ui windows              every window with its place and size
+// ui tree file            every visible widget: index, depth, type, place, size, text, tool tip
+// ui open index           opens the menu of a combo button or menu anchor (index from the tree)
+// ui click x y [right]    a mouse press and release at a point of the screen (as in the tree), on a menu there or else the editor window
+// ui move x y             the mouse moves there (opens a submenu after some ticks)
+// ui wheel x y turns      the mouse wheel over a point (scrolls a long menu; down is negative)
+// ui close                closes every menu
+// ui shot folder name     every visible window as name-<n>.png, its place in the log
+static void UiWindows(TArray<TSharedRef<SWindow>>& Out)
+{
+    Out = FSlateApplication::Get().GetTopLevelWindows();
+    for (int32 I = 0; I < Out.Num(); ++I) { TSharedRef<SWindow> Cur = Out[I]; Out.Append(Cur->GetChildWindows()); }
+}
+
+static void UiWalk(const TSharedRef<SWidget>& W, int32 Depth, TArray<TPair<TSharedRef<SWidget>, int32>>& Out)
+{
+    if (!W->GetVisibility().IsVisible()) return;
+    Out.Emplace(W, Depth);
+    if (FChildren* C = W->GetAllChildren()) for (int32 I = 0; I < C->Num(); ++I) UiWalk(C->GetChildAt(I), Depth + 1, Out);
+}
+
+static void UiAll(TArray<TPair<TSharedRef<SWidget>, int32>>& Out)
+{
+    TArray<TSharedRef<SWindow>> Ws;
+    UiWindows(Ws);
+    for (const TSharedRef<SWindow>& W : Ws) if (W->IsVisible()) UiWalk(W, 0, Out);
+}
+
+static void UiPress(const FVector2D P, const bool bRight)
+{
+    FSlateApplication& App = FSlateApplication::Get();
+    const FKey Key = bRight ? EKeys::RightMouseButton : EKeys::LeftMouseButton;
+    TSet<FKey> None, Down;
+    Down.Add(Key);
+    App.ProcessMouseMoveEvent(FPointerEvent(0, P, P, None, EKeys::Invalid, 0, FModifierKeysState()));
+    TSharedPtr<FGenericWindow> Native;
+    TArray<TSharedRef<SWindow>> Ws;
+    UiWindows(Ws);
+    const TSharedPtr<SWindow> Main = FGlobalTabmanager::Get()->GetRootWindow();
+    for (const TSharedRef<SWindow>& W : Ws)          // a menu under the point, else the main window: other floating windows of the saved layout are never meant
+    {
+        const FVector2D Pos(W->GetPositionInScreen()), Size(W->GetSizeInScreen());
+        const bool bMenu = W->GetType() == EWindowType::Menu;
+        if (!W->IsVisible() || !(bMenu || W == Main) || P.X < Pos.X || P.Y < Pos.Y || P.X >= Pos.X + Size.X || P.Y >= Pos.Y + Size.Y) continue;
+        Native = W->GetNativeWindow();          // the last one is the topmost: menus come after their owner
+    }
+    App.ProcessMouseButtonDownEvent(Native, FPointerEvent(0, P, P, Down, Key, 0, FModifierKeysState()));
+    App.ProcessMouseButtonUpEvent(FPointerEvent(0, P, P, None, Key, 0, FModifierKeysState()));
+}
+
+static void Ui(const TArray<FString>& A)
+{
+    const FString Do = A.IsValidIndex(1) ? A[1] : FString();
+    const auto N = [&A](int32 I) { return A.IsValidIndex(I) ? FCString::Atod(*A[I]) : 0.; };
+    if (Do == TEXT("free")) { if (View && View->Viewport) static_cast<FSceneViewport*>(View->Viewport)->SetFixedViewportSize(0, 0); }
+    else if (Do == TEXT("size"))
+    {
+        if (TSharedPtr<SWindow> Main = FGlobalTabmanager::Get()->GetRootWindow()) { Main->MoveWindowTo(FVector2D(N(4), N(5))); Main->Resize(FVector2D(N(2), N(3))); }
+    }
+    else if (Do == TEXT("alone"))         // floating windows of the saved layout lie over the screen and would take the clicks: hide them for this run
+    {
+        const TSharedPtr<SWindow> Main = FGlobalTabmanager::Get()->GetRootWindow();
+        for (const TSharedRef<SWindow>& W : FSlateApplication::Get().GetTopLevelWindows()) if (W != Main && W->IsVisible()) W->HideWindow();
+    }
+    else if (Do == TEXT("windows"))
+    {
+        TArray<TSharedRef<SWindow>> Ws;
+        UiWindows(Ws);
+        for (const TSharedRef<SWindow>& W : Ws)
+            SAY(TEXT("UI WINDOW %s | visible %d | at %s | size %s"), *W->GetTitle().ToString(), W->IsVisible() ? 1 : 0, *FVector2D(W->GetPositionInScreen()).ToString(), *FVector2D(W->GetSizeInScreen()).ToString());
+    }
+    else if (Do == TEXT("tree"))
+    {
+        TArray<TPair<TSharedRef<SWidget>, int32>> All;
+        UiAll(All);
+        FString Out;
+        for (int32 I = 0; I < All.Num(); ++I)
+        {
+            const TSharedRef<SWidget>& W = All[I].Key;
+            const FGeometry& G = W->GetTickSpaceGeometry();
+            const FVector2D Pos(G.GetAbsolutePosition()), Size(G.GetAbsoluteSize());
+            FString Text, Tip;
+            if (W->GetType() == FName(TEXT("STextBlock"))) Text = StaticCastSharedRef<STextBlock>(W)->GetText().ToString();
+            if (TSharedPtr<IToolTip> T = W->GetToolTip()) if (T->AsWidget()->GetType() == FName(TEXT("SToolTip"))) Tip = StaticCastSharedRef<SToolTip>(T->AsWidget())->GetTextTooltip().ToString();
+            Out += FString::Printf(TEXT("%d\t%d\t%s\t%.0f\t%.0f\t%.0f\t%.0f\t%s\t%s\t%s\n"), I, All[I].Value, *W->GetType().ToString(), Pos.X, Pos.Y, Size.X, Size.Y,
+                                   *W->GetTag().ToString(), *Text.Replace(TEXT("\n"), TEXT(" ")).Replace(TEXT("\t"), TEXT(" ")), *Tip.Replace(TEXT("\n"), TEXT(" ")).Replace(TEXT("\t"), TEXT(" ")));
+        }
+        if (!A.IsValidIndex(2) || !FFileHelper::SaveStringToFile(Out, *A[2], FFileHelper::EEncodingOptions::ForceUTF8)) Fail(TEXT("ui tree"));
+        else SAY(TEXT("UI TREE %d widgets"), All.Num());
+    }
+    else if (Do == TEXT("open"))
+    {
+        TArray<TPair<TSharedRef<SWidget>, int32>> All;
+        UiAll(All);
+        const int32 I = FCString::Atoi(*A[2]);
+        if (!All.IsValidIndex(I)) { Fail(TEXT("ui open: no such widget")); return; }
+        const FName Type = All[I].Key->GetType();
+        if (Type != FName(TEXT("SComboButton")) && Type != FName(TEXT("SMenuAnchor"))) { Fail(TEXT("ui open: ") + Type.ToString()); return; }
+        StaticCastSharedRef<SMenuAnchor>(All[I].Key)->SetIsOpen(true, false);
+    }
+    else if (Do == TEXT("click")) UiPress(FVector2D(N(2), N(3)), A.IsValidIndex(4));
+    else if (Do == TEXT("move"))
+    {
+        const FVector2D P(N(2), N(3));
+        TSet<FKey> None;
+        FSlateApplication::Get().ProcessMouseMoveEvent(FPointerEvent(0, P, P, None, EKeys::Invalid, 0, FModifierKeysState()));
+    }
+    else if (Do == TEXT("wheel"))         // x y turns (down is negative)
+    {
+        const FVector2D P(N(2), N(3));
+        TSet<FKey> None;
+        for (int32 I = 0; I < FMath::Abs(FMath::RoundToInt(N(4))); ++I)
+            FSlateApplication::Get().ProcessMouseWheelOrGestureEvent(FPointerEvent(0, P, P, None, EKeys::Invalid, N(4) < 0 ? -1.f : 1.f, FModifierKeysState()), nullptr);
+    }
+    else if (Do == TEXT("close")) FSlateApplication::Get().DismissAllMenus();
+    else if (Do == TEXT("shot"))
+    {
+        TArray<TSharedRef<SWindow>> Ws;
+        UiWindows(Ws);
+        int32 Count = 0;
+        for (const TSharedRef<SWindow>& W : Ws)
+        {
+            const FVector2D Pos(W->GetPositionInScreen()), Size(W->GetSizeInScreen());
+            if (!W->IsVisible() || Size.X < 8 || Size.Y < 8) continue;
+            if (W->GetType() != EWindowType::Menu && W != FGlobalTabmanager::Get()->GetRootWindow()) continue;          // the editor and its open menus only
+            TArray<FColor> Pixels;
+            FIntVector Dim;
+            if (!FSlateApplication::Get().TakeScreenshot(W, Pixels, Dim) || Pixels.Num() != Dim.X * Dim.Y) { SAY(TEXT("UI SHOT missed %s"), *W->GetTitle().ToString()); continue; }
+            for (FColor& C : Pixels) C.A = 255;
+            TArray64<uint8> Png;
+            FImageUtils::PNGCompressImageArray(Dim.X, Dim.Y, Pixels, Png);
+            const FString File = FString::Printf(TEXT("%s/%s-%d.png"), *A[2], *A[3], Count);
+            if (!FFileHelper::SaveArrayToFile(Png, *File)) { Fail(TEXT("ui shot ") + File); return; }
+            SAY(TEXT("UI SHOT %s-%d | at %.0f %.0f | size %d %d | %s"), *A[3], Count, Pos.X, Pos.Y, Dim.X, Dim.Y, *W->GetTitle().ToString());
+            ++Count;
+        }
+    }
+    else Fail(TEXT("unknown ui command ") + Do);
+}
+
 static void Run(const FString& Line)
 {
     TArray<FString> A;
@@ -755,6 +904,7 @@ static void Run(const FString& Line)
         if (A[1] != TEXT("persp")) { View->SetOrthoZoom(N(2)); View->SetViewLocation(V(3)); }
     }
     else if (Do == TEXT("cmd")) GEditor->Exec(World(), *Line.Mid(4));
+    else if (Do == TEXT("ui")) Ui(A);
     else if (Do == TEXT("out")) { Folder = Line.Mid(4).TrimStartAndEnd(); Saved = 0; }
     else if (Do == TEXT("settle")) Wait = FMath::Max(1, FCString::Atoi(*A[1]));
     else if (Do == TEXT("frame")) { Shoot = true; Wait = 1; }

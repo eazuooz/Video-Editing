@@ -93,7 +93,7 @@ def front(im, at, mid, far=92., color=ARROW, text=None):
     a, b = at((x, y, z))[:2], at((x + far, y, z))[:2]
     base.shaft(im, a, b, color, 1, 9)
     if text:
-        plate(im, b[0] + 70, b[1], text, color, 40)
+        plate(im, b[0] + 50 + ImageDraw.Draw(im).textlength(text, font=font(40)) / 2, b[1], text, color, 40)
 
 
 def floor_line(im, at, x=0., color=RED, width=9, wide=120.):
@@ -114,6 +114,7 @@ def number(who, axis, word='loc'):
 
 
 CAPSULE_IS = values(1310, 60, 'Character', [('위치  X', '0'), ('위치  Y', '0'), (('위치  Z', 'gold'), number('Character', 2))], 550)
+CAPSULE_HIGH = values(1310, 60, 'Character', [('위치  X', '0'), ('위치  Y', '0'), (('위치  Z', 'gold'), '바닥 높이 + 90')], 550)          # the same place on a floor that is not at height 0
 MESH_IS = values(1310, 60, 'Mesh', [(('위치  Z', 'gold'), number('Mesh', 2)), ('회전  Z', number('Mesh', 1, 'rot'))], 550)
 MESH_TURNS = values(1310, 60, 'Mesh', [('위치  Z', number('Mesh', 2)), (('회전  Z', 'gold'), number('Mesh', 1, 'rot'))], 550)
 
@@ -327,6 +328,33 @@ def by_kind(im, t, starts, j, dt):
         plate(im, 500, 196, '이것을 쓴다', GREEN, 44)
 
 
+def from_above(im, rect, dt):
+    """The character seen from above, X to the right as on the film and the viewer below: the face looks 90 degrees away from the arrow.
+
+    On the film the camera stands low and to one side, and two arrows at a right angle look like opposite ones there.
+    """
+    x0, y0 = rect[:2]
+    box(im, rect, PANEL, 16, LINE, 2)
+    tx(im, (x0 + 34, y0 + 52), '위에서 보면', 42, ivory, 'lm')
+    cx, cy = x0 + 220, y0 + 250
+    ImageDraw.Draw(im).ellipse((cx - 104, cy - 104, cx + 104, cy + 104), outline=SHELL, width=5)          # the capsule
+    box(im, (cx - 76, cy - 27, cx + 76, cy + 27), '#C9892B', 27)                                           # shoulders
+    ImageDraw.Draw(im).polygon([(cx - 13, cy + 26), (cx + 13, cy + 26), (cx, cy + 50)], fill='#F4BE63')    # nose
+    circle(im, cx, cy, 33, '#F4BE63', '#7A4E10', 3)                                                        # head
+    base.shaft(im, (cx, cy), (cx + 210, cy), ARROW, ramp(dt, .1, .5), 9)
+    base.shaft(im, (cx, cy + 50), (cx, cy + 210), GOLD, ramp(dt, .4, .8), 9)
+    if dt > .5:
+        plate(im, cx + 310, cy, '화살표', ARROW, 40)
+    if dt > .8:
+        plate(im, cx, cy + 256, '얼굴', GOLD, 40)
+    q = ramp(dt, .9, 1.3)
+    if q > 0:
+        turn = [(cx + 150 * math.cos(a), cy + 150 * math.sin(a)) for a in np.linspace(0, math.pi / 2 * q, 25)]
+        sketch(im, [(turn, RED, 6)])
+    if q >= 1:
+        plate(im, cx + 172, cy + 150, '90°', RED, 44)
+
+
 def strange(im, t, starts, j, dt):
     at = film(im, '5.3-put', min(110, round(t * 30)))
     mid = (0., 0., 128.)
@@ -337,9 +365,10 @@ def strange(im, t, starts, j, dt):
         plate(im, x - 210, y, '발', RED, 48)
     if j == 3:
         front(im, at, mid, 130., text='화살표')
-        a, b = at((0., 8., 298.))[:2], at((0., 128., 298.))[:2]
-        base.shaft(im, a, b, GOLD, 1, 9)
-        plate(im, b[0] - 40, b[1] + 66, '얼굴', GOLD, 42)
+        x, y = at((0., 0., 311.))[:2]
+        ring(im, x, y, 46, GOLD, 6)
+        plate(im, x - 142, y + 6, '얼굴', GOLD, 42)
+        from_above(im, (50, 290, 720, 850), dt)
 
 
 def pivots(im, t, starts, j, dt):
@@ -379,9 +408,19 @@ def raised(im, t, starts, j, dt):
     if j >= 2:
         x, y = at((-95., 0., 0.))[:2]
         sketch(im, [([at((-140., 0., .5))[:2], at((60., 0., .5))[:2]], GREEN, 6)])
-        plate(im, x - 150, y - 4, '바닥  0', GREEN, 40)
-        measured(im, at, (-70., 0., 0.), (-70., 0., 90.), BLUE, '90', -1, 1 if j == 3 else ramp(dt, .2, .8))
-    draw_over(im, [CAPSULE_IS], t, None, states_of('5.3-put')[n])
+        right = x - 150 + (ImageDraw.Draw(im).textlength('바닥  0', font=font(40)) + 48) / 2
+        if j < 4:
+            plate(im, x - 150, y - 4, '바닥  0', GREEN, 40)
+        else:          # 90 is right on a floor at height 0; on another floor the capsule is stood on it by eye
+            text = '바닥 높이가 0이 아니라면'
+            plate(im, right - (ImageDraw.Draw(im).textlength(text, font=font(40)) + 48) / 2, y - 4, text, RED, 40)
+        measured(im, at, (-70., 0., 0.), (-70., 0., 90.), BLUE, '90', -1, ramp(dt, .2, .8) if j == 2 else 1)
+    if j == 5:
+        x, y = at((0., 0., 2.))[:2]
+        ring(im, x, y - 8, 50, GOLD, 6)
+        if dt > .3:
+            plate(im, x + 82, y - 8, '아래 끝이 바닥에 닿게', GOLD, 42, 'lm')
+    draw_over(im, [CAPSULE_IS if j < 4 else CAPSULE_HIGH], t, None, states_of('5.3-put')[n])
 
 
 def lowered(im, t, starts, j, dt):
@@ -995,6 +1034,8 @@ PLAY = chip(330, 100, '▶  플레이', 'green', size=44, screen=True)
 SEQ_MENU = dict(pic='5.1-06')
 PICKED = [field((3, 180, 131, 242), 'Open World', '#0070E0', '#FFFFFF', at=.35, size=25), field((281, 180, 409, 242), 'Basic', '#2F2F2F', '#C0C0C0', at=.35, size=25)]
 SAVE = dialog(1060, 90, 800, '다른 이름으로 레벨 저장', [('MyMap3', 'item')], button='저장', mark=0)
+# 5.3-06 was captured before the mesh was turned: its Rotation Z still reads 0.0. The lesson has just set it to -90, so that number is laid over it
+TURNED = [field((1660, 450, 1742, 468), '-90.0°', '#0F0F0F', '#E8E8E8', at=-1, pad=3, size=33)]
 
 
 # --- the longer lesson (2026-12-26) ---------------------------------------------------------------
@@ -1067,15 +1108,13 @@ def half_speed(im, t, starts, j, dt):
     n = 0 if j < 3 else min(299, round((t - starts[3]) * 60) % 320)
     at = film(im, '5.3-half', n)
     if j < 3:
-        rows_ = [('재생 시작 프레임', '0'), ('끝 프레임', '180'), ('재생 속도', '0.5' if j == 2 and dt > 1. else '1.0')]
         if j >= 1:
-            box(im, (1080, 90, 1860, 500), '#1D2429', 14, LINE, 3)
+            box(im, (1080, 90, 1860, 320), '#1D2429', 14, LINE, 3)
             tx(im, (1120, 146), 'Tutorial_Walk_Fwd', 42, ivory)
             tx(im, (1830, 146), '속성', 34, SUB, 'rm')
-            for k, (name, value) in enumerate(rows_):
-                y = 236 + 92 * k
-                tx(im, (1120, y), name, 40, GOLD if k == 2 and j == 2 else ivory)
-                cell(im, (1560, y - 36, 1820, y + 36), value, GOLD if k == 2 and j == 2 else LINE, ivory, 42)
+            tx(im, (1120, 240), '재생 속도', 42, GOLD if j == 2 else ivory)
+            tx(im, (1330, 242), 'Play Rate', 34, SUB)
+            cell(im, (1560, 204, 1820, 276), '0.5' if j == 2 and dt > 1. else '1.0', GOLD if j == 2 else LINE, ivory, 42)
         if j == 1 and dt < 1.:
             draw_over(im, [mouse(820, 560, 'R')], dt, None)
         return
@@ -1084,6 +1123,8 @@ def half_speed(im, t, starts, j, dt):
         p = at((x, y, 205.))[:2]
         if 120 < p[0] < 1800:
             plate(im, p[0], p[1], name, color, 40)
+        if j >= 5:          # the line names the whole way, 770 and 385: it stays marked while both walk it again
+            x = loc_of('5.3-half', 299, who)[0]
         if j >= 4 and x > 30:
             a, b = at((0., y + 75, 2.))[:2], at((x, y + 75, 2.))[:2]
             base.shaft(im, a, b, color, 1, 9)
@@ -1146,8 +1187,8 @@ ORDER = [
         S(2, '알약 모양의 선', focus=(150, 105, 290, 450), pic='5.3-03', view=(60, 80, 380, 480))], dict(**B(the_capsule), steps=[S(0, '캡슐', 'Capsule'), S(1, '바닥을 딛고 벽에 부딪히는 몸'), S(2, '보이는 몸은 아직 없다')]), [S(0, '연습용 몸', pic=('5.3-rest', 0, 200)), S(1, '콘텐츠 드로어  →  세팅', 'Settings', pic=('5.3-rest', 200, 201), over=[dialog(1060, 90, 800, '콘텐츠 드로어', [('추가', 'text'), ('임포트', 'text'), ('세팅', 'text')], mark=2)]),
          S(2, '엔진 콘텐츠 표시', 'Show Engine Content', pic=('5.3-rest', 200, 201), over=[dialog(1060, 90, 800, '세팅', [('엔진 콘텐츠 표시', 'check')], mark=0)])], dict(**B(five_names), steps=[S(0, 'TutorialTPP 찾기'), S(1, '비슷한 이름 다섯'), S(2, '종류를 읽고 고르기')]), dict(**B(by_kind), steps=[S(0, '스켈레탈 메시', 'Skeletal Mesh'), S(1, '스켈레톤', 'Skeleton'), S(2, '우리가 쓸 것')]), [S(0, '아웃라이너의 Character', pic='5.3-03', over=[dialog(1060, 90, 800, '아웃라이너    MyMap3', [(a, b) for a, b in PEOPLE if a != 'MyLevelSequence2'], mark=0)]),
          S(1, '디테일의 Mesh', 'Mesh (CharacterMesh0)', focus=(1230, 152, 1790, 179), pic='5.3-06', view=(1225, 60, 1791, 230)), S(2, '스켈레탈 메시 에셋', 'Skeletal Mesh Asset', focus=(15, 275, 540, 345), pic='5.3-04', view=(0, 240, 560, 480)),
-         S(3, 'TutorialTPP 넣기', focus=(310, 818, 656, 852), pic='5.3-04', view=(160, 540, 677, 873))], dict(**B(strange), steps=[S(0, '몸이 나타났다'), S(1, '이상한 점은?'), S(2, '발이 캡슐 한가운데'), S(3, '얼굴과 화살표가 다르다')]), dict(**B(pivots), steps=[S(0, '기준점', 'Pivot'), S(1, '캡슐은 한가운데'), S(2, '몸은 발밑'), S(3, '두 기준점이 겹쳤다')]), dict(**B(raised), steps=[S(0, 'Character 고르기'), S(1, '위치 Z   90', 'Location Z'), S(2, '캡슐의 가운데'), S(3, '바닥에서 90센티미터')]), dict(**B(lowered), steps=[S(0, 'Mesh 고르기'), S(1, '위치 Z   -90', 'Location Z'), S(2, '몸만 내려간다')]), dict(**B(signs), steps=[S(0, '90에서 90 내리기'), S(1, '발은 0, 바닥'), S(2, '빼기 부호를 빠뜨리면')]), dict(**B(faces), steps=[S(0, '회전 Z   -90', 'Rotation Z'), S(1, '몸이 화살표 쪽을 본다'), S(2, '화살표가 앞')]), [S(0, '플레이', pic=('5.3-rest', 0, 90), over=[PLAY]), S(1, '두 팔을 벌린 채 가만히', pic=('5.3-rest', 90, 230), over=[PLAY]), S(2, '동작은 아직 없다', pic=('5.3-rest', 230, 299), over=[PLAY])]]),
-('동작 넣기', [[S(0, '애니메이션 항목', 'Animation', focus=(1228, 500, 1500, 530), pic='5.3-06', view=(1225, 400, 1791, 690)), S(1, '애니메이션 모드', 'Animation Mode', focus=(248, 30, 430, 56), pic='5.3-07'),
+         S(3, 'TutorialTPP 넣기', focus=(310, 818, 656, 852), pic='5.3-04', view=(160, 540, 677, 873))], dict(**B(strange), steps=[S(0, '몸이 나타났다'), S(1, '이상한 점은?'), S(2, '발이 캡슐 한가운데'), S(3, '얼굴과 화살표가 다르다')]), dict(**B(pivots), steps=[S(0, '기준점', 'Pivot'), S(1, '캡슐은 한가운데'), S(2, '몸은 발밑'), S(3, '두 기준점이 겹쳤다')]), dict(**B(raised), steps=[S(0, 'Character 고르기'), S(1, '위치 Z   90', 'Location Z'), S(2, '캡슐의 가운데'), S(2, '바닥에서 90센티미터', late=1.7), S(3, '바닥 높이가 0이 아니라면'), S(4, '캡슐 아래 끝을 바닥에')]), dict(**B(lowered), steps=[S(0, 'Mesh 고르기'), S(1, '위치 Z   -90', 'Location Z'), S(2, '몸만 내려간다')]), dict(**B(signs), steps=[S(0, '90에서 90 내리기'), S(1, '발은 0, 바닥'), S(2, '빼기 부호를 빠뜨리면')]), dict(**B(faces), steps=[S(0, '회전 Z   -90', 'Rotation Z'), S(1, '몸이 화살표 쪽을 본다'), S(2, '화살표가 앞')]), [S(0, '플레이', pic=('5.3-rest', 0, 90), over=[PLAY]), S(1, '두 팔을 벌린 채 가만히', pic=('5.3-rest', 90, 230), over=[PLAY]), S(2, '동작은 아직 없다', pic=('5.3-rest', 230, 299), over=[PLAY])]]),
+('동작 넣기', [[S(0, '애니메이션 항목', 'Animation', focus=(1228, 512, 1500, 541), pic='5.3-06', view=(1225, 400, 1791, 690), over=TURNED, kind=REMADE), S(1, '애니메이션 모드', 'Animation Mode', focus=(248, 30, 430, 56), pic='5.3-07'),
          S(2, 'Use Animation Asset', focus=(248, 80, 430, 101), pic='5.3-07'), S(3, '파일 하나를 그대로 틀기', pic=('5.3-spot', 0, 240))],
     dict(**B(three_modes), steps=[S(0, '세 가지 방식', 'Animation Mode'), S(1, 'Use Animation Blueprint'), S(2, '상황을 보고 고르기'), S(3, 'Use Animation Asset'), S(4, '방금 고른 방식'), S(5, 'Use Custom Mode'), S(6, '직접 만든 방식'), S(7, '첫 번째는 다음 시간에')]),
     [S(0, '플레이할 애님', 'Anim to Play', focus=(30, 78, 590, 145), pic='5.3-08'), S(1, 'Tutorial_Walk_Fwd', focus=(326, 80, 552, 106), pic='5.3-08'),

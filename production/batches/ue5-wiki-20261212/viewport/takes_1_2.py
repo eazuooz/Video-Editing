@@ -293,12 +293,12 @@ def alone(t):         # 12: the original in the drawer
 
 def hidden(t):        # 8: picked by its name while the chair hides it
     t.do(ROOM, SUN, 'show BillboardSprites 0', 'show Grid 0', f'mesh Chair_A {CHAIR} 0 0 0 0 0 0', f'mesh Table {TABLE} 190 0 0',
-         'mesh Statue /Game/StarterContent/Props/SM_Statue.SM_Statue 12 0 44 0 0 0 0.55 0.55 0.55', 'select -', 'gizmo none', 'view lit')
+         'mesh Statue /Game/StarterContent/Props/SM_Statue.SM_Statue 12 0 44 0 0 0 0.55 0.55 0.55', 'mat Statue 0 /Game/StarterContent/Materials/M_Metal_Gold.M_Metal_Gold', 'select -', 'gizmo none', 'view lit')
     r, h, target = 285., 105., (20., 0., 62.)
     ring = lambda a: (20 - r * math.cos(math.radians(a)), -r * math.sin(math.radians(a)), h)
     t.cam(ring(0), target).settle(60)
     t.hold(1.)
-    t.do('select Statue')
+    t.do('select Statue', 'gizmo move')          # its arrows show in front of the chair
     t.hold(1.4)
     t.play(2.2, lambda q, _: t.cam(ring(105 * q), target))
     t.hold(1.)

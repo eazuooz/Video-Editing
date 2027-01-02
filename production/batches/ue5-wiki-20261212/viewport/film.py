@@ -5,6 +5,7 @@ Run through scripts/Invoke-ProductionJob.ps1 from the repository root.
   film.py build                   copy the room project and compile Stage.cpp (again after a change)
   film.py look  1.2 [take ...]    every 15th frame only, as a contact sheet (fast check, no clip)
   film.py shoot 1.2 [take ...]    all frames at 60 Hz -> work/ue-native-v1/clips/<take>.mp4 + .json
+  film.py ui script.txt label     run the commands of a file; for pictures of the editor's own windows and menus ("ui" in Stage.cpp)
 
 takes_1_2.py has TAKES = {'1.2-zoom': function(Take)}. Commands are listed in Stage.cpp (Run).
 The state of every frame (camera, values) is kept in the .json, so that a lesson can show the real numbers.
@@ -529,5 +530,8 @@ if __name__ == '__main__':
         look(rest[0], rest[1:], next((int(a[8:]) for a in sys.argv if a.startswith('--every=')), 15))
     elif mode == 'shoot':
         shoot(rest[0], rest[1:], '--again' in sys.argv)
+    elif mode == 'ui':          # film.py ui <script.txt> <label>: the commands of a file as they are (pictures of the editor's own windows, Stage.cpp "ui")
+        text = run(Path(rest[0]).read_text('utf8').splitlines(), rest[1])
+        print('\n'.join(x.split('LogTemp: Display: ')[-1] for x in text.splitlines() if 'UI ' in x))
     else:
         sys.exit(__doc__)

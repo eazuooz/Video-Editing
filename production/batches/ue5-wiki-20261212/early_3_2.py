@@ -354,6 +354,21 @@ def times_(im, t, starts, j, dt):
     tx(im, (1040, 560), '곱하기', 48, GOLD, 'mm')
 
 
+def thirty(im, t, starts, j, dt):
+    """Where the 30 goes: the Constant on B and its Value in Details. After that the bars."""
+    if j >= 2:
+        return bars(im, t, starts[1:], j - 1, dt)
+    pic = pic_of('3.2-35')
+    cam = camera(pic, (40, 60, 960, 498), None)                   # the view scene 30 ends with
+    im.paste(paint(pic, cam))
+    typed = j == 1 and dt > 1.
+    draw_over(im, THIRTY if typed else ZERO, 9., cam)
+    base.marker(im, onto(HUNDRED, cam))
+    if j == 1:
+        draw_values(im, dict(x=1010, y=704, w=540, title='디테일 (Details)', rows=[('Value', '30.0' if typed else '0.0')]), None)
+        base.marker(im, (1380, 786, 1540, 838))
+
+
 def bars(im, t, starts, j, dt):
     """Only the part that is not zero grows."""
     q = ramp(t, starts[2], starts[2] + 1.3) if j >= 2 else 0
@@ -385,32 +400,38 @@ def edges(im, t, starts, j, dt):
         return
     for k, (v, index) in enumerate(STRONG):
         x = 60 + 456 * k
-        play(im, (x, 110, x + 432, 700), '3.2-bright', index, ((959.5 - 254) / 1920, (539.5 - 347) / 1080, (959.5 + 254) / 1920, (539.5 + 347) / 1080), GOLD if j == 2 else LINE)
-        tx(im, (x + 216, 764), f'× {v}', 54, GOLD, 'mm')
-        cx, cy = x + 216, 405
-        if j == 1:
+        play(im, (x, 96, x + 432, 686), '3.2-bright', index, ((959.5 - 254) / 1920, (539.5 - 347) / 1080, (959.5 + 254) / 1920, (539.5 + 347) / 1080), GOLD if j == 3 else LINE)
+        tx(im, (x + 216, 738), f'× {v}', 52, GOLD, 'mm')
+        tx(im, (x + 216, 796), f'빨강 {v}  ·  초록 0  ·  파랑 0', 30, ivory if j == 1 else SUB, 'mm')          # the value sent to Emissive Color
+        cx, cy = x + 216, 391
+        if j == 2:
             circle(im, cx, cy, 74, None, ivory, 5)
-        else:
+        elif j == 3:
             q = ramp(dt, .15 * k, .15 * k + .5)
             ImageDraw.Draw(im).arc((cx - 196, cy - 196, cx + 196, cy + 196), -90, -90 + 360 * q, fill=GOLD, width=6)
-    tx(im, (960, 850), '가운데는 비슷하다' if j == 1 else '가장자리로 번지는 빛이 넓어진다', 46, ivory if j == 1 else GOLD, 'mm')
+    tx(im, (960, 866), ('값은 빨강뿐인데, 아주 밝은 빛은 화면에서 노랗고 하얗게 보인다', '× 10부터 가운데는 이미 밝아서 비슷하다', '가장자리로 번지는 빛이 넓어진다')[j - 1], 44, GOLD if j != 2 else ivory, 'mm')
 
 
 def alpha(im, t, starts, j, dt):
-    """Alpha goes with the color; Opacity takes its own number."""
+    """Alpha stays with the color: the 1 we typed or 0.5, the cube hides what is behind it. Opacity takes its own number.
+
+    Steps: the alpha, it is 1, lowered to 0.5, the line goes to Base Color only, the same 0.5, into Opacity.
+    """
     names = (('R', '#E8261A'), ('G', '#2FBF4A'), ('B', '#2F6BFF'), ('A', '#C9D0D6'))
-    a = node(im, 100, 80, 420, '색 노드', (), ((' ', ivory), *names), head=YELLOWISH, lit=('A',) if j == 0 else (' ',) if j == 1 else (), size=38)
-    b = node(im, 800, 130, 440, 'M_YamYami', RESULT, (), head=BROWN, lit=('베이스 컬러',) if j == 1 else ('오파시티',), size=38)
-    tx(im, (300, a['A'][1]), '알파  0.5', 40, GOLD if j == 0 else SUB, 'mm')
-    wire(im, a[' '], b['베이스 컬러'], 1, ivory if j < 3 else LINE, 7, (dt * .6) % 1 if j == 1 else None)
-    if j >= 3:
+    a = node(im, 100, 80, 420, '색 노드', (), ((' ', ivory), *names), head=YELLOWISH, lit=('A',) if j < 3 else (' ',) if j == 3 else (), size=38)
+    b = node(im, 800, 130, 440, 'M_YamYami', RESULT, (), head=BROWN, lit=('베이스 컬러',) if j == 3 else ('오파시티',) if j > 3 else (), size=38)
+    tx(im, (270, a['A'][1]), ('알파', '알파  1', '알파 1 → 0.5')[j] if j < 3 else '알파  0.5', 40, GOLD if j < 3 else SUB, 'mm')
+    wire(im, a[' '], b['베이스 컬러'], 1, ivory if j < 4 else LINE, 7, (dt * .6) % 1 if j == 3 else None)
+    if j >= 4:
         c = number(im, 100, 620, '0.5', 420, True, GOLD)
-        wire(im, c[' '], b['오파시티'], ramp(dt, 0, .9) if j == 3 else 1, ivory, 7)
-    see = j == 4 or j == 3 and dt > .9
+        wire(im, c[' '], b['오파시티'], ramp(dt, 0, .9) if j == 4 else 1, ivory, 7)
+    see = j == 5 or j == 4 and dt > .9
     play(im, (1310, 130, 1870, 690), '3.2-glass', 450 if see else 100, (.5 - .25, .05, .5 + .25, .05 + .8889), GOLD if j >= 2 else LINE)
-    tx(im, (1590, 750), '뒤가 비친다' if see else '비치지 않는다', 44, GOLD if see else SUB, 'mm')
-    if j == 4:
-        tx(im, (960, 866), '같은 0.5라도, 들어가는 핀이 다르면 하는 일도 다르다', 44, GOLD, 'mm')
+    tx(im, (1590, 750), '뒤가 비친다' if see else '비치지 않는다', 44, GOLD if see or j == 2 else SUB, 'mm')
+    if j == 3:
+        tx(im, (960, 866), '색 노드의 선은 베이스 컬러에만 이어져 있다', 44, GOLD, 'mm')
+    if j == 5:
+        tx(im, (960, 866), '같은 0.5라도, 오파시티에 넣어야 뒤가 비친다', 44, GOLD, 'mm')
 
 
 def recap(im, t, starts, j, dt):
@@ -428,8 +449,8 @@ def recap(im, t, starts, j, dt):
         base.fit_text(im, 960, 84, '이미시브 컬러  =  스스로 내는 빛', 50, 1400, GOLD, 'mm')
     elif j == 2:
         film(im, '3.2-glass', 450)
-        box(im, (560, 40, 1360, 128), INK, 12, GOLD, 3)
-        base.fit_text(im, 960, 84, '오파시티  =  비치는 정도', 50, 1400, GOLD, 'mm')
+        box(im, (400, 40, 1520, 128), INK, 12, GOLD, 3)
+        base.fit_text(im, 960, 84, '오파시티  =  비치는 정도  ·  0이면 다 비친다', 50, 1060, GOLD, 'mm')
     else:
         import numpy as np
         x = np.linspace(0, 1, 1500)[None, :, None]
@@ -452,18 +473,32 @@ PINMENU = [('선택한 핀 링크 끊기', 'text'), ('모든 핀 링크 끊기',
 NODEMENU = [('잘라내기', 'text'), ('복사', 'text'), ('복제', 'text'), ('삭제', 'text')]
 GRAPH2 = (40, 30, 760, 520)
 OPAQUE = field((176, 160, 300, 180), 'Opaque', '#0F0F0F', '#C0C0C0', -1, 6)
-THIRTY = [field((122, 384, 180, 405), '30', '#3E5C34', '#E8E8E8', -1, 4), field((179, 414, 226, 437), '30.0', '#0B0C0D', '#E8E8E8', -1, 4)]
+THIRTY = [field((128, 380, 153, 400), '30', '#3C5A20', '#E0E0E0', -1, 1, 23), field((180, 408, 222, 433), '30.0', '#0F120F', '#C9C9C9', -1, 3, 26)]          # over the 100 of 3.2-34 and 3.2-35, inside the title bar and the value box
+ZERO = [field((128, 380, 153, 400), '0', '#3C5A20', '#E0E0E0', -1, 1, 23), field((180, 408, 222, 433), '0.0', '#0F120F', '#C9C9C9', -1, 3, 26)]              # a Constant as it is when new
+SAME = '화면 속 이름은 장면마다 달라도, 고치는 것은 M_YamYami 하나'          # the captures come from materials with other names
+BARE = '화면의 구  =  메탈릭 · 러프니스를 잇지 않은 구'                    # the take 3.2-glow is not the learner's metal sphere
+
+
+def high(take, index, point, text, color='gold', at=.1, size=38):
+    """on(), kept below the upper edge of the picture."""
+    x, y = spot(take, index, point)
+    return chip(x, max(62, y), text, color, at, size, True)
+
+
 SCENES = {
     1: dict(take='3.2-hook', track=[(0, 100), (100, 230), (230, 360), (360, 479)], steps=[
         S(0, '빨간 구 두 개'), S(1, '색은 똑같다', '왼쪽은 고무공', over=[on('3.2-hook', 165, (0, -78, 140), '고무공', 'blue', 1.2, 42)]),
         S(2, '오른쪽은 크리스마스 장식', over=[on('3.2-hook', 295, (0, -78, 140), '고무공', 'blue', -1, 42), on('3.2-hook', 295, (0, 78, 140), '크리스마스 장식', 'gold', .1, 42)]), S(3, '색 말고 무엇이 다를까?')]),
-    2: [S(0, '3.2 머티리얼의 설정', pic=('3.2-hook', 240, 479)), S(1, '지난 시간', '빨간 머티리얼', pic=('3.1-slot', 60, 149)), S(2, '설정을 하나씩 더하기', '금속', pic=('3.2-ornament', 60, 209)),
-        S(3, '불빛', pic=('3.2-bright', 180, 269)), S(3, '유리', late=1.3, pic=('3.2-glass', 390, 479))],
+    2: [S(0, '3.2 머티리얼의 설정', pic=('3.2-hook', 240, 479)), S(1, '지난 시간', '빨간 머티리얼', pic=('3.1-slot', 60, 149)),
+        S(2, '시작하기 전에', '색은 다시 빨강으로', pic=('3.1-shared', 0, 89), over=[word('색은 다시 빨강으로', 960, at=.2)]),
+        S(3, '구와 큐브에 M_YamYami', pic=('3.1-shared', 89, 89), over=[word('색은 다시 빨강으로  ·  구와 큐브에 M_YamYami', 960)]),
+        S(4, '설정을 하나씩 더하기', '금속', pic=('3.2-ornament', 60, 209)), S(5, '불빛', pic=('3.2-bright', 180, 269)), S(5, '유리', late=1.3, pic=('3.2-glass', 390, 479))],
     3: dict(board=inputs, steps=[S(0, '결과 노드의 입력 네 개'), S(1, '금속, 거칠기, 빛'), S(2, '뒤가 비치는 정도')]),
     4: dict(board=is_metal, steps=[S(0, '메탈릭 (Metallic)'), S(1, '표면이 금속인지'), S(2, '금속이 아니면 0, 금속이면 1')]),
     5: dict(board=one_number, steps=[S(0, '색에는 값이 여러 개'), S(1, '메탈릭은 숫자 하나'), S(2, 'Constant', '숫자 하나를 내보내는 노드')]),
-    6: [S(0, '빈 곳을 오른쪽 클릭', **RED_GRAPH, over=[mouse(1000, 620, 'R')]), S(1, 'Constant 검색', **RED_GRAPH, over=[dialog(1120, 70, 720, '검색     constant', FOUND, at=.1)], kind=REMADE),
-        S(2, '이름 뒤에 숫자가 없는 것', 'Constant', **RED_GRAPH, over=[dialog(1120, 70, 720, '검색     constant', FOUND, mark=0, at=-1)], kind=REMADE), S(3, '색 노드 아래에 놓기', focus=ONE_, **NUMBER)],
+    6: [S(0, '빈 곳을 오른쪽 클릭', **RED_GRAPH, over=[mouse(1000, 620, 'R'), frame((466, 37, 654, 61), 'gold', .3), chip(540, 62, SAME, 'gold', .3, 34, True)]),
+        S(1, 'Constant 검색', **RED_GRAPH, over=[chip(540, 62, SAME, 'gold', -1, 34, True), dialog(1120, 70, 720, '검색     constant', FOUND, at=.1)], kind=REMADE),
+        S(2, '이름 뒤에 숫자가 없는 것', 'Constant', **RED_GRAPH, over=[chip(540, 62, SAME, 'gold', -1, 34, True), dialog(1120, 70, 720, '검색     constant', FOUND, mark=0, at=-1)], kind=REMADE), S(3, '색 노드 아래에 놓기', focus=ONE_, **NUMBER)],
     7: [S(0, '처음 값은 0', focus=ONE_, **NUMBER), S(1, '노드를 고르고 디테일에서', 'Value', (234, 31, 358, 53), pic='3.2-05', view=(0, 0, 420, 200)),
         S(1, 'Value  1', 'Enter', (234, 31, 358, 53), pic='3.2-05', view=(0, 0, 420, 200), over=[field((236, 33, 356, 51), '1.0', at=-1, size=40)], late=1.9, kind=REMADE)],
     8: dict(board=connect, steps=[S(0, '값을 바꿔도 구는 그대로'), S(1, '아직 잇지 않았다'), S(2, '출력 핀을 끌어서'), S(3, '메탈릭 (Metallic)에 잇기')]),
@@ -491,18 +526,20 @@ SCENES = {
     23: dict(take='3.2-gold', track=[(0, 89), (90, 210), (210, 330), (330, 419)], steps=[
         S(n, a, b, over=[panel('Left', R_, x=60, w=430, title='왼쪽', at=.1 if n == 0 else -1), panel('Right', R_, x=1430, w=430, title='오른쪽', at=.1 if n == 0 else -1)])
         for n, a, b in ((0, '같은 조명, 금색 구 두 개', ''), (1, '오른쪽만 거칠게', ''), (2, '작은 빛이 넓게 퍼진다', ''), (3, '색 값은 그대로', ''))]),
-    24: dict(take='3.2-chair', track=[(0, 110), (110, 179), (180, 330), (330, 479)], steps=[S(0, '두 재료가 섞인 의자'), S(1, '메탈릭 값만 보면'), S(2, '테두리는 하얗다', '메탈릭 1  =  금속'), S(3, '방석은 까맣다', '메탈릭 0  =  금속이 아님')]),
+    24: dict(take='3.2-chair', track=[(0, 110), (110, 179), (180, 330), (330, 479)], steps=[S(0, '두 재료가 섞인 의자'), S(1, '메탈릭 값만 보면', '보기 모드  Buffer Visualization  ·  Metallic'), S(2, '테두리는 하얗다', '메탈릭 1  =  금속'), S(3, '방석은 까맣다', '메탈릭 0  =  금속이 아님')]),
     25: dict(board=own_light, steps=[S(0, '밖에서 온 빛'), S(1, '스스로 내는 빛'), S(2, '어두워져도 보이는 숫자'), S(3, '이미시브 컬러 (Emissive Color)')]),
     26: [S(0, '맨 위 핀을 한 번 더', focus=(206, 81, 236, 103), pic='3.2-20', view=(40, 30, 700, 344), over=[mouse(800, 470, 'L')]), S(1, '이미시브 컬러에 잇기', focus=(450, 220, 566, 243), pic='3.2-25', view=(40, 20, 690, 330)),
          S(2, '핀 하나에서 선 여러 개', focus=(196, 74, 226, 97), pic='3.2-25', view=(40, 20, 690, 330))],
-    27: dict(take='3.2-glow', track=[(0, 119), (120, 239), (240, 389)], steps=[S(0, '밝은 쪽만 보면', '차이가 작다'), S(1, '그늘진 쪽을 보자'), S(2, '어둡던 곳까지 빨갛다', '이미시브 컬러를 이은 뒤')]),
+    27: dict(take='3.2-glow', track=[(0, 119), (120, 239), (240, 389), (389, 389)], steps=[
+        S(0, '밝은 쪽만 보면', '차이가 작다', over=[word(BARE, 470, 'blue', .3, 66)]), S(1, '그늘진 쪽을 보자', over=[word(BARE, 470, 'blue', -1, 66)]), S(2, '어둡던 곳까지 빨갛다', '이미시브 컬러를 이은 뒤', over=[word(BARE, 470, 'blue', -1, 66)]),
+        S(3, '화면의 구는 선을 잇지 않고 찍었다', '금속 구슬과 달라 보여도 괜찮다', over=[word(BARE, 470, 'gold', -1, 66), panel('Ball', M_, R_, at=.2)])]),
     28: dict(board=times_, steps=[S(0, '아직 약한 불빛'), S(1, '밝기만 올리려면'), S(2, '색에 숫자를 곱한다'), S(3, 'Multiply', '곱하기')]),
     29: [S(0, '이미시브 컬러 선 끊기', focus=(450, 220, 566, 243), pic='3.2-25', view=(40, 20, 690, 330)), S(1, '숫자 노드 두 개', '이제 쓰지 않는다', pic='3.2-25', view=(40, 90, 760, 520), over=[frame((126, 286, 262, 349), 'gold', .1), frame((126, 434, 262, 497), 'gold', .5)]),
          S(2, '골라서 Delete', '노드 지우기', pic='3.2-25', view=(40, 90, 760, 520), over=[key(960, 780, 'Delete', .1), frame((126, 286, 262, 349), 'red', -1), frame((126, 434, 262, 497), 'red', -1)]), S(2, '색만 남았다', late=1., **RED_GRAPH)],
     30: [S(0, 'Multiply 놓기', '가운데', TIMES_, pic='3.2-27', view=(40, 30, 960, 468)), S(1, 'A에는 빨간색', '', (470, 312, 512, 338), pic='3.2-29', view=(40, 30, 960, 468)),
-         S(2, 'B에는 새 Constant', pic='3.2-34', view=(40, 60, 960, 498), over=[*THIRTY, frame(HUNDRED, 'gold', .1), frame((470, 344, 512, 370), 'gold', .7)], kind=REMADE), S(3, '결과는 이미시브 컬러로', focus=(806, 240, 912, 266), pic='3.2-35', view=(40, 60, 960, 498), over=THIRTY, kind=REMADE)],
-    31: dict(board=bars, steps=[S(0, 'B에 30'), S(1, '초록과 파랑은 그대로 0'), S(2, '빨강만 커진다'), S(3, '색은 그대로, 밝기만')]),
-    32: dict(board=edges, steps=[S(0, '1  →  10  →  30  →  100'), S(1, '가운데는 이미 밝다'), S(2, '가장자리로 번지는 빛')]),
+         S(2, 'B에는 새 Constant', pic='3.2-34', view=(40, 60, 960, 498), over=[*ZERO, frame(HUNDRED, 'gold', .1), frame((470, 344, 512, 370), 'gold', .7)], kind=REMADE), S(3, '결과는 이미시브 컬러로', focus=(806, 240, 912, 266), pic='3.2-35', view=(40, 60, 960, 498), over=ZERO, kind=REMADE)],
+    31: dict(board=thirty, steps=[S(0, 'B에 이은 Constant 고르기', kind=REMADE), S(1, '디테일의 Value', '30', kind=REMADE), S(2, '초록과 파랑은 그대로 0'), S(3, '빨강만 커진다'), S(4, '색은 그대로, 밝기만')]),
+    32: dict(board=edges, steps=[S(0, '1  →  10  →  30  →  100'), S(1, '값은 여전히 빨강뿐', '아주 밝은 빛은 노랗고 하얗게 보인다'), S(3, '가운데는 10부터 이미 밝다'), S(5, '가장자리로 번지는 빛')]),
     33: dict(take='3.2-bright', track=[(270, 330), (330, 389), (390, 479)], steps=[S(0, '100을 곱했다고', '100배로 보이지는 않는다', over=[panel('Ball', ('B', 'Glow', 0), title='Multiply', w=420, x=1430)]), S(1, '화면의 밝기에는 끝이 있다', over=[panel('Ball', ('B', 'Glow', 0), title='Multiply', w=420, x=1430)]),
                                                                                            S(2, '모양이 뭉개지면 낮추기', over=[panel('Ball', ('B', 'Glow', 0), title='Multiply', w=420, x=1430)])]),
     34: [S(0, '밝기가 그대로라면', focus=(806, 240, 912, 266), pic='3.2-35', view=(40, 60, 960, 498)), S(1, '선을 거꾸로 따라가기', pic='3.2-35', view=(420, 160, 960, 417), over=[arrow((800, 262), (596, 322), 'gold', .1)]),
@@ -518,12 +555,14 @@ SCENES = {
     40: [S(0, '새 Constant에 0.5', pic='3.2-40', view=(40, 60, 700, 480)), S(1, '오파시티에 잇기', focus=(428, 249, 512, 273), pic='3.2-42', view=(40, 60, 700, 480)), S(2, '오파시티 마스크가 아니다', pic='3.2-42', view=(300, 170, 739, 379), over=[frame((428, 280, 532, 303), 'red', .1)]),
          S(3, '바로 위의 오파시티', focus=(428, 249, 512, 273), pic='3.2-42', view=(300, 170, 739, 379)), S(4, '적용 (Apply)', '', (108, 61, 182, 94), pic='3.1-13', view=(0, 20, 560, 287))],
     41: dict(take='3.2-behind', track=[(0, 60), (60, 130), (130, 239), (240, 359)], steps=[S(0, '레벨에서 확인하기'), S(1, '큐브와 의자가'), S(2, '화면에서 겹치도록'), S(3, '붉은 표면 너머의 의자', '오파시티 0.5')]),
-    42: dict(board=alpha, steps=[S(0, '색 노드의 알파'), S(1, '베이스 컬러로 간 값'), S(2, '투명도에는 쓰이지 않는다'), S(3, '오파시티에 넣은 0.5'), S(4, '핀이 다르면 하는 일도 다르다')]),
-    43: dict(take='3.2-gone', track=[(0, 89), (90, 130), (130, 179), (180, 240), (240, 329)], steps=[
+    42: dict(board=alpha, steps=[S(0, '색 노드의 알파'), S(1, '우리가 둔 값', '알파 1'), S(2, '0.5로 낮춰도', '투명해지지 않는다'), S(3, '베이스 컬러에만 이어져 있다'), S(4, '같은 0.5라도'), S(5, '오파시티에 넣어야 비친다')]),
+    43: dict(take='3.2-gone', track=[(0, 89), (90, 130), (130, 179), (180, 240), (240, 329), (329, 329)], steps=[
         S(0, '오파시티 0', over=[panel('Box', ('오파시티', 'Opacity', 2))]), S(1, '사라진 것 같지만'), S(2, '지워진 것은 아니다'),
-        S(3, '아웃라이너에서 이름 클릭', over=[dialog(1290, 90, 560, '아웃라이너', [('Chair_far', 'item'), ('Box', 'item')], mark=1, at=-1)]), S(4, '그 자리에 그대로', over=[dialog(1290, 90, 560, '아웃라이너', [('Chair_far', 'item'), ('Box', 'item')], mark=1, at=-1)])]),
-    44: dict(take='3.2-two', track=[(0, 80), (80, 170), (170, 260), (260, 359)], steps=[
-        S(0, '머티리얼 하나 더 만들기'), S(1, '구', '메탈릭 1  ·  러프니스 0.1', over=[on('3.2-two', 125, (0, -85, 128), '메탈릭 1, 러프니스 0.1')]),
-        S(2, '큐브', '메탈릭 0  ·  러프니스 0.8', over=[on('3.2-two', 215, (0, -85, 128), '메탈릭 1, 러프니스 0.1', at=-1), on('3.2-two', 215, (0, 85, 132), '메탈릭 0, 러프니스 0.8', 'blue')]), S(3, '둘 다 빨간색으로 비교')]),
+        S(3, '아웃라이너에서 이름 클릭', over=[dialog(1290, 90, 560, '아웃라이너', [('Chair_far', 'item'), ('Cube', 'item')], mark=1, at=-1)]), S(4, '그 자리에 그대로', over=[dialog(1290, 90, 560, '아웃라이너', [('Chair_far', 'item'), ('Cube', 'item')], mark=1, at=-1)]),
+        S(5, '확인했으면 값을 다시 0.5로', '오파시티  0  →  0.5', over=[word('오파시티를 다시 0.5로', 420, at=.2)])]),
+    44: dict(take='3.2-two', track=[(0, 60), (60, 130), (130, 210), (210, 290), (290, 359)], steps=[
+        S(0, '새 머티리얼 두 개 만들기', over=[word('새 머티리얼 두 개', 640, at=.2)]), S(1, '새 머티리얼은 다시 불투명', '메탈릭과 러프니스를 쓸 수 있다', over=[word('새 머티리얼  =  불투명 (Opaque)', 640, at=.1)]),
+        S(3, '구에 입힐 것', '메탈릭 1  ·  러프니스 0.1', over=[high('3.2-two', 170, (0, -85, 128), '메탈릭 1, 러프니스 0.1')]),
+        S(4, '큐브에 입힐 것', '메탈릭 0  ·  러프니스 0.8', over=[high('3.2-two', 250, (0, -85, 128), '메탈릭 1, 러프니스 0.1', at=-1), high('3.2-two', 250, (0, 85, 132), '메탈릭 0, 러프니스 0.8', 'blue')]), S(5, '둘 다 빨간색으로 비교')]),
     45: dict(board=recap, steps=[S(0, '메탈릭과 러프니스'), S(1, '이미시브 컬러', '스스로 내는 빛'), S(2, '오파시티', '비치는 정도'), S(3, '다음 시간  3.3', '그라데이션'), S(4, '자리마다 달라지는 색')]),
 }

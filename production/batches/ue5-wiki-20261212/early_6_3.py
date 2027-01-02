@@ -1,10 +1,19 @@
-"""Pictures of the scenes added to lesson 6.3: what UI, HUD and UMG are, the designer, the way of a sentence to the screen, practice.
+"""Pictures of the scenes added to lesson 6.3: what UI, HUD and UMG are, the designer, the way of a sentence to the screen, practice,
+and of the scenes drawn again after the review of 2026-12-31 (REDRAWN).
 
 The game behind the drawn screens is viewport/takes_6_1.py; the words on it are drawn, the finished screen is the capture 6.3-21.
 """
+import functools
+
+import numpy as np
+
 from late_kit import *
 
+import late_kit as kit
+
 WIDGET = '6.3-07'
+FIRST = '텍스트 블록'          # the words typed into the text block; the level writes 'Hello Widget!' over them later
+CANVAS = '#262626'            # the designer's canvas in the captures
 AREAS = {'palette': (2, 92, 200, 396), 'canvas': (206, 92, 944, 690), 'tree': (2, 402, 200, 690), 'details': (948, 92, 1278, 690)}
 
 
@@ -107,7 +116,7 @@ VIEW = game(SCREEN)
 
 def route(im, t, starts, j, who):
     """Level -> variable -> text on the screen. who: which part the scene is about, one entry a step."""
-    old, new = '안녕!', 'Hello Widget!'
+    old, new = FIRST, 'Hello Widget!'
     way = who[j]
     has = lambda w: any(w in who[k] for k in range(j + 1))
     since = lambda w: starts[min(k for k in range(len(who)) if w in who[k])]
@@ -152,10 +161,10 @@ def ask(im, t, starts, j):
             r = (x, 120, x + 280, 360)
             play(im, r, '6.1-view', 230 + 30 * i, (.24, .1, .76, .87), GOLD if n == i else LINE)
             if i <= n or j == 0:
-                say(im, (x + 14, 152), 'Hello Widget!' if changed else '안녕!', 30)
+                say(im, (x + 14, 152), 'Hello Widget!' if changed else FIRST, 30)
         box(im, (640, 560, 1280, 760), '#4A2443', 16, GOLD if j == 3 else '#F06BD0', 5)
         tx(im, (960, 610), '변수  Message', 38, SUB, 'mm')
-        tx(im, (960, 690), 'Hello Widget!' if changed else '안녕!', 54, '#F7A8E2', 'mm')
+        tx(im, (960, 690), 'Hello Widget!' if changed else FIRST, 54, '#F7A8E2', 'mm')
         if j:
             x = 200 + 306 * n
             base.shaft(im, (x, 372), (960 + round((x - 960) * .25), 548), COLORS['gold'], 1., 9)
@@ -174,9 +183,12 @@ def ask(im, t, starts, j):
     base.fit_text(im, 960, 720, '바뀐 글자만 고쳐 쓴다' if calm else '글자마다, 그릴 때마다 묻는다', 56, 1700, GREEN if calm else GOLD, 'mm')
 
 
-def task(im, t, starts, j):
-    """Two texts in the upper corners; the second is anchored to the right corner and follows it."""
-    wave = 0 if j < 7 else .5 - .5 * math.cos((t - starts[7]) * 2.1)
+def task(im, t, starts, j, hint=False):
+    """Two texts in the upper corners; in the hint the second is anchored to the right corner and follows it."""
+    if hint:          # steps of the hint: 0 the right text, 1 its anchor, 2 what an anchor is, 3 where to set it, 4 the screen changes
+        wave, j = (0 if j < 4 else .5 - .5 * math.cos((t - starts[4]) * 2.1)), (5, 6, 6, 6, 7)[j]
+    else:
+        wave = 0
     x0, x1 = 250, 1670 - round(430 * wave)
     r = (x0, 110, x1, 690)
     part_w = min(1., .84 * 1080 / 1920 * (x1 - x0) / 580)
@@ -196,12 +208,224 @@ def task(im, t, starts, j):
         for dx, dy in ((-1, 0), (0, 1)):
             ln(im, [c, (c[0] + 60 * dx, c[1] + 60 * dy)], GREEN, 10)
         circle(im, c[0], c[1], 14, GREEN, ivory, 3)
-        base.fit_text(im, (x0 + x1) / 2, 770, '앵커 (Anchor):  오른쪽 위', 52, 1300, GREEN, 'mm')
-    else:
+        if not hint:
+            base.fit_text(im, (x0 + x1) / 2, 770, '앵커 (Anchor):  오른쪽 위', 52, 1300, GREEN, 'mm')
+    elif not hint:
         tx(im, (960, 780), '오늘의 과제', 52, GOLD, 'mm')
 
 
-DESIGN = dict(pic=WIDGET, view=(0, 60, 1280, 700))
+
+
+# --- scenes drawn again after the review of 2026-12-31 ----------------------------------------------
+# The finished scenes showed the editor after a step, not the step: the menu that makes the widget blueprint, the text
+# block inside the panel, the words on the canvas, the Bind menu, the first play. Names of menus and windows are those
+# of the installed 5.8 source (WidgetBlueprintFactory.cpp, SPropertyBinding.cpp, CanvasSlotCustomization.cpp, Widget.cpp).
+
+def shown(step, paint, until=None):
+    return lambda im, t, starts, j: kit._show(im, t, starts, step, paint, until)
+
+
+def words(im, rect, text, on=False):
+    """The text of MyWidget1 on a game picture in rect, at the place and size it has in the capture 6.3-20."""
+    s = (rect[2] - rect[0]) / 1920
+    x, y, size = rect[0] + round(78 * s), rect[1] + round(92 * s), max(22, round(64 * s))
+    tx(im, (x + 3, y + 3), text, size, '#27364F')
+    tx(im, (x, y), text, size, '#FFFFFF')
+    if on:
+        base.marker(im, (x - 20, y - round(size * .78), x + round(font(size).getlength(text)) + 20, y + round(size * .78)))
+
+
+def played(im, rect, text, on=False):
+    """The level before the level blueprint writes anything: the take of 6.2 (same level, no widget), the words drawn on it."""
+    play(im, rect, '6.2-47', 0)
+    words(im, rect, text, on)
+
+
+@functools.lru_cache(1)
+def greeting():
+    """The letters of the widget as the take 6.3-21 shows them: the same view with the widget and without it (6.2-47)."""
+    spot_ = (66, 52, 480, 130)
+    a, b = (np.asarray(pic_of(k).convert('RGB').crop(spot_)).astype(float) for k in (('6.3-21', 0), ('6.2-47', 0)))
+    share = np.clip(((a - b) / (255 - b)).min(2), 0, 1)
+    return Image.fromarray((np.clip((share - .15) / .7, 0, 1) * 255).astype('uint8')), spot_[:2]
+
+
+def crossing(im, t, keys=False, gap=False):
+    """The finished level of 6.3-21, seen nearer: the camera goes from side to side, the words stay. The take is one
+    swing of 360 frames; the ball is farthest right at frame 90 (camera left) and farthest left at 270."""
+    n = (80 + round(t * 60)) % 360
+    _, f = moment(('6.3-21', n, n), 0)
+    im.paste(f.crop((384, 356, 1536, 904)).resize((W, EDGE), LANCZOS), (0, 0))
+    mask, (x, y) = greeting()
+    for d, color in ((3, '#27364F'), (0, '#FFFFFF')):
+        im.paste(Image.new('RGB', mask.size, color), (x + d, y + d), mask)
+    if not gap:
+        base.marker(im, (54, 46, 486, 134))
+    if keys:
+        for k, (x, name) in enumerate(((890, '←'), (1030, '→'))):
+            held = (90 <= n < 270) == bool(k)
+            box(im, (x - 52, 786, x + 52, 872), '#090C0F', 12)
+            box(im, (x - 52, 782 + 8 * held, x + 52, 858 + 8 * held), GOLD if held else '#F3F5F4', 12, '#9FB0B8', 3)
+            tx(im, (x, 820 + 8 * held), name, 44, '#12181C', 'mm')
+    if gap:
+        for a, b in (((4, 92), (70, 92)), ((190, 4), (190, 54))):
+            ln(im, [a, b], '#12202A', 14), ln(im, [a, b], GREEN, 7)
+        plate(im, 880, 92, '모서리까지의 간격은 그대로', GREEN, 38)
+
+
+def ask_umg(im, t, starts, j):
+    if j < 2:
+        base.fit_text(im, 960, 742, 'UMG  =  언리얼의 UI 제작 도구', 58, 1500, GOLD, 'mm')
+        if j == 1 and t > starts[1] + .25:
+            base.marker(im, (544, 82, 760, 138))
+
+
+MENUS = (window(2, (70, 220, 590, 410), 'Content Drawer', ['＋ Add      추가'], {2: 0}),
+         window(3, (690, 220, 1230, 560), 'Add 메뉴', [('…', SUB), 'User Interface  ▶     유저 인터페이스', ('…', SUB)], {3: 1}),
+         window(4, (1330, 220, 1860, 480), 'User Interface', ['Widget Blueprint     위젯 블루프린트', ('…', SUB)], {4: 0}),
+         dart(3, (604, 330), (676, 330)), dart(4, (1244, 390), (1316, 350)),
+         text(2, 960, 700, '콘텐츠 드로어는 에디터 왼쪽 아래의 Content Drawer 버튼으로 엽니다', 38, SUB),
+         text(2, 960, 110, '레벨 에디터에서', 44, ivory))
+
+
+def asset(im, t, starts, j):
+    """The new asset in the Content Drawer, named and opened."""
+    if j != 1:
+        return
+    x, y = 780, 210
+    box(im, (x, y, x + 360, y + 420), '#22272C', 14, GOLD, 4)
+    box(im, (x + 40, y + 36, x + 320, y + 290), '#31566E', 10)
+    for k in range(3):
+        box(im, (x + 90, y + 100 + 56 * k, x + 270 - 40 * k, y + 128 + 56 * k), '#DCE6EA', 6)
+    box(im, (x + 30, y + 318, x + 330, y + 384), '#0D1114', 8, '#4AA8F0', 3)
+    tx(im, (x + 180, y + 351), 'MyWidget1', 40, ivory, 'mm')
+    tx(im, (960, 110), '콘텐츠 드로어에 생긴 새 에셋', 44, ivory, 'mm')
+    if t > starts[1] + 1.1:
+        base.fit_text(im, 960, 720, '이름을 MyWidget1로 정하고  →  더블 클릭으로 열기', 46, 1500, GOLD, 'mm')
+
+
+def tree(im, t, starts, j):
+    if j >= 2:
+        base.shaft(im, (382, 716), (1196, 468), COLORS['gold'], ramp(t, starts[2], starts[2] + .6), 8)
+    if j >= 3 and t > starts[3] + .3:
+        x = 1318
+        ln(im, [(x, 372), (x, 452), (x + 56, 452)], GOLD, 6)
+        base.fit_text(im, 1550, 640, '한 칸 안쪽  =  패널 안에 들어 있다', 44, 620, GOLD, 'mm')
+
+
+def first_play(im, t, starts, j):
+    if j == 2:
+        for k, name in enumerate(('MyWidget1', 'MyMap4  레벨 블루프린트')):
+            x = 560 + 800 * k
+            box(im, (x - 330, 700, x + 330, 810), PANEL, 12, GOLD, 4)
+            base.fit_text(im, x, 732, name, 36, 620, SUB, 'mm')
+            tx(im, (x, 778), 'Compile  →  Save', 38, ivory, 'mm')
+    if j >= 3:
+        kit._show(im, t, starts, 3, lambda to: played(to, PLAY, FIRST, j == 4 and t > starts[4] + .25))
+    if j == 4 and t > starts[4] + .3:
+        plate(im, 960, 770, '왼쪽 위에 이 문구가 보이면 성공', GOLD, 44)
+
+
+PLAY = (240, 44, 1680, 854)
+OLD_PLAY, NEW_PLAY = (60, 150, 920, 634), (1000, 150, 1860, 634)
+
+
+def before_after(im, t, starts, j):
+    if j < 1:
+        return
+    def paint(to):
+        played(to, OLD_PLAY, FIRST, j == 1)
+        for r, name, below, lit_ in ((OLD_PLAY, '처음 플레이', '디자이너에 적어 둔 문구', False), (NEW_PLAY, '지금', '레벨이 써 준 문장', True)):
+            cx = (r[0] + r[2]) // 2
+            tx(to, (cx, r[3] + 50), name, 46, GOLD if lit_ else ivory, 'mm')
+            tx(to, (cx, r[3] + 104), below, 34, SUB, 'mm')
+        base.shaft(to, (926, 392), (994, 392), COLORS['gold'], 1., 10)
+    kit._show(im, t, starts, 1, paint)
+    if j >= 2:
+        q = ramp(t, starts[2], starts[2] + .4)
+        if q > 0:
+            base.fit_text(im, 960, 846, '레벨의 SET Message   →   변수 Message   →   GetText_0   →   화면의 글자', 40, 1800, GOLD if j == 3 else ivory, 'mm')
+
+
+def anchor_at(im, t, starts, j):
+    """Where the anchor is set: the Anchors row of the Details panel, and the choice at the upper right."""
+    if j == 2:
+        base.fit_text(im, 960, 790, '앵커 (Anchor)  =  글자가 화면의 어디를 기준으로 삼을지', 50, 1800, GREEN, 'mm')
+    if j == 3:
+        box(im, (1090, 300, 1500, 650), '#22272C', 14, '#56656E', 3)          # the choice: a small screen with its upper right corner taken
+        x, y = 1190, 390
+        box(im, (x, y, x + 210, y + 130), '#12171B', 6, '#9FB0B8', 3)
+        box(im, (x + 140, y + 12, x + 198, y + 42), GREEN, 4)
+        ln(im, [(x + 210, y - 18), (x + 210, y + 30)], GREEN, 7), ln(im, [(x + 162, y), (x + 228, y)], GREEN, 7)
+        base.marker(im, (x - 18, y - 26, x + 234, y + 146))
+        tx(im, (1295, 600), '오른쪽 위', 42, GOLD, 'mm')
+        base.shaft(im, (1016, 540), (1078, 500), COLORS['gold'], 1., 9)
+        base.fit_text(im, 960, 790, 'Details에서 Anchors를 찾아  오른쪽 위를 고른다', 50, 1800, GREEN, 'mm')
+    if j in (1, 4):
+        base.fit_text(im, 960, 790, '앵커 (Anchor):  오른쪽 위' if j == 1 else '화면 크기가 달라져도 모서리를 따라간다', 52, 1800, GREEN, 'mm')
+    if j == 0:
+        tx(im, (960, 780), '오른쪽 글자의 힌트', 52, GOLD, 'mm')
+
+
+TEXT04, TEXT07 = (286, 246, 360, 274), (282, 240, 420, 274)          # the text block on the canvas, small and at size 48
+ZOOM = (200, 196, 760, 462)
+BACK = field((284, 240, 480, 274), FIRST, CANVAS, '#FFFFFF', size=90)          # the first words again, at size 48
+PANEL_TAG = chip(960, 100, '오른쪽 Details 패널을 크게 본 모습', 'green', size=36, screen=True)
+FONT_TAG = chip(1500, 640, '오른쪽 Details 패널을 크게 본 모습', 'green', size=34, screen=True)
+BIND = field((600, 74, 666, 94), 'Bind  ▼', '#3A3A3A', '#E6E6E6', pad=6)
+PICK = field((600, 98, 738, 122), 'Create Binding', '#151515', '#F0F0F0', pad=8)
+
+REDRAWN = {
+'움직이지 않는 글자': B(lambda im, t, s, j: crossing(im, t))(
+    S(0, '카메라를 옮기면 공이 화면을 가로지른다', kind=REMADE), S(1, '글자는 이 자리에', kind=REMADE)),
+'화면 가장자리와 거리 재기': B(lambda im, t, s, j: crossing(im, t, True, j == 2))(
+    S(0, '방향키로 카메라 옮기기', '← →', kind=REMADE), S(1, '공은 움직여 보인다', '움직인 것은 카메라', kind=REMADE), S(2, '모서리와의 간격은 그대로', kind=REMADE)),
+'글자를 담을 위젯': B(shot(0, (528, 70), .45, '6.3-20', until=2), ask_umg, during(2, 99, *MENUS))(
+    S(0, 'UMG', '언리얼의 UI 제작 도구', kind='UE 5.8  실습 재현'), S(1, '이 글자를 UMG로 만든다', kind='UE 5.8  실습 재현'), S(2, 'Content Drawer → Add', '추가'),
+    S(2, 'User Interface', '유저 인터페이스', late=1.7), S(3, 'Widget Blueprint', '위젯 블루프린트')),
+'디자이너와 그래프': B(window(0, (560, 170, 1360, 600), 'Pick Parent Class for New Widget Blueprint', [('COMMON', SUB), 'User Widget', ('ALL CLASSES    …', SUB)], {0: 1}, until=1),
+    text(0, 960, 110, '위젯 블루프린트를 고르면 뜨는 창', 44, ivory, until=1), asset, shot(2, (0, 0), 1.5, '6.3-02', {2: (1041, 65, 1159, 89), 3: (1180, 65, 1258, 89)}, (0, 0, 1280, 609), color=INK))(
+    S(0, 'User Widget', '부모 클래스를 고르는 창에서 선택'), S(1, 'MyWidget1', '이름을 정하고 더블 클릭으로 열기'), S(2, 'Designer', '글자를 어디에 놓을까?', kind='에디터 안내'), S(3, 'Graph', '무슨 글자를 보여 줄까?', kind='에디터 안내')),
+'텍스트를 패널 안에 넣기': B(shot(0, (50, 100), 1.6, '6.3-04', {0: (6, 203, 186, 225), 1: TEXT04, (2, 3, 4): (8, 452, 200, 486)}, (0, 100, 700, 500)),
+    window(2, (1230, 150, 1870, 520), '계층구조  (Hierarchy)', ['▼  [MyWidget1]', '      ▼  [Canvas Panel]', '            [Text] "Text Block"'], {2: 2, 3: 2, 4: 2}),
+    text(2, 1550, 566, '[Canvas Panel]의 삼각형을 펼친 모습', 34, SUB), tree)(
+    S(0, 'Palette → COMMON → Text', 'COMMON 목록을 아래로 내리면 Text', kind='에디터 안내'), S(1, '캔버스 왼쪽 위에 놓기', 'Text Block이라는 글자가 생긴다', kind='에디터 안내'),
+    S(2, 'Hierarchy → [Canvas Panel]', '삼각형을 눌러 펼친다'), S(3, '한 칸 안쪽에 Text Block'), S(4, '패널 안에 들어갔다는 표시')),
+'처음 보일 문구': [
+    S(0, 'Text Block 선택', '캔버스나 Hierarchy에서 글자 클릭', TEXT04, pic='6.3-04', view=(0, 60, 1280, 700)),
+    S(1, 'Details → Content', '오른쪽 Details 패널', (5, 46, 150, 68), over=[PANEL_TAG], kind=REMADE),
+    S(2, 'Text', '텍스트 블록 입력', (318, 72, 548, 96), over=[PANEL_TAG], kind=REMADE),
+    S(3, '캔버스의 글자', '입력한 문구로 바뀐다', (288, 248, 372, 272), pic='6.3-04', view=ZOOM, over=[field((290, 250, 376, 270), FIRST, CANVAS, '#FFFFFF')], kind=REMADE),
+    S(4, '부품을 잘 골랐다', '', (288, 248, 372, 272), pic='6.3-04', view=ZOOM, over=[field((290, 250, 376, 270), FIRST, CANVAS, '#FFFFFF')], kind=REMADE)],
+'읽기 좋은 글자 크기': [
+    S(0, 'Appearance → Font', 'Details에서 Font 항목 펼치기', (5, 74, 150, 95), over=[FONT_TAG], kind=REMADE),
+    S(1, 'Font Family  ·  Typeface', 'Roboto  ·  Bold', (318, 100, 468, 150), over=[FONT_TAG], kind=REMADE),
+    S(2, 'Size', '48', (318, 154, 450, 177), over=[FONT_TAG], kind=REMADE),
+    S(3, '캔버스의 글자', '크고 굵어진다  ·  Color and Opacity는 흰색 그대로', TEXT07, pic=WIDGET, view=ZOOM, over=[BACK], kind=REMADE)],
+'한 줄에 들어갈 공간': [
+    S(0, 'Hello Widget!', 'Text 칸에 넣어 너비 확인', (282, 240, 420, 274), view=ZOOM),
+    S(1, '오른쪽으로 늘리기', '선택하면 생기는 오른쪽 핸들 드래그', (404, 244, 428, 272), view=ZOOM),
+    S(2, '텍스트 블록으로 되돌리기', 'Text 칸에 처음 문구를 다시 입력', TEXT07, view=ZOOM, over=[BACK], kind=REMADE),
+    S(3, '지금은 다른 문구로', 'Hello Widget!은 나중에 레벨이 써 준다', TEXT07, view=ZOOM, over=[BACK], kind=REMADE),
+    S(6, 'Compile → Save', '툴바 왼쪽에서 차례로 클릭', (116, 64, 192, 90), view=(0, 58, 620, 353), over=[BACK], kind=REMADE)],
+'언제 무엇을 띄울까?': B(shot(0, (105, 170), 1.5, '6.3-13', {0: (165, 76, 362, 100), 1: (594, 70, 864, 104)}, until=3), first_play)(
+    S(0, 'BeginPlay → Create My Widget 1 Widget', '흰 선 잇기', kind='에디터 안내'), S(1, '→ Add to Viewport', '생성 다음에 화면 추가', kind='에디터 안내'),
+    S(2, 'Compile → Save', '위젯과 레벨 블루프린트 각각', kind='에디터 안내'), S(3, 'Play', '처음 적은 문구가 보이는지', kind=REMADE), S(4, '왼쪽 위에 텍스트 블록', '처음 플레이의 모습', kind=REMADE)),
+'표시할 문구를 함수에 묻기': [
+    S(0, '글자도 따라 바뀌어야 한다', '지금은 적어 둔 문구만 보인다', TEXT07, pic=WIDGET, view=(0, 60, 1280, 700), over=[BACK], kind=REMADE),
+    S(1, 'Designer', '플레이를 멈추고 MyWidget1의 Designer로', (1041, 65, 1159, 89), pic=WIDGET, view=(0, 60, 1280, 700), over=[BACK], kind=REMADE),
+    S(2, 'Text 오른쪽의 Bind', 'Designer의 Details에서', (596, 70, 670, 98), pic='6.3-05', over=[PANEL_TAG, BIND], kind=REMADE),
+    S(3, 'Bind → Create Binding', '펼쳐진 메뉴에서 선택', (596, 96, 742, 124), pic='6.3-05', over=[PANEL_TAG, BIND, PICK], kind=REMADE),
+    S(4, 'GetText_0', '함수의 그래프가 열린다', (36, 40, 166, 96)),
+    S(5, 'Return Value', '이 값이 화면의 글자가 된다', (560, 102, 726, 138))],
+'문장이 바뀌었는지 확인하기': B(shot(0, (240, 44), .75, '6.3-20', {0: (58, 46, 472, 138)}, until=1), before_after, shot(1, (NEW_PLAY[0], NEW_PLAY[1]), 860 / 1920, '6.3-20', {1: (58, 46, 472, 138)}, until=None))(
+    S(0, 'Compile → Save → Play', 'Hello Widget!', kind='UE 5.8  실습 재현'), S(1, '텍스트 블록  →  Hello Widget!', '처음 플레이와 견주기'), S(2, '레벨이 써 준 문장'), S(3, '바인딩 함수가 읽었다', 'GetText_0')),
+'앵커라는 힌트': B(lambda im, t, s, j: task(im, t, s, j, True), anchor_at,
+    window(3, (330, 300, 1010, 650), 'Details  (디테일)', [('Slot  (Canvas Panel Slot)', SUB), 'Anchors          [ Anchors  ▼ ]'], {3: 1}, until=4))(
+    S(0, '오른쪽 글자의 힌트'), S(1, '앵커 (Anchor)', '오른쪽 위로'), S(2, '앵커란', '화면의 어디를 기준으로 삼을지'), S(4, 'Details → Anchors', '오른쪽 위 선택'), S(6, '화면이 달라져도 모서리를 따라간다')),
+}
+
+DESIGN = dict(pic=WIDGET, view=(0, 60, 1280, 700), over=[chip(590, 430, '다 만든 뒤의 화면으로 둘러봅니다', 'green')])
 OLD = shot(0, (175, 80), 2., '6.3-08', {(1,): (200, 105, 455, 168), (0, 2, 3): (415, 92, 680, 250)})
 
 SCENES, ZONE = table('6.3', {
@@ -216,5 +440,6 @@ SCENES, ZONE = table('6.3', {
 '묻는 노드와 답하는 노드': B(shot(0, (60, 60), 2.03, '6.3-14', {1: (36, 40, 166, 96), 2: (36, 40, 166, 96), 3: (556, 40, 736, 146), 4: (560, 102, 726, 138), 5: (130, 74, 590, 100), 6: (560, 102, 726, 138)}), text(1, 260, 340, '묻는다', 54, GOLD), text(3, 1370, 420, '답한다', 54, GOLD), text(2, 480, 640, '"무엇을 쓸까요?"', 60), dart(4, (720, 640), (1090, 640)), film(4, (1120, 545, 1740, 875), '6.3-21', {4: (0, 359), 6: (0, 359)}, (0., .0, .66, .63)))(
     S(0, '열린 그래프의 노드 두 개'), S(1, 'GetText', '왼쪽'), S(2, '무엇을 쓸지 묻는 시작점'), S(3, 'Return Node', '그 대답'), S(4, '여기에 이은 문장이 나온다'), S(5, '흰 선은 이미 이어져 있다'), S(6, '대답할 값만 채운다')),
 '계속 물어보는 함수': B(ask)(S(0, '한 번만 불리는 게 아니다'), S(1, '화면을 그릴 때마다'), S(2, '지금은 뭐라고 쓸까?'), S(3, '변수만 바꿔도 따라온다'), S(4, '글자가 아주 많아지면'), S(5, '그만큼 자주 묻는다'), S(6, '큰 게임에서는'), S(7, '값이 바뀔 때만 고쳐 쓰기도')),
-'오늘의 과제': B(task)(S(0, '오늘의 과제'), S(1, '글자를 하나 더'), S(2, '왼쪽 위', '인사말'), S(3, '오른쪽 위', '내 이름'), S(4, '글자마다 변수도 따로'), S(5, '오른쪽 글자의 힌트'), S(6, '앵커 (Anchor)', '오른쪽 위로'), S(7, '화면이 달라져도 모서리를 따라간다')),
-})
+'오늘의 과제': B(task)(S(0, '오늘의 과제'), S(1, '글자를 하나 더'), S(2, '왼쪽 위', '인사말'), S(3, '오른쪽 위', '내 이름'), S(4, '글자마다 변수도 따로')),
+**REDRAWN,
+}, {'움직이지 않는 글자': '카메라를 움직여도 글자 고정하기', '표시할 문구를 함수에 묻기': '같은 자리에서 문장 바꾸기'})

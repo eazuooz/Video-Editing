@@ -131,6 +131,62 @@ def colours_too(im, t, starts, j, dt):
         tell(im, at, v, text='돌아오면 분홍색', color='#FF8FD0', size=46)
 
 
+def tidy(im, t, starts, j, dt):
+    """What the end of lesson 5.1 left in the sequence goes away: the keys of the rotation, the sphere. Three keys of X stay."""
+    turning = j == 0 or j == 1 and dt < 1.
+    ball = j < 3 or j == 3 and dt < 1.5
+    rows_ = [(0, 'Cube', ivory, ()), (1, '위치  X', BLUE, (0, 50, 100)), (1, '회전  롤', ivory, (0, 100) if turning else ()), (1, '회전  피치', ivory, (0, 100) if turning else ())]
+    if ball:
+        rows_ += [(0, 'Sphere', GOLD, ()), (1, '위치  Z', GOLD, (0, 15, 50, 85, 100)), (1, '스케일  Z', GOLD, (0, 15, 50, 85, 100))]
+    take = '5.1-long' if turning else '5.1-one'
+    n = running(t, length=400)
+    if j < 4:
+        rect = (60, 46, 1860, 46 + 76 + 60 * 7 + 8)
+        at, r = timeline(im, rect, rows_, None, row=60, split=.28)
+        window(im, (60, 590, 640, 880), take, n)
+        x0, y0, x1, y1 = card = (700, 590, 1860, 880)
+        if j == 0:
+            plate(im, 1280, 735, '5.1에서 연습한 키와 구', ivory, 48)
+        if j == 1:
+            base.marker(im, (rect[0] + 12, r[2][1] + 2, x1 - 12, r[3][3] - 2), RED)
+            plate(im, 1280, 735, '회전의 키를 모두 골라   →   Delete' if turning else '회전에는 키가 없다', RED if turning else GREEN, 46)
+        if j == 2:
+            box(im, card, PANEL, 14, LINE, 3)
+            for k, (name, text) in enumerate((('회전', '0°'), ('스케일', '1.0'))):
+                y = y0 + 145 * k + 72
+                tx(im, (x0 + 40, y), name, 46, ivory)
+                for i, axis in enumerate(('롤', '피치', '요') if k == 0 else 'XYZ'):
+                    x = x0 + 250 + 300 * i
+                    tx(im, (x + 64, y), axis, 34, SUB, 'rm')
+                    cell(im, (x + 80, y - 40, x + 260, y + 40), text, GREEN)
+        if j == 3:
+            if ball:
+                base.marker(im, (rect[0] + 12, r[4][1] + 2, x1 - 12, r[6][3] - 2), RED)
+            for k, where in enumerate(('레벨', '시퀀서')):
+                a, b = x0 + 590 * k, x0 + 590 * k + 570
+                box(im, (a, y0, b, y1), PANEL, 14, LINE, 3)
+                tx(im, (a + 30, y0 + 48), where + ('의 아웃라이너' if k == 0 else '의 목록'), 36, SUB)
+                tx(im, (a + 70, y0 + 170), 'Sphere', 48, ivory if ball else '#5E6A72')
+                q = ramp(dt, .5 + .6 * k, .8 + .6 * k)
+                if q > 0:
+                    w = font(48).getlength('Sphere')
+                    ln(im, [(a + 58, y0 + 172), (a + 58 + (w + 24) * q, y0 + 172)], RED, 8)
+                if q >= 1:
+                    tx(im, (b - 40, y0 + 170), 'Delete', 38, RED, 'rm')
+        return
+    at, r = timeline(im, (60, 46, 1860, 46 + 76 + 70 * 4 + 8), rows_, None, row=70, split=.28, lit=1)
+    window(im, (60, 440, 860, 884), take, n)
+    plot = graph(im, (900, 440, 1860, 884), [(AUTO, BLUE)], None, bright=(0, 1, 2) if j == 5 else ())
+    if j == 4:
+        base.marker(im, (72, r[1][1] + 2, 1848, r[1][3] - 2))
+        plate(im, at(25), (r[2][1] + r[2][3]) / 2 + 30, '이 키 세 개만 남는다', GOLD, 42)
+    if j == 5:
+        for k in (0, 50, 100):
+            plate(im, at(k), (r[2][1] + r[2][3]) / 2 + 20, f'{k}', GOLD, 40)
+    if j == 6:
+        plate(im, *plot(50, 200.), '자동 (Auto)', BLUE, 44)
+
+
 def where_is(im, t, starts, j, dt):
     window(im, (60, 110, 800, 800), '5.2-numbers', 0)
     sheet(im, (870, 110, 1860, 440), 'Cube', '액터')
@@ -371,16 +427,18 @@ def both_colours(im, n, f, keys=c.PARAMS, ways=(P1, P2), blue=False, bright=(), 
 
 
 def fading(im, t, starts, j, dt):
-    n = running(t, length=400)
-    f = c.frame(n)
+    """Away while the words say so, a stop at the turning point, back during the last words."""
+    n = 0 if j == 0 else at_time(max(0., dt - .4), 0, 100) if j == 1 else at_time(max(0., dt - 1.4), 100, 199)
+    f = 100. if n == 199 else n / 2
     at, plot, v = both_colours(im, n, f)
-    if j == 1:
+    if j:
         plate(im, plot(50, 0)[0], plot(0, .5)[1], f'빨강 {P1(f):.1f}     초록 {P2(f):.1f}', ivory, 40)
-    if j == 2:
-        ring(im, *plot(50, 1.), 34, '#6FE8E8')
-        ring(im, *plot(50, 0.), 34, '#6FE8E8')
-        ring(im, *plot(100, 1.), 34, '#FF8FD0')
-        ring(im, *plot(100, 0.), 34, '#FF8FD0')
+    there = n == 100
+    if there or n == 199:
+        color = '#6FE8E8' if there else '#FF8FD0'
+        for v_ in (0., 1.):
+            ring(im, *plot(f, v_), 34, color)
+        tell(im, at, v, text='청록색' if there else '분홍색', color=color, size=46)
 
 
 def half(im, t, starts, j, dt):
@@ -695,9 +753,10 @@ UNDER = [(0, 'CameraActor', ivory, (0, 50, 100)), (0, 'CameraActor2', ivory, ())
 RECT = (60, 60, 1860, 60 + 76 + 84 * 4 + 8)
 
 
-def script(im, parts, f=None, lit=None, plus=False, part=None):
-    """The timeline with the row of the camera cuts on top; plus: its button is pressed. Returns frame -> x, the rows, the button."""
-    at, r = timeline(im, RECT, [(0, '카메라 컷', GOLD, ())] + UNDER, f, row=84, split=.3, lit=lit)
+def script(im, parts, f=None, lit=None, plus=False, part=None, second=True):
+    """The timeline with the row of the camera cuts on top; plus: its button is pressed; second: CameraActor2 is in the sequence.
+    Returns frame -> x, the rows, the button."""
+    at, r = timeline(im, RECT, [(0, '카메라 컷', GOLD, ())] + [row for row in UNDER if second or row[1] != 'CameraActor2'], f, row=84, split=.3, lit=lit)
     cuts(im, at, r[0], parts, part)
     x1 = RECT[0] + (RECT[2] - RECT[0]) * .3 - 14
     y = (r[0][1] + r[0][3]) / 2
@@ -728,7 +787,7 @@ def menu(im, x, y, items, active, sub, q=1.):
 
 
 def cut_row(im, t, starts, j, dt):
-    at, r, _ = script(im, ONE_CAMERA, None, lit=0 if j == 0 else None, part=0 if j == 2 else None)
+    at, r, _ = script(im, ONE_CAMERA, None, lit=0 if j == 0 else None, part=0 if j == 2 else None, second=False)
     if j == 0:
         base.marker(im, r[0])
         plate(im, 960, 640, '카메라 컷 (Camera Cuts)', GOLD, 52)
@@ -742,13 +801,15 @@ def cut_row(im, t, starts, j, dt):
 def new_binding(im, t, starts, j, dt):
     f = 40 * ramp(dt, .1, .9) if j == 0 else 40
     done = j == 3 or j == 2 and dt > 1.6
-    at, r, button = script(im, TWO if done else ONE_CAMERA, f, plus=j == 1, part=1 if done else None)
+    at, r, button = script(im, TWO if done else ONE_CAMERA, f, plus=j == 1, part=1 if done else None, lit=2 if done else None, second=done)
     if j == 0:
         plate(im, at(f), 640, f'{f:.0f}프레임', GOLD, 50)
     if j == 1:
         base.pointer(im, (button[0] + 30, button[1] + 12))
     if j == 2 and not done:
         menu(im, button[0] - 60, r[0][3] + 10, ('새 바인딩', '기존 바인딩'), 0, 'CameraActor2', ramp(dt, .5, .8))
+    if done:
+        base.marker(im, r[2])
     if j == 3:
         plate(im, 960, 640, '처음 쓰는 카메라는  새 바인딩', GOLD, 48)
 
@@ -910,7 +971,11 @@ NAMED = field((386, 437, 590, 459), COLLECTION, '#1A1A1A', pad=2)
 ROW19 = dict(pic='5.2-19', view=(0, 0, 512, 64))
 NAME19 = field((160, 7, 292, 24), COLLECTION, '#1A1A1A', pad=3, size=38)
 NAME20 = field((184, 7, 312, 24), COLLECTION, '#1A1A1A', pad=3, size=36)
+DROP19 = field((303, 8, 334, 24), 'MyMa', '#0F0F0F', pad=1, size=36)
+DROP20 = field((327, 8, 361, 24), 'MyMa', '#0F0F0F', pad=1, size=34)
 OVERRIDE = dict(pic='5.2-41', view=(0, 0, 466, 145))
+PAWN45 = field((245, 88, 312, 102), 'DefaultPawn', '#0F0F0F', pad=1)
+TRACK18 = dict(pic='5.2-18', view=(0, 200, 792, 472))                 # without the numbers of another project below
 
 
 # --- the longer lesson (2026-12-26) ---------------------------------------------------------------
@@ -1045,7 +1110,8 @@ def three_cameras(im, t, starts, j, dt):
 
 
 ORDER = [
-('5.2 색과 카메라 바꾸기', [dict(**B(stranger), steps=[S(0, '플레이를 눌렀더니'), S(1, '놓은 적 없는 공'), S(2, '누가 만들었을까?')]), dict(board=today, steps=[S(0, '5.2 색과 카메라 바꾸기'), S(1, '큐브의 색'), S(2, '카메라'), S(3, '공의 정체')]), dict(**B(colours_too), steps=[S(0, '지난 시간: 위치'), S(1, '멀어지면 청록색'), S(2, '돌아오면 분홍색')])]),
+('5.2 색과 카메라 바꾸기', [dict(**B(stranger), steps=[S(0, '플레이를 눌렀더니'), S(1, '놓은 적 없는 공', '지난 시간에 놓은 구와 다른 공'), S(2, '누가 만들었을까?')]), dict(board=today, steps=[S(0, '5.2 색과 카메라 바꾸기'), S(1, '큐브의 색'), S(2, '카메라'), S(3, '공의 정체')]), dict(**B(colours_too), steps=[S(0, '지난 시간: 위치'), S(1, '멀어지면 청록색'), S(2, '돌아오면 분홍색')]),
+    dict(**B(tidy), steps=[S(0, '지난 시간에 연습한 것 정리하기'), S(1, '회전의 키 지우기', 'Delete'), S(2, '회전은 0, 스케일은 1'), S(3, '구 지우기', '레벨과 시퀀서에서'), S(4, '위치 X의 키 세 개'), S(5, '0, 50, 100프레임'), S(6, '보간은 자동', 'Auto')])]),
 ('머티리얼의 숫자에 키 찍기', [dict(**B(where_is), steps=[S(0, '위치는 큐브가 가진 값'), S(1, '그래서 바로 키를 찍었다'), S(2, '색은 머티리얼 안에')]), dict(**B(outside), steps=[S(0, '머티리얼이 쓰는 숫자를'), S(1, '바깥의 파일로'), S(2, '머티리얼 파라미터 컬렉션', 'Material Parameter Collection'), S(3, '이름을 붙인 숫자들')]), dict(**B(lamps), steps=[S(0, '가로등 다섯 개'), S(1, '숫자 하나를 함께 읽는다'), S(2, '숫자를 키우면 함께 밝아진다'), S(3, '하나씩 고칠 필요가 없다')]), dict(**B(mixing), steps=[S(0, '분홍  =  1, 0, 1'), S(1, '빨강을 빼고 초록을 넣으면 청록'), S(2, '바꿀 숫자는 두 개')]), [S(0, '추가', 'Add', (14, 22, 70, 44), pic='5.2-02'), S(1, '머티리얼', 'Material', (74, 117, 296, 140), pic='5.2-02'), S(2, '머티리얼 파라미터 컬렉션', 'Material Parameter Collection', (298, 186, 522, 209), pic='5.2-02'),
         S(3, 'MyMaterialCollection1', '파일 이름', pic='5.2-02', over=[dialog(1060, 560, 800, '새 파일의 이름', [(COLLECTION, 'item')], mark=0)])], [S(0, '스칼라와 벡터', 'Scalar, Vector', (4, 87, 592, 140), pic='5.2-03'), S(1, '스칼라: 숫자 하나', 'Scalar', (4, 87, 592, 112), pic='5.2-03'), S(2, '벡터: 여러 숫자 묶음', 'Vector', (4, 115, 592, 140), pic='5.2-03'),
         S(3, '스칼라의 더하기를 두 번', '', (420, 89, 445, 111), pic='5.2-03', view=(0, 60, 560, 180)), S(3, '칸이 두 개 생긴다', '', (4, 87, 556, 112), late=1.5, pic='5.2-10', view=(0, 60, 560, 180))], dict(**B(two_params), steps=[S(0, '첫 칸:  Param1  =  1'), S(1, '둘째 칸:  Param2'), S(2, '디폴트 값  0', 'Default Value'), S(3, '저장', 'Save')]),
@@ -1054,25 +1120,27 @@ ORDER = [
          S(3, '숫자 네 개  →  색 하나', '', (578, 154, 712, 306), pic='5.2-05', view=(180, 100, 1080, 560), over=[arrow((560, 230), (584, 230)), arrow((706, 199), (742, 199), at=.5)]),
          S(4, 'Z의 무늬 선 대신 Constant 1', 'X와 Y의 선은 그대로 둬도 됩니다', (222, 364, 620, 424), pic='5.2-05', view=(180, 100, 1080, 560)), S(6, '한 가지 분홍', '빨강 1 · 초록 0 · 파랑 1', pic='5.2-05', view=(180, 100, 1080, 560)),
          S(7, '적용  →  큐브에 끌어다 놓기', 'Apply', pic='5.2-05', view=(180, 100, 1080, 560))], dict(**B(search), steps=[S(0, '빈 곳을 오른쪽 클릭'), S(1, 'CollectionParameter'), S(2, '컬렉션의 숫자를 읽는 노드')]), [S(0, '디테일', 'Details', pic='5.2-11'), S(1, '컬렉션', 'Collection', (4, 88, 590, 140), pic='5.2-11', view=(0, 60, 640, 240)), S(2, '파라미터 이름   Param1', 'Parameter Name', (4, 145, 590, 167), pic='5.2-11', view=(0, 60, 640, 240)),
-         S(3, '어느 파일의, 어느 숫자', '', (4, 88, 590, 167), pic='5.2-11', view=(0, 60, 640, 240))], dict(**B(double), steps=[S(0, '노드 복제하기', 'Ctrl + D'), S(1, '이름만 Param2로'), S(2, '바꾸지 않으면 같은 숫자'), S(3, '빨강과 초록이 늘 같다')]), dict(**B(joined), steps=[S(0, 'Param1  →  X,   Param2  →  Y'), S(1, '꽂혀 있던 선은 저절로 빠진다'), S(2, 'X는 빨강, Y는 초록'), S(3, '파랑 Z와 A는 1'), S(4, '적용', 'Apply')]), dict(**B(still_pink), steps=[S(0, '아직 그대로 분홍'), S(1, '잘못된 게 아니다'), S(2, '컬렉션에서 읽은 색'), S(3, '원래 색과 같은 숫자')]), dict(**B(probe_red), steps=[S(0, '잘 이어졌는지 시험하기'), S(1, 'Param1을 0으로'), S(2, '파란 큐브'), S(3, '1로 돌려놓기')]), [S(0, '시퀀서의 추가', 'Add', (8, 415, 64, 439), pic='5.2-18'), S(1, '머티리얼 파라미터 컬렉션 트랙', 'Material Parameter Collection Track', (0, 301, 289, 325), pic='5.2-18'),
-         S(2, '방금 만든 컬렉션', '', (332, 427, 700, 468), pic='5.2-18', over=[NAMED], kind=REMADE), S(3, '큐브와는 따로, 한 줄', '', (128, 2, 372, 31), **ROW19, over=[NAME19], kind=REMADE)], [S(0, '그 줄의 더하기', '', (410, 3, 432, 28), **ROW19, over=[NAME19], kind=REMADE), S(1, 'Param1, Param2', 'Parameter', (150, 32, 380, 88), pic='5.2-20', over=[NAME20], kind=REMADE),
-         S(2, '숫자에도 키', '', (464, 32, 526, 88), pic='5.2-20', over=[NAME20], kind=REMADE)], dict(**B(same_times), steps=[S(0, '위치와 같은 시각에'), S(1, 'Param1    1,  0,  1'), S(2, 'Param2    0,  1,  0'), S(3, '하나가 내려갈 때 하나가 올라간다')]), dict(**B(fading), steps=[S(0, '재생'), S(1, '빨강이 빠지고 초록이 찬다'), S(2, '청록에서 다시 분홍으로')]), dict(**B(half), steps=[S(0, '25프레임에서 만난다'), S(1, '절반과 절반'), S(2, '연한 보라색')]), dict(**B(sooner), steps=[S(0, '색의 가운데 키만 40으로'), S(1, '반환점 전에 벌써 청록'), S(2, '위치와 색은 다른 줄')]),
+         S(3, '어느 파일의, 어느 숫자', '', (4, 88, 590, 167), pic='5.2-11', view=(0, 60, 640, 240))], dict(**B(double), steps=[S(0, '노드 복제하기', 'Ctrl + D'), S(1, '이름만 Param2로'), S(2, '바꾸지 않으면 같은 숫자'), S(3, '빨강과 초록이 늘 같다')]), dict(**B(joined), steps=[S(0, 'Param1  →  X,   Param2  →  Y'), S(1, '꽂혀 있던 선은 저절로 빠진다'), S(2, 'X는 빨강, Y는 초록'), S(3, '파랑 Z와 A는 1'), S(4, '적용', 'Apply')]), dict(**B(still_pink), steps=[S(0, '아직 그대로 분홍'), S(1, '잘못된 게 아니다'), S(2, '컬렉션에서 읽은 색'), S(3, '원래 색과 같은 숫자')]), dict(**B(probe_red), steps=[S(0, '잘 이어졌는지 시험하기'), S(1, 'Param1을 0으로'), S(2, '파란 큐브'), S(3, '1로 돌려놓기')]), [S(0, '시퀀서의 추가', 'Add', (8, 415, 64, 439), **TRACK18, over=[NAMED], kind=REMADE), S(1, '머티리얼 파라미터 컬렉션 트랙', 'Material Parameter Collection Track', (0, 301, 289, 325), **TRACK18, over=[NAMED], kind=REMADE),
+         S(2, '방금 만든 컬렉션', '', (332, 427, 700, 468), **TRACK18, over=[NAMED], kind=REMADE), S(3, '큐브와는 따로, 한 줄', '', (128, 2, 372, 31), **ROW19, over=[NAME19, DROP19], kind=REMADE)], [S(0, '그 줄의 더하기', '', (410, 3, 432, 28), **ROW19, over=[NAME19, DROP19], kind=REMADE), S(1, 'Param1, Param2', 'Parameter', (150, 32, 380, 88), pic='5.2-20', over=[NAME20, DROP20], kind=REMADE),
+         S(2, '숫자에도 키', '', (464, 32, 526, 88), pic='5.2-20', over=[NAME20, DROP20], kind=REMADE)], dict(**B(same_times), steps=[S(0, '위치와 같은 시각에'), S(1, 'Param1    1,  0,  1'), S(2, 'Param2    0,  1,  0'), S(3, '하나가 내려갈 때 하나가 올라간다')]), dict(**B(fading), steps=[S(0, '재생'), S(1, '빨강이 빠지고 초록이 찬다', '0  →  50프레임'), S(2, '청록에서 다시 분홍으로', '50  →  100프레임')]), dict(**B(half), steps=[S(0, '25프레임에서 만난다'), S(1, '절반과 절반'), S(2, '연한 보라색')]), dict(**B(sooner), steps=[S(0, '색의 가운데 키만 40으로'), S(1, '반환점 전에 벌써 청록'), S(2, '위치와 색은 다른 줄')]),
     dict(**B(third), steps=[S(0, '파랑까지 바꾸려면'), S(1, 'Param3'), S(2, 'MakeFloat4의 Z에 잇기'), S(3, 'Param3    1,  0,  1'), S(4, '빨강도 파랑도 빠지면'), S(5, '초록'), S(6, '하는 일은 같다')]),
     dict(**B(not_only_colour), steps=[S(0, '색에만 쓰는 것이 아니다'), S(1, '빛나는 세기', 'Emissive'), S(2, '불투명도', 'Opacity'), S(3, '시간에 맞춰 숫자를'), S(4, '특수 효과')])]),
 ('카메라에 키 찍기', [dict(**B(camera_turn), steps=[S(0, '이제 카메라'), S(1, '지난 시간의 질문'), S(2, '큐브가 왼쪽으로 지나갔다'), S(3, '움직인 것은?')]), dict(**B(floor_tells), steps=[S(0, '하늘만 보이면 알 수 없다'), S(1, '바닥을 함께 보기'), S(2, '큐브만 움직인다'), S(3, '바닥까지 함께 밀린다')]), dict(**B(look_around), steps=[S(0, '뷰포트로 둘러보기'), S(1, '늘 같은 자리에서'), S(2, '카메라 놓기')]), [S(0, '모든 클래스  →  카메라 액터', 'All Classes  →  Camera Actor', pic=('5.2-scene', 0, 119), over=[dialog(1200, 70, 640, '추가   →   모든 클래스', STAND, mark=0)]), S(1, 'X   -500', '위치', pic=('5.2-scene', 0, 119), over=[PLACE]),
-         S(2, 'Y  0,   Z  100', '위치', pic=('5.2-scene', 0, 119), over=[PLACE]), S(3, '회전은 모두 0', 'Rotation', pic=('5.2-scene', 0, 119), over=[PLACE, SPIN])], dict(**B(straight_ahead), steps=[S(0, '회전이 모두 0이면'), S(1, 'X 방향을 본다'), S(2, '큐브는 정면으로 5미터 앞')]), dict(**B(small_screen), steps=[S(0, '카메라를 고르면 작은 화면'), S(1, '큰 화면은 우리가 보는 곳'), S(2, '작은 화면은 카메라가 찍는 장면')]), dict(**B(only_smaller), steps=[S(0, '재생'), S(1, '큐브는 5미터를 간다'), S(2, '화면에서는 작아지기만'), S(3, '보는 방향으로 곧장')]), [S(0, '플레이할 때도 이 카메라로', pic=('5.2-front', 0, 110)), S(1, '플레이어 자동 활성화', 'Auto Activate for Player', (0, 28, 186, 53), pic='5.2-28'), S(2, 'Player 0', '', (190, 28, 316, 53), pic='5.2-28'),
+         S(2, 'Y  0,   Z  100', '위치', pic=('5.2-scene', 0, 119), over=[PLACE]), S(3, '회전은 모두 0', 'Rotation', pic=('5.2-scene', 0, 119), over=[PLACE, SPIN])], dict(**B(straight_ahead), steps=[S(0, '회전이 모두 0이면'), S(1, 'X 방향을 본다'), S(2, '큐브는 정면으로 5미터 앞')]), dict(**B(small_screen), steps=[S(0, '카메라를 고르면 작은 화면'), S(1, '큰 화면은 우리가 보는 곳'), S(2, '작은 화면은 카메라가 찍는 장면')]), dict(**B(only_smaller), steps=[S(0, '재생'), S(1, '큐브는 5미터를 간다'), S(2, '화면에서는 작아지기만'), S(3, '보는 방향으로 곧장')]), [S(0, '플레이할 때도 이 카메라로', pic=('5.2-front', 0, 110)), S(1, '플레이어 자동 활성화', 'Auto Activate for Player', (0, 28, 186, 53), pic='5.2-28', over=[field((197, 34, 246, 48), 'Disabled', '#0F0F0F', pad=1)], kind=REMADE), S(2, 'Player 0', '', (190, 28, 316, 53), pic='5.2-28'),
          S(3, '첫 번째 플레이어', '0부터 센다', (190, 28, 316, 53), pic='5.2-28')], dict(**B(fixed), steps=[S(0, '마우스를 움직여도'), S(1, '화면이 꼼짝하지 않는다'), S(2, '고장이 아니다'), S(3, '보는 자리는 카메라가')]), dict(**B(camera_in), steps=[S(0, '카메라도 액터'), S(1, '시퀀서에 끌어다 놓기'), S(2, '키를 찍는 방법도 같다')]), dict(**B(same_distance), steps=[S(0, '카메라의 위치  X'), S(1, '-500,  0,  -500'), S(2, '같은 시각에, 같은 만큼'), S(3, '간격은 늘 5미터')]), dict(**B(steps_aside), steps=[S(0, '위치  Y    0,  500,  0'), S(1, '옆으로 비켜서기'), S(2, '큐브가 화면 왼쪽 끝으로'), S(3, '카메라는 앞만 본다')]), dict(**B(from_above), steps=[S(0, '위에서 내려다보면'), S(1, '앞으로 5미터'), S(2, '왼쪽으로 5미터'), S(3, '딱 45도 왼쪽')]), dict(**B(turning), steps=[S(0, '요', 'Yaw'), S(1, '0,  -45,  0'), S(2, '마이너스는 왼쪽'), S(3, '카메라가 큐브를 바라본다')]), dict(**B(two_faces), steps=[S(0, '앞면만 보이던 큐브'), S(1, '두 면이 보인다'), S(2, '큐브의 키는 그대로'), S(3, '보는 자리만 바뀌었다')])]),
-('카메라 컷', [dict(**B(second_camera), steps=[S(0, '한순간에 다른 자리로'), S(1, '카메라를 한 대 더'), S(2, '위치 0, 0, 500    피치 -30', 'Pitch'), S(3, '30도 내려다보기')]), dict(**B(cut_row), steps=[S(0, '카메라 컷', 'Camera Cuts'), S(1, '카메라와 함께 생긴 줄'), S(2, '어느 카메라로 보여 줄지')]), dict(**B(new_binding), steps=[S(0, '재생 헤드를 40에'), S(1, '카메라 컷 줄의 더하기'), S(2, '새 바인딩  →  CameraActor2', 'New Binding'), S(3, '처음 쓰는 카메라')]), dict(**B(old_binding), steps=[S(0, '60프레임에서'), S(1, '기존 바인딩  →  CameraActor', 'Existing Binding'), S(2, '40부터 59까지만 위에서')]), dict(**B(one_frame), steps=[S(0, '한 프레임씩 넘기기'), S(1, '39에서 40으로'), S(2, '큐브는 가던 길을 이어서')]), [S(0, '카메라 버튼', '뷰포트를 카메라 컷에 잠그기', (404, 91, 431, 117), pic='5.2-34', view=(0, 60, 760, 240)), S(1, '뷰포트도 컷을 따라간다', pic=('5.2-cut', 50, 190)), S(2, '뷰포트를 돌려 볼 수 없다면', pic=('5.2-cut', 0, 90), over=[mouse(1640, 640, 'R')]),
+('카메라 컷', [dict(**B(second_camera), steps=[S(0, '한순간에 다른 자리로'), S(1, '카메라를 한 대 더'), S(2, '위치 0, 0, 500    피치 -30', 'Pitch'), S(3, '30도 내려다보기')]), dict(**B(cut_row), steps=[S(0, '카메라 컷', 'Camera Cuts'), S(1, '카메라와 함께 생긴 줄'), S(2, '어느 카메라로 보여 줄지')]), dict(**B(new_binding), steps=[S(0, '재생 헤드를 40에'), S(1, '카메라 컷 줄의 더하기'), S(2, '새 바인딩  →  CameraActor2', 'New Binding'), S(3, '처음 쓰는 카메라', '줄이 새로 생긴다')]), dict(**B(old_binding), steps=[S(0, '60프레임에서'), S(1, '기존 바인딩  →  CameraActor', 'Existing Binding'), S(2, '40부터 59까지만 위에서')]), dict(**B(one_frame), steps=[S(0, '한 프레임씩 넘기기'), S(1, '39에서 40으로'), S(2, '큐브는 가던 길을 이어서')]), [S(0, '카메라 버튼', '뷰포트를 카메라 컷에 잠그기', (404, 91, 431, 117), pic='5.2-34', view=(0, 60, 760, 240)), S(1, '뷰포트도 컷을 따라간다', pic=('5.2-cut', 50, 190)), S(2, '뷰포트를 돌려 볼 수 없다면', pic=('5.2-cut', 0, 90), over=[mouse(1640, 640, 'R')]),
          S(3, '다시 눌러 끄기', '', (404, 91, 431, 117), pic='5.2-34', view=(0, 60, 760, 240))]]),
 ('풍경을 여는 카메라', [
     dict(**B(intro), steps=[S(0, '영화의 첫 장면처럼'), S(1, '4장의 땅에 카메라'), S(2, '가까운 곳에서 시작'), S(3, '뒤로, 위로'), S(4, '키는 두 개'), S(5, '제목 얹기'), S(6, '포트폴리오의 첫 장면')]),
     dict(**B(two_starts), steps=[S(0, '키를 선형으로'), S(1, '나란히 놓기'), S(2, '선형: 갑자기 출발, 뚝 멈춤', 'Linear'), S(3, '자동: 천천히 출발, 천천히 멈춤', 'Auto'), S(4, '풍경에는 자동')])]),
-('공의 정체', [[S(0, '그 공을 찾아보기', pic=('5.2-pawn', 0, 59)), S(1, '플레이하는 동안의 아웃라이너', 'Outliner', pic=('5.2-pawn', 0, 59), over=[dialog(1220, 60, 640, '아웃라이너', BEFORE)]),
-         S(2, 'DefaultPawn', '새로 생긴 이름', pic=('5.2-pawn', 0, 59), over=[dialog(1220, 60, 640, '아웃라이너', BEFORE + [('DefaultPawn', 'item')], mark=5)])], dict(**B(my_body), steps=[S(0, '폰: 플레이어가 조종하는 몸', 'Pawn'), S(1, 'W를 누르면'), S(2, '공이 앞으로'), S(3, '지금의 내 몸')]), dict(**B(own_eyes), steps=[S(0, '지금까지 날아다닌 것도 이 공'), S(1, '내 몸은 내 눈에 안 보인다'), S(2, '그래서 몰랐다'), S(3, '밖에서 보니 드러났다')]), dict(**B(rules), steps=[S(0, '플레이를 멈추면 사라진다'), S(1, '다시 누르면 생긴다'), S(2, '시작할 몸은 게임 모드가', 'Game Mode'), S(3, '게임의 규칙')]), [S(0, '규칙 하나 만들기', pic='5.2-42'), S(1, '추가', 'Add', (10, 102, 64, 124), pic='5.2-42'), S(2, '블루프린트 클래스', 'Blueprint Class', (295, 33, 498, 60), pic='5.2-42'), S(3, '게임 모드 베이스', 'Game Mode Base', (9, 221, 210, 246), pic='5.2-43'),
+('공의 정체', [[S(0, '그 공을 찾아보기', pic=('5.2-pawn', 0, 59)), S(1, '플레이하는 동안의 아웃라이너', 'Outliner', pic=('5.2-pawn', 0, 59), over=[dialog(60, 60, 560, '아웃라이너', BEFORE)]),
+         S(2, 'DefaultPawn', '새로 생긴 이름', pic=('5.2-pawn', 0, 59), over=[dialog(60, 60, 560, '아웃라이너', BEFORE + [('DefaultPawn', 'item')], mark=5)])], dict(**B(my_body), steps=[S(0, '폰: 플레이어가 조종하는 몸', 'Pawn'), S(1, 'W를 누르면'), S(2, '공이 앞으로'), S(3, '지금의 내 몸')]), dict(**B(own_eyes), steps=[S(0, '지금까지 날아다닌 것도 이 공'), S(1, '내 몸은 내 눈에 안 보인다'), S(2, '그래서 몰랐다'), S(3, '밖에서 보니 드러났다')]), dict(**B(rules), steps=[S(0, '플레이를 멈추면 사라진다'), S(1, '다시 누르면 생긴다'), S(2, '시작할 몸은 게임 모드가', 'Game Mode'), S(3, '게임의 규칙')]), [S(0, '규칙 하나 만들기', pic='5.2-42'), S(1, '추가', 'Add', (10, 102, 64, 124), pic='5.2-42'), S(2, '블루프린트 클래스', 'Blueprint Class', (295, 33, 498, 60), pic='5.2-42'), S(3, '게임 모드 베이스 (Game Mode Base)', '부모 클래스 = 새로 만들 것의 바탕', (9, 221, 210, 246), pic='5.2-43'),
          S(4, 'MyGameMode1', '파일 이름', pic='5.2-43', over=[dialog(1060, 560, 800, '새 파일의 이름', [('MyGameMode1', 'item')], mark=0)])], [S(0, '창  →  월드 세팅', 'Window  →  World Settings', (160, 3, 306, 28), **OVERRIDE), S(1, '게임 모드 오버라이드', 'GameMode Override', (0, 95, 360, 119), **OVERRIDE),
          S(2, 'MyGameMode1', '', (0, 95, 360, 119), **OVERRIDE, over=[field((240, 99, 330, 114), 'MyGameMode1', '#0F0F0F', at=.3)], kind=REMADE),
          S(3, '다른 레벨은 그대로', '', (0, 95, 360, 119), **OVERRIDE, over=[field((240, 99, 330, 114), 'MyGameMode1', '#0F0F0F'), dialog(1100, 620, 720, 'MyMap1', [('게임 모드   그대로', 'item')])], kind=REMADE),
-         S(4, '이 레벨만', 'MyMap2', (0, 95, 360, 119), **OVERRIDE, over=[field((240, 99, 330, 114), 'MyGameMode1', '#0F0F0F'), dialog(1100, 620, 720, 'MyMap2', [('게임 모드   MyGameMode1', 'item')], mark=0)], kind=REMADE)], [S(0, '디폴트 폰 클래스  →  None', 'Default Pawn Class', (34, 83, 364, 106), pic='5.2-45'), S(1, '몸 없이 시작하기', '', (240, 83, 364, 106), pic='5.2-45'), S(2, '위 칸은 그대로', 'GameMode Override', (0, 28, 364, 50), pic='5.2-45')], dict(**B(gone), steps=[S(0, '다시 플레이'), S(1, '공이 사라졌다'), S(2, '색도, 카메라 컷도 그대로')])]),
+         S(4, '이 레벨만', 'MyMap2', (0, 95, 360, 119), **OVERRIDE, over=[field((240, 99, 330, 114), 'MyGameMode1', '#0F0F0F'), dialog(1100, 620, 720, 'MyMap2', [('게임 모드   MyGameMode1', 'item')], mark=0)], kind=REMADE)], [S(0, '선택된 게임 모드 펼치기', 'Selected GameMode', (0, 122, 360, 144), **OVERRIDE, over=[field((240, 99, 330, 114), 'MyGameMode1', '#0F0F0F')], kind=REMADE),
+         S(1, '디폴트 폰 클래스', 'Default Pawn Class', (34, 83, 364, 106), pic='5.2-45', over=[PAWN45], kind=REMADE), S(2, 'DefaultPawn  →  None', 'Default Pawn Class', (34, 83, 364, 106), late=.8, pic='5.2-45'),
+         S(3, '몸 없이 시작하기', '', (240, 83, 364, 106), pic='5.2-45'), S(4, '맨 위 칸은 그대로', 'GameMode Override', (0, 28, 364, 50), pic='5.2-45')], dict(**B(gone), steps=[S(0, '다시 플레이'), S(1, '공이 사라졌다'), S(2, '색도, 카메라 컷도 그대로')])]),
 ('확인하기', [dict(**B(jumped), steps=[S(0, '화면이 바뀌는 순간에'), S(1, '큐브가 튀었다'), S(2, '카메라 컷을 고칠까?'), S(3, '큐브의 키를 고칠까?')]), dict(**B(lines_on_floor), steps=[S(0, '큐브의 키'), S(1, '카메라 컷은 보는 자리만'), S(2, '바닥의 줄을 기준으로'), S(3, '큐브가 정말 튀었다')]),
     dict(**B(three_cameras), steps=[S(0, '오늘의 과제', '카메라 세 대'), S(1, '멀리: 전체'), S(2, '가까이: 큐브'), S(3, '위에서'), S(4, '카메라 컷으로 잇기', 'Camera Cuts'), S(5, '한 화면은 1초보다 길게'), S(6, '너무 빠르면 볼 곳을 모른다')]),
     dict(**B(one_way), steps=[S(0, '위치도, 색도, 카메라도'), S(1, '언제, 얼마'), S(2, '그 사이는 시퀀서가')]), [S(0, '다음 시간  5.3', '사람을 데려오기', pic=('5.3-spot', 0, 200)), S(1, '걷는 동작을 넣었더니', pic=('5.3-spot', 60, 260)), S(2, '왜 제자리에서만 걸을까?', pic=('5.3-spot', 0, 300))]]),

@@ -61,13 +61,28 @@ def lift(im, at, state, ring, j, dt, n):          # 18
         ln(im, [(x + 8, y - 4), (x + 190, y - 34)], RING, 5)
 
 
+PIT, DEEP = 420., 170.          # 4.3-floor from frame 420: flat ground at height 0 with a pit of this radius and depth, the floor hidden
+
+
 def sink(im, at, state, ring, j, dt, n):          # 19
     plate(im, 240, 90, 'Shift + 왼쪽 버튼', RED, 44)
-    if j == 1:
-        level = [at((520. + 470 * math.cos(a), 60. + 470 * math.sin(a), 4.)) for a in np.linspace(0, math.tau, 41)]
-        sketch(im, [(level, ivory, 4)])
-        x, y = min((q for q in level if q), key=lambda q: q[1])
-        plate(im, x, y - 44, '처음 높이', ivory, 38)
+    if not j:
+        return
+    # the pit in flat ground: its rim and the line across it are the first height, the bottom lies below
+    plate(im, 1560, 90, '평평한 땅을 판 구덩이', GOLD, 42)
+    q = ramp(dt, .1, .8) if j == 1 else 1.
+    rim = [at((PIT * math.cos(a), PIT * math.sin(a), 0.)) for a in np.linspace(0, math.tau, 61)]
+    sketch(im, [(rim[:max(2, round(len(rim) * q))], ivory, 4)])
+    side = (-.508, .861)          # across the view of this take's camera
+    a, b = (at((side[0] * PIT * s, side[1] * PIT * s, 0.)) for s in (-1, 1))
+    a, b = sorted((a, b))
+    if q >= 1:
+        base.dashes(im, [(a[0] + (b[0] - a[0]) * k / 40, a[1] + (b[1] - a[1]) * k / 40) for k in range(41)], ivory, 5)
+        plate(im, a[0] + 250, a[1] - 58, '처음 높이', ivory, 40)
+        top, low = at((0., 0., 0.)), at((0., 0., -DEEP))
+        base.shaft(im, top, low, RED, ramp(dt, .9, 1.4) if j == 1 else 1., 9)
+        if j == 2 or dt > 1.4:
+            plate(im, low[0] + 170, (top[1] + low[1]) / 2 + 30, '더 깊이', RED, 40)
 
 
 def huge(im, at, state, ring, j, dt, n):          # 20
@@ -158,7 +173,7 @@ def net(im, x, y, cell, n, color=SUB, width=2, bold=0, strong=GREEN):
 
 def cells(im, t, starts, j, dt):
     """13: quad, section, component, landscape."""
-    names = (('쿼드', 'Quad', '네모 한 칸'), ('섹션', 'Section', '쿼드 7 × 7'), ('컴포넌트', 'Component', '섹션 1개'), ('랜드스케이프', 'Landscape', '컴포넌트 8 × 8'))
+    names = (('쿼드', 'Quad', '네모 한 칸'), ('섹션', 'Section', '쿼드 7 × 7'), ('컴포넌트', 'Component', '이번엔 섹션 1개'), ('랜드스케이프', 'Landscape', '컴포넌트 8 × 8'))
     for k, (name, english, what) in enumerate(names):
         x = 72 + 456 * k
         show = (1, 2, 3, 3)[k]
@@ -383,28 +398,65 @@ def weights(im, t, starts, j, dt):
     tx(im, (880, 700), f'잔디 × {1 - w:.1f}  +  자갈 × {w:.1f}', 50, ivory, 'lm')
 
 
+BLENDS = ('No Weight Blending', 'Weight Blending (Legacy)', 'Advanced Weight Blending')          # ELandscapeTargetLayerBlendMethod, the display names of 5.8
+
+
 def method(im, t, starts, j, dt):
-    """38: the blend method of the layer info in 5.8; the menu of older versions."""
-    if j == 3:
+    """38: in 5.8 both layer infos are opened from the Content Drawer and get the same blend method; then the menu of older versions.
+
+    The folder is the one the engine proposes when a layer info is saved: the name of the level with _sharedassets.
+    """
+    if j == 4:
         f = paste_at(im, '4.3-28', 160, 220, 3.1)
         corners(im, f, (326, 66, 511, 88))
         tx(im, (160, 660), '예전 버전의 더하기', 44, SUB, 'lm')
         return
-    box(im, (260, 90, 1660, 830), PANEL, 16, LINE, 2)
-    tx(im, (310, 160), 'Grass_LayerInfo', 52, GOLD, 'lm')
-    picked = j == 2 and dt > 1.3
-    for k, (name, value) in enumerate((('레이어 이름', 'Grass'), ('블렌드 방법', 'Advanced Weight Blending' if picked else 'No Weight Blending'))):
-        y = 230 + 130 * k
-        box(im, (300, y, 1620, y + 104), '#0E1418', 10, GOLD if k and j else LINE, 5 if k and j else 2)
-        tx(im, (330, y + 53), name, 42, SUB, 'lm')
-        tx(im, (780, y + 53), value, 44, GOLD if picked and k else ivory, 'lm')
-    if j == 2 and not picked:
-        for k, name in enumerate(('No Weight Blending', 'Weight Blending (Legacy)', 'Advanced Weight Blending')):
-            y = 476 + 84 * k
-            box(im, (760, y, 1600, y + 80), '#0070E0' if k == 2 and dt > .6 else '#1D252B', 4, LINE, 2)
-            tx(im, (790, y + 41), name, 42, ivory, 'lm')
-        if dt > .5:
-            base.pointer(im, (1480, 690))
+    names = ('Grass', 'Dirt')
+    if j < 2:          # the Content Drawer
+        box(im, (150, 90, 1770, 840), PANEL, 16, LINE, 2)
+        tx(im, (200, 152), '콘텐츠 드로어', 48, GOLD if j else ivory, 'lm')
+        tx(im, (1720, 152), '언리얼 5.8', 40, SUB, 'rm')
+        box(im, (190, 205, 1730, 303), '#0E1418', 10, GOLD if j else LINE, 4 if j else 2)
+        box(im, (222, 232, 252, 244), '#C9A24B', 4)
+        box(im, (222, 240, 286, 280), '#C9A24B', 6)
+        tx(im, (310, 255), 'MyMap1_sharedassets', 44, ivory, 'lm')
+        tx(im, (1700, 255), '레벨 MyMap1 옆에 생긴 폴더  (저장 창의 기본 위치)', 34, SUB, 'rm')
+        now = 0 if dt < 1.2 else 1          # the file the pointer is on
+        for k, (name, stuff) in enumerate(zip(names, ('Ground_Grass_D', 'Ground_Gravel_D'))):
+            x, hot = 350 + 660 * k, j == 1 and dt > .5 + .7 * k
+            box(im, (x, 345, x + 560, 735), '#0E1418', 12, GOLD if hot else LINE, 5 if hot else 2)
+            disk = Image.new('L', (600, 600), 0)
+            ImageDraw.Draw(disk).ellipse((0, 0, 599, 599), fill=255)
+            im.paste(Image.fromarray(ground_texture(stuff, 200).astype('uint8')), (x + 180, 372), disk.resize((200, 200), LANCZOS))
+            tx(im, (x + 280, 622), f'{name}_LayerInfo', 46, GOLD if hot else ivory, 'mm')
+            tx(im, (x + 280, 688), '레이어 정보', 36, SUB, 'mm')
+            if hot and k == now:
+                base.pointer(im, (x + 430, 520))
+        tx(im, (960, 790), '하나씩 더블 클릭해서 엽니다' if j else '방금 저장한 레이어 정보 두 개', 40, ivory if j else SUB, 'mm')
+        return
+    u = min(.9, (starts[4] - starts[3]) * .3)          # one file is changed in this time, so that both are done before the line ends
+    for k, name in enumerate(names):          # both files open, side by side
+        x = 60 + 910 * k
+        opened = j == 3 and u * k < dt <= u * (k + 1)
+        picked = j == 3 and dt > u * (k + 1)
+        box(im, (x, 90, x + 890, 840), PANEL, 16, GOLD if opened else LINE, 4 if opened else 2)
+        tx(im, (x + 40, 152), f'{name}_LayerInfo', 50, GOLD, 'lm')
+        box(im, (x + 30, 205, x + 860, 303), '#0E1418', 10, LINE, 2)
+        tx(im, (x + 60, 255), '레이어 이름', 40, SUB, 'lm')
+        tx(im, (x + 400, 255), name, 44, ivory, 'lm')
+        tx(im, (x + 60, 366), '블렌드 방법', 42, ivory, 'lm')
+        tx(im, (x + 830, 366), 'Blend Method', 36, SUB, 'rm')
+        box(im, (x + 30, 404, x + 860, 502), '#0E1418', 10, GOLD, 5)
+        tx(im, (x + 60, 454), BLENDS[2] if picked else BLENDS[0], 44, GOLD if picked else ivory, 'lm')
+        if opened:
+            for i, text in enumerate(BLENDS):
+                y = 514 + 84 * i
+                box(im, (x + 30, y, x + 860, y + 80), '#0070E0' if i == 2 and dt > u * k + u * .45 else '#1D252B', 4, LINE, 2)
+                tx(im, (x + 60, y + 41), text, 42, ivory, 'lm')
+            if dt > u * k + u * .35:
+                base.pointer(im, (x + 700, 728))
+    if j == 3 and dt > 2 * u:
+        plate(im, W / 2, 680, 'Grass, Dirt 둘 다 바꿉니다', GOLD, 46)
 
 
 def summed(im, t, starts, j, dt):
@@ -505,8 +557,9 @@ NAME = [field((316, 182, 488, 200), 'MyLandscapeMaterial1', '#0F0F0F', at=-1)]
 SETTINGS = dict(pic='4.3-12', over=NAME, kind=REMADE)
 LAYERS = dict(pic='4.3-28', view=(0, 0, 362, 116), over=[field((322, 58, 367, 116), '', '#151515', at=-1), field((366, 0, 512, 116), '', '#16191D', at=-1)], kind=REMADE)
 B = functools.partial
+AHEAD = [chip(960, 62, '길을 칠한 뒤에 찍은 화면   ·   칠하기는 뒤에서 합니다', 'gold', -1, 38, True)]          # 29: this take was filmed on the painted ground
 SCENES = {
-    1: [S(0, '언덕 사이를 굴러 내려가는 공', pic=('4.3-roll', 200, 480)), S(1, '이번에는 평평한 풀밭', '똑같은 길', pic=('4.3-stay', 0, 200)), S(2, '꼼짝도 하지 않는다', pic=('4.3-stay', 150, 359)), S(3, '왜 그럴까?', pic=('4.3-roll', 420, 700))],
+    1: [S(0, '언덕 사이를 굴러 내려가는 공', pic=('4.3-roll', 200, 480)), S(1, '이번에는 평평한 풀밭', '똑같은 길', pic=('4.3-stay', 0, 200)), S(2, '꼼짝도 하지 않는다', pic=('4.3-stay', 150, 359)), S(3, '왜 그럴까?', pic=('4.3-stay', 300, 359))],
     2: [S(0, '4.3 랜드스케이프 생성하기', pic=('4.3-end', 0, 160)), S(1, '분수를 놓을 땅', pic=('4.3-end', 380, 599)), S(2, '언덕 두 개', pic=('4.3-hills', 120, 300)), S(3, '그 사이에 자갈길', pic=('4.3-paint', 60, 330))],
     3: dict(board=data, every=1, steps=[S(0, '땅이 가진 정보'), S(1, '자리마다의 높이'), S(2, '자리마다 보여 줄 무늬')]),
     4: [S(0, '공을 굴리는 것은 높이', pic=('4.3-bare', 200, 420)), S(1, '칠하기는 겉모습만', pic=('4.3-paint', 100, 300)), S(2, '땅부터 높이고, 길은 나중에', pic=('4.3-hills', 60, 330))],
@@ -518,7 +571,7 @@ SCENES = {
     9: [S(0, '탭 세 개', focus=(155, 46, 418, 88), pic='4.3-11'), S(1, '관리와 스컬프팅', 'Manage / Sculpt', (163, 53, 324, 80), pic='4.3-11'), S(2, '페인트', 'Paint', (334, 53, 409, 80), pic='4.3-11'), S(3, '왼쪽부터 차례로', focus=(155, 46, 418, 88), pic='4.3-11')],
     10: [S(0, '땅에 입힐 머티리얼', pic='3.1-10', view=(0, 250, 700, 583)), S(1, '추가  →  머티리얼', '+ Add  →  Material', (26, 326, 170, 369), pic='3.1-10', view=(0, 250, 700, 583)),
          S(2, 'MyLandscapeMaterial1', pic='3.1-10', view=(0, 1000, 966, 1460), over=[dialog(1050, 90, 760, '새 머티리얼', [('MyLandscapeMaterial1', 'item')], mark=0)], kind=REMADE)],
-    11: [S(0, '머티리얼 열기', '더블 클릭', pic='4.3-09', view=(0, 0, 1625, 900)), S(1, 'T_Ground_Grass_D 끌어다 놓기', focus=(249, 1490, 409, 1713), pic='4.3-09', view=(120, 700, 1625, 1723)), S(2, 'RGB를 베이스 컬러에', focus=(290, 74, 815, 104), pic='4.3-08', view=(90, 30, 1000, 400)),
+    11: [S(0, '머티리얼 열기', '더블 클릭', pic='4.3-09', view=(0, 0, 1625, 900)), S(1, 'T_Ground_Grass_D 끌어다 놓기', 'StarterContent › Textures', focus=(249, 1490, 409, 1713), pic='4.3-09', view=(120, 700, 1625, 1723)), S(2, 'RGB를 베이스 컬러에', focus=(290, 74, 815, 104), pic='4.3-08', view=(90, 30, 1000, 400)),
          S(3, '적용하고 저장', 'Apply / Save', pic='4.3-08', view=(90, 30, 1000, 400))],
     12: [S(0, '레벨의 관리 탭', 'Manage', (163, 53, 246, 80), pic='4.3-11'), S(1, '새로 만들기', 'Create New', (128, 41, 269, 66), **SETTINGS), S(2, '머티리얼', 'Material', (26, 176, 512, 236), **SETTINGS)],
     13: dict(board=cells, steps=[S(0, '칸 수로 정하는 크기'), S(1, '쿼드', 'Quad'), S(2, '섹션', 'Section'), S(3, '컴포넌트', 'Component')]),
@@ -527,7 +580,7 @@ SCENES = {
     16: dict(board=stretched, steps=[S(0, '스케일을 키우면'), S(1, '점의 수는 그대로'), S(2, '넓고 섬세한 땅'), S(3, '컴포넌트 수 늘리기')]),
     17: [S(0, '생성', 'Create', pic=('4.3-flat', 0, 220)), S(1, '레벨 저장', 'Ctrl + S', pic=('4.3-flat', 160, 300), over=[key(1560, 90, 'Ctrl + S', .2)]), S(2, 'MyMap1', pic=('4.3-flat', 240, 359), over=[dialog(1080, 90, 760, '다른 이름으로 레벨 저장', [('MyMap1', 'item')], '저장', 0)], kind=REMADE)],
     18: dict(board=B(brushing, plan=[('4.3-raise', 0, 0), ('4.3-raise', 0, 0), ('4.3-raise', 0, 110), ('4.3-raise', 110, 299)], extra=lift), every=1, steps=[S(0, '스컬프팅 탭', 'Sculpt'), S(1, '브러시', 'Brush'), S(2, '왼쪽 버튼을 누른 채'), S(3, '지나간 자리가 솟는다')]),
-    19: dict(board=B(brushing, plan=[('4.3-raise', 300, 440), ('4.3-raise', 440, 560), ('4.3-raise', 560, 599)], extra=sink), every=1, steps=[S(0, 'Shift를 누르면 낮아진다'), S(1, '처음 높이보다 깊이'), S(2, '연못도 이렇게')]),
+    19: dict(board=B(brushing, plan=[('4.3-raise', 300, 440), ('4.3-floor', 480, 480), ('4.3-floor', 480, 480)], extra=sink), every=1, steps=[S(0, 'Shift를 누르면 낮아진다'), S(1, '처음 높이보다 깊이'), S(2, '연못도 이렇게')]),
     20: dict(board=B(brushing, plan=[('4.3-whole', 0, 120), ('4.3-whole', 120, 260), ('4.3-whole', 299, 299), ('4.3-whole', 299, 299)], extra=huge), every=1, steps=[S(0, '땅이 통째로 솟았다면'), S(1, '브러시 크기  2048', 'Brush Size'), S(2, '반지름 약 20미터'), S(3, '56미터짜리 땅에는 너무 크다')]),
     21: dict(board=B(brushing, plan=[('4.3-size', 0, 60), ('4.3-size', 30, 149), ('4.3-size', 150, 299), ('4.3-size', 300, 539)], extra=fitting), every=1, steps=[S(0, '브러시 크기 줄이기'), S(1, '500에서 1000 사이'), S(2, '반지름 5미터에서 10미터'), S(3, '툴 강도', '솟는 빠르기')]),
     22: dict(board=B(brushing, plan=[('4.3-falloff', 0, 149), ('4.3-falloff', 150, 329), ('4.3-falloff', 330, 569), ('4.3-falloff', 330, 569)], extra=soft), every=1, steps=[S(0, '브러시 감쇠', 'Brush Falloff'), S(1, '가장자리의 부드러움'), S(2, '0이면 턱이 진다'), S(3, '1이면 가운데부터 비탈')]),
@@ -537,20 +590,21 @@ SCENES = {
     26: dict(board=B(brushing, plan=[('4.3-smooth', 300, 480), ('4.3-smooth', 480, 599)], extra=sagging), every=1, steps=[S(0, '계속 문지르면 봉우리도 낮아진다'), S(1, '손을 떼고 옆에서 확인')]),
     27: dict(board=B(brushing, plan=[('4.3-hills', 497, 497), ('4.3-flatten', 0, 239), ('4.3-flatten', 240, 479)], extra=level), every=1, steps=[S(0, '분수를 놓을 평평한 자리'), S(1, '플래튼', 'Flatten: 처음 누른 곳의 높이로'), S(2, '원하는 높이에서 시작')]),
     28: dict(board=tools, every=1, steps=[S(0, '그 밖의 도구'), S(1, '융기', '두 점을 비탈로'), S(2, '영어로는 Ramp'), S(3, '침식', 'Erosion'), S(4, '노이즈', 'Noise')]),
-    29: dict(take='4.3-eye', track=[(0, 119), (120, 330), (330, 370), (360, 629)], steps=[S(0, '위에서 보면 넓어 보인다'), S(1, '캐릭터의 눈높이로'), S(2, '비탈이 앞을 막는다'), S(3, '가운데를 더 낮춘다')]),
+    29: dict(take='4.3-eye', track=[(0, 119), (120, 330), (330, 370), (360, 629)], steps=[S(0, '위에서 보면 넓어 보인다', over=AHEAD), S(1, '캐릭터의 눈높이로', over=AHEAD), S(2, '비탈이 앞을 막는다', over=AHEAD), S(3, '가운데를 더 낮춘다', over=AHEAD)]),
     30: dict(take='4.3-bare', track=[(30, 120), (120, 270), (270, 430), (430, 839)], steps=[S(0, '공을 놓으면'), S(1, '길을 칠하지 않았는데도'), S(2, '골짜기를 따라 굴러간다'), S(3, '색이 아니라 높이')]),
     31: [S(0, '페인트 탭', 'Paint', (334, 53, 409, 80), pic='4.3-11'), S(1, '타깃 레이어가 비어 있다', 'Target Layers', pic=('4.3-hills', 497), over=[dialog(1100, 110, 740, '타깃 레이어', [('칠할 레이어가 없습니다', 'text')])], kind=REMADE), S(2, '머티리얼에는 풀밭 한 가지', focus=(110, 50, 325, 300), pic='4.3-08', view=(90, 30, 1000, 400))],
     32: dict(board=mixing, every=1, steps=[S(0, '머티리얼 다시 열기'), S(1, 'LandscapeLayerBlend', '우클릭하고 이름으로 찾기'), S(2, '자리마다 다른 비율로 섞는다')]),
     33: dict(board=naming, steps=[S(0, '레이어의 더하기를 두 번', 'Layers'), S(1, 'Grass와 Dirt'), S(2, '이름마다 입력 핀 하나')]),
-    34: [S(0, '자갈 텍스처', focus=(113, 392, 324, 640), pic='4.3-24'), S(1, 'T_Ground_Gravel_D', focus=(357, 145, 547, 166), pic='4.3-22'), S(2, '잔디는 Layer Grass에', focus=(290, 82, 560, 158), pic='4.3-24', view=(90, 30, 1000, 663)), S(3, '자갈은 Layer Dirt에', focus=(290, 164, 560, 442), pic='4.3-24', view=(90, 30, 1000, 663)),
+    34: [S(0, '자갈 텍스처', focus=(113, 392, 324, 640), pic='4.3-24'), S(1, 'T_Ground_Gravel_D', 'StarterContent › Textures', focus=(357, 145, 547, 166), pic='4.3-22'), S(2, '잔디는 Layer Grass에', focus=(290, 82, 560, 158), pic='4.3-24', view=(90, 30, 1000, 663)), S(3, '자갈은 Layer Dirt에', focus=(290, 164, 560, 442), pic='4.3-24', view=(90, 30, 1000, 663)),
          S(4, '섞은 결과는 베이스 컬러로', focus=(610, 72, 815, 158), pic='4.3-24', view=(90, 30, 1000, 663))],
     35: dict(board=weights, every=1, steps=[S(0, '가중치', 'Weight'), S(1, '잔디 1, 자갈 0'), S(2, '잔디 0, 자갈 1'), S(3, '그 사이는 섞인 무늬')]),
     36: [S(0, '땅이 까맣게 보인다', pic=('4.3-black', 0, 179)), S(1, '고장이 아니다', pic=('4.3-black', 60, 179)), S(2, '어느 무늬를 얼마나?', pic=('4.3-black', 60, 179)), S(3, '아직 적혀 있지 않다', pic=('4.3-black', 60, 179), over=[values(1330, 90, '가중치', [('Grass', '?'), ('Dirt', '?')], 520, .1)])],
-    37: [S(0, '가중치를 적으려면', **LAYERS), S(1, '레이어 정보', 'Layer Info', (66, 34, 262, 54), **LAYERS), S(2, 'Grass의 더하기', '레이어 인포 생성', (322, 34, 342, 54), **LAYERS), S(3, 'Grass_LayerInfo', focus=(6, 390, 443, 416), pic='4.3-27', view=(0, 230, 452, 477), over=[frame((245, 440, 337, 461), at=.9)]),
+    37: [S(0, '가중치를 적으려면', **LAYERS), S(1, '레이어 정보', 'Layer Info', (66, 34, 262, 54), **LAYERS), S(2, 'Grass의 더하기', '레이어 인포 생성', (322, 34, 342, 54), **LAYERS), S(3, 'Grass_LayerInfo', focus=(6, 390, 443, 416), pic='4.3-27', view=(0, 230, 452, 477), over=[frame((245, 440, 337, 461), at=.9), chip(1300, 124, '우리 레벨은 MyMap1_sharedassets', 'gold', .5, 34, True)]),
          S(4, 'Dirt도 똑같이', focus=(48, 92, 404, 154), pic='4.3-29')],
-    38: dict(board=method, steps=[S(0, '하나 더 확인하기', '언리얼 5.8'), S(1, '블렌드 방법', 'Blend Method'), S(2, 'Advanced Weight Blending'), S(3, '예전 버전', '웨이트 블렌딩된 레이어')]),
+    38: dict(board=method, steps=[S(0, '하나 더 확인하기', '언리얼 5.8'), S(1, '콘텐츠 드로어에서', 'Content Drawer'), S(2, '레이어 정보 두 개를 각각 열기', '블렌드 방법 Blend Method'), S(3, 'Advanced Weight Blending', 'Grass, Dirt 둘 다'),
+                                          S(4, '예전 버전', '웨이트 블렌딩된 레이어')]),
     39: dict(board=summed, every=1, steps=[S(0, '바꾸지 않으면'), S(1, '잔디가 줄지 않는다'), S(2, '더해져서 너무 밝다'), S(3, '자갈이 는 만큼 잔디가 준다')]),
-    40: [S(0, 'Grass 오른쪽 클릭', focus=(48, 32, 404, 90), pic='4.3-29', over=[mouse(230, 40, 'R', .4)]), S(1, '레이어 채우기', 'Fill Layer', pic='4.3-29', over=[dialog(1130, 330, 680, 'Grass', [('레이어 채우기', 'item'), ('레이어 지우기', 'text')], mark=0)], kind=REMADE), S(2, '온 땅의 잔디 가중치가 1', pic=('4.3-black', 180, 300)), S(3, '풀밭이 돌아왔다', pic=('4.3-black', 300, 419))],
+    40: [S(0, 'Grass 오른쪽 클릭', focus=(48, 32, 404, 90), pic='4.3-29', over=[mouse(1690, 390, 'R', .4)]), S(1, '레이어 채우기', 'Fill Layer', pic='4.3-29', over=[dialog(1130, 330, 680, 'Grass', [('레이어 채우기', 'item'), ('레이어 지우기', 'text')], mark=0)], kind=REMADE), S(2, '온 땅의 잔디 가중치가 1', pic=('4.3-black', 180, 300)), S(3, '풀밭이 돌아왔다', pic=('4.3-black', 300, 419))],
     41: dict(board=B(brushing, plan=[('4.3-paint', 0, 110), ('4.3-paint', 110, 210), ('4.3-paint', 210, 300), ('4.3-paint', 300, 419)]), every=1, steps=[S(0, 'Dirt 고르고 칠하기'), S(1, '브러시 크기는 길의 폭에'), S(2, '감쇠  0.5'), S(3, '언덕 사이로 이어진 자갈길')]),
     42: dict(board=margin, every=1, steps=[S(0, '길의 가장자리'), S(1, '가운데는 자갈 1'), S(2, '바깥으로 갈수록 잔디가 는다'), S(3, '풀 사이로 비치는 자갈')]),
     43: dict(board=B(brushing, plan=[('4.3-back', 0, 60), ('4.3-back', 60, 150), ('4.3-back', 150, 419)]), every=1, steps=[S(0, '너무 넓게 칠했다면'), S(1, '지우개는 필요 없다'), S(2, 'Grass로 다시 칠하기')]),

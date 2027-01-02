@@ -16,6 +16,7 @@ An added scene is drawn by early.py. Everything else (levelling, joining, checks
   then: second_pass.py rebuild 7.2
 """
 import functools
+import os
 import sys
 import time
 import types
@@ -145,7 +146,7 @@ def _early_pass(key):
     if key == '6.1':
         sound.cues = lines
     made = ep.sp.HOME / key / 'timeline.json'
-    if not made.exists() or len(read(made)) != len(lesson(key)['scenes']):
+    if not made.exists() or len(read(made)) != len(lesson(key)['scenes']) or (os.environ.get('UE5_ESTIMATE') and sys.argv[1] == 'preview'):
         ep.sp = types.SimpleNamespace(HOME=Path('not-recorded-yet'))          # the timeline there is of the shorter lesson
     return ep
 
